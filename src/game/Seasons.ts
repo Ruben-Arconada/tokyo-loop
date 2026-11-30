@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { MessageKey } from '../i18n/index.ts'
+import { TERRAIN_ALBEDO, TERRAIN_SEASON_PULL, relAlbedo } from './terrainArt.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The four seasons, selectable from the HUD like the time of day. A season
@@ -33,7 +34,8 @@ export type FoliageKind =
   | 'sakura' // cherry canopies: bloom → leaf → amber → bare
   | 'sakuraEver' // the Komagome grove: in bloom all year (Rubén's garden)
   | 'roof' // house roofs: untouched until winter snow-caps them
-  | 'terrain' // ground/embankment vertex colors: the big green wash
+  | 'terrain' // ground/embankment vertex colors: albedo over the terrain shader's neutral base
+  | 'sand' // the beach: frosts in winter like the fields, never greens
   | 'mountain' // distant ranges: the horizon must vote with the season too
 
 // Scratch objects so recolor passes allocate nothing.
@@ -100,16 +102,19 @@ export function seasonalColor(kind: FoliageKind, season: Season, i: number, r: n
       if (season === 'winter') out.lerp(SNOW_WHITE, 0.82).multiplyScalar(1.7)
       break
     case 'terrain':
-      // Vertex colors may exceed 1: overdrive lifts each season through the
-      // ground texture it multiplies against — without it, autumn gold and
-      // winter frost both drowned in olive (the panel's #1 complaint).
-      // Retuned for the ~0.42-luma texture (was ~0.18, gains 1.85/2.7): the
-      // lighter base carries its own detail now, so winter reaches
-      // snow-white at 0.9·1.9·0.42 ≈ 0.72 without crushing the texture.
-      if (season === 'spring') out.lerp(FRESH_GREEN, 0.15).multiplyScalar(0.98)
-      else if (season === 'summer') out.lerp(DEEP_GREEN, 0.22).multiplyScalar(0.95)
-      else if (season === 'autumn') out.lerp(STRAW, 0.55).multiplyScalar(1.4)
-      else out.lerp(FROST_GROUND, 0.75).multiplyScalar(1.9)
+      // The vertex colours ARE the albedo now (relative to the shader's grey
+      // base, terrainArt.ts): the detail texture is neutral, so a season is a
+      // plain pull toward its own albedo — no overdrive against a tinted map,
+      // and no counter-tint on the material. Spring is the as-built colour.
+      if (season === 'summer') out.lerp(TERRAIN_SUMMER, TERRAIN_SEASON_PULL.summer)
+      else if (season === 'autumn') out.lerp(TERRAIN_AUTUMN, TERRAIN_SEASON_PULL.autumn)
+      else if (season === 'winter') out.lerp(TERRAIN_SNOW, TERRAIN_SEASON_PULL.winter)
+      break
+    case 'sand':
+      // The 0.2.3 terrain curve, which the beach was tuned under, minus its
+      // spring and summer green: sand does not grow grass.
+      if (season === 'autumn') out.lerp(STRAW, 0.55).multiplyScalar(1.4)
+      else if (season === 'winter') out.lerp(FROST_GROUND, 0.75).multiplyScalar(1.9)
       break
     case 'mountain':
       if (season === 'summer') out.lerp(DEEP_PINE, 0.3)
@@ -121,7 +126,6 @@ export function seasonalColor(kind: FoliageKind, season: Season, i: number, r: n
 }
 
 const DEEP_GREEN = new THREE.Color(0x1f6b2e)
-const FRESH_GREEN = new THREE.Color(0x9fd487)
 const OCHRE_RANGE = new THREE.Color(0x8a5a35)
 const SNOW_RANGE = new THREE.Color(0xe8eef2)
 const DEEP_PINE = new THREE.Color(0x17472a)
@@ -130,6 +134,9 @@ const WINTER_PINE = new THREE.Color(0x2a3d38)
 const STRAW = new THREE.Color(0xc9a85c)
 const FROST_SCRUB = new THREE.Color(0x9aa5a3)
 const FROST_GROUND = new THREE.Color(0xdfe6ea)
+const TERRAIN_SUMMER = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.summer))
+const TERRAIN_AUTUMN = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.autumn))
+const TERRAIN_SNOW = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.snow))
 const SNOW_WHITE = new THREE.Color(0xf2f5f8)
 
 /** One registered recolor target: an instanced pool, a plain vertex-color attribute, or an instance RANGE within one (two kinds can share a mesh). */

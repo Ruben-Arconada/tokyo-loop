@@ -60,6 +60,12 @@ export interface GfxFlags {
    * not looked at: `data-render-info` draws with and without it.
    */
   readonly drawDistance: boolean
+  /**
+   * `?terrain=lite` — the terrain shader's one-read variant (terrainMaterial.ts):
+   * same palette and mean, less detail. The 'low' quality level takes it too.
+   * An A/B for the fill cost of the three reads, and a rung of the fuse ladder.
+   */
+  readonly terrainLite: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -72,6 +78,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   shadowFences: true,
   shadowStride: 1,
   drawDistance: true,
+  terrainLite: false,
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -106,6 +113,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     shadowFences: !shadow.has('nofences'),
     shadowStride: parseShadowStride(params.get('shadowStride')),
     drawDistance: params.get('draw') !== 'legacy',
+    terrainLite: params.get('terrain') === 'lite',
   }
 }
 

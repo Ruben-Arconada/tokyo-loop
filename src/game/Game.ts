@@ -54,7 +54,9 @@ import { Controls } from '../ui/Controls'
 import { UI } from '../ui/UI'
 import { STATIONS, type StationDef } from '../data/stations'
 import { getStationMelody, DOOR_CHIME_OPEN, DOOR_CHIME_CLOSE, BOARDING_DONE_CUE } from '../data/melodies'
-import { makeBallastTexture, makeGroundTexture, makeTracksideWearTexture, WINDOW_DUSK_UNIFORM } from './signage'
+import { makeBallastTexture, makeTracksideWearTexture, WINDOW_DUSK_UNIFORM } from './signage'
+import { createTerrainMaterial, setTerrainSnow, warmTerrain, EMBANKMENT_UV_TILE, NO_WEAR_LATERAL } from './terrainMaterial'
+import { TERRAIN_ALBEDO, TERRAIN_BASE, relAlbedo } from './terrainArt'
 // The shell: safe storage, the error/notice screens and the wake lock. Kept as
 // their own import lines (and the value lists below apart from the type
 // imports above) so they do not collide with edits to the lines above.
@@ -1143,17 +1145,15 @@ export class Game {
     // The lines below reset the ground tints, so the wet look has to be
     // written again on the next frame even if the wetness itself has not moved.
     this.wetShown = -1
-    // The distant plain goes properly WHITE: the frost vertex colours
-    // multiply a green grass texture, so without this counter-tint a
-    // blizzard fell on sage (round 1, four judges). Material colour only —
-    // the fingerprinted vertex data never moves.
-    if (winter) {
-      this.groundMat.color.setRGB(1.24, 1.06, 1.32)
-      this.embMat.color.setRGB(1.24, 1.06, 1.32)
-    } else {
-      this.groundMat.color.setRGB(1, 1, 1)
-      this.embMat.color.setRGB(1, 1, 1)
-    }
+    // There used to be a winter counter-tint here (1.24, 1.06, 1.32): the
+    // frost vertex colours multiplied a GREEN grass texture and a blizzard
+    // fell on sage. The terrain shader's detail is neutral now and winter's
+    // albedo is neutral too (terrainArt.ts), so the material colour is plain
+    // white in every season and only the wet look writes it. The shader
+    // learns about the snow so the hue drift and the earth band stand down.
+    this.groundMat.color.setRGB(1, 1, 1)
+    this.embMat.color.setRGB(1, 1, 1)
+    setTerrainSnow(winter ? 1 : 0)
     this.dayNight.overcastGoal = overcastTarget(this.weather)
     // Snow bounces the light back up: an overcast winter noon stays BRIGHT
     // (H1's "invierno apagado bajo nublado" fix lives in DayNightCycle).
@@ -1816,14 +1816,13 @@ export class Game {
     this.scene.add(...sleeperArcs, tagGroup(sleeperShadows, 'sleeper-shadows'))
 
     // Wide ground plane so the world doesn't feel like it ends at the ballast
-    // edge — with a faint city-block texture so it reads as streets from the
-    // cab. Sized well past the skyline belt (see LOOP_SCALE in Track.ts) so no edge is
-    // ever visible, even with the longer night fog range.
-    const groundTex = makeGroundTexture()
-    groundTex.repeat.set(56, 56)
-    // Segmented + vertex-colored: neutral in the corridor the embankment
-    // ribbon rides on, opening into broad meadow-green patches farther out —
-    // the uniform billiard felt made the whole plain read as one flat slab.
+    // edge. Sized well past the skyline belt (see LOOP_SCALE in Track.ts) so no
+    // edge is ever visible, even with the longer night fog range. Its detail
+    // comes from the shared terrain shader (terrainMaterial.ts), read in world
+    // space; its value and hue from the vertex colours below.
+    // Segmented + vertex-colored: the corridor grass the embankment ribbon
+    // rides on, opening into meadow and dry-field patches farther out — the
+    // uniform billiard felt made the whole plain read as one flat slab.
     const GROUND_SEGS = 96
     const groundGeo = new THREE.PlaneGeometry(14000, 14000, GROUND_SEGS, GROUND_SEGS)
     const trackPts: { x: number; z: number }[] = []
@@ -1833,10 +1832,12 @@ export class Game {
     }
     const gPos = groundGeo.attributes.position
     const gColors = new Float32Array(gPos.count * 3)
-    // Bright multipliers on purpose: the ground texture's base is dark, so a
-    // subtle tint drowned in it — these push the far fields clearly green.
-    const meadow = new THREE.Color(0xb4dc92)
-    const scorch = new THREE.Color(0xd2bc8e)
+    // Albedos relative to the shader's grey base (terrainArt.ts): a vertex
+    // colour of 1 is the luminance of the retired 0.2.3 map, so these may
+    // exceed 1 — the seasons repaint them from here.
+    const corridor = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.corridor))
+    const meadow = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.meadow))
+    const scorch = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.scorch))
     const vCol = new THREE.Color()
     for (let i = 0; i < gPos.count; i++) {
       // Plane is later rotated -90° around X, so local (x, y) is world (x, -z).
@@ -1869,7 +1870,7 @@ export class Game {
       // meadows with the occasional dry scorched field.
       const n = Math.sin(wx * 0.0021 + wz * 0.0013) + Math.sin(wx * 0.0007 - wz * 0.0019 + 2.1)
       const green = THREE.MathUtils.clamp(0.55 + n * 0.42, 0, 1)
-      vCol.setRGB(1, 1, 1)
+      vCol.copy(corridor)
         .lerp(meadow, far * green)
         .lerp(scorch, far * (1 - green) * 0.35)
       gColors[i * 3] = vCol.r
@@ -1895,12 +1896,10 @@ export class Game {
     // resample under off<44, City blocks clamp to ≥59 (off − 16.61 − reach
     // must beat 26). If the ground ever gains castShadow, it also needs
     // clipShadows=true or its shadow won't have the hole.
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: groundTex, roughness: 1, vertexColors: true })
-    // Kept for the winter repaint: the FROST vertex colours multiply a
-    // greenish grass texture, so white × green came out sage (the panel's
-    // unanimous complaint about the blizzard). The compensation lives in the
-    // MATERIAL colour — vertex colours stay untouched, so the world
-    // fingerprints don't move.
+    const maxAniso = this.renderer.capabilities.getMaxAnisotropy()
+    const groundMat = createTerrainMaterial('plane', maxAniso)
+    // Kept for the wet look (trackBed.ts WET), which darkens the material
+    // colour. The shader multiplies after it, so the two never fight.
     this.groundMat = groundMat
     {
       const holeHalfWidth = 26
@@ -1928,6 +1927,7 @@ export class Game {
     ground.position.y = -0.5
     ground.receiveShadow = true
     this.scene.add(tagGroup(ground, 'ground-plane'))
+    warmTerrain(groundMat, ground)
 
     // Trackside embankment: a ribbon that follows the rails and carries the
     // ground up and over the hill in the quiet green zone. On flat stretches its
@@ -1941,25 +1941,27 @@ export class Game {
     const embPositions: number[] = []
     const embColors: number[] = []
     const embUvs: number[] = []
-    // The ribbon IS the visible ground beside the rails, so it carries the
-    // "worked earth" corridor: warm dusty crown near the track, fading to the
-    // plain's neutral at the skirt foot (which tucks under the ground plane,
-    // so the two can never show a seam), and greening as the land rises.
-    const crownEarth = new THREE.Color(0xc9b48f)
-    const plainCol = new THREE.Color(0xffffff)
-    const grassCol = new THREE.Color(0x93c46b)
+    // The ribbon IS the visible ground beside the rails. Its vertex colour is
+    // the same corridor grass as the plain it tucks under at the skirt foot
+    // (so the two can never show a seam), deepening as the land rises; the
+    // beaten earth beside the ballast is painted by the terrain shader from
+    // the lateral distance in uv.x, not by the crown vertices, which sit 24 u
+    // out and could only ever give a 48-unit smear.
+    const crownGrass = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.corridor))
+    const grassCol = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.hill))
     // Inside the trench the ground is ballast and slab, not meadow — and it
     // must NOT join the seasonal repaint (snow doesn't fall inside a covered
     // tunnel). The trench rings get this fixed tone and are excluded from
     // the pool registration below (Yui, round 1).
-    const trenchFloor = new THREE.Color(0x8b8d90)
+    // 0x8b8d90 times the retired #6d7361 map, over the shader's grey base:
+    // the 0.2.3 floor, unchanged.
+    const trenchFloor = new THREE.Color(0x8b8d90).multiply(new THREE.Color(0x6d7361)).multiplyScalar(1 / TERRAIN_BASE)
     let trenchRingFirst = -1
     let trenchRingLast = -1
     const embCol = new THREE.Color()
-    // Same texel density as the ground plane (14000 wide at repeat 56 = one
-    // tile per 250 units), so the ribbon's detail matches the terrain it sits
-    // in instead of reading as a bare untextured shape.
-    const EMB_TILE = 250
+    // uv.x carries the lateral distance for the shader's earth band (the
+    // detail itself is read in world space and needs no UVs).
+    const EMB_TILE = EMBANKMENT_UV_TILE
     const embTrackLen = this.track.getLength()
     for (let i = 0; i <= segments; i++) {
       const t = i / segments
@@ -1978,10 +1980,11 @@ export class Game {
         const pos = p.clone().addScaledVector(normal, embLateral[k])
         embPositions.push(pos.x, y, pos.z)
         if (inTrench) embCol.copy(trenchFloor)
-        else if (crown) embCol.copy(crownEarth).lerp(grassCol, climb)
-        else embCol.copy(plainCol).lerp(grassCol, climb * 0.6)
+        else embCol.copy(crownGrass).lerp(grassCol, crown ? climb : climb * 0.6)
         embColors.push(embCol.r, embCol.g, embCol.b)
-        embUvs.push(embLateral[k] / EMB_TILE, (t * embTrackLen) / EMB_TILE)
+        // The trench floor is slab and ballast, not a path: no earth band.
+        const lat = inTrench ? NO_WEAR_LATERAL : embLateral[k]
+        embUvs.push(lat / EMB_TILE, (t * embTrackLen) / EMB_TILE)
       }
     }
     // Winding matters: with the lateral axis running along the track normal and
@@ -2012,24 +2015,15 @@ export class Game {
     } else {
       this.terrainPools.push(registerPool('terrain', embAttr))
     }
-    const embTex = makeGroundTexture('embankment')
-    embTex.wrapS = embTex.wrapT = THREE.RepeatWrapping
-    const embMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: embTex,
-      vertexColors: true,
-      roughness: 1,
-    })
-    // Same winter counter-tint story as the ground plane: this ribbon is 58
-    // units of skirt on each side of the track, and it was the green half of
-    // the panel's sage-blizzard complaint. (The trench bracket rides along —
-    // a ~quarter-stop cool lift on concrete that the tunnel's own fog hides.)
+    // The same shader as the plane, so grain and green agree across the seam.
+    const embMat = createTerrainMaterial('embankment', maxAniso)
     this.embMat = embMat
     const embankment = new THREE.Mesh(embGeo, embMat)
     embankment.receiveShadow = true
     // No castShadow: a ribbon this large self-shadows into acne across the
     // slope, and the ground plane it blends into doesn't cast either.
     this.scene.add(tagGroup(embankment, 'embankment'))
+    warmTerrain(embMat, embankment)
 
     // Worn corridor beside the rails: a wider, alpha-edged band of beaten
     // earth riding just above the ground plane, so the trackside looks used

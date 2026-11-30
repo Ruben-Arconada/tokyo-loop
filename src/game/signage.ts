@@ -738,6 +738,13 @@ export function makeNeonSignTexture(text: string, bg: string, fg: string): THREE
 }
 
 /**
+ * RETIRED from the game in 0.2.4: the ground and the embankment are drawn by
+ * the shared terrain shader (terrainMaterial.ts), whose albedo lives in the
+ * vertex colours and whose detail is a neutral 256² noise. Two 1024² canvases
+ * (~10.7 MiB with mips) no longer go up. Kept, unchanged, as the 0.2.3
+ * reference its artwork digest test still pins — and its two seeds stay
+ * reserved in ARTWORK_SEEDS: never hand them to a new texture.
+ *
  * Soft, irregular urban mottling for the ground plane — overlapping tonal
  * blotches with no hard edges or straight lines, so no tiling grid ever
  * reads from the cab. (An earlier version drew a street grid; from eye

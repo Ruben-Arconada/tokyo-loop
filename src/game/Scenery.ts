@@ -2479,8 +2479,8 @@ export class Scenery {
     this.foamMat = new THREE.MeshBasicMaterial({ color: 0xf4f8fa, transparent: true, opacity: 0.42, depthWrite: false })
     const sandMat = new THREE.MeshStandardMaterial({ color: 0xe4d4a6, roughness: 1, vertexColors: true })
     for (let c = 0; c < CHUNKS; c++) {
-      // Sand carries vertex colors registered as terrain, so winter frosts
-      // the beach along with the fields, not a summer postcard strip.
+      // Sand carries vertex colors registered as its own kind: winter frosts
+      // the beach along with the fields, but spring no longer greens it.
       const sandGeo = new THREE.BufferGeometry()
       sandGeo.setAttribute('position', new THREE.Float32BufferAttribute(sandPos[c], 3))
       sandGeo.setAttribute('uv', new THREE.Float32BufferAttribute(sandUv[c], 2))
@@ -2491,7 +2491,7 @@ export class Scenery {
       const sand = new THREE.Mesh(sandGeo, sandMat)
       sand.receiveShadow = true
       this.scene.add(tagGroup(sand, 'beach-sand'))
-      this.seasonalPools.push(registerPool('terrain', sandGeo.getAttribute('color') as THREE.BufferAttribute))
+      this.seasonalPools.push(registerPool('sand', sandGeo.getAttribute('color') as THREE.BufferAttribute))
       ribbon(seaPos[c], seaUv[c], seaMat, 'sea')
       ribbon(foamPos[c], null, this.foamMat, 'sea-foam')
     }
