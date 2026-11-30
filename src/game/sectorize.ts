@@ -73,6 +73,42 @@ export interface SectorizeReport {
 
 const M = new THREE.Matrix4()
 
+/**
+ * The geometry a piece should draw with: the parent's own, unless the pool
+ * carries per-instance columns ON THE GEOMETRY (the house walls' style). Those
+ * are indexed by instance exactly like the matrix is, so a piece sharing the
+ * parent's geometry would read its neighbours' values. Such a piece gets a
+ * shallow copy instead — the same vertex buffers and index, the instanced
+ * columns re-packed in the piece's own order. Type and parameters are carried
+ * over so the semantic hash, which keys on them, cannot tell the difference.
+ */
+function geometryForPiece(geo: THREE.BufferGeometry, idx: number[]): THREE.BufferGeometry {
+  const names = Object.keys(geo.attributes)
+  if (!names.some((n) => (geo.attributes[n] as THREE.InstancedBufferAttribute).isInstancedBufferAttribute)) return geo
+  const out = new THREE.BufferGeometry()
+  // `type` is typed read-only; it is still just the string the hash reads.
+  const identity = out as unknown as { type: string; parameters?: unknown }
+  identity.type = geo.type
+  const params = (geo as THREE.BufferGeometry & { parameters?: unknown }).parameters
+  if (params) identity.parameters = params
+  out.setIndex(geo.index)
+  for (const name of names) {
+    const attr = geo.attributes[name] as THREE.BufferAttribute
+    if (!(attr as THREE.InstancedBufferAttribute).isInstancedBufferAttribute) {
+      out.setAttribute(name, attr)
+      continue
+    }
+    const size = attr.itemSize
+    const src = attr.array as Float32Array
+    const packed = new Float32Array(idx.length * size)
+    for (let k = 0; k < idx.length; k++) {
+      for (let c = 0; c < size; c++) packed[k * size + c] = src[idx[k] * size + c]
+    }
+    out.setAttribute(name, new THREE.InstancedBufferAttribute(packed, size))
+  }
+  return out
+}
+
 /** Angular sector of a world position, measured around the loop's centre. */
 function sectorOf(x: number, z: number, sectors: number): number {
   const a = Math.atan2(z, x) + Math.PI // 0..2π
@@ -155,7 +191,7 @@ export function sectorizeWorld(scene: THREE.Scene, opts: SectorizeOptions): Sect
     for (let s = 0; s < sectors; s++) {
       const idx = buckets[s]
       if (idx.length === 0) continue
-      const piece = new THREE.InstancedMesh(mesh.geometry, mesh.material, idx.length)
+      const piece = new THREE.InstancedMesh(geometryForPiece(mesh.geometry, idx), mesh.material, idx.length)
       for (let k = 0; k < idx.length; k++) {
         M.fromArray(mats, idx[k] * 16)
         piece.setMatrixAt(k, M)

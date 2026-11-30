@@ -2770,7 +2770,7 @@ export class Game {
       writeRenderInfo(this.renderer, {
         station: this.train.targetStationIndex,
         camera: this.cameraMode,
-        shadowPass: this.dayNight.sunLight.castShadow,
+        shadowPass: this.dayNight.shadowPassThisFrame,
       })
     }
     this.perf.record({
@@ -2790,7 +2790,7 @@ export class Game {
       programs: this.renderer.info.programs?.length ?? 0,
       textures: this.renderer.info.memory.textures,
       texUploads: this.uploadWatch.poll(),
-      shadowPass: this.dayNight.sunLight.castShadow,
+      shadowPass: this.dayNight.shadowPassThisFrame,
     })
     this.ui.updatePerfChip(this.perf.fpsNow, this.perf.recording)
     // Last line of the callback, so `lastTickCpuMs` covers EVERYTHING we do —
@@ -2873,7 +2873,9 @@ export class Game {
       this.camera.updateProjectionMatrix()
     }
 
-    perfPhase('f:daynight', () => this.dayNight.update(dt * this.timeScale, this.camera.position))
+    // The camera mode and the track's forward (last frame's, like the eye
+    // position itself) only steer the sun's shadow box — see shadowRig.ts.
+    perfPhase('f:daynight', () => this.dayNight.update(dt * this.timeScale, this.camera.position, this.cameraMode, this.camTangent))
 
     // The district's air — a modest tint and density bias that follows the
     // train around the ring (zoneAmbience.ts). Applied AFTER the sky writes

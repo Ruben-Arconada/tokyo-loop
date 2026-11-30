@@ -2,8 +2,27 @@ import * as THREE from 'three'
 import { makeSunTexture, makeMoonTexture } from './signage'
 import { worldStream } from './Rng'
 import { tagGroup } from './worldHash'
-import { OPAQUE_ORDER } from './gfxFlags'
+import { GFX, OPAQUE_ORDER } from './gfxFlags'
 import { QUALITY, screenPixelScale } from './quality'
+import type { CameraMode } from './cameraModes'
+import {
+  SHADOW_BIAS,
+  SHADOW_CAB_LEAD,
+  SHADOW_DEPTH_HALF,
+  SHADOW_LEGACY,
+  SHADOW_MAP_SIZE,
+  SHADOW_NORMAL_BIAS,
+  installShadowEdgeFade,
+  makeShadowCadence,
+  shadowAxes,
+  shadowBoxHalf,
+  shadowIntensityFor,
+  shadowRadiusFor,
+  shadowRefreshDue,
+  shadowSnapStep,
+  snapShadowCenter,
+  type ShadowView,
+} from './shadowRig'
 
 // The star field is world layout, so it comes from the seed. The lightning
 // timers further down deliberately do NOT: a storm should surprise you.
@@ -47,6 +66,9 @@ const C = (hex: number) => new THREE.Color(hex)
 const FLASH_COLOR = new THREE.Color(0xdfe8ff)
 const SUN_DIR_SCRATCH = new THREE.Vector3()
 const MOON_DIR_SCRATCH = new THREE.Vector3()
+const SHADOW_FOCUS_SCRATCH = new THREE.Vector3()
+const SHADOW_RIGHT_SCRATCH = new THREE.Vector3()
+const SHADOW_UP_SCRATCH = new THREE.Vector3()
 
 const KEYFRAMES: Keyframe[] = [
   { hour: 0, skyTop: C(0x03040d), skyMid: C(0x070a18), skyBottom: C(0x0c1226), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.16, fogColor: C(0x05060f), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
@@ -193,6 +215,17 @@ export class DayNightCycle {
   private starsBrightMaterial!: THREE.PointsMaterial
   private scene: THREE.Scene
   private sunDistance = 2000
+  /** Where the shadow box is centred: always a point of the texel lattice, and the anchor the next frame snaps from. */
+  private readonly shadowCenter = new THREE.Vector3()
+  /** Which box the shadow camera is currently fitted for; null until the first update. */
+  private shadowView: ShadowView | null = null
+  private readonly shadowCadence = makeShadowCadence()
+  /**
+   * True when the frame being prepared redraws the sun's shadow map. Equal to
+   * `sunLight.castShadow` unless `?shadowStride` is on — and with a stride
+   * THIS, not castShadow, is what "the shadow pass ran" means for a perf log.
+   */
+  shadowPassThisFrame = true
   /** Keyframe blend for the current frame — computed once per update() so per-frame getters allocate nothing. */
   private currentKf: Keyframe = lerpKeyframes(7.5)
   paused = false
@@ -207,13 +240,38 @@ export class DayNightCycle {
     // shadow map itself is disabled, so one frame — or one warm-up compile —
     // with this left on would link a whole set of variants and throw them away.
     this.sunLight.castShadow = QUALITY.shadows
-    this.sunLight.shadow.mapSize.set(1024, 1024)
-    this.sunLight.shadow.camera.left = -300
-    this.sunLight.shadow.camera.right = 300
-    this.sunLight.shadow.camera.top = 300
-    this.sunLight.shadow.camera.bottom = -300
-    this.sunLight.shadow.camera.far = 3000
-    this.sunLight.shadow.bias = -0.0015
+    const shadow = this.sunLight.shadow
+    shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE)
+    if (GFX.shadowLegacy) {
+      // The 0.2.3 rig, untouched, for A/B: a ±300 box that follows the
+      // camera texel-blind, and a bias worth 4.5 world units.
+      shadow.camera.left = -SHADOW_LEGACY.box
+      shadow.camera.right = SHADOW_LEGACY.box
+      shadow.camera.top = SHADOW_LEGACY.box
+      shadow.camera.bottom = -SHADOW_LEGACY.box
+      shadow.camera.far = SHADOW_LEGACY.far
+      shadow.bias = SHADOW_LEGACY.bias
+    } else {
+      // Depth range hugged around the box instead of 0.5..3000: the bias is
+      // a fraction of this range, so a tight range IS a small bias. The box
+      // itself is fitted per camera in aimShadowRig(). All in shadowRig.ts.
+      shadow.camera.near = this.sunDistance - SHADOW_DEPTH_HALF
+      shadow.camera.far = this.sunDistance + SHADOW_DEPTH_HALF
+      shadow.bias = SHADOW_BIAS
+      shadow.normalBias = SHADOW_NORMAL_BIAS
+      // Before any shadow-receiving program exists: this light is the first
+      // thing in the scene that could make three compile one.
+      if (!installShadowEdgeFade(THREE.ShaderChunk) && import.meta.env?.DEV) {
+        console.warn('[shadowRig] three cambió shadowmap_pars_fragment: el fundido de borde no se ha instalado (la caja de sombra acaba en un corte duro).')
+      }
+    }
+    if (GFX.shadowStride > 1) {
+      // Opt-in cadence: the map is only redrawn when update() asks for it.
+      // Primed so the very first render — which happens before any update —
+      // still builds a map instead of sampling a missing one.
+      shadow.autoUpdate = false
+      shadow.needsUpdate = true
+    }
     scene.add(this.sunLight)
     scene.add(this.sunLight.target)
 
@@ -363,7 +421,12 @@ export class DayNightCycle {
     this.onLightning?.(0.4 + (1 - strength) * 6, strength)
   }
 
-  update(dt: number, focusPoint = new THREE.Vector3()) {
+  /**
+   * `cameraMode` and `forward` only steer the SHADOW box (which camera it is
+   * fitted for, and which way is "ahead" from the cab); everything else that
+   * follows the viewer keeps following `focusPoint` itself.
+   */
+  update(dt: number, focusPoint = new THREE.Vector3(), cameraMode: CameraMode = 'exterior', forward: THREE.Vector3 | null = null) {
     if (!this.paused) {
       this.timeOfDay = (this.timeOfDay + (dt * 24) / REAL_SECONDS_PER_DAY) % 24
     }
@@ -423,8 +486,13 @@ export class DayNightCycle {
       Math.sin(elevRad),
       Math.cos(elevRad) * Math.sin(azRad),
     )
-    this.sunLight.target.position.copy(focusPoint)
-    this.sunLight.position.copy(focusPoint).addScaledVector(sunDir, this.sunDistance)
+    if (GFX.shadowLegacy) {
+      this.shadowCenter.copy(focusPoint)
+    } else {
+      this.aimShadowRig(sunDir, focusPoint, cameraMode === 'cab' ? 'cab' : 'wide', forward, elevationDeg, o)
+    }
+    this.sunLight.target.position.copy(this.shadowCenter)
+    this.sunLight.position.copy(this.shadowCenter).addScaledVector(sunDir, this.sunDistance)
     this.sunLight.target.updateMatrixWorld()
     this.sunLight.color.copy(kf.sunColor)
     this.sunLight.intensity = kf.sunIntensity
@@ -433,6 +501,17 @@ export class DayNightCycle {
     // shadow variant of any program is ever linked and `shadowPass` in the
     // PerfLog keeps meaning "a shadow pass was rendered".
     this.sunLight.castShadow = QUALITY.shadows && elevationDeg > -2 && o < 0.55
+    this.shadowPassThisFrame = this.sunLight.castShadow
+    if (GFX.shadowStride > 1) {
+      this.shadowPassThisFrame = shadowRefreshDue(
+        this.shadowCadence,
+        GFX.shadowStride,
+        cameraMode === 'cab' ? 'cab' : 'wide',
+        this.sunLight.castShadow,
+        this.shadowCenter,
+      )
+      this.sunLight.shadow.needsUpdate = this.shadowPassThisFrame
+    }
 
     const moonDir = MOON_DIR_SCRATCH.copy(sunDir).negate()
     this.moonLight.target.position.copy(focusPoint)
@@ -481,5 +560,41 @@ export class DayNightCycle {
     // Sky dome follows the cab so its gradient (and margins against distant
     // landmarks) stay consistent all around the enlarged loop.
     this.skyMesh.position.copy(focusPoint)
+  }
+
+  /**
+   * Fits and places the shadow box for this frame (see shadowRig.ts for the
+   * why of every number). Leaves the box centre in `shadowCenter`; the caller
+   * hangs the light and its target off it, so the light's DIRECTION — what
+   * the materials shade with — is exactly `sunDir` whatever the snap did.
+   *
+   * `elevationDeg` is the clock's elevation, the one the castShadow cut reads;
+   * the softness reads the light's own direction instead, so the two stay
+   * right when the light's path is decoupled from the clock.
+   */
+  private aimShadowRig(sunDir: THREE.Vector3, focusPoint: THREE.Vector3, view: ShadowView, forward: THREE.Vector3 | null, elevationDeg: number, overcast: number) {
+    const shadow = this.sunLight.shadow
+    if (view !== this.shadowView) {
+      // Camera change: refit the box. Projection only — uniforms, no program.
+      this.shadowView = view
+      const half = shadowBoxHalf(view)
+      shadow.camera.left = -half
+      shadow.camera.right = half
+      shadow.camera.top = half
+      shadow.camera.bottom = -half
+      shadow.camera.updateProjectionMatrix()
+    }
+    const focus = SHADOW_FOCUS_SCRATCH.copy(focusPoint)
+    // From the cab everything on screen is ahead of the eye.
+    if (view === 'cab' && forward) focus.addScaledVector(forward, SHADOW_CAB_LEAD)
+    shadowAxes(sunDir, SHADOW_RIGHT_SCRATCH, SHADOW_UP_SCRATCH)
+    // shadowCenter is both the anchor (last frame's centre) and the result.
+    snapShadowCenter(focus, this.shadowCenter, SHADOW_RIGHT_SCRATCH, SHADOW_UP_SCRATCH, shadowSnapStep(view), this.shadowCenter)
+    // three re-derives the shadow camera's basis with lookAt() on every
+    // redraw; handing it OUR up makes its right/up the axes we just snapped
+    // along, including at the zenith where world-up would be degenerate.
+    shadow.camera.up.copy(SHADOW_UP_SCRATCH)
+    shadow.intensity = shadowIntensityFor(elevationDeg, overcast)
+    shadow.radius = shadowRadiusFor(THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(sunDir.y, -1, 1))))
   }
 }

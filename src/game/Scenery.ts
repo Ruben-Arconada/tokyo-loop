@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { Track } from './Track'
 import { groundHeightAt, HILL_STATION_ID, mountainRoadPath, trenchPortalOffset, terrainRelief, BASE_GROUND_Y } from './Track'
 import type { DayNightCycle } from './DayNightCycle'
@@ -10,6 +9,12 @@ import { SakuraCanopyCloud, PetalCarpet, makeLumpySphereGeometry, type CarpetSpo
 import { worldStream, mulberry32 } from './Rng'
 import { utilityPoles } from './poleLayout'
 import { tagGroup } from './worldHash'
+import { GFX } from './gfxFlags'
+import { buildHouseWallArrays, HOUSE_STYLE, HOUSE_STYLE_ATTRIBUTE, HOUSE_WALL_CHAMFER, HOUSE_WALL_FLAT_U0, HOUSE_WALL_FLAT_U1, HOUSE_WALL_RECORD } from './houseWall'
+import { insidePlatformKeepOut, onAuthoredGround } from './tracksideClearance'
+import { PLATFORM_GEOM } from './City'
+import { ART021_STATIONS } from './art021Contract'
+import { ART023_STATIONS } from './art023Contract'
 
 const N = STATIONS.length
 
@@ -27,6 +32,52 @@ export const NEON_SIGNS: { text: string; bg: string; fg: string }[] = [
 
 const CLOUD_COUNT = 26
 const PETALS_PER_CLUSTER = 40
+
+/**
+ * Who still draws into the sun's shadow map.
+ *
+ * Every pool here spans the whole ring, so its bounding sphere always touches
+ * the shadow box and the pass draws it IN FULL, every frame the sun is up —
+ * while a shadow texel is a quarter of a unit across at best (shadowRig.ts).
+ * Whatever is thinner than that pays triangles for a shadow that cannot
+ * exist; whatever sits inside another caster's shadow pays for one nobody can
+ * tell apart. `castShadow` is not world data: none of this moves a hash.
+ *
+ * `?shadow=legacy` puts all four back for the A/B.
+ */
+const SHADOW_DIET = {
+  /** Gate posts (0.22 wide), engawa posts (r 0.055), neon pylons (r ≤ 0.12), utility poles (r ≤ 0.16): at or under one texel. The neon BANNERS keep casting — that is what plants a pylon. */
+  thinPosts: GFX.shadowLegacy,
+  /** Ridge caps (0.2 proud of a roof that already casts) and engawa decks (0.2 thick, under their own awning). */
+  houseTrim: GFX.shadowLegacy,
+  /**
+   * Tree trunks. Under a high sun the crown's shadow swallows the trunk's,
+   * which is why the agreed plan drops them — but a pine's cone starts 2.6
+   * units up, so once the light is at 33° its shadow lands 2.4 units from
+   * the foot with nothing joining the two. `?shadow=trunks` is the A/B for
+   * that; four draws and ~8k triangles is the price.
+   */
+  trunks: GFX.shadowLegacy || GFX.shadowTrunks,
+  /** House fences: 0.14 thick but up to a unit tall, so they DO resolve along their length. Kept until an A/B capture says otherwise (`?shadow=nofences`). */
+  fences: GFX.shadowLegacy || GFX.shadowFences,
+} as const
+
+/**
+ * A house's entrance is turned up to ±0.12 rad off square to the track. Over
+ * the six-odd units from its centre to a yard corner that swings the corner
+ * by about this much, so the footprint tested against authored ground is
+ * padded by it on every side.
+ */
+const HOUSE_YAW_SLACK = 0.7
+
+/**
+ * Radius of the 20-triangle icosahedron that stands in for a tree crown in
+ * the shadow pass. 1.09 rather than 1: a convex body's mean shadow is a
+ * quarter of its surface, and an icosahedron inscribed in the unit sphere
+ * has 17 % less surface than the 80- and 70-triangle spheres it replaces —
+ * at 1.09 the crowns throw the same patch of shade they did (within 1.5 %).
+ */
+const SHADOW_PROXY_RADIUS = 1.09
 
 // Billboarded cloud quads in one InstancedMesh: the vertex shader re-derives
 // each instance's center + scale and re-expands the quad along the camera's
@@ -94,10 +145,16 @@ export class Scenery {
   private crossingT = -1
   /** XZ samples of the mountain road's centerline — houses/trees/scrub use these to keep off the asphalt. */
   private roadSamples: { x: number; z: number }[] = []
-  /** `always` marks clusters that bloom (and shed petals) in every season — the Komagome garden. */
-  private sakuraClusters: { x: number; z: number; always: boolean }[] = []
+  /**
+   * `always` marks clusters that bloom (and shed petals) in every season — the Komagome garden.
+   * `t` is the mean loop fraction of the cluster's trees: the track frame the
+   * petals read the ground from (x/z alone cannot tell how high the hill is).
+   */
+  private sakuraClusters: { x: number; z: number; t: number; always: boolean }[] = []
   private petalsMesh: THREE.Points | null = null
   private petalSeeds!: Float32Array
+  /** Ground height under each petal — kept OUT of petalSeeds, whose contents and stride are the fingerprint's seed table. */
+  private petalGroundY!: Float32Array
   private sakuraCloud = new SakuraCanopyCloud()
   private petalCarpet = new PetalCarpet()
   /** Card-cloud pool ranges + carpet spots, collected by every tree builder and consumed by finalizeCanopies(). */
@@ -236,13 +293,37 @@ export class Scenery {
     if (!total) return
     const positions = new Float32Array(total * 3)
     this.petalSeeds = new Float32Array(total * 4) // cx offset, cz offset, phase, fall speed
+    this.petalGroundY = new Float32Array(total)
+    const len = this.track.getLength()
+    const origin = new THREE.Vector3()
+    const tangent = new THREE.Vector3()
+    const under = new THREE.Vector3()
     let i = 0
     for (const c of this.sakuraClusters) {
+      // The cluster's own stretch of track, as a flat frame to locate each
+      // petal against: how far along, how far out.
+      this.track.pointAt(c.t, origin)
+      this.track.tangentAt(c.t, tangent)
+      const flat = Math.hypot(tangent.x, tangent.z) || 1
+      const ax = tangent.x / flat
+      const az = tangent.z / flat
       for (let k = 0; k < PETALS_PER_CLUSTER; k++) {
         const ox = (this.rngPetals() - 0.5) * 26
         const oz = (this.rngPetals() - 0.5) * 26
+        // Petals fall onto the ground that is actually under them. They used
+        // to fall between ABSOLUTE heights 0.2 and 8.2 — fine on the plain,
+        // sixty units inside the hill at Kiyomizu, the one garden that sheds
+        // all year. And one height per cluster would not do either: the hill
+        // flank drops more than a unit per unit, so each petal asks for its
+        // own spot (track height where it is, then the embankment profile).
+        const dx = c.x + ox - origin.x
+        const dz = c.z + oz - origin.z
+        const along = dx * ax + dz * az
+        const across = dz * ax - dx * az
+        const groundY = groundHeightAt(this.track.pointAt(c.t + along / len, under).y, across)
+        this.petalGroundY[i] = groundY
         positions[i * 3] = c.x + ox
-        positions[i * 3 + 1] = 1 + this.rngPetals() * 7
+        positions[i * 3 + 1] = groundY + 1 + this.rngPetals() * 7
         positions[i * 3 + 2] = c.z + oz
         this.petalSeeds[i * 4] = c.x + ox
         this.petalSeeds[i * 4 + 1] = c.z + oz
@@ -559,9 +640,14 @@ export class Scenery {
     // color pass (colorWrite off, and no depth writes so they can't punch
     // holes in the cards drawn around them) but still shadow-casting, so
     // the billboard crowns keep grounded shadows for free.
-    const blossomMat = new THREE.MeshStandardMaterial({ color: 0xf5c9dc, roughness: 0.9, colorWrite: false, depthWrite: false })
-    const sakuraCanopies = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), blossomMat, sakuraCount * 3)
-    sakuraTrunks.castShadow = sakuraCanopies.castShadow = true
+    // Nothing of them ever reaches the screen, so they are as cheap as a
+    // caster can be: a 20-triangle icosahedron where an 80-triangle sphere
+    // stood, and an unlit material that compiles to almost nothing (they
+    // still pass through the colour pass; three has no shadow-only switch).
+    const blossomMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+    const sakuraCanopies = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(SHADOW_PROXY_RADIUS, 0), blossomMat, sakuraCount * 3)
+    sakuraTrunks.castShadow = SHADOW_DIET.trunks
+    sakuraCanopies.castShadow = true
 
     let ti = 0
     let ci = 0
@@ -571,9 +657,11 @@ export class Scenery {
       const clusterCardStart = this.sakuraCloud.cardCount
       let sumX = 0
       let sumZ = 0
+      let sumT = 0
       for (let k = 0; k < sakuraPerStation; k++) {
         // Spread along the approach to the station, on the side opposite the platform.
         const t = marker.tFraction + (this.rngVeg() - 0.35) * 0.012
+        sumT += t
         const p = this.track.pointAt(t)
         const tangent = this.track.tangentAt(t)
         const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
@@ -612,7 +700,7 @@ export class Scenery {
         this.sakuraCloud.addTree(pos.x, groundY, pos.z, scale, 'sakura', isHill)
         this.carpetSpots.push({ x: pos.x, y: groundY, z: pos.z, radius: (1.7 + this.rngVeg()) * scale, evergreen: isHill })
       }
-      this.sakuraClusters.push({ x: sumX / sakuraPerStation, z: sumZ / sakuraPerStation, always: isHill })
+      this.sakuraClusters.push({ x: sumX / sakuraPerStation, z: sumZ / sakuraPerStation, t: sumT / sakuraPerStation, always: isHill })
       // The hill garden's cluster blooms all year; the rest follow spring.
       this.canopyCardPools.push({ kind: isHill ? 'sakuraEver' : 'sakura', start: clusterCardStart, count: this.sakuraCloud.cardCount - clusterCardStart })
     }
@@ -634,9 +722,11 @@ export class Scenery {
       ]
       let sumX = 0
       let sumZ = 0
+      let sumT = 0
       const len = this.track.getLength()
       for (const [along, lat, scale] of groveSpots) {
         const t = marker.tFraction + along / len
+        sumT += t
         const p = this.track.pointAt(t)
         const tangent = this.track.tangentAt(t)
         const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
@@ -677,7 +767,7 @@ export class Scenery {
           evergreen: true,
         })
       }
-      this.sakuraClusters.push({ x: sumX / groveSpots.length, z: sumZ / groveSpots.length, always: true })
+      this.sakuraClusters.push({ x: sumX / groveSpots.length, z: sumZ / groveSpots.length, t: sumT / groveSpots.length, always: true })
       this.canopyCardPools.push({ kind: 'sakuraEver', start: groveCardStart, count: this.sakuraCloud.cardCount - groveCardStart })
     }
     sakuraTrunks.count = ti
@@ -696,7 +786,8 @@ export class Scenery {
     const pineMat = new THREE.MeshStandardMaterial({ color: 0x2e4a2e, roughness: 0.95 })
     const pineFoliage = new THREE.InstancedMesh(new THREE.ConeGeometry(1.6, 4.4, 7), pineMat, pineCount)
     pineFoliage.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(pineCount * 3), 3)
-    pineTrunks.castShadow = pineFoliage.castShadow = true
+    pineTrunks.castShadow = SHADOW_DIET.trunks
+    pineFoliage.castShadow = true
     for (let k = 0; k < pineCount; k++) {
       // Resample (never skip: a skipped instance would be an identity matrix
       // at the world origin) until the pine is off the mountain road.
@@ -802,9 +893,25 @@ export class Scenery {
     const houseCount = 500
 
     // ——— Unit geometries ———
-    // Chamfered wall block: one-segment rounded box = a 45° chamfer for 44
-    // triangles. BoxGeometry-style per-face UVs keep the window texture flat.
-    const wallGeo = new RoundedBoxGeometry(1, 1, 1, 1, 0.05)
+    // Chamfered wall block: 22 triangles — vertical edges bevelled, a lid,
+    // no floor. BoxGeometry-style per-face UVs keep the window texture flat.
+    // (houseWall.ts has what the 108-triangle rounded box it replaces was
+    // spending the other 86 on.)
+    const wallArrays = buildHouseWallArrays()
+    const wallGeo = new THREE.BufferGeometry()
+    // A name and parameters the way three's own geometries carry them: the
+    // semantic fingerprint keys each record on `type(parameters)`, and a
+    // bare 'BufferGeometry' would let the block's shape change unnoticed.
+    Object.assign(wallGeo, {
+      type: 'HouseWallGeometry',
+      parameters: { chamfer: HOUSE_WALL_CHAMFER, flatU0: HOUSE_WALL_FLAT_U0, flatU1: HOUSE_WALL_FLAT_U1 },
+    })
+    wallGeo.setAttribute('position', new THREE.BufferAttribute(wallArrays.position, 3))
+    wallGeo.setAttribute('normal', new THREE.BufferAttribute(wallArrays.normal, 3))
+    wallGeo.setAttribute('uv', new THREE.BufferAttribute(wallArrays.uv, 2))
+    wallGeo.setIndex(new THREE.BufferAttribute(wallArrays.index, 1))
+    // One style per wall block, filled in as the houses are placed.
+    const wallStyle = new Float32Array(houseCount * 2)
 
     // Kirizuma gable prism (unit, scaled per instance), CLOSED underneath —
     // the open soffit let you see straight through the eaves into backfaces.
@@ -920,17 +1027,17 @@ export class Scenery {
     const gables = mk(gableGeo, roofMat, houseCount * 3)
     const hips = mk(hipGeo, roofMat, Math.ceil(houseCount * 0.9))
     const ridgeCapMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 })
-    const ridgeCaps = mk(new THREE.BoxGeometry(1, 1, 1), ridgeCapMat, houseCount * 2)
+    const ridgeCaps = mk(new THREE.BoxGeometry(1, 1, 1), ridgeCapMat, houseCount * 2, true, SHADOW_DIET.houseTrim)
     const doorMat = new THREE.MeshStandardMaterial({ color: 0x2e2622, roughness: 0.8 })
     const doors = mk(new THREE.PlaneGeometry(0.95, 1.9), doorMat, houseCount, false, false)
     // Block-wall fences (some wooden), the gated entrance's posts, and the
     // engawa porch: deck, posts and a lean-to awning.
     const fenceMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 })
-    const fences = mk(new THREE.BoxGeometry(1, 1, 1), fenceMat, houseCount * 4)
-    const gatePosts = mk(new THREE.BoxGeometry(0.22, 1.15, 0.22), fenceMat, houseCount * 2)
+    const fences = mk(new THREE.BoxGeometry(1, 1, 1), fenceMat, houseCount * 4, true, SHADOW_DIET.fences)
+    const gatePosts = mk(new THREE.BoxGeometry(0.22, 1.15, 0.22), fenceMat, houseCount * 2, true, SHADOW_DIET.thinPosts)
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x8a6a45, roughness: 0.85 })
-    const decks = mk(new THREE.BoxGeometry(1, 0.2, 1.1), woodMat, Math.ceil(houseCount * 0.7), false)
-    const deckPosts = mk(new THREE.CylinderGeometry(0.055, 0.055, 1, 5), woodMat, Math.ceil(houseCount * 0.7) * 3, false)
+    const decks = mk(new THREE.BoxGeometry(1, 0.2, 1.1), woodMat, Math.ceil(houseCount * 0.7), false, SHADOW_DIET.houseTrim)
+    const deckPosts = mk(new THREE.CylinderGeometry(0.055, 0.055, 1, 5), woodMat, Math.ceil(houseCount * 0.7) * 3, false, SHADOW_DIET.thinPosts)
     const awningMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 })
     const awnings = mk(new THREE.BoxGeometry(1, 0.07, 1), awningMat, Math.ceil(houseCount * 0.7))
     // Packed-earth path from the gate to the front door — the one stroke
@@ -983,6 +1090,11 @@ export class Scenery {
         const off = 16.5 + this.rngHouses() * 16
         const pos = p.clone().addScaledVector(normal, side * off)
         if (this.isNearRoad(pos.x, pos.z, 10)) continue
+        // Where every pool stood before this house: if the plot turns out
+        // to be authored ground (decided at the bottom, once the whole
+        // footprint is known) the house is taken back by rewinding to here.
+        const mWall = iWall, mGable = iGable, mHip = iHip, mRidge = iRidge, mDoor = iDoor, mFence = iFence
+        const mGatePost = iGatePost, mDeck = iDeck, mDeckPost = iDeckPost, mAwning = iAwning, mPath = iPath
         const w = 5 + this.rngHouses() * 3.5
         const d = 5 + this.rngHouses() * 3.5
         // Most entrances FACE THE TRACK (local +Z toward the rails) — the
@@ -1026,6 +1138,9 @@ export class Scenery {
 
         const wallTone = wallTones[Math.floor(this.rngHouses() * wallTones.length)]
         const roofTone = roofTones[Math.floor(this.rngHouses() * roofTones.length)]
+        // Which wall variant this house wears: read off the zone it stands
+        // in, never rolled — a die here would shift every house after it.
+        const wallStyleHere = HOUSE_STYLE[this.tierAtT(t)]
         const setRoofTint = (mesh: THREE.InstancedMesh, i: number, mul = 1.7) => {
           mesh.setColorAt(i, tint.setHex(roofTone).multiplyScalar(mul))
         }
@@ -1045,6 +1160,7 @@ export class Scenery {
         const hEff = h + spread
         put(walls, iWall, 0, h - hEff / 2, 0, mainW, hEff, mainD)
         walls.setColorAt(iWall, tint.setHex(wallTone).multiplyScalar(1.2))
+        wallStyle[iWall] = wallStyleHere
         iWall++
 
         // Roof + ridge for the main volume.
@@ -1073,9 +1189,11 @@ export class Scenery {
         }
 
         // L-plan wing: a lower volume to one flank, ridge turned 90°.
+        let wingReach = 0 // signed, along the house's own X: how far the wing's outer wall is from the centre
         if (arch === 'lplan') {
           const wingSide = this.rngHouses() < 0.5 ? 1 : -1
           const wingW = mainW * 0.55
+          wingReach = wingSide * (mainW / 2 + wingW - 0.35)
           const wingH = h * 0.74
           const wingD = mainD * 0.62
           const wingX = wingSide * (mainW / 2 + wingW / 2 - 0.35)
@@ -1083,6 +1201,7 @@ export class Scenery {
           const wingHEff = wingH + spread
           put(walls, iWall, wingX, wingH - wingHEff / 2, wingZ, wingW, wingHEff, wingD)
           walls.setColorAt(iWall, tint.setHex(wallTone).multiplyScalar(1.14))
+          wallStyle[iWall] = wallStyleHere
           iWall++
           put(gables, iGable, wingX, wingH - 0.1, wingZ, wingD, wingH * 0.5, wingW, Math.PI / 2)
           setRoofTint(gables, iGable)
@@ -1163,6 +1282,49 @@ export class Scenery {
           tint.setHSL(0.25 + this.rngHouses() * 0.09, 0.32 + this.rngHouses() * 0.15, 0.2 + this.rngHouses() * 0.12)
           tufts.setColorAt(ti2, tint)
         }
+
+        // Authored ground (tracksideClearance.ts): the 0.2.1 and 0.2.3 art
+        // passes built their own edge of town on part of this band, and a
+        // house dealt onto it stands INSIDE their geometry. Such a house is
+        // un-built — but only now, after every one of its dice has been
+        // rolled exactly as before: skipping the rolls instead would hand
+        // them to the next house and reshuffle every row after this one.
+        // Rewinding the cursors (and not counting the house, which is what
+        // indexes its tufts) lets the next house overwrite what was written.
+        //
+        // The footprint is the yard — fence to fence, plus the wing where
+        // there is one — laid along the track. The house's own +X runs
+        // against the direction of travel on the right-hand side and with it
+        // on the left; a back-turned house is the same thing rotated half a
+        // turn, which also swings its front yard to the far side.
+        const toAhead = (backTurned ? 1 : -1) * side
+        const yardFront = fz + HOUSE_YAW_SLACK
+        const yardBack = mainD * 0.62 + HOUSE_YAW_SLACK // the eave overhang
+        if (
+          onAuthoredGround({
+            segment: s,
+            segmentLength: span * this.track.getLength(),
+            fraction: 0.18 + 0.72 * ((k + 0.5) / here),
+            side: side as 1 | -1,
+            alongAhead: Math.max(fx, wingReach * toAhead) + HOUSE_YAW_SLACK,
+            alongBack: Math.max(fx, -wingReach * toAhead) + HOUSE_YAW_SLACK,
+            near: off - (backTurned ? yardBack : yardFront),
+            far: off + (backTurned ? yardFront : yardBack),
+          })
+        ) {
+          iWall = mWall
+          iGable = mGable
+          iHip = mHip
+          iRidge = mRidge
+          iDoor = mDoor
+          iFence = mFence
+          iGatePost = mGatePost
+          iDeck = mDeck
+          iDeckPost = mDeckPost
+          iAwning = mAwning
+          iPath = mPath
+          continue
+        }
         houseIdx++
       }
     }
@@ -1179,6 +1341,21 @@ export class Scenery {
     awnings.count = iAwning
     paths.count = iPath
     tufts.count = houseIdx * TUFTS_PER_HOUSE
+    // The style rides with the wall as a per-instance attribute — on the
+    // geometry, since an InstancedMesh only owns a matrix and a colour (the
+    // sectoriser re-packs it along with them). And because the fingerprint
+    // reads neither a material nor a custom attribute, the walls hand it
+    // their whole per-instance record as a seed table: matrix and colour
+    // exactly as the instance buffers hold them, plus the style.
+    wallGeo.setAttribute(HOUSE_STYLE_ATTRIBUTE, new THREE.InstancedBufferAttribute(wallStyle.slice(0, iWall), 1))
+    const wallRecords = new Float32Array(iWall * HOUSE_WALL_RECORD)
+    for (let i = 0; i < iWall; i++) {
+      const o = i * HOUSE_WALL_RECORD
+      wallRecords.set((walls.instanceMatrix.array as Float32Array).subarray(i * 16, i * 16 + 16), o)
+      wallRecords.set((walls.instanceColor!.array as Float32Array).subarray(i * 3, i * 3 + 3), o + 16)
+      wallRecords[o + 19] = wallStyle[i]
+    }
+    walls.userData.seedTable = wallRecords
     // Named one by one rather than as a bare list: these twelve are the pools
     // the ring sectorisation will split, and the name is the contract that
     // keeps the semantic hash steady across the split.
@@ -1226,7 +1403,7 @@ export class Scenery {
     // Long enough that the feet sink just below the ground plane (-0.58).
     const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.16, poleH + 0.58, 6), poleMat, count)
     const arms = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, 0.09, 0.09), poleMat, count * 2)
-    poles.castShadow = true
+    poles.castShadow = SHADOW_DIET.thinPosts
 
     const dummy = new THREE.Object3D()
     const tops: THREE.Vector3[] = []
@@ -1296,6 +1473,12 @@ export class Scenery {
     const dummy = new THREE.Object3D()
     const meshes: THREE.InstancedMesh[] = []
     const counters: number[] = []
+    // Instances ROLLED per design, as opposed to placed: the pool-full check
+    // below must keep reading what it always read, or a sign that is rolled
+    // and then turned away (see the platform keep-out) would let a later
+    // one through that used to stop after a single die — and from there on
+    // every signage roll would land on a different sign.
+    const rolled: number[] = []
     // The pylon the comment above always promised. The signs used to hang at
     // an ABSOLUTE height with nothing under them — dark planes nobody read by
     // day, until the night halos lit them up as a swarm of levitating lights
@@ -1317,20 +1500,25 @@ export class Scenery {
       const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.1, 5.8), mat, perDesign)
       meshes.push(mesh)
       counters.push(0)
+      rolled.push(0)
     }
 
     // Neon density is the loudest zone-contrast signal: none in quiet
     // stretches, a shopfront or two in mid ones, a wall of them downtown.
     const NEON_PER_TIER: Record<ZoneTier, number> = { quiet: 0, mid: 2, urban: 10 }
+    const trackLen = this.track.getLength()
     for (let s = 0; s < N; s++) {
       const station = STATIONS[s]
       const base = NEON_PER_TIER[station.theme.tier]
       if (base <= 0) continue
       const marker = this.track.markerFor(s)
       const signsHere = station.landmark ? Math.round(base * 1.4) : base
+      // `normal` below is the driver's right, so a left-hand platform is -1.
+      const platformSide = station.doorSide === 'left' ? -1 : 1
+      const authoredStation = (ART021_STATIONS as readonly number[]).includes(s) || (ART023_STATIONS as readonly number[]).includes(s)
       for (let k = 0; k < signsHere; k++) {
         const design = Math.floor(this.rngSignage() * NEON_SIGNS.length)
-        if (counters[design] + 2 > perDesign) continue
+        if (rolled[design] + 2 > perDesign) continue
         const t = marker.tFraction + (this.rngSignage() - 0.3) * 0.014
         // A sign floating over the trench hole would hang in mid-air.
         if (this.track.trenchDepthAt(t) > 0.25) continue
@@ -1346,6 +1534,14 @@ export class Scenery {
         // clearance — the draw COUNT must not change or every signage roll
         // after this one reshuffles.
         const clearance = 0.6 + this.rngSignage() * 2.2
+        rolled[design] += 2
+        // The spread is -53…+124 units along the track on a random side at
+        // 13…37 out: nothing stopped a pylon from landing ON the platform
+        // (3…14 out, canopy to 15.5), where it stood through the slab and
+        // out of the roof with its halo burning inside the station. Turned
+        // away here, with all seven of its dice already rolled, so every
+        // sign after it is the sign it was.
+        if (insidePlatformKeepOut((t - marker.tFraction) * trackLen, side === platformSide, off, PLATFORM_GEOM, authoredStation)) continue
         const groundY = groundHeightAt(p.y, off)
         const half = 2.9 * scale
         const y = groundY + clearance + half
@@ -1381,7 +1577,9 @@ export class Scenery {
     })
     poles.count = poleCount
     poles.instanceMatrix.needsUpdate = true
-    poles.castShadow = true
+    // The banner above casts; a 0.2-wide pole under it adds nothing a texel
+    // can hold.
+    poles.castShadow = SHADOW_DIET.thinPosts
     this.scene.add(tagGroup(poles, 'neon-sign-poles'))
   }
 
@@ -1634,12 +1832,13 @@ export class Scenery {
     // Sphere canopies demoted to invisible shadow proxies (same deal as the
     // cherries): the visible crowns are billboard cards with the broadleaf's
     // own atlas rows — Rubén's "cada árbol con su peculiaridad".
-    const canopyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, colorWrite: false, depthWrite: false })
-    const canopies = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 6), canopyMat, CAP * 2)
+    const canopyMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+    const canopies = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(SHADOW_PROXY_RADIUS, 0), canopyMat, CAP * 2)
     const hillPineMat = new THREE.MeshStandardMaterial({ color: 0x2e4a2e, roughness: 0.95 })
     const hillPines = new THREE.InstancedMesh(new THREE.ConeGeometry(1.6, 4.6, 7), hillPineMat, Math.ceil(TREES * 0.4))
     hillPines.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.ceil(TREES * 0.4) * 3), 3)
-    trunks.castShadow = canopies.castShadow = hillPines.castShadow = true
+    trunks.castShadow = SHADOW_DIET.trunks
+    canopies.castShadow = hillPines.castShadow = true
     const broadleafCardStart = this.sakuraCloud.cardCount
     let ti = 0
     let ci = 0
@@ -2363,7 +2562,8 @@ export class Scenery {
     const pineMat = new THREE.MeshStandardMaterial({ color: 0x2e4a2e, roughness: 0.95 })
     const crowns = new THREE.InstancedMesh(new THREE.ConeGeometry(2.0, 3.6, 7), pineMat, PINES)
     crowns.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(PINES * 3), 3)
-    trunks.castShadow = crowns.castShadow = true
+    trunks.castShadow = SHADOW_DIET.trunks
+    crowns.castShadow = true
     const tint = new THREE.Color()
     for (let i = 0; i < PINES; i++) {
       const t = T0 + ((i + 0.5) / PINES) * (T1 - T0) + (this.rngCoast() - 0.5) * 0.004
@@ -2536,7 +2736,7 @@ export class Scenery {
         const fall = this.petalSeeds[i * 4 + 3]
         const local = (this.time * fall + phase) % 8 // loops each petal from canopy height back to the top
         arr[i * 3] = cx + Math.sin(this.time * 0.7 + phase) * 1.6
-        arr[i * 3 + 1] = 8.2 - local
+        arr[i * 3 + 1] = this.petalGroundY[i] + 8.2 - local
         arr[i * 3 + 2] = cz + Math.cos(this.time * 0.5 + phase * 1.7) * 1.6
       }
       attr.needsUpdate = true

@@ -1,3 +1,4 @@
+import { parseShadowStride } from './shadowRig.ts'
 // ————————————————————————————————————————————————————————————————
 // Graphics URL flags, read ONCE at startup.
 //
@@ -43,10 +44,26 @@ export interface GfxFlags {
    * surface removal.
    */
   readonly occluder: boolean
+  /** `?shadow=legacy` — the whole 0.2.3 shadow rig: ±300 box, far 3000, bias worth 4.5 world units, no texel snapping, no edge fade, and every caster of 0.2.3. The A/B for the shadow diet and the fitted box. */
+  readonly shadowLegacy: boolean
+  /** `?shadow=trunks` — tree trunks cast again (they are below a texel at the fitted box, so by default they do not). */
+  readonly shadowTrunks: boolean
+  /** `?shadow=nofences` turns this off: fences stop casting. They still cast by default — the team asked for an A/B capture before dropping them. */
+  readonly shadowFences: boolean
+  /** `?shadowStride=N` (2..8) — redraw the shadow map every Nth frame in the cab. 1 = every frame, the default: cadence stays off until a phone says otherwise. */
+  readonly shadowStride: number
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
-export const GFX_DEFAULTS: GfxFlags = Object.freeze({ dpr: null, warmup: true, occluder: true })
+export const GFX_DEFAULTS: GfxFlags = Object.freeze({
+  dpr: null,
+  warmup: true,
+  occluder: true,
+  shadowLegacy: false,
+  shadowTrunks: false,
+  shadowFences: true,
+  shadowStride: 1,
+})
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
 const DPR_MIN = 0.5
@@ -69,7 +86,17 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
   // Not a measuring tool but a fuse: honoured for everyone.
   const warmup = params.get('warmup') !== 'off'
   const occluder = params.get('occluder') !== 'legacy'
-  return { dpr, warmup, occluder }
+  // `?shadow=` takes a comma-separated list: legacy, trunks, nofences.
+  const shadow = new Set((params.get('shadow') ?? '').split(',').map((v) => v.trim().toLowerCase()).filter(Boolean))
+  return {
+    dpr,
+    warmup,
+    occluder,
+    shadowLegacy: shadow.has('legacy'),
+    shadowTrunks: shadow.has('trunks'),
+    shadowFences: !shadow.has('nofences'),
+    shadowStride: parseShadowStride(params.get('shadowStride')),
+  }
 }
 
 /**
