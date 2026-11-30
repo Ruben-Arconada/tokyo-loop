@@ -8,6 +8,7 @@ import { focalPixels } from './projectedSize'
 import { Train, notchLabel, MAX_NOTCH, MAX_SPEED_KMH, SPEED_SCALE, OPEN_INSTANT_SECONDS, OPEN_QUICK_SECONDS, CLOSE_HURRY_SECONDS, RAIL_ADVISORY_KMH, isSharpDeparture, type DoorActionInfo, type RailCondition } from './Train'
 import { WindshieldFX } from './WindshieldFX'
 import { City, PLATFORM_GEOM } from './City'
+import { CCTV_AIM, CCTV_BACK, CCTV_HEIGHT, CCTV_LATERAL, CCTV_PITCH_MAX, CCTV_PITCH_MIN, CCTV_YAW_LIMIT } from './cctvMount'
 import { Passengers } from './Passengers'
 import { Precipitation } from './Precipitation'
 import { TrainConsist, CAB_OFFSET } from './TrainConsist'
@@ -32,6 +33,8 @@ import { GlowCards } from './glowCards'
 import { ArtPass021, type ArtPass021Report } from './ArtPass021'
 import { ArtPass023, type ArtPass023Report } from './ArtPass023'
 import { hybridModelLodDistance, setHybridModelFocal, type HybridPassengerReport } from './HybridPassengers021'
+import { StationKit, stationKitPlan } from './StationKit'
+import type { StationKitReport } from './stationKitContract'
 import { NEON_SIGNS } from './Scenery'
 import type { CameraMode } from './cameraModes'
 import { PerfLog, setActivePerfLog, perfMark, perfPhase, perfHeadline } from './PerfLog'
@@ -194,16 +197,11 @@ const EXT_PITCH_MAX = 0.95
 const EXT_DEFAULT_YAW = -(Math.PI - 0.55)
 /** How far past a platform the train must get before the platform camera hands over. */
 const PLATFORM_HANDOVER_UNITS = 150
-/** Where the station's own camera hangs: high, at the back, under the canopy. */
-const CCTV_HEIGHT = 5.15
-const CCTV_LATERAL = 12.2
-const CCTV_BACK = 22
-/** Pan/tilt limits from its mount — enough to follow the platform, never enough to lose it. */
-const CCTV_YAW_LIMIT = 0.62
-const CCTV_PITCH_MIN = -0.28
-const CCTV_PITCH_MAX = 0.2
-// The lenses (68° for the cab and the orbit, the CCTV's 95°) live in
-// framing.ts with the rule that fits the cab's to the HUD on wide screens.
+// The station camera's mount (lateral, height, back, pan/tilt) lives in
+// cctvMount.ts: the station kit's contract keeps that view clear and has to
+// read the same numbers. The lenses (68° for the cab and the orbit, the
+// CCTV's 95°) live in framing.ts with the rule that fits the cab's to the HUD
+// on wide screens.
 /** Shared read-only up vector for camera solves — never mutated. */
 const WORLD_UP = new THREE.Vector3(0, 1, 0)
 /**
@@ -244,6 +242,7 @@ export class Game {
   private artPass023: ArtPass023
   /** The 0.2.4 railway corridor; null under `?corridor=off`. */
   readonly trackside: Trackside | null = null
+  private stationKit: StationKit
   private passengers: Passengers
   private scenery: Scenery
   private dayNight: DayNightCycle
@@ -381,6 +380,8 @@ export class Game {
   artReport!: ArtPass021Report
   /** Auditable incremental cost and scope of the 0.2.3 Nara green slice. */
   art023Report!: ArtPass023Report
+  /** RC2 station shells: what was built, retired and checked (dev: `data-stationkit`). */
+  stationKitReport!: StationKitReport
   passengerArtReport!: HybridPassengerReport
   /** Reused every rainy frame — the windscreen's screen-space box. */
   private readonly wsClip = { x0: -1, y0: -1, x1: 1, y1: 1 }
@@ -560,7 +561,10 @@ export class Game {
       onCloseHurryUp: () => this.handleDoorsClosingWarning(),
       onDoorsClose: (_idx, info) => this.handleDoorsClose(info),
     })
-    this.city = new City(this.scene, this.track)
+    // Which stations wear a StationKit shell is decided before City builds the
+    // platforms: it must leave out the legacy props each shell replaces.
+    const kitPlan = stationKitPlan()
+    this.city = new City(this.scene, this.track, kitPlan)
     this.flow = new PassengerFlow(this.dayNightStartHour)
     this.schedule = new Schedule(
       this.track,
@@ -574,6 +578,8 @@ export class Game {
     this.artReport = this.artPass021.report
     this.artPass023 = new ArtPass023(this.scene, this.track)
     this.art023Report = this.artPass023.report
+    this.stationKit = new StationKit(this.scene, this.track, kitPlan, this.city.retiredLegacy)
+    this.stationKitReport = this.stationKit.report
     this.dayNight = new DayNightCycle(this.scene)
     this.consist = new TrainConsist(this.scene, this.track)
     this.buildTrackVisual()
@@ -587,9 +593,12 @@ export class Game {
     // (teleport, change of view, the platform camera handing over) is caught
     // again here, before three collects what to draw — and so are the frames
     // drawn outside the loop.
-    this.scene.onBeforeRender = (r, _s, camera) => {
+    // …and the station shells' LOD, by projected size, for whichever camera is
+    // about to draw — the loop, a paused frame, the capture harness alike.
+    this.scene.onBeforeRender = (renderer, _s, camera) => {
       drawDistance.beforeRender(camera)
-      this.trackside?.beforeRender(r, camera)
+      this.trackside?.beforeRender(renderer, camera)
+      this.stationKit.beforeRender(camera, renderer.domElement.height)
     }
     // The corridor goes in LAST among the static world (after the track, the
     // cab and the headlight): appended at the end of the traversal, it keeps
@@ -1142,6 +1151,7 @@ export class Game {
     this.artPass021.setSeason(this.season)
     this.artPass023.setSeason(this.season)
     this.trackside?.setSeason(this.season)
+    this.stationKit.setSeason(this.season)
     for (const pool of this.terrainPools) applySeasonToPool(pool, this.season)
     // The rail corridor joins the winter: the open-air bed moves onto the
     // atlas's snow tile and the beaten-earth band fades under snow. This used
@@ -2547,9 +2557,9 @@ export class Game {
     // can never end up staring at the sky or away down the line.
     const aim = this.camAim
       .copy(pPoint)
-      .addScaledVector(pNormal, pSide * (PLATFORM_GEOM.inner + 1.6))
-      .addScaledVector(pTangent, CCTV_BACK * 0.55)
-    aim.y += 1.6
+      .addScaledVector(pNormal, pSide * (PLATFORM_GEOM.inner + CCTV_AIM.insideEdge))
+      .addScaledVector(pTangent, CCTV_BACK * CCTV_AIM.aheadFraction)
+    aim.y += CCTV_AIM.up
     // `aim` is fully consumed as the base direction before being reused below.
     const baseDir = aim.sub(eye)
     const baseYaw = Math.atan2(baseDir.x, baseDir.z)
@@ -3232,6 +3242,7 @@ export class Game {
     perfPhase('f:city', () => this.city.update(dt, this.dayNight.nightFactor, this.train.targetStationIndex))
     perfPhase('f:art021', () => this.artPass021.update(this.dayNight.nightFactor))
     perfPhase('f:art023', () => this.artPass023.update(this.dayNight.nightFactor))
+    perfPhase('f:stationkit', () => this.stationKit.update(this.dayNight.nightFactor))
     // Real seconds, not clock-scaled: the train runs in real time, so if
     // arrivals followed the accelerated day the platform would win by default.
     perfPhase('f:flow', () => this.flow.update(dt, this.dayNight.timeOfDay))

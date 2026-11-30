@@ -95,6 +95,12 @@ export interface GfxFlags {
    * never compare a fingerprint taken with it against the reference table.
    */
   readonly poleClearance: boolean
+  /**
+   * `?stationkit=legacy` builds every station from the 0.2.3 platform pools,
+   * as if no family file existed: no kit shell, nothing retired. The A/B for
+   * each RC2 family train, and its fuse — honoured for everyone.
+   */
+  readonly stationKit: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -112,6 +118,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   lightLegacy: false,
   corridor: true,
   poleClearance: true,
+  stationKit: true,
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -151,6 +158,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     lightLegacy: params.get('light') === 'legacy',
     corridor: params.get('corridor') !== 'off',
     poleClearance: params.get('poles') !== 'legacy',
+    stationKit: params.get('stationkit') !== 'legacy',
   }
 }
 

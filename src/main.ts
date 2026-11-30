@@ -82,6 +82,9 @@ function exposeDevHandles(game: Game) {
   // The corridor's design budget (vegContract.ts); `null` under ?corridor=off.
   // Live counts: `__game.trackside.stats()`.
   document.documentElement.dataset.vegcorridor = JSON.stringify(game.trackside?.report ?? null)
+  // RC2 station shells: per station the real post-merge LOD0/LOD1 cost and the
+  // contract's verdict, plus what each legacy pool gave up (StationKit.ts).
+  document.documentElement.dataset.stationkit = JSON.stringify(game.stationKitReport)
   // The audio singleton has no other reachable handle, and every sound in the
   // game is synthesized — reading gain nodes from the console is the only way
   // to check a mix without ears on the device.

@@ -30,6 +30,9 @@
  * so it is independent of where the cab is in the world. Exported by
  * CabInterior as `CAB_FRAMING`, derived from TrainConsist's shared constants.
  */
+// One number for the station camera's lens: the kit's contract (which keeps
+// that view clear) and this module must read the same one.
+import { CCTV_FOV } from './cctvMount.ts'
 export interface CabFraming {
   /** Top edge of the windscreen glass: y / depth, positive up. */
   readonly glassTop: number
@@ -94,7 +97,7 @@ export const FRAMING = Object.freeze({
   /** The game's own lens (cab and outside orbit) — unchanged from 0.2.3. */
   normalFov: 68,
   /** The platform CCTV lens: Rubén's choice (2026-07-30), never touched by the fit. */
-  cctvFov: 95,
+  cctvFov: CCTV_FOV,
   /**
    * The widest aspect that keeps `normalFov` untouched. The floor on the
    * horizontal angle is what 68° vertical gives here (94.66°): narrower

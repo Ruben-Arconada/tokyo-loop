@@ -10,6 +10,7 @@ import { tagGroup } from './worldHash'
 import { drawDistance } from './drawDistance'
 import { SignUploadWindow, dwellFillOrder, signWanted } from './signResidency'
 import { perfMark } from './PerfLog'
+import { LEGACY_FIXTURES, LEGACY_LAMP_ZS, NAME_BOARD, RETIRED_LEGACY_POOLS, VENDING, type StationKitPlanEntry } from './stationKitRecipe'
 
 const THEME_GROUPS = ['business', 'downtown', 'shitamachi', 'green', 'youth', 'bay'] as const
 
@@ -32,9 +33,11 @@ const COLUMN_Y = PLATFORM_TOP + COLUMN_HEIGHT / 2
 const COLUMN_TOP = PLATFORM_TOP + COLUMN_HEIGHT
 const ROOF_THICK = 0.5
 const ROOF_Y = COLUMN_TOP + ROOF_THICK / 2
-const SIGN_Y = 4.15
-const SIGN_W = 7
-const SIGN_H = SIGN_W / (1024 / 384)
+// The board's place and size live with the StationKit recipe API, which has
+// to hang a frame behind it; same numbers, one copy.
+const SIGN_Y = NAME_BOARD.y
+const SIGN_W = NAME_BOARD.width
+const SIGN_H = NAME_BOARD.height
 /** Bounding sphere of a station's two name boards and the gap between them, for the draw-distance pass. */
 const SIGN_BOARD_RADIUS = Math.hypot(SIGN_W / 2, SIGN_H / 2) + 0.2
 const FRAME_W = SIGN_W + 0.4
@@ -57,7 +60,7 @@ const ROOF_OUTER = PLATFORM_OUTER + 1.5
 const ROOF_MID = (ROOF_INNER + ROOF_OUTER) / 2
 const ROOF_WIDTH = ROOF_OUTER - ROOF_INNER
 const COLUMN_ZS = [-28, -14, 0, 14, 28]
-const LAMP_ZS = [-28, -14, 0, 14, 28]
+const LAMP_ZS = LEGACY_LAMP_ZS
 
 /**
  * Single platform footprint for procedural stations, authored 0.2.1 canopies
@@ -158,9 +161,15 @@ export class City {
   /** 0.2.1 composition overrides must not reshuffle the rest of `city`. */
   private rngArt021Backdrop = worldStream('art021-backdrop')
 
-  constructor(scene: THREE.Scene, track: Track) {
+  /** Which stations wear a StationKit shell (StationKit.stationKitPlan), by ring index; null = the 0.2.3 platform. */
+  private readonly kitPlan: readonly (StationKitPlanEntry | null)[]
+  /** Legacy pool → instances it no longer holds because a kit shell replaced them (empty with no shells). */
+  readonly retiredLegacy: Record<string, number> = {}
+
+  constructor(scene: THREE.Scene, track: Track, kitPlan: readonly (StationKitPlanEntry | null)[] = []) {
     this.scene = scene
     this.track = track
+    this.kitPlan = kitPlan
     this.buildBuildings()
     this.buildPlatforms()
     // The boards around the train's first stop, so the start screen does not
@@ -479,7 +488,33 @@ export class City {
     let rusticIdx = 0
     let modernIdx = 0
 
+    // ——— StationKit (RC2): the sixteen pools a kit shell replaces ———
+    // A station whose family has a recipe gets its canopy, columns, braces,
+    // benches, clock, map board, sign frame… from the kit, so these pools
+    // simply do not place an instance there. Instances are written with a
+    // running counter per pool, never at `s * k + i`: a skipped station leaves
+    // no gap and no identity matrix (a degenerate instance at the world
+    // origin would still be drawn and fingerprinted). With no shell anywhere
+    // the counter walks the exact legacy indices, so the world is unchanged.
+    // The other eight pools carry live wiring (City.update's emissives, the
+    // night halos that read lamp and lantern positions back, the のりば
+    // boards) and are NEVER retired; a shell only says where its lamps,
+    // boards, LED strip and lanterns hang (FixtureAnchors).
+    const retiredPools = new Map<THREE.InstancedMesh, number>([
+      [roof, 0], [fascia, 0], [columns, 0], [columnBands, 0], [struts, 0], [lampHousing, 0],
+      [signFrame, 0], [signRods, 0], [bench, 0], [clockPole, 0], [clockFace, 0], [mapBoard, 0],
+      [ridges, 0], [lanternPosts, 0], [windbreaks, 0], [beams, 0],
+    ])
+    /** Next free slot of a retired pool, or −1 when this station's shell replaces it. */
+    const slot = (mesh: THREE.InstancedMesh, shell: boolean) => {
+      if (shell) return -1
+      const i = retiredPools.get(mesh)!
+      retiredPools.set(mesh, i + 1)
+      return i
+    }
+
     const put = (mesh: THREE.InstancedMesh, index: number, group: THREE.Group, local: THREE.Vector3, yRot = 0, xRot = 0, zRot = 0) => {
+      if (index < 0) return
       dummy.position.copy(local).applyMatrix4(group.matrixWorld)
       dummy.quaternion.copy(group.quaternion)
       if (yRot) dummy.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yRot))
@@ -504,13 +539,16 @@ export class City {
       const tangent = this.track.tangentAt(marker.tFraction)
 
       const style = station.theme.tier === 'quiet' ? STYLE.rustic : STYLE.modern
+      const shell = this.kitPlan[s] != null
+      const anchors = this.kitPlan[s]?.anchors ?? LEGACY_FIXTURES
       platformSlab.setColorAt(s, tint.setHex(style.slab))
-      roof.setColorAt(s, tint.setHex(style.roof))
-      fascia.setColorAt(s, tint.setHex(style.fascia))
-      bench.setColorAt(s, tint.setHex(style.bench))
-      for (let c = 0; c < COLUMN_ZS.length; c++) {
-        columns.setColorAt(s * COLUMN_ZS.length + c, tint.setHex(style.column))
-        beams.setColorAt(s * COLUMN_ZS.length + c, tint.setHex(style.column).multiplyScalar(0.82))
+      const roofIdx = slot(roof, shell)
+      const fasciaIdx = slot(fascia, shell)
+      const benchIdx = slot(bench, shell)
+      if (!shell) {
+        roof.setColorAt(roofIdx, tint.setHex(style.roof))
+        fascia.setColorAt(fasciaIdx, tint.setHex(style.fascia))
+        bench.setColorAt(benchIdx, tint.setHex(style.bench))
       }
 
       const group = new THREE.Group()
@@ -533,60 +571,64 @@ export class City {
       put(platformSlab, s, group, new THREE.Vector3(sx(PLATFORM_MID), PLATFORM_TOP - 0.9, 0))
       put(safetyStrip, s, group, new THREE.Vector3(sx(PLATFORM_INNER + 0.3), 1.24, 0))
       put(tactileStrip, s, group, new THREE.Vector3(sx(PLATFORM_INNER + 0.9), 1.23, 0))
-      put(roof, s, group, new THREE.Vector3(sx(ROOF_MID), ROOF_Y, 0))
-      put(fascia, s, group, new THREE.Vector3(sx(ROOF_INNER + 0.1), COLUMN_TOP - 0.15, 0))
+      put(roof, roofIdx, group, new THREE.Vector3(sx(ROOF_MID), ROOF_Y, 0))
+      put(fascia, fasciaIdx, group, new THREE.Vector3(sx(ROOF_INNER + 0.1), COLUMN_TOP - 0.15, 0))
 
-      COLUMN_ZS.forEach((cz, i) => {
-        const idx = s * COLUMN_ZS.length + i
-        put(columns, idx, group, new THREE.Vector3(sx(PLATFORM_OUTER - 0.6), COLUMN_Y, cz))
-        put(columnBands, idx, group, new THREE.Vector3(sx(PLATFORM_OUTER - 0.6), PLATFORM_TOP + 0.6, cz))
-        put(struts, idx, group, new THREE.Vector3(sx(PLATFORM_OUTER - 1.5), COLUMN_TOP - 0.05, cz), 0, 0, -side * Math.PI * 0.18)
-        put(beams, idx, group, new THREE.Vector3(sx(ROOF_MID), COLUMN_TOP - 0.12, cz))
+      COLUMN_ZS.forEach((cz) => {
+        const columnIdx = slot(columns, shell)
+        const beamIdx = slot(beams, shell)
+        if (!shell) {
+          columns.setColorAt(columnIdx, tint.setHex(style.column))
+          beams.setColorAt(beamIdx, tint.setHex(style.column).multiplyScalar(0.82))
+        }
+        put(columns, columnIdx, group, new THREE.Vector3(sx(PLATFORM_OUTER - 0.6), COLUMN_Y, cz))
+        put(columnBands, slot(columnBands, shell), group, new THREE.Vector3(sx(PLATFORM_OUTER - 0.6), PLATFORM_TOP + 0.6, cz))
+        put(struts, slot(struts, shell), group, new THREE.Vector3(sx(PLATFORM_OUTER - 1.5), COLUMN_TOP - 0.05, cz), 0, 0, -side * Math.PI * 0.18)
+        put(beams, beamIdx, group, new THREE.Vector3(sx(ROOF_MID), COLUMN_TOP - 0.12, cz))
       })
       // Hanging boards under the canopy near each platform end, readable both ways.
-      ;[-18, 18].forEach((hz, i) => {
+      anchors.hangingSigns.forEach(([hx, hy, hz], i) => {
         for (const flip of [0, 1]) {
           const idx = s * 4 + i * 2 + flip
-          put(hangSigns, idx, group, new THREE.Vector3(sx(ROOF_MID - 1), COLUMN_TOP - 0.62, hz + (flip ? 0.02 : -0.02)), flip ? Math.PI : 0)
+          put(hangSigns, idx, group, new THREE.Vector3(sx(hx), hy, hz + (flip ? 0.02 : -0.02)), flip ? Math.PI : 0)
         }
       })
 
-      LAMP_ZS.forEach((lz, i) => {
+      anchors.lamps.forEach(([lx, ly, lz], i) => {
         const idx = s * LAMP_ZS.length + i
-        put(lampBody, idx, group, new THREE.Vector3(sx(PLATFORM_MID), 5.75, lz))
-        put(lampHousing, idx, group, new THREE.Vector3(sx(PLATFORM_MID), 5.95, lz))
+        put(lampBody, idx, group, new THREE.Vector3(sx(lx), ly, lz))
+        put(lampHousing, slot(lampHousing, shell), group, new THREE.Vector3(sx(PLATFORM_MID), 5.95, lz))
       })
 
-      put(signFrame, s, group, new THREE.Vector3(sx(PLATFORM_INNER + 1.2), SIGN_Y, 10))
-      ;[-1, 1].forEach((rodSide, i) => {
-        const idx = s * 2 + i
-        put(signRods, idx, group, new THREE.Vector3(sx(PLATFORM_INNER + 1.2), ROD_Y, 10 + rodSide * (FRAME_W / 2 - 0.15)))
+      put(signFrame, slot(signFrame, shell), group, new THREE.Vector3(sx(PLATFORM_INNER + 1.2), SIGN_Y, 10))
+      ;[-1, 1].forEach((rodSide) => {
+        put(signRods, slot(signRods, shell), group, new THREE.Vector3(sx(PLATFORM_INNER + 1.2), ROD_Y, 10 + rodSide * (FRAME_W / 2 - 0.15)))
       })
 
       const isRustic = station.theme.tier === 'quiet'
       if (isRustic) {
-        put(ridges, rusticIdx, group, new THREE.Vector3(sx(ROOF_MID), ROOF_Y + ROOF_THICK / 2, 0))
+        put(ridges, slot(ridges, shell), group, new THREE.Vector3(sx(ROOF_MID), ROOF_Y + ROOF_THICK / 2, 0))
         for (let li = 0; li < 2; li++) {
           const idx = rusticIdx * 2 + li
-          const lz = li === 0 ? -24 : 24
-          put(lanternPosts, idx, group, new THREE.Vector3(sx(PLATFORM_INNER + 2.2), PLATFORM_TOP + 1.05, lz))
-          put(lanterns, idx, group, new THREE.Vector3(sx(PLATFORM_INNER + 2.2), PLATFORM_TOP + 2.25, lz))
+          const [lx, ly, lz] = anchors.lanterns[li]
+          put(lanternPosts, slot(lanternPosts, shell), group, new THREE.Vector3(sx(PLATFORM_INNER + 2.2), PLATFORM_TOP + 1.05, lz))
+          put(lanterns, idx, group, new THREE.Vector3(sx(lx), ly, lz))
         }
         rusticIdx++
       } else {
         for (let wi = 0; wi < 2; wi++) {
-          const idx = modernIdx * 2 + wi
-          put(windbreaks, idx, group, new THREE.Vector3(sx(PLATFORM_INNER + 1.8), PLATFORM_TOP + 0.75, wi === 0 ? -14 : 16))
+          put(windbreaks, slot(windbreaks, shell), group, new THREE.Vector3(sx(PLATFORM_INNER + 1.8), PLATFORM_TOP + 0.75, wi === 0 ? -14 : 16))
         }
-        put(ledStrips, modernIdx, group, new THREE.Vector3(sx(ROOF_INNER + 0.4), COLUMN_TOP - 0.32, 0))
+        const [ledX, ledY, ledZ] = anchors.ledStrip
+        put(ledStrips, modernIdx, group, new THREE.Vector3(sx(ledX), ledY, ledZ))
         modernIdx++
       }
 
-      put(bench, s, group, new THREE.Vector3(sx(PLATFORM_MID - 1.5), PLATFORM_TOP + 0.45, -20))
-      put(vending, s, group, new THREE.Vector3(sx(PLATFORM_OUTER - 1.2), PLATFORM_TOP + 0.95, -8))
-      put(clockPole, s, group, new THREE.Vector3(sx(PLATFORM_OUTER - 1.2), PLATFORM_TOP + 1.3, 22))
-      put(clockFace, s, group, new THREE.Vector3(sx(PLATFORM_OUTER - 1.2), PLATFORM_TOP + 2.65, 22), 0, 0, side * Math.PI / 2)
-      put(mapBoard, s, group, new THREE.Vector3(sx(PLATFORM_MID - 1.5), PLATFORM_TOP + 1.15, -28))
+      put(bench, benchIdx, group, new THREE.Vector3(sx(PLATFORM_MID - 1.5), PLATFORM_TOP + 0.45, -20))
+      put(vending, s, group, new THREE.Vector3(sx(VENDING.x), VENDING.y, VENDING.z))
+      put(clockPole, slot(clockPole, shell), group, new THREE.Vector3(sx(PLATFORM_OUTER - 1.2), PLATFORM_TOP + 1.3, 22))
+      put(clockFace, slot(clockFace, shell), group, new THREE.Vector3(sx(PLATFORM_OUTER - 1.2), PLATFORM_TOP + 2.65, 22), 0, 0, side * Math.PI / 2)
+      put(mapBoard, slot(mapBoard, shell), group, new THREE.Vector3(sx(PLATFORM_MID - 1.5), PLATFORM_TOP + 1.15, -28))
 
       const prev = STATIONS[prevStationIndex(s)]
       const next = STATIONS[nextStationIndex(s)]
@@ -638,13 +680,34 @@ export class City {
       this.addLandmarkProps(station.id, group, station.theme.accentColor)
     }
 
+    if (import.meta.env.DEV) {
+      // The contract test pins the 16 + 8 split by NAME; this is where the
+      // names meet the meshes that actually get skipped.
+      const names = instancedPools.filter(([mesh]) => retiredPools.has(mesh)).map(([, name]) => name).sort()
+      if (names.join() !== [...RETIRED_LEGACY_POOLS].sort().join()) {
+        throw new Error(`City: los pools retirables (${names}) no son RETIRED_LEGACY_POOLS`)
+      }
+    }
     for (const [mesh, group] of instancedPools) {
+      const live = retiredPools.get(mesh)
+      if (live !== undefined && live < mesh.count) {
+        this.retiredLegacy[group] = mesh.count - live
+        mesh.count = live
+        // The last family train empties a pool: kept in the graph (the
+        // fingerprint reads its zero count) but never drawn or warmed again.
+        if (live === 0) {
+          mesh.visible = false
+          mesh.userData.skipWarmup = true
+        }
+      }
       mesh.instanceMatrix.needsUpdate = true
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
       this.scene.add(tagGroup(mesh, group))
     }
     this.lampMaterials.push(lampMat)
-    this.canopyPools.push(registerPool('roof', roof.instanceColor!))
+    // Only the canopies still standing take legacy snow; a kit shell whitens
+    // its own roof through a uniform (ArtKit, aFx).
+    this.canopyPools.push(registerPool('roof', roof.instanceColor!, 0, roof.count))
   }
 
   /**
