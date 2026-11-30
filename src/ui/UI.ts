@@ -49,6 +49,8 @@ export interface UICallbacks {
   onProbeStart: () => void
   /** Worst-case 0.2.3 Nara↔Nishiki run, split by place and thermal half. */
   onGraphicsProbeStart: () => void
+  /** Clear spring noon with the shadow pass on: Dōtonbori↔Otaru tunnel, Nagoya and Takayama, by place and thermal half. */
+  onNoonProbeStart: () => void
   onPerfExport: () => string
   onPerfClear: () => void
 }
@@ -1128,6 +1130,10 @@ export class UI {
         this.toggleMenu()
         this.cb.onGraphicsProbeStart()
       })
+      el.querySelector('.btn-noon-probe')!.addEventListener('click', () => {
+        this.toggleMenu()
+        this.cb.onNoonProbeStart()
+      })
       // Clipboard writes must happen inside the gesture, so the export runs here
       // rather than being pushed in from the game loop.
       el.querySelector('.btn-perf-copy')!.addEventListener('click', () => this.copyPerfLog())
@@ -1145,10 +1151,10 @@ export class UI {
 
   /**
    * The «Rendimiento» block of the pause menu: the frame-time recorder, the
-   * two automated probes and the log hand-off. BUILT only for a tester — an
+   * three automated probes and the log hand-off. BUILT only for a tester — an
    * empty string otherwise, not a hidden element. A probe takes the train
-   * away for up to six minutes and forces winter, blizzard and 22:00 on the
-   * world; that is a workbench, and a player's menu must not have it in the
+   * away for up to eight minutes and forces its own season, sky and hour on
+   * the world; that is a workbench, and a player's menu must not have it in the
    * DOM at all (nor a store bundle in its code: see `tester`).
    *
    * Its labels are filled in by setPerfState and by `tt()` here, not through
@@ -1163,6 +1169,7 @@ export class UI {
           <button class="btn-perf"></button>
           <button class="btn-probe btn-sector-probe" data-tt="perf.probeSectors"></button>
           <button class="btn-probe btn-graphics-probe" data-tt="perf.probeGraphics"></button>
+          <button class="btn-probe btn-noon-probe" data-tt="perf.probeNoon"></button>
           <p class="perf-headline"></p>
           <div class="perf-actions hidden">
             <button class="btn-perf-copy" data-tt="perf.copy"></button>

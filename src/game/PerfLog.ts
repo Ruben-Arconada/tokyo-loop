@@ -265,7 +265,7 @@ export class PerfLog {
    * suffers falls on both alike.
    */
   private segment: string | null = null
-  private segments = new Map<string, { frames: number; totalMs: number; maxMs: number; over17: number; over33: number; hist: Uint32Array }>()
+  private segments = new Map<string, { frames: number; totalMs: number; maxMs: number; over17: number; over33: number; shadowFrames: number; hist: Uint32Array }>()
   /** Frames captured in the current recording — 0 means there is nothing to hand over yet. */
   frames = 0
   private hist = new Uint32Array(BUCKETS + 1)
@@ -406,7 +406,7 @@ export class PerfLog {
     if (this.segment) {
       let seg = this.segments.get(this.segment)
       if (!seg) {
-        seg = { frames: 0, totalMs: 0, maxMs: 0, over17: 0, over33: 0, hist: new Uint32Array(BUCKETS + 1) }
+        seg = { frames: 0, totalMs: 0, maxMs: 0, over17: 0, over33: 0, shadowFrames: 0, hist: new Uint32Array(BUCKETS + 1) }
         this.segments.set(this.segment, seg)
       }
       seg.frames++
@@ -414,6 +414,7 @@ export class PerfLog {
       if (s.frameMs > seg.maxMs) seg.maxMs = s.frameMs
       if (s.frameMs > 17) seg.over17++
       if (s.frameMs > 33) seg.over33++
+      if (s.shadowPass) seg.shadowFrames++
       seg.hist[bucket]++
     }
 
@@ -682,6 +683,9 @@ export class PerfLog {
             maxMs: Math.round(g.maxMs),
             over17: g.over17,
             over33: g.over33,
+            // Per row, so a noon log shows which places really paid for the
+            // sun's shadow pass and which (the tunnel) mostly did not.
+            shadowFrames: g.shadowFrames,
           }]
         }),
       ),

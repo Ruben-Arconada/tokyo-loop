@@ -14,7 +14,18 @@ import { TrainConsist, CAB_OFFSET } from './TrainConsist'
 import { interpolateLoopProgress, stepAlpha } from './renderInterp'
 import { CabInterior } from './CabInterior'
 import { requestedSectors, sectorizeWorld, setSectorsEnabled, type SectorizeReport } from './sectorize'
-import { graphicsProbeSegment, probeLegPlan } from './probePlan'
+import {
+  graphicsProbeSegment,
+  NOON_PORTAL_LINGER_SECONDS,
+  NOON_PROBE_LEGS,
+  NOON_PROBE_PLACES,
+  NOON_PROBE_ROUTE,
+  NOON_PROBE_SCENE,
+  NOON_TUNNEL_LANDING_UNITS,
+  noonProbeLeg,
+  noonProbeSegment,
+  probeLegPlan,
+} from './probePlan'
 import { AmbienceTrack } from './zoneAmbience'
 import { GlowCards } from './glowCards'
 import { ArtPass021, type ArtPass021Report } from './ArtPass021'
@@ -626,6 +637,7 @@ export class Game {
       onPerfToggle: () => this.togglePerfRecording(),
       onProbeStart: () => this.startProbe('sectors'),
       onGraphicsProbeStart: () => this.startProbe('graphics023'),
+      onNoonProbeStart: () => this.startProbe('noon'),
       onPerfExport: () => (this.perf.frames > 0 ? this.perf.export() : PerfLog.stored()),
       onPerfClear: () => {
         PerfLog.clearStored()
@@ -1386,7 +1398,7 @@ export class Game {
    * a jump is a fresh start, not a service failure — and the timetable
    * resyncs to ON TIME at the landing point.
    */
-  private teleportToStation(idx: number, announce = true) {
+  private teleportToStation(idx: number, announce = true, landingUnits = 300) {
     if (!this.started) return
     // Abandon any in-progress stop cleanly: melody off, sprites back to
     // their queues, no transfer left half-counted.
@@ -1402,7 +1414,10 @@ export class Game {
     // the train still at a stand and nothing decoded: the chime played and the
     // words were silently skipped. Same cushion, measured from the real
     // threshold; for Otaru that is 490, still deep inside the tunnel.
-    const UNITS_BEFORE = Math.max(300, (STATIONS[idx].announceUnitsBefore ?? 0) + 40)
+    // `landingUnits` only ever moves the landing FURTHER back (the noon
+    // probe's tunnel leg starts before the entry portal); the cushion above
+    // still holds as a floor.
+    const UNITS_BEFORE = Math.max(landingUnits, (STATIONS[idx].announceUnitsBefore ?? 0) + 40)
     this.train.jumpToApproach(idx, UNITS_BEFORE)
     // The timetable is told the DISTANCE, not a share of the segment: the
     // landing can sit before the previous station altogether (Nishiki→Nara is
@@ -2455,6 +2470,23 @@ export class Game {
   /** 0.2.3 alternates the adjacent control (Nishiki) and authored green hero (Nara). */
   private static readonly GRAPHICS_PROBE_STATIONS = [3, 4]
   /**
+   * The noon run's destinations in NOON_PROBE_PLACES order (tunnel → Otaru,
+   * urban → Nagoya, quiet → Takayama), resolved by id so that reordering the
+   * ring cannot silently swap a place for another.
+   */
+  private static readonly NOON_PROBE_STATIONS = NOON_PROBE_PLACES.map((place) =>
+    STATIONS.findIndex((s) => s.id === NOON_PROBE_ROUTE[place]))
+  /**
+   * The world each long probe forces for its whole run (restored by endProbe).
+   * 0.2.3's is the heaviest precipitation costume under a closed winter night;
+   * the noon one is the opposite worst case — clear sky, sun high, the shadow
+   * pass on every open-air frame — which no phone run had ever paid for.
+   */
+  private static readonly PROBE_SCENES = {
+    graphics023: { hour: 22, season: 'winter', weather: 'storm' },
+    noon: NOON_PROBE_SCENE,
+  } as const satisfies Record<'graphics023' | 'noon', { hour: number; season: Season; weather: Weather }>
+  /**
    * The button's job CHANGED with the sectorisation experiment (Rubén's call).
    * The per-station hitch it used to hunt is closed — it was speechSynthesis,
    * fixed and shipped — so the probe now answers the question that is open:
@@ -2486,13 +2518,26 @@ export class Game {
   private static readonly PROBE_LINGER_SECONDS = 5
   /** A leg that never announces (something went wrong) must not hang the run. */
   private static readonly PROBE_LEG_TIMEOUT = 40
+  /**
+   * A noon tunnel leg is twice as long (~460 units from a standing start in
+   * the open trench to the exit portal: ~30 s at P5's 3.3 km/h/s); this bounds
+   * the wait for the exit portal if the cab never reports leaving the tunnel.
+   */
+  private static readonly NOON_TUNNEL_LEG_TIMEOUT = 60
 
   /** Frames to draw in the cab BEFORE recording starts — see `arming` in startProbe. */
   private static readonly PROBE_ARM_FRAMES = 3
 
   private probe: {
-    kind: 'sectors' | 'graphics023'
+    kind: 'sectors' | 'graphics023' | 'noon'
     leg: number
+    /**
+     * Noon tunnel legs only: the leg is not over until the cab has gone
+     * through the tunnel AND out of the exit portal (see updateProbe).
+     * `sawTunnel` tells "not in yet" from "already out".
+     */
+    portalPending: boolean
+    sawTunnel: boolean
     totalLegs: number
     linger: number
     legTime: number
@@ -2512,7 +2557,7 @@ export class Game {
    * recording, alternates the two stations waiting for each arrival, then
    * stops and opens the menu with the log ready to copy.
    */
-  private startProbe(kind: 'sectors' | 'graphics023') {
+  private startProbe(kind: 'sectors' | 'graphics023' | 'noon') {
     if (import.meta.env.VITE_STORE_BUILD === '1') return
     if (!this.started || this.probe) return
     if (this.perf.recording) this.togglePerfRecording()
@@ -2531,20 +2576,26 @@ export class Game {
     this.setCameraMode('cab')
     this.lookYaw = 0
     this.lookPitch = 0
-    if (kind === 'graphics023') {
+    if (kind !== 'sectors') {
       // Whole world BEFORE the seasonal pass: seasonal pools retain handles
       // to the originals, so recolouring while pieces are live would update a
       // hidden copy and make the winter probe visually false.
       if (before.sectorsBefore) setSectorsEnabled(this.sectorReport, false)
-      // Reproducible worst case for the newly published green slice: the heaviest
-      // precipitation costume, a closed winter sky and no moving clock. These
-      // are temporary test conditions; endProbe restores every prior setting.
+      // Reproducible worst case for the run: a fixed season, sky and hour
+      // and no moving clock (PROBE_SCENES). These are temporary test
+      // conditions; endProbe restores every prior setting.
+      const scene = Game.PROBE_SCENES[kind]
       this.timeScale = 0
-      this.dayNight.timeOfDay = 22
+      this.dayNight.timeOfDay = scene.hour
       this.setWeatherAuto(false)
-      this.season = 'winter'
-      this.weather = 'storm'
+      this.season = scene.season
+      this.weather = scene.weather
       this.applyAtmosphere()
+      // The cloud lid eases towards its goal over about a second. Coming from
+      // a rainy session, the first noon leg would open with the sun still
+      // behind it and the shadow pass off — the very cost the run is for. The
+      // 0.2.3 run keeps its original ease so its laps stay comparable.
+      if (kind === 'noon') this.dayNight.overcast = this.dayNight.overcastGoal
     }
     // Armed for a few frames before recording begins: coming from an outside
     // view, the cab's own textures and shaders reach the GPU on its first
@@ -2556,8 +2607,10 @@ export class Game {
       && (this.sectorReport.pairs.length > 0 || (this.sectorReport = sectorizeWorld(this.scene, { sectors: 6 })).pairs.length > 0)
     this.probe = {
       kind,
-      totalLegs: kind === 'graphics023' ? Game.GRAPHICS_PROBE_LEGS : Game.PROBE_LEGS,
+      totalLegs: kind === 'graphics023' ? Game.GRAPHICS_PROBE_LEGS : kind === 'noon' ? NOON_PROBE_LEGS : Game.PROBE_LEGS,
       leg: -1,
+      portalPending: false,
+      sawTunnel: false,
       linger: 0,
       legTime: 0,
       arming: Game.PROBE_ARM_FRAMES,
@@ -2576,43 +2629,96 @@ export class Game {
     }
     p.linger = Game.PROBE_LINGER_SECONDS
     p.legTime = 0
-    // The schedule lives in probePlan.ts with its own tests, because the first
-    // real run shipped confounded: station and condition both came from
-    // `leg % 2`, so sectors:off only ever measured the Kiyomizu climb and
-    // sectors:on only ever the Fushimi run. Now stations alternate every leg
-    // and the condition runs ABBA over them.
-    const stations = p.kind === 'graphics023' ? Game.GRAPHICS_PROBE_STATIONS : Game.SECTOR_PROBE_STATIONS
-    const plan = probeLegPlan(p.leg, stations.length)
-    // Flip BEFORE the teleport: the jump already absorbs a discontinuity, so
-    // the swap's own cost lands in the between-legs seam and not mid-drive.
-    if (p.abReady) {
-      setSectorsEnabled(this.sectorReport, plan.sectorsOn)
-      // The mark annotates hitches; the SEGMENT is what splits the frame
-      // statistics into the log's A and B rows.
-      const label = plan.sectorsOn ? 'sectors:on' : 'sectors:off'
+    p.portalPending = false
+    p.sawTunnel = false
+    let station: number
+    let landing = 300
+    let sectorsNote = ''
+    if (p.kind === 'noon') {
+      // Its own schedule (a three-place Latin square, see probePlan.ts) and
+      // its own landing: the tunnel leg starts in the open trench before the
+      // entry portal and is held until it is out of the exit one.
+      const noon = noonProbeLeg(p.leg)
+      const label = noonProbeSegment(p.leg, p.totalLegs, noon.place)
+      // Six rows, place × thermal half, like the 0.2.3 run's four.
       perfMark(label)
       this.perf.setSegment(label)
-    } else if (p.kind === 'graphics023') {
-      const label = graphicsProbeSegment(p.leg, p.totalLegs, plan.stationSlot)
-      // Four rows isolate place and thermal half. Mark each transition because
-      // station alternates every leg while the segment owns the actual split.
-      perfMark(label)
-      this.perf.setSegment(label)
+      station = Game.NOON_PROBE_STATIONS[noon.slot]
+      if (noon.place === 'tunnel') {
+        p.portalPending = true
+        landing = NOON_TUNNEL_LANDING_UNITS
+      }
+    } else {
+      // The schedule lives in probePlan.ts with its own tests, because the first
+      // real run shipped confounded: station and condition both came from
+      // `leg % 2`, so sectors:off only ever measured the Kiyomizu climb and
+      // sectors:on only ever the Fushimi run. Now stations alternate every leg
+      // and the condition runs ABBA over them.
+      const stations = p.kind === 'graphics023' ? Game.GRAPHICS_PROBE_STATIONS : Game.SECTOR_PROBE_STATIONS
+      const plan = probeLegPlan(p.leg, stations.length)
+      station = stations[plan.stationSlot]
+      // Flip BEFORE the teleport: the jump already absorbs a discontinuity, so
+      // the swap's own cost lands in the between-legs seam and not mid-drive.
+      if (p.abReady) {
+        setSectorsEnabled(this.sectorReport, plan.sectorsOn)
+        // The mark annotates hitches; the SEGMENT is what splits the frame
+        // statistics into the log's A and B rows.
+        const label = plan.sectorsOn ? 'sectors:on' : 'sectors:off'
+        perfMark(label)
+        this.perf.setSegment(label)
+        sectorsNote = tt(plan.sectorsOn ? 'probe.sectorsOn' : 'probe.sectorsOff')
+      } else if (p.kind === 'graphics023') {
+        const label = graphicsProbeSegment(p.leg, p.totalLegs, plan.stationSlot)
+        // Four rows isolate place and thermal half. Mark each transition because
+        // station alternates every leg while the segment owns the actual split.
+        perfMark(label)
+        this.perf.setSegment(label)
+      }
     }
     // The persistent probe status already names the destination. Suppress the
     // ordinary teleport toast or both cards overlap for three seconds on each
     // mobile leg, exactly where the tester needs a clean progress readout.
-    this.teleportToStation(stations[plan.stationSlot], false)
+    this.teleportToStation(station, false, landing)
     // Full power: the leg is 300 units and we want it driven, not crawled.
     this.train.setNotch(MAX_NOTCH)
     this.controls.syncNotch(MAX_NOTCH)
     this.ui.showProbeToast(tt('probe.progress', {
-      label: tt(p.kind === 'graphics023' ? 'probe.graphics' : 'probe.sectors'),
+      label: tt(p.kind === 'graphics023' ? 'probe.graphics' : p.kind === 'noon' ? 'probe.noon' : 'probe.sectors'),
       muted: this.muted ? tt('probe.muted') : '',
       leg: p.leg + 1,
       total: p.totalLegs,
-      sectors: p.abReady ? tt(plan.sectorsOn ? 'probe.sectorsOn' : 'probe.sectorsOff') : '',
+      sectors: sectorsNote,
     }))
+  }
+
+  /** What each probe stamps on its log, beside the ordinary context. */
+  private probeRunContext(kind: 'sectors' | 'graphics023' | 'noon'): Record<string, unknown> {
+    if (import.meta.env.VITE_STORE_BUILD === '1') return {}
+    if (kind === 'graphics023') {
+      return {
+        probe: 'graphics-023-mobile',
+        art023: this.art023Report,
+        cab0212: this.cab.report,
+        route: ['nishiki', 'nara'],
+        sectors: 'off',
+      }
+    }
+    if (kind === 'noon') {
+      // `shadows` in the ordinary context is the renderer SETTING; whether the
+      // sun actually cast is `summary.shadowFrames` (and per row in
+      // `segments`). A noon lap with shadowFrames 0 — 'low' quality, or a sky
+      // that never opened — did not measure what it is named after.
+      return {
+        probe: 'noon-mobile',
+        scene: NOON_PROBE_SCENE,
+        route: NOON_PROBE_PLACES.map((place) => (place === 'tunnel' ? 'dotonbori-otaru' : NOON_PROBE_ROUTE[place])),
+        tunnelLanding: NOON_TUNNEL_LANDING_UNITS,
+        art023: this.art023Report,
+        cab0212: this.cab.report,
+        sectors: 'off',
+      }
+    }
+    return { probe: 'sectors-ab' }
   }
 
   private updateProbe(dt: number) {
@@ -2626,23 +2732,28 @@ export class Game {
         // that store on its own schedule and the flush would land exactly
         // where the unexplained stall lands — outside every timer we own.
         // The run stops by itself, and stopping persists.
-        this.togglePerfRecording(false, p.kind === 'graphics023'
-          ? {
-              probe: 'graphics-023-mobile',
-              art023: this.art023Report,
-              cab0212: this.cab.report,
-              route: ['nishiki', 'nara'],
-              sectors: 'off',
-            }
-          : { probe: 'sectors-ab' })
+        this.togglePerfRecording(false, this.probeRunContext(p.kind))
         this.nextProbeLeg()
       }
       return
     }
     p.legTime += dt
+    if (p.portalPending) {
+      // `tunnelF` is last frame's cab value (it is recomputed after this
+      // call), which is all a portal crossing needs. Once out, a short linger
+      // keeps the first open-air frames — sky, fog and shadow pass coming
+      // back — inside this leg rather than in the teleport seam.
+      if (this.tunnelF > 0) p.sawTunnel = true
+      else if (p.sawTunnel) {
+        p.portalPending = false
+        p.linger = Math.max(p.linger, NOON_PORTAL_LINGER_SECONDS)
+      }
+    }
     if (this.train.announcedArriving) {
       p.linger -= dt
       if (p.linger > 0) return
+      // Only a noon tunnel leg can still be waiting here, and never forever.
+      if (p.portalPending && p.legTime < Game.NOON_TUNNEL_LEG_TIMEOUT) return
     } else if (p.legTime < Game.PROBE_LEG_TIMEOUT) {
       return
     }
@@ -2655,13 +2766,17 @@ export class Game {
     this.endProbe()
     // Straight to the menu, where the log is waiting behind «Copiar log».
     this.ui.openPauseMenu()
+    // Both long runs end asking how hot the phone got: the thermal state is
+    // half of what a mobile certification records.
     if (kind === 'graphics023') this.ui.showHint(tt('probe.done.title'), tt('probe.done'))
+    if (kind === 'noon') this.ui.showHint(tt('probe.noon.done.title'), tt('probe.done'))
   }
 
   /** Pausing mid-run makes the log unusable, so say so instead of leaving a half-run behind. */
   private abortProbe() {
     if (import.meta.env.VITE_STORE_BUILD === '1') return
-    const minutes = this.probe?.kind === 'graphics023' ? 6 : 2
+    const kind = this.probe?.kind
+    const minutes = kind === 'graphics023' ? 6 : kind === 'noon' ? 8 : 2
     this.endProbe()
     this.ui.showHint(tt('probe.cancelled.title'), tt('probe.cancelled', { minutes }))
   }
@@ -2680,7 +2795,7 @@ export class Game {
     if (p.abReady) {
       setSectorsEnabled(this.sectorReport, false)
     }
-    if (p.kind === 'graphics023') {
+    if (p.kind !== 'sectors') {
       this.timeScale = p.timeScaleBefore
       this.dayNight.timeOfDay = p.hourBefore
       this.season = p.seasonBefore
