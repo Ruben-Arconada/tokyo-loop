@@ -102,6 +102,13 @@ function wrappedSignedDelta(a: number, b: number): number {
 export class Train {
   progressFraction = 0
   speedKmh = 0
+  /**
+   * progressFraction and speedKmh as they stood BEFORE the latest update() —
+   * the far end of the span the picture is drawn across (renderInterp.ts).
+   * Presentation only: physics, scoring, audio and the HUD never read these.
+   */
+  prevProgressFraction = 0
+  prevSpeedKmh = 0
   notch = 0
   /** Rail adhesion state — set by the game from season+weather. 'dry' leaves every table untouched. */
   railCondition: RailCondition = 'dry'
@@ -128,6 +135,7 @@ export class Train {
     this.track = track
     this.events = events
     this.progressFraction = track.markerFor(0).tFraction
+    this.prevProgressFraction = this.progressFraction
   }
 
   setNotch(n: number) {
@@ -155,6 +163,11 @@ export class Train {
     this.boardingRemaining = 0
     this.announcedArriving = false
     this.lastCloseInterrupted = false
+    // A jump is not travel. Collapse the interpolation span onto the landing
+    // point, or the next frame would be drawn part-way along the ring between
+    // where the train was and where it now is.
+    this.prevProgressFraction = this.progressFraction
+    this.prevSpeedKmh = this.speedKmh
   }
 
   get speed01(): number {
@@ -214,6 +227,12 @@ export class Train {
   }
 
   update(dt: number) {
+    // Taken on EVERY step, whatever the state — that is what lets a train at
+    // a stand collapse the span to a point. Taken only while running, `prev`
+    // would stay one step short of the stop for the whole dwell and the
+    // picture would rock between the two with every frame.
+    this.prevProgressFraction = this.progressFraction
+    this.prevSpeedKmh = this.speedKmh
     if (this.state === 'stopped') {
       // Doors shut, waiting on the player's OPEN. The conductor covers for a
       // distracted driver after a while — without any bonus.

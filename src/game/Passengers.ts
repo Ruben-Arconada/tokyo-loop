@@ -844,9 +844,24 @@ export class Passengers {
     this.uniforms.uMap.value = wet ? this.sheetWet! : this.sheetDry
   }
 
-  /** Bakes the wet sheet ahead of time (idle callback after start), so a mid-drive weather front never pays for the canvas bake + texture upload. */
-  prebakeWet() {
+  /**
+   * Bakes the wet sheet ahead of time and hands it back, so the caller can
+   * push it to the GPU as well (Game.start does, with renderer.initTexture):
+   * a baked canvas is still not an uploaded texture, and a mid-drive weather
+   * front should pay for neither.
+   */
+  prebakeWet(): THREE.CanvasTexture {
     if (!this.sheetWet) this.sheetWet = makePassengerSheet(true)
+    return this.sheetWet
+  }
+
+  /**
+   * The fair-weather sheet, for the same ahead-of-time upload. Baked in the
+   * constructor, but a session that OPENS under rain has never drawn it, and
+   * an undrawn texture is not on the GPU.
+   */
+  get drySheet(): THREE.CanvasTexture {
+    return this.sheetDry
   }
 
   /** Writes a slot's local-platform position into the world-space offset attribute. */

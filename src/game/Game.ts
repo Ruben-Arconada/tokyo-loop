@@ -7,6 +7,7 @@ import { City, PLATFORM_GEOM } from './City'
 import { Passengers } from './Passengers'
 import { Precipitation } from './Precipitation'
 import { TrainConsist, CAB_OFFSET } from './TrainConsist'
+import { interpolateLoopProgress, stepAlpha } from './renderInterp'
 import { CabInterior } from './CabInterior'
 import { requestedSectors, sectorizeWorld, setSectorsEnabled, type SectorizeReport } from './sectorize'
 import { graphicsProbeSegment, probeLegPlan } from './probePlan'
@@ -46,6 +47,13 @@ const LOOK_PITCH_LIMIT = 0.55
 const FIXED_DT = 1 / 60
 const MAX_FRAME_DT = 0.25
 const MAX_CATCHUP_STEPS = 15
+// The picture is drawn BETWEEN the last two physics states (renderInterp.ts),
+// so a frame that owes zero steps still moves and one that owes two does not
+// lurch. A gap between those two states wider than this many world units
+// cannot be one step's travel — top speed covers about half a unit — so it is
+// a jump (the tester sheet, a probe leg, a dev console) and is drawn at its
+// landing point instead of being blended across the ring.
+const INTERP_SNAP_UNITS = MAX_SPEED_KMH * SPEED_SCALE * FIXED_DT * 4
 
 // ————————————————————————————————————————————————————————————————
 // PA language. Japanese is never dropped — it IS the sound of the line — but
@@ -253,6 +261,22 @@ export class Game {
   private running = false
   /** Leftover real time not yet consumed by a fixed physics step. */
   private physicsAccumulator = 0
+  /**
+   * Where the picture sits between the previous physics state (0) and the
+   * latest one (1): the blend the last step() placed the world with.
+   *
+   * KEPT between frames on purpose. A camera switch while paused re-places
+   * the camera and nothing else — the consist, the headlight and the tunnel
+   * air stay where the last frame of the loop put them — so it has to land on
+   * that same frame's blend. Snapped back to 1 after each tick, that camera
+   * would sit a fraction of a step ahead of the train it is framing, and
+   * slide back by as much on the first frame after resuming.
+   *
+   * It is 1 until the loop first runs (the start screen) and again whenever
+   * step() is called by hand (the dev harness), which is what keeps those at
+   * the physics state itself.
+   */
+  private renderAlpha = 1
   private timeScale = 1
   private lookYaw = 0
   private lookPitch = 0
@@ -679,11 +703,30 @@ export class Game {
     // the announcement sprites can be asked for — the per-station preload in
     // step() would otherwise not fire again until the SECOND station.
     this.lastMarkedStation = -1
-    // Bake the rainy-day sprite sheet while nothing is happening: the front
-    // director can start rain mid-drive, and a canvas bake + texture upload
-    // on that frame would be a hitch with PerfLog pointing at nothing.
-    const idle = (window as any).requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 2500))
-    idle(() => this.passengers.prebakeWet())
+    // Bake AND upload the rainy-day sprite sheet here, on the tap, while the
+    // picture is still the static start screen: the front director can start
+    // rain mid-drive, and the first frame to bind that sheet would otherwise
+    // pay for its upload (768×1728 RGBA plus mipmaps) with the train at speed.
+    // Baking alone never covered that — three uploads a texture the first
+    // time it is DRAWN, not when it is created — and where requestIdleCallback
+    // does not exist (iOS) even the bake used to land 2.5 s into the drive.
+    // Watched like the station boards, so if this upload ever slips back into
+    // a lap, PerfLog's texUploads says so on the very frame.
+    //
+    // The dry sheet goes through the same door, because the debt is not
+    // rain's, it is whichever sheet the session did NOT open on: the weather
+    // is remembered between sessions, so one that opens under rain has only
+    // ever drawn the wet sheet and would pay this same upload on the first
+    // dry frame. On a fair-weather start it is already resident and this is
+    // a bind.
+    if (!this.started) {
+      const wetSheet = this.passengers.prebakeWet()
+      const drySheet = this.passengers.drySheet
+      this.uploadWatch.watch(wetSheet)
+      this.uploadWatch.watch(drySheet)
+      this.renderer.initTexture(wetSheet)
+      this.renderer.initTexture(drySheet)
+    }
     this.started = true
     this.clock.start()
     this.setRunning(true)
@@ -1562,6 +1605,26 @@ export class Game {
     this.scene.add(this.headlight.target)
   }
 
+  /**
+   * Where along the loop the train is DRAWN this frame: between its last two
+   * physics states, by as much as the leftover frame time reaches into the
+   * next step. Camera, cab rig, consist, headlight and the tunnel/district air
+   * all take this one value — two of them disagreeing by a fraction of a step
+   * is the train shivering against its own camera in the outside views.
+   *
+   * Anything that DECIDES something (stop detection, scoring, the timetable,
+   * announcements, the platform crowd, PerfLog) keeps reading
+   * train.progressFraction.
+   */
+  private presentedProgress(): number {
+    return interpolateLoopProgress(
+      this.train.prevProgressFraction,
+      this.train.progressFraction,
+      this.renderAlpha,
+      INTERP_SNAP_UNITS / this.track.getLength(),
+    )
+  }
+
   private readonly headlightPos = new THREE.Vector3()
   private readonly headlightDir = new THREE.Vector3()
 
@@ -1574,7 +1637,7 @@ export class Game {
     // spot still costs per-fragment work in every standard material.
     this.headlight.visible = dark > 0.01
     if (!this.headlight.visible) return
-    const t = this.train.progressFraction
+    const t = this.presentedProgress()
     this.track.pointAt(t, this.headlightPos)
     this.track.tangentAt(t, this.headlightDir).normalize()
     const y = this.headlightPos.y
@@ -1604,7 +1667,8 @@ export class Game {
 
   private updateLever(dt: number) {
     this.cab.update(dt, {
-      speedKmh: this.train.speedKmh,
+      // The needle is drawn, so it reads the drawn state like the rest of the cab.
+      speedKmh: THREE.MathUtils.lerp(this.train.prevSpeedKmh, this.train.speedKmh, this.renderAlpha),
       notch: this.train.notch,
       doorsOpenAmount: this.train.doorsOpenAmount,
       nightFactor: this.dayNight.nightFactor,
@@ -1673,7 +1737,7 @@ export class Game {
     // half-train ahead of it — which also means a perfect stop now leaves the
     // cab at the platform's leading end, the way a real one does.
     const len = this.track.getLength()
-    const t = this.train.progressFraction
+    const t = this.presentedProgress()
 
     if (this.cameraMode === 'cab') {
       const tCab = THREE.MathUtils.euclideanModulo(t + CAB_OFFSET / len, 1)
@@ -2103,7 +2167,12 @@ export class Game {
         this.physicsAccumulator -= FIXED_DT
       }
     })
-    perfPhase('f:step', () => this.step(frameDt))
+    // What is left in the accumulator is real time physics has not simulated
+    // yet. Draw that far into the latest step (renderInterp.ts) rather than
+    // the step itself, which only moves on the frames a step happens to land
+    // in — a frozen frame, then a double one, at a flawless frame rate.
+    const alpha = stepAlpha(this.physicsAccumulator, FIXED_DT)
+    perfPhase('f:step', () => this.step(frameDt, alpha))
     // Timed around the call itself. `rawDt` above is the interval BEFORE this
     // frame, so pairing it with resources read after this render mis-attributes
     // a stall by exactly one frame — the render that compiled would look fast
@@ -2167,8 +2236,17 @@ export class Game {
    * delta (not the fixed physics step) — camera, ambient visuals, audio and
    * UI only ever READ the train's state here, so nothing here needs to be
    * re-run per physics step.
+   *
+   * `alpha` is how far between the last two physics states this frame is
+   * drawn (see renderAlpha). tick() passes the accumulator's leftover. Anyone
+   * stepping by hand — the dev harness: train.update() + step() +
+   * renderOnce() — leaves it out and gets the latest physics state, exactly
+   * as it did before the picture was interpolated.
    */
-  private step(dt: number) {
+  private step(dt: number, alpha = 1) {
+    // First, before anything is placed: the probe just below can teleport the
+    // train and re-place the camera from inside this very call.
+    this.renderAlpha = alpha
     if (this.probe) this.updateProbe(dt)
     // H3: the front director only runs while the sky is on AUTO and the
     // world is actually moving (a paused menu shouldn't ambush anyone).
@@ -2180,7 +2258,12 @@ export class Game {
     // H4: how deep inside the tunnel the cab is right now. Everything that
     // follows (lighting, fog, precipitation, audio, headlight) reads this.
     const trackLen = this.track.getLength()
-    this.tunnelF = this.track.tunnelAmountAt(this.train.progressFraction + CAB_OFFSET / trackLen)
+    // Everything PLACED this frame reads this one value (see
+    // presentedProgress). Taken after the probe above, which may just have
+    // teleported the train. The portal whoosh below rides it too, on purpose:
+    // it lands with the portal the player sees, a step at most after physics.
+    const drawnT = this.presentedProgress()
+    this.tunnelF = this.track.tunnelAmountAt(drawnT + CAB_OFFSET / trackLen)
     const inTunnel = this.tunnelF > 0.5
     if (inTunnel !== this.wasInTunnel) {
       this.wasInTunnel = inTunnel
@@ -2199,7 +2282,7 @@ export class Game {
     // (fog closed at 260) and the world is simply there, behind fog, when
     // the portal arrives. Entering, the ahead point is always deeper, so
     // culling still starts at the cab's own crossing, buried in the lining.
-    const aheadF = this.track.tunnelAmountAt(this.train.progressFraction + (CAB_OFFSET + FAR_RESTORE_LOOKAHEAD) / trackLen)
+    const aheadF = this.track.tunnelAmountAt(drawnT + (CAB_OFFSET + FAR_RESTORE_LOOKAHEAD) / trackLen)
     const wantFar = this.tunnelF > 0.6 && aheadF > 0.6 ? 900 : 9000
     if (this.camera.far !== wantFar) {
       this.camera.far = wantFar
@@ -2216,7 +2299,7 @@ export class Game {
     // Measured as its own phase: what runs every frame gets a number in the
     // PerfLog (Marco, round 3).
     perfPhase('f:ambience', () => {
-      const zone = this.ambience.sample(this.train.progressFraction + CAB_OFFSET / trackLen)
+      const zone = this.ambience.sample(drawnT + CAB_OFFSET / trackLen)
       this.zoneUrbanity = zone.urbanity
       const night = this.dayNight.nightFactor
       const zw = 1 - 0.55 * this.dayNight.overcast
@@ -2313,7 +2396,7 @@ export class Game {
     // two consecutive platforms disagreed.
     perfPhase('f:consist', () =>
       this.consist.update(
-        this.train.progressFraction,
+        drawnT,
         this.train.doorsOpenAmount,
         STATIONS[this.train.targetStationIndex].doorSide,
         this.dayNight.nightFactor,
