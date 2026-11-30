@@ -23,6 +23,7 @@ import type { HybridPassengerReport } from './HybridPassengers021'
 import { NEON_SIGNS } from './Scenery'
 import type { CameraMode } from './cameraModes'
 import { PerfLog, setActivePerfLog, perfMark, perfPhase, perfHeadline } from './PerfLog'
+import { drawDistance } from './drawDistance'
 import { PassengerFlow, TRAIN_CAPACITY } from './PassengerFlow'
 import { Schedule, ON_TIME_TOLERANCE, LATE_TOLERANCE, type ScheduleLevel } from './Schedule'
 import { registerPool, applySeasonToPool, overcastTarget, precipProfile, type Season, type Weather, type SeasonalPool } from './Seasons'
@@ -567,6 +568,11 @@ export class Game {
     // Registered once, here, so the upload watch is already tracking them long
     // before anyone presses record — that is what keeps its baseline honest.
     this.city.collectSignTextures(this.uploadWatch)
+    // The draw-distance pass runs before the frame's camera solve; a CUT
+    // (teleport, change of view, the platform camera handing over) is caught
+    // again here, before three collects what to draw — and so are the frames
+    // drawn outside the loop.
+    this.scene.onBeforeRender = (_r, _s, camera) => drawDistance.beforeRender(camera)
 
     // AFTER every builder has finished: the night halos read the lit fixtures'
     // instance positions back from the tagged pools (a post-pass, no new dice),
@@ -1508,6 +1514,9 @@ export class Game {
       this.passengers.beginAlighting(idx, Math.round(this.transfer.alightLeft / 6))
       if (this.transfer.phase === 'boarding') this.passengers.releaseQueue(idx, this.train.boardingSeconds)
     }
+    // Standing with the doors open is when the next stretch's name boards
+    // reach the GPU (signResidency.ts): never at speed, never on a cue.
+    this.city.armSignUploads(this.renderer, this.train)
     if (!info.auto) {
       if (info.delaySeconds <= OPEN_INSTANT_SECONDS) this.applyDoorBonus(DOOR_OPEN_INSTANT_POINTS, t('bonus.doorsInstant'))
       else if (info.delaySeconds <= OPEN_QUICK_SECONDS) this.applyDoorBonus(DOOR_OPEN_QUICK_POINTS, t('bonus.doorsQuick'))
@@ -1988,7 +1997,7 @@ export class Game {
     } else {
       this.terrainPools.push(registerPool('terrain', embAttr))
     }
-    const embTex = makeGroundTexture()
+    const embTex = makeGroundTexture('embankment')
     embTex.wrapS = embTex.wrapT = THREE.RepeatWrapping
     const embMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -2912,6 +2921,12 @@ export class Game {
       this.dayNight.sunLight.color.lerp(ZONE_TINT, zone.sunW * zw)
       this.glowCards.update(night)
     })
+
+    // Draw distance = fog (drawDistance.ts), decided HERE: after the sky and
+    // the district have written this frame's fog, before the tunnel pulls it
+    // in to 260 — on the tunnel's fog everything would switch off inside and
+    // sweep back in at the portal (Diego, C15).
+    perfPhase('f:drawdist', () => drawDistance.update(this.camera, this.scene.fog instanceof THREE.Fog ? this.scene.fog.far : Infinity))
 
     // The tunnel overrides the sky's word on light and fog: the lining is
     // close, dark and warm-lit, whatever the weather is doing overhead.

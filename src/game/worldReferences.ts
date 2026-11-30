@@ -67,12 +67,27 @@ export interface SeasonReference {
  * The thirty city-stream draws previously consumed by those trees remain in
  * place, so landmarks after Nara keep their historical deterministic layout.
  * Captured twice through `?canon&checkWorld` before accepting this table.
+ *
+ * Re-captured 2026-11-30 for the first train of the release candidate
+ * (savings and track). Every group that moved was declared beforehand and the
+ * per-group diff against 0.2.3 lists exactly these and nothing else:
+ * · `catenary-wire` — four chords a span instead of eight;
+ * · `house-walls`, `sakura-shadow`, `hill-shadow` — geometry nobody could see
+ *   (108 → 22 triangles a wall, 20-triangle shadow proxies);
+ * · the twelve `house-*` groups — 15 of 458 procedural houses removed from on
+ *   top of the authored districts of Susukino and Nara (the house stream keeps
+ *   its draw order: the rolls are burnt, not skipped);
+ * · `neon-sign-poles`, `neon-signs-2/-4/-5` — pylons that stood inside the
+ *   platforms of Nagoya, Himeji and Dotonbori;
+ * · `station-landmarks` — Tokyo keeps two domes, not three.
+ * The sleepers cut into 48 arcs move only the STRUCTURAL hash: same set of
+ * planks, different partition. Two clean loads agreed before this was written.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '34d9dd41', structural: '5c112856' },
-  summer: { semantic: '214c25c6', structural: '7fe341ef' },
-  autumn: { semantic: '69c0ac07', structural: '37dc7acf' },
-  winter: { semantic: 'a1f1c3bf', structural: '6dc5929c' },
+  spring: { semantic: '85792dbf', structural: 'ef0ef7a9' },
+  summer: { semantic: '3cf796dd', structural: '0d02e055' },
+  autumn: { semantic: 'beac2dba', structural: '57a8fda4' },
+  winter: { semantic: '16a41efb', structural: '523700a4' },
 }
 
 // ————————————————————————————————————————————————————————————————

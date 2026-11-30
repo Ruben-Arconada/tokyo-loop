@@ -1,17 +1,99 @@
 import * as THREE from 'three'
-import { mulberry32 } from './Rng'
-import { BALLAST_ATLAS, paintBallastAtlas } from './trackBed'
+// Explicit `.ts` on this one specifier, as worldHash.ts does: node's ESM
+// resolver will not guess an extension, and test/signageArtwork.test.ts runs
+// these makers for real (against a recording canvas) to pin their output.
+import { hashString, mulberry32 } from './Rng.ts'
+import { BALLAST_ATLAS, paintBallastAtlas } from './trackBed.ts'
 
 // Everything in this file bakes ARTWORK — grime, window grids, tile noise —
-// so it runs on a fixed seed rather than a world stream: the textures should
+// so it runs on fixed seeds rather than a world stream: the textures should
 // look the same in every world, and identical between two loads so screenshot
-// comparisons mean something. One shared sequence for the module keeps the
-// old behaviour exactly (two calls to the same maker still differ, which is
-// what gives the ground plane and the embankment their own grain).
-const rnd = mulberry32(0x51_6e_a6)
+// comparisons mean something.
+//
+// Every texture owns its seed. Up to 0.2.3 the whole module shared ONE
+// sequence, so a texture's grain depended on how many numbers every maker
+// called BEFORE it had drawn. Retiring the facade grids, or painting a
+// texture on demand instead of at load, would have silently re-grained the
+// ballast, the ground and the cab — invisible to the world hash (textures are
+// not in it) and fatal to any before/after comparison.
+//
+// The seeds below are not fresh picks. Each one is the state that shared
+// generator was in at the moment its maker used to be entered, in the game's
+// real build order: City → Scenery → TrainConsist → the track bed → the cab.
+// mulberry32's whole state is a single 32-bit counter, so a new generator
+// seeded with that state RESUMES the old sequence: every texture is pixel for
+// pixel what it was, and now stays that way whatever is built around it.
+// The trailing number is the count of draws the old sequence had dealt by
+// then (seed = 0x516ea6 + draws · 0x6d2b79f5, mod 2³²).
+//
+// Checked twice: test/signageArtwork.test.ts replays the old order and
+// compares each maker's canvas calls against digests recorded at 5fd2cbf, and
+// `__artworkHash()` (src/dev/artworkHash.ts) hashes the real pixels in the
+// browser.
+//
+// A NEW texture takes a new literal of its own. Never reuse one of these, and
+// never derive a seed from the order things happen to be built in.
+export const ARTWORK_SEEDS = Object.freeze({
+  windowsBusiness: 0x00516ea6, //      0 — City's six district facades…
+  windowsDowntown: 0xe6bdcf50, //    450
+  windowsShitamachi: 0xe11fb953, //  729
+  windowsGreen: 0x7e7c086d, //       843
+  windowsYouth: 0x50c00cd1, //       927
+  windowsBay: 0x65cf9eef, //        1157
+  platformTile: 0x79f7fb35, //      1523
+  windowsSkyline: 0xc4d67875, //    1587 — …and Scenery's distant tower belt
+  roofTile: 0xff1b7bbd, //          1883
+  trainBodyPanel: 0xe3fa38b6, //    2000
+  ballast: 0x72619a52, //           5500
+  groundPlane: 0x5681f1aa, //      16500
+  groundEmbankment: 0xb57ec87a, // 27140
+  tracksideWear: 0x147b9f4a, //    37780
+  cabWallPanel: 0x7784f60a, //     38740
+  cabDarkPanel: 0x05ec57a6, //     42240
+})
+
+// Three makers are called more than once, and each call has to find ITS seed
+// without knowing what was built before it. Two of them can tell from their
+// own arguments which texture they are painting — the seven facade grids all
+// differ in `cols×rows`, the three scuffed panels in their base colour — so
+// those look themselves up, and the callers did not have to change. (The
+// ground cannot: see `makeGroundTexture`.)
+//
+// A signature nobody has registered gets a seed hashed from that signature:
+// still fixed, still independent of build order, just not one of the grains
+// captured above. Mind the consequence — re-tinting a cab panel changes its
+// key and so its scratches. Pass the old seed explicitly to keep them.
+const WINDOW_GRID_SEEDS = new Map<string, number>([
+  ['12x20', ARTWORK_SEEDS.windowsBusiness],
+  ['9x15', ARTWORK_SEEDS.windowsDowntown],
+  ['6x10', ARTWORK_SEEDS.windowsShitamachi],
+  ['6x9', ARTWORK_SEEDS.windowsGreen],
+  ['8x13', ARTWORK_SEEDS.windowsYouth],
+  ['11x18', ARTWORK_SEEDS.windowsBay],
+  ['10x16', ARTWORK_SEEDS.windowsSkyline],
+])
+
+const SCUFFED_PANEL_SEEDS = new Map<string, number>([
+  ['#8fc31f', ARTWORK_SEEDS.trainBodyPanel],
+  ['#3d4440', ARTWORK_SEEDS.cabWallPanel],
+  ['#272c28', ARTWORK_SEEDS.cabDarkPanel],
+])
+
+/** The seed a facade grid of this shape paints with, unless its caller names another. */
+export function windowGridSeed(cols: number, rows: number): number {
+  const key = `${cols}x${rows}`
+  return WINDOW_GRID_SEEDS.get(key) ?? hashString(`artwork:window-grid:${key}`)
+}
+
+/** The seed a scuffed panel of this base colour paints with, unless its caller names another. */
+export function scuffedPanelSeed(base: string): number {
+  const key = base.toLowerCase()
+  return SCUFFED_PANEL_SEEDS.get(key) ?? hashString(`artwork:scuffed-panel:${key}`)
+}
 
 /** Worn metal/plastic panel texture for the cab console and pillars. */
-export function makeScuffedPanelTexture(base = '#1c1f26'): THREE.CanvasTexture {
+export function makeScuffedPanelTexture(base = '#1c1f26', seed = scuffedPanelSeed(base)): THREE.CanvasTexture {
+  const rnd = mulberry32(seed)
   const size = 256
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -80,13 +162,27 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 /** Draws a stylized JR-style station sign (kanban) — original artwork, not a reproduction of real JR signage files. */
+/**
+ * The board's Japanese faces, most specific first. Han unification means the
+ * same code point draws as a Chinese or a Japanese glyph depending on the font
+ * and the LANGUAGE the text is shaped in — and the page is `lang="es"`, so a
+ * phone without a Japanese UI fell through to its Chinese face (戸, 清 drawn
+ * the wrong way). Android ships "Noto Sans CJK JP"; Apple "Hiragino"; Windows
+ * "Yu Gothic". All local: no webfont, so nothing to wait for before painting.
+ */
+const JA_FONT_STACK = '"Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif'
+
 export function makeStationSignTexture(opts: StationSignOptions): THREE.CanvasTexture {
   const W = 1024
   const H = 384
   const canvas = document.createElement('canvas')
   canvas.width = W
   canvas.height = H
+  // Shaping language for the kanji (see JA_FONT_STACK): the element's own
+  // `lang`, and the context's where the browser has it.
+  canvas.lang = 'ja'
   const ctx = canvas.getContext('2d')!
+  if ('lang' in ctx) (ctx as { lang: string }).lang = 'ja'
   const lineHex = '#' + LOOP_LINE_COLOR.toString(16).padStart(6, '0')
 
   ctx.fillStyle = '#f5f3ec'
@@ -113,11 +209,11 @@ export function makeStationSignTexture(opts: StationSignOptions): THREE.CanvasTe
   const textCenterX = badgeX + badgeW + (W - (badgeX + badgeW)) / 2
 
   ctx.fillStyle = '#4a4a4a'
-  ctx.font = '500 28px "Hiragino Sans", "Noto Sans JP", sans-serif'
+  ctx.font = `500 28px ${JA_FONT_STACK}`
   ctx.fillText(opts.nameKana, textCenterX, 84)
 
   ctx.fillStyle = '#161616'
-  ctx.font = '700 98px "Hiragino Sans", "Noto Sans JP", sans-serif'
+  ctx.font = `700 98px ${JA_FONT_STACK}`
   ctx.fillText(opts.nameJa, textCenterX, 192)
 
   ctx.fillStyle = '#333333'
@@ -134,6 +230,36 @@ export function makeStationSignTexture(opts: StationSignOptions): THREE.CanvasTe
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
   tex.anisotropy = 16
+  return tex
+}
+
+/**
+ * The stand-in every station board wears while its real texture is not
+ * resident (signResidency.ts): the board's own colours at 64×24 — cream
+ * field, the line-green bands at their real proportions, and a grey bar where
+ * the name's ink averages out. Past ~150 units a board is under 26 px wide
+ * and this is what it looked like anyway. Shared by all thirty; no dice.
+ */
+export function makeStationSignPlaceholderTexture(): THREE.CanvasTexture {
+  const W = 64
+  const H = 24
+  const canvas = document.createElement('canvas')
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext('2d')!
+  const lineHex = '#' + LOOP_LINE_COLOR.toString(16).padStart(6, '0')
+  ctx.fillStyle = '#f5f3ec'
+  ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = lineHex
+  ctx.fillRect(0, 0, W, 3) // 44 / 384
+  ctx.fillRect(0, H - 4, W, 4) // 56 / 384
+  ctx.fillRect(2, 4, 9, 9) // the station-number badge
+  ctx.fillStyle = '#9a9894'
+  ctx.fillRect(20, 8, 34, 7) // the kanji name, averaged
+  ctx.fillStyle = '#c4c2bc'
+  ctx.fillRect(24, 16, 26, 2) // the romaji line
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
   return tex
 }
 
@@ -157,6 +283,7 @@ export function makeDestinationTexture(text: string): THREE.CanvasTexture {
 
 /** Generates a tileable platform floor texture: light tile grid + subtle tonal variation. */
 export function makePlatformTileTexture(): THREE.CanvasTexture {
+  const rnd = mulberry32(ARTWORK_SEEDS.platformTile)
   const size = 256
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -192,6 +319,7 @@ export function makePlatformTileTexture(): THREE.CanvasTexture {
 
 /** Tileable ballast (crushed gravel) texture + matching roughness map for the track bed. */
 export function makeBallastTexture(): { map: THREE.CanvasTexture; roughnessMap: THREE.CanvasTexture } {
+  const rnd = mulberry32(ARTWORK_SEEDS.ballast)
   const size = 256
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -289,11 +417,19 @@ export interface WindowGridOptions {
   litChance?: number
   /** Pool of lit-window colors — mostly warm whites, sometimes a colorful one. */
   litColors?: string[]
+  /**
+   * Which windows are lit, and when each switches on. Defaults to the seed
+   * registered for this `cols×rows` (see `windowGridSeed`); name one to keep
+   * a facade's pattern while changing its grid, or to give two grids of the
+   * same shape different evenings.
+   */
+  seed?: number
 }
 
 /** Procedural window-lit texture for building facades: a grid of rectangles, some randomly "lit". */
 export function makeWindowGridTexture(cols: number, rows: number, opts: WindowGridOptions = {}): { map: THREE.CanvasTexture; emissiveMap: THREE.CanvasTexture } {
   const { glass = '#3d4552', facade = '#2a2e36', litChance = 0.4, litColors = ['#fff6da', '#fff6da', '#fff6da', '#ffe9b0'] } = opts
+  const rnd = mulberry32(opts.seed ?? windowGridSeed(cols, rows))
   // 256² is indistinguishable at the distances facades are ever seen from,
   // and a quarter of the VRAM of the old 512² canvases.
   const size = 256
@@ -352,6 +488,7 @@ export function makeWindowGridTexture(cols: number, rows: number, opts: WindowGr
  * tint colors it. Mapped up the slope (v) and along the eave (u).
  */
 export function makeRoofTileTexture(): THREE.CanvasTexture {
+  const rnd = mulberry32(ARTWORK_SEEDS.roofTile)
   const size = 256
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -390,6 +527,7 @@ export function makeRoofTileTexture(): THREE.CanvasTexture {
  * plane without a visible seam.
  */
 export function makeTracksideWearTexture(): THREE.CanvasTexture {
+  const rnd = mulberry32(ARTWORK_SEEDS.tracksideWear)
   const w = 256
   const h = 256
   const canvas = document.createElement('canvas')
@@ -604,8 +742,15 @@ export function makeNeonSignTexture(text: string, bg: string, fg: string): THREE
  * blotches with no hard edges or straight lines, so no tiling grid ever
  * reads from the cab. (An earlier version drew a street grid; from eye
  * height it looked like graph paper, not a city.)
+ *
+ * Painted twice, and the two must NOT match: the ground plane and the
+ * embankment ribbon lie side by side, and their own grain is what keeps the
+ * seam from reading as one repeated stamp. Nothing in the arguments used to
+ * tell the two calls apart — only which came first — so the caller now says
+ * which one it wants.
  */
-export function makeGroundTexture(): THREE.CanvasTexture {
+export function makeGroundTexture(variant: 'plane' | 'embankment' = 'plane'): THREE.CanvasTexture {
+  const rnd = mulberry32(variant === 'embankment' ? ARTWORK_SEEDS.groundEmbankment : ARTWORK_SEEDS.groundPlane)
   const size = 1024
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -647,11 +792,12 @@ export function makeGroundTexture(): THREE.CanvasTexture {
 }
 
 // ── Cab instruments ─────────────────────────────────────────────────────────
-// Everything below draws a gauge face, and NONE of it touches the module's
-// shared `rnd`. That is deliberate: these run while the cab is built, and a
-// single extra draw from the shared sequence would re-grain every texture
-// made after them. Instruments are precise objects anyway — their wear comes
-// from the scuffed panel they are mounted on, not from speckle of their own.
+// Everything below draws a gauge face, and none of it draws a random number.
+// That began as a defence — these run while the cab is built, and one extra
+// draw from the sequence the module used to share would have re-grained every
+// texture made after them. With a seed per texture it is no longer a hazard,
+// only a choice: instruments are precise objects, and their wear comes from
+// the scuffed panel they are mounted on, not from speckle of their own.
 
 export interface GaugeFaceOptions {
   /** Top of the scale in the gauge's own units. */

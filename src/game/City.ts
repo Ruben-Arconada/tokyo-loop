@@ -4,9 +4,12 @@ import { groundHeightAt, mountainRoadPath } from './Track'
 import { PLATFORM_GEOM } from './platformGeom.ts'
 import { STATIONS, prevStationIndex, nextStationIndex, type ZoneTier } from '../data/stations'
 import { worldStream } from './Rng'
-import { makeStationSignTexture, makePlatformTileTexture, makeTactilePavingTexture, makeWindowGridTexture, applyProgressiveWindows, LOOP_LINE_COLOR } from './signage'
+import { makeStationSignTexture, makeStationSignPlaceholderTexture, type StationSignOptions, makePlatformTileTexture, makeTactilePavingTexture, makeWindowGridTexture, applyProgressiveWindows, LOOP_LINE_COLOR } from './signage'
 import { registerPool, applySeasonToPool, type Season, type SeasonalPool } from './Seasons'
 import { tagGroup } from './worldHash'
+import { drawDistance } from './drawDistance'
+import { SignUploadWindow, dwellFillOrder, signWanted } from './signResidency'
+import { perfMark } from './PerfLog'
 
 const THEME_GROUPS = ['business', 'downtown', 'shitamachi', 'green', 'youth', 'bay'] as const
 
@@ -32,6 +35,8 @@ const ROOF_Y = COLUMN_TOP + ROOF_THICK / 2
 const SIGN_Y = 4.15
 const SIGN_W = 7
 const SIGN_H = SIGN_W / (1024 / 384)
+/** Bounding sphere of a station's two name boards and the gap between them, for the draw-distance pass. */
+const SIGN_BOARD_RADIUS = Math.hypot(SIGN_W / 2, SIGN_H / 2) + 0.2
 const FRAME_W = SIGN_W + 0.4
 const FRAME_H = SIGN_H + 0.28
 const ROD_Y = (SIGN_Y + FRAME_H / 2 + (COLUMN_TOP + 0.05)) / 2
@@ -72,7 +77,23 @@ interface ThemeGroup {
 interface SignEntry {
   index: number
   material: THREE.MeshStandardMaterial
+  /** What to paint, kept so the board can be painted again after it was let go. */
+  paint: StationSignOptions
+  /** The real board while resident (signResidency.ts); null while it wears the shared stand-in. */
+  texture: THREE.CanvasTexture | null
 }
+
+/** The part of the renderer the board uploads need — passed in, not imported, to keep City off the render loop. */
+interface TextureUploader {
+  initTexture(texture: THREE.Texture): void
+}
+/** The part of the train the upload window reads. */
+interface DoorState {
+  readonly state: string
+}
+
+/** The train's own first target (Train.targetStationIndex): the set painted at load, before anything has run. */
+const FIRST_SIGN_TARGET = 1
 
 /**
  * Procedural city dressing scattered along the track: generic buildings
@@ -93,20 +114,41 @@ export class City {
   private lanternMat!: THREE.MeshStandardMaterial
   private ledStripMat!: THREE.MeshStandardMaterial
   private signEntries: SignEntry[] = []
+  /** The one stand-in all non-resident boards share (signResidency.ts). */
+  private readonly signPlaceholder = makeStationSignPlaceholderTexture()
+  /** The target the resident set was last built around; −1 before the first. */
+  private signTarget = -1
+  private readonly signWindow = new SignUploadWindow()
+  private readonly signFillOrder = dwellFillOrder()
+  private signUploader: TextureUploader | null = null
+  private signDoors: DoorState | null = null
+  private signWatch: { watch(tex: THREE.Texture | null | undefined): void; forget(tex: THREE.Texture | null | undefined): void } | null = null
 
   /**
-   * Hands the thirty station name boards to the performance log's upload
-   * watch. Each is a 1024×384 canvas that only reaches the GPU the first time
-   * its platform is drawn — a per-station one-off cost, which is the shape of
-   * the freezes we are chasing.
+   * Hands the station name boards to the performance log's upload watch.
+   * Each is a 1024×384 canvas; since PRE-5 only the five around the target are
+   * real at any time, and each new one is announced to the watch as it is
+   * painted (and forgotten as it is let go), so `texUploads` still counts
+   * every board that reaches the GPU — which must now happen only standing.
    *
    * Fills a caller-owned set rather than returning an array: this used to be a
    * getter that mapped all thirty entries into a fresh array on every recorded
    * frame, which is garbage for the one instrument that must never be the
    * reason a frame is slow. Now it is called once.
    */
-  collectSignTextures(into: { watch(tex: THREE.Texture | null | undefined): void }) {
-    for (const entry of this.signEntries) into.watch(entry.material.map)
+  collectSignTextures(into: { watch(tex: THREE.Texture | null | undefined): void; forget(tex: THREE.Texture | null | undefined): void }) {
+    this.signWatch = into
+    for (const entry of this.signEntries) into.watch(entry.texture)
+  }
+
+  /**
+   * The doors just opened: from 1.25 s on, and only while they stay open, the
+   * boards the next stretch needs are uploaded, one per 0.3 s (signResidency.ts).
+   */
+  armSignUploads(uploader: TextureUploader, doors: DoorState) {
+    this.signUploader = uploader
+    this.signDoors = doors
+    this.signWindow.arm(this.time)
   }
   private time = 0
   /** Platform canopy colors, snow-capped in winter alongside the house roofs. */
@@ -121,6 +163,10 @@ export class City {
     this.track = track
     this.buildBuildings()
     this.buildPlatforms()
+    // The boards around the train's first stop, so the start screen does not
+    // open on stand-ins. If the game starts elsewhere the first update moves
+    // the set like any teleport.
+    this.retargetSigns(FIRST_SIGN_TARGET)
   }
 
   private buildBuildings() {
@@ -544,31 +590,50 @@ export class City {
 
       const prev = STATIONS[prevStationIndex(s)]
       const next = STATIONS[nextStationIndex(s)]
-      const signTex = makeStationSignTexture({
-        nameEn: station.nameEn,
-        nameJa: station.nameJa,
-        nameKana: station.nameKana,
-        code: `JL${String(s + 1).padStart(2, '0')}`,
-        prevNameEn: prev.nameEn,
-        nextNameEn: next.nameEn,
-      })
+      // Painted on demand (signResidency.ts): the board starts on the shared
+      // stand-in, and the real one is swapped in when its station comes near.
       const signMat = new THREE.MeshStandardMaterial({
-        map: signTex,
+        map: this.signPlaceholder,
         emissive: 0xffffff,
-        emissiveMap: signTex,
+        emissiveMap: this.signPlaceholder,
         emissiveIntensity: 0.05,
         roughness: 0.7,
       })
-      this.signEntries.push({ index: s, material: signMat })
+      this.signEntries.push({
+        index: s,
+        material: signMat,
+        paint: {
+          nameEn: station.nameEn,
+          nameJa: station.nameJa,
+          nameKana: station.nameKana,
+          code: `JL${String(s + 1).padStart(2, '0')}`,
+          prevNameEn: prev.nameEn,
+          nextNameEn: next.nameEn,
+        },
+        texture: null,
+      })
       const frameX = sx(PLATFORM_INNER + 1.2)
+      // The two faces hang off a wrapper that exists only to be switched off
+      // past the fog (drawDistance.ts). It is added at the child index the
+      // boards themselves used to take and carries an identity transform, so
+      // the fingerprint walks the same drawables in the same order with the
+      // same world matrices: no hash moves. The landmark props stay outside
+      // it on purpose — the towers stand against the sky.
+      const boards = new THREE.Group()
+      group.add(boards)
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), signMat)
       sign.position.set(frameX - side * 0.08, SIGN_Y, 10)
       sign.rotation.y = faceTrackYRot
-      group.add(sign)
+      boards.add(sign)
       const signBack = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), signMat)
       signBack.position.set(frameX + side * 0.08, SIGN_Y, 10)
       signBack.rotation.y = faceTrackYRot + Math.PI
-      group.add(signBack)
+      boards.add(signBack)
+      // The fingerprint reads a plain mesh's matrixWorld through its parent's
+      // without walking further up, and it can run straight after this
+      // constructor, before any render has refreshed the tree.
+      boards.updateMatrixWorld(true)
+      drawDistance.add(boards, group.localToWorld(new THREE.Vector3(frameX, SIGN_Y, 10)), SIGN_BOARD_RADIUS)
 
       this.addLandmarkProps(station.id, group, station.theme.accentColor)
     }
@@ -580,6 +645,75 @@ export class City {
     }
     this.lampMaterials.push(lampMat)
     this.canopyPools.push(registerPool('roof', roof.instanceColor!))
+  }
+
+  /**
+   * Moves the resident set to `target ± reach`: boards that fell out are let
+   * go at once. Stepping to the next station paints nothing — the dwell
+   * before it already did, standing. Any other jump (the first set, a
+   * teleport) paints what is missing on the spot: it is a discontinuity
+   * already, and three uploads them with the frame it draws there.
+   */
+  private retargetSigns(target: number) {
+    const count = this.signEntries.length
+    if (count === 0) return
+    const stepped = this.signTarget >= 0 && target === (this.signTarget + 1) % count
+    this.signTarget = target
+    for (const entry of this.signEntries) {
+      if (entry.texture && !signWanted(entry.index, target, count)) this.releaseSign(entry)
+    }
+    if (stepped) return
+    let painted = 0
+    for (const entry of this.signEntries) {
+      if (!entry.texture && signWanted(entry.index, target, count)) {
+        this.paintSign(entry)
+        painted++
+      }
+    }
+    if (painted > 0) perfMark('signs-jump')
+  }
+
+  /** One board per call, the most needed first; the window decides when. */
+  private uploadNextSign() {
+    const count = this.signEntries.length
+    for (const k of this.signFillOrder) {
+      const entry = this.signEntries[(((this.signTarget + k) % count) + count) % count]
+      if (entry.texture) continue
+      const tex = this.paintSign(entry)
+      // Upload NOW, standing, rather than on the frame the platform first
+      // shows up in the view at speed.
+      this.signUploader?.initTexture(tex)
+      this.signWindow.uploaded(this.time)
+      perfMark('sign-upload')
+      return
+    }
+  }
+
+  private paintSign(entry: SignEntry): THREE.CanvasTexture {
+    const tex = makeStationSignTexture(entry.paint)
+    // Once on the GPU the 1.5 MiB canvas has nothing left to do: hand three
+    // the 64×24 stand-in as the image instead. If the context is ever lost and
+    // restored, three re-uploads from `image` — the board then shows the
+    // stand-in until it is next let go and painted, never a black plane.
+    tex.onUpdate = () => {
+      tex.image = this.signPlaceholder.image
+      tex.onUpdate = null
+    }
+    entry.texture = tex
+    entry.material.map = tex
+    entry.material.emissiveMap = tex
+    this.signWatch?.watch(tex)
+    return tex
+  }
+
+  private releaseSign(entry: SignEntry) {
+    const tex = entry.texture
+    if (!tex) return
+    entry.material.map = this.signPlaceholder
+    entry.material.emissiveMap = this.signPlaceholder
+    entry.texture = null
+    this.signWatch?.forget(tex)
+    tex.dispose()
   }
 
   /** Winter dusts the platform canopies white; every other season restores them. */
@@ -605,7 +739,12 @@ export class City {
         facade.position.set(40, 8, -55)
         facade.rotation.y = 0.15
         group.add(facade)
-        for (const dx of [-18, 0, 18]) {
+        // Two domes, not three: the real Marunouchi building has its pair at
+        // the north and south wings, and a centre dome was the one detail
+        // Haruto would not let the brick facade inherit (C9, ítem 16). No
+        // dice are drawn here, so nothing downstream of the city stream moves;
+        // `station-landmarks` loses exactly one mesh.
+        for (const dx of [-18, 18]) {
           const dome = new THREE.Mesh(
             new THREE.SphereGeometry(4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
             new THREE.MeshStandardMaterial({ color: 0x4a2a20 }),
@@ -737,6 +876,8 @@ export class City {
 
   update(dt: number, nightFactor: number, targetStationIndex: number) {
     this.time += dt
+    if (targetStationIndex !== this.signTarget) this.retargetSigns(targetStationIndex)
+    if (this.signWindow.due(this.time, this.signDoors?.state === 'doors_open')) this.uploadNextSign()
     // Building windows switch on per-window via the progressive shader
     // (WINDOW_DUSK_UNIFORM, driven by Game) — no per-material fade here.
     for (const mat of this.videoScreenMaterials) {

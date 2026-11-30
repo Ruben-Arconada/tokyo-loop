@@ -15,6 +15,7 @@ import { insidePlatformKeepOut, onAuthoredGround } from './tracksideClearance'
 import { PLATFORM_GEOM } from './City'
 import { ART021_STATIONS } from './art021Contract'
 import { ART023_STATIONS } from './art023Contract'
+import { drawDistance } from './drawDistance'
 
 const N = STATIONS.length
 
@@ -2114,6 +2115,10 @@ export class Scenery {
       lampR.position.set(0.45, 2.55, 0.08)
       g.add(lampR)
       this.scene.add(tagGroup(g, 'level-crossings'))
+      // Off past the fog (drawDistance.ts) — but never within 260 units nor
+      // while the bell rings, whatever a blizzard does to the fog (Diego,
+      // C15). Sphere: the 3.4-tall pole and its 1.5-wide crossbuck.
+      drawDistance.add(g, g.position.clone().setY(g.position.y + 1.7), 2.4, { keepWithin: 260, keepWhile: () => this.crossingBellActive })
     }
   }
 

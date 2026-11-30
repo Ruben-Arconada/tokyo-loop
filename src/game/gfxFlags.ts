@@ -52,6 +52,14 @@ export interface GfxFlags {
   readonly shadowFences: boolean
   /** `?shadowStride=N` (2..8) — redraw the shadow map every Nth frame in the cab. 1 = every frame, the default: cadence stays off until a phone says otherwise. */
   readonly shadowStride: number
+  /**
+   * `?draw=legacy` submits everything at any distance, as 0.2.3 did: no name
+   * board or level crossing is hidden once it sits past full fog. Default: on
+   * (drawDistance.ts). The picture is the same either way — what gets hidden
+   * is already drawn in pure fog colour — so this flag exists to be counted,
+   * not looked at: `data-render-info` draws with and without it.
+   */
+  readonly drawDistance: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -63,6 +71,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   shadowTrunks: false,
   shadowFences: true,
   shadowStride: 1,
+  drawDistance: true,
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -96,6 +105,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     shadowTrunks: shadow.has('trunks'),
     shadowFences: !shadow.has('nofences'),
     shadowStride: parseShadowStride(params.get('shadowStride')),
+    drawDistance: params.get('draw') !== 'legacy',
   }
 }
 

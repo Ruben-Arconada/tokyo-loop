@@ -119,6 +119,10 @@ function exposeDevHandles(game: Game) {
   ;(window as unknown as Record<string, unknown>).__semanticOf = semanticFingerprint
   ;(window as unknown as Record<string, unknown>).__tag = tagGroup
   ;(window as unknown as Record<string, unknown>).__seed = WORLD_SEED
+  // `__artworkHash()` / `__artworkDiff(a, b)` — the world hash's blind spot:
+  // what is PAINTED on the textures. Imported on demand from inside this block
+  // so the module cannot reach a production build; `?artworkHash` for automation.
+  void import('./dev/artworkHash').then((m) => m.installArtworkHash(game.scene))
 
   // `__checkWorld()` — the whole verification in one call: walks the four
   // seasons, hashes each, and compares against the table baked into
