@@ -24,6 +24,9 @@ import { Schedule, ON_TIME_TOLERANCE, LATE_TOLERANCE, type ScheduleLevel } from 
 import { registerPool, applySeasonToPool, overcastTarget, precipProfile, type Season, type Weather, type SeasonalPool } from './Seasons'
 import { WORLD_SEED, worldStream } from './Rng'
 import { CANONICAL_SCENARIO, FORCE_CANONICAL, tagGroup, type WorldScenario } from './worldHash'
+import { GFX, activeGfxFlags } from './gfxFlags'
+import { catenaryMasts } from './poleLayout'
+import { writeRenderInfo } from '../dev/renderInfo'
 import { TextureUploadWatch } from './textureWatch'
 import { Scenery } from './Scenery'
 import { DayNightCycle } from './DayNightCycle'
@@ -398,7 +401,10 @@ export class Game {
       // never on by default — nobody plays with this flag.
       preserveDrawingBuffer: new URLSearchParams(window.location.search).has('capture'),
     })
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    // `?dpr=` (dev and tester mode only, see gfxFlags) overrides the shipped
+    // rule so a probe can be repeated with more pixels than the phone normally
+    // draws — that is how headroom gets measured instead of assumed.
+    this.renderer.setPixelRatio(GFX.dpr ?? Math.min(window.devicePixelRatio, 2))
     // Mobile GPUs dither blended gradients by default (GL_DITHER is on unless
     // someone turns it off), which speckled the soft cloud sprites into visible
     // static on phones. A no-op on desktop GPUs.
@@ -816,6 +822,15 @@ export class Game {
         // are the only way left to test the audio path now that the stall is
         // known to be outside every synchronous phase we measure.
         muted: this.muted,
+        // The rest of the v6 header (PerfLog lifts these, with `muted`, into
+        // `head`). 0.2.3 has exactly one framing and one quality tier, so
+        // both are constants HERE — the packages that add a second of either
+        // replace the literal with the live value. `gfx` already is live;
+        // `?sectors=N` predates gfxFlags and keeps its own parser, so it is
+        // appended by hand rather than read twice.
+        frame: 'legacy',
+        quality: 'high',
+        gfx: requestedSectors() > 1 ? [...activeGfxFlags(), `sectors=${requestedSectors()}`] : activeGfxFlags(),
         // Seconds since this Game was built. Cold versus warm decided a whole
         // A/B once: a muted run taken minutes into a session had everything
         // already uploaded, so "the stalls went away" was equally consistent
@@ -1788,10 +1803,10 @@ export class Game {
   }
 
   private buildCatenary() {
-    const trackLen = this.track.getLength()
-    const poleSpacing = 42
-    const poleCount = Math.max(8, Math.floor(trackLen / poleSpacing))
-    const poleOffset = 5.6
+    // Where each mast stands is decided in poleLayout.ts: the platform
+    // clearance test measures that same list, so it cannot drift from this.
+    const masts = catenaryMasts(this.track)
+    const poleCount = masts.length
     const poleHeight = 7
     const armLength = 4.6
     const wireHeight = 6.6
@@ -1805,14 +1820,14 @@ export class Game {
 
     const dummy = new THREE.Object3D()
     for (let i = 0; i < poleCount; i++) {
-      const t = i / poleCount
+      const t = masts[i].t
       const p = this.track.pointAt(t)
       const tangent = this.track.tangentAt(t)
       const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
-      const base = p.clone().addScaledVector(normal, poleOffset)
+      const base = p.clone().addScaledVector(normal, masts[i].offset)
       // Inside the tunnel the wire hangs from the lining, not from poles —
       // bury the instances that would otherwise stab through the ceiling.
-      const buried = this.track.trenchDepthAt(t) > 1 ? -500 : 0
+      const buried = masts[i].buried ? -500 : 0
 
       dummy.position.set(base.x, base.y + (poleHeight - 0.58) / 2 + buried, base.z)
       dummy.rotation.set(0, 0, 0)
@@ -2458,13 +2473,12 @@ export class Game {
     const info = this.renderer.info.render
     if (import.meta.env.DEV && tickStart - this.lastDevRenderReport > 500) {
       this.lastDevRenderReport = tickStart
-      document.documentElement.dataset.renderInfo = JSON.stringify({
+      // One writer, shared with the capture harness (which stops this loop and
+      // draws by hand): the frame's draws and triangles as before, plus the
+      // renderer's programs, geometries and textures.
+      writeRenderInfo(this.renderer, {
         station: this.train.targetStationIndex,
         camera: this.cameraMode,
-        draws: info.calls,
-        triangles: info.triangles,
-        lines: info.lines,
-        points: info.points,
         shadowPass: this.dayNight.sunLight.castShadow,
       })
     }

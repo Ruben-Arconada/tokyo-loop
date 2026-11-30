@@ -8,6 +8,7 @@ import { makeCloudTexture, makeNeonSignTexture, makeWindowGridTexture, makeRoofT
 import { registerPool, applySeasonToPool, type Season, type SeasonalPool, type Weather } from './Seasons'
 import { SakuraCanopyCloud, PetalCarpet, makeLumpySphereGeometry, type CarpetSpot } from './SakuraCanopy'
 import { worldStream, mulberry32 } from './Rng'
+import { utilityPoles } from './poleLayout'
 import { tagGroup } from './worldHash'
 
 const N = STATIONS.length
@@ -1214,10 +1215,11 @@ export class Scenery {
    * LineSegments batch; poles/arms are instanced.
    */
   private buildUtilityPoles() {
-    const spacing = 58
-    const trackLen = this.track.getLength()
-    const count = Math.floor(trackLen / spacing)
-    const offset = -9 // inner side, opposite the catenary poles at +5.6
+    // Where each pole stands (inner side at -9, opposite the catenary masts
+    // at +5.6) is decided in poleLayout.ts: the platform clearance test
+    // measures that same list, so it cannot drift from this.
+    const layout = utilityPoles(this.track)
+    const count = layout.length
     const poleH = 8.4
 
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x5c554c, roughness: 0.9 })
@@ -1229,7 +1231,7 @@ export class Scenery {
     const dummy = new THREE.Object3D()
     const tops: THREE.Vector3[] = []
     for (let i = 0; i < count; i++) {
-      const t = i / count
+      const t = layout[i].t
       const p = this.track.pointAt(t)
       const tangent = this.track.tangentAt(t)
       const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
@@ -1237,9 +1239,8 @@ export class Scenery {
       // around the cutting (the ground plane has a hole there now — a pole
       // planted at -9 would float over the open cut) and stays up at street
       // level: the wires visibly skirting the trench is exactly what a
-      // Tokyo rail cutting looks like from above.
-      const inCut = this.track.trenchDepthAt(t) > 0.25
-      const base = p.clone().addScaledVector(normal, inCut ? -32 : offset)
+      // Tokyo rail cutting looks like from above. (The -32 is the layout's.)
+      const base = p.clone().addScaledVector(normal, layout[i].offset)
       base.y = Math.max(base.y, -0.02)
       dummy.position.set(base.x, base.y + (poleH - 0.58) / 2, base.z)
       dummy.rotation.set(0, Math.atan2(tangent.x, tangent.z), 0)

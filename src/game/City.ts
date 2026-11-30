@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Track } from './Track'
 import { groundHeightAt, mountainRoadPath } from './Track'
+import { PLATFORM_GEOM } from './platformGeom.ts'
 import { STATIONS, prevStationIndex, nextStationIndex, type ZoneTier } from '../data/stations'
 import { worldStream } from './Rng'
 import { makeStationSignTexture, makePlatformTileTexture, makeTactilePavingTexture, makeWindowGridTexture, applyProgressiveWindows, LOOP_LINE_COLOR } from './signage'
@@ -22,7 +23,7 @@ export const TIER_PARAMS: Record<ZoneTier, { density: number; minH: number; maxH
 }
 const N = STATIONS.length
 
-const PLATFORM_TOP = 1.2
+const PLATFORM_TOP = PLATFORM_GEOM.top
 const COLUMN_HEIGHT = 5.0
 const COLUMN_Y = PLATFORM_TOP + COLUMN_HEIGHT / 2
 const COLUMN_TOP = PLATFORM_TOP + COLUMN_HEIGHT
@@ -40,12 +41,12 @@ const ROD_LEN = COLUMN_TOP + 0.05 - (SIGN_Y + FRAME_H / 2)
 // boarding platform — rather than straddling the rails. Which side depends
 // on the station's `doorSide`, so the announced door side actually matches
 // what's on screen.
-const TRACK_CLEARANCE = 3
-const PLATFORM_DEPTH = 11
+const TRACK_CLEARANCE = PLATFORM_GEOM.inner
+const PLATFORM_DEPTH = PLATFORM_GEOM.outer - PLATFORM_GEOM.inner
 const PLATFORM_INNER = TRACK_CLEARANCE
 const PLATFORM_OUTER = TRACK_CLEARANCE + PLATFORM_DEPTH
 const PLATFORM_MID = (PLATFORM_INNER + PLATFORM_OUTER) / 2
-const PLATFORM_LEN = 70
+const PLATFORM_LEN = PLATFORM_GEOM.len
 const ROOF_INNER = PLATFORM_INNER - 2
 const ROOF_OUTER = PLATFORM_OUTER + 1.5
 const ROOF_MID = (ROOF_INNER + ROOF_OUTER) / 2
@@ -55,14 +56,13 @@ const LAMP_ZS = [-28, -14, 0, 14, 28]
 
 /**
  * Single platform footprint for procedural stations, authored 0.2.1 canopies
- * and both passenger LODs. Changing the slab here must move all three.
+ * and both passenger LODs. Changing the slab must move all three.
+ *
+ * The numbers live in platformGeom.ts so a node test can read them without
+ * importing the world. Every constant above derives from that object, so
+ * this re-export and the slab that gets built cannot disagree.
  */
-export const PLATFORM_GEOM = {
-  top: PLATFORM_TOP,
-  inner: PLATFORM_INNER,
-  outer: PLATFORM_OUTER,
-  len: PLATFORM_LEN,
-}
+export { PLATFORM_GEOM }
 
 interface ThemeGroup {
   instanced: THREE.InstancedMesh

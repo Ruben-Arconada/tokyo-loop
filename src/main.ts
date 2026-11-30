@@ -155,6 +155,18 @@ function exposeDevHandles(game: Game) {
   if (new URLSearchParams(location.search).has('checkWorld')) {
     ;((window as unknown as Record<string, unknown>).__checkWorld as () => unknown)()
   }
+
+  // The capture harness and the cost instruments: `__pose()`, `__shot()`,
+  // `__stats()`, `__measure()` and their `?pose=…` URL twin (src/dev/).
+  //
+  // Loaded with a dynamic import from INSIDE this block, so the production
+  // bundle gets neither the code nor an empty chunk for it. The price is that
+  // the handles appear a tick after the page loads rather than with it, so
+  // the promise is published too: automation does `await window.__harness`
+  // before its first call, or waits for data-capture-harness="ready" on
+  // <html>. Like `?checkWorld` above, nothing in there waits on a frame
+  // callback — it runs in tabs whose requestAnimationFrame never fires.
+  ;(window as unknown as Record<string, unknown>).__harness = import('./dev/captureHarness').then((m) => m.installCaptureHarness(game))
 }
 
 // PWA: register the service worker only on the deployed build — in dev it

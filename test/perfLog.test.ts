@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { PerfLog } from '../src/game/PerfLog.ts'
+import { PerfLog, perfHeader, PERF_HEADER_UNKNOWN } from '../src/game/PerfLog.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The alignment contract.
@@ -31,7 +31,7 @@ function frame(
   log: PerfLog,
   frameMs: number,
   renderMs: number,
-  opts: { programs?: number; texUploads?: number; prevTickMs?: number; gapMs?: number } = {},
+  opts: { programs?: number; texUploads?: number; prevTickMs?: number; gapMs?: number; shadowPass?: boolean } = {},
 ) {
   log.record({
     frameMs,
@@ -48,7 +48,7 @@ function frame(
     programs: opts.programs ?? 60,
     textures: 40,
     texUploads: opts.texUploads ?? 0,
-    shadowPass: false,
+    shadowPass: opts.shadowPass ?? false,
   })
 }
 
@@ -211,4 +211,58 @@ test('una grabación nueva no hereda segmentos de la anterior', () => {
   log.stop()
 
   assert.deepEqual(Object.keys(JSON.parse(log.export()).segments), ['nueva'])
+})
+
+// ————————————————————————————————————————————————————————————————
+// v6: the header.
+//
+// The release candidate changes what a lap can be driven UNDER — framing,
+// quality tier, a dozen graphics flags. A log that does not say which were on
+// can only be compared by trusting that nothing was, and "nothing changed" is
+// the assumption every one of the tests above exists because of.
+// ————————————————————————————————————————————————————————————————
+
+test('v6: la cabecera lleva muted, encuadre, calidad y banderas gráficas', () => {
+  const log = new PerfLog()
+  log.start(
+    { muted: true, frame: 'legacy', quality: 'high', gfx: ['terrain=lite', 'dpr=2.6'], camera: 'cab' },
+    { programs: 0, textures: 0, texUploads: 0 },
+  )
+  const out = JSON.parse(log.export())
+  assert.equal(out.v, 6)
+  assert.deepEqual(out.head, { muted: true, frame: 'legacy', quality: 'high', flags: ['dpr=2.6', 'terrain=lite'] })
+  // Gathered, not moved: tools that read the old context keys keep working.
+  assert.equal(out.ctx.muted, true)
+  assert.equal(out.ctx.camera, 'cab')
+})
+
+test('v6: una cabecera sin datos dice que no lo sabe, no que todo es lo de siempre', () => {
+  const head = perfHeader({})
+  assert.equal(head.muted, null)
+  assert.equal(head.frame, PERF_HEADER_UNKNOWN)
+  assert.equal(head.quality, PERF_HEADER_UNKNOWN)
+  assert.deepEqual(head.flags, [])
+  // A wrong TYPE is as unknown as a missing key — `muted: 'no'` is not false.
+  assert.equal(perfHeader({ muted: 'no', frame: 7, quality: '', gfx: 'dpr=2' }).muted, null)
+  assert.equal(perfHeader({ frame: 7 }).frame, PERF_HEADER_UNKNOWN)
+  assert.equal(perfHeader({ quality: '' }).quality, PERF_HEADER_UNKNOWN)
+  assert.deepEqual(perfHeader({ gfx: 'dpr=2' }).flags, [])
+})
+
+test('v6: sin banderas la lista va vacía, que es «lo que recibe cualquier jugador»', () => {
+  const head = perfHeader({ muted: false, frame: 'legacy', quality: 'high', gfx: [] })
+  assert.deepEqual(head, { muted: false, frame: 'legacy', quality: 'high', flags: [] })
+})
+
+test('shadowPass sigue significando lo mismo: fotogramas en los que el sol proyectó DE VERDAD', () => {
+  const log = recorder(60)
+  frame(log, 16.7, 15, { shadowPass: true })
+  frame(log, 16.7, 15, { shadowPass: false })
+  frame(log, 16.7, 15, { shadowPass: true })
+  const s = JSON.parse(log.export()).summary
+  // The header says nothing about shadows on purpose: `ctx.shadows` is the
+  // renderer SETTING and this is whether the pass ran. A lap under a closed
+  // sky has the first and none of the second.
+  assert.equal(s.shadowFrames, 2)
+  assert.equal(s.frames, 3)
 })

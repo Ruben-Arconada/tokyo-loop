@@ -1,0 +1,55 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { GFX, GFX_DEFAULTS, activeGfxFlags, gfxToolsAllowed, parseGfxFlags } from '../src/game/gfxFlags.ts'
+
+// ————————————————————————————————————————————————————————————————
+// The graphics flags are how the release candidate gets compared against the
+// image it replaces, and how a failed device probe gets walked back one rung
+// at a time. Two properties carry that: a flag nobody asked for must be
+// exactly what ships, and whatever IS on must show up in the log's header.
+// ————————————————————————————————————————————————————————————————
+
+test('sin parámetros, las banderas son lo que recibe cualquier jugador', () => {
+  assert.deepEqual(parseGfxFlags('', true), GFX_DEFAULTS)
+  assert.deepEqual(parseGfxFlags('?canon&seed=otra', true), GFX_DEFAULTS)
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('', true)), [])
+})
+
+test('?dpr= fuerza el pixel ratio, pero solo donde se permiten herramientas de medida', () => {
+  assert.equal(parseGfxFlags('?dpr=2.6', true).dpr, 2.6)
+  assert.equal(parseGfxFlags('?canon&dpr=1&capture', true).dpr, 1)
+  // A deployed build outside tester mode: the flag is not there at all, so a
+  // shared link cannot make someone's phone render 2.6× and blame the game.
+  assert.equal(parseGfxFlags('?dpr=2.6', false).dpr, null)
+})
+
+test('un ?dpr= ilegible vuelve a la regla que se publica, no a una tercera configuración', () => {
+  for (const bad of ['?dpr=', '?dpr=abc', '?dpr=0', '?dpr=-2', '?dpr=NaN', '?dpr=Infinity', '?dpr=%20']) {
+    assert.equal(parseGfxFlags(bad, true).dpr, null, bad)
+  }
+})
+
+test('?dpr= se acota a un rango en el que el resultado sigue siendo el juego', () => {
+  assert.equal(parseGfxFlags('?dpr=0.1', true).dpr, 0.5)
+  assert.equal(parseGfxFlags('?dpr=9', true).dpr, 4)
+  assert.equal(parseGfxFlags('?dpr=3', true).dpr, 3)
+})
+
+test('la cabecera del log lista lo que difiere de lo publicado, y nada más', () => {
+  assert.deepEqual(activeGfxFlags({ dpr: 2.6 }), ['dpr=2.6'])
+  assert.deepEqual(activeGfxFlags({ dpr: null }), [])
+  // Generic over the fields: a flag added to GfxFlags later is reported
+  // without anyone remembering to list it. The cast stands in for that
+  // future interface.
+  const future = { dpr: null, terrain: 'lite', shadowStride: true } as unknown as typeof GFX_DEFAULTS
+  const futureDefaults = { dpr: null, terrain: 'full', shadowStride: false } as unknown as typeof GFX_DEFAULTS
+  assert.deepEqual(activeGfxFlags(future, futureDefaults), ['shadowStride=true', 'terrain=lite'])
+  assert.deepEqual(activeGfxFlags(futureDefaults, futureDefaults), [])
+})
+
+test('fuera de un navegador no hay herramientas ni banderas', () => {
+  // This is what lets PerfLog's own tests import the game's modules under node.
+  assert.equal(gfxToolsAllowed(), false)
+  assert.deepEqual(GFX, GFX_DEFAULTS)
+  assert.ok(Object.isFrozen(GFX))
+})

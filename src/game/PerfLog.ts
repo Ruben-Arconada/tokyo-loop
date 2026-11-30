@@ -173,6 +173,47 @@ export interface PerfSummary {
   shadowFrames: number
 }
 
+/**
+ * The header: the conditions a lap was driven under that the release
+ * candidate is allowed to CHANGE. Seed, version and commit say which world and
+ * which code; these say which configuration of that code. Two laps are only
+ * comparable if all of it matches, and a difference here is the first thing to
+ * rule out before reading a single frame time.
+ *
+ * Lifted out of `ctx` into its own block so a reader does not have to know
+ * which of thirty context keys decide comparability. `ctx` still carries the
+ * originals; nothing was moved, only gathered.
+ */
+export interface PerfHeader {
+  /** Audio off? Every sound in the game is scheduled from the main thread, so a muted lap is a cheaper lap. `null` = the run did not say. */
+  muted: boolean | null
+  /** Which projection framed the lap — it decides how much world is on screen at all. 'legacy' is the FOV-68 frame of 0.2.3. */
+  frame: string
+  /** Static quality tier. */
+  quality: string
+  /** Graphics URL flags that differed from the shipped defaults, as `name=value` (see gfxFlags.ts). Empty = the configuration every player gets. */
+  flags: string[]
+}
+
+/** Marks a header field the run did not state — never a default, because a guessed condition reads exactly like a measured one. */
+export const PERF_HEADER_UNKNOWN = 'n/d'
+
+/**
+ * Builds the header from whatever context the run was started with. Missing
+ * fields come back as unknown rather than as "the usual value": a log that
+ * silently claims the default framing is worse than one that admits nobody
+ * told it.
+ */
+export function perfHeader(ctx: Record<string, unknown>): PerfHeader {
+  const text = (v: unknown) => (typeof v === 'string' && v ? v : PERF_HEADER_UNKNOWN)
+  return {
+    muted: typeof ctx.muted === 'boolean' ? ctx.muted : null,
+    frame: text(ctx.frame),
+    quality: text(ctx.quality),
+    flags: Array.isArray(ctx.gfx) ? ctx.gfx.map(String).sort() : [],
+  }
+}
+
 const STORE_KEY = 'tokyo-loop-perf-log'
 
 function formatHeadline(s: PerfSummary): string {
@@ -583,11 +624,17 @@ export class PerfLog {
       // resource baseline moved to start(). v3 shipped with those columns
       // misaligned by one frame, so its numbers must not be compared with
       // these — hence a new number rather than a patched meaning.
-      v: 5,
+      // v6: adds `head` (muted, framing, quality tier, graphics flags). Every
+      // other column, `shadowPass`/`shadowFrames` included, means what it
+      // meant in v5 — the number moves because the release candidate changes
+      // what a lap can be driven UNDER, so a v5 log (no header) must not be
+      // read as "all defaults".
+      v: 6,
       // Which world this lap was driven through. Two laps are only comparable
       // if this matches — before seeding, every reload dealt a different Japan
       // and draw counts could not be told apart from layout luck.
       seed: WORLD_SEED,
+      head: perfHeader(this.context),
       ctx: this.context,
       summary: this.summary,
       // [tSec, frames, meanMs, maxMs, draws, kTris, kmh, progress‰]
