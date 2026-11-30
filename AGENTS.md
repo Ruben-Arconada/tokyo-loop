@@ -95,7 +95,7 @@ horneándole dentro la **generación** y la **lista exacta de ficheros
 emitidos**. **Ya no se bumpea ningún `CACHE` a mano**: cada build tiene su
 caché `tokyo-loop-<generación>` y el `activate` barre las anteriores.
 
-Cuatro invariantes que costaron una prueba fallida cada una:
+Seis invariantes que costaron una prueba fallida (o una auditoría) cada una:
 
 1. **Horneado, no leído por red.** Un SW se mata y reinicia constantemente; si
    necesita `fetch` para saber el nombre de su propia caché, offline no sirve
@@ -111,12 +111,37 @@ Cuatro invariantes que costaron una prueba fallida cada una:
 4. **La revalidación va en `event.waitUntil()`**. Al servir desde caché se
    responde antes de que la red termine, y un worker sin nada pendiente lo
    matan — con la escritura a medias.
+5. **El HTML no se escribe NUNCA en tiempo de ejecución.** Un documento
+   pertenece a la generación cuyo `install` lo guardó, junto a los bundles
+   exactos que pide. El handler de `fetch` guardaba el HTML de cada navegación
+   — y justo tras un despliegue el worker al mando es el VIEJO, así que
+   archivaba el shell NUEVO encima del suyo; si la instalación nueva fallaba,
+   el siguiente arranque sin red servía una página que pedía scripts que nadie
+   tenía. Era un segundo escritor deshaciendo la invariante 2. Los documentos
+   se buscan además por RUTA (`documentKey`), no por URL: `?seed=` y `?canon`
+   los lee la página, no eligen otro documento.
+6. **Una navegación no espera a la red para siempre.** `fetch` solo RECHAZA
+   cuando no hay red; con red que no contesta (túnel, una raya, portal cautivo)
+   cuelga hasta el timeout del navegador, un minuto o más, con la copia entera
+   en caché. Si hay copia, la red compite contra `NAVIGATION_TIMEOUT_MS` (3 s)
+   y un 4xx/5xx tampoco sustituye a una copia que funciona. Sin copia no hay
+   límite: cortar la primera visita enseñaría una página de error.
 
-**Cómo se prueba** (el navegador integrado bloquea la navegación con el
-servidor caído, así que hay que pedir con `fetch` desde la página ya cargada):
-servir `dist/` dentro de una carpeta `tokyo-loop/` con
-`python3 -m http.server`, y comprobar los cuatro casos: instalación, offline
-(matando el servidor), actualización y actualización interrumpida.
+La página de privacidad (`public/privacy/index.html`) va en la precarga y su
+CONTENIDO entra en la generación, igual que los `.m4a`: nombre fijo, así que
+el nombre solo no delataría un cambio.
+
+**Cómo se prueba.** Servir `dist/` dentro de una carpeta `tokyo-loop/` y
+comprobar los CINCO casos: instalación, offline (matando el servidor),
+actualización, actualización interrumpida y **conexión colgada** (un servidor
+que acepta la conexión y no responde: el juego tiene que abrir desde la copia a
+los ~3 s, no al minuto). Dos trampas de la receta de siempre: el navegador
+integrado bloquea la navegación con el servidor caído, y pedir con `fetch`
+desde la página ya cargada **no es una navegación** (`mode: 'navigate'`), así
+que no ve ni la invariante 5 ni la 6. Por eso `test/serviceWorker.test.ts`
+ejerce el handler de la plantilla real con caché, red y reloj falsos — entra en
+`npm test` — y la comprobación final se hace navegando de verdad (un Chrome
+headless por CDP sirve: `Page.navigate` sí navega con el servidor caído).
 
 Arreglado a la vez en los tres repos afectados: `tokyo-loop`, `abismo` y
 `abismo-2`. `neon-exodus-2087` tiene manifest pero todavía no tiene service
@@ -125,6 +150,61 @@ worker: si algún día se le añade uno, debe nacer con prefijo.
 **localStorage vive en el mismo origen compartido.** Por eso todas las claves de
 este juego van prefijadas (`yamanote-season`, `yamanote-best-score`…). Mantener
 esa costumbre: una clave genérica tipo `settings` chocaría con la de otro juego.
+
+## 🐚 El cascarón: arranque, errores, pausa y build de tienda
+
+Lo que rodea al juego vive en `src/boot/`, `src/storage.ts`, `index.html` y
+`main.ts`. Antes de esto, todo lo que fallaba alrededor del juego acababa igual:
+el fondo `#05060a` sin una sola letra. Reglas que salen de ahí:
+
+1. **`localStorage` solo a través de [src/storage.ts](src/storage.ts)**
+   (`readPref`/`writePref` y los lectores tipados `readEnumPref`,
+   `readFlagPref`, `readCountPref`). No lanzan nunca y validan lo leído contra
+   las listas reales. Un `localStorage.getItem` suelto en un inicializador de
+   campo tumba `new Game()` con el almacenamiento bloqueado; un `setItem`
+   suelto dentro del frame mata el bucle con la cuota llena (three llama al
+   callback ANTES de volver a pedir el frame). El módulo NO pone el prefijo
+   `yamanote-`: lo sigues escribiendo tú, idéntico al que ya hay en los móviles.
+   (La única excepción es `PerfLog`, que guarda su log con su propio
+   `try/catch` en los cuatro accesos.)
+2. **El bucle se arranca y se para con `FrameLoop`** (`this.loop` en Game),
+   nunca con `renderer.setAnimationLoop` a pelo. Parar three DESDE DENTRO del
+   callback deja un rAF zombi y la siguiente reanudación abre una segunda
+   cadena: dos ticks por vsync hasta recargar. Así quedaba la sesión después de
+   cada sonda (`finishProbe` pausa desde `step`). `test/frameLoop.test.ts` lo
+   prueba contra el `WebGLAnimation` real de three.
+3. **Ocultar la página es PAUSA**, no solo silencio: `visibilitychange` /
+   `pagehide` abren el menú de pausa (por la UI, que es la dueña del flag) y el
+   jugador decide cuándo se mueve el tren. El Wake Lock se mantiene EXACTAMENTE
+   mientras el bucle corre. Consecuencia para quien pruebe en navegador:
+   cambiar de pestaña pausa el juego y cancela una sonda en curso.
+4. **Solo hay dos caminos fatales**, y cada uno lo informa su dueño: el
+   `try/catch` de `main.ts` (la construcción lanzó; distingue «sin WebGL 2») y
+   `Game.failLoop` (el bucle lanzó; antes era imagen congelada con audio). En
+   dev ambos RELANZAN: los informes de presupuesto lanzan a propósito. La red
+   global (`error` / `unhandledrejection`) **nunca** es fatal — avisa una vez y
+   se aparta; hacerla fatal durante el splash tapó con «no ha podido arrancar»
+   un juego que se había construido bien.
+5. **Pérdida de contexto WebGL**: `webglcontextlost` pausa y avisa;
+   `webglcontextrestored` repone lo que three NO gestiona — hoy `DITHER`
+   (`applyOwnGlState`) y el entorno PMREM (`buildEnvironment`, que no tiene
+   imagen que re-subir). Todo estado GL propio nuevo entra en esas dos
+   funciones o se pierde en la primera restauración. Se fuerza con la extensión
+   `WEBGL_lose_context`.
+6. **Los textos del cascarón NO pasan por i18n**: viven en
+   `src/boot/messages.ts` (en/ja/es) porque son las pantallas que salen cuando
+   lo demás no funciona. Hablan el idioma elegido en el juego (clave
+   `yamanote-lang`) y, si no hay, el del dispositivo. Sus estilos `boot-*` van
+   inline en `index.html`: tienen que estar antes de que llegue ninguna hoja.
+7. **Build de tienda**: `npm run build:store` → `dist-store/`, con
+   `VITE_STORE_BUILD=1`, `base: './'` y SIN service worker (ni emitido ni
+   registrado). El propio build falla si se le cuela una ruta `/tokyo-loop/` o
+   un `navigator.serviceWorker`. Lo que sea solo-web va detrás de
+   `import.meta.env.VITE_STORE_BUILD !== '1'`. `npm run build` (Pages) no cambia.
+   Como nadie lanza el build de tienda hasta el día de empaquetar,
+   `test/buildFlavours.test.ts` construye LOS DOS sabores en memoria dentro de
+   `npm test` (que el deploy ejecuta antes de construir): el guard corre en
+   cada push, no solo cuando alguien se acuerda.
 
 ## 🎲 El mundo estático es DETERMINISTA — no metas `Math.random()` en él
 

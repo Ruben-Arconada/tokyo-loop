@@ -15,13 +15,59 @@ import {
 import { WORLD_SEED } from './game/Rng'
 import { SEASONS } from './game/Seasons'
 import { compareToReference, summariseReferences, CAPTURE_RECIPE } from './game/worldReferences'
+import { beginBoot, bootReady, splashPainted, hasWebGL2, showFatalError } from './boot'
 
-const app = document.querySelector<HTMLDivElement>('#app')!
-const game = new Game(app)
+// From this line on, failures are ours to report: the inline script in
+// index.html (which covers a bundle that never ran at all) stands down, and
+// the global error net is installed before anything below can throw.
+beginBoot()
+
+/**
+ * Builds the game behind the splash and hands the screen over.
+ *
+ * Construction is synchronous and long — the whole ring is built in Game's
+ * constructor — so the two things this adds around it are the two things that
+ * were missing: a frame for the splash to be painted in BEFORE the main
+ * thread disappears into the build, and a net underneath for when the build
+ * does not come back.
+ */
+async function boot(): Promise<void> {
+  // Skipped when nobody can see a splash anyway. That is not only a saving:
+  // `?canon&checkWorld` runs in automation tabs where requestAnimationFrame is
+  // frozen (AGENTS.md), and with no `await` on the way the constructor and the
+  // check below still run synchronously, exactly as they always have.
+  const unattended = document.hidden || new URLSearchParams(location.search).has('checkWorld')
+  if (!unattended) await splashPainted()
+
+  // Since navigation: everything before this instant was download, parse and
+  // the splash frame; everything from here to bootReady() is the build.
+  const buildStartedAt = performance.now()
+  let game: Game
+  try {
+    game = new Game(document.querySelector<HTMLDivElement>('#app')!)
+  } catch (err) {
+    // three throws when it cannot get a WebGL 2 context; so does any builder
+    // with a bug. Asked only now, on the failure path — which one was it?
+    showFatalError(hasWebGL2() ? 'start' : 'webgl', err)
+    // Never swallowed in development: the budget reports throw there ON
+    // PURPOSE (AGENTS.md, rule 8), and the world check depends on the failure
+    // being loud. Rethrown, it reaches the console with its real stack.
+    if (import.meta.env.DEV) throw err
+    return
+  }
+  bootReady(buildStartedAt)
+  if (import.meta.env.DEV) exposeDevHandles(game)
+}
+
+boot().catch((err) => {
+  showFatalError('start', err)
+  if (import.meta.env.DEV) throw err
+})
 
 // Dev-only handles so tooling (and curious devs) can poke the running game
-// from the console; stripped from production builds.
-if (import.meta.env.DEV) {
+// from the console; stripped from production builds (the only call is behind
+// import.meta.env.DEV, so the whole function is dropped).
+function exposeDevHandles(game: Game) {
   ;(window as unknown as Record<string, unknown>).__game = game
   ;(window as unknown as Record<string, unknown>).__THREE = THREE
   // Browser automation runs in an isolated JS world on some engines, so the
@@ -112,8 +158,14 @@ if (import.meta.env.DEV) {
 }
 
 // PWA: register the service worker only on the deployed build — in dev it
-// would fight Vite's module server and cache stale HMR chunks.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// would fight Vite's module server and cache stale HMR chunks. And never in
+// the store build: inside a native wrapper the files are already in the
+// package, so a worker would only add a second cache between the player and
+// the version the store just installed.
+//
+// Deliberately OUTSIDE boot() and its try/catch: a build that fails to start
+// must still be able to register the worker that will fetch the next one.
+if (import.meta.env.PROD && import.meta.env.VITE_STORE_BUILD !== '1' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {})
   })

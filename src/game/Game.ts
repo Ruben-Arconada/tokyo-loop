@@ -34,6 +34,16 @@ import { UI } from '../ui/UI'
 import { STATIONS, type StationDef } from '../data/stations'
 import { getStationMelody, DOOR_CHIME_OPEN, DOOR_CHIME_CLOSE, BOARDING_DONE_CUE } from '../data/melodies'
 import { makeBallastTexture, makeGroundTexture, makeTracksideWearTexture, WINDOW_DUSK_UNIFORM } from './signage'
+// The shell: safe storage, the error/notice screens and the wake lock. Kept as
+// their own import lines (and the value lists below apart from the type
+// imports above) so they do not collide with edits to the lines above.
+import { readPref, writePref, readEnumPref, readFlagPref, readCountPref } from '../storage'
+import { showFatalError, graphicsLost, graphicsRestored, bootTiming } from '../boot'
+import { ScreenWakeLock } from '../boot/wakeLock'
+import { FrameLoop } from '../boot/frameLoop'
+import { SEASONS, WEATHERS } from './Seasons'
+import { CAMERA_MODES } from './cameraModes'
+import { SCHEDULE_LEVELS } from './Schedule'
 
 const LOOK_YAW_LIMIT = 1.2 // ~97°, enough to look out the side windows
 const LOOK_PITCH_LIMIT = 0.55
@@ -67,7 +77,7 @@ export type PaSecondLang = 'en' | 'es' | 'off'
 const PA_LANG_KEY = 'yamanote-pa-lang'
 
 function detectSecondLang(): PaSecondLang {
-  const stored = localStorage.getItem(PA_LANG_KEY)
+  const stored = readPref(PA_LANG_KEY)
   if (stored === 'en' || stored === 'es' || stored === 'off') return stored
   return (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en'
 }
@@ -209,12 +219,15 @@ export class Game {
    * world in the outside views, so the default cab view costs exactly what it
    * always did.
    */
-  private cameraMode: CameraMode = (localStorage.getItem(CAMERA_KEY) as CameraMode) || 'cab'
+  private cameraMode: CameraMode = readEnumPref(CAMERA_KEY, CAMERA_MODES.map((m) => m.id), 'cab')
   // `?canon` pins season/weather/auto to the scenario the reference hashes are
   // quoted in, so a capture cannot silently inherit whatever this browser
   // profile was last left on. See CANONICAL_SCENARIO in worldHash.
-  private season: Season = FORCE_CANONICAL ? CANONICAL_SCENARIO.season : (localStorage.getItem(SEASON_KEY) as Season) || 'spring'
-  private weather: Weather = FORCE_CANONICAL ? CANONICAL_SCENARIO.weather : (localStorage.getItem(WEATHER_KEY) as Weather) || 'clear'
+  // Stored values are validated against the real lists: an id that no longer
+  // exists used to reach `SEASONS.find(...)!` / `FRONT_CHAIN[weather]` and throw
+  // on every launch, because the bad value stays stored.
+  private season: Season = FORCE_CANONICAL ? CANONICAL_SCENARIO.season : readEnumPref(SEASON_KEY, SEASONS.map((s) => s.id), 'spring')
+  private weather: Weather = FORCE_CANONICAL ? CANONICAL_SCENARIO.weather : readEnumPref(WEATHER_KEY, WEATHERS.map((w) => w.id), 'clear')
   /** Last rain/wind levels actually pushed to the audio engine — the per-frame profile only reaches it when they have moved. */
   private lastRainAudioLevel = -1
   private lastWindAudioLevel = -1
@@ -236,14 +249,14 @@ export class Game {
   private wsIntensity = 0
   private wsSnow = false
   /** H3 auto weather: on by default for a sky with a life of its own — off under `?canon`, where a front arriving mid-capture would move the sky under the measurement. */
-  private weatherAuto = FORCE_CANONICAL ? CANONICAL_SCENARIO.weatherAuto : localStorage.getItem(WEATHER_AUTO_KEY) !== '0'
+  private weatherAuto = FORCE_CANONICAL ? CANONICAL_SCENARIO.weatherAuto : readFlagPref(WEATHER_AUTO_KEY, true)
   private frontTimer = 50 + Math.random() * 60
   /** Atmosphere-panel discovery: pulse + one hint until the player opens it once. */
-  private atmoSeen = localStorage.getItem(ATMO_SEEN_KEY) === '1'
+  private atmoSeen = readFlagPref(ATMO_SEEN_KEY, false)
   private atmoTipTimer = 0
   private atmoTipShown = false
-  private railTipShown = localStorage.getItem(RAIL_TIP_KEY) === '1'
-  private muted = localStorage.getItem(MUTE_KEY) === '1'
+  private railTipShown = readFlagPref(RAIL_TIP_KEY, false)
+  private muted = readFlagPref(MUTE_KEY, false)
   /** Which station the perf log has already been told about — one mark per change, not per frame. */
   private lastMarkedStation = -1
   /** DayNightCycle's own starting hour, so the line starts already populated for it. */
@@ -252,7 +265,7 @@ export class Game {
   private flow!: PassengerFlow
   private schedule!: Schedule
   /** Shown once, the first time the player cuts a boarding short. */
-  private interruptTipShown = localStorage.getItem(INTERRUPT_TIP_KEY) === '1'
+  private interruptTipShown = readFlagPref(INTERRUPT_TIP_KEY, false)
   /** Throttles the sprite refresh — the counts move slowly, the queue redraw is a DOM-free but non-trivial pass. */
   private waitingRefresh = 0
   /** Ground + embankment vertex-color pools, retinted per season alongside the vegetation. */
@@ -268,6 +281,30 @@ export class Game {
   private started = false
   /** Whether the WebGL animation loop is actually spinning (false = single static frame, no rAF). */
   private running = false
+  /**
+   * three's animation loop, behind a start/stop that is safe to call from
+   * inside a frame — a bare `setAnimationLoop(null)` in there leaves a zombie
+   * rAF and doubles the tick rate on resume (boot/frameLoop.ts has the story).
+   * Stopping repaints once: the frame a paused game shows.
+   */
+  private loop = new FrameLoop(
+    { setAnimationLoop: (callback) => this.renderer.setAnimationLoop(callback) },
+    () => this.tick(),
+    () => {
+      // Not after a fatal error: the render may be the very thing that threw.
+      if (!this.fatal) this.renderOnce()
+    },
+  )
+  /** Between webglcontextlost and webglcontextrestored there is nothing to draw with. */
+  private contextLost = false
+  /** How many times that has happened to this Game — the performance log says so (see togglePerfRecording). */
+  private contextLosses = 0
+  /** «Resume» pressed while the context was lost — honoured when it comes back. */
+  private resumeOnRestore = false
+  /** The loop died on an exception and the error screen is up; nothing may restart it. */
+  private fatal = false
+  /** Held exactly while the loop runs: driving keeps the screen on, the pause menu lets the phone sleep. */
+  private wakeLock = new ScreenWakeLock()
   /** Leftover real time not yet consumed by a fixed physics step. */
   private physicsAccumulator = 0
   /**
@@ -328,7 +365,7 @@ export class Game {
     phase: 'waiting' | 'alighting' | 'boarding' | 'done'
   } | null = null
   private perfectStreak = 0
-  private bestScore = Number(localStorage.getItem(BEST_SCORE_KEY) ?? 0)
+  private bestScore = readCountPref(BEST_SCORE_KEY, 0)
 
   /**
    * Everything that decides WHICH world got built, for the fingerprint to
@@ -365,7 +402,7 @@ export class Game {
     // Mobile GPUs dither blended gradients by default (GL_DITHER is on unless
     // someone turns it off), which speckled the soft cloud sprites into visible
     // static on phones. A no-op on desktop GPUs.
-    this.renderer.getContext().disable(this.renderer.getContext().DITHER)
+    this.applyOwnGlState()
     this.renderer.shadowMap.enabled = true
     // PCFShadowMap explicitly: PCFSoftShadowMap is deprecated in three 0.185
     // and the renderer silently swaps it for exactly this, warning as it goes.
@@ -383,10 +420,9 @@ export class Game {
     // A single generic, soft-lit environment map so metallic materials (rails,
     // signage frames, towers) pick up plausible reflections instead of
     // flat black — generated once, never regenerated per Marco's perf budget.
-    const pmrem = new THREE.PMREMGenerator(this.renderer)
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    // (The one exception is a restored GL context: see buildEnvironment.)
+    this.buildEnvironment()
     this.scene.environmentIntensity = 0.15
-    pmrem.dispose()
 
     // Near plane at 0.3 (nearest cab prop sits ~0.5 away): 3x the depth
     // precision of the old 0.1, which is what made distant geometry shimmer.
@@ -475,7 +511,7 @@ export class Game {
     this.schedule = new Schedule(
       this.track,
       MAX_SPEED_KMH * SPEED_SCALE,
-      (localStorage.getItem(SCHEDULE_KEY) as ScheduleLevel) || 'normal',
+      readEnumPref<ScheduleLevel>(SCHEDULE_KEY, SCHEDULE_LEVELS.map((l) => l.id), 'normal'),
     )
     this.passengers = new Passengers(this.scene, this.track, this.camera)
     this.passengerArtReport = this.passengers.hybridReport
@@ -521,19 +557,19 @@ export class Game {
       onDoorAction: () => this.handleDoorButton(),
       onSeasonSet: (s) => {
         this.season = s
-        localStorage.setItem(SEASON_KEY, s)
+        writePref(SEASON_KEY, s)
         this.applyAtmosphere()
         if (!this.running) this.renderOnce()
       },
       onCameraSet: (m) => this.setCameraMode(m),
       onScheduleLevelSet: (level) => {
         this.schedule.setLevel(level, this.track, MAX_SPEED_KMH * SPEED_SCALE)
-        localStorage.setItem(SCHEDULE_KEY, level)
+        writePref(SCHEDULE_KEY, level)
         this.ui.setScheduleLevel(level)
       },
       onPaLangSet: (lang) => {
         this.paLang = lang
-        localStorage.setItem(PA_LANG_KEY, lang)
+        writePref(PA_LANG_KEY, lang)
       },
       onTeleport: (idx) => this.teleportToStation(idx),
       onPerfToggle: () => this.togglePerfRecording(),
@@ -557,12 +593,12 @@ export class Game {
       },
       onMuteToggle: (m) => {
         this.muted = m
-        localStorage.setItem(MUTE_KEY, m ? '1' : '0')
+        writePref(MUTE_KEY, m ? '1' : '0')
         audio.setMuted(m)
       },
       onAtmoOpened: () => {
         this.atmoSeen = true
-        localStorage.setItem(ATMO_SEEN_KEY, '1')
+        writePref(ATMO_SEEN_KEY, '1')
       },
     })
 
@@ -589,10 +625,81 @@ export class Game {
       if (e.code === 'KeyP') this.togglePerfRecording()
       if (e.code === 'KeyD') this.handleDoorButton()
     })
-    // The render loop freezes on its own when the tab hides, but audio does
-    // not — silence everything in the background and pick back up on return.
-    document.addEventListener('visibilitychange', () => {
-      audio.setBackgrounded(document.hidden)
+    // Leaving the page is a PAUSE, not just silence. This used to only mute:
+    // rAF freezes by itself while the tab is hidden, so the simulation simply
+    // carried on from where it was the moment the player came back — after a
+    // phone call or a notification, with the train at line speed, the notch
+    // still set and a platform arriving. Going through the pause menu stops
+    // the loop for real (nothing advances in the background, and resuming
+    // discards the stale clock interval, so there is no jump of dt either),
+    // and it is where the player finds themselves on return: they decide when
+    // the train moves again.
+    //
+    // Through the UI rather than setPaused() directly — the menu owns the
+    // paused flag, and a loop stopped behind its back would leave a HUD that
+    // looks live over a train that is not. Like any pause, this abandons a
+    // probe in progress (see setPaused); the wake lock is what keeps a probe
+    // from being interrupted by the screen locking in the first place.
+    const onHidden = () => {
+      audio.setBackgrounded(true)
+      if (this.started) this.ui.openPauseMenu()
+    }
+    const onShown = () => {
+      // Behind the error screen there is nothing to wake up.
+      if (this.fatal) return
+      audio.setBackgrounded(false)
+      // The system drops a wake lock whenever the page hides. A no-op unless
+      // the loop is (still) meant to be running.
+      this.wakeLock.reacquire()
+      // Nobody repaints a stopped loop, and a browser is free to discard a
+      // hidden canvas: the start screen and the pause menu get a fresh frame.
+      if (!this.running) this.renderOnce()
+    }
+    document.addEventListener('visibilitychange', () => (document.hidden ? onHidden() : onShown()))
+    // pagehide/pageshow cover what visibilitychange misses on WebKit: a page
+    // parked in (and revived from) the back/forward cache. Both handlers are
+    // idempotent, so the usual double delivery costs nothing.
+    window.addEventListener('pagehide', onHidden)
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) onShown()
+    })
+
+    // The GL context can be taken away — phones do it to a backgrounded page
+    // under memory pressure. three restores its OWN state when it comes back;
+    // everything else about the moment was unhandled: render() returns
+    // silently on a lost context while tick() kept driving, so the train ran
+    // blind, scoring and announcing stations behind a frozen frame.
+    const canvas = this.renderer.domElement
+    canvas.addEventListener('webglcontextlost', (e) => {
+      // three calls this too — without it the browser never restores — but
+      // our recovery must not hang on another module's listener.
+      e.preventDefault()
+      this.contextLost = true
+      this.contextLosses++
+      if (this.started) this.ui.openPauseMenu()
+      graphicsLost()
+    })
+    canvas.addEventListener('webglcontextrestored', () => {
+      // Listeners run in registration order and three registered its own in
+      // the renderer's constructor, so by now it has rebuilt its state on the
+      // new context and rendering works again. What three cannot know about is
+      // ours to put back.
+      try {
+        this.applyOwnGlState()
+        this.buildEnvironment()
+      } catch (err) {
+        // A context that came back unusable. Stay "lost": the notice is still
+        // up and turns into a request to reload on its own.
+        console.error('[webgl] could not restore the game\'s GL state', err)
+        return
+      }
+      this.contextLost = false
+      graphicsRestored()
+      // If the player pressed «resume» while the context was gone, that wish
+      // was parked (see setRunning). Otherwise the loop is stopped and nobody
+      // else would repaint the pause menu's backdrop.
+      if (this.resumeOnRestore) this.setRunning(true)
+      else this.renderOnce()
     })
     this.pushPerfState()
     this.ui.setPaLang(this.paLang)
@@ -607,6 +714,29 @@ export class Game {
     // a spinning render loop burning battery behind the overlay. tick()
     // proper only starts once the player actually taps "start".
     this.renderOnce()
+  }
+
+  /**
+   * GL state three does not manage, so a restored context comes back without
+   * it. Applied at construction and again on webglcontextrestored.
+   */
+  private applyOwnGlState() {
+    const gl = this.renderer.getContext()
+    gl.disable(gl.DITHER)
+  }
+
+  /**
+   * The environment map is a PMREM render target: it has no image three could
+   * re-upload, so after a context loss it is an empty texture and every
+   * metallic surface reflects black for the rest of the session. Regenerating
+   * costs a visible hitch (a few shader compiles and cube renders), which is
+   * why it happens exactly twice in the worst case — at start-up, and when a
+   * context comes back, behind the pause menu.
+   */
+  private buildEnvironment() {
+    const pmrem = new THREE.PMREMGenerator(this.renderer)
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    pmrem.dispose()
   }
 
   /**
@@ -698,6 +828,18 @@ export class Game {
         // work at all; this says whether the honest measurement is on the
         // table here or whether we are stuck with inference.
         gpuTimer: !!gl.getExtension('EXT_disjoint_timer_query_webgl2'),
+        // Whether the system was holding the screen awake for us as the lap
+        // began. A probe drives for minutes with nobody touching the glass;
+        // without the lock it only finishes if the tester's own auto-lock
+        // happens to be off, and the log should say which of the two it was.
+        wakeLock: this.wakeLock.held,
+        // GL contexts lost since this Game was built. A lap taken after one
+        // runs on re-uploaded textures and relinked programs — not the same
+        // starting conditions as a session that never lost its context.
+        glLosses: this.contextLosses,
+        // How the launch went on THIS device: ms until the world build began,
+        // and ms the build took (see boot/bootTiming).
+        boot: bootTiming(),
         ...runContext,
       }, {
         // Read here, before the lap's first render. Inferring this from the
@@ -720,7 +862,15 @@ export class Game {
 
   private start() {
     this.schedule.reset(this.train.targetStationIndex)
-    audio.unlock()
+    // A phone with no usable Web Audio must still be drivable. unlock() creates
+    // the AudioContext, and if that threw it did so AFTER the UI had hidden the
+    // start overlay and BEFORE `started` was set: a still frame under a HUD
+    // that answered nothing. Silent is a far better failure than that.
+    try {
+      audio.unlock()
+    } catch (err) {
+      console.warn('[audio] unlock failed — running silent', err)
+    }
     // The audio context only exists from here on, so this is the first moment
     // the announcement sprites can be asked for — the per-station preload in
     // step() would otherwise not fire again until the SECOND station.
@@ -765,6 +915,10 @@ export class Game {
     // back a lap that looks fine and is not.
     if (p && this.probe) this.abortProbe()
     if (this.started) this.setRunning(!p)
+    // The menu must not sit on top of a running motor: the engine parks the
+    // moving sounds and the melody loop, and the first frame after resuming
+    // brings the levels back on their usual time constants.
+    audio.setGamePaused(p)
     // The menu is where the recording is read, so refresh its numbers as it opens.
     if (p) this.pushPerfState()
   }
@@ -776,14 +930,47 @@ export class Game {
    * previously called every frame regardless of game state.
    */
   private setRunning(running: boolean) {
+    // After a fatal error the screen says «reload»; a key press reaching the
+    // menu underneath must not restart a loop that already failed once.
+    if (this.fatal) return
+    // With the GL context gone there is nothing to draw with: a loop started
+    // now would drive the train blind. Park the wish; the restore handler
+    // honours it (and pausing again withdraws it).
+    this.resumeOnRestore = running && this.contextLost
+    if (this.resumeOnRestore) return
     this.running = running
+    // Awake while driving, and ONLY while driving: the start screen and the
+    // pause menu let the phone sleep, or a forgotten phone never would.
+    this.wakeLock.hold(running)
     if (running) {
       this.clock.getDelta() // discard the stale interval built up while stopped
-      this.renderer.setAnimationLoop(() => this.tick())
+      this.loop.start()
     } else {
-      this.renderer.setAnimationLoop(null)
-      this.renderOnce()
+      this.loop.stop()
     }
+  }
+
+  /**
+   * The loop threw. three does not re-request the frame after an exception,
+   * so until now that meant a frozen picture with the audio still playing and
+   * no word of explanation. Stop cleanly, go quiet, and say so.
+   */
+  private failLoop(err: unknown) {
+    if (this.fatal) return
+    this.fatal = true
+    this.running = false
+    this.resumeOnRestore = false
+    this.wakeLock.hold(false)
+    this.loop.stop()
+    try {
+      // Muted rather than backgrounded: the engine resumes a backgrounded
+      // context on the next tap, and the next tap is on the error screen.
+      // Not persisted — the player's own mute setting is untouched on reload.
+      audio.setMuted(true)
+    } catch {
+      // Silencing is best-effort; the screen below is what matters.
+    }
+    showFatalError('runtime', err)
   }
 
   /** Renders exactly one frame without advancing simulation — the start screen backdrop and the frame shown right when pausing/resizing. */
@@ -844,7 +1031,7 @@ export class Game {
    */
   private applyWeather(w: Weather) {
     this.weather = w
-    localStorage.setItem(WEATHER_KEY, w)
+    writePref(WEATHER_KEY, w)
     this.scenery.setWeather(w)
     this.dayNight.overcastGoal = overcastTarget(w)
     this.dayNight.stormy = w === 'storm' && this.season !== 'winter'
@@ -855,7 +1042,7 @@ export class Game {
 
   private setWeatherAuto(auto: boolean) {
     this.weatherAuto = auto
-    localStorage.setItem(WEATHER_AUTO_KEY, auto ? '1' : '0')
+    writePref(WEATHER_AUTO_KEY, auto ? '1' : '0')
     this.ui.setWeatherAuto(auto)
   }
 
@@ -900,7 +1087,7 @@ export class Game {
     this.ui.setRailCondition(cond, RAIL_ADVISORY_KMH[cond])
     if (cond !== 'dry' && !this.railTipShown && this.started) {
       this.railTipShown = true
-      localStorage.setItem(RAIL_TIP_KEY, '1')
+      writePref(RAIL_TIP_KEY, '1')
       this.ui.showHint(
         'Adherencia reducida',
         cond === 'wet'
@@ -1047,7 +1234,7 @@ export class Game {
     // It is the central decision of the job and it is not obvious from a button.
     if (wasBoarding && !this.interruptTipShown) {
       this.interruptTipShown = true
-      localStorage.setItem(INTERRUPT_TIP_KEY, '1')
+      writePref(INTERRUPT_TIP_KEY, '1')
       this.ui.showHint(
         'Has cortado el embarque',
         'Ganas tiempo para el horario, pero quien no haya llegado a la puerta se queda en el andén — y cuenta en tu contra.',
@@ -1212,13 +1399,10 @@ export class Game {
     if (this.score > this.bestScore) {
       this.bestScore = this.score
       // Every score event ends here, most of them from inside the train's own
-      // update: a browser that refuses the write (storage blocked or full)
-      // must cost the saved record, not the rest of the stop.
-      try {
-        localStorage.setItem(BEST_SCORE_KEY, String(this.bestScore))
-      } catch {
-        // The record still stands for this session.
-      }
+      // update. writePref never throws: a browser that refuses the write
+      // (storage blocked or full) costs the saved record, not the rest of the
+      // stop — the record still stands for this session.
+      writePref(BEST_SCORE_KEY, String(this.bestScore))
     }
     this.ui.setScore(this.score, this.bestScore, this.perfectStreak)
   }
@@ -1767,7 +1951,7 @@ export class Game {
   /** Cycles cab → exterior → platform. The consist only exists in the outside views. */
   setCameraMode(mode: CameraMode) {
     this.cameraMode = mode
-    localStorage.setItem(CAMERA_KEY, mode)
+    writePref(CAMERA_KEY, mode)
     this.cabRig.visible = mode === 'cab'
     this.consist.setVisible(mode !== 'cab')
     this.ui.setCameraMode(mode)
@@ -2213,7 +2397,23 @@ export class Game {
     if (!this.running) this.renderOnce()
   }
 
+  /**
+   * The animation callback. Everything a frame does lives in frame(); this
+   * wrapper exists so that an exception in there ends in an error screen
+   * instead of a frozen one (see failLoop).
+   */
   private tick() {
+    try {
+      this.frame()
+    } catch (err) {
+      this.failLoop(err)
+      // Development keeps its loud failure: the budget reports THROW in dev on
+      // purpose (AGENTS.md, rule 8) and the console must show the real stack.
+      if (import.meta.env.DEV) throw err
+    }
+  }
+
+  private frame() {
     // Taken FIRST, before anything else in the callback: the gap is the time
     // the page spent outside our code, and measuring it after any work of ours
     // would fold that work into it.

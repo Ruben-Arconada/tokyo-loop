@@ -644,17 +644,32 @@ export class PerfLog {
     }
   }
 
+  // Guarded like persist() above, and for the same reason. hasStored() is
+  // called from Game's constructor: with storage blocked, the unguarded read
+  // threw there and the game never mounted.
   /** True if a previous session left a log behind (survives a reload or an iOS tab kill). */
   static hasStored(): boolean {
-    return !!localStorage.getItem(STORE_KEY)
+    try {
+      return !!localStorage.getItem(STORE_KEY)
+    } catch {
+      return false
+    }
   }
 
   static stored(): string {
-    return localStorage.getItem(STORE_KEY) ?? ''
+    try {
+      return localStorage.getItem(STORE_KEY) ?? ''
+    } catch {
+      return ''
+    }
   }
 
   static clearStored() {
-    localStorage.removeItem(STORE_KEY)
+    try {
+      localStorage.removeItem(STORE_KEY)
+    } catch {
+      // Nothing stored that we could read back either.
+    }
   }
 }
 

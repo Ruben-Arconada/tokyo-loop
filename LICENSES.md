@@ -1,6 +1,10 @@
-# Third-party licenses
+# Licenses and provenance — Japan Loop
 
-Tokyo Loop is built with [Three.js](https://threejs.org/) (v0.185.1), used under the MIT License:
+(The repository, the URL and the package are still called `tokyo-loop`; the game is **Japan Loop**.)
+
+## Third-party software
+
+Japan Loop is built with [Three.js](https://threejs.org/) (v0.185.1), used under the MIT License:
 
 ```
 The MIT License
@@ -28,4 +32,15 @@ THE SOFTWARE.
 
 No other runtime dependencies are used — see `package.json`.
 
-All 3D geometry, textures, and audio in Tokyo Loop are generated procedurally in code at runtime; no third-party art, sound, or model assets are bundled.
+## Bundled assets that are NOT generated at runtime
+
+1. **Station announcements (PA)** — `public/audio/pa/*.m4a`, 18 files, produced by `scripts/build-pa.mjs`. These are pre-recorded clips made with speech synthesis. **Current status: recorded with macOS system voices** (Kyoko, Mónica, Samantha, through the `say` command). The macOS software licence restricts what the output of its system voices may be used for, so the clips are **pending replacement before any store release** — by a voice whose licence clearly permits distribution, or by a recorded speaker. Until then this is a known, open licensing item, not a cleared asset.
+2. **App icons and the social preview image** — `public/icons/*.png`. Pre-rendered bitmap files supplied by the project owner, not drawn by code. Their provenance record is still to be written down here and must be completed before any store release.
+
+## Generated in code
+
+Everything else: all 3D geometry, the signage and cab textures (drawn to canvases at runtime), the station melodies, and the rest of the audio — motor, running noise, ambience, doors and effects — synthesized live with the Web Audio API. No third-party art, music, sound-effect or model files are bundled.
+
+## Fonts
+
+None are bundled. Signage and interface text are rendered with the fonts already installed on the device.

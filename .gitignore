@@ -9,6 +9,8 @@ lerna-debug.log*
 
 node_modules
 dist
+# `npm run build:store` — the flavour that goes inside a native wrapper.
+dist-store
 dist-ssr
 *.local
 
@@ -33,3 +35,6 @@ dist-ssr
 # src/assets or public/assets without ever saying so.
 /assets/
 /experiments/
+
+# Local, private working notes (store plan with account details): never in the public repo.
+/privado/
