@@ -7,7 +7,7 @@ import { makeCloudTexture, makeNeonSignTexture, makeWindowGridTexture, makeRoofT
 import { registerPool, applySeasonToPool, type Season, type SeasonalPool, type Weather } from './Seasons'
 import { SakuraCanopyCloud, PetalCarpet, makeLumpySphereGeometry, type CarpetSpot } from './SakuraCanopy'
 import { worldStream, mulberry32 } from './Rng'
-import { utilityPoles } from './poleLayout'
+import { utilityPoles, enforcePoleClearance, platformStops, poleClearanceReport, POLE_CLEARANCE } from './poleLayout'
 import { tagGroup } from './worldHash'
 import { GFX } from './gfxFlags'
 import { buildHouseWallArrays, HOUSE_STYLE, HOUSE_STYLE_ATTRIBUTE, HOUSE_WALL_CHAMFER, HOUSE_WALL_FLAT_U0, HOUSE_WALL_FLAT_U1, HOUSE_WALL_RECORD } from './houseWall'
@@ -1426,7 +1426,16 @@ export class Scenery {
     // Where each pole stands (inner side at -9, opposite the catenary masts
     // at +5.6) is decided in poleLayout.ts: the platform clearance test
     // measures that same list, so it cannot drift from this.
-    const layout = utilityPoles(this.track)
+    // The poles that stood in a left-door platform step back behind it, with
+    // the neighbours whose wires would otherwise cut across its canopy
+    // (WP-P); `?poles=legacy` keeps 0.2.3's line.
+    const stops = GFX.poleClearance ? platformStops(this.track) : []
+    const layout = utilityPoles(this.track, stops, GFX.poleClearance ? this.occupiedQuery() : undefined)
+    if (GFX.poleClearance) {
+      const report = poleClearanceReport('utility', this.track, layout, stops)
+      enforcePoleClearance(report, import.meta.env.DEV)
+      if (import.meta.env.DEV) document.documentElement.dataset.polesUtility = JSON.stringify(report)
+    }
     const count = layout.length
     const poleH = 8.4
 
@@ -1450,6 +1459,11 @@ export class Scenery {
       // Tokyo rail cutting looks like from above. (The -32 is the layout's.)
       const base = p.clone().addScaledVector(normal, layout[i].offset)
       base.y = Math.max(base.y, -0.02)
+      // A pole moved behind a platform stands on the ground there, sunk the
+      // same 0.1 under it that the old rule gave on the platform crown
+      // (base − 0.58 with ground = track − 0.48). The wires hang from `tops`
+      // below, so they follow it.
+      if (layout[i].relocated) base.y = groundHeightAt(p.y, layout[i].offset) - POLE_CLEARANCE.footSink + 0.58
       dummy.position.set(base.x, base.y + (poleH - 0.58) / 2, base.z)
       dummy.rotation.set(0, Math.atan2(tangent.x, tangent.z), 0)
       dummy.updateMatrix()
@@ -1490,6 +1504,70 @@ export class Scenery {
     wireGeo.setAttribute('position', new THREE.Float32BufferAttribute(wirePts, 3))
     const wires = new THREE.LineSegments(wireGeo, new THREE.LineBasicMaterial({ color: 0x14161a }))
     this.scene.add(tagGroup(wires, 'utility-wires'))
+  }
+
+  /**
+   * What already stands on the ground when the utility line is laid — the
+   * question poleLayout asks before it plants a pole displaced from a
+   * platform (WP-P). Houses, trees, City's blocks and the platforms
+   * themselves are all built before this line, so their instances ARE the
+   * answer; nothing is re-derived from their dice.
+   *
+   * Each instance is its own oriented box; the query asks about the plan
+   * and about how high the box reaches, because a wire may pass over a low
+   * roof but not through a gable. Load time only, read-only: the scatter it
+   * reads is not touched.
+   */
+  private occupiedQuery(): (x: number, z: number, radius: number, minTop: number) => boolean {
+    // The ground-hugging pools (paths, tufts, petals, shadows) are left out:
+    // a pole may stand on a garden path, not in a house.
+    const STANDING = /^(house-(walls|gables|hips|awnings|decks|deck-posts|fences|gate-posts|doors|ridge-caps)|pine-|sakura-trunks|canopy-cards|hill-(pines|trunks|walls)|coast-pine-|city-buildings-|skyline-towers|platform-|approach-|level-crossings)/
+    const CELL = 16
+    const grid = new Map<string, { inv: THREE.Matrix4; m: THREE.Matrix4; box: THREE.Box3; top: number }[]>()
+    const inst = new THREE.Matrix4()
+    const world = new THREE.Box3()
+    this.scene.updateMatrixWorld(true)
+    this.scene.traverse((o) => {
+      const mesh = o as THREE.InstancedMesh
+      if (!mesh.isInstancedMesh) return
+      let name: unknown
+      for (let p: THREE.Object3D | null = mesh; p && name === undefined; p = p.parent) name = p.userData?.semanticGroup
+      if (typeof name !== 'string' || !STANDING.test(name)) return
+      const geo = mesh.geometry
+      if (!geo.boundingBox) geo.computeBoundingBox()
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, inst)
+        const m = inst.clone().premultiply(mesh.matrixWorld)
+        world.copy(geo.boundingBox!).applyMatrix4(m)
+        const entry = { inv: m.clone().invert(), m, box: geo.boundingBox!, top: world.max.y }
+        for (let cx = Math.floor(world.min.x / CELL); cx <= Math.floor(world.max.x / CELL); cx++) {
+          for (let cz = Math.floor(world.min.z / CELL); cz <= Math.floor(world.max.z / CELL); cz++) {
+            const key = cx + ',' + cz
+            const list = grid.get(key)
+            if (list) list.push(entry)
+            else grid.set(key, [entry])
+          }
+        }
+      }
+    })
+    const local = new THREE.Vector3()
+    const near = new THREE.Vector3()
+    return (x, z, radius, minTop) => {
+      for (let cx = Math.floor((x - radius) / CELL); cx <= Math.floor((x + radius) / CELL); cx++) {
+        for (let cz = Math.floor((z - radius) / CELL); cz <= Math.floor((z + radius) / CELL); cz++) {
+          for (const e of grid.get(cx + ',' + cz) ?? []) {
+            if (e.top <= minTop) continue
+            // Closest point of the instance's own box to the query, height
+            // set to the box's middle so only the plan distance counts.
+            local.set(x, 0, z).applyMatrix4(e.inv)
+            local.y = (e.box.min.y + e.box.max.y) / 2
+            near.copy(local).clamp(e.box.min, e.box.max).applyMatrix4(e.m)
+            if (Math.hypot(near.x - x, near.z - z) <= radius) return true
+          }
+        }
+      }
+      return false
+    }
   }
 
   /**

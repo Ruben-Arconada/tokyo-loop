@@ -87,6 +87,14 @@ export interface GfxFlags {
    * at all, so the world hash with it off is the hash without it.
    */
   readonly corridor: boolean
+  /**
+   * `?poles=legacy` lays the catenary masts and the utility poles exactly as
+   * 0.2.3 did — through the slab and canopy of the stations on their side
+   * (poleLayout.ts). Default: the instances in a platform's way are moved.
+   * A fuse and an A/B for the CCTV captures; it changes the world hash, so
+   * never compare a fingerprint taken with it against the reference table.
+   */
+  readonly poleClearance: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -103,6 +111,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   frame: 'fit',
   lightLegacy: false,
   corridor: true,
+  poleClearance: true,
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -141,6 +150,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     frame: params.get('frame') === 'legacy' ? 'legacy' : 'fit',
     lightLegacy: params.get('light') === 'legacy',
     corridor: params.get('corridor') !== 'off',
+    poleClearance: params.get('poles') !== 'legacy',
   }
 }
 

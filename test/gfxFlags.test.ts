@@ -68,3 +68,10 @@ test('?occluder=legacy devuelve el orden de dibujo de 0.2.3', () => {
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?occluder=legacy', false)), ['occluder=false'])
 })
 })
+
+test('?poles=legacy devuelve los postes de 0.2.3, para cualquiera', () => {
+  assert.equal(parseGfxFlags('', false).poleClearance, true)
+  assert.equal(parseGfxFlags('?poles=legacy', false).poleClearance, false)
+  assert.equal(parseGfxFlags('?poles=1', true).poleClearance, true)
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?poles=legacy', false)), ['poleClearance=false'])
+})

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { Track, TrackOffsetCurve, CatenaryCurve, HILL_PEAK, EMBANKMENT, embankmentSurface, terrainRelief, trenchPortalOffset } from './Track'
+import { Track, TrackOffsetCurve, CatenaryCurve, HILL_PEAK, EMBANKMENT, embankmentSurface, groundHeightAt, terrainRelief, trenchPortalOffset } from './Track'
 import { buildBallastBed, ribbonIndicesPlusFirst, nextWetness, wetMultiplier, SLEEPER_PITCH, SLEEPER_WOOD, SLEEPERS_PER_TILE, WET, type BedSample } from './trackBed'
 import { makeBallastBedTexture } from './signage'
 import { arcStarts, arcVisible, SLEEPER_ARCS } from './trackArcs'
@@ -42,7 +42,7 @@ import { registerPool, applySeasonToPool, overcastTarget, precipProfile, type Se
 import { WORLD_SEED, worldStream } from './Rng'
 import { CANONICAL_SCENARIO, FORCE_CANONICAL, tagGroup, type WorldScenario } from './worldHash'
 import { GFX, activeGfxFlags } from './gfxFlags'
-import { catenaryMasts } from './poleLayout'
+import { catenaryMasts, enforcePoleClearance, platformStops, poleClearanceReport, POLE_CLEARANCE } from './poleLayout'
 import { writeRenderInfo } from '../dev/renderInfo'
 import { TextureUploadWatch } from './textureWatch'
 import { startWarmup } from './warmup'
@@ -2116,7 +2116,15 @@ export class Game {
   private buildCatenary() {
     // Where each mast stands is decided in poleLayout.ts: the platform
     // clearance test measures that same list, so it cannot drift from this.
-    const masts = catenaryMasts(this.track)
+    // The masts that stood in a right-door platform cross to the other side
+    // of the track for its length (WP-P); `?poles=legacy` keeps 0.2.3's line.
+    const stops = GFX.poleClearance ? platformStops(this.track) : []
+    const masts = catenaryMasts(this.track, stops)
+    if (GFX.poleClearance) {
+      const report = poleClearanceReport('catenary', this.track, masts, stops)
+      enforcePoleClearance(report, import.meta.env.DEV)
+      if (import.meta.env.DEV) document.documentElement.dataset.polesCatenary = JSON.stringify(report)
+    }
     const poleCount = masts.length
     const poleHeight = 7
     const armLength = 4.6
@@ -2142,15 +2150,31 @@ export class Game {
       // Inside the tunnel the wire hangs from the lining, not from poles —
       // bury the instances that would otherwise stab through the ceiling.
       const buried = masts[i].buried ? -500 : 0
+      // +1 on the driver's right (where the line runs), −1 for a mast moved
+      // across the track: the arm always reaches in towards the wire.
+      const side = Math.sign(masts[i].offset)
 
-      dummy.position.set(base.x, base.y + (poleHeight - 0.58) / 2 + buried, base.z)
-      dummy.rotation.set(0, 0, 0)
-      dummy.updateMatrix()
+      if (masts[i].relocated) {
+        // A moved mast is planted on the ground it now stands on, not on the
+        // track's Y: the shaft runs from just under `groundHeightAt` up to
+        // the same top as every other mast, so the arm still meets the wire.
+        const foot = groundHeightAt(p.y, masts[i].offset) - POLE_CLEARANCE.footSink
+        const top = p.y + poleHeight
+        dummy.position.set(base.x, (foot + top) / 2, base.z)
+        dummy.rotation.set(0, 0, 0)
+        dummy.scale.set(1, (top - foot) / (poleHeight + 0.58), 1)
+        dummy.updateMatrix()
+        dummy.scale.set(1, 1, 1)
+      } else {
+        dummy.position.set(base.x, base.y + (poleHeight - 0.58) / 2 + buried, base.z)
+        dummy.rotation.set(0, 0, 0)
+        dummy.updateMatrix()
+      }
       poles.setMatrixAt(i, dummy.matrix)
 
-      const armCenter = base.clone().addScaledVector(normal, -armLength / 2)
+      const armCenter = base.clone().addScaledVector(normal, (-armLength / 2) * side)
       dummy.position.set(armCenter.x, base.y + poleHeight + buried, armCenter.z)
-      const inward = normal.clone().multiplyScalar(-1)
+      const inward = normal.clone().multiplyScalar(-side)
       dummy.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), inward)
       dummy.updateMatrix()
       arms.setMatrixAt(i, dummy.matrix)
