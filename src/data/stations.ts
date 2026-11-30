@@ -41,8 +41,12 @@ export interface StationDef {
    * stylistic value — this stylized single-loop world has no second track.
    */
   doorSide: 'left' | 'right'
-  /** Flavor transfers at the landmark stops: real, commonly-known lines OF EACH PLACE, so the PA sells the allegory. */
-  transferLines?: string[]
+  /**
+   * How many other lines meet the ring here — the hubs. Only the COUNT is
+   * kept: it weights passenger demand, and the real line and company names it
+   * used to list were never shown or spoken, just shipped in the bundle.
+   */
+  transfers?: number
   /**
    * Overrides how far out (world units) the arrival announcement fires;
    * default is Train's ARRIVING_ANNOUNCE_DISTANCE. Otaru fires early so the
@@ -62,11 +66,11 @@ const THEMES: Record<StationTheme['district'], StationTheme> = {
 }
 
 export const STATIONS: StationDef[] = [
-  { id: 'tokyo', nameEn: 'Tokyo', nameJa: '東京', nameKana: 'とうきょう', distanceToNextKm: 1.3, landmark: true, theme: THEMES.business, blurb: 'La fachada de ladrillo rojo y el corazón ferroviario de Japón.', doorSide: 'left', transferLines: ['Shinkansen', 'Chuo Line', 'Keihin-Tohoku Line', 'Tokaido Line', 'Marunouchi Subway Line'] },
+  { id: 'tokyo', nameEn: 'Tokyo', nameJa: '東京', nameKana: 'とうきょう', distanceToNextKm: 1.3, landmark: true, theme: THEMES.business, blurb: 'La fachada de ladrillo rojo y el corazón ferroviario de Japón.', doorSide: 'left', transfers: 5 },
   { id: 'yokohama', nameEn: 'Yokohama', nameJa: '横浜', nameKana: 'よこはま', distanceToNextKm: 1.2, landmark: false, theme: THEMES.business, blurb: 'Torres frente al puerto y la noria del muelle.', doorSide: 'left' },
-  { id: 'susukino', nameEn: 'Susukino', nameJa: 'すすきの', nameKana: 'すすきの', distanceToNextKm: 1.4, landmark: true, theme: THEMES.downtown, blurb: 'El neón de Sapporo encendido bajo la nieve del norte.', doorSide: 'left', transferLines: ['Namboku Subway Line', 'Sapporo Streetcar'] },
+  { id: 'susukino', nameEn: 'Susukino', nameJa: 'すすきの', nameKana: 'すすきの', distanceToNextKm: 1.4, landmark: true, theme: THEMES.downtown, blurb: 'El neón de Sapporo encendido bajo la nieve del norte.', doorSide: 'left', transfers: 2 },
   { id: 'nishiki', nameEn: 'Nishiki', nameJa: '錦', nameKana: 'にしき', distanceToNextKm: 0.6, landmark: false, theme: THEMES.shitamachi, blurb: 'La cocina de Kioto: un mercado estrecho que huele a té y encurtidos.', doorSide: 'right' },
-  { id: 'nara', nameEn: 'Nara', nameJa: '奈良', nameKana: 'なら', distanceToNextKm: 1.1, landmark: true, theme: THEMES.green, blurb: 'Un gran parque donde los ciervos saludan entre templos.', doorSide: 'left', transferLines: ['Kintetsu Nara Line', 'Yamatoji Line'] },
+  { id: 'nara', nameEn: 'Nara', nameJa: '奈良', nameKana: 'なら', distanceToNextKm: 1.1, landmark: true, theme: THEMES.green, blurb: 'Un gran parque donde los ciervos saludan entre templos.', doorSide: 'left', transfers: 2 },
   { id: 'koyasan', nameEn: 'Koyasan', nameJa: '高野山', nameKana: 'こうやさん', distanceToNextKm: 1.4, landmark: false, theme: THEMES.shitamachi, blurb: 'Monasterios en silencio entre cedros centenarios.', doorSide: 'right' },
   { id: 'kanazawa', nameEn: 'Kanazawa', nameJa: '金沢', nameKana: 'かなざわ', distanceToNextKm: 0.7, landmark: false, theme: THEMES.shitamachi, blurb: 'Callejas de casas de té y pan de oro.', doorSide: 'left' },
   { id: 'takayama', nameEn: 'Takayama', nameJa: '高山', nameKana: 'たかやま', distanceToNextKm: 1.2, landmark: false, theme: THEMES.shitamachi, blurb: 'Un mar de tejados oscuros en un pueblo de montaña.', doorSide: 'left' },
@@ -74,19 +78,19 @@ export const STATIONS: StationDef[] = [
   { id: 'kiyomizu', nameEn: 'Kiyomizu', nameJa: '清水', nameKana: 'きよみず', distanceToNextKm: 1.2, landmark: false, theme: THEMES.green, blurb: 'El templo de la colina: sakura y momiji sobre el andén.', doorSide: 'right' },
   { id: 'shirakawa-go', nameEn: 'Shirakawa-go', nameJa: '白川郷', nameKana: 'しらかわごう', distanceToNextKm: 1.9, landmark: false, theme: THEMES.shitamachi, blurb: 'Las casas de tejado empinado que rezan juntas al valle.', doorSide: 'left' },
   { id: 'arashiyama', nameEn: 'Arashiyama', nameJa: '嵐山', nameKana: 'あらしやま', distanceToNextKm: 1.8, landmark: false, theme: THEMES.shitamachi, blurb: 'El tranvía Randen, el bambú y el río.', doorSide: 'right' },
-  { id: 'fukuoka', nameEn: 'Fukuoka', nameJa: '福岡', nameKana: 'ふくおか', distanceToNextKm: 0.9, landmark: true, theme: THEMES.downtown, blurb: 'La torre junto a la playa y los puestos de ramen de la noche.', doorSide: 'left', transferLines: ['Kuko Subway Line', 'Nishitetsu Tenjin Line'] },
+  { id: 'fukuoka', nameEn: 'Fukuoka', nameJa: '福岡', nameKana: 'ふくおか', distanceToNextKm: 0.9, landmark: true, theme: THEMES.downtown, blurb: 'La torre junto a la playa y los puestos de ramen de la noche.', doorSide: 'left', transfers: 2 },
   { id: 'karuizawa', nameEn: 'Karuizawa', nameJa: '軽井沢', nameKana: 'かるいざわ', distanceToNextKm: 1.6, landmark: false, theme: THEMES.green, blurb: 'Bosques frescos donde la ciudad va a respirar.', doorSide: 'right' },
   { id: 'hiroshima', nameEn: 'Hiroshima', nameJa: '広島', nameKana: 'ひろしま', distanceToNextKm: 1.1, landmark: false, theme: THEMES.youth, blurb: 'Okonomiyaki y tranvías junto al delta.', doorSide: 'right' },
   { id: 'chukagai', nameEn: 'Chukagai', nameJa: '中華街', nameKana: 'ちゅうかがい', distanceToNextKm: 0.9, landmark: false, theme: THEMES.youth, blurb: 'El barrio chino de Yokohama: farolillos y vapor de baozi.', doorSide: 'left' },
-  { id: 'nagoya', nameEn: 'Nagoya', nameJa: '名古屋', nameKana: 'なごや', distanceToNextKm: 1.4, landmark: true, theme: THEMES.downtown, blurb: 'Rascacielos sobre la estación y delfines dorados en el castillo.', doorSide: 'left', transferLines: ['Shinkansen', 'Meitetsu Line', 'Kintetsu Line', 'Higashiyama Subway Line'] },
+  { id: 'nagoya', nameEn: 'Nagoya', nameJa: '名古屋', nameKana: 'なごや', distanceToNextKm: 1.4, landmark: true, theme: THEMES.downtown, blurb: 'Rascacielos sobre la estación y delfines dorados en el castillo.', doorSide: 'left', transfers: 4 },
   { id: 'sendai', nameEn: 'Sendai', nameJa: '仙台', nameKana: 'せんだい', distanceToNextKm: 1.0, landmark: false, theme: THEMES.business, blurb: 'La ciudad de los árboles: avenidas enteras bajo zelkovas.', doorSide: 'right' },
-  { id: 'fushimi-inari', nameEn: 'Fushimi Inari', nameJa: '伏見稲荷', nameKana: 'ふしみいなり', distanceToNextKm: 1.4, landmark: true, theme: THEMES.youth, blurb: 'Mil torii bermellón subiendo la montaña del zorro.', doorSide: 'left', transferLines: ['Keihan Main Line', 'JR Nara Line'] },
-  { id: 'dotonbori', nameEn: 'Dotonbori', nameJa: '道頓堀', nameKana: 'どうとんぼり', distanceToNextKm: 2.1, landmark: true, theme: THEMES.youth, blurb: 'Pantallas gigantes sobre el canal — y el corredor se hunde bajo la ciudad.', doorSide: 'left', transferLines: ['Midosuji Subway Line', 'Sennichimae Subway Line', 'Nankai Line'] },
+  { id: 'fushimi-inari', nameEn: 'Fushimi Inari', nameJa: '伏見稲荷', nameKana: 'ふしみいなり', distanceToNextKm: 1.4, landmark: true, theme: THEMES.youth, blurb: 'Mil torii bermellón subiendo la montaña del zorro.', doorSide: 'left', transfers: 2 },
+  { id: 'dotonbori', nameEn: 'Dotonbori', nameJa: '道頓堀', nameKana: 'どうとんぼり', distanceToNextKm: 2.1, landmark: true, theme: THEMES.youth, blurb: 'Pantallas gigantes sobre el canal — y el corredor se hunde bajo la ciudad.', doorSide: 'left', transfers: 3 },
   { id: 'otaru', nameEn: 'Otaru', nameJa: '小樽', nameKana: 'おたる', distanceToNextKm: 1.2, landmark: false, theme: THEMES.business, blurb: 'Almacenes de canal, lámparas de cristal y cerveza.', doorSide: 'right', announceUnitsBefore: 450 },
   { id: 'yoshino', nameEn: 'Yoshino', nameJa: '吉野', nameKana: 'よしの', distanceToNextKm: 1.6, landmark: false, theme: THEMES.green, blurb: 'La montaña que se cubre entera de cerezos.', doorSide: 'right' },
   { id: 'shizuoka', nameEn: 'Shizuoka', nameJa: '静岡', nameKana: 'しずおか', distanceToNextKm: 1.6, landmark: false, theme: THEMES.business, blurb: 'Té en las laderas y el Fuji asomado sobre los tejados.', doorSide: 'left' },
   { id: 'kawasaki', nameEn: 'Kawasaki', nameJa: '川崎', nameKana: 'かわさき', distanceToNextKm: 0.9, landmark: false, theme: THEMES.business, blurb: 'Fábricas convertidas en torres de cristal.', doorSide: 'left' },
-  { id: 'kamakura', nameEn: 'Kamakura', nameJa: '鎌倉', nameKana: 'かまくら', distanceToNextKm: 1.6, landmark: true, theme: THEMES.bay, blurb: 'El gran Buda a un paso y el mar al fondo del andén.', doorSide: 'right', transferLines: ['Enoden', 'Yokosuka Line', 'Shonan-Shinjuku Line'] },
+  { id: 'kamakura', nameEn: 'Kamakura', nameJa: '鎌倉', nameKana: 'かまくら', distanceToNextKm: 1.6, landmark: true, theme: THEMES.bay, blurb: 'El gran Buda a un paso y el mar al fondo del andén.', doorSide: 'right', transfers: 3 },
   { id: 'enoshima', nameEn: 'Enoshima', nameJa: '江の島', nameKana: 'えのしま', distanceToNextKm: 1.3, landmark: false, theme: THEMES.bay, blurb: 'La isla del faro al final del puente.', doorSide: 'right' },
   { id: 'himeji', nameEn: 'Himeji', nameJa: '姫路', nameKana: 'ひめじ', distanceToNextKm: 1.5, landmark: false, theme: THEMES.business, blurb: 'La garza blanca: el castillo más bello de Japón.', doorSide: 'left' },
   { id: 'kobe', nameEn: 'Kobe', nameJa: '神戸', nameKana: 'こうべ', distanceToNextKm: 1.2, landmark: false, theme: THEMES.bay, blurb: 'La torre roja del puerto y luces subiendo la montaña.', doorSide: 'right' },

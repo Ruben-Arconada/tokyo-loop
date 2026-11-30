@@ -38,3 +38,16 @@ dist-ssr
 
 # Local, private working notes (store plan with account details): never in the public repo.
 /privado/
+
+# Signing material and native build output. None of this exists yet; the rule
+# is here BEFORE the first keystore does, because a key committed once to a
+# public repository is a key that has to be revoked.
+*.jks
+*.keystore
+keystore.properties
+key.properties
+*.p8
+*.p12
+*.mobileprovision
+/dist-native/
+/android/app/release/

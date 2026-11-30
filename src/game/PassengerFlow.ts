@@ -26,7 +26,7 @@ function stationWeight(i: number): number {
   const s = STATIONS[i]
   const tier = s.theme.tier === 'urban' ? 1.5 : s.theme.tier === 'mid' ? 1.0 : 0.55
   const hub = s.landmark ? 1.75 : 1
-  const transfers = 1 + (s.transferLines?.length ?? 0) * 0.12
+  const transfers = 1 + (s.transfers ?? 0) * 0.12
   return tier * hub * transfers
 }
 
