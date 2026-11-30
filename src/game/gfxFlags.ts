@@ -33,10 +33,20 @@ export interface GfxFlags {
    * fuse if a device ever chokes on linking everything up front.
    */
   readonly warmup: boolean
+  /**
+   * `?occluder=legacy` restores the 0.2.3 opaque draw order: the cab drawn
+   * LAST among the opaques (and fogged like any other basic material), the
+   * sky dome wherever its material id happens to fall. Default: cab first,
+   * sky last. The picture is the same either way — only what the GPU shades
+   * and then throws away differs — so this flag exists to be measured, not
+   * looked at: PerfLog laps with and without it, on a GPU without hidden
+   * surface removal.
+   */
+  readonly occluder: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
-export const GFX_DEFAULTS: GfxFlags = Object.freeze({ dpr: null, warmup: true })
+export const GFX_DEFAULTS: GfxFlags = Object.freeze({ dpr: null, warmup: true, occluder: true })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
 const DPR_MIN = 0.5
@@ -58,7 +68,8 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
   }
   // Not a measuring tool but a fuse: honoured for everyone.
   const warmup = params.get('warmup') !== 'off'
-  return { dpr, warmup }
+  const occluder = params.get('occluder') !== 'legacy'
+  return { dpr, warmup, occluder }
 }
 
 /**
@@ -108,3 +119,34 @@ export function activeGfxFlags(flags: GfxFlags = GFX, defaults: GfxFlags = GFX_D
   }
   return out
 }
+
+/**
+ * `renderOrder` slots for OPAQUE meshes.
+ *
+ * three sorts the opaque list by renderOrder, then by material id, and only
+ * then front to back — so between two different materials there is no depth
+ * order at all, just the order their materials happened to be constructed in.
+ * That put the cab (built last, highest ids) at the very end of the list: the
+ * whole world was shaded with PBR, shadows and environment, and then roughly
+ * two thirds of it was painted over by an unlit desk. And it put the sky dome
+ * ahead of the ground that covers its lower half.
+ *
+ * Two slots fix both ends without touching the middle:
+ *
+ * · `cab` — before the world. It is the nearest thing in every cab frame, so
+ *   it lays its depth first and the early depth test rejects what is behind it.
+ * · `sky` — after every other opaque. The dome writes no depth and sits at the
+ *   far plane, so drawn last it only shades the pixels nothing else claimed.
+ *   Far above 0 on purpose: a later package may give the ground plane a slot
+ *   of its own after the world, and the sky must still come after that.
+ *
+ * Opaque only. A transparent mesh that took the cab's slot would jump ahead of
+ * the clouds, halos and rain (renderOrder 2–3) in the transparent list — the
+ * windscreen pane and the annunciator lamps keep their 0. And never on a
+ * Group: three reads a Group's renderOrder as `groupOrder`, which drags every
+ * child along, transparent ones included.
+ */
+export const OPAQUE_ORDER = Object.freeze({
+  cab: GFX.occluder ? -1 : 0,
+  sky: GFX.occluder ? 100 : 0,
+})

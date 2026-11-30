@@ -3,6 +3,7 @@ import type { StopResult } from '../game/Train'
 import { TEAM, AUTHOR_CREDIT } from '../data/team'
 import { SEASONS, WEATHERS, weatherFace, rainPhaseKey, type Season, type Weather } from '../game/Seasons'
 import { CAMERA_MODES, type CameraMode } from '../game/cameraModes'
+import { getQuality, getQualityPreference, setQualityPreference, type QualityLevel } from '../game/quality'
 import { Schedule, SCHEDULE_LEVELS, ON_TIME_TOLERANCE, LATE_TOLERANCE, type ScheduleLevel } from '../game/Schedule'
 import type { DayPhase } from '../game/DayNightCycle'
 import { DoorTapGuard, doorPhaseActionable, type DoorPhase } from './doorButton'
@@ -1034,6 +1035,14 @@ export class UI {
           </div>
         </div>
         <div class="perf-block">
+          <span class="perf-title" ${i18n('menu.quality')}></span>
+          <div class="pa-lang-row quality-row">
+            <button data-quality="high" ${i18n('menu.quality.high')}></button>
+            <button data-quality="low" ${i18n('menu.quality.low')}></button>
+          </div>
+          <p class="quality-hint hidden"><span ${i18n('menu.quality.hint')}></span> <button class="btn-quality-reload" ${i18n('menu.quality.reload')}></button></p>
+        </div>
+        <div class="perf-block">
           <span class="perf-title" ${i18n('menu.pa')}></span>
           <div class="pa-lang-row">
             <button data-pa="es"><span lang="ja">日本語</span> + <span lang="es">Español</span></button>
@@ -1073,6 +1082,24 @@ export class UI {
     el.querySelector('.btn-credits')!.addEventListener('click', () => this.showAbout())
     // On top of the menu, like About: cancelling the sheet lands back here.
     el.querySelector('.btn-teleport')!.addEventListener('click', () => this.toggleTeleport(true))
+    // Graphics level: a static choice read before the renderer exists, so it
+    // cannot change under a running game — the pick is stored and takes effect
+    // on the next load. The hint (with a reload button) appears only when the
+    // stored level differs from the one in force.
+    const qualityButtons = el.querySelectorAll<HTMLButtonElement>('[data-quality]')
+    const qualityHint = el.querySelector<HTMLElement>('.quality-hint')!
+    const paintQuality = (level: QualityLevel, pending: boolean) => {
+      qualityButtons.forEach((b) => b.classList.toggle('active', b.dataset.quality === level))
+      qualityHint.classList.toggle('hidden', !pending)
+    }
+    paintQuality(getQualityPreference(), getQualityPreference() !== getQuality())
+    qualityButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const level = btn.dataset.quality as QualityLevel
+        paintQuality(level, setQualityPreference(level))
+      })
+    })
+    el.querySelector('.btn-quality-reload')!.addEventListener('click', () => window.location.reload())
     el.querySelectorAll<HTMLButtonElement>('[data-sched]').forEach((btn) => {
       btn.addEventListener('click', () => this.cb.onScheduleLevelSet(btn.dataset.sched as ScheduleLevel))
     })

@@ -35,6 +35,7 @@ import { TextureUploadWatch } from './textureWatch'
 import { startWarmup } from './warmup'
 import { Scenery } from './Scenery'
 import { DayNightCycle } from './DayNightCycle'
+import { QUALITY, renderPixelRatio } from './quality'
 import { audio, type AnnounceSegment } from '../audio/AudioEngine'
 import { ARC_SIZE, NAME_REPEAT_GAP } from '../data/paClips'
 import { Controls } from '../ui/Controls'
@@ -415,8 +416,11 @@ export class Game {
   }
 
   constructor(mount: HTMLElement) {
+    // QUALITY was resolved when its module loaded — before this line, which
+    // is the point: MSAA belongs to the context being created right here and
+    // cannot be changed afterwards. A new preference applies on reload.
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: QUALITY.antialias,
       powerPreference: 'high-performance',
       // Screenshot harness only (?capture): keeps the drawing buffer
       // readable for canvas.drawImage-based captures. Costs memory/perf, so
@@ -425,15 +429,19 @@ export class Game {
       preserveDrawingBuffer:
         import.meta.env.VITE_STORE_BUILD !== '1' && isTesterMode() && new URLSearchParams(window.location.search).has('capture'),
     })
-    // `?dpr=` (dev and tester mode only, see gfxFlags) overrides the shipped
-    // rule so a probe can be repeated with more pixels than the phone normally
-    // draws — that is how headroom gets measured instead of assumed.
-    this.renderer.setPixelRatio(GFX.dpr ?? Math.min(window.devicePixelRatio, 2))
+    // One fixed ratio for the whole session (quality.ts). Never adapted at
+    // runtime: two laps are only comparable at the same ratio. `?dpr=` (dev
+    // and tester mode only, see gfxFlags) overrides it so a probe can be
+    // repeated with more pixels than the phone normally draws — that is how
+    // headroom gets measured instead of assumed.
+    this.renderer.setPixelRatio(GFX.dpr ?? renderPixelRatio())
     // Mobile GPUs dither blended gradients by default (GL_DITHER is on unless
     // someone turns it off), which speckled the soft cloud sprites into visible
     // static on phones. A no-op on desktop GPUs.
     this.applyOwnGlState()
-    this.renderer.shadowMap.enabled = true
+    // 'low' has no shadow pass at all. The sun's own castShadow is gated on
+    // the same field (DayNightCycle), so nothing is left asking for a map.
+    this.renderer.shadowMap.enabled = QUALITY.shadows
     // PCFShadowMap explicitly: PCFSoftShadowMap is deprecated in three 0.185
     // and the renderer silently swaps it for exactly this, warning as it goes.
     // Same pixels as before — we simply stop believing we have soft shadows.
@@ -905,18 +913,22 @@ export class Game {
         // in the summary: under a closed sky the sun stops casting, so a rainy
         // lap reports `shadows: true` and never pays for one.
         shadows: this.renderer.shadowMap.enabled,
+        // The static quality level and the opaque draw order this lap ran
+        // with. 'low' is uncertified and `occluder: false` is the 0.2.3 order
+        // (?occluder=legacy): a lap is only comparable with one that matches.
+        quality: QUALITY.level,
+        msaa: QUALITY.antialias,
+        occluder: GFX.occluder,
         // The audio A/B needs this on the record: two cold runs, one muted,
         // are the only way left to test the audio path now that the stall is
         // known to be outside every synchronous phase we measure.
         muted: this.muted,
         // The rest of the v6 header (PerfLog lifts these, with `muted`, into
-        // `head`). 0.2.3 has exactly one framing and one quality tier, so
-        // both are constants HERE — the packages that add a second of either
-        // replace the literal with the live value. `gfx` already is live;
+        // `head`). `quality` above is live; the framing is still a constant
+        // HERE until the package that adds a second one replaces the literal. `gfx` already is live;
         // `?sectors=N` predates gfxFlags and keeps its own parser, so it is
         // appended by hand rather than read twice.
         frame: 'legacy',
-        quality: 'high',
         gfx: requestedSectors() > 1 ? [...activeGfxFlags(), `sectors=${requestedSectors()}`] : activeGfxFlags(),
         // Seconds since this Game was built. Cold versus warm decided a whole
         // A/B once: a muted run taken minutes into a session had everything

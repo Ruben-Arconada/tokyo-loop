@@ -13,6 +13,8 @@ import {
   makeScuffedPanelTexture,
 } from './signage'
 import { enforceCab0212Budget, type Cab0212Report } from './cab0212Contract'
+import { GFX, OPAQUE_ORDER } from './gfxFlags'
+import { GlassRepaintGate, glassKeyFrost, glassKeyNight } from './glassRepaint'
 
 /**
  * The driver's cab, built from the SAME numbers as the train you see from
@@ -216,7 +218,7 @@ export interface CabInstrumentState {
    * make the inside feel like somewhere you want to stay (Rubén, 2026-07-30).
    */
   coldOutside: number
-  /** 0..1 — winter's grip on the pane; Game eases it, the pane repaints on 1/100 steps. */
+  /** 0..1 — winter's grip on the pane; Game eases it, the pane repaints in gated steps (glassRepaint.ts). */
   frost: number
 }
 
@@ -237,8 +239,8 @@ export class CabInterior {
 
   private readonly glassCanvas = document.createElement('canvas')
   private glassTex!: THREE.CanvasTexture
-  private glassFrostQ = 0
-  private glassNightQ = 0
+  /** Decides when the pane's dressing is worth a repaint and an upload. */
+  private readonly glassGate = new GlassRepaintGate()
 
   private readonly mascon = new THREE.Object3D()
   private readonly brakeHandle = new THREE.Object3D()
@@ -334,6 +336,7 @@ export class CabInterior {
     this.buildFittings(deskMat)
     this.buildDetails()
     this.buildGlass()
+    this.claimDrawOrder()
 
     // No light in here at all. Every surface is unlit with its shading baked
     // in, so a lamp would have nothing to illuminate — the warm pool it used
@@ -342,6 +345,56 @@ export class CabInterior {
     this.report = measureCab0212(this.group)
     enforceCab0212Budget(this.report, import.meta.env.DEV)
     if (import.meta.env.DEV) document.documentElement.dataset.cab0212 = JSON.stringify(this.report)
+  }
+
+  /**
+   * The cab as an occluder: its opaque meshes are drawn BEFORE the world.
+   *
+   * It is the nearest thing in every cab frame and it covers most of the
+   * screen, but three orders opaques by material id before depth, and these
+   * materials are the last ones built — so the cab used to be drawn at the
+   * very end, over a world that had already been shaded in full behind it.
+   * Drawn first it lays its depth down and the early depth test discards the
+   * hidden world before its fragment shader runs. A GPU with hidden-surface
+   * removal (every iPhone) already did that on its own, which is why the
+   * certified phone never showed it; the GPUs in most Android phones do it
+   * partly or not at all, and those are the ones nobody has measured.
+   *
+   * Done here, as one walk over what was actually built, rather than at each
+   * `new Mesh`: the rule is "every opaque mesh, and only those", and a walk
+   * cannot forget the next one somebody adds.
+   *
+   * · On the MESHES, never on the group — a Group's renderOrder becomes
+   *   three's `groupOrder` and would drag the pane and the lamps along.
+   * · Not on the transparent ones: the pane and the three annunciator lamps
+   *   stay at 0 so they keep their place among the clouds, halos and rain.
+   * · `fog: false` on every cab material. MeshBasicMaterial defaults to
+   *   fogged and the scene has fog, so every cab fragment was computing a fog
+   *   factor that is exactly 0: nothing in here is 4 units from the eye, and
+   *   the fog never starts closer than ~20. Same pixels, less shader — and a
+   *   later change to how the world's air is computed cannot reach the cab.
+   */
+  private claimDrawOrder() {
+    if (!GFX.occluder) return
+    let opaque = 0
+    let transparent = 0
+    this.group.traverse((object) => {
+      const mesh = object as THREE.Mesh
+      if (!mesh.isMesh) return
+      // Every cab material is a MeshBasicMaterial — the contract's `unlit`
+      // check throws in development if one ever is not.
+      const materials = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as THREE.MeshBasicMaterial[]
+      for (const material of materials) material.fog = false
+      if (materials.some((material) => material.transparent)) {
+        transparent++
+        return
+      }
+      mesh.renderOrder = OPAQUE_ORDER.cab
+      opaque++
+    })
+    // Readable from an automated audit: 16 opaque meshes took the slot and the
+    // 4 transparent ones (pane + three lamps) were left where they were.
+    if (import.meta.env.DEV) document.documentElement.dataset.cabOrder = JSON.stringify({ opaque, transparent, renderOrder: OPAQUE_ORDER.cab })
   }
 
   // ── Structure ─────────────────────────────────────────────────────────────
@@ -585,6 +638,12 @@ export class CabInterior {
 
   /** The annunciator row and the next-stop screen. */
   private buildScreens(): THREE.MeshBasicMaterial {
+    // The door cell still reads 戸締. Haruto and the localisation research both
+    // believe a real desk says 戸閉 (the 戸閉め表示灯, "doors closed" — 戸締り
+    // being the household word for locking up), and they are probably right.
+    // But the team's minutes hold that correction for a native reviewer's
+    // confirmation and Rubén's word, so it does not ride in on a graphics
+    // package. When it is confirmed, it is this one string.
     const annTex = makeCabAnnunciatorTexture(['戸締', 'ATS', '非常'])
     this.disposables.push(annTex)
     const annMat = new THREE.MeshBasicMaterial({ map: annTex, toneMapped: false })
@@ -897,29 +956,48 @@ export class CabInterior {
    * first lap: a screen-space rectangle can neither foreshorten nor keep up
    * with a head turn, so the dressing "accompanied" the look-around instead
    * of sitting on the glass. On the 3D pane it is nailed down by the
-   * renderer itself. Repainted only when frost (1/100) or night (1/20) take
-   * a visible step; a still cab costs nothing.
+   * renderer itself. Repainted only when the frost takes a visible step, and
+   * never in bursts (see glassRepaint.ts); a still cab costs nothing.
    */
   private buildGlass() {
     this.glassCanvas.width = 1024
     this.glassCanvas.height = 400
     this.paintGlassDressing(0, 0)
     this.glassTex = new THREE.CanvasTexture(this.glassCanvas)
+    // LINEAR, and said so. This is the one colour canvas in the project that
+    // is not tagged sRGB, and until now it was simply untagged, which three
+    // reads the same way: the bytes are taken as linear light and encoded once
+    // on the way out, so the tint painted as (159,196,255) reaches the screen
+    // as (207,227,255) and the corner shade (4,8,14) as (34,50,66). That
+    // lifted, slightly whiter glass is the one every panel since 0.2.0 looked
+    // at and signed, so it is now a declared choice instead of an omission.
+    //
+    // Do NOT "fix" it to SRGBColorSpace in passing. That darkens the corners
+    // and cools the frost — a re-grade of a certified cab — and pre-encoding
+    // the palette to compensate does not bring the picture back: the layers
+    // are composited by the canvas in byte space, so wherever two of them
+    // overlap (band over corner shade, frost over corner shade) the mix comes
+    // out 4–6 levels darker than this. Moving to sRGB means re-tuning the
+    // alphas by eye and a cab review by day, by night and in a blizzard.
+    this.glassTex.colorSpace = THREE.LinearSRGBColorSpace
     const mat = new THREE.MeshBasicMaterial({ map: this.glassTex, transparent: true, depthWrite: false, toneMapped: false })
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(WINDSCREEN.outer * 2.1, (SCREEN_TOP - SCREEN_BOTTOM) * 1.06), mat)
     glass.position.set(0, (SCREEN_TOP + SCREEN_BOTTOM) / 2, SCREEN_Z + 0.05)
+    // The repaint hangs off the draw itself. three calls this immediately
+    // before the pane's own draw call and uploads a dirty texture within it,
+    // so the canvas is only ever painted for a frame that will show it: the
+    // outside views (cab hidden) paint nothing at all, and the first cab frame
+    // after coming back — even a lone render while paused — is current.
+    glass.onBeforeRender = () => this.repaintGlassIfDue()
     this.group.add(glass)
     this.disposables.push(this.glassTex, mat, glass.geometry)
   }
 
-  /** Repaints the pane's texture when its state takes a visible step. */
-  private setGlassState(frost: number, night: number) {
-    const fq = Math.round(frost * 100)
-    const nq = Math.round(night * 20)
-    if (fq === this.glassFrostQ && nq === this.glassNightQ) return
-    this.glassFrostQ = fq
-    this.glassNightQ = nq
-    this.paintGlassDressing(fq / 100, nq / 20)
+  /** Repaints the pane's texture when the gate says a step is both visible and due. */
+  private repaintGlassIfDue() {
+    if (!this.glassGate.due) return
+    const key = this.glassGate.take()
+    this.paintGlassDressing(glassKeyFrost(key), glassKeyNight(key))
     this.glassTex.needsUpdate = true
   }
 
@@ -1116,9 +1194,11 @@ export class CabInterior {
     // now only the warm pool on top of it, and it follows max(night, tunnel)
     // rather than their sum — adding them made a night-time tunnel brightest of
     // all, which is nonsense twice over.
-    // The pane's dressing follows winter and dusk; repaint is quantised so a
-    // steady cab never touches the texture.
-    this.setGlassState(s.frost, s.nightFactor)
+    // The pane's dressing follows winter and dusk. This only tells the gate
+    // what the pane SHOULD show; the repaint itself waits for the pane's own
+    // draw (buildGlass), so nothing is painted for a frame that will not show
+    // it and a steady cab never touches the texture.
+    this.glassGate.advance(dt, s.frost, s.nightFactor)
 
     const dark = Math.max(s.nightFactor, s.tunnelFactor)
     const room = 1 - dark * 0.55

@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import { makeSunTexture, makeMoonTexture } from './signage'
 import { worldStream } from './Rng'
 import { tagGroup } from './worldHash'
+import { OPAQUE_ORDER } from './gfxFlags'
+import { QUALITY, screenPixelScale } from './quality'
 
 // The star field is world layout, so it comes from the seed. The lightning
 // timers further down deliberately do NOT: a storm should surprise you.
@@ -199,7 +201,12 @@ export class DayNightCycle {
     this.scene = scene
 
     this.sunLight = new THREE.DirectionalLight(0xffffff, 1)
-    this.sunLight.castShadow = true
+    // Not `true`: in 'low' quality the sun never casts, and that has to hold
+    // from the first compile on, not from the first update(). A casting light
+    // is counted by every lit program (NUM_DIR_LIGHT_SHADOWS) even when the
+    // shadow map itself is disabled, so one frame — or one warm-up compile —
+    // with this left on would link a whole set of variants and throw them away.
+    this.sunLight.castShadow = QUALITY.shadows
     this.sunLight.shadow.mapSize.set(1024, 1024)
     this.sunLight.shadow.camera.left = -300
     this.sunLight.shadow.camera.right = 300
@@ -240,6 +247,11 @@ export class DayNightCycle {
     this.skyMesh.frustumCulled = false
     // Follows the camera every frame, so its world matrix is not world data.
     this.skyMesh.userData.dynamic = true
+    // LAST of the opaques (see OPAQUE_ORDER). It writes no depth and sits at
+    // the far plane, so after everything else it only shades the pixels that
+    // nothing claimed — ordered by material id it was drawn before the ground
+    // and the track, i.e. full-screen, and then mostly painted over.
+    this.skyMesh.renderOrder = OPAQUE_ORDER.sky
     scene.add(this.skyMesh)
 
     this.sunSprite = new THREE.Sprite(
@@ -276,9 +288,12 @@ export class DayNightCycle {
       geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
       const mat = new THREE.PointsMaterial({
         color: 0xffffff,
-        // sizeAttenuation:false works in PHYSICAL pixels — scale by the same
-        // DPR cap the renderer uses, or fine stars vanish on mobile screens.
-        size: size * Math.min(window.devicePixelRatio, 2),
+        // Larger on a dense screen, or fine stars vanish on a phone. This is
+        // an ON-SCREEN size: three multiplies it by the renderer's own pixel
+        // ratio on top, so it takes the certified scale and deliberately NOT
+        // the session's render ratio — following that would shrink the whole
+        // night sky by a quarter in 'low' quality (see screenPixelScale).
+        size: size * screenPixelScale(),
         sizeAttenuation: false,
         transparent: true,
         opacity: 0,
@@ -414,7 +429,10 @@ export class DayNightCycle {
     this.sunLight.color.copy(kf.sunColor)
     this.sunLight.intensity = kf.sunIntensity
     // Hard shadows die under a closed sky — everything goes soft-lit.
-    this.sunLight.castShadow = elevationDeg > -2 && o < 0.55
+    // And in 'low' quality they never exist: gated HERE, on the light, so no
+    // shadow variant of any program is ever linked and `shadowPass` in the
+    // PerfLog keeps meaning "a shadow pass was rendered".
+    this.sunLight.castShadow = QUALITY.shadows && elevationDeg > -2 && o < 0.55
 
     const moonDir = MOON_DIR_SCRATCH.copy(sunDir).negate()
     this.moonLight.target.position.copy(focusPoint)

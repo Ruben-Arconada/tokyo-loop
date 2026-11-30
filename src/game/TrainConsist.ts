@@ -18,8 +18,9 @@ import { makeScuffedPanelTexture } from './signage'
 // Draw-call budget is the constraint that shapes everything here: the three
 // cars share one geometry (instanced), both cab noses share another, and all
 // 24 door leaves are one instanced mesh whose matrices are rewritten as the
-// doors slide. Six draw calls for the whole train, and it is hidden outright
-// in cab view so it costs nothing at all in the default camera.
+// doors slide. Nine draw calls for the whole train (shells, band, glazing,
+// noses, nose glass, bogies, leaves, leaf panes, lamps), and it is hidden
+// outright in cab view so it costs nothing at all in the default camera.
 // ————————————————————————————————————————————————————————————————
 
 export const CAR_COUNT = 3
@@ -39,6 +40,30 @@ const LEAF_W = DOOR_W / 2
 const DOOR_TOP = 3.62
 /** Doorway centres within a car. */
 const CAR_DOOR_ZS = [-4.6, 4.6]
+/** Where a SHUT leaf's mid-plane sits: a hair proud of the wall's own (HALF_W). */
+const LEAF_X = HALF_W + 0.01
+/** Leaf thickness. */
+const LEAF_T = 0.1
+/**
+ * The white waist band: its section, its height, and the plane it rides in —
+ * just off the body side, and therefore just off a shut door leaf too.
+ */
+const BAND_T = 0.06
+const BAND_H = 0.26
+const BAND_Y = FLOOR_Y + 0.58
+const BAND_X = HALF_W + WALL_T / 2 + 0.03
+const BAND_HALF_LEN = (CAR_LEN - 0.1) / 2
+/** From a leaf's mid-plane out to the band's: what keeps a leaf's strip of band in the band's plane while the door is shut. */
+const LEAF_BAND_OUT = BAND_X - LEAF_X
+/**
+ * A leaf's strip of band is this much longer than the leaf, so that shut it
+ * LAPS its neighbours instead of merely touching them. Instance matrices are
+ * 32-bit floats holding world coordinates in the thousands: two pieces that
+ * meet exactly on paper land up to a quarter of a millimetre apart, and a
+ * hairline of door green through a white band is a seam that sparkles as the
+ * train moves. Lapped, the only thing behind a joint is more band.
+ */
+const LEAF_BAND_LEN = LEAF_W + 0.004
 /** Nose length ahead of the leading car's body. */
 export const NOSE_LEN = 1.5
 
@@ -194,14 +219,47 @@ function buildCarShell(): THREE.BufferGeometry {
   return merge(parts)
 }
 
-/** The white waist band that runs the length of the car under the windows. */
-function buildCarBand(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = []
-  for (const side of [-1, 1]) {
-    parts.push(box(0.06, 0.26, CAR_LEN - 0.1, side * (HALF_W + WALL_T / 2 + 0.03), FLOOR_Y + 0.58, 0))
-  }
-  return merge(parts)
+/**
+ * The white waist band that runs the length of the car under the windows — as
+ * ONE METRE of it. Every piece of band on the train is this box, stretched
+ * along Z and placed by its instance matrix.
+ *
+ * It used to be a single box per side, the full length of the car. The walls
+ * are cut at the doorways and the leaves slide away, but the band was neither:
+ * with the doors open a white bar stayed hanging across every doorway at
+ * shin height, exactly where the passengers walk through. Simply cutting it at
+ * the doorways would take it off the SHUT doors too, and the band crossing the
+ * doors is part of the train's face.
+ *
+ * So the band is in pieces that know what they belong to: the stretches of
+ * wall between doorways (`BAND_WALL_SPANS`), which never move, and one strip
+ * per door leaf, which rides its leaf into the pocket. Shut, the pieces close
+ * up into the same unbroken line as before (the strips lap their neighbours
+ * by a hair — see LEAF_BAND_LEN). Still one instanced mesh and one material:
+ * the alternative, a strip merged into the leaf's own geometry, would have
+ * needed the band's colour on the door material or a tenth draw.
+ */
+function buildBandUnit(): THREE.BufferGeometry {
+  return box(BAND_T, BAND_H, 1, 0, BAND_Y, 0)
 }
+
+/** The lengths of body side between doorways, in the car's own Z — the same cuts the walls use. */
+const BAND_WALL_SPANS: [number, number][] = (() => {
+  const spans: [number, number][] = []
+  let from = -BAND_HALF_LEN
+  for (const dz of CAR_DOOR_ZS) {
+    spans.push([from, dz - DOOR_W / 2])
+    from = dz + DOOR_W / 2
+  }
+  spans.push([from, BAND_HALF_LEN])
+  return spans
+})()
+
+/** Car-local placement of each fixed band piece: both sides × every wall span. Built once. */
+const BAND_WALL_LOCAL: THREE.Matrix4[] = [-1, 1].flatMap((side) =>
+  BAND_WALL_SPANS.map(([a, b]) => new THREE.Matrix4().makeScale(1, 1, b - a).setPosition(side * BAND_X, 0, (a + b) / 2)),
+)
+const BAND_WALL_COUNT = CAR_COUNT * BAND_WALL_LOCAL.length
 
 /** Windows plus the dark interior box seen through them and through open doors. */
 function buildCarGlass(): THREE.BufferGeometry {
@@ -235,12 +293,25 @@ function buildCarGlass(): THREE.BufferGeometry {
 
 /** One sliding leaf: a panel with its own little window. */
 function buildDoorLeaf(): THREE.BufferGeometry {
-  return merge([box(0.1, DOOR_TOP - FLOOR_Y, LEAF_W, 0, (FLOOR_Y + DOOR_TOP) / 2, 0)])
+  return merge([box(LEAF_T, DOOR_TOP - FLOOR_Y, LEAF_W, 0, (FLOOR_Y + DOOR_TOP) / 2, 0)])
 }
 
-/** The dark pane set into each door leaf, drawn with the window material. */
+/** How thick the leaf's pane is, and how far its mid-plane stands out from the leaf's. */
+const LEAF_PANE_T = 0.06
+const LEAF_PANE_OUT = 0.07
+
+/**
+ * The dark pane set into each door leaf, drawn with the window material.
+ *
+ * Centred on x = 0 and pushed OUTWARD per instance (`side × LEAF_PANE_OUT`).
+ * It used to carry a fixed +0.04 inside the geometry with a `side × 0.03`
+ * nudge on top: on the +X side that left it 0.05 proud of the leaf, and on
+ * the −X side it landed wholly inside the leaf's 0.1 of thickness — twelve
+ * doors down one flank of the train had no window at all from outside. The
+ * +X panes are exactly where they were; the −X ones are now their mirror.
+ */
 function buildDoorGlass(): THREE.BufferGeometry {
-  return merge([box(0.06, 0.95, LEAF_W - 0.22, 0.04, 2.86, 0)])
+  return merge([box(LEAF_PANE_T, 0.95, LEAF_W - 0.22, 0, 2.86, 0)])
 }
 
 /** The cab nose: rounded front, windscreen recess, headlight and board mounts. */
@@ -338,7 +409,6 @@ export class TrainConsist {
     this.lampMat = new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffe6b0, emissiveIntensity: 1.2, roughness: 0.4 })
 
     this.shells = new THREE.InstancedMesh(buildCarShell(), bodyMat, CAR_COUNT)
-    this.bands = new THREE.InstancedMesh(buildCarBand(), bandMat, CAR_COUNT)
     this.glass = new THREE.InstancedMesh(buildCarGlass(), this.glassMat, CAR_COUNT)
     this.noses = new THREE.InstancedMesh(buildNose(), bodyMat, 2)
     this.noseGlass = new THREE.InstancedMesh(buildNoseGlass(), this.glassMat, 2)
@@ -360,6 +430,8 @@ export class TrainConsist {
     }
     this.leaves = new THREE.InstancedMesh(buildDoorLeaf(), doorMat, this.leafDefs.length)
     this.doorGlass = new THREE.InstancedMesh(buildDoorGlass(), this.glassMat, this.leafDefs.length)
+    // The fixed wall pieces first, then one strip per leaf in leafDefs order.
+    this.bands = new THREE.InstancedMesh(buildBandUnit(), bandMat, BAND_WALL_COUNT + this.leafDefs.length)
 
     for (const m of [this.shells, this.bands, this.glass, this.noses, this.noseGlass, this.bogies, this.leaves, this.doorGlass, this.lamps]) {
       m.frustumCulled = false
@@ -416,8 +488,12 @@ export class TrainConsist {
       Q.setFromRotationMatrix(M)
       CAR_MATRICES[i].compose(point, Q, S)
       this.shells.setMatrixAt(i, CAR_MATRICES[i])
-      this.bands.setMatrixAt(i, CAR_MATRICES[i])
       this.glass.setMatrixAt(i, CAR_MATRICES[i])
+      // The band's fixed pieces: the stretches of wall between doorways.
+      for (let k = 0; k < BAND_WALL_LOCAL.length; k++) {
+        M.multiplyMatrices(CAR_MATRICES[i], BAND_WALL_LOCAL[k])
+        this.bands.setMatrixAt(i * BAND_WALL_LOCAL.length + k, M)
+      }
       // Bogies sit under the car ends, in the car's own frame.
       for (let b = 0; b < 2; b++) {
         P.set(0, 0, (b === 0 ? -1 : 1) * (CAR_LEN / 2 - 3.1))
@@ -426,7 +502,6 @@ export class TrainConsist {
       }
     }
     this.shells.instanceMatrix.needsUpdate = true
-    this.bands.instanceMatrix.needsUpdate = true
     this.glass.instanceMatrix.needsUpdate = true
     this.bogies.instanceMatrix.needsUpdate = true
 
@@ -461,16 +536,25 @@ export class TrainConsist {
       const slide = d.dir * (LEAF_W / 2 + open * (LEAF_W + 0.02))
       const zLocal = d.z - CAR_OFFSETS[d.car] + slide
       // Open leaves tuck just inside the body so they read as pocketed.
-      const xLocal = d.side * (HALF_W + 0.01 - open * 0.12)
+      const xLocal = d.side * (LEAF_X - open * 0.12)
       M.makeTranslation(xLocal, 0, zLocal)
       M.premultiply(CAR_MATRICES[d.car])
       this.leaves.setMatrixAt(i, M)
-      // The pane rides with its leaf, pushed a hair further out.
-      M.makeTranslation(xLocal + d.side * 0.03, 0, zLocal)
+      // The pane rides with its leaf, standing proud of its OUTER face — which
+      // is the −X face on the −X side, hence the `side`.
+      M.makeTranslation(xLocal + d.side * LEAF_PANE_OUT, 0, zLocal)
       M.premultiply(CAR_MATRICES[d.car])
       this.doorGlass.setMatrixAt(i, M)
+      // And so does its strip of the waist band. Shut, it lies in the band's
+      // own plane and closes the line across the doorway; opening, it follows
+      // the leaf inward and along, and ends up inside the wall's thickness,
+      // behind the fixed piece of band that covers that stretch of wall.
+      M.makeScale(1, 1, LEAF_BAND_LEN).setPosition(xLocal + d.side * LEAF_BAND_OUT, 0, zLocal)
+      M.premultiply(CAR_MATRICES[d.car])
+      this.bands.setMatrixAt(BAND_WALL_COUNT + i, M)
     }
     this.leaves.instanceMatrix.needsUpdate = true
     this.doorGlass.instanceMatrix.needsUpdate = true
+    this.bands.instanceMatrix.needsUpdate = true
   }
 }

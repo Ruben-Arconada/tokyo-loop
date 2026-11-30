@@ -1565,3 +1565,18 @@ body.cctv-look .game-canvas {
 @media (max-height: 380px) {
   .controller-tick:not(.controller-tick-major) { display: none; }
 }
+
+/* Graphics level: the reminder that the pick waits for the next load. */
+.quality-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  opacity: 0.8;
+}
+.quality-hint.hidden {
+  display: none;
+}
+.quality-hint .btn-quality-reload {
+  margin-left: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+}

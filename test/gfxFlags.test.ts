@@ -61,4 +61,10 @@ test('fuera de un navegador no hay herramientas ni banderas', () => {
   assert.equal(gfxToolsAllowed(), false)
   assert.deepEqual(GFX, GFX_DEFAULTS)
   assert.ok(Object.isFrozen(GFX))
+
+test('?occluder=legacy devuelve el orden de dibujo de 0.2.3', () => {
+  assert.equal(parseGfxFlags('', false).occluder, true)
+  assert.equal(parseGfxFlags('?occluder=legacy', false).occluder, false)
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?occluder=legacy', false)), ['occluder=false'])
+})
 })

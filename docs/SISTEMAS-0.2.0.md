@@ -56,7 +56,10 @@ Arquitectura actual, en dos capas:
 
 - **`CabInterior.paintGlassDressing`** — el aderezo es TEXTURA del plano 3D
   del cristal (CanvasTexture 1024×400). Se repinta SOLO en pasos
-  cuantizados: escarcha 1/100, noche 1/20 (`setGlassState`). La escarcha
+  cuantizados y con cadencia acotada (`glassRepaint.ts`: escarcha 1/40,
+  noche 1/20 y solo si hay escarcha, un repintado cada 0,2 s como mucho, y
+  nunca con la cabina oculta — antes eran 1/100 sin tope y hasta 28
+  repintados+subidas por segundo en la boca del túnel). La escarcha
   (esquinas + condensación de alféizar, azulada, ×(1+0.45·night) de noche)
   la alimenta Game vía `CabInstrumentState.frost` (easing 0,4/s, 0 en túnel).
 - **`WindshieldFX`** — SOLO óptica de pantalla: gotas/copos (pool 64,

@@ -5,16 +5,14 @@
 // throttling phone cannot afford, while a handful of pre-rendered sprites
 // and gradients on a 2D canvas are nothing.
 //
-// Three layers now live here, cheapest possible home for each:
+// Two layers live here, cheapest possible home for each:
 // · RAIN/SNOW — drops that bead, trickle and smear with speed; flakes that
 //   melt. (The original layer.)
-// · GLASS — the pane's own presence: a whisper of top tint, corner shading
-//   and old wiper haze, plus WINTER: frost creeping in from the corners and
-//   a breath of condensation around the edges. Redrawn only when its state
-//   changes — a parked frame costs nothing.
 // · SUN FLARE — when the sun stands inside the windscreen on a clear day,
 //   a soft core, a horizontal streak and two ghosts along the lens axis.
 //   Position comes projected from Game; zero GL cost, zero when absent.
+// (The pane's own dressing — tint, wiper haze, frost — was a third layer here
+// until 0.2.0 and is now a texture on the 3D glass: see GlassState below.)
 // ————————————————————————————————————————————————————————————————
 
 interface Drop {
@@ -125,14 +123,34 @@ export class WindshieldFX {
   /**
    * `clip` is the windscreen in normalised device coords. Drops are born inside
    * it and drawing is clipped to it, so rain stays on the glass instead of
-   * running down the instrument panel. Null = the whole canvas, which is what
-   * the outside views want.
+   * running down the instrument panel. Null = the whole canvas (no pane to
+   * clip to); Game always hands the pane in while the cab is on screen.
    */
   update(dt: number, intensity: number, snow: boolean, speed01: number, visible: boolean, clip: { x0: number; y0: number; x1: number; y1: number } | null = null, glass: GlassState | null = null) {
-    const rainActive = visible && intensity > 0.02
-    // The flare belongs to the cab — which is exactly when a clip rect is
-    // handed in. Outside views get drops only (legacy behaviour).
-    const flare = visible && clip !== null && glass !== null ? glass.flare : 0
+    // Outside the cab there is no glass, so there is nothing to draw ON. This
+    // used to only stop new drops being born: the ones already on the pane
+    // kept being painted — unclipped now, over the whole exterior or platform
+    // view — until each had dried, up to eleven seconds of beads hanging in
+    // mid-air in front of the train. The layer goes away at once instead.
+    //
+    // The drops are neither killed nor aged while it is gone: they are water
+    // on a pane nobody is looking at, and the pane is as wet when the camera
+    // comes back as it was when it left. Clearing them would hand back a dry
+    // windscreen in the middle of a downpour and take seconds to bead again.
+    if (!visible) {
+      if (this.shown) {
+        this.shown = false
+        this.canvas.style.display = 'none'
+        // What is on the hidden canvas is stale by the time it is shown
+        // again — force the full clear, not the pane-rect union.
+        this.lastWasClipped = false
+      }
+      this.lastFlare = 0
+      return
+    }
+    const rainActive = intensity > 0.02
+    // The flare is a lens artefact of the pane, so it needs the pane's rect.
+    const flare = clip !== null && glass !== null ? glass.flare : 0
     // Nothing on screen and nothing to erase: hide entirely. A dry, flare-less
     // cab pays nothing for this overlay. lastFlare keeps us alive one more
     // frame so a dying flare gets erased before the canvas goes away.

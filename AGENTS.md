@@ -343,12 +343,42 @@ mediodía); `box().rotateX()` gira alrededor del ojo del conductor, usa
 戸締灯 se enciende con puertas CERRADAS; el manómetro es BC/MR (la aguja SUBE
 al frenar); los testigos son aditivos para no tapar su leyenda; y la lluvia de
 `WindshieldFX` se recorta al cristal vía `CabInterior.windscreenNdc()`.
+(El rótulo sigue siendo 戸締: pasarlo a 戸閉 está pendiente de revisor nativo y
+de la decisión de Rubén; es una sola cadena en `buildScreens`.)
+
+Tres más, de la RC «gráficos ×4»: la cabina se dibuja la PRIMERA de los opacos
+(`OPAQUE_ORDER.cab` de `gfxFlags.ts`, puesto por `claimDrawOrder()` en cada
+malla OPACA — nunca en el grupo, que arrastraría la luna y los testigos, ni en
+las transparentes) y el cielo el último (`?occluder=legacy` devuelve el orden
+de 0.2.3 para un A/B); el cristal solo se repinta desde su propio
+`onBeforeRender`, cuando `glassRepaint.ts` lo da por debido: no llames a
+`paintGlassDressing` desde `update()`, que eran hasta 28 subidas de 1,5 MiB
+por segundo en la boca del túnel; y la textura del cristal va declarada
+`LinearSRGBColorSpace` A PROPÓSITO (es la imagen certificada): etiquetarla sRGB
+oscurece las esquinas y enfría la escarcha, y pre-codificar la paleta no lo
+compensa, porque el canvas mezcla las capas en bytes.
 
 El pase interno 0.2.1.2, publicado como 0.2.2, añade solo fabricación visible:
 gasket panorámico, wipers, biseles, juntas, tornillería, interruptores, 時刻表
 y paneles laterales. No subas esos documentos al HUD ni redibujes sus
 CanvasTexture por frame. El contrato, las capturas y la prueba física preparada
 están en `docs/SISTEMAS-0.2.1.2.md`.
+
+## 🎚️ Calidad: dos niveles ESTÁTICOS (`src/game/quality.ts`)
+
+`high` es 0.2.3 exacto y el único certificado; `low` (tope de DPR 1,5, sin
+MSAA, sin pase de sombra, variantes lite) es un freno de mano manual y figura
+como «no certificado». Se resuelve al importar el módulo, ANTES de crear el
+renderer: `?quality=low|high` gana y no se guarda; si no, la preferencia
+`yamanote-quality`; un cambio se aplica al recargar. **`?canon` ignora la
+preferencia guardada** (como la estación y el clima): toda captura y toda tabla
+de coste salen en `high` salvo `?canon&quality=low`. Nada de detección ni de
+DPR adaptativo (vetados). Dos trampas ya pisadas: lo que se dimensiona EN
+PANTALLA (las estrellas) usa `screenPixelScale()`, no el ratio del renderer —
+three ya multiplica `PointsMaterial.size` por él, y seguirlo encogía el cielo
+un 25 % en `low`—; y `sunLight.castShadow` nace de `QUALITY.shadows`, porque
+una luz que proyecta cuenta en `NUM_DIR_LIGHT_SHADOWS` aunque el mapa de
+sombras esté apagado y compilaría un juego de programas para tirarlo.
 
 ## 🌿 0.2.3: Nara es la tercera familia, y SUSTITUYE el landmark legacy
 
