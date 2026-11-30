@@ -9,6 +9,38 @@
 export const ART021_STATIONS = [2, 3] as const
 export const ART021_MODEL_LOD_DISTANCE = 108
 
+/**
+ * The 3D-figure cut as a PROJECTED size rather than a distance.
+ *
+ * 108 u was tuned on the 0.2.3 lens (68° vertical) on the certified phone
+ * (852×393 CSS at the shipped pixel-ratio cap of 2 → a 786 px drawing
+ * buffer). There a 1.7 u figure covers ~9.2 device px at 108 u, and that is
+ * the size at which it now changes representation, whatever the lens: the
+ * fitted landscape framing magnifies the world ~1.3× and the cut moves out
+ * with it (to ~139 u on that phone), instead of a sprite swapping for a
+ * model in plain view, larger than it was tuned at.
+ *
+ * Clamped: never nearer than the 0.2.3 cut (a desktop at 1× must not lose the
+ * figures it was verified with), and never past twice it (a big 2× monitor
+ * would otherwise keep both stations in 3D from across the district; the
+ * hybrid budget is fixed, but the switch exists to save those draws).
+ */
+export const ART021_MODEL_LOD = {
+  /** The feature that has to read: a standing figure, in world units. */
+  figureHeight: 1.7,
+  /** Device px it covers at the cut: 1.7 × focal(68°, 786 px) / 108. */
+  pixels: (1.7 * (786 / 2) / Math.tan((34 * Math.PI) / 180)) / ART021_MODEL_LOD_DISTANCE,
+  minDistance: ART021_MODEL_LOD_DISTANCE,
+  maxDistance: ART021_MODEL_LOD_DISTANCE * 2,
+} as const
+
+/** The cut distance for a lens whose focal length is `focalPx` device px (projectedSize.focalPixels). */
+export function art021ModelLodDistance(focalPx: number) {
+  if (!(focalPx > 0) || !Number.isFinite(focalPx)) return ART021_MODEL_LOD_DISTANCE
+  const d = (ART021_MODEL_LOD.figureHeight * focalPx) / ART021_MODEL_LOD.pixels
+  return Math.min(ART021_MODEL_LOD.maxDistance, Math.max(ART021_MODEL_LOD.minDistance, d))
+}
+
 export const ART021_BUDGET = {
   staticDrawsDay: 10,
   staticDrawsWinter: 12,
@@ -36,8 +68,8 @@ export interface Art021HybridReport {
 }
 
 /** Pure twin of the runtime LOD decision, kept here so the mobile contract can mutate it in Node. */
-export function art021ModelMask(distance0Squared: number, distance1Squared: number) {
-  const limit = ART021_MODEL_LOD_DISTANCE * ART021_MODEL_LOD_DISTANCE
+export function art021ModelMask(distance0Squared: number, distance1Squared: number, lodDistance: number = ART021_MODEL_LOD_DISTANCE) {
+  const limit = lodDistance * lodDistance
   let mask = 0
   if (distance0Squared <= limit) mask |= 1
   if (distance1Squared <= limit) mask |= 2

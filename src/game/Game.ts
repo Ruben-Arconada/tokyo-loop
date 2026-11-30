@@ -12,7 +12,8 @@ import { Passengers } from './Passengers'
 import { Precipitation } from './Precipitation'
 import { TrainConsist, CAB_OFFSET } from './TrainConsist'
 import { interpolateLoopProgress, stepAlpha } from './renderInterp'
-import { CabInterior } from './CabInterior'
+import { CabInterior, CAB_FRAMING } from './CabInterior'
+import { measureFraming, readHudRects, solveFraming, type Framing, type FramingInput } from './framing'
 import { requestedSectors, sectorizeWorld, setSectorsEnabled, type SectorizeReport } from './sectorize'
 import {
   graphicsProbeSegment,
@@ -30,7 +31,7 @@ import { AmbienceTrack } from './zoneAmbience'
 import { GlowCards } from './glowCards'
 import { ArtPass021, type ArtPass021Report } from './ArtPass021'
 import { ArtPass023, type ArtPass023Report } from './ArtPass023'
-import type { HybridPassengerReport } from './HybridPassengers021'
+import { hybridModelLodDistance, setHybridModelFocal, type HybridPassengerReport } from './HybridPassengers021'
 import { NEON_SIGNS } from './Scenery'
 import type { CameraMode } from './cameraModes'
 import { PerfLog, setActivePerfLog, perfMark, perfPhase, perfHeadline } from './PerfLog'
@@ -200,12 +201,8 @@ const CCTV_BACK = 22
 const CCTV_YAW_LIMIT = 0.62
 const CCTV_PITCH_MIN = -0.28
 const CCTV_PITCH_MAX = 0.2
-/** Security lenses are wide; the game's normal view is not. */
-// Security lenses are wide. Was 84, then 88 — Rubén could not tell the
-// difference from the cab's 68 at 88, so it now overshoots into clearly-a-
-// cheap-wide-lens territory (2026-07-30).
-const CCTV_FOV = 95
-const NORMAL_FOV = 68
+// The lenses (68° for the cab and the orbit, the CCTV's 95°) live in
+// framing.ts with the rule that fits the cab's to the HUD on wide screens.
 /** Shared read-only up vector for camera solves — never mutated. */
 const WORLD_UP = new THREE.Vector3(0, 1, 0)
 /**
@@ -948,7 +945,7 @@ export class Game {
         // HERE until the package that adds a second one replaces the literal. `gfx` already is live;
         // `?sectors=N` predates gfxFlags and keeps its own parser, so it is
         // appended by hand rather than read twice.
-        frame: 'legacy',
+        frame: GFX.frame,
         gfx: requestedSectors() > 1 ? [...activeGfxFlags(), `sectors=${requestedSectors()}`] : activeGfxFlags(),
         // Seconds since this Game was built. Cold versus warm decided a whole
         // A/B once: a muted run taken minutes into a session had everything
@@ -2288,14 +2285,127 @@ export class Game {
       this.platYaw = 0
       this.platPitch = 0
     }
-    // A security lens is wide; everything else keeps the game's own framing.
-    this.camera.fov = mode === 'platform' ? CCTV_FOV : NORMAL_FOV
-    this.camera.updateProjectionMatrix()
+    // A security lens is wide; everything else keeps the game's own framing
+    // (fitted to the HUD on wide screens — see applyProjection).
+    this.applyProjection(true)
     this.ui.setCctv(mode === 'platform')
     // Sealed cab: the weather and the platform are heard through the body.
     audio.setListenerInCab(mode === 'cab')
     this.updateCameraFromTrain()
     if (!this.running) this.renderOnce()
+  }
+
+  /** The lens currently applied: field of view and lens shift (framing.ts). */
+  private framing: Framing = { fovY: 68, fovX: 0, shiftY: 0 }
+  /** Last HUD measurement and the viewport it was taken at — see measureHudGap. */
+  private hudGap: { w: number; h: number; input: FramingInput | null } = { w: 0, h: 0, input: null }
+  private safeProbe: HTMLDivElement | null = null
+
+  /**
+   * THE place the camera's projection is built. Three things used to call
+   * updateProjectionMatrix on their own (a change of view, a resize, the
+   * tunnel's far plane); with a lens shift that is no longer a one-liner, and
+   * any caller that rebuilt the matrix without it would make the picture jump
+   * as the cab entered a tunnel. The shift goes through three's view offset,
+   * which updateProjectionMatrix itself applies, so even a stray rebuild
+   * elsewhere (warm-up, the harness) keeps it.
+   *
+   * `refit` re-solves the framing — reads the HUD's rects, which forces a
+   * layout — and only happens on a resize or a change of view. The tunnel's
+   * far-plane swap passes nothing: same lens, new far plane, no DOM read on
+   * the frame path.
+   */
+  private applyProjection(refit = false) {
+    const cam = this.camera
+    const w = Math.max(1, this.renderer.domElement.clientWidth || window.innerWidth)
+    const h = Math.max(1, this.renderer.domElement.clientHeight || window.innerHeight)
+    const input = refit ? this.measureHudGap(w, h) : null
+    if (input) this.framing = solveFraming(input)
+    cam.fov = this.framing.fovY
+    if (this.framing.shiftY !== 0) {
+      // +shift NDC moves the picture up: the frustum window slides DOWN by
+      // shift × h/2 px of a full view the same size as the canvas.
+      cam.setViewOffset(w, h, 0, (this.framing.shiftY * h) / 2, w, h)
+    } else if (cam.view) {
+      cam.clearViewOffset()
+    }
+    cam.updateProjectionMatrix()
+    // The 3D figures' cut follows the lens (art021Contract.ART021_MODEL_LOD).
+    setHybridModelFocal(focalPixels(cam.projectionMatrix.elements[5], this.renderer.domElement.height))
+    // `data-frame`: what the lens gives the world, for the acta's framing
+    // gates. Always measured for the CAB lens (the gates are about the
+    // windscreen), whichever view is live; only on a refit, never per frame.
+    if (import.meta.env.DEV && input) {
+      const f = this.framing
+      const cabInput = { ...input, mode: 'cab' as const }
+      const cabLens = input.mode === 'cab' ? f : solveFraming(cabInput)
+      const r = measureFraming(cabInput, cabLens)
+      document.documentElement.setAttribute(
+        'data-frame',
+        JSON.stringify({
+          mode: input.mode,
+          frame: GFX.frame,
+          viewport: [w, h],
+          fovY: +f.fovY.toFixed(2),
+          fovX: +f.fovX.toFixed(2),
+          shiftY: +f.shiftY.toFixed(4),
+          cab: { fovY: +cabLens.fovY.toFixed(2), shiftY: +cabLens.shiftY.toFixed(4), ...r },
+          figureLod: Math.round(hybridModelLodDistance()),
+          hudRects: input.hud.length,
+          safe: input.safe,
+        }),
+      )
+    }
+  }
+
+  /**
+   * The HUD's free gap for the framing: its persistent rects and the safe-area.
+   *
+   * A capture with the HUD switched off (`hud: false` hides the layers with
+   * display:none) must still be framed exactly as the game with its HUD, or
+   * the harness would be measuring a lens no player sees. So a measurement
+   * that finds the layers not laid out reuses the last one at the same size,
+   * and failing that lifts the harness's switch for the duration of one
+   * synchronous read (layout only, no paint in between).
+   */
+  private measureHudGap(w: number, h: number): FramingInput {
+    const mode = this.cameraMode
+    // Read even when the result cannot use it (legacy lens, CCTV): the
+    // instrument still has to say how much of the glass the HUD covers.
+    const base = { width: w, height: h, mode, legacy: GFX.frame === 'legacy', cab: CAB_FRAMING }
+    const layers = Array.from(document.querySelectorAll('.hud, .controls-layer'))
+    const laidOut = layers.length > 0 && layers.every((el) => el.getClientRects().length > 0)
+    if (!laidOut && this.hudGap.input && this.hudGap.w === w && this.hudGap.h === h) {
+      return { ...base, hud: this.hudGap.input.hud, safe: this.hudGap.input.safe }
+    }
+    const root = document.documentElement
+    const captureHud = root.getAttribute('data-capture-hud')
+    if (!laidOut && captureHud !== null) root.removeAttribute('data-capture-hud')
+    try {
+      const hud = readHudRects(layers, w)
+      const safe = this.readSafeArea()
+      const input: FramingInput = { ...base, hud, safe }
+      // Only a real measurement is remembered.
+      if (hud.length > 0) this.hudGap = { w, h, input }
+      return input
+    } finally {
+      if (!laidOut && captureHud !== null) root.setAttribute('data-capture-hud', captureHud)
+    }
+  }
+
+  /** The safe-area insets in px, through a probe element: `env()` only resolves inside a property. */
+  private readSafeArea() {
+    if (!this.safeProbe) {
+      const el = document.createElement('div')
+      el.style.cssText =
+        'position:fixed;visibility:hidden;pointer-events:none;left:0;top:0;width:0;height:0;' +
+        'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'
+      document.body.appendChild(el)
+      this.safeProbe = el
+    }
+    const cs = getComputedStyle(this.safeProbe)
+    const px = (v: string) => parseFloat(v) || 0
+    return { top: px(cs.paddingTop), right: px(cs.paddingRight), bottom: px(cs.paddingBottom), left: px(cs.paddingLeft) }
   }
 
   // Scratch space for the per-frame camera solve — this runs every rendered
@@ -2812,8 +2922,8 @@ export class Game {
     // buffer to zero blanks the canvas until the next real resize.
     if (w === 0 || h === 0) return
     this.camera.aspect = w / h
-    this.camera.updateProjectionMatrix()
     this.renderer.setSize(w, h)
+    this.applyProjection(true)
     this.windshield?.resize()
     // The animation loop won't pick up the new size on its own if it isn't
     // running (start screen / paused) — repaint once so a rotate mid-pause
@@ -2988,7 +3098,7 @@ export class Game {
     const wantFar = this.viewTunnelF > 0.6 && aheadF > 0.6 ? 900 : 9000
     if (this.camera.far !== wantFar) {
       this.camera.far = wantFar
-      this.camera.updateProjectionMatrix()
+      this.applyProjection()
     }
 
     // The camera mode and the track's forward (last frame's, like the eye

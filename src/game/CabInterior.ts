@@ -15,6 +15,7 @@ import {
 import { enforceCab0212Budget, type Cab0212Report } from './cab0212Contract'
 import { GFX, OPAQUE_ORDER } from './gfxFlags'
 import { GlassRepaintGate, glassKeyFrost, glassKeyNight } from './glassRepaint'
+import type { CabFraming } from './framing'
 
 /**
  * The driver's cab, built from the SAME numbers as the train you see from
@@ -57,6 +58,25 @@ const FLOOR = up(FLOOR_Y)
 const CEIL = up(ROOF_Y)
 const SCREEN_TOP = up(WINDSCREEN.top)
 const SCREEN_BOTTOM = up(WINDSCREEN.bottom)
+
+/**
+ * The glazing as the lens sees it from the eye (framing.ts): tangents of the
+ * windscreen's edges and the side windows' opening, all derived from the same
+ * shared constants the glass and the nose are built from. The framing places
+ * THIS glass in the HUD's free gap; nothing here moves to make it fit.
+ */
+export const CAB_FRAMING: CabFraming = Object.freeze({
+  glassTop: SCREEN_TOP / -SCREEN_Z,
+  glassBottom: SCREEN_BOTTOM / -SCREEN_Z,
+  glassHalf: WINDSCREEN.outer / -SCREEN_Z,
+  side: Object.freeze({
+    x: INNER_HALF_W,
+    near: EYE_BEHIND_NOSE + CAB_SIDE_WINDOW.z0,
+    far: EYE_BEHIND_NOSE + CAB_SIDE_WINDOW.z1,
+    bottom: up(CAB_SIDE_WINDOW.y0),
+    top: up(CAB_SIDE_WINDOW.y1),
+  }),
+})
 
 /**
  * Desk top surface, and the binnacle that rises off the back of it.

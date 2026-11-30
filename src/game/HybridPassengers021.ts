@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import {
   ART021_STATIONS,
+  art021ModelLodDistance,
   art021ModelMask,
   enforceHybridArtBudget,
   type Art021HybridReport,
@@ -32,6 +33,23 @@ interface Figure {
 }
 
 const SLICE_STATIONS = ART021_STATIONS
+
+/**
+ * Where the figures turn into sprites, from the live lens. Module state, set by
+ * Game whenever the projection changes (resize, change of view) — not per
+ * frame, and not through Passengers, which owns the instance but not the lens.
+ */
+let modelLodDistance = art021ModelLodDistance(NaN)
+
+/** Called with `projectedSize.focalPixels(...)` of the camera the frame is drawn with. */
+export function setHybridModelFocal(focalPx: number) {
+  modelLodDistance = art021ModelLodDistance(focalPx)
+}
+
+/** The current cut, for the dev instrument. */
+export function hybridModelLodDistance() {
+  return modelLodDistance
+}
 const MODE_WALK = 1
 const MODE_HIDDEN = 2
 const STAFF_ROW = 8
@@ -252,7 +270,7 @@ export class HybridPassengers021 {
     this.time += dt
     const d0 = this.camera.position.distanceToSquared(this.frames[SLICE_STATIONS[0]].origin)
     const d1 = this.camera.position.distanceToSquared(this.frames[SLICE_STATIONS[1]].origin)
-    const mask = art021ModelMask(d0, d1)
+    const mask = art021ModelMask(d0, d1, modelLodDistance)
 
     const layoutChanged = mask !== this.layoutMask
     if (layoutChanged) {

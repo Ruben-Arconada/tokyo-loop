@@ -66,6 +66,14 @@ export interface GfxFlags {
    * An A/B for the fill cost of the three reads, and a rung of the fuse ladder.
    */
   readonly terrainLite: boolean
+  /**
+   * `?frame=legacy` — the 0.2.3 lens: a fixed 68° vertical field of view at
+   * every aspect and no lens shift. Default 'fit': on screens wider than
+   * 16:10 the windscreen is fitted to the gap the HUD leaves (framing.ts).
+   * The LAST rung of the fuse ladder (acta C2), and the second run of every
+   * probe, so the art can be measured on its own.
+   */
+  readonly frame: 'fit' | 'legacy'
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -79,6 +87,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   shadowStride: 1,
   drawDistance: true,
   terrainLite: false,
+  frame: 'fit',
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -114,6 +123,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     shadowStride: parseShadowStride(params.get('shadowStride')),
     drawDistance: params.get('draw') !== 'legacy',
     terrainLite: params.get('terrain') === 'lite',
+    frame: params.get('frame') === 'legacy' ? 'legacy' : 'fit',
   }
 }
 
