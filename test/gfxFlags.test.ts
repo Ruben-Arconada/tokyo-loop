@@ -36,8 +36,8 @@ test('?dpr= se acota a un rango en el que el resultado sigue siendo el juego', (
 })
 
 test('la cabecera del log lista lo que difiere de lo publicado, y nada más', () => {
-  assert.deepEqual(activeGfxFlags({ dpr: 2.6 }), ['dpr=2.6'])
-  assert.deepEqual(activeGfxFlags({ dpr: null }), [])
+  assert.deepEqual(activeGfxFlags({ ...GFX_DEFAULTS, dpr: 2.6 }), ['dpr=2.6'])
+  assert.deepEqual(activeGfxFlags({ ...GFX_DEFAULTS }), [])
   // Generic over the fields: a flag added to GfxFlags later is reported
   // without anyone remembering to list it. The cast stands in for that
   // future interface.
@@ -45,6 +45,15 @@ test('la cabecera del log lista lo que difiere de lo publicado, y nada más', ()
   const futureDefaults = { dpr: null, terrain: 'full', shadowStride: false } as unknown as typeof GFX_DEFAULTS
   assert.deepEqual(activeGfxFlags(future, futureDefaults), ['shadowStride=true', 'terrain=lite'])
   assert.deepEqual(activeGfxFlags(futureDefaults, futureDefaults), [])
+})
+
+test('?warmup=off es un fusible para cualquiera, no una herramienta de medida', () => {
+  assert.equal(parseGfxFlags('', false).warmup, true)
+  assert.equal(parseGfxFlags('?warmup=off', false).warmup, false)
+  assert.equal(parseGfxFlags('?warmup=off', true).warmup, false)
+  // Anything else is the shipped behaviour: the fuse has one position.
+  assert.equal(parseGfxFlags('?warmup=1', true).warmup, true)
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?warmup=off', false)), ['warmup=false'])
 })
 
 test('fuera de un navegador no hay herramientas ni banderas', () => {

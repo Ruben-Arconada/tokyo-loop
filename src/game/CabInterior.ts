@@ -1036,8 +1036,13 @@ export class CabInterior {
     const previous = this.destinationMat.map
     onTexture?.(previous)
     previous?.dispose()
+    // No `needsUpdate` on the material: it has had a map since it was built,
+    // so swapping one texture for another changes no shader. Flagging it
+    // anyway made three re-key this unlit material at every station under
+    // whatever lights were current, and link a duplicate program for each
+    // new light signature — one hitch at the first stop of the day, another
+    // under the first overcast, another at night.
     this.destinationMat.map = makeDestinationTexture(text)
-    this.destinationMat.needsUpdate = true
     return this.destinationMat.map
   }
 

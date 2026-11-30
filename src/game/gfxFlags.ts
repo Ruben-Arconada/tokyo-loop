@@ -26,10 +26,17 @@ export interface GfxFlags {
    * `null` everywhere else, and `null` means "the shipped rule".
    */
   readonly dpr: number | null
+  /**
+   * `?warmup=off` skips the load-time program warm-up (see warmup.ts) and
+   * leaves three to link every shader on its first draw, exactly as 0.2.3
+   * did. It is the A/B for the dusk / tunnel / overcast hitches, and the
+   * fuse if a device ever chokes on linking everything up front.
+   */
+  readonly warmup: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
-export const GFX_DEFAULTS: GfxFlags = Object.freeze({ dpr: null })
+export const GFX_DEFAULTS: GfxFlags = Object.freeze({ dpr: null, warmup: true })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
 const DPR_MIN = 0.5
@@ -49,7 +56,9 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     // must not quietly become a third configuration nobody asked for.
     if (Number.isFinite(n) && n > 0) dpr = Math.min(DPR_MAX, Math.max(DPR_MIN, n))
   }
-  return { dpr }
+  // Not a measuring tool but a fuse: honoured for everyone.
+  const warmup = params.get('warmup') !== 'off'
+  return { dpr, warmup }
 }
 
 /**

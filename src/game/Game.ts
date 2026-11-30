@@ -32,6 +32,7 @@ import { GFX, activeGfxFlags } from './gfxFlags'
 import { catenaryMasts } from './poleLayout'
 import { writeRenderInfo } from '../dev/renderInfo'
 import { TextureUploadWatch } from './textureWatch'
+import { startWarmup } from './warmup'
 import { Scenery } from './Scenery'
 import { DayNightCycle } from './DayNightCycle'
 import { audio, type AnnounceSegment } from '../audio/AudioEngine'
@@ -724,6 +725,22 @@ export class Game {
     // a spinning render loop burning battery behind the overlay. tick()
     // proper only starts once the player actually taps "start".
     this.renderOnce()
+    // LAST, once every builder has added its objects and the start-screen
+    // frame exists: link each light-signature variant of every shader now, in
+    // slices behind the overlay, instead of on the frame that first needs it
+    // (dusk, the tunnel mouth, the first closed sky). `warmupReady` in
+    // warmup.ts is what a loading screen waits for.
+    startWarmup({
+      renderer: this.renderer,
+      scene: this.scene,
+      camera: this.camera,
+      sun: this.dayNight.sunLight,
+      headlight: this.headlight,
+      // The rainy-day passenger sheet: baked AND uploaded here, so the first
+      // front of the ride swaps a texture that is already on the GPU.
+      textures: () => [this.passengers.prebakeWet()],
+      busy: () => this.running,
+    })
   }
 
   /**
