@@ -1,7 +1,9 @@
-import type { PlayableNote } from '../data/melodies'
-import { ATTENTION_CHIME, RETRO_FANFARE } from '../data/melodies'
-import { perfMark, perfTime, perfTimeout } from '../game/PerfLog'
-import { PA_CLIPS, type PaLang } from '../data/paClips'
+// Explicit `.ts`: test/audioEngine.test.ts loads this file under node's own
+// test runner, which resolves nothing it is not told exactly.
+import type { PlayableNote } from '../data/melodies.ts'
+import { ATTENTION_CHIME, RETRO_FANFARE } from '../data/melodies.ts'
+import { perfMark, perfTime, perfTimeout } from '../game/PerfLog.ts'
+import { PA_CLIPS, type PaLang } from '../data/paClips.ts'
 
 export type Timbre = 'bell' | 'chime' | 'attention' | 'retro'
 export type AnnounceLang = 'ja' | 'en' | 'es'
@@ -53,6 +55,89 @@ const ANNOUNCEMENT_GAP_MS = 1400
 // and chime already carry the "80s videogame" flavor, so the voice itself
 // should just read well (a robotic novelty voice here was tried and vetoed).
 
+/**
+ * One trim per recorded voice, so the three languages leave the tannoy at the
+ * same loudness.
+ *
+ * `say` does not hand back voices at a common level and scripts/build-pa.mjs
+ * does not normalise them, so every announcement used to read its Japanese
+ * line and then the player's language at more than twice the amplitude.
+ * Measured on the eighteen shipped sprites, decoded with afconvert and run
+ * through the same chain the game uses (HP 300 / LP 3400 / +4 dB at 1.8 kHz),
+ * RMS over the frames that carry voice:
+ *
+ *   ja 0.0656 (peak 0.395) · es 0.1336, +6.2 dB (0.616) · en 0.1549, +7.5 dB (0.994)
+ *
+ * The target is 0.095: midway, in dB, between Japanese — the first line of
+ * every announcement — and Spanish. Meeting in the middle lifts Japanese
+ * about 3 dB and lowers the other two, instead of pulling everything down to
+ * the quietest voice and leaving the duck and the carrier hiss set around a
+ * PA that is no longer there. It also gives English its headroom back: its
+ * peak used to reach the dry bus at 0.99 with the reverb return still to be
+ * added and nothing in the graph to catch the sum; it now arrives at 0.61.
+ *
+ * These are equal-RMS figures, not a listening test. Re-measure if
+ * `npm run pa:build` is ever run again — a different macOS can hand back
+ * different voices (test/audioEngine.test.ts keeps the measurements).
+ */
+export const PA_VOICE_GAIN: Record<AnnounceLang, number> = { ja: 1.45, es: 0.71, en: 0.61 }
+
+/** The level the master sits at when the game is not muted. */
+const MASTER_LEVEL = 0.85
+/** How long the mute fade is given to land before anything else may happen to the context. */
+const MUTE_FADE_S = 0.35
+/** The longest room in the graph (the tunnel's impulse response) — how long a sound outlives its own source. */
+const REVERB_TAIL_S = 2.8
+/** How far short of fully drained still counts as drained (see `drained`). Also the shortest wait the drain timer is ever armed for. */
+const DRAIN_SLACK_S = 0.05
+
+/** Rest between two passes of a looping station melody. */
+const MELODY_LOOP_GAP_S = 0.7
+/** How often a melody loop that cannot sound yet looks again. */
+const MELODY_LOOP_RETRY_MS = 500
+
+// Brake air. The numbers below are the old one-shot's, re-expressed per
+// SECOND instead of per frame: it took the needle's per-frame step (×12, the
+// caller's scaling), ignored anything under 0.02 and peaked at
+// min(0.055, 0.02 + 0.12 × step). At 60 fps that floor is a rate of 1.2 per
+// second and the slope 0.002 per unit of rate.
+const BRAKE_AIR_MIN_RATE = 1.2
+const BRAKE_AIR_FLOOR = 0.02
+const BRAKE_AIR_PER_RATE = 0.002
+const BRAKE_AIR_CEILING = 0.055
+/**
+ * The old code started a fresh hiss every frame, so what anyone ever heard
+ * was a STACK of them. Summed as power at 60 fps the stack sat this far above
+ * a single hiss — more on release, whose one-shots were longer and so
+ * overlapped more. Keeping the factors keeps the loudness the game has had
+ * (simulated, the peak and energy of every gesture land within about 1 dB of
+ * the old stack at 60 fps); what goes is the stack itself.
+ */
+const BRAKE_AIR_STACK_APPLY = 1.3
+const BRAKE_AIR_STACK_RELEASE = 1.7
+/** If no frame renews the hiss for this long, it lets go on its own. Longer than a slow frame, shorter than anything audible. */
+const BRAKE_AIR_HOLD_S = 0.06
+const BRAKE_AIR_DECAY_APPLY_S = 0.035
+const BRAKE_AIR_DECAY_RELEASE_S = 0.075
+/**
+ * Each old one-shot swept its highpass down (1900 → 1100 Hz applying,
+ * 1500 → 900 releasing) — but it faded several times faster than it swept,
+ * and a new, bright one started every frame. Weighted by how loud each was
+ * at each moment, the stack sat at about these cutoffs and barely moved.
+ */
+const BRAKE_AIR_HP_APPLY = 1750
+const BRAKE_AIR_HP_RELEASE = 1400
+
+/** How far the weather beds are turned down behind the pause menu. */
+const PAUSE_WEATHER = 0.5
+/** Time constant of the fade into the pause levels — about half a second to get there, and no click. */
+const PAUSE_FADE_TC = 0.18
+
+/** Rough crowd curve around one rush hour. Module-level on purpose: as a closure inside rushFactor it was allocated twice a frame. */
+function rushProximity(hour: number, center: number, width: number): number {
+  return Math.max(0, 1 - Math.abs(((hour - center + 36) % 24) - 12) / width)
+}
+
 
 /**
  * Almost all sound here is synthesized live with the Web Audio API: the
@@ -101,7 +186,20 @@ export class AudioEngine {
   private motorSubOsc: OscillatorNode | null = null
 
   private duckUntil = 0
+  /**
+   * The melody the game has asked to keep looping (doors open), or null. It
+   * outlives a mute, a pause and a trip to the background on purpose: those
+   * stop the loop from SOUNDING, not from being wanted. A mute and the
+   * background each used to forget it, so the platform came back silent.
+   */
+  private melodyLoop: { notes: PlayableNote[]; timbre: Timbre; volume: number } | null = null
   private melodyLoopHandle: number | null = null
+  /**
+   * Context time at which the loop's latest pass runs out — the next one is
+   * measured from here, not from the wall clock. -Infinity while no pass has
+   * played: 0 would make a brand-new loop wait out a gap after nothing.
+   */
+  private melodyFreeAt = Number.NEGATIVE_INFINITY
   private autoResumeInstalled = false
   private announcing = false
   private announceQueue: QueuedAnnouncement[] = []
@@ -110,6 +208,10 @@ export class AudioEngine {
   private announceEpoch = 0
   /** Head of the announcement voice chain — everything spoken enters here. */
   private paVoiceIn: BiquadFilterNode | null = null
+  /** One level trim per recorded voice, in front of the chain (see PA_VOICE_GAIN). */
+  private paVoiceGain: Partial<Record<AnnounceLang, GainNode>> = {}
+  /** A sprite that will not load is reported once, not once per station. */
+  private paWarned = false
   /** Decoded sprites, keyed `lang:group`. Arcs arrive as the train approaches them. */
   private paSprites = new Map<string, AudioBuffer>()
   private paFetching = new Map<string, Promise<void>>()
@@ -119,6 +221,13 @@ export class AudioEngine {
   private jointTimer = 0.8
   private ambNextAt = 0
   private paBedGain: GainNode | null = null
+  /** The brake cylinders' air: one hiss that runs for the whole session and is only ever turned up and down. */
+  private brakeAirGain: GainNode | null = null
+  private brakeAirFilter: BiquadFilterNode | null = null
+  /** Which way the pressure was last moving — the filter is only touched when this flips. */
+  private brakeAirApplying = true
+  /** When brakeAir() last heard from the needle (performance.now), to turn a per-frame step into a rate. */
+  private brakeAirAt = 0
   private crowdGain: GainNode | null = null
   private footstepNextAt = 0
   private stationMurmurGain: GainNode | null = null
@@ -153,6 +262,16 @@ export class AudioEngine {
   /** Master mute: silences the Web Audio graph AND the speech announcements, then suspends the context to save battery. */
   private muted = false
   private muteSuspendHandle: number | null = null
+  /**
+   * Context time until which something ALREADY scheduled is still due to
+   * sound — the rest of a melody, a thunderclap that has not arrived yet.
+   * Muting must not suspend the context before this (see suspendOnceDrained).
+   * Only sounds that can outlast the mute fade report here; anything shorter
+   * is over before the fade is.
+   */
+  private tailUntil = 0
+  /** The pause menu is open: the train's own noise is down and the melody loop is parked (see setGamePaused). */
+  private gamePaused = false
 
   get ready() {
     return this.ctx !== null
@@ -176,15 +295,17 @@ export class AudioEngine {
     const Ctx = window.AudioContext || (window as any).webkitAudioContext
     this.ctx = new Ctx()
     this.master = this.ctx.createGain()
-    this.master.gain.value = 0.85
+    this.master.gain.value = MASTER_LEVEL
     this.master.connect(this.ctx.destination)
 
     this.dryGain = this.ctx.createGain()
     this.dryGain.gain.value = 1
 
-    // Everything that is "the world" passes this on its way to the master, so
-    // one filter can shut the cab's windows on all of it at once. Wide open
-    // outside; rolled off when the camera is the driver's eye.
+    // The dry bus — the platform, its melodies and PA, the insect chorus —
+    // passes this on its way to the master, so one filter can shut the cab's
+    // windows on all of it at once. Wide open outside; rolled off when the
+    // camera is the driver's eye. The weather does NOT come through here:
+    // setListenerInCab() says what is and is not behind this filter, and why.
     this.cabMuffle = this.ctx.createBiquadFilter()
     this.cabMuffle.type = 'lowpass'
     this.cabMuffle.frequency.value = 20000
@@ -249,10 +370,19 @@ export class AudioEngine {
     paLP.connect(paPresence)
     paPresence.connect(this.dryGain)
     paPresence.connect(this.wetSend)
+    // Each voice enters through its own trim, so a line is levelled by which
+    // node it is plugged into and nothing has to be automated per sentence.
+    for (const lang of ['ja', 'es', 'en'] as const) {
+      const trim = this.ctx.createGain()
+      trim.gain.value = PA_VOICE_GAIN[lang]
+      trim.connect(paHP)
+      this.paVoiceGain[lang] = trim
+    }
 
     this.noiseBuffer = this.buildNoiseBuffer()
     this.startAmbientBed()
     this.ensurePaBed()
+    this.ensureBrakeAir()
     // If the weather was already rainy before the tap-to-start unlock, the
     // rain bed has a level waiting for its nodes.
     if (this.rainLevel > 0) this.setRain(this.rainLevel)
@@ -265,12 +395,96 @@ export class AudioEngine {
     if (this.muted) this.applyMute(true)
   }
 
-  /** Resumes the AudioContext if the platform left it (or put it back) in a suspended state. */
-  private resumeContext() {
-    if (this.muted) return // a muted engine stays suspended on purpose
-    if (this.ctx && this.ctx.state !== 'running') {
-      this.ctx.resume().catch(() => {})
+  /**
+   * Resumes the AudioContext if the platform left it (or put it back) in a
+   * suspended state.
+   *
+   * `force` asks even when the context still reads 'running': suspend() is
+   * asynchronous, so a page that comes straight back from the background can
+   * get here with its own suspension still on the way. Checking the state
+   * first skipped the resume and left the game mute until the next tap;
+   * resuming a context that really is running is a no-op.
+   */
+  private resumeContext(force = false) {
+    const ctx = this.ctx
+    if (!ctx) return
+    if (this.muted) {
+      // A muted engine stays suspended on purpose — unless it went under
+      // with sound still on its timeline (the page hid in the middle of the
+      // drain). Then it has to be let run, silently, until that is gone.
+      if (!this.drained) {
+        ctx.resume().catch(() => {})
+        this.suspendOnceDrained()
+      }
+      return
     }
+    if (force || ctx.state !== 'running') ctx.resume().catch(() => {})
+  }
+
+  /**
+   * Silenced on purpose: muted, or behind a hidden page. Nothing at all is
+   * scheduled while this holds.
+   *
+   * The page is ASKED whether it is hidden, each time, rather than
+   * remembered from setBackgrounded(): iOS has been seen to skip the
+   * visibilitychange on the way back into a PWA, and a flag that never
+   * cleared would silence the rest of the session.
+   */
+  private get parked(): boolean {
+    return this.muted || document.hidden
+  }
+
+  /**
+   * True while the audio clock is actually advancing — what anything that
+   * schedules REPEATEDLY has to ask first: every frame, or from a chain of
+   * timers.
+   *
+   * Frames and timers run on wall time. `currentTime` does not: it stands
+   * still while the context is suspended (muted, in the background,
+   * interrupted by iOS for a call). Whatever is scheduled in that state lands
+   * on one frozen instant, and the whole pile plays at once when the context
+   * returns — both languages of an announcement on top of each other, one
+   * copy of the station melody per lap of its loop, a minute of rail joints
+   * as a single bang, and an automation event per parameter per frame for
+   * the audio thread to chew through.
+   *
+   * It is stricter than `parked`, and the difference is a context that is
+   * merely STARTING: on a slow audio route the first resume() can take the
+   * better part of a second, and the welcome announcement is due half a
+   * second after the tap. Its fanfare, scheduled into a clock that has not
+   * started yet, simply plays as it starts — so announce() asks only
+   * `parked` for its lead-in, and `live` again before each spoken line.
+   * Everything else loses nothing audible by waiting for the clock.
+   *
+   * Only the states known to mean "stopped" close the gate, so an engine
+   * that reports something unexpected fails open.
+   */
+  private get live(): boolean {
+    const ctx = this.ctx
+    if (!ctx || this.parked) return false
+    const state = ctx.state as string
+    return state !== 'suspended' && state !== 'interrupted' && state !== 'closed'
+  }
+
+  /** Something scheduled will still be sounding until `until` (context time). */
+  private holdTail(until: number) {
+    if (until > this.tailUntil) this.tailUntil = until
+  }
+
+  /**
+   * Everything that was scheduled has sounded, and the longest room has
+   * finished handing it back.
+   *
+   * ONE definition, slack included, for both places that ask. The timer that
+   * suspends a muted context is allowed to land a few hundredths early (the
+   * clock the page reads trails the wall clock by up to an output buffer);
+   * the tap handler that wakes a muted context with sound still pending used
+   * to ask the same question WITHOUT that slack. A context suspended inside
+   * the difference read as "not drained" for good, so every tap on a muted
+   * game resumed it and put it back to sleep.
+   */
+  private get drained(): boolean {
+    return this.ctx!.currentTime >= this.tailUntil + REVERB_TAIL_S - DRAIN_SLACK_S
   }
 
   get isMuted(): boolean {
@@ -281,7 +495,8 @@ export class AudioEngine {
    * The HUD mute switch. More than a gain of zero: speech synthesis renders
    * OUTSIDE the Web Audio graph (a master at 0 would not silence the PA), and
    * a muted context might as well stop burning battery — so announcements are
-   * dropped at the door and the context is suspended once the fade lands.
+   * dropped at the door and the context is suspended once the fade has landed
+   * and whatever was already scheduled has played out (see suspendOnceDrained).
    */
   setMuted(muted: boolean) {
     this.muted = muted
@@ -290,22 +505,70 @@ export class AudioEngine {
 
   private applyMute(muted: boolean) {
     const ctx = this.ctx!
+    this.clearMuteSuspend()
+    if (muted) {
+      // The melody loop is not stopped here: it checks `live` on every pass,
+      // so it simply stops scheduling, and picks up again on unmute if the
+      // doors are still open. (Stopping it forgot it for good.)
+      this.dropAnnouncements()
+      this.master!.gain.setTargetAtTime(0, ctx.currentTime, 0.06)
+      // The fade is itself something still sounding.
+      this.holdTail(ctx.currentTime + MUTE_FADE_S)
+      this.suspendOnceDrained()
+    } else {
+      ctx.resume().catch(() => {})
+      this.master!.gain.setTargetAtTime(MASTER_LEVEL, ctx.currentTime, 0.08)
+    }
+  }
+
+  private clearMuteSuspend() {
     if (this.muteSuspendHandle !== null) {
       window.clearTimeout(this.muteSuspendHandle)
       this.muteSuspendHandle = null
     }
-    if (muted) {
-      this.stopMelodyLoop()
-      this.announceQueue.length = 0
-      this.abortCurrentAnnouncement()
-      this.master!.gain.setTargetAtTime(0, ctx.currentTime, 0.06)
-      this.muteSuspendHandle = window.setTimeout(() => {
-        if (this.muted) ctx.suspend().catch(() => {})
-      }, 350)
-    } else {
-      ctx.resume().catch(() => {})
-      this.master!.gain.setTargetAtTime(0.85, ctx.currentTime, 0.08)
-    }
+  }
+
+  /**
+   * Suspends the muted context — but only once its timeline is empty.
+   *
+   * It used to suspend a flat 350 ms after the fade. A station melody is
+   * scheduled whole, up front, and a thunderclap seconds ahead of its sound;
+   * suspending freezes `currentTime` with those still pending, and they then
+   * played when the sound came back — the last three seconds of a melody from
+   * two stations ago, in the middle of open track. The master is already at
+   * zero, so letting the clock run until they are done costs nothing audible
+   * and a few seconds of an idle graph. The reverb tail is waited out too, or
+   * the rooms would hand back the end of whatever was last played into them.
+   */
+  private suspendOnceDrained() {
+    const ctx = this.ctx!
+    this.clearMuteSuspend()
+    const armedAt = ctx.currentTime
+    const wait = Math.max(DRAIN_SLACK_S, this.tailUntil + REVERB_TAIL_S - armedAt)
+    this.muteSuspendHandle = window.setTimeout(() => {
+      this.muteSuspendHandle = null
+      if (!this.muted) return
+      // The wall clock can get ahead of the audio clock — a context that was
+      // slow to start, or one the platform held up for a while. As long as
+      // the audio clock has MOVED since this wait was armed, the drain is
+      // still happening: wait out the rest.
+      if (!this.drained && ctx.currentTime > armedAt) {
+        this.suspendOnceDrained()
+        return
+      }
+      // Drained — or not, and the clock stood still through the whole wait.
+      // Then waiting again would only wait for ever: a timer re-armed for as
+      // long as the game stays muted. That is a page that hid mid-drain and
+      // took the context down with it (asking again is free); an
+      // interruption, which the platform may end by resuming the context on
+      // its own — and a muted context must not come back RUNNING with
+      // nothing armed to stop it; or a context that says 'running' and is
+      // not, as iOS has been reported to leave one, where a suspend and a
+      // later resume is the usual way out. Whatever was left on the
+      // timeline, resumeContext() lets it out the next time the page is
+      // shown or touched.
+      ctx.suspend().catch(() => {})
+    }, wait * 1000)
   }
 
   /** The old "silent 1-sample buffer" trick — belt-and-braces alongside resume() for older iOS/Safari builds. */
@@ -322,7 +585,14 @@ export class AudioEngine {
   private installAutoResume() {
     if (this.autoResumeInstalled) return
     this.autoResumeInstalled = true
-    const retry = () => this.resumeContext()
+    const retry = () => {
+      // visibilitychange fires on the way out too, and resuming there would
+      // undo the suspension setBackgrounded() has just asked for.
+      if (document.hidden) return
+      this.resumeContext()
+      // The safety net for a return the game never heard about.
+      this.kickMelodyLoop()
+    }
     document.addEventListener('visibilitychange', retry)
     window.addEventListener('pageshow', retry)
     document.addEventListener('pointerdown', retry)
@@ -464,10 +734,15 @@ export class AudioEngine {
    * how much boarding bustle to play (doors-open amount).
    */
   updateAmbient(speed01: number, brakeAmount: number, hour = 12, crowd = 0, stationMurmur = 0, stationPan = 0) {
+    // A frame is proof the game is running. If the pause was never lifted —
+    // a caller that resumed the loop without saying so — lift it here rather
+    // than drive a whole session with the melody loop parked.
+    if (this.gamePaused) this.setGamePaused(false)
     // Muted = suspended context: currentTime is frozen, so every
     // setTargetAtTime would pile un-pruned automation events for the whole
-    // silence (Diego's round-1 catch) — the opposite of the battery win.
-    if (!this.ctx || this.muted) return
+    // silence (Diego's round-1 catch) — the opposite of the battery win. The
+    // same goes for a context the platform has stopped under us (see `live`).
+    if (!this.ctx || !this.live) return
     const t = this.ctx.currentTime
     const dt = Math.min(Math.max(t - this.lastAmbientAt, 0), 0.1)
     this.lastAmbientAt = t
@@ -792,7 +1067,7 @@ export class AudioEngine {
    * tunnel from a crossfade into an EVENT (Aiko, round 1).
    */
   tunnelWhoosh(entering: boolean, speed01: number) {
-    if (!this.ctx || !this.master || !this.noiseBuffer || this.muted) return
+    if (!this.ctx || !this.master || !this.noiseBuffer || !this.live) return
     const ctx = this.ctx
     const t = ctx.currentTime + 0.01
     const vol = (0.05 + 0.1 * speed01) * (entering ? 1 : 0.8)
@@ -814,6 +1089,8 @@ export class AudioEngine {
     g.connect(this.wetSend!)
     src.start(t)
     src.stop(t + 0.4)
+    // Just longer than the mute fade, so by tailUntil's own rule it reports.
+    this.holdTail(t + 0.4)
     // The thump: the cab's own body flexing through the pressure step.
     const osc = ctx.createOscillator()
     osc.type = 'sine'
@@ -836,7 +1113,7 @@ export class AudioEngine {
    * a long tail, a near one leads with a bright crack.
    */
   thunder(strength: number, delay: number) {
-    if (!this.ctx || !this.master || !this.noiseBuffer || this.muted) return
+    if (!this.ctx || !this.master || !this.noiseBuffer || !this.live) return
     const ctx = this.ctx
     const at = ctx.currentTime + Math.max(0, delay)
     const near = Math.min(1, Math.max(0, strength))
@@ -873,6 +1150,8 @@ export class AudioEngine {
     g.connect(this.wetSend!)
     rumble.start(at)
     rumble.stop(at + body + 0.2)
+    // Seconds out, and long: the one sound most likely to be caught pending by a mute.
+    this.holdTail(at + body + 0.2)
 
     // The crack, only for strikes close enough to have one — and never
     // underground, where only the rumble makes it through.
@@ -899,8 +1178,7 @@ export class AudioEngine {
 
   /** Rough crowd curve — peaks at the morning/evening rush, quiet overnight. */
   private rushFactor(hour: number): number {
-    const proximity = (center: number, width: number) => Math.max(0, 1 - Math.abs(((hour - center + 36) % 24) - 12) / width)
-    return Math.max(proximity(8, 2.5), proximity(18, 2.5))
+    return Math.max(rushProximity(hour, 8, 2.5), rushProximity(hour, 18, 2.5))
   }
 
   /** The da-dum of rail joints: paired soft clacks whose cadence tracks speed. */
@@ -928,7 +1206,7 @@ export class AudioEngine {
    * every second of cruising — this adds nothing new to the iOS start() cost.
    */
   notchDetent(notch: number, previous: number) {
-    if (!this.ctx || !this.master || !this.noiseBuffer || this.muted) return
+    if (!this.ctx || !this.master || !this.noiseBuffer || !this.live) return
     const brakeSide = notch < 0 || (notch === 0 && previous < 0)
     const emergency = notch === -8
     const t = this.ctx.currentTime + 0.005
@@ -974,45 +1252,114 @@ export class AudioEngine {
   }
 
   /**
-   * Brake air. Tied to the SAME cylinder pressure the gauge needle reads, so
-   * what you hear and what the instrument says are one number: a short
-   * descending hiss as it rises, a longer, softer one as it releases.
+   * The brake air's source: built once, inside the unlock gesture, and left
+   * running at gain 0 — the PA carrier's arrangement, for the PA carrier's
+   * reason (see ensurePaBed).
    */
-  brakeAir(delta: number) {
-    if (!this.ctx || !this.master || !this.noiseBuffer || this.muted) return
-    const mag = Math.abs(delta)
-    if (mag < 0.02) return
-    const applying = delta > 0
-    const ctx = this.ctx
-    const when = ctx.currentTime + 0.01
-    const dur = applying ? 0.18 + mag * 0.5 : 0.4 + mag * 0.9
+  private ensureBrakeAir() {
+    if (this.brakeAirGain) return
+    const ctx = this.ctx!
     const src = ctx.createBufferSource()
     src.buffer = this.noiseBuffer
-    src.playbackRate.value = 1
+    src.loop = true
     const hp = ctx.createBiquadFilter()
     hp.type = 'highpass'
-    hp.frequency.setValueAtTime(applying ? 1900 : 1500, when)
-    hp.frequency.exponentialRampToValueAtTime(applying ? 1100 : 900, when + dur)
-    const g = ctx.createGain()
-    const peak = Math.min(0.055, 0.02 + mag * 0.12)
-    g.gain.setValueAtTime(0, when)
-    g.gain.linearRampToValueAtTime(peak, when + 0.03)
-    g.gain.exponentialRampToValueAtTime(0.0001, when + dur)
+    hp.frequency.value = BRAKE_AIR_HP_APPLY
+    this.brakeAirFilter = hp
+    this.brakeAirGain = ctx.createGain()
+    this.brakeAirGain.gain.value = 0
     src.connect(hp)
-    hp.connect(g)
-    g.connect(this.dryGain!)
-    g.connect(this.wetSend!)
-    src.start(when)
-    src.stop(when + dur + 0.05)
+    hp.connect(this.brakeAirGain)
+    this.brakeAirGain.connect(this.dryGain!)
+    this.brakeAirGain.connect(this.wetSend!)
+    // Entered part-way through the buffer: the rolling-noise bed loops the
+    // same samples from zero and shares this band under braking, and two
+    // copies in step would add up as one coloured signal, not as two noises.
+    src.start(0, 0.83)
   }
 
   /**
-   * Where the listener is sitting. Inside a sealed cab the world outside is
-   * heard THROUGH the body, so the weather, the platform murmur and the
-   * insect chorus roll off; in the outside views they are open.
+   * Brake air. Tied to the SAME cylinder pressure the gauge needle reads, so
+   * what you hear and what the instrument says are one number: a short hiss
+   * as it rises, a longer, darker one as it releases.
    *
-   * One filter on the dry bus rather than one per layer: everything that is
-   * "the world" already meets here.
+   * Call it every frame with that frame's step of the needle (the caller's
+   * ×12 scaling). The step is turned into a RATE here — hand over
+   * `dtSeconds` if the frame time is to hand, otherwise the gap between calls
+   * is measured — and the rate sets the level of ONE hiss that has been
+   * running since unlock().
+   *
+   * It used to build and start a fresh BufferSource + filter + gain on every
+   * one of those frames: twelve for a single notch, forty-four for an
+   * emergency application, about a hundred start() calls per station stop, at
+   * sixty a second, in the middle of precision braking and again as the doors
+   * open. That is the call ensurePaBed() singles out as the one iOS is
+   * slowest at, and it left up to forty-four filters sweeping at once on the
+   * audio thread. How many stacked — so how loud the hiss was — also depended
+   * on the frame rate. Now nothing is created and nothing is started: a frame
+   * costs three automation events while the needle moves and nothing while
+   * it rests, and the level is the same at 30, 60 and 120 fps.
+   *
+   * Every call arms its own release a few hundredths of a second ahead, and
+   * the next call cancels it. So the hiss cannot stick open: if the calls
+   * stop — the camera leaves the cab, the game is paused mid-application —
+   * the release that was armed last simply runs.
+   */
+  brakeAir(delta: number, dtSeconds?: number) {
+    const now = performance.now()
+    const gap = (now - this.brakeAirAt) / 1000
+    this.brakeAirAt = now
+    const gain = this.brakeAirGain
+    const filter = this.brakeAirFilter
+    if (!this.ctx || !gain || !filter || !this.live) return
+    // The first call after a break (back from another camera) has no previous
+    // frame to measure from, so it is taken for an ordinary one.
+    const dt = dtSeconds !== undefined && dtSeconds > 0 ? dtSeconds : gap > 0.002 && gap < 0.1 ? gap : 1 / 60
+    const rate = Math.abs(delta) / dt
+    if (rate < BRAKE_AIR_MIN_RATE) return
+    const applying = delta > 0
+    const t = this.ctx.currentTime
+    const level =
+      Math.min(BRAKE_AIR_CEILING, BRAKE_AIR_FLOOR + rate * BRAKE_AIR_PER_RATE) *
+      (applying ? BRAKE_AIR_STACK_APPLY : BRAKE_AIR_STACK_RELEASE)
+    if (applying !== this.brakeAirApplying) {
+      // Set, never swept: an automated cutoff would keep this filter
+      // recomputing its coefficients per sample from the first brake on.
+      this.brakeAirApplying = applying
+      filter.frequency.value = applying ? BRAKE_AIR_HP_APPLY : BRAKE_AIR_HP_RELEASE
+    }
+    // Cancels only what is still ahead — last frame's release. The curve
+    // already under way stays, so the level carries on from wherever it is
+    // rather than stepping.
+    gain.gain.cancelScheduledValues(t)
+    gain.gain.setTargetAtTime(level, t, 0.012)
+    const release = t + BRAKE_AIR_HOLD_S
+    const decay = applying ? BRAKE_AIR_DECAY_APPLY_S : BRAKE_AIR_DECAY_RELEASE_S
+    gain.gain.setTargetAtTime(0, release, decay)
+    this.holdTail(release + decay * 6)
+  }
+
+  /**
+   * Where the listener is sitting. Inside a sealed cab the platform — its
+   * murmur, the boarding bustle, the melodies, the PA — and the insect chorus
+   * are heard THROUGH the body, so they roll off; in the outside views they
+   * are open.
+   *
+   * One filter on the dry bus rather than one per layer. This comment used to
+   * claim more than the wiring does, so, exactly:
+   *
+   * - The WEATHER is not behind it. Rain, wind, sea, thunder and the tunnel
+   *   whoosh connect straight to the master. Most of them would not notice
+   *   the filter anyway — the wash, the wind and the sea already live below
+   *   1.3 kHz. The one that would is the rain patter (3.2–6.3 kHz), and
+   *   updateWeatherBed() voices that as drops landing ON the cab: an inside
+   *   sound. Behind a 3.2 kHz lowpass it would all but disappear.
+   * - Two sounds born INSIDE the cab do ride the dry bus, and so are rolled
+   *   off along with the world: the notch detent and the brake air. Their
+   *   level and tone were set by ear through this filter.
+   *
+   * Both are the mix as it was tuned. Rewiring either changes a timbre
+   * nobody has listened to since — a mix pass with ears on, not a refactor.
    */
   setListenerInCab(inCab: boolean) {
     if (!this.ctx || !this.cabMuffle) return
@@ -1106,6 +1453,7 @@ export class AudioEngine {
       osc.stop(start + 0.12)
       start += 0.1 + Math.random() * 0.12
     }
+    this.holdTail(start + 0.05)
   }
 
   /** A short pulsing high noise band — distant summer cicadas. */
@@ -1123,20 +1471,31 @@ export class AudioEngine {
     g.gain.setValueAtTime(0, when)
     g.gain.linearRampToValueAtTime(vol, when + 0.15)
     g.gain.setTargetAtTime(0, when + dur, 0.12)
-    // Tremolo: the churring pulse.
+    // Tremolo: the churring pulse — a stage of its own, in SERIES with the
+    // envelope. It used to be added straight into the envelope's gain, and an
+    // AudioParam's value is its own curve PLUS whatever is plugged into it:
+    // once the envelope had faded to nothing the LFO was still swinging the
+    // gain by ±half the volume (a negative gain passes signal too), so the
+    // burst never faded — it buzzed on at half level until stop() cut it
+    // dead. Multiplied instead, the pulse is exactly as deep while the burst
+    // holds (vol × (1 ± 0.5)) and dies away with it.
+    const trem = ctx.createGain()
+    trem.gain.value = 1
     const lfo = ctx.createOscillator()
     lfo.frequency.value = 19 + Math.random() * 8
     const lfoGain = ctx.createGain()
-    lfoGain.gain.value = vol * 0.5
+    lfoGain.gain.value = 0.5
     lfo.connect(lfoGain)
-    lfoGain.connect(g.gain)
+    lfoGain.connect(trem.gain)
     src.connect(filter)
-    filter.connect(g)
+    filter.connect(trem)
+    trem.connect(g)
     g.connect(this.natureBus!)
     src.start(when)
     src.stop(when + dur + 0.6)
     lfo.start(when)
     lfo.stop(when + dur + 0.6)
+    this.holdTail(when + dur + 0.6)
   }
 
   /** Descending "kana-kana" glides — the evening higurashi cicada. */
@@ -1158,6 +1517,7 @@ export class AudioEngine {
       osc.stop(start + 0.42)
       start += 0.42
     }
+    this.holdTail(start)
   }
 
   /** Triplet pulses of a high sine — crickets after dark. */
@@ -1211,11 +1571,12 @@ export class AudioEngine {
       lfo.stop(start + 0.16)
       start += 0.24
     }
+    this.holdTail(start)
   }
 
   /** Pneumatic hiss + clunk of the doors; `open` alters the envelope slightly. */
   playDoorCycle(open: boolean) {
-    if (!this.ctx || this.muted) return
+    if (!this.ctx || !this.live) return
     const ctx = this.ctx
     const t = ctx.currentTime + 0.02
     const hiss = ctx.createBufferSource()
@@ -1255,6 +1616,7 @@ export class AudioEngine {
       clunkAt(t + hissDur - 0.05, 0.1)
       clunkAt(t + hissDur + 0.04, 0.13)
     }
+    this.holdTail(t + hissDur + 0.2)
   }
 
   /** Boarding bustle while the doors are open: vocal-band murmur + scattered footsteps, scaled by the rush-hour curve. */
@@ -1309,34 +1671,99 @@ export class AudioEngine {
     this.duckUntil = Math.max(this.duckUntil, this.ctx.currentTime + seconds)
   }
 
-  playMelody(notes: PlayableNote[], timbre: Timbre = 'bell', volume = 0.5): number {
-    if (!this.ctx || !this.master || this.muted) return 0
-    let t = this.ctx.currentTime + 0.02
+  /**
+   * Schedules a melody on the audio clock and returns how long, from NOW,
+   * until its last note is over (0 if nothing could be scheduled).
+   *
+   * `startOffset` pushes the whole melody that many seconds later, which is
+   * how two of them are queued back to back without a timer in between — the
+   * return value then already includes the wait, so it is still "when this
+   * one ends". Left at 0 it behaves exactly as it always has.
+   */
+  playMelody(notes: PlayableNote[], timbre: Timbre = 'bell', volume = 0.5, startOffset = 0): number {
+    if (!this.ctx || !this.master || !this.live) return 0
+    return this.scheduleMelody(notes, timbre, volume, startOffset)
+  }
+
+  /**
+   * The scheduling itself, with no gate of its own. Only the announcement's
+   * lead-in calls it directly: that has already asked `parked`, and must not
+   * lose its fanfare to a context that is still starting (see `live`).
+   */
+  private scheduleMelody(notes: PlayableNote[], timbre: Timbre, volume: number, startOffset: number): number {
+    const ctx = this.ctx!
+    let t = ctx.currentTime + 0.02 + startOffset
     for (const note of notes) {
       if (note.freq) this.pluck(note.freq, t, note.duration, timbre, volume)
       t += note.duration
     }
-    const duration = t - this.ctx.currentTime
+    const duration = t - ctx.currentTime
     this.duckFor(duration + 0.3)
     return duration
   }
 
-  /** Loops a melody (with a short pause between repeats) until stopMelodyLoop() is called — e.g. while doors are open. */
+  /**
+   * Loops a melody (with a short pause between repeats) until
+   * stopMelodyLoop() is called — e.g. while doors are open.
+   *
+   * The loop is a standing request, not a chain of timers that has to
+   * survive on its own. Every pass first asks whether sound can be scheduled
+   * right now; if it cannot — muted, paused, in the background, context
+   * stopped by the platform — the loop waits instead of scheduling into a
+   * clock that is not moving. The old chain did exactly that: started behind
+   * a hidden page it laid one more copy of the melody on the same frozen
+   * instant every six seconds, and they all played together on return.
+   */
   startMelodyLoop(notes: PlayableNote[], timbre: Timbre = 'bell', volume = 0.42) {
     this.stopMelodyLoop()
-    const playOnce = () => {
-      const duration = this.playMelody(notes, timbre, volume) || 1
-      this.melodyLoopHandle = window.setTimeout(playOnce, (duration + 0.7) * 1000)
-    }
-    playOnce()
+    this.melodyLoop = { notes, timbre, volume }
+    this.melodyFreeAt = Number.NEGATIVE_INFINITY
+    this.melodyLoopTick()
   }
 
   /** Lets any currently-sounding notes ring out naturally; only cancels the *next* scheduled repeat. */
   stopMelodyLoop() {
+    this.melodyLoop = null
+    this.haltMelodyLoop()
+  }
+
+  /** Stops the loop's clockwork without forgetting the melody — kickMelodyLoop() sets it going again. */
+  private haltMelodyLoop() {
     if (this.melodyLoopHandle !== null) {
       window.clearTimeout(this.melodyLoopHandle)
       this.melodyLoopHandle = null
     }
+  }
+
+  /** Sets a halted loop going again. Does nothing if it is already ticking, or if no melody is wanted. */
+  private kickMelodyLoop() {
+    if (this.melodyLoop && this.melodyLoopHandle === null) this.melodyLoopTick()
+  }
+
+  /** One turn of the loop: play a pass if it can and it is time, then book the next look. Bound once — it is its own timer callback. */
+  private readonly melodyLoopTick = () => {
+    this.melodyLoopHandle = null
+    const loop = this.melodyLoop
+    const ctx = this.ctx
+    // Paused, or behind a hidden page: parked with no timer at all, so a long
+    // stay in the menu or in the background costs nothing. Closing the menu
+    // and coming back to the foreground each kick it.
+    if (!loop || !ctx || this.gamePaused || document.hidden) return
+    let waitMs = MELODY_LOOP_RETRY_MS
+    if (this.live) {
+      // Measured on the AUDIO clock, not from when the timer was set: after a
+      // pause or a spell in the background the previous pass can still be
+      // ringing — or frozen half-way through — whatever the wall clock says,
+      // and a new pass on top of it is two melodies at once.
+      const rest = this.melodyFreeAt + MELODY_LOOP_GAP_S - ctx.currentTime
+      if (rest > 0.25) waitMs = rest * 1000
+      else {
+        const duration = this.playMelody(loop.notes, loop.timbre, loop.volume) || 1
+        this.melodyFreeAt = ctx.currentTime + duration
+        waitMs = (duration + MELODY_LOOP_GAP_S) * 1000
+      }
+    }
+    this.melodyLoopHandle = window.setTimeout(this.melodyLoopTick, waitMs)
   }
 
   private pluck(freq: number, startTime: number, duration: number, timbre: Timbre, volume: number) {
@@ -1345,6 +1772,7 @@ export class AudioEngine {
     const attack = isPercussive ? 0.003 : 0.008
     const release = isPercussive ? Math.min(Math.max(duration * 0.8, 0.09), 0.22) : Math.max(duration * 0.9, 0.15)
     const stopAt = startTime + attack + release + 0.1
+    this.holdTail(stopAt)
 
     const envelope = (peak: number, rel: number) => {
       const g = ctx.createGain()
@@ -1426,7 +1854,11 @@ export class AudioEngine {
     // chime and the PA bed and says nothing. That path never touches
     // speechSynthesis at all, which is also what isolates it as a suspect —
     // the per-station freezes all land on the announcement's teardown.
-    if (!this.ctx || this.muted) return
+    //
+    // Dropped, not queued, while muted or behind a hidden page: by the time
+    // it could sound it would be stale. (A timer can still get here with the
+    // page hidden — the welcome cue is on one.)
+    if (!this.ctx || this.parked) return
     const item: QueuedAnnouncement = { segments, fanfare: !!opts.fanfare, kind: opts.kind ?? 'general', valid: opts.valid }
     if (this.announcing) {
       // A newer announcement of the same kind makes the playing one stale, so
@@ -1520,7 +1952,9 @@ export class AudioEngine {
    *
    * A sprite that never arrives is not an error worth shouting about: the
    * announcement simply skips the pieces it cannot find, so a failed download
-   * costs you the words, not the chime and not the game.
+   * costs you the words, not the chime and not the game. It is worth SAYING
+   * once, though — a PA that has lost its voice still chimes, and so passes
+   * for working in any quick test.
    */
   private loadSprite(lang: PaLang, group: string): Promise<void> {
     const key = `${lang}:${group}`
@@ -1529,13 +1963,33 @@ export class AudioEngine {
     if (pending) return pending
     const base = (import.meta.env?.BASE_URL as string | undefined) ?? '/'
     const job = fetch(`${base}audio/pa/${lang}-${group}.m4a`)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-      .then((bytes) => this.ctx!.decodeAudioData(bytes))
+      .then((r) => {
+        // `ok` alone is the wrong test. Inside a native shell the page comes
+        // from a custom URL scheme, and WKWebView answers media files there
+        // with a plain URLResponse that carries no HTTP status at all:
+        // fetch() reports status 0 and ok === false with every byte of the
+        // body delivered. That is what Capacitor's iOS asset handler does
+        // for .m4a, and requiring `ok` left the app's PA mute with nothing in
+        // the console. A real HTTP failure still has a real status and is
+        // still refused; whatever gets through has yet to pass the size
+        // check and the decoder.
+        if (!r.ok && r.status !== 0) throw new Error(`HTTP ${r.status}`)
+        return r.arrayBuffer()
+      })
+      .then((bytes) => {
+        if (bytes.byteLength === 0) throw new Error('empty response')
+        return this.ctx!.decodeAudioData(bytes)
+      })
       .then((buf) => {
         this.paSprites.set(key, buf)
       })
-      .catch(() => {
-        /* sin voz para ese trozo; el aviso sigue sonando con su campanilla */
+      .catch((err: unknown) => {
+        // No voice for that piece; the announcement still sounds, with its
+        // chime. Reported once per session: the next station asks again, and
+        // an offline lap would otherwise warn at every one of them.
+        if (this.paWarned) return
+        this.paWarned = true
+        console.warn(`[audio] PA sprite ${lang}-${group} unavailable: announcements keep their chime but lose their words.`, err)
       })
       .finally(() => {
         this.paFetching.delete(key)
@@ -1584,7 +2038,8 @@ export class AudioEngine {
       if (!sprite || !slice) continue
       const src = ctx.createBufferSource()
       src.buffer = sprite
-      src.connect(this.paVoiceIn!)
+      // Through this voice's own trim, so all three reach the tannoy level.
+      src.connect(this.paVoiceGain[seg.lang] ?? this.paVoiceIn!)
       src.start(t, slice.at, slice.dur)
       this.paPlaying.push(src)
       t += slice.dur
@@ -1613,7 +2068,22 @@ export class AudioEngine {
     this.currentItem = null
   }
 
+  /**
+   * Empties the queue and cuts whatever is on air — for the moments after
+   * which nothing the PA was about to say can still be current: a mute, the
+   * page going to the background, the clock stopping under it.
+   */
+  private dropAnnouncements() {
+    this.announceQueue.length = 0
+    this.abortCurrentAnnouncement()
+  }
+
   private playAnnouncement(item: QueuedAnnouncement) {
+    if (this.parked) {
+      // Reached from the queue after the page hid or the sound went off.
+      this.dropAnnouncements()
+      return
+    }
     if (item.valid && !item.valid()) {
       // Went stale while it waited its turn — drop it and take the next one.
       const next = this.announceQueue.shift()
@@ -1628,9 +2098,17 @@ export class AudioEngine {
     // characters because the browser's synthesizer never said how long it
     // would take. The duck can now match the sentence exactly.
     const spoken = item.segments.reduce((n, seg) => n + this.lineDuration(seg), 0)
-    const fanfareDuration = item.fanfare ? perfTime('a:fanfare', () => this.playMelody(RETRO_FANFARE, 'retro', 0.4) || 0.8) : 0
+    const fanfareDuration = item.fanfare ? perfTime('a:fanfare', () => this.scheduleMelody(RETRO_FANFARE, 'retro', 0.4, 0)) : 0
     this.duckFor(1.2 + spoken + (item.segments.length - 1) * (SEGMENT_GAP_MS / 1000) + fanfareDuration)
-    const chimeDuration = perfTime('chime', () => this.playMelody(ATTENTION_CHIME, 'attention', 0.32) || 0.3)
+    // The chime is booked, on the audio clock, for the moment the fanfare
+    // ends. The two used to be scheduled for the same instant — the chime
+    // landed on the fanfare's first four notes — while the voice went on
+    // waiting out the SUM of both, which left half a second of bare carrier
+    // before the first word. `leadIn` is that same sum (so the voice starts
+    // exactly when it always did); it is now filled. Booked rather than
+    // chained from a timer: a timer here would be one more link to guard
+    // against an abort.
+    const leadIn = perfTime('chime', () => this.scheduleMelody(ATTENTION_CHIME, 'attention', 0.32, fanfareDuration))
     perfTime('pa-bed', () => this.startPaBed())
 
     perfTimeout(
@@ -1651,6 +2129,14 @@ export class AudioEngine {
             this.finishAnnouncement()
             return
           }
+          // The clock stopped under the announcement and nobody aborted it —
+          // an interruption the page was never told about. This chain runs on
+          // timers, so every remaining line would be scheduled on the same
+          // frozen instant and come back as two languages at once.
+          if (!this.live) {
+            this.dropAnnouncements()
+            return
+          }
           const seconds = this.scheduleLine(item.segments[i])
           // Driven by the clips' own length instead of waiting on an `onend`
           // the browser might never fire — the old path needed a fallback
@@ -1659,7 +2145,7 @@ export class AudioEngine {
         }
         sayLine(0)
       },
-      (fanfareDuration + chimeDuration) * 1000 + 150,
+      leadIn * 1000 + 150,
     )
   }
 
@@ -1677,9 +2163,15 @@ export class AudioEngine {
   private finishAnnouncement() {
     this.stopPaBed()
     this.currentItem = null
+    // The gap belongs to THIS announcement. Without the guard, a gap left
+    // running by an announcement that was since aborted would fire in the
+    // middle of the next one, clear `announcing` under it, and let a third
+    // start on top.
+    const epoch = this.announceEpoch
     perfTimeout(
       'a:tmr-announce-gap',
       () => {
+        if (epoch !== this.announceEpoch) return
         this.announcing = false
         const next = this.announceQueue.shift()
         if (next) this.playAnnouncement(next)
@@ -1690,22 +2182,81 @@ export class AudioEngine {
 
   /**
    * Background/foreground handling: when the page hides (app switch, screen
-   * lock, kiosk tab change) the render loop freezes but the Web Audio graph,
-   * speech synthesis and melody timers would keep sounding — so everything
-   * audible gets suspended, and any in-flight announcement is dropped (it
-   * would be stale by the time the player returns anyway).
+   * lock, kiosk tab change) the render loop freezes but the Web Audio graph
+   * and the melody timers would keep sounding — so everything audible gets
+   * suspended, and any in-flight announcement is dropped (it would be stale
+   * by the time the player returns anyway).
+   *
+   * "Dropped" has to mean ABORTED. This used to clear `announcing` and stop
+   * the voice by hand, which left the announcement's epoch untouched — so its
+   * own timers still passed their guard and went on scheduling the remaining
+   * line against a suspended clock. Where timers keep running in the
+   * background that put both languages on the same frozen instant; where
+   * they do not, the orphaned second line simply played on return.
    */
   setBackgrounded(hidden: boolean) {
     if (!this.ctx) return
     if (hidden) {
-      this.stopMelodyLoop()
-      this.stopPaBed()
-      this.announceQueue.length = 0
-      this.announcing = false
-      this.stopPaVoice()
+      // Halted, not stopped: the doors are still open when the player comes back.
+      this.haltMelodyLoop()
+      this.dropAnnouncements()
       this.ctx.suspend().catch(() => {})
     } else {
-      this.resumeContext()
+      this.resumeContext(true)
+      this.kickMelodyLoop()
+    }
+  }
+
+  /**
+   * The pause menu opening and closing. The render loop stops while paused,
+   * and with it the only thing that ever updates the beds — so without this
+   * they sit at whatever the last frame asked for: a motor droning at
+   * 90 km/h for as long as the menu is open, or the brake squeal, the
+   * loudest thing in the bed, held like a stuck note. And the station melody,
+   * which runs on timers rather than frames, repeats behind the menu for as
+   * long as the doors stay open — which, with the physics stopped, is forever.
+   *
+   * So on pause the train's own noise fades out, the weather drops to a
+   * background level, and the melody loop is parked (the pass in the air
+   * rings out). Nothing is suspended and nothing is stopped or restarted:
+   * the context keeps running, so an announcement in flight finishes
+   * normally instead of piling up on a frozen clock, and no resume() has to
+   * be won back from iOS outside a gesture.
+   *
+   * Resuming needs no state restored here. The first frame's updateAmbient()
+   * re-targets every bed through its usual time constants — that IS the
+   * click-free restore — and the loop picks up where its last pass ended.
+   * updateAmbient() also lifts a pause nobody lifted, so a missed call can
+   * cost a quiet menu but never a quiet session.
+   *
+   * Ignored before unlock(): there is no graph to quieten, and the game
+   * always starts running.
+   */
+  setGamePaused(paused: boolean) {
+    if (!this.ctx || this.gamePaused === paused) return
+    this.gamePaused = paused
+    if (!paused) {
+      this.kickMelodyLoop()
+      return
+    }
+    this.haltMelodyLoop()
+    const t = this.ctx.currentTime
+    // The squeal lives on the rolling-noise gain, so this takes it too.
+    this.motorGain?.gain.setTargetAtTime(0, t, PAUSE_FADE_TC)
+    this.noiseGain?.gain.setTargetAtTime(0, t, PAUSE_FADE_TC)
+    // The sky is still there behind a menu, just further away: the flat
+    // level each bed has before speed, doors and gusts are applied, halved.
+    if (this.rainLevel > 0 && this.rainWashGain && this.rainPatterGain) {
+      this.rainWashGain.gain.setTargetAtTime(this.rainLevel * 0.05 * PAUSE_WEATHER, t, PAUSE_FADE_TC)
+      this.rainPatterGain.gain.setTargetAtTime(this.rainLevel * 0.016 * PAUSE_WEATHER, t, PAUSE_FADE_TC)
+    }
+    if (this.windLevel > 0 && this.windGain) {
+      this.windGain.gain.setTargetAtTime(this.windLevel * 0.055 * 0.55 * PAUSE_WEATHER, t, PAUSE_FADE_TC)
+    }
+    if (this.shoreLevel > 0 && this.shoreGain) {
+      // Still ducked under rain, as updateWeatherBed() has it — or pausing in a downpour would turn the sea UP.
+      const rainDuck = 1 - 0.6 * Math.min(1, this.rainLevel)
+      this.shoreGain.gain.setTargetAtTime(this.shoreLevel * 0.055 * 0.55 * PAUSE_WEATHER * rainDuck, t, PAUSE_FADE_TC)
     }
   }
 
@@ -1715,7 +2266,7 @@ export class AudioEngine {
    * so light and bell stay in lockstep.
    */
   crossingTick(volume: number) {
-    if (!this.ctx || volume <= 0.01 || this.muted) return
+    if (!this.ctx || volume <= 0.01 || !this.live) return
     const ctx = this.ctx
     const t = ctx.currentTime
     const osc = ctx.createOscillator()
