@@ -37,7 +37,9 @@ shader (uTime + fase por instancia): coste CPU cero en crucero.
 - Coreografía: `beginBoarding(estación, segundos)` — bajan 2-4 viajeros, los que
   esperan caminan por waypoints (primero a la Z de su puerta, luego al borde) y
   desaparecen al «subir»; `endBoarding()` al cerrar puertas embarca a los
-  rezagados. El andén se repuebla 2 estaciones después (`lastBoardedStation`).
+  rezagados. El andén se repuebla 2 estaciones después (`RestockLedger`, en
+  `platformRestock.ts`; hasta 0.2.3 era una sola variable `lastBoardedStation`,
+  que la parada siguiente pisaba: los andenes servidos no se reponían nunca).
 - Visibilidad ambiental por `crowdDensityForHour` con refresco cada 1,6 s.
 - **LECCIÓN DURA**: en `ShaderMaterial` custom NO usar `cameraPosition` (no se
   refresca de forma fiable — los sprites no se dibujaban). La base del billboard

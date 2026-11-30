@@ -1,4 +1,4 @@
-import { STATIONS } from '../data/stations'
+import { STATIONS } from '../data/stations.ts'
 
 // ————————————————————————————————————————————————————————————————
 // How many people are where. This is the simulation half of the passenger
@@ -48,16 +48,6 @@ export function rushFactor(hour: number): number {
   // Mornings are sharper than evenings; the small hours are nearly dead.
   const day = hour > 5 && hour < 24.5 ? 0.22 : 0.04
   return Math.min(1, day + Math.max(proximity(8.3, 3), proximity(18.2, 3.4) * 0.92))
-}
-
-export interface StopOutcome {
-  alighted: number
-  boarded: number
-  /** Could not fit — they stay on the platform and they saw you leave. */
-  leftBehind: number
-  waitingAfter: number
-  onboard: number
-  full: boolean
 }
 
 export interface SkipOutcome {
@@ -110,7 +100,14 @@ export class PassengerFlow {
     // Room is judged AFTER the alighters are out — that is the order the
     // doorway actually works in, and it is why holding the doors matters.
     const room = Math.max(0, this.capacity - (this.onboard - toAlight))
-    return { toAlight, toBoard: Math.min(room, Math.round(this.waiting[station])) }
+    // Whole people only, counted the way board() counts them. `waiting` is
+    // fractional (arrivals are a rate), and rounding it here promised one
+    // more than board() would ever move: with 2.6 on the platform the plan
+    // said three, two boarded, and a player who held the doors to the very
+    // end was told "1 se quedaron con las puertas cerradas". In the small
+    // hours, when nobody arrives during the dwell to paper over it, that was
+    // more than a third of all stops.
+    return { toAlight, toBoard: Math.min(room, Math.floor(this.waiting[station])) }
   }
 
   /** Moves `n` riders off the train here. Returns how many actually could. */

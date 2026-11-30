@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { Track, TrackOffsetCurve, CatenaryCurve, HILL_PEAK, EMBANKMENT, embankmentSurface, terrainRelief, trenchPortalOffset } from './Track'
-import { Train, notchLabel, MAX_NOTCH, MAX_SPEED_KMH, SPEED_SCALE, OPEN_INSTANT_SECONDS, OPEN_QUICK_SECONDS, CLOSE_WINDOW_SECONDS, CLOSE_HURRY_SECONDS, RAIL_ADVISORY_KMH, type DoorActionInfo, type RailCondition } from './Train'
+import { Train, notchLabel, MAX_NOTCH, MAX_SPEED_KMH, SPEED_SCALE, OPEN_INSTANT_SECONDS, OPEN_QUICK_SECONDS, CLOSE_HURRY_SECONDS, RAIL_ADVISORY_KMH, isSharpDeparture, type DoorActionInfo, type RailCondition } from './Train'
 import { WindshieldFX } from './WindshieldFX'
 import { City, PLATFORM_GEOM } from './City'
 import { Passengers } from './Passengers'
@@ -222,6 +222,15 @@ export class Game {
   private lastTunnelAudioF = -1
   /** 0 = open air, 1 = inside the Shibuya tunnel — recomputed each frame from the cab's position. */
   private tunnelF = 0
+  /**
+   * The same factor at the EYE — what the picture (light, fog, far plane,
+   * rain curtain) reads. Only the platform view tells them apart: its camera
+   * stands on a platform while the train may be anywhere, and with the
+   * train's own factor the open-air platform at Otaru went tunnel-dark and
+   * lost its rain for the 370 units the train spends underground on its way
+   * there. Sound and everything aboard the train keep `tunnelF`.
+   */
+  private viewTunnelF = 0
   private wasInTunnel = false
   /** What the windshield overlay needs from the last precipitation profile. */
   private wsIntensity = 0
@@ -391,7 +400,12 @@ export class Game {
       this.track.stationMarkers.map((m) => ({ tFraction: m.tFraction, district: STATIONS[m.index].theme.district })),
     )
     this.train = new Train(this.track, {
-      onDepartAnnounce: (_cur, next) => this.handleDepartAnnounce(next),
+      onDepartAnnounce: (_cur, next) => {
+        // The timetable changes target exactly when the train does: here,
+        // with the doors shut and the train released — see Schedule.depart.
+        this.schedule.depart(next)
+        this.handleDepartAnnounce(next)
+      },
       onArrivingAnnounce: (idx) => {
         perfMark('arriving')
         this.handleArrivingAnnounce(idx)
@@ -430,11 +444,15 @@ export class Game {
         } else if (delay > LATE_TOLERANCE) {
           this.score = Math.max(0, this.score - Math.min(LATE_PENALTY_CAP, Math.round((delay - LATE_TOLERANCE) * LATE_PENALTY_PER_SECOND)))
         }
-        this.ui.setScore(this.score, this.bestScore, this.perfectStreak)
+        this.commitScore()
         this.ui.showPunctualityToast(delay)
       },
       onMissed: (idx) => {
         perfMark('missed')
+        // The train moves its target on as this returns; the timetable goes
+        // with it, or the chip spends the whole next segment measuring
+        // against the platform that was skipped.
+        this.schedule.depart((idx + 1) % STATIONS.length)
         this.perfectStreak = 0
         // Skipping is not free any more: the platform's crowd stays (and
         // grows), and the riders who wanted this station are still aboard.
@@ -442,7 +460,7 @@ export class Game {
         const penalty = Math.min(SKIP_PENALTY_CAP, Math.round(skipped.stranded * 0.5 + skipped.carried * 1.5))
         if (penalty > 0) {
           this.score = Math.max(0, this.score - penalty)
-          this.ui.setScore(this.score, this.bestScore, 0)
+          this.commitScore()
         }
         this.ui.showSkipToast(idx, skipped.stranded, skipped.carried, penalty)
         this.ui.setStationResult(idx, 'missed')
@@ -450,10 +468,7 @@ export class Game {
       onDoorsOpen: (idx, info) => this.handleDoorsOpen(idx, info),
       onBoardingComplete: () => audio.playMelody(BOARDING_DONE_CUE, 'attention', 0.4),
       onCloseHurryUp: () => this.handleDoorsClosingWarning(),
-      onDoorsClose: (idx, info) => {
-        this.schedule.depart(this.train.targetStationIndex === idx ? (idx + 1) % STATIONS.length : this.train.targetStationIndex)
-        this.handleDoorsClose(info)
-      },
+      onDoorsClose: (_idx, info) => this.handleDoorsClose(info),
     })
     this.city = new City(this.scene, this.track)
     this.flow = new PassengerFlow(this.dayNightStartHour)
@@ -567,6 +582,10 @@ export class Game {
     // without firing a window resize — track it explicitly (RC gate item).
     window.visualViewport?.addEventListener('resize', () => this.onResize())
     window.addEventListener('keydown', (e) => {
+      // One press, one act. Both keys are toggles: held past the system's
+      // repeat delay, D opened the doors and shut them again on the boarding
+      // it had just started (and P started and stopped the recording).
+      if (e.repeat) return
       if (e.code === 'KeyP') this.togglePerfRecording()
       if (e.code === 'KeyD') this.handleDoorButton()
     })
@@ -577,6 +596,9 @@ export class Game {
     })
     this.pushPerfState()
     this.ui.setPaLang(this.paLang)
+    // The HUD's markup says "MEJOR 0"; a returning player's record should be
+    // there from the first frame, not from their first stop.
+    this.ui.setScore(this.score, this.bestScore, 0)
     this.ui.setScheduleLevel(this.schedule.level)
     this.setCameraMode(this.cameraMode)
     this.onResize()
@@ -902,8 +924,12 @@ export class Game {
     // Inside the tunnel there is no sky: the curtain thins to nothing and
     // the rain bed goes with it (the profile is a scratch object — mutating
     // it here is exactly what it is for).
+    // Two questions, asked of two places: the curtain is what the EYE sees
+    // (viewTunnelF), the bed is what the train hears. Kept as two tests —
+    // nesting the first inside the second ties the picture back to where
+    // the train is, which is the mistake viewTunnelF exists to undo.
+    if (this.viewTunnelF > 0.001) p.density *= 1 - this.viewTunnelF
     if (this.tunnelF > 0.001) {
-      p.density *= 1 - this.tunnelF
       // Floor, not zero, while it IS raining outside: the storm keeps
       // resonating faintly down the trench, and — the real reason — the
       // rain sources never sleep+restart across a 20-second tunnel transit
@@ -956,8 +982,9 @@ export class Game {
       tr.alighted += moved
       if (tr.alightLeft <= 0 || moved === 0) {
         tr.phase = 'boarding'
-        // The doorway is clear: now the files may step in.
-        this.passengers.releaseQueue(tr.station, this.train.boardingSeconds)
+        // The doorway is clear: now the files may step in — in the time the
+        // alighters have LEFT them, which is what decides who has to hurry.
+        this.passengers.releaseQueue(tr.station, Math.max(0, this.train.boardingRemaining))
       }
     } else if (tr.phase === 'boarding') {
       const moved = this.flow.board(tr.station, Math.min(step, tr.boardLeft))
@@ -979,7 +1006,7 @@ export class Game {
     // Abandon any in-progress stop cleanly: melody off, sprites back to
     // their queues, no transfer left half-counted.
     this.transfer = null
-    audio.stopMelodyLoop()
+    this.stopStationMelody()
     this.passengers.endBoarding()
 
     // The landing has to sit BEHIND this station's own announcement threshold,
@@ -992,11 +1019,11 @@ export class Game {
     // threshold; for Otaru that is 490, still deep inside the tunnel.
     const UNITS_BEFORE = Math.max(300, (STATIONS[idx].announceUnitsBefore ?? 0) + 40)
     this.train.jumpToApproach(idx, UNITS_BEFORE)
-    // Segment progress at the landing point feeds the schedule resync.
-    const prevT = this.track.markerFor(this.train.currentStationIndex).tFraction
-    const targetT = this.track.markerFor(idx).tFraction
-    const segLen = ((((targetT - prevT) % 1) + 1) % 1) * this.track.getLength() || 1
-    this.schedule.resync(idx, THREE.MathUtils.clamp(1 - UNITS_BEFORE / segLen, 0, 1))
+    // The timetable is told the DISTANCE, not a share of the segment: the
+    // landing can sit before the previous station altogether (Nishiki→Nara is
+    // 197 units, Kanazawa→Takayama 230), and a share clamped to zero booked
+    // the train a run it had not been given the room for.
+    this.schedule.resync(idx, UNITS_BEFORE)
     // The platform camera should watch the platform being approached now.
     if (this.cameraMode === 'platform') {
       this.platformStation = idx
@@ -1084,7 +1111,16 @@ export class Game {
     this.controls.syncNotch(0)
     audio.playDoorCycle(true)
     const chimeDuration = audio.playMelody(DOOR_CHIME_OPEN, 'attention', 0.45) || 0.5
-    window.setTimeout(() => {
+    this.stopStationMelody()
+    this.melodyStartTimer = window.setTimeout(() => {
+      this.melodyStartTimer = null
+      // Belt and braces with stopStationMelody(): the loop re-arms itself for
+      // ever, so it only starts if these doors are still the ones open. (And
+      // not into a hidden page, where the context is suspended and every
+      // repeat would queue up to play at once on the way back — nor under
+      // the pause menu, which freezes the train with its doors open: a loop
+      // started there is one nothing in a stopped game will ever stop.)
+      if (!this.running || this.train.state !== 'doors_open' || this.train.targetStationIndex !== idx || document.hidden) return
       audio.startMelodyLoop(getStationMelody(STATIONS[idx].id), 'bell', 0.4)
     }, chimeDuration * 1000 + 120)
     // The platform reacts to the doors actually opening: waiting sprites
@@ -1102,10 +1138,32 @@ export class Game {
     }
   }
 
+  /** The pending start of the station melody loop, armed when the doors open — null once it has fired or been cancelled. */
+  private melodyStartTimer: number | null = null
+
+  /**
+   * Silences the station melody whether it is already looping or still
+   * waiting behind the door chime.
+   *
+   * The second half is the point. The loop starts ~640 ms after the doors
+   * open, off a timer nobody used to keep hold of, and audio.stopMelodyLoop()
+   * can only cancel a loop that exists. Close the doors (or teleport) inside
+   * that window and the stop found nothing to stop; the timer then started a
+   * loop that re-arms itself, and the station's melody played over the whole
+   * run to the next platform.
+   */
+  private stopStationMelody() {
+    if (this.melodyStartTimer !== null) {
+      window.clearTimeout(this.melodyStartTimer)
+      this.melodyStartTimer = null
+    }
+    audio.stopMelodyLoop()
+  }
+
   private handleDoorsClosingWarning() {
     // Stop future melody repeats so the closing-warning window reads
     // clearly instead of competing with the next loop iteration.
-    audio.stopMelodyLoop()
+    this.stopStationMelody()
     audio.announce(
       this.paClosingLines(),
       { kind: 'closing' },
@@ -1124,13 +1182,13 @@ export class Game {
     if (missed > 12) {
       const penalty = Math.min(60, Math.round(missed * 0.35))
       this.score = Math.max(0, this.score - penalty)
-      this.ui.setScore(this.score, this.bestScore, this.perfectStreak)
+      this.commitScore()
     }
   }
 
   private handleDoorsClose(info: DoorActionInfo) {
     this.settleTransfer()
-    audio.stopMelodyLoop()
+    this.stopStationMelody()
     audio.playDoorCycle(false)
     audio.playMelody(DOOR_CHIME_CLOSE, 'attention', 0.4)
     this.passengers.endBoarding()
@@ -1138,18 +1196,37 @@ export class Game {
       // Manual closes announce as they act (like a real conductor) — unless
       // the hurry-up warning already said it seconds ago.
       if (info.delaySeconds < CLOSE_HURRY_SECONDS) this.handleDoorsClosingWarning()
-      if (info.delaySeconds <= CLOSE_WINDOW_SECONDS) this.applyDoorBonus(DOOR_CLOSE_SHARP_POINTS, '¡Salida puntual!')
     }
+    // Not for a close that cut the boarding short — see isSharpDeparture.
+    if (isSharpDeparture(info)) this.applyDoorBonus(DOOR_CLOSE_SHARP_POINTS, '¡Salida puntual!')
+  }
+
+  /**
+   * Publishes the score after it has moved: lifts and persists the record if
+   * it was beaten, then refreshes the HUD. The punctuality bonus used to add
+   * its +40 and go straight to the HUD, which showed a score above "MEJOR"
+   * and, if the session ended on that stop, saved a record forty points short
+   * of what was earned. A penalty can call this too: the record only moves up.
+   */
+  private commitScore() {
+    if (this.score > this.bestScore) {
+      this.bestScore = this.score
+      // Every score event ends here, most of them from inside the train's own
+      // update: a browser that refuses the write (storage blocked or full)
+      // must cost the saved record, not the rest of the stop.
+      try {
+        localStorage.setItem(BEST_SCORE_KEY, String(this.bestScore))
+      } catch {
+        // The record still stands for this session.
+      }
+    }
+    this.ui.setScore(this.score, this.bestScore, this.perfectStreak)
   }
 
   /** Door bonuses ride the same score pool but never touch the perfect-stop streak. */
   private applyDoorBonus(points: number, label: string) {
     this.score += points
-    if (this.score > this.bestScore) {
-      this.bestScore = this.score
-      localStorage.setItem(BEST_SCORE_KEY, String(this.bestScore))
-    }
-    this.ui.setScore(this.score, this.bestScore, this.perfectStreak)
+    this.commitScore()
     this.ui.showDoorToast(label, points)
   }
 
@@ -1657,11 +1734,7 @@ export class Game {
       this.perfectStreak = 0
     }
     this.score += gained
-    if (this.score > this.bestScore) {
-      this.bestScore = this.score
-      localStorage.setItem(BEST_SCORE_KEY, String(this.bestScore))
-    }
-    this.ui.setScore(this.score, this.bestScore, this.perfectStreak)
+    this.commitScore()
     return gained
   }
 
@@ -2264,6 +2337,12 @@ export class Game {
     // it lands with the portal the player sees, a step at most after physics.
     const drawnT = this.presentedProgress()
     this.tunnelF = this.track.tunnelAmountAt(drawnT + CAB_OFFSET / trackLen)
+    // Where the eye is on the ring: aboard (or orbiting) the train, except in
+    // the platform view, whose camera stands at its station's mark.
+    const viewT = this.cameraMode === 'platform'
+      ? this.track.markerFor(this.platformStation).tFraction
+      : drawnT + CAB_OFFSET / trackLen
+    this.viewTunnelF = this.cameraMode === 'platform' ? this.track.tunnelAmountAt(viewT) : this.tunnelF
     const inTunnel = this.tunnelF > 0.5
     if (inTunnel !== this.wasInTunnel) {
       this.wasInTunnel = inTunnel
@@ -2283,7 +2362,7 @@ export class Game {
     // the portal arrives. Entering, the ahead point is always deeper, so
     // culling still starts at the cab's own crossing, buried in the lining.
     const aheadF = this.track.tunnelAmountAt(drawnT + (CAB_OFFSET + FAR_RESTORE_LOOKAHEAD) / trackLen)
-    const wantFar = this.tunnelF > 0.6 && aheadF > 0.6 ? 900 : 9000
+    const wantFar = this.viewTunnelF > 0.6 && aheadF > 0.6 ? 900 : 9000
     if (this.camera.far !== wantFar) {
       this.camera.far = wantFar
       this.camera.updateProjectionMatrix()
@@ -2299,7 +2378,7 @@ export class Game {
     // Measured as its own phase: what runs every frame gets a number in the
     // PerfLog (Marco, round 3).
     perfPhase('f:ambience', () => {
-      const zone = this.ambience.sample(drawnT + CAB_OFFSET / trackLen)
+      const zone = this.ambience.sample(viewT)
       this.zoneUrbanity = zone.urbanity
       const night = this.dayNight.nightFactor
       const zw = 1 - 0.55 * this.dayNight.overcast
@@ -2329,8 +2408,8 @@ export class Game {
 
     // The tunnel overrides the sky's word on light and fog: the lining is
     // close, dark and warm-lit, whatever the weather is doing overhead.
-    if (this.tunnelF > 0.001) {
-      const f = this.tunnelF
+    if (this.viewTunnelF > 0.001) {
+      const f = this.viewTunnelF
       this.dayNight.sunLight.intensity *= 1 - 0.97 * f
       this.dayNight.moonLight.intensity *= 1 - 0.97 * f
       this.dayNight.ambient.intensity = this.dayNight.ambient.intensity * (1 - 0.78 * f) + 0.15 * f
@@ -2368,7 +2447,7 @@ export class Game {
     // arrivals followed the accelerated day the platform would win by default.
     perfPhase('f:flow', () => this.flow.update(dt, this.dayNight.timeOfDay))
     const dwelling = this.train.state === 'stopped' || this.train.state === 'doors_open' || this.train.state === 'doors_closing'
-    perfPhase('f:schedule', () => this.schedule.update(dt, dwelling))
+    perfPhase('f:schedule', () => this.schedule.update(dt, dwelling, this.train.distanceToTarget))
     this.waitingRefresh += dt
     if (this.waitingRefresh > 1.4) {
       this.waitingRefresh = 0
@@ -2379,7 +2458,11 @@ export class Game {
       targetStation: this.train.targetStationIndex,
       distanceToTarget: this.train.distanceToTarget,
       distanceBehind: ((((this.train.progressFraction - prevMarkerT) % 1) + 1) % 1) * this.track.getLength(),
-      stopped: this.train.state === 'stopped' || this.train.state === 'doors_open',
+      // Closing doors are still a train at a stand. Left out, the last few
+      // frames of the close (doors under 5 % open, target not yet moved on)
+      // fell through to "approaching" and the attendant's arm twitched out —
+      // at every stop, now that a long one no longer reads a lap away.
+      stopped: dwelling,
       doorsOpen: this.train.doorsOpenAmount,
       speed01: this.train.speed01,
     }))
@@ -2520,7 +2603,7 @@ export class Game {
       : this.train.state === 'doors_open' ? (this.train.boardingComplete ? 'can-close' : 'boarding')
       : this.train.state === 'doors_closing' ? 'closing'
       : 'idle'
-    this.ui.setDelay(this.schedule.delay(segmentProgress))
+    this.ui.setDelay(this.schedule.delay())
     perfPhase('f:hud', () => this.ui.updateTrain({
       speedKmh: this.train.speedKmh,
       notchLabel: notchLabel(this.train.notch),

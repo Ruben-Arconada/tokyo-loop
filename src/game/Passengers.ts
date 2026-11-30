@@ -5,6 +5,7 @@ import { PLATFORM_GEOM } from './City'
 import { DOOR_ZS } from './TrainConsist'
 import { HybridPassengers021, type HybridPassengerReport } from './HybridPassengers021'
 import { PASSENGER_UMBRELLAS } from './passengerWardrobe'
+import { RestockLedger } from './platformRestock'
 
 // ————————————————————————————————————————————————————————————————
 // Sprite passengers: little hand-drawn commuters generated entirely in
@@ -69,8 +70,14 @@ type SlotState = 'ambient' | 'boarding' | 'boarded'
 
 interface WaitingSlot {
   station: number
-  /** Current local position: x lateral (side-signed), y along-platform Z. */
-  local: THREE.Vector2
+  /**
+   * Where this person stands in the queue: x lateral (side-signed), y
+   * along-platform Z. NEVER mutated — a walker gets its own copy to move.
+   * Handing walkers this very vector meant walking to the door rewrote the
+   * slot's place in the queue, so a platform that did restock stood its
+   * eighteen people on six spots, three deep on each door's threshold.
+   */
+  home: THREE.Vector2
   roll: number
   state: SlotState
   /** Which doorway this person is queuing for. */
@@ -592,7 +599,8 @@ export class Passengers {
   private boardingStation = -1
   /** Guards releaseQueue against being run twice for the same stop. */
   private queueReleased = -1
-  private lastBoardedStation = -1
+  /** Platforms whose boarded slots are waiting to go out of sight before they refill. */
+  private restock = new RestockLedger(N)
   private densityAccum = DENSITY_REFRESH_SECONDS // primed: first update() paints the crowd
   private readonly tmpV3 = new THREE.Vector3()
   private readonly tmpDir = new THREE.Vector3()
@@ -645,7 +653,7 @@ export class Passengers {
           side * (PLATFORM_GEOM.inner + QUEUE_X0 + row * QUEUE_X_STEP + (Math.random() - 0.5) * 0.16),
           DOOR_ZS[doorIdx] + file * QUEUE_Z_SPREAD + (Math.random() - 0.5) * 0.3,
         )
-        this.slots.push({ station: s, local, roll: p / WAITING_PER_STATION, state: 'ambient', doorIdx, order: row * 2 + (file > 0 ? 1 : 0) })
+        this.slots.push({ station: s, home: local, roll: p / WAITING_PER_STATION, state: 'ambient', doorIdx, order: row * 2 + (file > 0 ? 1 : 0) })
         data[i * 3 + 0] = Math.floor(Math.random() * STAFF_ROW)
         data[i * 3 + 1] = MODE_HIDDEN
         data[i * 3 + 2] = Math.random() * 8
@@ -949,6 +957,10 @@ export class Passengers {
    * The doorway is clear: the files may step in, head of the queue first and
    * one at a time per door. Called by the transfer once the alighters are out,
    * so the visible order always matches the counters.
+   *
+   * `seconds` is the boarding time LEFT, not the stop's whole allowance: the
+   * alighters have already spent part of it, and the stragglers' hurry is
+   * judged against what remains.
    */
   releaseQueue(station: number, seconds: number) {
     if (this.queueReleased === station) return
@@ -970,8 +982,8 @@ export class Passengers {
       this.walkers.push({
         index: i,
         station,
-        local: slot.local,
-        waypoints: [new THREE.Vector2(slot.local.x, doorZ), new THREE.Vector2(doorX, doorZ)],
+        local: slot.home.clone(),
+        waypoints: [new THREE.Vector2(slot.home.x, doorZ), new THREE.Vector2(doorX, doorZ)],
         wp: 0,
         delay: Math.min(delay, Math.max(0.2, seconds - 1.2)),
         // Anyone who would otherwise miss the doors hurries — the shuffle-run
@@ -994,11 +1006,12 @@ export class Passengers {
       if (w.slot && reachedDoor) {
         this.setMode(w.index, MODE_HIDDEN)
         w.slot.state = 'boarded'
-        this.lastBoardedStation = w.station
+        this.restock.mark(w.station)
       } else if (w.slot) {
-        // Back to the platform: still waiting, still counted as waiting.
+        // Back to the platform: still waiting, still counted as waiting —
+        // and back in their place in the file, not frozen mid-stride.
         w.slot.state = 'ambient'
-        w.local.copy(w.slot.local)
+        this.writeLocal(w.index, w.station, w.slot.home.x, w.slot.home.y)
         this.setMode(w.index, MODE_IDLE)
       } else {
         this.setMode(w.index, MODE_HIDDEN)
@@ -1007,6 +1020,22 @@ export class Passengers {
     this.walkers.length = 0
     this.boardingStation = -1
     this.queueReleased = -1
+  }
+
+  /**
+   * Refills one platform's boarded slots. Each sprite was left where it
+   * stepped aboard — on the door threshold — so it goes back to its place in
+   * the queue before it is allowed to show again.
+   */
+  private readonly restockStation = (station: number) => {
+    const base = station * WAITING_PER_STATION
+    for (let p = 0; p < WAITING_PER_STATION; p++) {
+      const slot = this.slots[base + p]
+      if (slot.state !== 'boarded') continue
+      slot.state = 'ambient'
+      slot.roll = Math.random()
+      this.writeLocal(base + p, station, slot.home.x, slot.home.y)
+    }
   }
 
   /**
@@ -1059,18 +1088,11 @@ export class Passengers {
     this.densityAccum += dt
     if (this.densityAccum >= DENSITY_REFRESH_SECONDS) {
       this.densityAccum = 0
-      this.refreshAmbient()
       // Boarded slots stay empty while their platform is still in sight;
-      // once the train is past the NEXT station they quietly restock.
-      if (this.lastBoardedStation >= 0 && this.lastBoardedStation !== targetStationIndex && this.lastBoardedStation !== prevStationIndex(targetStationIndex)) {
-        for (let i = 0; i < this.slots.length; i++) {
-          const slot = this.slots[i]
-          if (slot.station !== this.lastBoardedStation || slot.state !== 'boarded') continue
-          slot.state = 'ambient'
-          slot.roll = Math.random()
-        }
-        this.lastBoardedStation = -1
-      }
+      // once the train is past the NEXT station they quietly restock. Before
+      // the repaint, so a refilled queue shows in this same pass.
+      this.restock.settle(targetStationIndex, this.restockStation)
+      this.refreshAmbient()
     }
 
     if (this.walkers.length === 0) {
@@ -1102,7 +1124,7 @@ export class Passengers {
           this.setMode(w.index, MODE_HIDDEN)
           if (w.slot) {
             w.slot.state = 'boarded'
-            this.lastBoardedStation = w.station
+            this.restock.mark(w.station)
           }
           this.walkers.splice(wi, 1)
           continue

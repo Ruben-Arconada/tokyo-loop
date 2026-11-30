@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Track } from './Track'
-import { STATIONS, nextStationIndex } from '../data/stations'
+import { STATIONS, nextStationIndex } from '../data/stations.ts'
 
 // World units traveled per second per km/h of speed. Chosen so the loop
 // (built from the stylized track shape) takes a few minutes of pure running
@@ -75,6 +75,22 @@ export interface DoorActionInfo {
   delaySeconds: number
   /** True when the fallback timer acted, not the player. */
   auto: boolean
+  /** Close only: the doors shut on a boarding still in progress. Always false for an open. */
+  interrupted: boolean
+}
+
+/**
+ * Whether a close earns the sharp-departure bonus.
+ *
+ * `delaySeconds` counts from the moment boarding ENDS, so a close that cuts
+ * the boarding short reports 0 — which is inside the window. Open, close at
+ * once: +30 for the open, +30 "on time" for the close, nobody moved, and the
+ * left-behind penalty (nothing up to twelve people, a third of a point a
+ * head beyond) rarely covers it. Cutting a transfer short buys time against
+ * the timetable; it does not also pay a punctuality bonus.
+ */
+export function isSharpDeparture(info: DoorActionInfo): boolean {
+  return !info.auto && !info.interrupted && info.delaySeconds <= CLOSE_WINDOW_SECONDS
 }
 
 export interface StopResult {
@@ -178,9 +194,23 @@ export class Train {
     return this.notch < 0 ? Math.abs(this.notch) / 8 : 0
   }
 
+  /**
+   * World units still to run before the target's stopping mark — 0 on it, and
+   * 0 past it.
+   *
+   * NOT the forward distance round the ring, which is what this used to
+   * return: that cannot go negative, so a hand's width past the mark it read
+   * a whole lap (12 675 u). A stop is valid up to 26 u long, so about every
+   * other one sat through its dwell with the HUD's segment bar back at zero,
+   * the timetable chip flashing forty seconds late on the way in, the
+   * platform murmur silent and the attendant dropping his arm before the bow.
+   * The target is never legitimately half a ring ahead — the longest hop is
+   * about an eighteenth of it — so anything that far "ahead" is a mark the
+   * train has already run past.
+   */
   get distanceToTarget(): number {
     const marker = this.track.markerFor(this.targetStationIndex)
-    return this.forwardDistanceUnits(marker.tFraction)
+    return Math.max(0, -wrappedSignedDelta(this.progressFraction, marker.tFraction) * this.track.getLength())
   }
 
   private forwardDistanceUnits(targetT: number): number {
@@ -203,8 +233,8 @@ export class Train {
       // Closing mid-boarding is allowed on purpose. It is the only way to buy
       // back time against the timetable, and the only way the "people left
       // behind" rule can ever fire from a decision rather than an accident.
-      // The caller is told whether it was a clean close or an interruption.
-      this.lastCloseInterrupted = !this.boardingComplete
+      // The caller is told whether it was a clean close or an interruption
+      // (DoorActionInfo.interrupted — closeDoors works it out).
       this.closeDoors(false)
       return true
     }
@@ -218,12 +248,16 @@ export class Train {
     this.boardingComplete = false
     this.closeElapsed = 0
     this.hurryUpFired = false
-    this.events.onDoorsOpen?.(this.targetStationIndex, { delaySeconds: this.stoppedElapsed, auto })
+    this.events.onDoorsOpen?.(this.targetStationIndex, { delaySeconds: this.stoppedElapsed, auto, interrupted: false })
   }
 
   private closeDoors(auto: boolean) {
     this.state = 'doors_closing'
-    this.events.onDoorsClose?.(this.targetStationIndex, { delaySeconds: this.closeElapsed, auto })
+    // closeElapsed only starts counting once boarding is complete, so on its
+    // own it cannot tell "closed the instant boarding ended" from "closed
+    // before it did" — both read 0. This flag is what separates them.
+    this.lastCloseInterrupted = !this.boardingComplete
+    this.events.onDoorsClose?.(this.targetStationIndex, { delaySeconds: this.closeElapsed, auto, interrupted: this.lastCloseInterrupted })
   }
 
   update(dt: number) {

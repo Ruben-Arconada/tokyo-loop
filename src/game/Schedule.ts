@@ -1,4 +1,4 @@
-import { STATIONS } from '../data/stations'
+import { STATIONS } from '../data/stations.ts'
 import type { Track } from './Track'
 
 // ————————————————————————————————————————————————————————————————
@@ -12,6 +12,13 @@ import type { Track } from './Track'
 // ————————————————————————————————————————————————————————————————
 
 const N = STATIONS.length
+
+/**
+ * Where a station falls within one lap of the timetable. A lap is counted
+ * from LEAVING station 0, so station 1 comes first and station 0 — the stop
+ * the lap returns to — comes last.
+ */
+const lapOrder = (station: number) => (station - 1 + N) % N
 
 /** Standard dwell allowed at every stop, in seconds. Hold longer and you fall behind. */
 export const DWELL_ALLOWANCE = 12
@@ -77,8 +84,27 @@ export class Schedule {
   elapsed = 0
   /** Target run time for the segment leaving station i, in seconds. */
   private runTarget = new Float64Array(N)
-  /** Scheduled arrival at station i, seconds from the start of the run. */
+  /** Length of that same segment in world units — what turns "units still to run" into a share of its run time. */
+  private segmentUnits = new Float64Array(N)
+  /**
+   * Scheduled arrival at station i, in seconds from the START OF A LAP. Entry
+   * 0 is the largest, not the smallest: station 0 is where a lap ends.
+   */
   private schedArrival = new Float64Array(N)
+  /**
+   * The real second the current lap's timetable starts from — the scheduled
+   * departure from station 0. Every booked time is this plus a row of the
+   * table above.
+   *
+   * The table used to be read as absolute, with nothing counting laps: from
+   * the second lap on every stop was 27 minutes "late" (a whole lap; −90
+   * points each, for the rest of the session), and on the first segment of
+   * every run the chip read −26:55, because station 0's row holds a full lap.
+   * Everything that moves a timetable now moves this one number: a completed
+   * lap pushes it on, lead beyond CREDIT_CAP pulls it back, a teleport
+   * re-anchors it.
+   */
+  private lapStart = 0
   /** Index of the station we are running toward. */
   private target = 1
   /** Seconds spent stopped at the current station. */
@@ -86,12 +112,22 @@ export class Schedule {
   private stopped = false
   /** Delay recorded at the last arrival — what the toast reports. */
   lastArrivalDelay = 0
-  /** Absorbs lead beyond CREDIT_CAP, so being early stays worth something without compounding. */
-  private schedShift = 0
+  /**
+   * The leg being run: how long the timetable allows for it and how many
+   * world units it covers. Normally the whole segment out of the previous
+   * station; a teleport lands mid-line and books its own (see resync).
+   */
+  private legSeconds = 0
+  private legUnits = 1
+  /** World units still to run to the target, as of the last update(). */
+  private unitsToTarget = 0
+  private maxWorldSpeed = 0
+  private margin = 1
 
   constructor(track: Track, maxWorldSpeed: number, level: ScheduleLevel = 'normal') {
     this.level = level
     this.rebuild(track, maxWorldSpeed)
+    this.reset(1)
   }
 
   /**
@@ -100,14 +136,21 @@ export class Schedule {
    */
   rebuild(track: Track, maxWorldSpeed: number) {
     const len = track.getLength()
-    const margin = SCHEDULE_LEVELS.find((l) => l.id === this.level)!.margin
+    this.maxWorldSpeed = maxWorldSpeed
+    this.margin = SCHEDULE_LEVELS.find((l) => l.id === this.level)!.margin
     for (let i = 0; i < N; i++) {
       const a = track.markerFor(i).tFraction
       const b = track.markerFor((i + 1) % N).tFraction
       const segment = ((((b - a) % 1) + 1) % 1) * len
-      this.runTarget[i] = minimumRunTime(segment, maxWorldSpeed) * margin
+      this.segmentUnits[i] = segment
+      this.runTarget[i] = this.bookedRun(segment)
     }
     this.recomputeArrivals()
+  }
+
+  /** What this level allows for `units` of track, stand to stand. */
+  private bookedRun(units: number): number {
+    return minimumRunTime(units, this.maxWorldSpeed) * this.margin
   }
 
   private recomputeArrivals() {
@@ -118,78 +161,140 @@ export class Schedule {
     }
   }
 
+  /**
+   * Changing the level changes what the REST of the run is judged against,
+   * not what has already happened: the clock reads the same the instant
+   * after as the instant before. Without that, tightening the timetable at
+   * station 15 while on time put the train a minute late on the spot — a
+   * minute Strict leaves no way to win back, at −90 a stop.
+   */
   setLevel(level: ScheduleLevel, track: Track, maxWorldSpeed: number) {
+    const before = this.delay()
     this.level = level
     this.rebuild(track, maxWorldSpeed)
+    this.legSeconds = this.bookedRun(this.legUnits)
+    this.lapStart += this.delay() - before
   }
 
-  /** Restarts the clock — a fresh run, from station 0. */
+  /** Restarts the clock — a fresh run, standing at the start of the leg into `target`. */
   reset(target: number) {
     this.elapsed = 0
     this.target = target
     this.dwellElapsed = 0
     this.stopped = false
     this.lastArrivalDelay = 0
-    this.schedShift = 0
+    this.bookSegmentLeg()
+    // Zero is the departure for this leg, whichever leg it is.
+    this.lapStart = this.legSeconds - this.schedArrival[target]
   }
 
-  update(dt: number, stopped: boolean) {
+  /** The ordinary leg: the whole segment out of the station before the target, nothing run yet. */
+  private bookSegmentLeg() {
+    const prev = (this.target - 1 + N) % N
+    this.legSeconds = this.runTarget[prev]
+    this.legUnits = this.segmentUnits[prev] || 1
+    this.unitsToTarget = this.legUnits
+  }
+
+  /**
+   * Aims the timetable at `station`. The train only ever runs forward, so a
+   * station that sits EARLIER in the lap than the one it replaces can only
+   * mean the lap wrapped: the next one starts where this one ended, plus
+   * the dwell the timetable books at station 0 like at any other stop.
+   */
+  private aim(station: number) {
+    if (lapOrder(station) < lapOrder(this.target)) this.lapStart += this.schedArrival[0] + DWELL_ALLOWANCE
+    this.target = station
+    this.bookSegmentLeg()
+  }
+
+  /** `unitsToTarget`: world units still to run to the target's stopping mark (0 at a stand there). */
+  update(dt: number, stopped: boolean, unitsToTarget: number) {
     this.elapsed += dt
     if (stopped) this.dwellElapsed += dt
     this.stopped = stopped
+    this.unitsToTarget = unitsToTarget
   }
 
   /**
    * Where the timetable says you should be right now, in seconds since the
    * start. While stopped it advances only for as long as the standard dwell
    * lasts: past that, every extra second of open doors is a second late.
+   *
+   * On the move it counts BACK from the booked arrival, by the share of the
+   * leg still to run. Counting forward from the previous station's row was
+   * what read station 0's — a whole lap — as the base of the first segment.
    */
-  private scheduledNow(segmentProgress: number): number {
-    const prev = (this.target - 1 + N) % N
-    if (this.stopped) return this.schedArrival[this.target] + Math.min(this.dwellElapsed, DWELL_ALLOWANCE)
-    const departed = this.schedArrival[prev] + (this.target === 1 && this.elapsed < this.runTarget[0] ? 0 : DWELL_ALLOWANCE)
-    return departed + this.runTarget[prev] * segmentProgress
+  private scheduledNow(): number {
+    const arrival = this.lapStart + this.schedArrival[this.target]
+    if (this.stopped) return arrival + Math.min(this.dwellElapsed, DWELL_ALLOWANCE)
+    return arrival - this.legSeconds * Math.min(1, Math.max(0, this.unitsToTarget / this.legUnits))
   }
 
   /** Positive = late, negative = ahead of the timetable. */
-  delay(segmentProgress: number): number {
-    return this.elapsed - this.scheduledNow(segmentProgress) - this.schedShift
+  delay(): number {
+    return this.elapsed - this.scheduledNow()
   }
 
   /** Called when the train comes to a stand at `station`. */
   arrive(station: number): number {
-    this.target = station
+    // Already the target unless a release went unreported; aim() keeps the
+    // lap count right even then.
+    if (station !== this.target) this.aim(station)
     this.dwellElapsed = 0
-    let delay = this.elapsed - this.schedArrival[station] - this.schedShift
+    this.stopped = true
+    this.unitsToTarget = 0
+    let delay = this.elapsed - (this.lapStart + this.schedArrival[station])
     // Bank only up to the cap; the rest is given back to the timetable, the
     // way waiting at the platform for your booked departure gives it back.
     if (delay < -CREDIT_CAP) {
-      this.schedShift += delay + CREDIT_CAP
+      this.lapStart += delay + CREDIT_CAP
       delay = -CREDIT_CAP
     }
     this.lastArrivalDelay = delay
     return delay
   }
 
-  /** Called when the doors finish closing and the train is released. */
+  /**
+   * Called when the train is released toward `nextStation`: the doors have
+   * finished closing, or it rolled through the platform without stopping.
+   * Either way the timetable moves on with it — the dwell it books at a
+   * station belongs to the lap whether or not anyone stood there for it.
+   *
+   * Released, not "closing": the train sits at the platform for the 1.4 s the
+   * doors take, and calling this when they STARTED to move showed the next
+   * station's arrival time against a train that had not left (−44 s on the
+   * chip at every departure).
+   */
   depart(nextStation: number) {
-    this.target = nextStation
+    this.aim(nextStation)
     this.dwellElapsed = 0
+    this.stopped = false
   }
 
   /**
-   * After a teleport: re-aim at the new target and absorb the whole
-   * discontinuity into schedShift so the clock reads ON TIME at the landing
-   * point — a jump is not a delay, and it is not two minutes of credit
-   * either. (delay() = elapsed − scheduledNow − shift, so setting the shift
-   * to the current raw delay zeroes it by construction.)
+   * After a teleport: the train is at a stand, `unitsToTarget` short of
+   * `target`, and the timetable is rebuilt around that fact — the arrival is
+   * due exactly one booked run of that distance from now. A jump is not a
+   * delay, and it is not two minutes of credit either: the clock reads ON
+   * TIME at the landing point and stays honest all the way in.
+   *
+   * It used to zero the clock against the landing's share of the SEGMENT,
+   * which is a different question: a train dropped 300 units out, at a
+   * stand, was booked a slice of a flying run to cover them. Every teleport
+   * cost between four and ten seconds nobody could win back (the longer the
+   * segment, the worse; where the landing sits before the previous station —
+   * Nara, Takayama — the share clamped to zero), and one to station 1 read
+   * the table's lap-long row and arrived 27 minutes late.
    */
-  resync(target: number, segmentProgress: number) {
+  resync(target: number, unitsToTarget: number) {
     this.target = target
     this.dwellElapsed = 0
     this.stopped = false
-    this.schedShift = 0
-    this.schedShift = this.delay(segmentProgress)
+    this.legUnits = Math.max(1, unitsToTarget)
+    this.legSeconds = this.bookedRun(this.legUnits)
+    this.unitsToTarget = this.legUnits
+    this.lapStart = this.elapsed + this.legSeconds - this.schedArrival[target]
   }
 
   /** mm:ss with a sign, for the HUD. */
