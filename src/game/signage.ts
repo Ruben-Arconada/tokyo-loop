@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mulberry32 } from './Rng'
+import { BALLAST_ATLAS, paintBallastAtlas } from './trackBed'
 
 // Everything in this file bakes ARTWORK — grime, window grids, tile noise —
 // so it runs on a fixed seed rather than a world stream: the textures should
@@ -228,6 +229,31 @@ export function makeBallastTexture(): { map: THREE.CanvasTexture; roughnessMap: 
   const roughnessMap = new THREE.CanvasTexture(rCanvas)
   roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping
   return { map, roughnessMap }
+}
+
+/**
+ * The ballast bed's artwork: the two-tile atlas (bare gravel | the same bed
+ * under snow) painted by trackBed.ts, which owns the pixels, the palette and
+ * its own fixed seed — nothing here touches this module's shared `rnd`.
+ *
+ * A DataTexture, not a canvas: the painter already produces raw sRGB bytes,
+ * so there is no second copy in a canvas backing store. No roughness map —
+ * gravel is simply rough.
+ */
+export function makeBallastBedTexture(): THREE.DataTexture {
+  const tex = new THREE.DataTexture(paintBallastAtlas(), BALLAST_ATLAS.width, BALLAST_ATLAS.height)
+  tex.colorSpace = THREE.SRGBColorSpace
+  // u addresses one tile of the atlas and must never wrap into the other;
+  // v runs along the track and repeats every five sleepers.
+  tex.wrapS = THREE.ClampToEdgeWrapping
+  tex.wrapT = THREE.RepeatWrapping
+  // Seen at grazing angles from 3 units up: mipmaps are what keep the gravel
+  // from boiling, and the caller adds anisotropy so they do not blur it away.
+  tex.generateMipmaps = true
+  tex.minFilter = THREE.LinearMipmapLinearFilter
+  tex.magFilter = THREE.LinearFilter
+  tex.needsUpdate = true
+  return tex
 }
 
 /** Raised-dot tactile paving strip texture (also used as a pseudo bump map). */

@@ -1,6 +1,10 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { Track, TrackOffsetCurve, CatenaryCurve, HILL_PEAK, EMBANKMENT, embankmentSurface, terrainRelief, trenchPortalOffset } from './Track'
+import { buildBallastBed, ribbonIndicesPlusFirst, nextWetness, wetMultiplier, SLEEPER_PITCH, SLEEPER_WOOD, SLEEPERS_PER_TILE, WET, type BedSample } from './trackBed'
+import { makeBallastBedTexture } from './signage'
+import { arcStarts, arcVisible, SLEEPER_ARCS } from './trackArcs'
+import { focalPixels } from './projectedSize'
 import { Train, notchLabel, MAX_NOTCH, MAX_SPEED_KMH, SPEED_SCALE, OPEN_INSTANT_SECONDS, OPEN_QUICK_SECONDS, CLOSE_HURRY_SECONDS, RAIL_ADVISORY_KMH, isSharpDeparture, type DoorActionInfo, type RailCondition } from './Train'
 import { WindshieldFX } from './WindshieldFX'
 import { City, PLATFORM_GEOM } from './City'
@@ -990,6 +994,7 @@ export class Game {
 
   /** Renders exactly one frame without advancing simulation — the start screen backdrop and the frame shown right when pausing/resizing. */
   private renderOnce() {
+    this.updateSleeperArcs()
     this.renderer.render(this.scene, this.camera)
   }
 
@@ -1006,11 +1011,21 @@ export class Game {
     this.artPass021.setSeason(this.season)
     this.artPass023.setSeason(this.season)
     for (const pool of this.terrainPools) applySeasonToPool(pool, this.season)
-    // The rail corridor joins the winter: ballast whites over (overdriven
-    // against its dark texture) and the beaten-earth band fades under snow.
+    // The rail corridor joins the winter: the open-air bed moves onto the
+    // atlas's snow tile and the beaten-earth band fades under snow. This used
+    // to be `ballastMat.color × 1.65`, tuned while the bed was still facing
+    // the ground and nobody could see it — on a rust-brown gravel that gives
+    // tan, not snow, and it would have whitened the painted sleeper
+    // footprints along with it (see trackBed.ts). A UV swap whitens only what
+    // snow would lie on, and leaves the tunnel's bed alone.
     const winter = this.season === 'winter'
-    this.ballastMat.color.setScalar(winter ? 1.65 : 1)
+    const bedUv = this.ballastUv
+    ;(bedUv.attribute.array as Float32Array).set(winter ? bedUv.snow : bedUv.dry)
+    bedUv.attribute.needsUpdate = true
     this.wearMat.opacity = winter ? 0.25 : 1
+    // The lines below reset the ground tints, so the wet look has to be
+    // written again on the next frame even if the wetness itself has not moved.
+    this.wetShown = -1
     // The distant plain goes properly WHITE: the frost vertex colours
     // multiply a green grass texture, so without this counter-tint a
     // blizzard fell on sage (round 1, four judges). Material colour only —
@@ -1090,11 +1105,78 @@ export class Game {
 
   /** Seconds of reduced adhesion left after the rain stops — a railhead doesn't dry the instant the sky closes. */
   private wetLingerSeconds = 0
+  /** 0 dry … 1 soaked: how wet the ground LOOKS. Rises with the rain, dries on the adhesion clock above. */
+  private wetness = 0
+  /** The wetness last written into the material colours; −1 forces a rewrite. */
+  private wetShown = -1
+  private sleeperMat!: THREE.MeshStandardMaterial
+  /** The sleepers, as 48 contiguous arcs of track, and each arc's bounding sphere (x, y, z, radius). */
+  private sleeperArcs: THREE.InstancedMesh[] = []
+  private sleeperArcBounds = new Float32Array(0)
+  /**
+   * Dev switch for A/B-ing the sleeper cut from the console
+   * (`__game.sleeperArcLod = false` draws every arc the frustum keeps).
+   */
+  sleeperArcLod = true
+  /** The bed's uv attribute and its two mappings: bare gravel, and winter's (open-air segments on the snow tile). */
+  private ballastUv!: { attribute: THREE.BufferAttribute; dry: Float32Array; snow: Float32Array }
+
+  /**
+   * Draws the sleeper arcs whose boards the camera could still resolve and
+   * hides the rest — 48 distance tests against precomputed spheres, nothing
+   * allocated. By projected size, not by a distance in units: the cut lands
+   * where the ladder's period falls under ~2 device pixels even face-on,
+   * whatever the screen, the lens or the camera mode (trackArcs.ts,
+   * SLEEPER_LOD). Beyond it the bed's painted footprints carry the ladder.
+   *
+   * Runs before EVERY render, including the single frames drawn while paused:
+   * a teleport or a camera change from the pause menu moves the eye across
+   * the ring with no step() in between.
+   */
+  private updateSleeperArcs() {
+    const arcs = this.sleeperArcs
+    const bounds = this.sleeperArcBounds
+    const eye = this.camera.position
+    const focal = focalPixels(this.camera.projectionMatrix.elements[5], this.renderer.domElement.height)
+    for (let a = 0; a < arcs.length; a++) {
+      const o = a * 4
+      arcs[a].visible = !this.sleeperArcLod || arcVisible(arcs[a].visible, eye.x, eye.y, eye.z, bounds[o], bounds[o + 1], bounds[o + 2], bounds[o + 3], focal)
+    }
+  }
+
+  /**
+   * What the track needs once per frame: the sleeper cut above, and the wet
+   * look. Rain darkens the bed, the boards, the plain and the embankment
+   * through their material colours (trackBed.ts, WET) — no shader, no
+   * specular, nothing that touches the fingerprinted vertex data. The colours
+   * are only written when the value has actually moved.
+   *
+   * Winter is excluded on purpose: what falls then is snow, and the ground
+   * tints belong to the season's counter-tint. Under the tunnel lining
+   * nothing is wet, so the look fades out with the same `tunnelF` that drives
+   * the fog and the light — one material covers the whole ring, and this is
+   * the cheapest way to keep a storm from soaking the bore.
+   */
+  private updateTrackView(dt: number) {
+    this.updateSleeperArcs()
+    const winter = this.season === 'winter'
+    const falling = this.weather === 'rain' || this.weather === 'storm'
+    this.wetness = winter ? 0 : nextWetness(this.wetness, falling, this.wetLingerSeconds, dt)
+    const shown = this.wetness * (1 - this.tunnelF)
+    if (shown === this.wetShown) return
+    this.wetShown = shown
+    this.ballastMat.color.setScalar(wetMultiplier(shown, WET.ballast))
+    this.sleeperMat.color.setScalar(wetMultiplier(shown, WET.sleepers))
+    if (!winter) {
+      this.groundMat.color.setScalar(wetMultiplier(shown, WET.ground))
+      this.embMat.color.setScalar(wetMultiplier(shown, WET.embankment))
+    }
+  }
 
   /** What the railhead is like right now — and everything that reacts when it changes. */
   private applyRailCondition() {
     const falling = this.weather === 'rain' || this.weather === 'storm'
-    if (falling) this.wetLingerSeconds = 75
+    if (falling) this.wetLingerSeconds = WET.lingerSeconds
     const slick = falling || this.wetLingerSeconds > 0
     const cond: RailCondition = !slick ? 'dry' : this.season === 'winter' ? 'snow' : 'wet'
     if (cond === this.train.railCondition) return
@@ -1431,31 +1513,62 @@ export class Game {
 
   private buildTrackVisual() {
     const segments = 900
-    const halfWidth = 4.2
-    const positions: number[] = []
-    const uvs: number[] = []
-    for (let i = 0; i <= segments; i++) {
-      const t = i / segments
+    const trackLen = this.track.getLength()
+    // The same count the sleeper loop below lays. The bed's texture is indexed
+    // in boards (five to a tile), which is what keeps its painted footprints
+    // and contact shadows under the real ones all the way round the ring.
+    const sleeperCount = Math.floor(trackLen / SLEEPER_PITCH)
+
+    // ——— The ballast bed ———
+    // Section, winding and mapping live in trackBed.ts, where they are
+    // tested. Until this build the bed was triangulated facing the ground and
+    // FrontSide-culled from every camera: what you saw under the track was
+    // the embankment's crown, 0.4 units below the sleepers.
+    //
+    // Ring stations are the 900 the rails and the embankment also use — so
+    // all three bend at the same places and the bed keeps its 45 cm over the
+    // crown through every vertical curve — plus one exactly at each tunnel
+    // mouth, so winter's snow line sits ON the lining's edge instead of up to
+    // a segment (14 units) inside or outside it.
+    const tunnelCentre = this.track.trenchCenterFraction
+    const tunnelHalf = trenchPortalOffset()
+    const bedTs: number[] = []
+    for (let i = 0; i <= segments; i++) bedTs.push(i / segments)
+    for (const mouth of [tunnelCentre - tunnelHalf, tunnelCentre + tunnelHalf]) {
+      const t = THREE.MathUtils.euclideanModulo(mouth, 1)
+      if (!bedTs.some((ring) => Math.abs(ring - t) < 1e-7)) bedTs.push(t)
+    }
+    bedTs.sort((a, b) => a - b)
+    const bedSamples: BedSample[] = bedTs.map((t) => {
       const p = this.track.pointAt(t)
       const tangent = this.track.tangentAt(t)
-      const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
-      const pl = p.clone().addScaledVector(normal, halfWidth)
-      const pr = p.clone().addScaledVector(normal, -halfWidth)
-      positions.push(pl.x, p.y - 0.06, pl.z, pr.x, p.y - 0.06, pr.z)
-      uvs.push(0, t * 300, 1, t * 300)
-    }
-    const indices: number[] = []
-    for (let i = 0; i < segments; i++) {
-      const a = i * 2, b = i * 2 + 1, c = (i + 1) * 2, d = (i + 1) * 2 + 1
-      indices.push(a, b, c, b, d, c)
-    }
+      return { x: p.x, y: p.y, z: p.z, tx: tangent.x, ty: tangent.y, tz: tangent.z, v: (t * sleeperCount) / SLEEPERS_PER_TILE }
+    })
+    const bedBuffers = buildBallastBed(bedSamples, (segment) => {
+      // Under the lining? Both of a segment's rings are on the same side of a
+      // mouth (the mouths are rings), so its midpoint answers for all of it.
+      let d = (bedTs[segment] + bedTs[segment + 1]) / 2 - tunnelCentre
+      d -= Math.round(d)
+      return Math.abs(d) < tunnelHalf
+    })
     const bedGeo = new THREE.BufferGeometry()
-    bedGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-    bedGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
-    bedGeo.setIndex(indices)
-    bedGeo.computeVertexNormals()
-    const ballast = makeBallastTexture()
-    const bedMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: ballast.map, roughnessMap: ballast.roughnessMap, roughness: 1 })
+    bedGeo.setAttribute('position', new THREE.BufferAttribute(bedBuffers.positions, 3))
+    bedGeo.setAttribute('normal', new THREE.BufferAttribute(bedBuffers.normals, 3))
+    const bedUvAttr = new THREE.BufferAttribute(new Float32Array(bedBuffers.uvDry), 2)
+    bedGeo.setAttribute('uv', bedUvAttr)
+    bedGeo.setIndex(new THREE.BufferAttribute(bedBuffers.indices, 1))
+    this.ballastUv = { attribute: bedUvAttr, dry: bedBuffers.uvDry, snow: bedBuffers.uvSnow }
+    // The old 256² gravel map is no longer drawn, but its maker still runs:
+    // every maker in signage.ts pulls from ONE shared sequence, so dropping
+    // this call would re-grain the ground, the wear band and the cab panels
+    // that are built after it. It goes the day each maker has its own seed.
+    makeBallastTexture()
+    const ballastTex = makeBallastBedTexture()
+    // The bed is only ever seen at a grazing angle; without this the mip
+    // chain that stops the gravel boiling also smears it to one flat tone a
+    // few units ahead of the cab.
+    ballastTex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy())
+    const bedMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: ballastTex, roughness: 1 })
     this.ballastMat = bedMat
     const bed = new THREE.Mesh(bedGeo, bedMat)
     bed.receiveShadow = true
@@ -1466,12 +1579,30 @@ export class Game {
     // little placement/size jitter and its own wood tone — and a warm honey
     // tint inside every station's stop zone so the braking area reads at a
     // glance from the cab.
-    const sleeperSpacing = 1.7
-    const sleeperCount = Math.floor(this.track.getLength() / sleeperSpacing)
     const sleeperMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 })
-    const sleepers = new THREE.InstancedMesh(new THREE.BoxGeometry(3.4, 0.15, 0.95), sleeperMat, sleeperCount)
-    sleepers.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(sleeperCount * 3), 3)
-    sleepers.receiveShadow = true
+    // Kept: rain darkens the boards together with the bed (updateTrackView).
+    this.sleeperMat = sleeperMat
+    // Not one pool but 48, each a contiguous run of boards — i.e. a contiguous
+    // arc of track, since they are laid in order of track fraction. One pool
+    // spanned the whole ring, so its bounding sphere was always in the
+    // frustum and all 89,472 triangles were drawn every frame; an arc is
+    // local, so the frustum can drop it and updateSleeperArcs() can switch it
+    // off once its boards are too small to resolve. See trackArcs.ts.
+    //
+    // The world is the same world: ONE shared geometry, the same group name,
+    // the same loop below with the same draws in the same order. Only which
+    // mesh an instance lands in changes — the semantic fingerprint cannot
+    // tell, and the structural one is supposed to.
+    const sleeperGeo = new THREE.BoxGeometry(3.4, 0.15, 0.95)
+    const arcStart = arcStarts(sleeperCount, SLEEPER_ARCS)
+    const sleeperArcs: THREE.InstancedMesh[] = []
+    for (let a = 0; a < SLEEPER_ARCS; a++) {
+      const n = arcStart[a + 1] - arcStart[a]
+      const arc = new THREE.InstancedMesh(sleeperGeo, sleeperMat, n)
+      arc.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)
+      arc.receiveShadow = true
+      sleeperArcs.push(tagGroup(arc, 'sleepers'))
+    }
     // Baked contact shadow: a soft-edged AO pad barely larger than each
     // board — a hard black rectangle read as a floating slab of its own.
     const shadowTex = (() => {
@@ -1498,9 +1629,13 @@ export class Game {
     const sleeperDummy = new THREE.Object3D()
     const sleeperTint = new THREE.Color()
     const zoneTint = new THREE.Color(0x7d5f2e)
-    const trackLen = this.track.getLength()
     const markerTs = STATIONS.map((_, i) => this.track.markerFor(i).tFraction)
+    let arcIndex = 0
     for (let i = 0; i < sleeperCount; i++) {
+      // Boards arrive in index order, so the arc only ever steps forward.
+      if (i >= arcStart[arcIndex + 1]) arcIndex++
+      const sleepers = sleeperArcs[arcIndex]
+      const slot = i - arcStart[arcIndex]
       const t = i / sleeperCount
       const p = this.track.pointAt(t)
       const tangent = this.track.tangentAt(t)
@@ -1517,7 +1652,7 @@ export class Game {
       sleeperDummy.rotateY((tracksideRnd() - 0.5) * 0.018)
       sleeperDummy.scale.set(0.97 + tracksideRnd() * 0.06, 1, 0.95 + tracksideRnd() * 0.1)
       sleeperDummy.updateMatrix()
-      sleepers.setMatrixAt(i, sleeperDummy.matrix)
+      sleepers.setMatrixAt(slot, sleeperDummy.matrix)
 
       sleeperDummy.position.y = p.y - 0.088
       sleeperDummy.rotateX(-Math.PI / 2)
@@ -1526,7 +1661,13 @@ export class Game {
       sleeperDummy.rotation.set(0, 0, 0)
 
       // Dark creosote wood with slight per-board variation…
-      sleeperTint.setHSL(0.075 + tracksideRnd() * 0.015, 0.26 + tracksideRnd() * 0.1, 0.085 + tracksideRnd() * 0.035)
+      // (The ranges live in trackBed.ts: the bed paints each board's footprint
+      // in their mean, so the two cannot be allowed to drift apart.)
+      sleeperTint.setHSL(
+        SLEEPER_WOOD.hue + tracksideRnd() * SLEEPER_WOOD.hueSpan,
+        SLEEPER_WOOD.sat + tracksideRnd() * SLEEPER_WOOD.satSpan,
+        SLEEPER_WOOD.light + tracksideRnd() * SLEEPER_WOOD.lightSpan,
+      )
       // …shifted toward honey inside a stop zone: the braking guide.
       let minDist = Infinity
       for (const mt of markerTs) {
@@ -1534,12 +1675,29 @@ export class Game {
         if (d < minDist) minDist = d
       }
       if (minDist < 26) sleeperTint.lerp(zoneTint, 0.55)
-      sleepers.setColorAt(i, sleeperTint)
+      sleepers.setColorAt(slot, sleeperTint)
     }
-    sleepers.instanceMatrix.needsUpdate = true
+    // Each arc's bounding sphere, taken once: it is what the frustum culls
+    // against and what the size test measures the camera's distance to.
+    this.sleeperArcs = sleeperArcs
+    this.sleeperArcBounds = new Float32Array(SLEEPER_ARCS * 4)
+    sleeperArcs.forEach((arc, a) => {
+      arc.instanceMatrix.needsUpdate = true
+      if (arc.instanceColor) arc.instanceColor.needsUpdate = true
+      arc.computeBoundingSphere()
+      const sphere = arc.boundingSphere!
+      this.sleeperArcBounds.set([sphere.center.x, sphere.center.y, sphere.center.z, sphere.radius], a * 4)
+    })
     sleeperShadows.instanceMatrix.needsUpdate = true
-    if (sleepers.instanceColor) sleepers.instanceColor.needsUpdate = true
-    this.scene.add(tagGroup(sleepers, 'sleepers'), tagGroup(sleeperShadows, 'sleeper-shadows'))
+    // The contact pads are switched off, not removed. They were placed while
+    // the bed was invisible and sit 5.8 cm UNDER it (−0.088 against −0.03), so
+    // now that the gravel draws they are buried anyway — and the bed's own
+    // artwork carries a contact shadow round every board. Hidden rather than
+    // deleted because removing the pool (or lifting it) changes the world
+    // fingerprint; `visible` does not. 7,456 blended quads the frame no
+    // longer pays for.
+    sleeperShadows.visible = false
+    this.scene.add(...sleeperArcs, tagGroup(sleeperShadows, 'sleeper-shadows'))
 
     // Wide ground plane so the world doesn't feel like it ends at the ballast
     // edge — with a faint city-block texture so it reads as streets from the
@@ -1776,7 +1934,9 @@ export class Game {
     const wearGeo = new THREE.BufferGeometry()
     wearGeo.setAttribute('position', new THREE.Float32BufferAttribute(wearPositions, 3))
     wearGeo.setAttribute('uv', new THREE.Float32BufferAttribute(wearUvs, 2))
-    wearGeo.setIndex(indices)
+    // Its own index list: it used to borrow the bed's, and so shared the
+    // bed's upside-down winding — this band has never been drawn either.
+    wearGeo.setIndex(ribbonIndicesPlusFirst(segments))
     wearGeo.computeVertexNormals()
     const wearMat = new THREE.MeshStandardMaterial({
       map: makeTracksideWearTexture(),
@@ -1787,14 +1947,41 @@ export class Game {
     this.wearMat = wearMat
     const wear = new THREE.Mesh(wearGeo, wearMat)
     wear.receiveShadow = true
+    // Fixed, and then left OFF: turned the right way up it is a 28-unit
+    // blended band across the foreground of every cab frame, on top of an
+    // embankment tone that was approved without it. The worked-earth corridor
+    // belongs to the terrain material's pass; until then it stays in the
+    // scene (and in the fingerprint) but out of the frame.
+    wear.visible = false
     this.scene.add(tagGroup(wear, 'trackside-wear'))
 
-    const railMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.35, metalness: 0.85 })
+    // Rails: still the six-sided tube (four sides would turn the head into a
+    // knife edge, and this is the first build where the rail reads against
+    // gravel). What changes is colour only: polished steel on the running
+    // surface, rust down the web, as a vertex attribute — the material colour
+    // stays what it was, so the head is exactly the rail of the last release.
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.35, metalness: 0.85, vertexColors: true })
+    const railHead = new THREE.Color(1, 1, 1)
+    const railWeb = new THREE.Color(0.46, 0.25, 0.15)
+    const railTint = new THREE.Color()
     for (const offset of [0.75, -0.75]) {
       const curve = new TrackOffsetCurve(this.track, offset)
       const railGeo = new THREE.TubeGeometry(curve, segments, 0.09, 6, true)
+      // From the tube's own normals rather than from the vertex order, so it
+      // holds wherever the Frenet frames happen to put the seam.
+      const railNormal = railGeo.getAttribute('normal')
+      const railColor = new Float32Array(railNormal.count * 3)
+      for (let i = 0; i < railNormal.count; i++) {
+        railTint.copy(railWeb).lerp(railHead, THREE.MathUtils.smoothstep(railNormal.getY(i), 0.15, 0.9))
+        railColor[i * 3] = railTint.r
+        railColor[i * 3 + 1] = railTint.g
+        railColor[i * 3 + 2] = railTint.b
+      }
+      railGeo.setAttribute('color', new THREE.BufferAttribute(railColor, 3))
       const rail = new THREE.Mesh(railGeo, railMat)
-      rail.castShadow = true
+      // No castShadow: an 18 cm rail is well under a texel of the sun's
+      // shadow map, so its 21,600 triangles went through the shadow pass to
+      // draw nothing. The dark line under each rail is painted into the bed.
       rail.receiveShadow = true
       this.scene.add(tagGroup(rail, 'rails'))
     }
@@ -1815,7 +2002,10 @@ export class Game {
     // Shafts run longer so their feet sink just below the ground plane
     // (-0.58) instead of hovering at track height.
     const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.16, poleHeight + 0.58, 8), poleMat, poleCount)
-    poles.castShadow = true
+    // No castShadow: a 30 cm shaft is about one texel of the sun's shadow map
+    // at best, so all 301 went through the shadow pass for a line too thin to
+    // survive its filtering.
+    poles.castShadow = false
     const arms = new THREE.InstancedMesh(new THREE.BoxGeometry(armLength, 0.1, 0.1), poleMat, poleCount)
 
     const dummy = new THREE.Object3D()
@@ -1847,7 +2037,14 @@ export class Game {
 
     const wireMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.6, roughness: 0.4 })
     const wireCurve = new CatenaryCurve(this.track, wireHeight, 0.18, poleCount)
-    const wireGeo = new THREE.TubeGeometry(wireCurve, Math.max(600, poleCount * 8), 0.035, 5, true)
+    // Four segments a span (~10.5 units), down from eight. The wire is 7 cm
+    // across and 6.6 up: its 18 cm sag is all it shows, and four chords sample
+    // it at 0, 0.71, 1, 0.71 of full depth — the kink at each quarter point is
+    // about a degree. Real contact wire is a run of near-straight chords
+    // between droppers anyway. Being a whole multiple of the pole count keeps
+    // a ring of vertices on every pole, so the wire still meets each arm.
+    // Halves the wire's triangles (~24k → ~12k).
+    const wireGeo = new THREE.TubeGeometry(wireCurve, poleCount * 4, 0.035, 5, true)
     const wire = new THREE.Mesh(wireGeo, wireMat)
     this.scene.add(tagGroup(wire, 'catenary-wire'))
   }
@@ -2802,6 +2999,7 @@ export class Game {
     perfPhase('f:audio', () => audio.updateAmbient(this.train.speed01, this.train.brakeAmount01, this.dayNight.timeOfDay, this.train.doorsOpenAmount, murmurLevel, murmurPan))
     this.controls.syncNotch(this.train.notch)
     perfPhase('f:camera', () => this.updateCameraFromTrain())
+    perfPhase('f:track', () => this.updateTrackView(dt))
     perfPhase('f:lever', () => this.updateLever(dt))
     this.ui.updateClock(this.dayNight.timeOfDay, this.dayNight.phaseLabel)
     if (this.cameraMode === 'platform') this.ui.setCctvLabel(STATIONS[this.platformStation].nameEn)
