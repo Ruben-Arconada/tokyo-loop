@@ -22,7 +22,7 @@ import { ArtPass023, type ArtPass023Report } from './ArtPass023'
 import type { HybridPassengerReport } from './HybridPassengers021'
 import { NEON_SIGNS } from './Scenery'
 import type { CameraMode } from './cameraModes'
-import { PerfLog, setActivePerfLog, perfMark, perfPhase } from './PerfLog'
+import { PerfLog, setActivePerfLog, perfMark, perfPhase, perfHeadline } from './PerfLog'
 import { PassengerFlow, TRAIN_CAPACITY } from './PassengerFlow'
 import { Schedule, ON_TIME_TOLERANCE, LATE_TOLERANCE, type ScheduleLevel } from './Schedule'
 import { registerPool, applySeasonToPool, overcastTarget, precipProfile, type Season, type Weather, type SeasonalPool } from './Seasons'
@@ -52,6 +52,9 @@ import { FrameLoop } from '../boot/frameLoop'
 import { SEASONS, WEATHERS } from './Seasons'
 import { CAMERA_MODES } from './cameraModes'
 import { SCHEDULE_LEVELS } from './Schedule'
+import { t, getLocale, onLocaleChange } from '../i18n'
+import { tt } from '../i18n/tester'
+import { isTesterMode } from '../tester'
 
 const LOOK_YAW_LIMIT = 1.2 // ~97°, enough to look out the side windows
 const LOOK_PITCH_LIMIT = 0.55
@@ -78,16 +81,28 @@ const INTERP_SNAP_UNITS = MAX_SPEED_KMH * SPEED_SCALE * FIXED_DT * 4
 // three languages per stop take ~15 s, and at line speed you pass a station
 // every ~14 s, so the announcements piled up and drifted a station or two
 // behind the train (Rubén, on the first real lap). Two languages fit inside
-// the gap. The second one follows the player's browser; the pause menu can
-// override it.
+// the gap. The second one follows the INTERFACE language until the player
+// picks one in the pause menu; from then on it is theirs.
 // ————————————————————————————————————————————————————————————————
 export type PaSecondLang = 'en' | 'es' | 'off'
 const PA_LANG_KEY = 'yamanote-pa-lang'
 
-function detectSecondLang(): PaSecondLang {
+/** The player's own pick, if they ever made one. */
+function storedSecondLang(): PaSecondLang | null {
   const stored = readPref(PA_LANG_KEY)
-  if (stored === 'en' || stored === 'es' || stored === 'off') return stored
-  return (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en'
+  return stored === 'en' || stored === 'es' || stored === 'off' ? stored : null
+}
+
+/**
+ * The second voice that goes with an interface language: Spanish for a
+ * Spanish interface, English for every other — including Japanese, where the
+ * first voice already is the player's own and English is what a real train
+ * adds after it. It used to be read off `navigator.language`, which stopped
+ * being the right question the day the interface got a language selector:
+ * someone who switches the screen to Español expects the train to follow.
+ */
+function secondLangForInterface(): PaSecondLang {
+  return getLocale() === 'es' ? 'es' : 'en'
 }
 
 
@@ -269,7 +284,9 @@ export class Game {
   private lastMarkedStation = -1
   /** DayNightCycle's own starting hour, so the line starts already populated for it. */
   private readonly dayNightStartHour = 7.5
-  private paLang: PaSecondLang = detectSecondLang()
+  /** True once the second voice was picked by hand — after that the interface language no longer moves it. */
+  private paLangChosen = storedSecondLang() !== null
+  private paLang: PaSecondLang = storedSecondLang() ?? secondLangForInterface()
   private flow!: PassengerFlow
   private schedule!: Schedule
   /** Shown once, the first time the player cuts a boarding short. */
@@ -403,8 +420,10 @@ export class Game {
       powerPreference: 'high-performance',
       // Screenshot harness only (?capture): keeps the drawing buffer
       // readable for canvas.drawImage-based captures. Costs memory/perf, so
-      // never on by default — nobody plays with this flag.
-      preserveDrawingBuffer: new URLSearchParams(window.location.search).has('capture'),
+      // never on by default — nobody plays with this flag. A tester tool: a
+      // player's URL cannot switch it on, and a store build has no code for it.
+      preserveDrawingBuffer:
+        import.meta.env.VITE_STORE_BUILD !== '1' && isTesterMode() && new URLSearchParams(window.location.search).has('capture'),
     })
     // `?dpr=` (dev and tester mode only, see gfxFlags) overrides the shipped
     // rule so a probe can be repeated with more pixels than the phone normally
@@ -550,7 +569,13 @@ export class Game {
     // angular sectors is the experiment that buys the graphics budget for what
     // comes next; leaving it behind a flag is what makes it measurable against
     // the world exactly as it is today.
-    this.sectorReport = sectorizeWorld(this.scene, { sectors: requestedSectors() })
+    // A tester tool as well, and for a sharper reason than tidiness: with the
+    // pieces live, a season change repaints pools that are not the ones being
+    // drawn (see setSectorsEnabled), so `?sectors=6` on the public URL was a
+    // visual bug anyone could switch on.
+    this.sectorReport = sectorizeWorld(this.scene, {
+      sectors: import.meta.env.VITE_STORE_BUILD !== '1' && isTesterMode() ? requestedSectors() : 1,
+    })
     
     this.controls = new Controls(mount, {
       onNotchChange: (n) => {
@@ -579,8 +604,9 @@ export class Game {
         this.ui.setScheduleLevel(level)
       },
       onPaLangSet: (lang) => {
-        this.paLang = lang
+        this.paLangChosen = true
         writePref(PA_LANG_KEY, lang)
+        this.setPaLang(lang)
       },
       onTeleport: (idx) => this.teleportToStation(idx),
       onPerfToggle: () => this.togglePerfRecording(),
@@ -633,8 +659,19 @@ export class Game {
       // repeat delay, D opened the doors and shut them again on the boarding
       // it had just started (and P started and stopped the recording).
       if (e.repeat) return
-      if (e.code === 'KeyP') this.togglePerfRecording()
+      // P starts and stops the frame-time recording: a tester tool, like the
+      // block in the pause menu it mirrors.
+      if (import.meta.env.VITE_STORE_BUILD !== '1' && e.code === 'KeyP' && isTesterMode()) this.togglePerfRecording()
       if (e.code === 'KeyD') this.handleDoorButton()
+    })
+    // The interface language changed (pause menu or welcome screen). The UI
+    // redraws itself; what the game owes is the two things only it can build.
+    onLocaleChange(() => {
+      // The second PA voice follows the interface until the player has picked
+      // one by hand — see secondLangForInterface.
+      if (!this.paLangChosen) this.setPaLang(secondLangForInterface())
+      // The tester headline is a sentence built here, in the old language.
+      this.pushPerfState()
     })
     // Leaving the page is a PAUSE, not just silence. This used to only mute:
     // rAF freezes by itself while the tab is hidden, so the simulation simply
@@ -787,6 +824,31 @@ export class Game {
     ]
   }
 
+  /**
+   * Switches the second PA voice — and asks for its audio NOW.
+   *
+   * The sprites are otherwise requested only when the target station changes
+   * (see step()). So choosing English halfway between two stations left
+   * nothing decoded for it: the arrival and door-closing announcements at the
+   * next stop played in Japanese alone, with the music still ducked for a
+   * second voice that never came, and the setting looked broken until the
+   * station after. Request this arc and the next here, the same pair step()
+   * would have asked for.
+   *
+   * Deliberately NOT done by resetting `lastMarkedStation`: that would also
+   * stamp a spurious 'station' mark into a recording or a probe in progress.
+   * Before the first gesture there is no audio context and the call is a
+   * no-op; start() makes the first request with whatever is chosen by then.
+   */
+  private setPaLang(lang: PaSecondLang) {
+    this.paLang = lang
+    this.ui.setPaLang(lang)
+    if (lang === 'off') return
+    const arc = Math.floor(this.train.targetStationIndex / ARC_SIZE)
+    const arcs = Math.ceil(STATIONS.length / ARC_SIZE)
+    audio.preloadAnnouncements([lang], [arc, (arc + 1) % arcs])
+  }
+
   /** The two fixed words, in both languages. */
   private paClosingLines(): AnnounceSegment[] {
     if (this.paLang === 'off') return []
@@ -803,6 +865,10 @@ export class Game {
    * was measured in is unfalsifiable.
    */
   private togglePerfRecording(persistDuringRun = true, runContext: Record<string, unknown> = {}) {
+    // Nothing below exists in a store build: the recorder reads the user
+    // agent and the unmasked GPU, and a game sold to players has no business
+    // collecting either, even into a log that never leaves the device.
+    if (import.meta.env.VITE_STORE_BUILD === '1') return
     if (this.perf.recording) {
       this.perf.stop()
       setActivePerfLog(null)
@@ -893,7 +959,11 @@ export class Game {
   }
 
   private pushPerfState() {
-    this.ui.setPerfState(this.perf.recording, this.perf.headline, this.perf.frames > 0 || PerfLog.hasStored())
+    // The block this feeds is only built for a tester (UI.perfToolsHtml), so
+    // for a player there is nothing to format — and nothing to read from
+    // storage on every pause.
+    if (import.meta.env.VITE_STORE_BUILD === '1' || !isTesterMode()) return
+    this.ui.setPerfState(this.perf.recording, perfHeadline(this.perf), this.perf.frames > 0 || PerfLog.hasStored())
   }
 
   private start() {
@@ -1114,9 +1184,9 @@ export class Game {
     // Narrate only the moments that change the driving: precipitation
     // starting or stopping. Cloud cover comes and goes without commentary.
     if (!wasFalling && (next === 'rain' || next === 'storm')) {
-      this.ui.showWeatherToast(winter ? 'Empieza a nevar ❄️' : next === 'storm' ? 'Un frente de tormenta encima ⛈️' : 'Empieza a llover 🌧️')
+      this.ui.showWeatherToast(t(winter ? 'front.snowStart' : next === 'storm' ? 'front.stormStart' : 'front.rainStart'))
     } else if (wasFalling && next !== 'rain' && next !== 'storm') {
-      this.ui.showWeatherToast(winter ? 'Deja de nevar' : 'Escampa ☂️')
+      this.ui.showWeatherToast(t(winter ? 'front.snowStop' : 'front.rainStop'))
     }
   }
 
@@ -1202,12 +1272,7 @@ export class Game {
     if (cond !== 'dry' && !this.railTipShown && this.started) {
       this.railTipShown = true
       writePref(RAIL_TIP_KEY, '1')
-      this.ui.showHint(
-        'Adherencia reducida',
-        cond === 'wet'
-          ? 'Con el carril mojado los frenos altos patinan: B4–B7 rinden igual (poco). Empieza a frenar antes — desde la baliza de 250 m, mejor por debajo de 65 km/h.'
-          : 'Nieve en el carril: B3 en adelante rinden igual (poco). Frena mucho antes — desde la baliza de 250 m, mejor por debajo de 55 km/h.',
-      )
+      this.ui.showHint(t('hint.rail.title'), t(cond === 'wet' ? 'hint.rail.wet' : 'hint.rail.snow'))
     }
   }
 
@@ -1297,10 +1362,11 @@ export class Game {
   }
 
   /**
-   * Tester teleport (the line-diagram sheet): land 300 units short of the
-   * chosen platform, driving. Any half-open stop is abandoned WITHOUT the
-   * left-behind penalty — a jump is a test action, not a service failure —
-   * and the timetable resyncs to ON TIME at the landing point.
+   * «Go to a station» (the sheet behind the station pills, the line diagram
+   * and the pause menu): land 300 units short of the chosen platform, at a
+   * stand. Any half-open stop is abandoned WITHOUT the left-behind penalty —
+   * a jump is a fresh start, not a service failure — and the timetable
+   * resyncs to ON TIME at the landing point.
    */
   private teleportToStation(idx: number, announce = true) {
     if (!this.started) return
@@ -1349,10 +1415,7 @@ export class Game {
     if (wasBoarding && !this.interruptTipShown) {
       this.interruptTipShown = true
       writePref(INTERRUPT_TIP_KEY, '1')
-      this.ui.showHint(
-        'Has cortado el embarque',
-        'Ganas tiempo para el horario, pero quien no haya llegado a la puerta se queda en el andén — y cuenta en tu contra.',
-      )
+      this.ui.showHint(t('hint.interrupt.title'), t('hint.interrupt'))
     }
   }
 
@@ -1434,8 +1497,8 @@ export class Game {
       if (this.transfer.phase === 'boarding') this.passengers.releaseQueue(idx, this.train.boardingSeconds)
     }
     if (!info.auto) {
-      if (info.delaySeconds <= OPEN_INSTANT_SECONDS) this.applyDoorBonus(DOOR_OPEN_INSTANT_POINTS, '¡Puertas al instante!')
-      else if (info.delaySeconds <= OPEN_QUICK_SECONDS) this.applyDoorBonus(DOOR_OPEN_QUICK_POINTS, 'Puertas rápidas')
+      if (info.delaySeconds <= OPEN_INSTANT_SECONDS) this.applyDoorBonus(DOOR_OPEN_INSTANT_POINTS, t('bonus.doorsInstant'))
+      else if (info.delaySeconds <= OPEN_QUICK_SECONDS) this.applyDoorBonus(DOOR_OPEN_QUICK_POINTS, t('bonus.doorsQuick'))
     }
   }
 
@@ -1499,7 +1562,7 @@ export class Game {
       if (info.delaySeconds < CLOSE_HURRY_SECONDS) this.handleDoorsClosingWarning()
     }
     // Not for a close that cut the boarding short — see isSharpDeparture.
-    if (isSharpDeparture(info)) this.applyDoorBonus(DOOR_CLOSE_SHARP_POINTS, '¡Salida puntual!')
+    if (isSharpDeparture(info)) this.applyDoorBonus(DOOR_CLOSE_SHARP_POINTS, t('bonus.departure'))
   }
 
   /**
@@ -2429,6 +2492,7 @@ export class Game {
    * stops and opens the menu with the log ready to copy.
    */
   private startProbe(kind: 'sectors' | 'graphics023') {
+    if (import.meta.env.VITE_STORE_BUILD === '1') return
     if (!this.started || this.probe) return
     if (this.perf.recording) this.togglePerfRecording()
     const before = {
@@ -2482,6 +2546,7 @@ export class Game {
   }
 
   private nextProbeLeg() {
+    if (import.meta.env.VITE_STORE_BUILD === '1') return
     const p = this.probe!
     p.leg++
     if (p.leg >= p.totalLegs) {
@@ -2520,12 +2585,17 @@ export class Game {
     // Full power: the leg is 300 units and we want it driven, not crawled.
     this.train.setNotch(MAX_NOTCH)
     this.controls.syncNotch(MAX_NOTCH)
-    const abLabel = p.abReady ? (plan.sectorsOn ? ' · sectores ON' : ' · sectores OFF') : ''
-    const label = p.kind === 'graphics023' ? 'Prueba gráfica 0.2.3 · Nara ↔ Nishiki · invierno + ventisca + noche' : 'Prueba A/B sectores'
-    this.ui.showProbeToast(`${label}${this.muted ? ' (SILENCIADA)' : ''} — tramo ${p.leg + 1} de ${p.totalLegs}${abLabel}`)
+    this.ui.showProbeToast(tt('probe.progress', {
+      label: tt(p.kind === 'graphics023' ? 'probe.graphics' : 'probe.sectors'),
+      muted: this.muted ? tt('probe.muted') : '',
+      leg: p.leg + 1,
+      total: p.totalLegs,
+      sectors: p.abReady ? tt(plan.sectorsOn ? 'probe.sectorsOn' : 'probe.sectorsOff') : '',
+    }))
   }
 
   private updateProbe(dt: number) {
+    if (import.meta.env.VITE_STORE_BUILD === '1') return
     const p = this.probe!
     if (p.arming > 0) {
       p.arming--
@@ -2559,29 +2629,24 @@ export class Game {
   }
 
   private finishProbe() {
+    if (import.meta.env.VITE_STORE_BUILD === '1') return
     const kind = this.probe!.kind
     this.endProbe()
     // Straight to the menu, where the log is waiting behind «Copiar log».
     this.ui.openPauseMenu()
-    if (kind === 'graphics023') {
-      this.ui.showHint(
-        'Prueba gráfica 0.2.3 completada',
-        'Copia el log desde este menú y anota si el móvil estaba frío, templado, caliente o incómodo al terminar. El mundo y la hora ya se han restaurado.',
-      )
-    }
+    if (kind === 'graphics023') this.ui.showHint(tt('probe.done.title'), tt('probe.done'))
   }
 
   /** Pausing mid-run makes the log unusable, so say so instead of leaving a half-run behind. */
   private abortProbe() {
+    if (import.meta.env.VITE_STORE_BUILD === '1') return
     const minutes = this.probe?.kind === 'graphics023' ? 6 : 2
     this.endProbe()
-    this.ui.showHint(
-      'Prueba cancelada',
-      `Se ha pausado a mitad, y eso deja recursos cargados fuera del registro: el log ya no diría la verdad. Vuelve a lanzarla y déjala terminar sola (unos ${minutes} minutos).`,
-    )
+    this.ui.showHint(tt('probe.cancelled.title'), tt('probe.cancelled', { minutes }))
   }
 
   private endProbe() {
+    if (import.meta.env.VITE_STORE_BUILD === '1') return
     const p = this.probe!
     this.probe = null
     this.ui.hideProbeProgress()
@@ -2991,7 +3056,7 @@ export class Game {
       this.atmoTipTimer += dt
       if (this.atmoTipTimer > 22) {
         this.atmoTipShown = true
-        this.ui.showHint('El cielo es tuyo', 'Toca el reloj de arriba para abrir «Atmósfera»: hora del día, estación del año y clima — el mundo cambia al instante.')
+        this.ui.showHint(t('hint.atmo.title'), t('hint.atmo'))
       }
     }
     // Positional platform murmur: nearest station (ahead or just passed)
@@ -3018,7 +3083,7 @@ export class Game {
     perfPhase('f:camera', () => this.updateCameraFromTrain())
     perfPhase('f:track', () => this.updateTrackView(dt))
     perfPhase('f:lever', () => this.updateLever(dt))
-    this.ui.updateClock(this.dayNight.timeOfDay, this.dayNight.phaseLabel)
+    this.ui.updateClock(this.dayNight.timeOfDay, this.dayNight.phase)
     if (this.cameraMode === 'platform') this.ui.setCctvLabel(STATIONS[this.platformStation].nameEn)
     this.ui.updateAtmoPhase(this.season, this.weather, this.dayNight.timeOfDay)
     // Progress along the current segment for the HUD's reference bar.

@@ -1,0 +1,233 @@
+// 日本語 — written for people who know what a 停止位置 is.
+//
+// This is NOT a translation of the Spanish word for word. The people most
+// likely to read it are Japanese railway enthusiasts, and they will notice a
+// 運転手 where a 運転士 belongs before they notice anything else. So the
+// vocabulary is the railway's own. In use below:
+//
+//   運転士 (never 運転手) · マスコン · 力行 · 非常ブレーキ · 停止位置
+//   定時 / 早着 / 遅延 · ダイヤ · ホーム · ドア扱い · 乗降 · 発車
+//   積み残し · 滑走 · 通過
+//
+// and, for whoever adds a string that needs them: 惰行 (coasting), 制動 /
+// 常用ブレーキ (service braking), ノッチ, 制限速度, 時刻表 (the printed
+// timetable — the running schedule a driver keeps is ダイヤ), のりば.
+//
+// Register is です・ます throughout; HUD labels and toasts may be bare nouns,
+// the way a cab display is. Punctuation is full-width (：、。「」), numbers and
+// units stay half-width.
+//
+// `about.legal` says outright that the line is 架空 (fictional): the stations
+// borrow real place names and sit in an impossible order, and without that
+// sentence a Japanese reader takes it for a mistake rather than a choice.
+//
+// Pending a native railfan's read-through before release — see the WP2b notes.
+
+import type { Messages } from './en.ts'
+
+export const ja: Messages = {
+  // ——— HUD ———
+  'hud.menu': 'メニュー',
+  'hud.atmo': '空と季節：時刻・季節・天気',
+  'hud.atmo.now': '空と季節：{season}、{weather}',
+  'hud.station.now': 'ただいま',
+  'hud.station.next': '次は',
+  'hud.timetable': 'ダイヤ',
+  'hud.onboard': '車内 {n}人',
+  'hud.best': 'ベスト {n}',
+  'hud.mute': '音を消す',
+  'hud.unmute': '音を出す',
+  'hud.camera': '視点：{view}。タップで切り替えます。',
+  'hud.ebrake': '非常ブレーキ',
+
+  'door.idle': 'ドア',
+  'door.can-open': '▶ ドア開',
+  'door.boarding': '◀ すぐ閉める',
+  'door.can-close': '◀ ドア閉',
+  'door.closing': '戸閉中…',
+
+  'camera.cab': '運転台',
+  'camera.exterior': '車外',
+  'camera.platform': 'ホーム',
+
+  'unit.seconds': '{s}秒',
+
+  // ——— Sky: phases of the day ———
+  'phase.smallHours': '未明',
+  'phase.firstLight': '明け方',
+  'phase.sunrise': '日の出',
+  'phase.morning': '朝',
+  'phase.midMorning': '昼前',
+  'phase.midday': '昼',
+  'phase.afternoon': '午後',
+  'phase.sunset': '日の入り',
+  'phase.twilight': '夕暮れ',
+  'phase.night': '夜',
+  'phase.deepNight': '深夜',
+
+  // ——— Atmosphere panel ———
+  'atmo.title': '空と季節',
+  'atmo.hint': 'すぐに反映されます。設定中も、世界は動き続けています。',
+  'atmo.time': '時刻',
+  'atmo.season': '季節',
+  'atmo.weather': '天気',
+  'atmo.auto': '自動',
+  'atmo.autoHint': '空の移ろいにおまかせします。前線がやって来ては、自然に去っていきます。',
+  'atmo.now': '現在：{phase}',
+  'atmo.done': '完了',
+
+  'time.sunrise': '日の出',
+  'time.midday': '昼',
+  'time.sunset': '日の入り',
+  'time.dusk': '夕暮れ',
+  'time.night': '夜',
+
+  'season.spring': '春',
+  'season.summer': '夏',
+  'season.autumn': '秋',
+  'season.winter': '冬',
+
+  'weather.clear': '晴れ',
+  'weather.cloudy': '曇り',
+  'weather.rain': '雨',
+  'weather.storm': '雷雨',
+  'weather.rain.winter': '雪',
+  'weather.storm.winter': '吹雪',
+
+  'rain.drizzle': '霧雨',
+  'rain.steady': '本降りの雨',
+  'rain.downpour': '土砂降り',
+  'rain.stormFar': '遠くで雷',
+  'rain.stormNear': '頭上で雷雨',
+  'rain.snowLight': '小雪',
+  'rain.snow': '雪',
+  'rain.snowHeavy': '大雪',
+  'rain.blizzard': '猛吹雪',
+
+  'front.snowStart': '雪が降り始めました ❄️',
+  'front.stormStart': '雷雨がやって来ました ⛈️',
+  'front.rainStart': '雨が降り始めました 🌧️',
+  'front.snowStop': '雪がやみました',
+  'front.rainStop': '雨が上がりました ☂️',
+
+  // ——— Adhesion ———
+  'rail.wet': '≤{kmh} km/h・レール湿潤、早めにブレーキ',
+  'rail.snow': '≤{kmh} km/h・レール凍結、かなり早めにブレーキ',
+
+  // ——— Welcome screen ———
+  'start.tagline': 'あなたが運転士です。寺社、山里、ネオン、そして海。ミニチュアの日本をぐるりと一周し、夜明け前から次の夜明け前まで走り抜けます。',
+  'start.board': '運転台に乗り込む 🚃',
+  'howto.goal.label': '目標：',
+  'howto.goal': '各駅のホームで、停止位置にぴたりと停めます。',
+  'howto.lever.label': 'マスコン：',
+  'howto.lever': '上に動かすと力行（P1〜P5）、下に動かすとブレーキ（B1〜B7／EB）です。',
+  'howto.doors.label': 'ドア：',
+  'howto.doors': '停車したらドアを開け、乗降が終わったら閉めます。すばやいドア扱いにはボーナスがつきます。',
+  'help.keyboard.label': 'キーボード：',
+  'help.keyboard': '↑／W で力行、↓／S でブレーキ、スペースで非常ブレーキ、D でドア。',
+
+  // ——— Pause menu ———
+  'menu.title': '一時停止',
+  'menu.resume': '運転再開',
+  'menu.timeScale': '昼夜サイクルの速さ',
+  'menu.timeScale.slow': 'ゆっくり',
+  'menu.timeScale.normal': '標準',
+  'menu.timeScale.fast': 'はやい',
+  'menu.atmo': '空と季節 — 時刻・季節・天気',
+  'menu.timetable': 'ダイヤ',
+  'menu.pa': '車内放送',
+  'menu.pa.off': '音声なし（チャイムのみ）',
+  'menu.controls': '操作方法',
+  'menu.close': '閉じる',
+
+  'schedule.relaxed': 'ゆとり',
+  'schedule.relaxed.hint': '余裕たっぷり',
+  'schedule.normal': '標準',
+  'schedule.normal.hint': '少しだけ余裕あり',
+  'schedule.strict': '厳しめ',
+  'schedule.strict.hint': '正確な運転が求められます',
+
+  'help.lever.label': 'マスコン：',
+  'help.lever': '上で力行（P1〜P5）、下でブレーキ（B1〜B7／EB）。',
+  'help.doors.label': 'ドア：',
+  'help.doors': '「ドア」ボタンで、停車後に開け、乗降が済んだら閉めます。',
+  'help.view.label': '視点：',
+  'help.view': 'カメラボタンで運転台・車外・ホームを切り替えます。',
+  'help.stations.label': '駅の移動：',
+  'help.stations': '画面上部の駅名か路線図をタップするか、このメニューの「駅を選んで移動」で、好きな駅のホーム手前へ移動できます。',
+
+  // ——— Station sheet ———
+  'teleport.title': '駅を選んで移動',
+  'teleport.hint': 'ホームの300 m手前に、停車した状態で現れます。ダイヤは合わせ直されるので、遅延にはなりません。',
+  'teleport.cancel': 'キャンセル',
+  'teleport.done': '{station}の300 m手前に移動しました',
+
+  // ——— Toasts ———
+  'stop.perfect': '停止位置ぴったり！ 🎯',
+  'stop.good': '良い停車です',
+  'stop.ok': 'まずまずの停車です',
+  'stop.overshot': 'オーバーランしました…',
+  'stop.undershot': '停止位置の手前で止まりました…',
+  'stop.verdict': '{station}：{verdict}',
+  'stop.missed': '{station}：停車できませんでした。次の駅へ向かいます',
+
+  'transfer.none': '乗降なし',
+  'transfer.missed.one': '{n}人が乗り降りできませんでした',
+  'transfer.missed.other': '{n}人が乗り降りできませんでした',
+  'transfer.full': '満員です！ホームに積み残しが出ました',
+
+  'skip.title': '{station}を通過',
+  'skip.stranded': 'ホームに残された{n}人',
+  'skip.carried.one': '降りられなかった{n}人',
+  'skip.carried.other': '降りられなかった{n}人',
+  'list.separator': '、',
+
+  'punctuality.early': '早着 {time}',
+  'punctuality.onTime': '定時 ⏱',
+  'punctuality.tight': 'ぎりぎり {time}',
+  'punctuality.late': '遅延 {time}',
+
+  'bonus.doorsInstant': '電光石火のドア扱い！',
+  'bonus.doorsQuick': 'すばやいドア扱い',
+  'bonus.departure': '定時発車！',
+
+  // ——— One-off explanations ———
+  'hint.ok': '了解',
+  'hint.rail.title': 'レールが滑りやすい状態です',
+  'hint.rail.wet': 'レールが濡れていると、強いブレーキでは車輪が滑走します。B4〜B7 はどれも同じ（弱い）効きです。早めにブレーキをかけましょう。250 m の標識から、できれば 65 km/h 以下が目安です。',
+  'hint.rail.snow': 'レールに雪が積もっています。B3 以上はどれも同じ（弱い）効きです。かなり早めにブレーキをかけましょう。250 m の標識から、できれば 55 km/h 以下が目安です。',
+  'hint.interrupt.title': '乗降を打ち切りました',
+  'hint.interrupt': 'ダイヤ上の時間は稼げますが、ドアまでたどり着けなかったお客さまはホームに取り残され、減点になります。',
+  'hint.atmo.title': '空はあなたのもの',
+  'hint.atmo': '上の時計をタップすると「空と季節」が開きます。時刻・季節・天気を選べば、世界がすぐに変わります。',
+
+  // ——— About / legal ———
+  'about.title': 'このゲームについて',
+  'about.independent': 'ジャパンループはインディーゲームです。',
+  'about.createdBy': '制作：{author}',
+  'about.privacy.title': 'プライバシー',
+  'about.privacy': 'ジャパンループはデータを一切収集しません。ベストスコアと設定は、この端末の中にだけ保存されます。',
+  'about.privacy.link': 'プライバシーポリシー',
+  'about.licenses.title': 'ライセンス',
+  'about.licenses.three': 'three.js（3Dエンジン）：MIT ライセンス',
+  'about.crew.title': '乗務員紹介',
+  'about.crew.fiction': 'このゲームづくりの「こだわり」に顔をつけた、7人の架空の人物です。',
+  'about.legal.title': '免責事項',
+  'about.legal': 'インディーゲームです。世界・車両・駅メロディーはすべてオリジナルです。いかなる鉄道事業者とも提携しておらず、協賛も受けていません。駅名は日本の実在の地名を借りたものにすぎず、路線は架空のものです。',
+  'about.back': '戻る',
+
+  'team.aiko.role': 'クリエイティブディレクター／元アマチュア運転士',
+  'team.aiko.note': 'スタジオを立ち上げるまでの3年間、録音機を手に東京じゅうのホームを歩き回りました。',
+  'team.marco.role': 'リードプログラマー',
+  'team.marco.note': '12歳のとき QBasic で初めての鉄道シミュレーターを作り、それ以来ずっと作り続けています。',
+  'team.yui.role': 'アート・世界観',
+  'team.yui.note': '環状線の30のホームすべてを、四季それぞれに撮影しました。',
+  'team.diego.role': 'サウンドデザイン',
+  'team.diego.note': '各駅のオリジナルメロディーを、1987年製のアップライトピアノで作曲しています。',
+  'team.haruto.role': '鉄道考証・鉄道史',
+  'team.haruto.note': '絶版になった時刻表を集めていて、考証の甘いところはチーム全員に指摘して回ります。',
+  'team.lena.role': 'UX・インターフェース',
+  'team.lena.note': 'ただのソフトウェアでも、マスコンには「重み」が感じられなければならないと言って譲りません。',
+  'team.sam.role': 'プロデュース・コミュニティ',
+  'team.sam.note': 'リリースのたびに、ほかの6人の意見を本当にまとめ上げているのはこの人です。',
+}

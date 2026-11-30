@@ -10,6 +10,20 @@ const skyRnd = worldStream('sky')
 // One full 24h cycle every REAL_SECONDS_PER_DAY seconds of play.
 const REAL_SECONDS_PER_DAY = 8 * 60
 
+/** The named stretches of the day, in the order the clock meets them. */
+export type DayPhase =
+  | 'smallHours'
+  | 'firstLight'
+  | 'sunrise'
+  | 'morning'
+  | 'midMorning'
+  | 'midday'
+  | 'afternoon'
+  | 'sunset'
+  | 'twilight'
+  | 'night'
+  | 'deepNight'
+
 interface Keyframe {
   hour: number
   skyTop: THREE.Color
@@ -22,7 +36,8 @@ interface Keyframe {
   fogColor: THREE.Color
   fogNear: number
   fogFar: number
-  label: string
+  /** Which part of the day this is — an id, not a caption: the HUD clock looks its name up as `phase.<id>` in the active language. */
+  phase: DayPhase
 }
 
 const C = (hex: number) => new THREE.Color(hex)
@@ -32,19 +47,19 @@ const SUN_DIR_SCRATCH = new THREE.Vector3()
 const MOON_DIR_SCRATCH = new THREE.Vector3()
 
 const KEYFRAMES: Keyframe[] = [
-  { hour: 0, skyTop: C(0x03040d), skyMid: C(0x070a18), skyBottom: C(0x0c1226), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.16, fogColor: C(0x05060f), fogNear: 70, fogFar: 1500, label: 'Madrugada' },
-  { hour: 3.5, skyTop: C(0x050714), skyMid: C(0x0b1024), skyBottom: C(0x121a35), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.17, fogColor: C(0x070a18), fogNear: 70, fogFar: 1500, label: 'Madrugada' },
-  { hour: 5, skyTop: C(0x142042), skyMid: C(0x2b2a58), skyBottom: C(0x3a3560), sunColor: C(0x8a7bb8), sunIntensity: 0.25, ambientIntensity: 0.28, fogColor: C(0x241f3d), fogNear: 90, fogFar: 1450, label: 'Alba' },
-  { hour: 6, skyTop: C(0x2c3a6b), skyMid: C(0x8a5e78), skyBottom: C(0xe08a5c), sunColor: C(0xffab6b), sunIntensity: 0.9, ambientIntensity: 0.42, fogColor: C(0xe08a5c), fogNear: 110, fogFar: 1400, label: 'Amanecer' },
-  { hour: 7.5, skyTop: C(0x5f8ad0), skyMid: C(0xa9b6da), skyBottom: C(0xffd9a0), sunColor: C(0xffdcb0), sunIntensity: 1.4, ambientIntensity: 0.55, fogColor: C(0xe8d0b8), fogNear: 150, fogFar: 1300, label: 'Mañana' },
-  { hour: 10, skyTop: C(0x3f7fe0), skyMid: C(0x7fb2ef), skyBottom: C(0xbfe3ff), sunColor: C(0xfff3da), sunIntensity: 1.7, ambientIntensity: 0.65, fogColor: C(0xcfe8ff), fogNear: 200, fogFar: 1500, label: 'Media mañana' },
-  { hour: 13, skyTop: C(0x2f74e6), skyMid: C(0x78b0f4), skyBottom: C(0xcdeaff), sunColor: C(0xffffff), sunIntensity: 1.85, ambientIntensity: 0.7, fogColor: C(0xd8edff), fogNear: 220, fogFar: 1600, label: 'Mediodía' },
-  { hour: 16, skyTop: C(0x3d78d8), skyMid: C(0x90b5e8), skyBottom: C(0xdcecf7), sunColor: C(0xfff0d8), sunIntensity: 1.6, ambientIntensity: 0.6, fogColor: C(0xdde8f2), fogNear: 180, fogFar: 1400, label: 'Tarde' },
-  { hour: 17.5, skyTop: C(0x3a5aa8), skyMid: C(0xa07890), skyBottom: C(0xf0955c), sunColor: C(0xffa860), sunIntensity: 1.2, ambientIntensity: 0.5, fogColor: C(0xf0955c), fogNear: 130, fogFar: 1200, label: 'Atardecer' },
-  { hour: 18.5, skyTop: C(0x2a2f5c), skyMid: C(0x8f4260), skyBottom: C(0xe0603f), sunColor: C(0xff7a4a), sunIntensity: 0.7, ambientIntensity: 0.38, fogColor: C(0x8a3f45), fogNear: 90, fogFar: 1000, label: 'Crepúsculo' },
-  { hour: 19.5, skyTop: C(0x141235), skyMid: C(0x35264e), skyBottom: C(0x5a3a5e), sunColor: C(0x9a5aa0), sunIntensity: 0.3, ambientIntensity: 0.28, fogColor: C(0x281f3d), fogNear: 80, fogFar: 1450, label: 'Noche' },
-  { hour: 21, skyTop: C(0x05071a), skyMid: C(0x0d112a), skyBottom: C(0x161c3a), sunColor: C(0x33447a), sunIntensity: 0.08, ambientIntensity: 0.2, fogColor: C(0x0a0d1e), fogNear: 70, fogFar: 1500, label: 'Noche cerrada' },
-  { hour: 24, skyTop: C(0x03040d), skyMid: C(0x070a18), skyBottom: C(0x0c1226), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.16, fogColor: C(0x05060f), fogNear: 70, fogFar: 1500, label: 'Madrugada' },
+  { hour: 0, skyTop: C(0x03040d), skyMid: C(0x070a18), skyBottom: C(0x0c1226), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.16, fogColor: C(0x05060f), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
+  { hour: 3.5, skyTop: C(0x050714), skyMid: C(0x0b1024), skyBottom: C(0x121a35), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.17, fogColor: C(0x070a18), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
+  { hour: 5, skyTop: C(0x142042), skyMid: C(0x2b2a58), skyBottom: C(0x3a3560), sunColor: C(0x8a7bb8), sunIntensity: 0.25, ambientIntensity: 0.28, fogColor: C(0x241f3d), fogNear: 90, fogFar: 1450, phase: 'firstLight' },
+  { hour: 6, skyTop: C(0x2c3a6b), skyMid: C(0x8a5e78), skyBottom: C(0xe08a5c), sunColor: C(0xffab6b), sunIntensity: 0.9, ambientIntensity: 0.42, fogColor: C(0xe08a5c), fogNear: 110, fogFar: 1400, phase: 'sunrise' },
+  { hour: 7.5, skyTop: C(0x5f8ad0), skyMid: C(0xa9b6da), skyBottom: C(0xffd9a0), sunColor: C(0xffdcb0), sunIntensity: 1.4, ambientIntensity: 0.55, fogColor: C(0xe8d0b8), fogNear: 150, fogFar: 1300, phase: 'morning' },
+  { hour: 10, skyTop: C(0x3f7fe0), skyMid: C(0x7fb2ef), skyBottom: C(0xbfe3ff), sunColor: C(0xfff3da), sunIntensity: 1.7, ambientIntensity: 0.65, fogColor: C(0xcfe8ff), fogNear: 200, fogFar: 1500, phase: 'midMorning' },
+  { hour: 13, skyTop: C(0x2f74e6), skyMid: C(0x78b0f4), skyBottom: C(0xcdeaff), sunColor: C(0xffffff), sunIntensity: 1.85, ambientIntensity: 0.7, fogColor: C(0xd8edff), fogNear: 220, fogFar: 1600, phase: 'midday' },
+  { hour: 16, skyTop: C(0x3d78d8), skyMid: C(0x90b5e8), skyBottom: C(0xdcecf7), sunColor: C(0xfff0d8), sunIntensity: 1.6, ambientIntensity: 0.6, fogColor: C(0xdde8f2), fogNear: 180, fogFar: 1400, phase: 'afternoon' },
+  { hour: 17.5, skyTop: C(0x3a5aa8), skyMid: C(0xa07890), skyBottom: C(0xf0955c), sunColor: C(0xffa860), sunIntensity: 1.2, ambientIntensity: 0.5, fogColor: C(0xf0955c), fogNear: 130, fogFar: 1200, phase: 'sunset' },
+  { hour: 18.5, skyTop: C(0x2a2f5c), skyMid: C(0x8f4260), skyBottom: C(0xe0603f), sunColor: C(0xff7a4a), sunIntensity: 0.7, ambientIntensity: 0.38, fogColor: C(0x8a3f45), fogNear: 90, fogFar: 1000, phase: 'twilight' },
+  { hour: 19.5, skyTop: C(0x141235), skyMid: C(0x35264e), skyBottom: C(0x5a3a5e), sunColor: C(0x9a5aa0), sunIntensity: 0.3, ambientIntensity: 0.28, fogColor: C(0x281f3d), fogNear: 80, fogFar: 1450, phase: 'night' },
+  { hour: 21, skyTop: C(0x05071a), skyMid: C(0x0d112a), skyBottom: C(0x161c3a), sunColor: C(0x33447a), sunIntensity: 0.08, ambientIntensity: 0.2, fogColor: C(0x0a0d1e), fogNear: 70, fogFar: 1500, phase: 'deepNight' },
+  { hour: 24, skyTop: C(0x03040d), skyMid: C(0x070a18), skyBottom: C(0x0c1226), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.16, fogColor: C(0x05060f), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
 ]
 
 // Written into per call rather than allocated: lerpKeyframes runs every
@@ -61,7 +76,7 @@ const KF_SCRATCH: Keyframe = {
   fogColor: new THREE.Color(),
   fogNear: 200,
   fogFar: 1500,
-  label: '',
+  phase: 'morning',
 }
 
 function lerpKeyframes(hour: number): Keyframe {
@@ -87,7 +102,7 @@ function lerpKeyframes(hour: number): Keyframe {
   out.fogColor.copy(a.fogColor).lerp(b.fogColor, f)
   out.fogNear = THREE.MathUtils.lerp(a.fogNear, b.fogNear, f)
   out.fogFar = THREE.MathUtils.lerp(a.fogFar, b.fogFar, f)
-  out.label = f < 0.5 ? a.label : b.label
+  out.phase = f < 0.5 ? a.phase : b.phase
   return out
 }
 
@@ -296,8 +311,8 @@ export class DayNightCycle {
     return this.currentKf.skyBottom
   }
 
-  get phaseLabel(): string {
-    return this.currentKf.label
+  get phase(): DayPhase {
+    return this.currentKf.phase
   }
 
   private sunElevationDeg(): number {
@@ -337,7 +352,7 @@ export class DayNightCycle {
     if (!this.paused) {
       this.timeOfDay = (this.timeOfDay + (dt * 24) / REAL_SECONDS_PER_DAY) % 24
     }
-    // Blend once per frame; getters (horizonColor, phaseLabel) serve from this cache.
+    // Blend once per frame; getters (horizonColor, phase) serve from this cache.
     const kf = lerpKeyframes(this.timeOfDay)
     this.currentKf = kf
 

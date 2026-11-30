@@ -1,20 +1,37 @@
-// Japan Loop is presented as the work of a small indie team — seven
-// railfans and Japanophiles who share one rule: if it isn't fun, immersive,
-// and good to look at and listen to, it doesn't ship. Fictional flavor text
-// for the credits screen, not a real studio roster.
+// The crew of the credits: seven invented railfans and Japanophiles who share
+// one rule — if it isn't fun, immersive, and good to look at and listen to, it
+// doesn't ship. They are FICTION, and the About screen says so right above the
+// list, before anyone reads a name. It did not always: the same seven used to
+// be introduced in the first person as the studio that made the game, with the
+// disclaimer in small print underneath, which on a store page sold by one
+// individual is a false statement about who the developer is.
+//
+// Only the names live here. What each one does and their one-line story are
+// `team.<id>.role` / `team.<id>.note` in the catalogues (src/i18n), because
+// those are sentences and sentences get translated; a name does not.
 
 export interface TeamMember {
+  id: 'aiko' | 'marco' | 'yui' | 'diego' | 'haruto' | 'lena' | 'sam'
   name: string
-  role: string
-  note: string
 }
 
 export const TEAM: TeamMember[] = [
-  { name: 'Aiko Tanabe', role: 'Directora creativa & ex-conductora aficionada', note: 'Se pasó tres años recorriendo andenes de todo Tokio con una grabadora antes de fundar el estudio.' },
-  { name: 'Marco Ferretti', role: 'Programador principal', note: 'Construyó su primer simulador de trenes en QBasic a los doce años y nunca lo dejó.' },
-  { name: 'Yui Sakamoto', role: 'Arte y ambientación', note: 'Ha fotografiado los treinta andenes del anillo en las cuatro estaciones del año.' },
-  { name: 'Diego Reyes', role: 'Diseño de sonido', note: 'Compone las melodías originales de cada estación en su piano vertical de 1987.' },
-  { name: 'Haruto Endo', role: 'Investigación e historia ferroviaria', note: 'Colecciona horarios de tren descatalogados y corrige a todo el equipo sobre precisión.' },
-  { name: 'Lena Vogt', role: 'UX e interfaces', note: 'Insiste en que la palanca de mando se sienta "pesada" aunque sea solo software.' },
-  { name: 'Sam Okafor', role: 'Producción y comunidad', note: 'El que de verdad se pone de acuerdo con los otros seis antes de cada lanzamiento.' },
+  { id: 'aiko', name: 'Aiko Tanabe' },
+  { id: 'marco', name: 'Marco Ferretti' },
+  { id: 'yui', name: 'Yui Sakamoto' },
+  { id: 'diego', name: 'Diego Reyes' },
+  { id: 'haruto', name: 'Haruto Endo' },
+  { id: 'lena', name: 'Lena Vogt' },
+  { id: 'sam', name: 'Sam Okafor' },
 ]
+
+/**
+ * The REAL credit line, shown as «Created by …» at the top of About.
+ *
+ * Empty on purpose. Who signs this game is the author's call — a legal name,
+ * a handle, a studio mark — and the stores hold the app to it (the seller
+ * name and the copyright field must agree with what the app says). While it
+ * is empty the screen states only what is certainly true, that this is an
+ * independent game, and prints no author at all rather than a guess.
+ */
+export const AUTHOR_CREDIT: string = ''

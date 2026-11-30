@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { MessageKey } from '../i18n/index.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The four seasons, selectable from the HUD like the time of day. A season
@@ -11,11 +12,13 @@ import * as THREE from 'three'
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
 
-export const SEASONS: { id: Season; label: string; icon: string }[] = [
-  { id: 'spring', label: 'Primavera', icon: '🌸' },
-  { id: 'summer', label: 'Verano', icon: '🌿' },
-  { id: 'autumn', label: 'Otoño', icon: '🍁' },
-  { id: 'winter', label: 'Invierno', icon: '⛄' },
+// Names live in the catalogue (`season.<id>`): this table is what a season
+// IS, and what it is called depends on who is reading.
+export const SEASONS: { id: Season; icon: string }[] = [
+  { id: 'spring', icon: '🌸' },
+  { id: 'summer', icon: '🌿' },
+  { id: 'autumn', icon: '🍁' },
+  { id: 'winter', icon: '⛄' },
 ]
 
 /**
@@ -174,25 +177,29 @@ export type Weather = 'clear' | 'cloudy' | 'rain' | 'storm'
 
 export interface WeatherOption {
   id: Weather
-  label: string
   icon: string
-  /** Winter wears the same state under another name — "Lluvia" in January would be a lie. */
-  winterLabel?: string
+  /** Winter wears the same state under another face — "Rain" in January would be a lie. Its NAME is `weather.<id>.winter` in the catalogue. */
   winterIcon?: string
 }
 
 export const WEATHERS: WeatherOption[] = [
-  { id: 'clear', label: 'Despejado', icon: '☀️' },
-  { id: 'cloudy', label: 'Nublado', icon: '☁️' },
-  { id: 'rain', label: 'Lluvia', icon: '🌧️', winterLabel: 'Nieve', winterIcon: '🌨️' },
-  { id: 'storm', label: 'Tormenta', icon: '⛈️', winterLabel: 'Ventisca', winterIcon: '❄️' },
+  { id: 'clear', icon: '☀️' },
+  { id: 'cloudy', icon: '☁️' },
+  { id: 'rain', icon: '🌧️', winterIcon: '🌨️' },
+  { id: 'storm', icon: '⛈️', winterIcon: '❄️' },
 ]
 
-/** The label/icon a weather wears in a given season (winter renames rain → nieve, tormenta → ventisca). */
-export function weatherFace(weather: Weather, season: Season): { label: string; icon: string } {
+/**
+ * The name and icon a weather wears in a given season (winter renames rain →
+ * snow, storm → blizzard). The name comes back as a catalogue KEY, not as
+ * text: this module decides which weather it is, the screen decides the
+ * language.
+ */
+export function weatherFace(weather: Weather, season: Season): { key: MessageKey; icon: string } {
   const w = WEATHERS.find((x) => x.id === weather)!
   const winter = season === 'winter'
-  return { label: (winter && w.winterLabel) || w.label, icon: (winter && w.winterIcon) || w.icon }
+  const key: MessageKey = winter && (weather === 'rain' || weather === 'storm') ? `weather.${weather}.winter` : `weather.${weather}`
+  return { key, icon: (winter && w.winterIcon) || w.icon }
 }
 
 /** How overcast the sky should aim to be for a weather state (DayNightCycle lerps toward it). */
@@ -212,16 +219,21 @@ export function rainPhase01(hour: number): number {
   return 0.62 + 0.38 * (0.5 - 0.5 * Math.cos((((hour - 4 + 24) % 24) / 24) * Math.PI * 2))
 }
 
-/** What that phase is called right now — shown under the weather picker so the hour's effect is legible, not a secret. */
-export function rainPhaseLabel(weather: Weather, season: Season, hour: number): string {
-  if (weather !== 'rain' && weather !== 'storm') return ''
+/**
+ * What that phase is called right now — shown under the weather picker so the
+ * hour's effect is legible, not a secret. Returns the catalogue key (null when
+ * nothing is falling): it is read every frame, and a key is a constant the
+ * caller can compare without allocating or translating anything.
+ */
+export function rainPhaseKey(weather: Weather, season: Season, hour: number): MessageKey | null {
+  if (weather !== 'rain' && weather !== 'storm') return null
   const p = rainPhase01(hour)
   if (season === 'winter') {
-    if (weather === 'storm') return 'Ventisca cerrada'
-    return p < 0.75 ? 'Nevada fina' : p < 0.9 ? 'Nevada' : 'Nevada copiosa'
+    if (weather === 'storm') return 'rain.blizzard'
+    return p < 0.75 ? 'rain.snowLight' : p < 0.9 ? 'rain.snow' : 'rain.snowHeavy'
   }
-  if (weather === 'storm') return p < 0.8 ? 'Tormenta lejana' : 'Tormenta encima'
-  return p < 0.75 ? 'Chirimiri' : p < 0.9 ? 'Lluvia constante' : 'Aguacero'
+  if (weather === 'storm') return p < 0.8 ? 'rain.stormFar' : 'rain.stormNear'
+  return p < 0.75 ? 'rain.drizzle' : p < 0.9 ? 'rain.steady' : 'rain.downpour'
 }
 
 /**

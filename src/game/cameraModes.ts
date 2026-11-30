@@ -5,8 +5,10 @@
  */
 export type CameraMode = 'cab' | 'exterior' | 'platform'
 
-export const CAMERA_MODES: { id: CameraMode; label: string; icon: string }[] = [
-  { id: 'cab', label: 'Cabina', icon: '🚉' },
-  { id: 'exterior', label: 'Exterior', icon: '🚃' },
-  { id: 'platform', label: 'Andén', icon: '🧍' },
+// No names here: what a view is CALLED depends on the interface language, so
+// the chip asks the catalogue for `camera.<id>` when it draws.
+export const CAMERA_MODES: { id: CameraMode; icon: string }[] = [
+  { id: 'cab', icon: '🚉' },
+  { id: 'exterior', icon: '🚃' },
+  { id: 'platform', icon: '🧍' },
 ]

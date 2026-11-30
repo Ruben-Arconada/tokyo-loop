@@ -1,9 +1,21 @@
-import { STATIONS } from '../data/stations'
+import { STATIONS, type StationDef } from '../data/stations'
 import type { StopResult } from '../game/Train'
-import { TEAM } from '../data/team'
-import { SEASONS, WEATHERS, weatherFace, rainPhaseLabel, type Season, type Weather } from '../game/Seasons'
+import { TEAM, AUTHOR_CREDIT } from '../data/team'
+import { SEASONS, WEATHERS, weatherFace, rainPhaseKey, type Season, type Weather } from '../game/Seasons'
 import { CAMERA_MODES, type CameraMode } from '../game/cameraModes'
 import { Schedule, SCHEDULE_LEVELS, ON_TIME_TOLERANCE, LATE_TOLERANCE, type ScheduleLevel } from '../game/Schedule'
+import type { DayPhase } from '../game/DayNightCycle'
+import { DoorTapGuard, doorPhaseActionable, type DoorPhase } from './doorButton'
+import { ToastStack } from './toastStack'
+import { t, tn, getLocale, setLocale, onLocaleChange, isLocale, LOCALES, LANGUAGE_HEADING, type MessageKey } from '../i18n'
+import { tt, type TesterKey } from '../i18n/tester'
+import { isTesterMode } from '../tester'
+// The MIT licence of three.js, read from the package itself so the copyright
+// line can never fall out of step with the version that is actually bundled.
+// The licence asks for one thing — that the notice travels with every copy —
+// and the minifier strips the `@license` banner from the vendor chunk, so
+// until now no copy of this game carried it anywhere.
+import THREE_LICENSE from '../../node_modules/three/LICENSE?raw'
 
 export interface UICallbacks {
   onStart: () => void
@@ -28,7 +40,7 @@ export interface UICallbacks {
   onCameraSet: (mode: CameraMode) => void
   /** Second PA language (Japanese is always there). */
   onPaLangSet: (lang: 'en' | 'es' | 'off') => void
-  /** Tester teleport: picked a station from the line-diagram sheet. */
+  /** Picked a station from the «Go to a station» sheet. */
   onTeleport: (stationIndex: number) => void
   /** Frame-time recording: start/stop, hand over the log, throw it away. */
   onPerfToggle: () => void
@@ -40,16 +52,115 @@ export interface UICallbacks {
   onPerfClear: () => void
 }
 
-/** What the door button offers right now — mirrors the train's door state. */
-export type DoorPhase = 'idle' | 'can-open' | 'boarding' | 'can-close' | 'closing'
+export type { DoorPhase }
 
-const DOOR_LABELS: Record<DoorPhase, string> = {
-  idle: 'PUERTAS',
-  'can-open': '▶ ABRIR',
-  boarding: 'EMBARQUE',
-  'can-close': '◀ CERRAR',
-  closing: 'CERRANDO…',
+// Every label names what a press does NOW. 'boarding' used to read «EMBARQUE»,
+// a state, because the button was dead until the transfer finished; it is live
+// now (see doorPhaseActionable), and a live button that only names a state
+// would hide the one decision the timetable is built on. The amber fill behind
+// it still shows how far the boarding has got.
+//
+// The words themselves are `door.<phase>` in the catalogue: «PUERTAS», «▶
+// ABRIR», «◀ CERRAR YA», «◀ CERRAR», «CERRANDO…» in the language they were
+// first written in.
+function doorLabel(phase: DoorPhase): string {
+  return t(`door.${phase}`)
 }
+
+/**
+ * The door button's spoken name. A fixed aria-label («Puertas») overrode the
+ * visible text, so a screen reader heard the same word in all five phases and
+ * never learned which move was on offer. Derived from the label itself — minus
+ * the arrow glyphs, and lower-cased so a synthesiser does not spell out a short
+ * capitalised word — so the two cannot drift apart.
+ */
+function doorSpokenLabel(phase: DoorPhase): string {
+  const name = doorLabel('idle').toLowerCase()
+  if (phase === 'idle') return name
+  return `${name}: ${doorLabel(phase).replace(/[▶◀…]/g, '').trim().toLowerCase()}`
+}
+
+// ————————————————————————————————————————————————————————————————
+// Text. Nothing a player reads is written in this file any more: static
+// markup carries `data-i18n="key"` and `localize()` fills it in, and anything
+// computed (a toast, a station name, the clock's caption) asks `t()` when it
+// paints. That split is what makes the language switch live — `localize()`
+// walks the same attributes again, and every computed field has a `paint*`
+// method that redraws from the state it last saw. A switch happens with the
+// game PAUSED (the selector lives in the pause menu and on the welcome
+// screen), so "the next frame will fix it" is not available: nothing is drawn
+// until the player resumes, and by then the menu has been showing two
+// languages at once.
+// ————————————————————————————————————————————————————————————————
+
+/** The markup hooks. Keys are typed, so a misspelt one fails `tsc` here instead of rendering a blank button. */
+const i18n = (key: MessageKey) => `data-i18n="${key}"`
+const i18nAria = (key: MessageKey) => `data-i18n-aria="${key}"`
+const i18nTitle = (key: MessageKey) => `data-i18n-title="${key}"`
+
+/**
+ * Fills every hooked element under `root` in the active language. Text goes
+ * in as `textContent`, never as HTML: a catalogue entry is prose («Directora
+ * creativa & ex-conductora…»), and prose must not be able to open a tag.
+ */
+function localize(root: ParentNode) {
+  root.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.dataset.i18n as MessageKey)
+  })
+  root.querySelectorAll<HTMLElement>('[data-i18n-aria]').forEach((el) => {
+    el.setAttribute('aria-label', t(el.dataset.i18nAria as MessageKey))
+  })
+  root.querySelectorAll<HTMLElement>('[data-i18n-title]').forEach((el) => {
+    el.title = t(el.dataset.i18nTitle as MessageKey)
+  })
+}
+
+/**
+ * What a station is called on screen. In Japanese the HUD, the station sheet
+ * and the toasts use the kanji (東京, 横浜…) — a Japanese reader does not look
+ * for "Tokyo" in a list of stations. Everywhere else it is the romaji. The
+ * platform camera's caption and everything painted in the 3D world keep their
+ * own script regardless: those are objects in Japan, not interface.
+ */
+function stationName(station: StationDef): string {
+  return getLocale() === 'ja' ? station.nameJa : station.nameEn
+}
+
+/** A «**Label:** sentence» bullet, as used by the welcome list and the controls reference. */
+const helpLine = (label: MessageKey, body: MessageKey) => `<li><strong ${i18n(label)}></strong> <span ${i18n(body)}></span></li>`
+
+/** One button per interface language, each written in its own language — the only way a lost reader can find theirs. */
+function languageButtons(): string {
+  return LOCALES.map((l) => `<button data-locale="${l.id}" lang="${l.id}" aria-pressed="false">${l.name}</button>`).join('')
+}
+
+/**
+ * «v0.2.3 · 537065f». The commit is how a tester certifies WHICH build a
+ * phone was serving, so it stays wherever testers look; a store build shows
+ * the version alone, which is the number the store itself prints, and a build
+ * made without git (`desconocido`, see vite.config.ts) does not print its own
+ * fallback at the player.
+ */
+function buildStamp(): string {
+  const version = `v${__APP_VERSION__}`
+  if (import.meta.env.VITE_STORE_BUILD === '1' || __APP_COMMIT__ === 'desconocido') return version
+  return `${version} · ${__APP_COMMIT__}`
+}
+
+/**
+ * The keys that drive the train: lever, emergency brake, doors, and the
+ * recording toggle. Controls.ts and Game.ts each listen for their own on
+ * `window`; they are listed here so ONE place can fence them off (onModalKey).
+ */
+// P (the recording toggle) is a tester tool: a store build has no listener
+// for it, so it is not a driving key there and is left entirely to the browser.
+const TESTER_KEYS = import.meta.env.VITE_STORE_BUILD !== '1' ? ['KeyP'] : []
+const DRIVE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS', 'KeyN', 'Space', 'KeyD', ...TESTER_KEYS])
+/** Of those, the ones that act once per press — held down, auto-repeat would act again. */
+const ONE_SHOT_KEYS = new Set(['KeyD', ...TESTER_KEYS])
+
+/** A toast line fades for this long before it is taken out of the DOM (matches .toast-line's transition). */
+const TOAST_FADE_MS = 250
 
 /**
  * Is there a touch pointer at all? `any-pointer`, NOT `pointer`: the latter
@@ -68,16 +179,13 @@ const DOOR_LABELS: Record<DoorPhase, string> = {
  */
 const touchQuery = window.matchMedia?.('(any-pointer: coarse)') ?? null
 
-/** The keyboard reference, shown on the start screen only when there IS a keyboard. */
-const KEYBOARD_HELP = '↑/W acelera, ↓/S frena, espacio = freno de emergencia, D = puertas.'
-
 /** Presets offered when tapping the HUD clock. */
-const TIME_PRESETS: { label: string; hour: number }[] = [
-  { label: '🌅 Amanecer', hour: 6.2 },
-  { label: '☀️ Mediodía', hour: 12.5 },
-  { label: '🌇 Atardecer', hour: 17.6 },
-  { label: '🌆 Anochecer', hour: 19 },
-  { label: '🌙 Noche', hour: 22 },
+const TIME_PRESETS: { icon: string; key: MessageKey; hour: number }[] = [
+  { icon: '🌅', key: 'time.sunrise', hour: 6.2 },
+  { icon: '☀️', key: 'time.midday', hour: 12.5 },
+  { icon: '🌇', key: 'time.sunset', hour: 17.6 },
+  { icon: '🌆', key: 'time.dusk', hour: 19 },
+  { icon: '🌙', key: 'time.night', hour: 22 },
 ]
 
 export class UI {
@@ -87,10 +195,23 @@ export class UI {
   private atmoOverlay: HTMLDivElement
   private teleportOverlay: HTMLDivElement
   private toastEl: HTMLDivElement
+  /** What is on the toast rail right now, and the DOM line mirroring each entry. */
+  private toasts = new ToastStack()
+  private toastLineEls = new Map<number, HTMLDivElement>()
+  private toastTimer = 0
   private probeProgressEl: HTMLDivElement
   private menuOpen = false
   private atmoOpen = false
+  private teleportOpen = false
   private paused = false
+  /**
+   * Are the lab tools (frame-time recorder, probes, the fps chip, the build
+   * stamp on the welcome and pause cards) part of this session? Read once.
+   * Every use repeats the `VITE_STORE_BUILD` half next to it on purpose: that
+   * literal is what lets the bundler delete the guarded code from a store
+   * build, which a field read at runtime cannot do — see src/tester.ts.
+   */
+  private readonly tester = import.meta.env.VITE_STORE_BUILD !== '1' && isTesterMode()
   /**
    * Open dialogs, innermost LAST — a stack, because they nest: Credits opens
    * on top of the pause menu. A single slot meant closing Credits left the
@@ -100,7 +221,8 @@ export class UI {
   private modalStack: { el: HTMLElement; close: () => void; returnFocus: HTMLElement | null }[] = []
   private atmoChip!: HTMLButtonElement
   private atmoGlyphEl!: HTMLSpanElement
-  private perfChip!: HTMLDivElement
+  /** Tester tools only — absent from the DOM (and undefined here) for a player. */
+  private perfChip?: HTMLDivElement
   private camChip!: HTMLButtonElement
   private muteChip!: HTMLButtonElement
   private railChip!: HTMLDivElement
@@ -110,18 +232,37 @@ export class UI {
   private lastCctvStation = ''
   private occFill!: HTMLDivElement
   private occLabel!: HTMLElement
-  private lastOccText = ''
   private cameraMode: CameraMode = 'cab'
-  private perfMenuBtn!: HTMLButtonElement
-  private perfHeadlineEl!: HTMLParagraphElement
-  private perfActionsEl!: HTMLDivElement
+  /** Tester tools only, like perfChip. */
+  private perfMenuBtn?: HTMLButtonElement
+  private perfHeadlineEl?: HTMLParagraphElement
+  private perfActionsEl?: HTMLDivElement
   private delayChip!: HTMLDivElement
   private delayValueEl!: HTMLSpanElement
-  private lastDelayText = ''
   private lastFpsText = ''
-  /** Cached so the per-frame phase refresh stays a string compare, not a DOM write. */
-  private lastPhaseText = ''
   private lastAtmoWinter: boolean | null = null
+
+  // ——— What each computed text was last painted FROM ———
+  // The values, not the strings: a language switch has to redraw every one of
+  // these from scratch, and a cached string in the old language can only say
+  // "nothing changed". Comparing the value is also cheaper per frame — a
+  // number or a key against the last one, with nothing formatted or allocated
+  // until it actually differs.
+  /** Whole seconds on the delay chip, and which side of on-time they fall. NaN = not painted yet. */
+  private lastDelayWhole = NaN
+  private lastDelaySign = 0
+  private lastDelaySeconds = 0
+  /** Rounded head count on the occupancy chip. */
+  private lastOnboard = -1
+  /** The stretch of the day under the clock. Starts on the hour the game opens at. */
+  private lastPhase: DayPhase = 'morning'
+  /** Which rain/snow phase the Atmosphere sheet names; `undefined` = not painted yet, `null` = nothing falling. */
+  private lastRainKey: MessageKey | null | undefined = undefined
+  private atmo: { season: Season; weather: Weather; hour: number } | null = null
+  private rail: { cond: 'dry' | 'wet' | 'snow'; advisoryKmh: number } = { cond: 'dry', advisoryKmh: 0 }
+  private muted = false
+  private best = 0
+  private streak = 0
 
   private clockEl!: HTMLSpanElement
   private phaseEl!: HTMLSpanElement
@@ -140,6 +281,7 @@ export class UI {
   private doorBtnProgress!: HTMLSpanElement
   /** Null until the first update applies a phase, so the initial paint isn't skipped. */
   private lastDoorPhase: DoorPhase | null = null
+  private doorTapGuard = new DoorTapGuard()
   private scoreValueEl!: HTMLSpanElement
   private scoreBestEl!: HTMLElement
   private lastNotchLabel = 'N'
@@ -162,14 +304,18 @@ export class UI {
     this.buildHud()
     mount.appendChild(this.hud)
 
-    this.toastEl = document.createElement('div')
-    this.toastEl.className = 'toast'
-    mount.appendChild(this.toastEl)
-
+    // The probe banner goes in BEFORE the toast rail: both hang at the same
+    // height, and the stylesheet drops the rail below the banner with a
+    // sibling selector while a probe runs, so a stop verdict never covers the
+    // progress line.
     this.probeProgressEl = document.createElement('div')
     this.probeProgressEl.className = 'probe-progress'
     this.probeProgressEl.setAttribute('role', 'status')
     mount.appendChild(this.probeProgressEl)
+
+    this.toastEl = document.createElement('div')
+    this.toastEl.className = 'toast'
+    mount.appendChild(this.toastEl)
 
     this.startOverlay = this.buildStartOverlay()
     mount.appendChild(this.startOverlay)
@@ -183,6 +329,14 @@ export class UI {
     this.teleportOverlay = this.buildTeleportOverlay()
     mount.appendChild(this.teleportOverlay)
 
+    // The welcome screen is a dialog too. Unregistered, Tab walked the six HUD
+    // buttons hidden behind it before reaching «Subir a la cabina», and the
+    // driving keys worked a train nobody had boarded. Escape has nothing to
+    // dismiss here — boarding is the only way out, and it must be a real
+    // gesture because it unlocks the audio — and focus is left where it is, so
+    // a touch screen does not open with a focus ring on the button.
+    this.setModalOpen(this.startOverlay, true, () => {}, false)
+
     // One listener for every dialog: Escape dismisses, Tab cannot walk out
     // behind the card. Registered in CAPTURE so it wins before the driving
     // keys — Escape must never reach the train.
@@ -192,6 +346,62 @@ export class UI {
     // trackpad flips them mid-session. Read once, the welcome screen would go
     // on describing hardware that is no longer there until a reload.
     touchQuery?.addEventListener('change', () => this.renderHowto())
+
+    this.bindLanguageSwitch()
+    onLocaleChange(() => this.refreshLocale())
+  }
+
+  /** Both selectors — the row in the pause menu and the quiet one on the welcome card — are the same buttons. */
+  private bindLanguageSwitch() {
+    this.mount.querySelectorAll<HTMLButtonElement>('[data-locale]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.locale
+        // Even when it is already the active one: that tap turns the
+        // browser's guess into the player's choice (setLocale persists it).
+        if (isLocale(id)) setLocale(id)
+      })
+    })
+    this.paintLanguage()
+  }
+
+  private paintLanguage() {
+    const active = getLocale()
+    this.mount.querySelectorAll<HTMLButtonElement>('[data-locale]').forEach((btn) => {
+      const on = btn.dataset.locale === active
+      btn.classList.toggle('active', on)
+      btn.setAttribute('aria-pressed', String(on))
+    })
+  }
+
+  /**
+   * The language changed: redraw every word on screen, now.
+   *
+   * Not "mark dirty and let the frame loop catch up" — there is no frame
+   * loop. The switch is made from the pause menu or the welcome screen, and
+   * in both the render loop is stopped, so nothing per-frame runs again until
+   * the player resumes. Static markup is re-read from its `data-i18n` hooks;
+   * every computed field repaints from the value it last showed.
+   */
+  private refreshLocale() {
+    localize(this.mount)
+    this.renderHowto()
+    this.paintStations()
+    this.paintDoor()
+    this.paintCamera()
+    this.paintMute()
+    this.paintOccupancy()
+    this.paintBest()
+    this.paintPhase()
+    this.paintDelay()
+    this.paintPerfTools()
+    // The rail chip and the Atmosphere sheet rebuild their own sentences, so
+    // forget what they last compared against and run them again.
+    this.lastRailText = ''
+    this.setRailCondition(this.rail.cond, this.rail.advisoryKmh)
+    this.lastAtmoWinter = null
+    this.lastRainKey = undefined
+    if (this.atmo) this.setAtmo(this.atmo.season, this.atmo.weather, this.atmo.hour)
+    this.paintLanguage()
   }
 
   /**
@@ -202,6 +412,24 @@ export class UI {
   private onModalKey(e: KeyboardEvent) {
     // Only the innermost dialog listens; the ones underneath wait their turn.
     const modal = this.modalStack[this.modalStack.length - 1]
+    // The driving keys are fenced off HERE, once, for both listeners that act
+    // on them (the lever in Controls, doors and recording in Game): this runs
+    // in the capture phase, ahead of either. Four presses are not driving —
+    //  · any press while a dialog is open. Behind the pause menu the arrows
+    //    still moved the lever, D still worked the doors, and Space braked
+    //    instead of pressing the focused button (the lever's preventDefault
+    //    cancelled the activation);
+    //  · any press with a modifier held: Cmd/Ctrl+P belongs to the browser;
+    //  · the auto-repeat of a one-shot key: holding D opened the doors and,
+    //    half a second later, shut them on the whole platform;
+    //  · a second D right behind the one that opened the doors — the
+    //    keyboard's double tap, held to the same guard as the button's.
+    // Propagation stops but the default does NOT, so the key still does
+    // whatever the browser or the focused control meant by it.
+    if (DRIVE_KEYS.has(e.code)) {
+      const fenced = !!modal || e.ctrlKey || e.metaKey || e.altKey || (e.repeat && ONE_SHOT_KEYS.has(e.code))
+      if (fenced || (e.code === 'KeyD' && !this.doorTapGuard.press(this.lastDoorPhase, performance.now()))) e.stopPropagation()
+    }
     if (!modal) return
     if (e.key === 'Escape') {
       e.preventDefault()
@@ -228,13 +456,13 @@ export class UI {
     }
   }
 
-  /** Pushes/pops a dialog on the stack and hands focus over and back. */
-  private setModalOpen(el: HTMLElement, open: boolean, close: () => void) {
+  /** Pushes/pops a dialog on the stack and hands focus over and back. `focus: false` registers it without moving focus. */
+  private setModalOpen(el: HTMLElement, open: boolean, close: () => void, focus = true) {
     const at = this.modalStack.findIndex((m) => m.el === el)
     if (open) {
       if (at !== -1) return // already open — don't stack it on itself
       this.modalStack.push({ el, close, returnFocus: document.activeElement as HTMLElement | null })
-      el.querySelector<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')?.focus()
+      if (focus) el.querySelector<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')?.focus()
     } else if (at !== -1) {
       const [closed] = this.modalStack.splice(at, 1)
       // Back to whatever opened it — for a nested dialog that is a control
@@ -248,29 +476,29 @@ export class UI {
   private buildHud() {
     this.hud.innerHTML = `
       <div class="hud-top">
-        <button class="hud-menu-btn" aria-label="Menú">
+        <button class="hud-menu-btn" ${i18nAria('hud.menu')}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <line x1="3" y1="6" x2="21" y2="6" />
             <line x1="3" y1="12" x2="21" y2="12" />
             <line x1="3" y1="18" x2="21" y2="18" />
           </svg>
         </button>
-        <button class="hud-clock" aria-label="Atmósfera: hora, estación y clima" aria-haspopup="dialog" aria-expanded="false">
+        <button class="hud-clock" aria-label="${t('hud.atmo')}" aria-haspopup="dialog" aria-expanded="false">
           <span class="hud-clock-row">
             <span class="hud-clock-time">07:30</span>
             <span class="hud-clock-atmo" aria-hidden="true">🌸☀️</span>
           </span>
-          <span class="hud-clock-phase">Mañana</span>
+          <span class="hud-clock-phase"></span>
         </button>
         <div class="hud-stations">
           <div class="hud-stations-row">
             <div class="hud-station-now">
-              <small>PARADA ACTUAL</small>
-              <span class="hud-station-row"><span class="tl-badge hud-station-now-code">JL01</span><span class="hud-station-now-name">Tokyo</span></span>
+              <small ${i18n('hud.station.now')}></small>
+              <span class="hud-station-row"><span class="tl-badge hud-station-now-code">JL01</span><span class="hud-station-now-name"></span></span>
             </div>
             <div class="hud-station-next">
-              <small>PRÓXIMA</small>
-              <span class="hud-station-row"><span class="tl-badge hud-station-next-code">JL02</span><span class="hud-station-next-name">Yokohama</span></span>
+              <small ${i18n('hud.station.next')}></small>
+              <span class="hud-station-row"><span class="tl-badge hud-station-next-code">JL02</span><span class="hud-station-next-name"></span></span>
             </div>
           </div>
           <div class="segment-progress">
@@ -280,11 +508,11 @@ export class UI {
         </div>
       </div>
       <div class="line-diagram"></div>
-      <div class="delay-chip on-time"><small>HORARIO</small><span class="delay-value">0s</span></div>
+      <div class="delay-chip on-time"><small ${i18n('hud.timetable')}></small><span class="delay-value"></span></div>
       <div class="hud-bottom">
-        <button class="door-btn" aria-label="Puertas">
+        <button class="door-btn">
           <span class="door-btn-progress"></span>
-          <span class="door-btn-label">PUERTAS</span>
+          <span class="door-btn-label"></span>
         </button>
         <div class="speed-gauge">
           <span class="speed-value">0</span>
@@ -301,20 +529,20 @@ export class UI {
           <span class="cctv-time">--:--</span>
         </div>
       </div>
-      <button class="cam-chip" aria-label="Cambiar vista">
-        <span class="cam-icon">🚉</span><span class="cam-label">Cabina</span>
+      <button class="cam-chip">
+        <span class="cam-icon"></span><span class="cam-label"></span>
       </button>
-      <button class="mute-chip" aria-label="Silenciar sonido" aria-pressed="false">🔊</button>
-      <div class="rail-chip hidden"><span class="rail-icon">☔</span><span class="rail-text">Carril mojado</span></div>
+      <button class="mute-chip" aria-pressed="false"></button>
+      <div class="rail-chip hidden"><span class="rail-icon">☔</span><span class="rail-text"></span></div>
       <div class="sr-announcer" role="status" aria-live="polite"></div>
-      <div class="perf-chip hidden"><span class="perf-dot"></span><span class="perf-fps">--</span><small>fps</small></div>
+      ${import.meta.env.VITE_STORE_BUILD !== '1' && this.tester ? '<div class="perf-chip hidden"><span class="perf-dot"></span><span class="perf-fps">--</span><small>fps</small></div>' : ''}
       <div class="occupancy-chip">
         <div class="occupancy-bar"><div class="occupancy-fill"></div></div>
-        <small class="occupancy-label">A BORDO 0</small>
+        <small class="occupancy-label"></small>
       </div>
       <div class="score-chip">
         <span class="score-value">0</span>
-        <small class="score-best">MEJOR 0</small>
+        <small class="score-best"></small>
       </div>
     `
     this.clockEl = this.hud.querySelector('.hud-clock-time')!
@@ -332,11 +560,14 @@ export class UI {
     this.doorBtn = this.hud.querySelector('.door-btn')!
     this.doorBtnLabel = this.hud.querySelector('.door-btn-label')!
     this.doorBtnProgress = this.hud.querySelector('.door-btn-progress')!
-    this.doorBtn.addEventListener('click', () => this.cb.onDoorAction())
+    this.doorBtn.addEventListener('click', () => {
+      // The second tap of a double tap is not a decision to close (DoorTapGuard).
+      if (this.doorTapGuard.press(this.lastDoorPhase, performance.now())) this.cb.onDoorAction()
+    })
     this.scoreValueEl = this.hud.querySelector('.score-value')!
     this.scoreBestEl = this.hud.querySelector('.score-best')!
     this.lineDiagram = this.hud.querySelector('.line-diagram')!
-    this.perfChip = this.hud.querySelector('.perf-chip')!
+    this.perfChip = this.hud.querySelector<HTMLDivElement>('.perf-chip') ?? undefined
     this.camChip = this.hud.querySelector('.cam-chip')!
     this.muteChip = this.hud.querySelector('.mute-chip')!
     this.railChip = this.hud.querySelector('.rail-chip')!
@@ -359,20 +590,96 @@ export class UI {
     for (let i = 0; i < STATIONS.length; i++) {
       const dot = document.createElement('div')
       dot.className = 'line-dot'
-      dot.title = STATIONS[i].nameEn
       this.lineDiagram.appendChild(dot)
       this.stationDots.push(dot)
     }
 
     this.hud.querySelector('.hud-menu-btn')!.addEventListener('click', () => this.toggleMenu())
-    // The teleport door: the line diagram AND the station pills both open
-    // the picker — "arriba donde las estaciones" means the pills to a thumb,
-    // and the diagram alone was a 10px target nobody hits on a phone.
+    // The station sheet's door: the line diagram AND the station pills both
+    // open the picker — "arriba donde las estaciones" means the pills to a
+    // thumb, and the diagram alone was a 10px target nobody hits on a phone.
     this.lineDiagram.addEventListener('click', () => this.toggleTeleport(true))
-    this.hud.querySelector('.hud-stations')!.addEventListener('click', () => this.toggleTeleport(true))
+    // The PILLS themselves, not the column that holds them. That column
+    // stretches from the clock to the screen edge, and as the click target it
+    // turned the whole empty strip of sky between the two into an invisible
+    // teleport button — one that also swallowed any look-drag begun there.
+    this.hud.querySelectorAll('.hud-station-now, .hud-station-next').forEach((pill) => {
+      pill.addEventListener('click', () => this.toggleTeleport(true))
+    })
     this.atmoChip = this.hud.querySelector('.hud-clock')!
     this.atmoGlyphEl = this.hud.querySelector('.hud-clock-atmo')!
     this.atmoChip.addEventListener('click', () => this.toggleAtmo())
+
+    // First paint of everything the template left empty. The HUD shows
+    // through the welcome screen's backdrop, so it has to read right before
+    // the game has pushed a single value into it.
+    localize(this.hud)
+    this.paintStations()
+    this.paintDoor()
+    this.paintCamera()
+    this.paintMute()
+    this.paintOccupancy()
+    this.paintBest()
+    this.paintPhase()
+    this.paintDelay()
+  }
+
+  // ——— Repaints: each draws one computed text from the state it last saw. ———
+  // Called from the setter that owns the value AND from refreshLocale(), so
+  // there is exactly one place that knows how each sentence is built.
+
+  /**
+   * Every place a station is named: the two pills, the thirty dots' tooltips
+   * and the rows of the sheet (which does not exist yet the first time this
+   * runs, hence the `?.`). Before the game has reported a position the pills
+   * show the first hop, which is where every run starts.
+   */
+  private paintStations() {
+    const current = this.lastCurrentIdx < 0 ? 0 : this.lastCurrentIdx
+    const target = this.lastTargetIdx < 0 ? 1 : this.lastTargetIdx
+    this.stationNowEl.textContent = stationName(STATIONS[current])
+    this.stationNextEl.textContent = stationName(STATIONS[target])
+    for (let i = 0; i < STATIONS.length; i++) this.stationDots[i].title = stationName(STATIONS[i])
+    this.teleportOverlay?.querySelectorAll<HTMLElement>('[data-tp]').forEach((btn) => {
+      btn.querySelector('.tp-name')!.textContent = stationName(STATIONS[Number(btn.dataset.tp)])
+    })
+  }
+
+  private paintDoor() {
+    const phase = this.lastDoorPhase ?? 'idle'
+    this.doorBtnLabel.textContent = doorLabel(phase)
+    this.doorBtn.setAttribute('aria-label', doorSpokenLabel(phase))
+  }
+
+  private paintCamera() {
+    const m = CAMERA_MODES.find((x) => x.id === this.cameraMode)!
+    const view = t(`camera.${m.id}`)
+    ;(this.camChip.querySelector('.cam-icon') as HTMLElement).textContent = m.icon
+    ;(this.camChip.querySelector('.cam-label') as HTMLElement).textContent = view
+    this.camChip.setAttribute('aria-label', t('hud.camera', { view }))
+  }
+
+  private paintMute() {
+    this.muteChip.textContent = this.muted ? '🔇' : '🔊'
+    this.muteChip.setAttribute('aria-pressed', String(this.muted))
+    this.muteChip.setAttribute('aria-label', t(this.muted ? 'hud.unmute' : 'hud.mute'))
+    this.muteChip.classList.toggle('muted', this.muted)
+  }
+
+  private paintOccupancy() {
+    this.occLabel.textContent = t('hud.onboard', { n: Math.max(0, this.lastOnboard) })
+  }
+
+  private paintBest() {
+    this.scoreBestEl.textContent = t('hud.best', { n: this.best }) + (this.streak >= 2 ? ` · 🔥x${this.streak}` : '')
+  }
+
+  private paintPhase() {
+    this.phaseEl.textContent = t(`phase.${this.lastPhase}`)
+  }
+
+  private paintDelay() {
+    this.delayValueEl.textContent = Schedule.format(this.lastDelaySeconds)
   }
 
   /**
@@ -389,35 +696,36 @@ export class UI {
     const el = document.createElement('div')
     el.className = 'overlay atmo-overlay hidden'
     el.innerHTML = `
-      <div class="overlay-card atmo-card" role="dialog" aria-modal="true" aria-label="Atmósfera">
-        <h2>Atmósfera</h2>
-        <p class="atmo-hint">Se aplica al instante — el mundo sigue rodando detrás.</p>
+      <div class="overlay-card atmo-card" role="dialog" aria-modal="true" ${i18nAria('atmo.title')}>
+        <h2 ${i18n('atmo.title')}></h2>
+        <p class="atmo-hint" ${i18n('atmo.hint')}></p>
         <div class="atmo-sections">
           <section class="atmo-section">
-            <h3>Hora del día</h3>
+            <h3 ${i18n('atmo.time')}></h3>
             <div class="atmo-grid atmo-grid-time">
-              ${TIME_PRESETS.map((p) => `<button data-hour="${p.hour}">${p.label}</button>`).join('')}
+              ${TIME_PRESETS.map((p) => `<button data-hour="${p.hour}"><span aria-hidden="true">${p.icon}</span><span ${i18n(p.key)}></span></button>`).join('')}
             </div>
           </section>
           <section class="atmo-section">
-            <h3>Estación del año</h3>
+            <h3 ${i18n('atmo.season')}></h3>
             <div class="atmo-grid">
-              ${SEASONS.map((s) => `<button data-season="${s.id}"><span class="atmo-icon">${s.icon}</span>${s.label}</button>`).join('')}
+              ${SEASONS.map((s) => `<button data-season="${s.id}"><span class="atmo-icon">${s.icon}</span><span ${i18n(`season.${s.id}`)}></span></button>`).join('')}
             </div>
           </section>
           <section class="atmo-section">
-            <h3>Clima</h3>
+            <h3 ${i18n('atmo.weather')}></h3>
             <div class="atmo-grid atmo-grid-weather">
-              <button class="atmo-auto" data-weather-auto><span class="atmo-icon">🔄</span><span class="atmo-weather-label">Auto</span></button>
-              ${WEATHERS.map((w) => `<button data-weather="${w.id}"><span class="atmo-icon">${w.icon}</span><span class="atmo-weather-label">${w.label}</span></button>`).join('')}
+              <button class="atmo-auto" data-weather-auto><span class="atmo-icon">🔄</span><span class="atmo-weather-label" ${i18n('atmo.auto')}></span></button>
+              ${WEATHERS.map((w) => `<button data-weather="${w.id}"><span class="atmo-icon">${w.icon}</span><span class="atmo-weather-label"></span></button>`).join('')}
             </div>
-            <p class="atmo-auto-hint hidden">El cielo va por libre: los frentes llegan y pasan solos.</p>
-            <p class="atmo-phase"></p>
+            <p class="atmo-auto-hint hidden" ${i18n('atmo.autoHint')}></p>
+            <p class="atmo-phase hidden"></p>
           </section>
         </div>
-        <button class="btn-close">Listo</button>
+        <button class="btn-close" ${i18n('atmo.done')}></button>
       </div>
     `
+    localize(el)
     el.querySelector('.btn-close')!.addEventListener('click', () => this.toggleAtmo(false))
     // Tapping the dimmed area outside the card dismisses it.
     el.addEventListener('click', (e) => {
@@ -437,23 +745,32 @@ export class UI {
   }
 
   /**
-   * The tester teleport sheet: every station as a tappable row, tap → land
-   * 300 units short of its platform, driving. Two deliberate taps (diagram,
-   * then station) so a stray finger can never yank the train across Tokyo.
+   * «Go to a station»: every station as a tappable row, tap → land 300 units
+   * short of its platform, at a stand. Two deliberate taps (open, then pick)
+   * so a stray finger can never yank the train across Japan.
+   *
+   * This began as a tester shortcut hidden behind the line diagram, and it
+   * shipped that way: reachable only by tapping something that did not look
+   * like a button, described nowhere, and promising a train «en marcha» that
+   * in fact lands stopped. A lap is thirty stations, so being able to start
+   * anywhere is worth having on purpose — it is a player feature now, with a
+   * button in the pause menu, a line in the controls help, and a sheet that
+   * holds the game while it is open (see toggleTeleport).
    */
   private buildTeleportOverlay(): HTMLDivElement {
     const el = document.createElement('div')
     el.className = 'overlay teleport-overlay hidden'
     el.innerHTML = `
-      <div class="overlay-card teleport-card" role="dialog" aria-modal="true" aria-label="Teletransporte">
-        <h2>Ir a una estación</h2>
-        <p class="atmo-hint">Apareces a 300 m del andén, en marcha. El horario se resincroniza — es un salto, no un retraso.</p>
+      <div class="overlay-card teleport-card" role="dialog" aria-modal="true" ${i18nAria('teleport.title')}>
+        <h2 ${i18n('teleport.title')}></h2>
+        <p class="atmo-hint" ${i18n('teleport.hint')}></p>
         <div class="teleport-grid">
-          ${STATIONS.map((st, i) => `<button data-tp="${i}"><span class="tl-badge">JL${String(i + 1).padStart(2, '0')}</span><span class="tp-name">${st.nameEn}</span></button>`).join('')}
+          ${STATIONS.map((st, i) => `<button data-tp="${i}"><span class="tl-badge">JL${String(i + 1).padStart(2, '0')}</span><span class="tp-name">${stationName(st)}</span></button>`).join('')}
         </div>
-        <button class="btn-close">Cancelar</button>
+        <button class="btn-close" ${i18n('teleport.cancel')}></button>
       </div>
     `
+    localize(el)
     el.querySelector('.btn-close')!.addEventListener('click', () => this.toggleTeleport(false))
     el.addEventListener('click', (e) => {
       if (e.target === el) this.toggleTeleport(false)
@@ -461,15 +778,34 @@ export class UI {
     el.querySelectorAll<HTMLButtonElement>('[data-tp]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.toggleTeleport(false)
+        // Opened from the pause menu, the sheet sits on top of it: picking a
+        // station is also the decision to go back to driving.
+        if (this.menuOpen) this.toggleMenu()
         this.cb.onTeleport(parseInt(btn.dataset.tp!, 10))
       })
     })
     return el
   }
 
+  /**
+   * Opens or closes the station sheet — and holds the game while it is open.
+   *
+   * It used not to. The sheet covers the whole view, and behind it the train
+   * went on at line speed: read the list for five seconds and you had run a
+   * platform you never saw. Unlike the Atmosphere panel, which stays live
+   * because watching the sky answer is its whole point, there is nothing to
+   * watch here. When the pause menu is underneath, the game is already held
+   * and stays held.
+   */
   private toggleTeleport(open: boolean) {
+    if (open === this.teleportOpen) return
+    this.teleportOpen = open
     this.teleportOverlay.classList.toggle('hidden', !open)
     this.setModalOpen(this.teleportOverlay, open, () => this.toggleTeleport(false))
+    if (!this.menuOpen) {
+      this.paused = open
+      this.cb.onPauseToggle(open)
+    }
   }
 
   /** Feedback after the jump lands. */
@@ -489,7 +825,7 @@ export class UI {
   }
 
   showTeleportToast(stationIndex: number) {
-    this.flashToast(`Teletransportado — ${STATIONS[stationIndex].nameEn} a 300 m`, 'good')
+    this.flashToast(t('teleport.done', { station: stationName(STATIONS[stationIndex]) }), 'good')
   }
 
   private toggleAtmo(force?: boolean) {
@@ -510,10 +846,8 @@ export class UI {
 
   /** Reflects (and persists via the callback) the mute switch. */
   setMuted(muted: boolean) {
-    this.muteChip.textContent = muted ? '🔇' : '🔊'
-    this.muteChip.setAttribute('aria-pressed', String(muted))
-    this.muteChip.setAttribute('aria-label', muted ? 'Activar sonido' : 'Silenciar sonido')
-    this.muteChip.classList.toggle('muted', muted)
+    this.muted = muted
+    this.paintMute()
   }
 
   /** Marks the AUTO weather chip; individual weathers stay tappable (tapping one leaves auto). */
@@ -528,11 +862,12 @@ export class UI {
    * forgets three stations after the rain started.
    */
   setRailCondition(cond: 'dry' | 'wet' | 'snow', advisoryKmh: number) {
+    this.rail.cond = cond
+    this.rail.advisoryKmh = advisoryKmh
     // The advisory speed leads the sentence: it is the one actionable datum,
-    // and a narrow portrait truncates from the END (Lena, round 1).
-    const text = cond === 'dry' ? '' : cond === 'wet'
-      ? `≤${advisoryKmh} km/h · carril mojado, frena antes`
-      : `≤${advisoryKmh} km/h · carril helado, frena mucho antes`
+    // and a narrow portrait truncates from the END (Lena, round 1). Every
+    // language keeps that order in its `rail.*` entry.
+    const text = cond === 'dry' ? '' : t(cond === 'wet' ? 'rail.wet' : 'rail.snow', { kmh: advisoryKmh })
     if (text === this.lastRailText) return
     this.lastRailText = text
     this.railChip.classList.toggle('hidden', !text)
@@ -560,10 +895,11 @@ export class UI {
 
   /** Reflects the applied season/weather on the HUD chip and marks the active options. */
   setAtmo(season: Season, weather: Weather, hour: number) {
+    this.atmo = { season, weather, hour }
     const s = SEASONS.find((x) => x.id === season)!
     const face = weatherFace(weather, season)
     this.atmoGlyphEl.textContent = `${s.icon}${face.icon}`
-    this.atmoChip.setAttribute('aria-label', `Atmósfera: ${s.label}, ${face.label}`)
+    this.atmoChip.setAttribute('aria-label', t('hud.atmo.now', { season: t(`season.${season}`), weather: t(face.key) }))
     this.atmoOverlay.querySelectorAll<HTMLButtonElement>('[data-season]').forEach((b) => b.classList.toggle('active', b.dataset.season === season))
     this.atmoOverlay.querySelectorAll<HTMLButtonElement>('[data-weather]').forEach((b) => b.classList.toggle('active', b.dataset.weather === weather))
     this.updateAtmoPhase(season, weather, hour)
@@ -574,9 +910,14 @@ export class UI {
    * is Nieve, its "Tormenta" is Ventisca) and shows which PHASE the hour has
    * the rain in right now — that's how the hour of the day earns its say in the
    * weather without adding a single extra option to the menu.
-   * Called every frame, so it only touches the DOM when the text changes.
+   * Called every frame, so it only touches the DOM when the phase changes —
+   * and compares catalogue KEYS, which are constants: nothing is translated,
+   * formatted or allocated on a frame where the sky has not moved on.
    */
   updateAtmoPhase(season: Season, weather: Weather, hour: number) {
+    // Kept current so a language switch repaints the phase of THIS hour, not
+    // of the hour the weather was last changed at.
+    if (this.atmo) this.atmo.hour = hour
     const winter = season === 'winter'
     if (winter !== this.lastAtmoWinter) {
       this.lastAtmoWinter = winter
@@ -584,15 +925,18 @@ export class UI {
         const opt = WEATHERS.find((w) => w.id === b.dataset.weather)!
         const face = weatherFace(opt.id, season)
         b.querySelector('.atmo-icon')!.textContent = face.icon
-        b.querySelector('.atmo-weather-label')!.textContent = face.label
+        b.querySelector('.atmo-weather-label')!.textContent = t(face.key)
       })
     }
-    const phase = rainPhaseLabel(weather, season, hour)
-    if (phase !== this.lastPhaseText) {
-      this.lastPhaseText = phase
+    const key = rainPhaseKey(weather, season, hour)
+    if (key !== this.lastRainKey) {
+      this.lastRainKey = key
       const el = this.atmoOverlay.querySelector('.atmo-phase') as HTMLElement
-      el.textContent = phase ? `Ahora mismo: ${phase.toLowerCase()}` : ''
-      el.classList.toggle('hidden', !phase)
+      // The phase names are stored the way they sit in this sentence. The
+      // Spanish used to be capitalised labels pushed through toLowerCase(),
+      // which only works in a language that has letter case to begin with.
+      el.textContent = key ? t('atmo.now', { phase: t(key) }) : ''
+      el.classList.toggle('hidden', !key)
     }
   }
 
@@ -610,23 +954,40 @@ export class UI {
     el.className = 'overlay start-overlay'
     el.innerHTML = `
       <div class="overlay-card">
-        <h1><span class="title-ja" lang="ja">ジャパンループ</span> <span class="title-en">Japan Loop</span></h1>
-        <p class="build-stamp">v${__APP_VERSION__} · ${__APP_COMMIT__}</p>
-        <p class="tagline">Sé el maquinista. Una vuelta completa a un Japón en miniatura — templos, aldeas, neón y mar — de madrugada a madrugada.</p>
+        <h1><span class="title-ja" lang="ja">ジャパンループ</span> <span class="title-en" lang="en">Japan Loop</span></h1>
+        ${this.buildStampHtml()}
+        <p class="tagline" ${i18n('start.tagline')}></p>
         <ul class="howto"></ul>
-        <button class="btn-start">Subir a la cabina 🚃</button>
-        <button class="btn-credits">Sobre el equipo</button>
-        <p class="disclaimer">Juego de fans no oficial. Sin afiliación con ninguna compañía ferroviaria; las estaciones son alegorías de lugares reales de Japón usados como topónimos. Melodías 100% originales.</p>
+        <button class="btn-start" ${i18n('start.board')}></button>
+        <button class="btn-credits" ${i18n('about.title')}></button>
+        <p class="disclaimer" ${i18n('about.legal')}></p>
+        <div class="lang-switch lang-switch-quiet" role="group" aria-label="${LANGUAGE_HEADING}">${languageButtons()}</div>
       </div>
     `
-    el.querySelector('.btn-start')!.addEventListener('click', () => {
+    localize(el)
+    el.querySelector('.btn-start')!.addEventListener('click', (e) => {
       el.classList.add('hidden')
+      this.setModalOpen(el, false, () => {})
+      // Not every engine drops focus from a control that has just become
+      // invisible, and a focused button answers Enter: without this, a key
+      // press mid-drive could "board" a second time.
+      ;(e.currentTarget as HTMLElement).blur()
       this.cb.onStart()
     })
-    el.querySelector('.btn-credits')!.addEventListener('click', () => this.showCredits())
+    el.querySelector('.btn-credits')!.addEventListener('click', () => this.showAbout())
     this.howtoEl = el.querySelector('.howto')!
     this.renderHowto()
     return el
+  }
+
+  /**
+   * The version line on the welcome and pause cards — for testers only. It is
+   * there so a phone can be certified against a known build, and to a player
+   * «537065f» on the title screen is noise. Everyone can still read the
+   * version: it is the first line of About, one tap from either card.
+   */
+  private buildStampHtml(): string {
+    return import.meta.env.VITE_STORE_BUILD !== '1' && this.tester ? `<p class="build-stamp">${buildStamp()}</p>` : ''
   }
 
   /**
@@ -640,68 +1001,67 @@ export class UI {
   private renderHowto() {
     const touch = touchQuery?.matches ?? false
     this.howtoEl.innerHTML = `
-      <li><strong>Objetivo:</strong> detén el tren justo en el andén de cada estación.</li>
-      <li><strong>Palanca:</strong> arrástrala arriba para acelerar (P1–P5), abajo para frenar (B1–B7/EB).</li>
-      <li><strong>Puertas:</strong> ábrelas al parar y ciérralas cuando acabe el embarque — hay bonus por reflejos.</li>
-      ${touch ? '' : `<li><strong>Teclado:</strong> ${KEYBOARD_HELP}</li>`}
+      ${helpLine('howto.goal.label', 'howto.goal')}
+      ${helpLine('howto.lever.label', 'howto.lever')}
+      ${helpLine('howto.doors.label', 'howto.doors')}
+      ${touch ? '' : helpLine('help.keyboard.label', 'help.keyboard')}
     `
+    localize(this.howtoEl)
   }
 
   private buildMenuOverlay(): HTMLDivElement {
     const el = document.createElement('div')
     el.className = 'overlay menu-overlay hidden'
     el.innerHTML = `
-      <div class="overlay-card" role="dialog" aria-modal="true" aria-label="Pausa">
-        <h2>Pausa</h2>
-        <p class="build-stamp">v${__APP_VERSION__} · ${__APP_COMMIT__}</p>
-        <button class="btn-resume">Reanudar</button>
+      <div class="overlay-card" role="dialog" aria-modal="true" ${i18nAria('menu.title')}>
+        <h2 ${i18n('menu.title')}></h2>
+        ${this.buildStampHtml()}
+        <button class="btn-resume" ${i18n('menu.resume')}></button>
         <div class="time-scale-row">
-          <span>Velocidad del ciclo día/noche</span>
+          <span ${i18n('menu.timeScale')}></span>
           <div class="time-scale-buttons">
-            <button data-scale="0.3">Lento</button>
-            <button data-scale="1" class="active">Normal</button>
-            <button data-scale="4">Rápido</button>
+            <button data-scale="0.3" ${i18n('menu.timeScale.slow')}></button>
+            <button data-scale="1" class="active" ${i18n('menu.timeScale.normal')}></button>
+            <button data-scale="4" ${i18n('menu.timeScale.fast')}></button>
           </div>
         </div>
-        <button class="btn-atmo">Atmósfera — hora, estación y clima</button>
+        <button class="btn-atmo" ${i18n('menu.atmo')}></button>
+        <button class="btn-teleport" ${i18n('teleport.title')}></button>
         <div class="perf-block">
-          <span class="perf-title">Horario</span>
+          <span class="perf-title" ${i18n('menu.timetable')}></span>
           <div class="pa-lang-row sched-row">
-            ${SCHEDULE_LEVELS.map((l) => `<button data-sched="${l.id}" title="${l.hint}">${l.label}</button>`).join('')}
+            ${SCHEDULE_LEVELS.map((l) => `<button data-sched="${l.id}" ${i18n(`schedule.${l.id}`)} ${i18nTitle(`schedule.${l.id}.hint`)}></button>`).join('')}
           </div>
         </div>
         <div class="perf-block">
-          <span class="perf-title">Megafonía</span>
+          <span class="perf-title" ${i18n('menu.pa')}></span>
           <div class="pa-lang-row">
-            <button data-pa="es"><span lang="ja">日本語</span> + Español</button>
-            <button data-pa="en"><span lang="ja">日本語</span> + English</button>
-            <button data-pa="off">Sin voz (solo campanilla)</button>
+            <button data-pa="es"><span lang="ja">日本語</span> + <span lang="es">Español</span></button>
+            <button data-pa="en"><span lang="ja">日本語</span> + <span lang="en">English</span></button>
+            <button data-pa="off" ${i18n('menu.pa.off')}></button>
           </div>
         </div>
         <div class="perf-block">
-          <span class="perf-title">Controles</span>
+          <span class="perf-title">${LANGUAGE_HEADING}</span>
+          <div class="pa-lang-row lang-switch">${languageButtons()}</div>
+        </div>
+        <div class="perf-block">
+          <span class="perf-title" ${i18n('menu.controls')}></span>
           <ul class="controls-help">
-            <li><strong>Palanca:</strong> arriba acelera (P1–P5), abajo frena (B1–B7/EB).</li>
-            <li><strong>Puertas:</strong> el botón PUERTAS abre al parar y cierra tras el embarque.</li>
-            <li><strong>Vista:</strong> el chip de cámara alterna cabina, exterior y andén.</li>
-            <li><strong>Teclado:</strong> ${KEYBOARD_HELP}</li>
+            ${helpLine('help.lever.label', 'help.lever')}
+            ${helpLine('help.doors.label', 'help.doors')}
+            ${helpLine('help.view.label', 'help.view')}
+            ${helpLine('help.stations.label', 'help.stations')}
+            ${helpLine('help.keyboard.label', 'help.keyboard')}
           </ul>
         </div>
-        <div class="perf-block">
-          <span class="perf-title">Rendimiento</span>
-          <button class="btn-perf">Medir rendimiento</button>
-          <button class="btn-probe">🧪 Prueba A/B de sectores (auto, ~2 min)</button>
-          <button class="btn-probe btn-graphics-probe">🌿 Prueba gráfica 0.2.3 (auto, ~6 min)</button>
-          <p class="perf-headline">Sin datos todavía.</p>
-          <div class="perf-actions hidden">
-            <button class="btn-perf-copy">Copiar log</button>
-            <button class="btn-perf-clear">Borrar</button>
-          </div>
-        </div>
-        <button class="btn-credits">Sobre el equipo</button>
-        <button class="btn-close">Cerrar</button>
+        ${this.perfToolsHtml()}
+        <button class="btn-credits" ${i18n('about.title')}></button>
+        <button class="btn-close" ${i18n('menu.close')}></button>
       </div>
     `
+    localize(el)
+    this.paintPerfTools(el)
     el.querySelector('.btn-resume')!.addEventListener('click', () => this.toggleMenu())
     // From the pause menu, the panel replaces the menu rather than stacking
     // on it — and unpauses, since its whole job is showing the sky respond.
@@ -710,7 +1070,9 @@ export class UI {
       this.toggleAtmo(true)
     })
     el.querySelector('.btn-close')!.addEventListener('click', () => this.toggleMenu())
-    el.querySelector('.btn-credits')!.addEventListener('click', () => this.showCredits())
+    el.querySelector('.btn-credits')!.addEventListener('click', () => this.showAbout())
+    // On top of the menu, like About: cancelling the sheet lands back here.
+    el.querySelector('.btn-teleport')!.addEventListener('click', () => this.toggleTeleport(true))
     el.querySelectorAll<HTMLButtonElement>('[data-sched]').forEach((btn) => {
       btn.addEventListener('click', () => this.cb.onScheduleLevelSet(btn.dataset.sched as ScheduleLevel))
     })
@@ -721,24 +1083,29 @@ export class UI {
         this.setPaLang(lang)
       })
     })
-    this.perfMenuBtn = el.querySelector('.btn-perf')!
-    this.perfHeadlineEl = el.querySelector('.perf-headline')!
-    this.perfActionsEl = el.querySelector('.perf-actions')!
-    this.perfMenuBtn.addEventListener('click', () => this.cb.onPerfToggle())
-    // Closes the menu FIRST: the probe must run with the loop going, and a
-    // pause mid-run renders frames that the log never sees.
-    el.querySelector('.btn-probe')!.addEventListener('click', () => {
-      this.toggleMenu()
-      this.cb.onProbeStart()
-    })
-    el.querySelector('.btn-graphics-probe')!.addEventListener('click', () => {
-      this.toggleMenu()
-      this.cb.onGraphicsProbeStart()
-    })
-    // Clipboard writes must happen inside the gesture, so the export runs here
-    // rather than being pushed in from the game loop.
-    el.querySelector('.btn-perf-copy')!.addEventListener('click', () => this.copyPerfLog())
-    el.querySelector('.btn-perf-clear')!.addEventListener('click', () => this.cb.onPerfClear())
+    // The listeners live behind the SAME condition as the markup they reach
+    // for (perfToolsHtml): these are `querySelector(...)!`, so wiring them to a
+    // block that was never built would throw while the menu is being made.
+    if (import.meta.env.VITE_STORE_BUILD !== '1' && this.tester) {
+      this.perfMenuBtn = el.querySelector<HTMLButtonElement>('.btn-perf')!
+      this.perfHeadlineEl = el.querySelector<HTMLParagraphElement>('.perf-headline')!
+      this.perfActionsEl = el.querySelector<HTMLDivElement>('.perf-actions')!
+      this.perfMenuBtn.addEventListener('click', () => this.cb.onPerfToggle())
+      // Closes the menu FIRST: the probe must run with the loop going, and a
+      // pause mid-run renders frames that the log never sees.
+      el.querySelector('.btn-sector-probe')!.addEventListener('click', () => {
+        this.toggleMenu()
+        this.cb.onProbeStart()
+      })
+      el.querySelector('.btn-graphics-probe')!.addEventListener('click', () => {
+        this.toggleMenu()
+        this.cb.onGraphicsProbeStart()
+      })
+      // Clipboard writes must happen inside the gesture, so the export runs here
+      // rather than being pushed in from the game loop.
+      el.querySelector('.btn-perf-copy')!.addEventListener('click', () => this.copyPerfLog())
+      el.querySelector('.btn-perf-clear')!.addEventListener('click', () => this.cb.onPerfClear())
+    }
     el.querySelectorAll('.time-scale-buttons button').forEach((btn) => {
       btn.addEventListener('click', () => {
         el.querySelectorAll('.time-scale-buttons button').forEach((b) => b.classList.remove('active'))
@@ -749,20 +1116,98 @@ export class UI {
     return el
   }
 
-  private showCredits() {
+  /**
+   * The «Rendimiento» block of the pause menu: the frame-time recorder, the
+   * two automated probes and the log hand-off. BUILT only for a tester — an
+   * empty string otherwise, not a hidden element. A probe takes the train
+   * away for up to six minutes and forces winter, blizzard and 22:00 on the
+   * world; that is a workbench, and a player's menu must not have it in the
+   * DOM at all (nor a store bundle in its code: see `tester`).
+   *
+   * Its labels are filled in by setPerfState and by `tt()` here, not through
+   * `data-i18n`: they belong to the tester catalogue, which a store build
+   * drops entirely.
+   */
+  private perfToolsHtml(): string {
+    if (import.meta.env.VITE_STORE_BUILD === '1' || !this.tester) return ''
+    return `
+        <div class="perf-block perf-tools">
+          <span class="perf-title" data-tt="perf.title"></span>
+          <button class="btn-perf"></button>
+          <button class="btn-probe btn-sector-probe" data-tt="perf.probeSectors"></button>
+          <button class="btn-probe btn-graphics-probe" data-tt="perf.probeGraphics"></button>
+          <p class="perf-headline"></p>
+          <div class="perf-actions hidden">
+            <button class="btn-perf-copy" data-tt="perf.copy"></button>
+            <button class="btn-perf-clear" data-tt="perf.clear"></button>
+          </div>
+        </div>`
+  }
+
+  /** `localize()` for the tester block, against the tester catalogue. */
+  private paintPerfTools(root: ParentNode = this.menuOverlay) {
+    if (import.meta.env.VITE_STORE_BUILD === '1' || !this.tester) return
+    root.querySelectorAll<HTMLElement>('[data-tt]').forEach((el) => {
+      el.textContent = tt(el.dataset.tt as TesterKey)
+    })
+  }
+
+  /**
+   * About: who made this, what it does with your data, whose code it carries,
+   * and the small print. Replaces «Sobre el equipo».
+   *
+   * The old screen opened in the first person — «Japan Loop lo hacemos siete
+   * personas…» — and only admitted at the very bottom, in the smallest type
+   * on the card, that the seven do not exist. On a store page sold under one
+   * individual's name that is a false statement about the developer. The crew
+   * is still here, because it is a nice piece of the game's world, but the
+   * sentence that says it is fiction now comes BEFORE the list and in body
+   * type, and the screen leads with what is real.
+   *
+   * It also carries the two things both stores require inside the app and
+   * that the game had nowhere: a link to the privacy policy, and the MIT
+   * notice of three.js.
+   */
+  private showAbout() {
     const el = document.createElement('div')
     el.className = 'overlay credits-overlay'
     el.innerHTML = `
-      <div class="overlay-card credits-card" role="dialog" aria-modal="true" aria-label="El equipo">
-        <h2>El equipo</h2>
-        <p class="credits-intro">Japan Loop lo hacemos siete personas a las que nos obsesionan los trenes japoneses y Japón entero. Nos pusimos de acuerdo en una sola cosa antes de escribir una línea de código: si no es entretenido, inmersivo y bonito de ver y de oír, no sale de la sala de pruebas.</p>
-        <ul class="team-list">
-          ${TEAM.map((m) => `<li><strong>${m.name}</strong> — ${m.role}<br><span>${m.note}</span></li>`).join('')}
-        </ul>
-        <p class="disclaimer">Personajes ficticios creados para ambientar los créditos — no un estudio real.</p>
-        <button class="btn-close">Volver</button>
+      <div class="overlay-card credits-card about-card" role="dialog" aria-modal="true" ${i18nAria('about.title')}>
+        <h2 ${i18n('about.title')}></h2>
+        <p class="build-stamp">${buildStamp()}</p>
+        <p class="credits-intro"><span ${i18n('about.independent')}></span> <span class="about-author"></span></p>
+        <section class="about-section">
+          <h3 ${i18n('about.privacy.title')}></h3>
+          <p ${i18n('about.privacy')}></p>
+          <p><a class="about-link" href="privacy/" target="_blank" rel="noopener" ${i18n('about.privacy.link')}></a></p>
+        </section>
+        <section class="about-section">
+          <h3 ${i18n('about.licenses.title')}></h3>
+          <details class="about-license">
+            <summary ${i18n('about.licenses.three')}></summary>
+            <pre lang="en"></pre>
+          </details>
+        </section>
+        <section class="about-section">
+          <h3 ${i18n('about.crew.title')}></h3>
+          <p class="about-fiction" ${i18n('about.crew.fiction')}></p>
+          <ul class="team-list">
+            ${TEAM.map((m) => `<li><strong>${m.name}</strong> — <span ${i18n(`team.${m.id}.role`)}></span><br><span class="team-note" ${i18n(`team.${m.id}.note`)}></span></li>`).join('')}
+          </ul>
+        </section>
+        <section class="about-section">
+          <h3 ${i18n('about.legal.title')}></h3>
+          <p ${i18n('about.legal')}></p>
+        </section>
+        <button class="btn-close" ${i18n('about.back')}></button>
       </div>
     `
+    localize(el)
+    // The real credit, when there is one to give (AUTHOR_CREDIT is empty until
+    // the author decides how to sign). As text, like everything else here.
+    el.querySelector('.about-author')!.textContent = AUTHOR_CREDIT ? t('about.createdBy', { author: AUTHOR_CREDIT }) : ''
+    // The licence is a legal text in English and stays in English, verbatim.
+    el.querySelector('.about-license pre')!.textContent = THREE_LICENSE.trim()
     const close = () => {
       this.setModalOpen(el, false, close)
       el.remove()
@@ -777,14 +1222,14 @@ export class UI {
   /** How full the train is. Turns amber as it fills and red once nobody else fits. */
   setOccupancy(onboard: number, capacity: number, full: boolean) {
     const pct = Math.min(100, Math.round((onboard / capacity) * 100))
-    const text = `A BORDO ${Math.round(onboard)}`
-    if (text !== this.lastOccText) {
-      this.lastOccText = text
-      this.occLabel.textContent = text
+    const count = Math.round(onboard)
+    if (count !== this.lastOnboard) {
+      this.lastOnboard = count
+      this.paintOccupancy()
     }
     this.occFill.style.width = `${pct}%`
     this.occFill.className = `occupancy-fill${pct > 92 ? ' packed' : pct > 70 ? ' busy' : ''}`
-    if (full) this.flashToast('¡Tren completo! Se han quedado en el andén', 'overshot')
+    if (full) this.flashToast(t('transfer.full'), 'overshot')
   }
 
   /**
@@ -797,19 +1242,21 @@ export class UI {
     const bits: string[] = []
     if (alighted > 0) bits.push(`↓${alighted}`)
     if (boarded > 0) bits.push(`↑${boarded}`)
-    if (!bits.length) bits.push('sin movimiento')
-    const tail = missed > 0 ? ` · ${missed} se quedaron con las puertas cerradas` : ''
-    this.flashToast(`${station.nameEn}  ${bits.join(' ')}${tail}`, missed > 12 ? 'overshot' : 'good')
+    if (!bits.length) bits.push(t('transfer.none'))
+    // `tn`: this used to be a fixed plural glued to a number, and read
+    // «1 se quedaron con las puertas cerradas» whenever one person missed out.
+    const tail = missed > 0 ? ` · ${tn('transfer.missed', missed)}` : ''
+    this.flashToast(`${stationName(station)}  ${bits.join(' ')}${tail}`, missed > 12 ? 'overshot' : 'good')
   }
 
   /** Rolled past a platform: says who paid for it, which is the point of the penalty. */
   showSkipToast(stationIdx: number, stranded: number, carried: number, penalty: number) {
     const station = STATIONS[stationIdx]
     const bits: string[] = []
-    if (stranded > 0) bits.push(`${stranded} en el andén`)
-    if (carried > 0) bits.push(`${carried} querían bajar`)
-    const detail = bits.length ? ` — ${bits.join(', ')}` : ''
-    this.flashToast(`${station.nameEn} sin parada${detail}${penalty > 0 ? `  −${penalty}` : ''}`, 'overshot')
+    if (stranded > 0) bits.push(t('skip.stranded', { n: stranded }))
+    if (carried > 0) bits.push(tn('skip.carried', carried))
+    const detail = bits.length ? ` — ${bits.join(t('list.separator'))}` : ''
+    this.flashToast(`${t('skip.title', { station: stationName(station) })}${detail}${penalty > 0 ? `  −${penalty}` : ''}`, 'overshot')
   }
 
   /**
@@ -818,10 +1265,18 @@ export class UI {
    * score uses, so the colour is a promise and not decoration.
    */
   setDelay(seconds: number) {
-    const text = Schedule.format(seconds)
-    if (text !== this.lastDelayText) {
-      this.lastDelayText = text
-      this.delayValueEl.textContent = text
+    // Called every frame. The readout only changes when the whole second
+    // does, or when the delay crosses the ±1 s line that gives it a sign
+    // (Schedule.format) — so compare those two numbers and format, translate
+    // and touch the DOM only then. The old version built the string sixty
+    // times a second just to find out it was the same one.
+    this.lastDelaySeconds = seconds
+    const whole = Math.round(seconds)
+    const sign = seconds < -1 ? -1 : seconds > 1 ? 1 : 0
+    if (whole !== this.lastDelayWhole || sign !== this.lastDelaySign) {
+      this.lastDelayWhole = whole
+      this.lastDelaySign = sign
+      this.paintDelay()
     }
     const cls = seconds > LATE_TOLERANCE ? 'late' : seconds > ON_TIME_TOLERANCE ? 'slipping' : 'on-time'
     if (!this.delayChip.classList.contains(cls)) this.delayChip.className = `delay-chip ${cls}`
@@ -830,11 +1285,11 @@ export class UI {
   /** Verdict on an arrival, in the language a train crew would use. */
   showPunctualityToast(delay: number) {
     if (delay <= ON_TIME_TOLERANCE) {
-      this.flashToast(delay < -ON_TIME_TOLERANCE ? `Adelantado ${Schedule.format(delay)}` : 'En horario ⏱', 'perfect')
+      this.flashToast(delay < -ON_TIME_TOLERANCE ? t('punctuality.early', { time: Schedule.format(delay) }) : t('punctuality.onTime'), 'perfect')
     } else if (delay <= LATE_TOLERANCE) {
-      this.flashToast(`Ajustado — ${Schedule.format(delay)}`, 'ok')
+      this.flashToast(t('punctuality.tight', { time: Schedule.format(delay) }), 'ok')
     } else {
-      this.flashToast(`Con retraso ${Schedule.format(delay)}`, 'overshot')
+      this.flashToast(t('punctuality.late', { time: Schedule.format(delay) }), 'overshot')
     }
   }
 
@@ -850,9 +1305,17 @@ export class UI {
   showHint(title: string, body: string) {
     const el = document.createElement('div')
     el.className = 'hint-card'
-    el.innerHTML = `<strong>${title}</strong><p>${body}</p><button>Entendido</button>`
+    // Text, not markup: title and body arrive already translated, and a
+    // sentence with an ampersand or an angle bracket in it must stay a sentence.
+    el.innerHTML = '<strong></strong><p></p><button></button>'
+    el.querySelector('strong')!.textContent = title
+    el.querySelector('p')!.textContent = body
+    el.querySelector('button')!.textContent = t('hint.ok')
     const close = () => el.remove()
-    el.querySelector('button')!.addEventListener('click', close)
+    // "Tapping it" means the CARD: it appears while the player is driving and
+    // sits over the camera and mute chips, so the way out cannot be a 34px
+    // strip at its bottom edge. The button's own click bubbles up to here.
+    el.addEventListener('click', close)
     window.setTimeout(close, 11000)
     this.mount.appendChild(el)
   }
@@ -873,18 +1336,16 @@ export class UI {
 
   setCameraMode(mode: CameraMode) {
     this.cameraMode = mode
-    const m = CAMERA_MODES.find((x) => x.id === mode)!
-    ;(this.camChip.querySelector('.cam-icon') as HTMLElement).textContent = m.icon
-    ;(this.camChip.querySelector('.cam-label') as HTMLElement).textContent = m.label
-    this.camChip.setAttribute('aria-label', `Vista: ${m.label}. Tocar para cambiar.`)
+    this.paintCamera()
   }
 
   setPaLang(lang: 'en' | 'es' | 'off') {
     this.menuOverlay.querySelectorAll<HTMLButtonElement>('[data-pa]').forEach((b) => b.classList.toggle('active', b.dataset.pa === lang))
   }
 
-  /** Live frame counter. Only touches the DOM when the rounded number changes. */
+  /** Live frame counter (tester tools). Only touches the DOM when the rounded number changes. */
   updatePerfChip(fps: number, recording: boolean) {
+    if (import.meta.env.VITE_STORE_BUILD === '1' || !this.perfChip) return
     this.perfChip.classList.toggle('hidden', !recording)
     if (!recording) return
     const text = String(Math.round(fps))
@@ -893,24 +1354,34 @@ export class UI {
     ;(this.perfChip.querySelector('.perf-fps') as HTMLElement).textContent = text
   }
 
+  /**
+   * Refreshes the tester block. The game calls this again after a language
+   * change (the headline is a sentence it builds), which is why the block's
+   * fixed labels are repainted from here too.
+   */
   setPerfState(recording: boolean, headline: string, hasData: boolean) {
-    this.perfMenuBtn.textContent = recording ? '⏹ Detener medición' : '⏺ Medir rendimiento'
+    if (import.meta.env.VITE_STORE_BUILD === '1' || !this.perfMenuBtn) return
+    this.paintPerfTools()
+    this.perfMenuBtn.textContent = tt(recording ? 'perf.stop' : 'perf.measure')
     this.perfMenuBtn.classList.toggle('recording', recording)
-    this.perfHeadlineEl.textContent = headline
-    this.perfActionsEl.classList.toggle('hidden', !hasData || recording)
+    this.perfHeadlineEl!.textContent = headline
+    this.perfActionsEl!.classList.toggle('hidden', !hasData || recording)
   }
 
   /**
-   * Hands the log over. Clipboard first (one tap, then paste it in the chat);
-   * if the platform refuses — and iOS will, outside a trusted gesture or over
-   * plain http — fall back to a selected textarea, which always works.
+   * Hands the log over. Clipboard first (one tap); if the platform refuses —
+   * and iOS will, outside a trusted gesture or over plain http — fall back to
+   * a selected textarea, which always works. The toast says what happened and
+   * no more: it used to end «pégamelo en el chat», one developer's workflow
+   * addressed to whoever was holding the phone.
    */
   private async copyPerfLog() {
+    if (import.meta.env.VITE_STORE_BUILD === '1' || !this.perfActionsEl) return
     const payload = this.cb.onPerfExport()
     if (!payload) return
     try {
       await navigator.clipboard.writeText(payload)
-      this.flashToast(`Log copiado (${Math.round(payload.length / 1024)} KB) — pégamelo en el chat`, 'good')
+      this.flashToast(tt('perf.copied', { kb: Math.round(payload.length / 1024) }), 'good')
     } catch {
       // One dump at a time — tapping copy twice must not stack textareas.
       this.menuOverlay.querySelector('.perf-dump')?.remove()
@@ -918,10 +1389,14 @@ export class UI {
       ta.className = 'perf-dump'
       ta.value = payload
       ta.readOnly = true
-      this.menuOverlay.querySelector('.perf-block')!.appendChild(ta)
+      // Next to the button that was just pressed. The menu has several
+      // `.perf-block`s and a bare querySelector returned the FIRST — the dump
+      // landed under the timetable buttons, a scroll away from «Copiar log».
+      this.perfActionsEl.parentElement!.appendChild(ta)
+      ta.scrollIntoView({ block: 'nearest' })
       ta.focus()
       ta.select()
-      this.flashToast('Copia el texto seleccionado a mano', 'ok')
+      this.flashToast(tt('perf.copyByHand'), 'ok')
     }
   }
 
@@ -933,12 +1408,17 @@ export class UI {
     this.setModalOpen(this.menuOverlay, this.menuOpen, () => this.toggleMenu())
   }
 
-  updateClock(timeOfDay: number, phaseLabel: string) {
+  updateClock(timeOfDay: number, phase: DayPhase) {
     const h = Math.floor(timeOfDay)
     const m = Math.floor((timeOfDay - h) * 60)
     const stamp = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
     this.clockEl.textContent = stamp
-    this.phaseEl.textContent = phaseLabel
+    // The caption changes eleven times a day; the id is compared every frame
+    // and translated only on the frames where it moves.
+    if (phase !== this.lastPhase) {
+      this.lastPhase = phase
+      this.paintPhase()
+    }
     // The timecode only matters while the station camera is up.
     if (!this.cctvEl.classList.contains('hidden')) {
       ;(this.cctvEl.querySelector('.cctv-time') as HTMLElement).textContent = stamp
@@ -975,8 +1455,8 @@ export class UI {
       this.notchEl.className = 'notch-readout' + (opts.notchLabel.startsWith('B') || opts.notchLabel === 'EB' ? ' braking' : opts.notchLabel.startsWith('P') ? ' powering' : '')
     }
     if (opts.currentStationIdx !== this.lastCurrentIdx || opts.targetStationIdx !== this.lastTargetIdx) {
-      this.stationNowEl.textContent = STATIONS[opts.currentStationIdx].nameEn
-      this.stationNextEl.textContent = STATIONS[opts.targetStationIdx].nameEn
+      this.stationNowEl.textContent = stationName(STATIONS[opts.currentStationIdx])
+      this.stationNextEl.textContent = stationName(STATIONS[opts.targetStationIdx])
       // "JL" (Japan Loop) numbering — the ring's own code, not any operator's.
       this.stationNowCodeEl.textContent = `JL${String(opts.currentStationIdx + 1).padStart(2, '0')}`
       this.stationNextCodeEl.textContent = `JL${String(opts.targetStationIdx + 1).padStart(2, '0')}`
@@ -999,10 +1479,14 @@ export class UI {
     // Door button: class/label churn only on phase change; the boarding
     // fill is the one thing that really does animate.
     if (opts.doorPhase !== this.lastDoorPhase) {
+      // The doors have just come open — by the player's tap or because the
+      // conductor got tired of waiting. Either way the next press is not yet
+      // a considered one.
+      if (opts.doorPhase === 'boarding') this.doorTapGuard.doorsOpened(performance.now())
       this.lastDoorPhase = opts.doorPhase
       this.doorBtn.className = `door-btn door-${opts.doorPhase}`
-      this.doorBtnLabel.textContent = DOOR_LABELS[opts.doorPhase]
-      this.doorBtn.disabled = opts.doorPhase !== 'can-open' && opts.doorPhase !== 'can-close'
+      this.doorBtn.disabled = !doorPhaseActionable(opts.doorPhase)
+      this.paintDoor()
     }
     const doorWidth = opts.doorPhase === 'boarding' ? `${Math.round(opts.boardingProgress * 100)}%` : '0%'
     if (doorWidth !== this.lastDoorWidth) {
@@ -1014,22 +1498,17 @@ export class UI {
   /** Score chip refresh; a short streak flourish appears from 2 consecutive perfects. */
   setScore(score: number, best: number, streak: number) {
     this.scoreValueEl.textContent = String(score)
-    this.scoreBestEl.textContent = `MEJOR ${best}` + (streak >= 2 ? ` · 🔥x${streak}` : '')
+    this.best = best
+    this.streak = streak
+    this.paintBest()
     this.scoreValueEl.classList.add('bump')
     window.setTimeout(() => this.scoreValueEl.classList.remove('bump'), 160)
   }
 
   showStopToast(stationIdx: number, result: StopResult, gained = 0) {
     const station = STATIONS[stationIdx]
-    const messages: Record<StopResult['grade'], string> = {
-      perfect: '¡Parada perfecta! 🎯',
-      good: 'Buena parada',
-      ok: 'Parada correcta',
-      overshot: 'Te has pasado el andén…',
-      undershot: 'Te has quedado corto…',
-    }
     const points = gained > 0 ? `  +${gained}` : ''
-    this.flashToast(`${station.nameEn} — ${messages[result.grade]}${points}`, result.grade)
+    this.flashToast(`${t('stop.verdict', { station: stationName(station), verdict: t(`stop.${result.grade}`) })}${points}`, result.grade)
   }
 
   /** The H3 front director narrating the sky: rain starting/stopping only. */
@@ -1043,14 +1522,46 @@ export class UI {
   }
 
   showMissedToast(stationIdx: number) {
-    const station = STATIONS[stationIdx]
-    this.flashToast(`${station.nameEn} — sin parada, seguimos hasta la próxima`, 'overshot')
+    this.flashToast(t('stop.missed', { station: stationName(STATIONS[stationIdx]) }), 'overshot')
   }
 
+  /**
+   * Raises a toast. It joins the ones already showing instead of replacing
+   * them (toastStack.ts has the why): a stop reports its accuracy AND its
+   * punctuality in the same call, and with a single slot the second erased
+   * the first before either was painted.
+   */
   private flashToast(text: string, grade: string) {
-    this.toastEl.textContent = text
-    this.toastEl.className = `toast show grade-${grade}`
-    window.clearTimeout((this.toastEl as any)._t)
-    ;(this.toastEl as any)._t = window.setTimeout(() => this.toastEl.classList.remove('show'), 3200)
+    this.toasts.push(text, grade, performance.now())
+    this.syncToasts()
+  }
+
+  /**
+   * Brings the rail's DOM in line with the stack and books the next expiry.
+   * Runs when a toast is raised and when one is due to leave — never per frame.
+   */
+  private syncToasts() {
+    const now = performance.now()
+    this.toasts.prune(now)
+    const lines = this.toasts.lines
+    for (const [id, el] of this.toastLineEls) {
+      if (lines.some((l) => l.id === id)) continue
+      this.toastLineEls.delete(id)
+      el.classList.add('leaving')
+      window.setTimeout(() => el.remove(), TOAST_FADE_MS)
+    }
+    for (const line of lines) {
+      if (this.toastLineEls.has(line.id)) continue
+      const el = document.createElement('div')
+      el.className = `toast-line grade-${line.grade}`
+      el.textContent = line.text
+      this.toastEl.appendChild(el)
+      this.toastLineEls.set(line.id, el)
+    }
+    window.clearTimeout(this.toastTimer)
+    const next = this.toasts.nextExpiry()
+    // A hair late on purpose: a timer that fires a millisecond early would
+    // find nothing expired yet and have to book itself again.
+    if (next !== null) this.toastTimer = window.setTimeout(() => this.syncToasts(), Math.max(0, next - now) + 20)
   }
 }

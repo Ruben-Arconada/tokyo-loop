@@ -1,6 +1,7 @@
 // Explicit `.ts`, like worldHash: this module is exercised by test/ under
 // node's own runner, which will not guess an extension.
 import { WORLD_SEED } from './Rng.ts'
+import { tt } from '../i18n/tester.ts'
 
 // ————————————————————————————————————————————————————————————————
 // Frame-time recorder for real-device sessions.
@@ -219,10 +220,38 @@ const STORE_KEY = 'tokyo-loop-perf-log'
 function formatHeadline(s: PerfSummary): string {
   const mins = Math.floor(s.seconds / 60)
   const secs = Math.round(s.seconds % 60)
-  return (
-    `${mins}:${String(secs).padStart(2, '0')} · ${s.meanFps} fps de media · ` +
-    `p95 ${s.p95} ms · ${s.over50} tirones · peor ${s.maxMs} ms · máx ${s.maxDraws} draws`
-  )
+  return tt('perf.headline', {
+    time: `${mins}:${String(secs).padStart(2, '0')}`,
+    fps: s.meanFps,
+    p95: s.p95,
+    hitches: s.over50,
+    worst: s.maxMs,
+    draws: s.maxDraws,
+  })
+}
+
+/**
+ * One line for the pause menu — the shape of the session at a glance.
+ *
+ * A free function, not a getter on PerfLog, and that is deliberate. The
+ * recorder itself stays in every build (perfPhase / perfMark are called from
+ * all over the frame loop and cost nothing without an active log), but this
+ * sentence is tester-tool wording: as a method it would be kept alive by the
+ * class, and drag the whole tester catalogue into the store bundle behind it.
+ * Out here, a build with no caller simply drops it.
+ */
+export function perfHeadline(log: PerfLog): string {
+  // A recording that only lives in memory is one iOS tab-kill away from
+  // nothing, so fall back to whatever the last persisted session said:
+  // otherwise the menu claims "no data" while sitting next to a Copy button.
+  if (log.frames > 0) return formatHeadline(log.summary)
+  const raw = PerfLog.stored()
+  if (!raw) return tt('perf.empty')
+  try {
+    return tt('perf.previous', { headline: formatHeadline(JSON.parse(raw).summary) })
+  } catch {
+    return tt('perf.stored')
+  }
 }
 
 export class PerfLog {
@@ -595,25 +624,6 @@ export class PerfLog {
       maxDraws: this.maxDraws,
       maxTris: this.maxTris,
       gaps: this.gaps,
-    }
-  }
-
-  /** One line for the pause menu — the shape of the session at a glance. */
-  get headline(): string {
-    // A recording that only lives in memory is one iOS tab-kill away from
-    // nothing, so fall back to whatever the last persisted session said:
-    // otherwise the menu claims "no data" while sitting next to a Copy button.
-    if (this.frames === 0) return PerfLog.storedHeadline()
-    return formatHeadline(this.summary)
-  }
-
-  static storedHeadline(): string {
-    const raw = PerfLog.stored()
-    if (!raw) return 'Sin datos todavía.'
-    try {
-      return `${formatHeadline(JSON.parse(raw).summary)} (sesión anterior)`
-    } catch {
-      return 'Hay un log guardado.'
     }
   }
 

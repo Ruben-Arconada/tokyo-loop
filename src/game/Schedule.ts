@@ -1,4 +1,5 @@
 import { STATIONS } from '../data/stations.ts'
+import { t } from '../i18n/index.ts'
 import type { Track } from './Track'
 
 // ————————————————————————————————————————————————————————————————
@@ -25,13 +26,15 @@ export const DWELL_ALLOWANCE = 12
 
 export type ScheduleLevel = 'relaxed' | 'normal' | 'strict'
 
-export const SCHEDULE_LEVELS: { id: ScheduleLevel; label: string; hint: string; margin: number }[] = [
+export const SCHEDULE_LEVELS: { id: ScheduleLevel; margin: number }[] = [
   // `margin` multiplies the PHYSICALLY minimum run time for each segment. 1.0
   // would mean flooring the power the instant the doors shut and braking at
   // the last possible metre, every single time.
-  { id: 'relaxed', label: 'Tranquilo', hint: 'Margen de sobra', margin: 1.2 },
-  { id: 'normal', label: 'Normal', hint: 'Un pequeño colchón', margin: 1.04 },
-  { id: 'strict', label: 'Estricto', hint: 'Hay que conducir fino', margin: 0.94 },
+  // Each level's name and its one-line hint are `schedule.<id>` and
+  // `schedule.<id>.hint` in the catalogue.
+  { id: 'relaxed', margin: 1.2 },
+  { id: 'normal', margin: 1.04 },
+  { id: 'strict', margin: 0.94 },
 ]
 
 // Calibrated against a scripted driver that powers up immediately and brakes
@@ -297,12 +300,15 @@ export class Schedule {
     this.lapStart = this.elapsed + this.legSeconds - this.schedArrival[target]
   }
 
-  /** mm:ss with a sign, for the HUD. */
+  /**
+   * mm:ss with a sign, for the HUD. Under a minute it is bare seconds with the
+   * language's own unit («12s», «12秒»); m:ss reads the same everywhere.
+   */
   static format(seconds: number): string {
     const sign = seconds < -1 ? '−' : seconds > 1 ? '+' : ''
     const abs = Math.abs(Math.round(seconds))
     const m = Math.floor(abs / 60)
     const s = abs % 60
-    return `${sign}${m > 0 ? `${m}:${String(s).padStart(2, '0')}` : `${s}s`}`
+    return `${sign}${m > 0 ? `${m}:${String(s).padStart(2, '0')}` : t('unit.seconds', { s })}`
   }
 }

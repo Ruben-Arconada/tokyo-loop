@@ -1,0 +1,110 @@
+// ————————————————————————————————————————————————————————————————
+// Text for the tester tools: the «Rendimiento» block of the pause menu, the
+// automated probes and the frame-time headline.
+//
+// Kept OUT of the main catalogues on purpose. A store build must not carry
+// lab tools, and "must not carry" includes their wording: every caller of
+// `tt()` sits behind `import.meta.env.VITE_STORE_BUILD !== '1'`, so in that
+// build nothing references this module and the bundler drops it whole. Put
+// these strings in en/ja/es and they would ship to the store inside an object
+// literal that nothing can prune.
+//
+// A language with no entry here falls back to English, so adding an interface
+// language stays one file and one line (see index.ts) — the tools simply
+// speak English to that tester until someone translates them.
+// ————————————————————————————————————————————————————————————————
+
+import { getLocale, interpolate, type Locale, type Vars } from './index.ts'
+
+const en = {
+  'perf.title': 'Performance',
+  'perf.measure': '⏺ Measure performance',
+  'perf.stop': '⏹ Stop measuring',
+  'perf.probeSectors': '🧪 Sector A/B probe (auto, ~2 min)',
+  'perf.probeGraphics': '🌿 Graphics probe (Nishiki↔Nara) — auto, ~6 min',
+  'perf.copy': 'Copy log',
+  'perf.clear': 'Clear',
+  'perf.copied': 'Log copied ({kb} KB)',
+  'perf.copyByHand': 'Copy the selected text by hand',
+  'perf.empty': 'No data yet.',
+  'perf.stored': 'There is a saved log.',
+  'perf.headline': '{time} · {fps} fps average · p95 {p95} ms · {hitches} hitches · worst {worst} ms · max {draws} draws',
+  'perf.previous': '{headline} (previous session)',
+  'probe.sectors': 'Sector A/B probe',
+  'probe.graphics': 'Graphics probe · Nara ↔ Nishiki · winter + blizzard + night',
+  'probe.muted': ' (MUTED)',
+  'probe.sectorsOn': ' · sectors ON',
+  'probe.sectorsOff': ' · sectors OFF',
+  'probe.progress': '{label}{muted} — leg {leg} of {total}{sectors}',
+  'probe.done.title': 'Graphics probe complete',
+  'probe.done': 'Copy the log from this menu and note whether the phone was cool, warm, hot or uncomfortable at the end. The world and the hour have been restored.',
+  'probe.cancelled.title': 'Probe cancelled',
+  'probe.cancelled': 'It was paused midway, and that leaves resources loaded outside the record: the log would no longer tell the truth. Start it again and let it finish by itself (about {minutes} minutes).',
+}
+
+export type TesterMessages = Record<keyof typeof en, string>
+export type TesterKey = keyof typeof en
+
+const ja: TesterMessages = {
+  'perf.title': 'パフォーマンス',
+  'perf.measure': '⏺ パフォーマンスを計測',
+  'perf.stop': '⏹ 計測を停止',
+  'perf.probeSectors': '🧪 セクター A/B テスト（自動・約2分）',
+  'perf.probeGraphics': '🌿 グラフィックテスト（錦↔奈良）— 自動・約6分',
+  'perf.copy': 'ログをコピー',
+  'perf.clear': '消去',
+  'perf.copied': 'ログをコピーしました（{kb} KB）',
+  'perf.copyByHand': '選択されたテキストを手動でコピーしてください',
+  'perf.empty': 'まだデータがありません。',
+  'perf.stored': '保存済みのログがあります。',
+  'perf.headline': '{time} · 平均 {fps} fps · p95 {p95} ms · カクつき {hitches} 回 · 最悪 {worst} ms · 最大 {draws} draws',
+  'perf.previous': '{headline}（前回のセッション）',
+  'probe.sectors': 'セクター A/B テスト',
+  'probe.graphics': 'グラフィックテスト · 奈良 ↔ 錦 · 冬＋吹雪＋夜',
+  'probe.muted': '（消音）',
+  'probe.sectorsOn': ' · セクター ON',
+  'probe.sectorsOff': ' · セクター OFF',
+  'probe.progress': '{label}{muted} — 区間 {leg} / {total}{sectors}',
+  'probe.done.title': 'グラフィックテストが完了しました',
+  'probe.done': 'このメニューからログをコピーし、終了時の端末が冷たい・ぬるい・熱い・持てないほど熱い、のどれだったかを控えてください。世界と時刻は元に戻してあります。',
+  'probe.cancelled.title': 'テストを中止しました',
+  'probe.cancelled': '途中で一時停止したため、記録の外でリソースが読み込まれたままになり、ログが正確ではなくなります。もう一度開始し、最後まで自動で走らせてください（約{minutes}分）。',
+}
+
+// The author's own wording, as it was in the templates — minus «pégamelo en
+// el chat» after the copy, which described one developer's workflow to
+// whoever happened to be holding the phone, and minus the version number that
+// used to be part of a button's name.
+const es: TesterMessages = {
+  'perf.title': 'Rendimiento',
+  'perf.measure': '⏺ Medir rendimiento',
+  'perf.stop': '⏹ Detener medición',
+  'perf.probeSectors': '🧪 Prueba A/B de sectores (auto, ~2 min)',
+  'perf.probeGraphics': '🌿 Prueba gráfica (Nishiki↔Nara) — auto, ~6 min',
+  'perf.copy': 'Copiar log',
+  'perf.clear': 'Borrar',
+  'perf.copied': 'Log copiado ({kb} KB)',
+  'perf.copyByHand': 'Copia el texto seleccionado a mano',
+  'perf.empty': 'Sin datos todavía.',
+  'perf.stored': 'Hay un log guardado.',
+  'perf.headline': '{time} · {fps} fps de media · p95 {p95} ms · {hitches} tirones · peor {worst} ms · máx {draws} draws',
+  'perf.previous': '{headline} (sesión anterior)',
+  'probe.sectors': 'Prueba A/B sectores',
+  'probe.graphics': 'Prueba gráfica · Nara ↔ Nishiki · invierno + ventisca + noche',
+  'probe.muted': ' (SILENCIADA)',
+  'probe.sectorsOn': ' · sectores ON',
+  'probe.sectorsOff': ' · sectores OFF',
+  'probe.progress': '{label}{muted} — tramo {leg} de {total}{sectors}',
+  'probe.done.title': 'Prueba gráfica completada',
+  'probe.done': 'Copia el log desde este menú y anota si el móvil estaba frío, templado, caliente o incómodo al terminar. El mundo y la hora ya se han restaurado.',
+  'probe.cancelled.title': 'Prueba cancelada',
+  'probe.cancelled': 'Se ha pausado a mitad, y eso deja recursos cargados fuera del registro: el log ya no diría la verdad. Vuelve a lanzarla y déjala terminar sola (unos {minutes} minutos).',
+}
+
+/** Exported for the placeholder-parity test; the app only goes through `tt()`. */
+export const TESTER_CATALOGUES: Partial<Record<Locale, TesterMessages>> = { en, ja, es }
+
+/** `t()` for the tester tools. */
+export function tt(key: TesterKey, vars?: Vars): string {
+  return interpolate((TESTER_CATALOGUES[getLocale()] ?? en)[key], vars)
+}

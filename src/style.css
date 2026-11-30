@@ -57,6 +57,17 @@
   --text-primary: rgba(255, 255, 255, 0.96);
   --text-secondary: rgba(255, 255, 255, 0.72);
   --text-muted: rgba(255, 255, 255, 0.48);
+
+  /* Where the band under the top HUD row begins — the route diagram's top
+     edge, measured from the safe area. Everything parked below that row hangs
+     off this ONE number: diagram, timetable chip, rail warning, CCTV dressing,
+     toasts and the probe banner. They used to be seven unrelated constants
+     (58/82/86/92/112/142 and a toast at a bare 90 that ignored the notch), so
+     a taller row could only slide UNDER the band: with the captioned station
+     pills the segment bar ended up behind the diagram on every wide screen.
+     68px clears those pills plus the bar; the compact rows (narrow portrait,
+     short landscape) put it back to 58px further down. */
+  --hud-band-top: 68px;
 }
 
 * {
@@ -196,10 +207,17 @@ canvas.game-canvas {
   gap: var(--space-1);
   min-width: 0;
 }
+/* Stretched across the column on purpose. Left to `align-items: flex-end` the
+   row was only as wide as its content and could never go below it, so on a
+   phone the pills did not shrink — they spilled LEFT, over the clock. With a
+   definite width the pills become ordinary shrinkable flex items and the
+   station names (overflow + ellipsis) are what gives. */
 .hud-stations-row {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
+  align-self: stretch;
+  min-width: 0;
 }
 
 /* Punctuality: the number the whole timetable loop hangs on, so it lives with
@@ -208,7 +226,7 @@ canvas.game-canvas {
   /* Its own slot under the route diagram: inside the station column it grew
      that column and pushed the segment bar over the diagram. */
   position: absolute;
-  top: calc(var(--safe-top) + 82px);
+  top: calc(var(--safe-top) + var(--hud-band-top) + 24px);
   right: calc(var(--safe-right) + var(--space-2));
   display: flex;
   align-items: baseline;
@@ -228,8 +246,16 @@ canvas.game-canvas {
 .delay-chip.slipping { border-color: rgba(255, 206, 74, 0.6); color: var(--color-warn); }
 .delay-chip.late { border-color: rgba(255, 92, 92, 0.7); color: var(--color-brake); }
 
-.line-diagram::after { content: ''; position: absolute; inset: -12px 0; }
-.hud-stations { pointer-events: auto; cursor: pointer; }
+/* The diagram's touch halo reaches DOWN, not up: the row above it ends two
+   pixels away, and a symmetric halo took the bottom edge of the clock chip —
+   a tap there opened the station sheet instead of Atmosphere. What it gives
+   up above it takes back below, where there is only sky. */
+.line-diagram::after { content: ''; position: absolute; inset: -2px 0 -16px; }
+/* The pills are the teleport's door, not the column around them. That column
+   is `flex: 1` — it runs from the clock to the screen edge — and while IT was
+   the target, the whole empty strip of sky between clock and pills opened
+   «Ir a una estación» and swallowed look-drags. */
+.hud-station-now, .hud-station-next { pointer-events: auto; cursor: pointer; }
 
 /* Teleport picker: two columns of station rows, thumb-sized. */
 .teleport-card { max-width: 400px; }
@@ -255,7 +281,8 @@ canvas.game-canvas {
 }
 .tp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* One-off explanations. Sits above the HUD but never blocks the controls. */
+/* One-off explanations. Sits above the HUD but never blocks the controls.
+   The whole card dismisses on a tap (UI.showHint), hence the pointer cursor. */
 .hint-card {
   position: absolute;
   left: 50%;
@@ -270,7 +297,26 @@ canvas.game-canvas {
   padding: var(--space-4);
   z-index: 28;
   pointer-events: auto;
+  cursor: pointer;
   text-align: left;
+}
+/* Below 524px a centred 380px card reaches the lever's column, and "never
+   blocks the controls" stopped being true: at 390px it covered the rail from
+   B2 up to P5 — the resting notch included — and took its touches for eleven
+   seconds, at the very moments it appears (first rain, first approach). So on
+   a narrow screen it is pinned between the left edge and the lever instead of
+   centred. 102px = the 56px rail + its printed scale + margins; under 481px
+   the scale is hidden and the rail is 48px, so 72px is enough. */
+@media (max-width: 523px) {
+  .hint-card {
+    left: calc(var(--safe-left) + var(--space-3));
+    right: calc(var(--safe-right) + 102px);
+    width: auto;
+    transform: none;
+  }
+}
+@media (max-width: 480px) {
+  .hint-card { right: calc(var(--safe-right) + 72px); }
 }
 .hint-card strong { display: block; color: var(--color-warn); font-size: var(--text-body); margin-bottom: var(--space-1); }
 .hint-card p { margin: 0 0 var(--space-3); font-size: var(--text-label); line-height: 1.5; color: var(--text-secondary); }
@@ -284,6 +330,26 @@ canvas.game-canvas {
   font: inherit;
   font-size: var(--text-label);
   cursor: pointer;
+}
+/* A phone held sideways has ~390px of height, and the centred card (160px
+   tall, 116px up) reached to within 113px of the top — straight through the
+   toast rail. The two arrive together by design: the first rain raises a
+   toast and this card, and so does the first boarding cut short. Here the
+   card lies down instead (text left, button right), about 100px tall, and
+   sits just above the bottom row, leaving the rail's first line clear. Its
+   width stops short of the left chip column and of the lever's scale. */
+@media (max-height: 500px) and (min-width: 524px) {
+  .hint-card {
+    width: min(100vw - 300px - 2 * max(var(--safe-left), var(--safe-right)), 600px);
+    bottom: calc(var(--safe-bottom) + 76px);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: var(--space-4);
+    align-items: center;
+    padding: var(--space-3) var(--space-4);
+  }
+  .hint-card p { grid-column: 1; margin-bottom: 0; }
+  .hint-card button { grid-column: 2; grid-row: 1 / span 2; width: auto; padding: var(--space-2) var(--space-4); }
 }
 .sched-row button { font-size: var(--text-micro); }
 
@@ -335,7 +401,7 @@ canvas.game-canvas {
   pointer-events: auto;
   cursor: pointer;
   position: absolute;
-  top: calc(var(--safe-top) + 58px);
+  top: calc(var(--safe-top) + var(--hud-band-top));
   left: calc(var(--safe-left) + var(--space-2));
   right: calc(var(--safe-right) + var(--space-2));
   height: 18px;
@@ -399,6 +465,9 @@ canvas.game-canvas {
   border: 1.5px solid #fff;
   padding: 1px var(--space-1);
   line-height: 1.2;
+  /* The code is the part of a station pill that must survive a narrow row;
+     the name beside it is what shrinks. */
+  flex: none;
 }
 .hud-station-row {
   display: inline-flex;
@@ -452,7 +521,10 @@ canvas.game-canvas {
 /* Door button — the conductor half of the game. A glass chip like its row
    mates while idle, waking into a real pulsing control whenever a door
    action is available. Fixed min-width so the label swaps don't make the
-   whole bottom row jitter. */
+   whole bottom row jitter — sized for the LONGEST label («◀ CERRAR YA»
+   measures 127px here), which is why it is wider than «PUERTAS» needs; the
+   old 96px had quietly stopped covering «CERRANDO…» (122px). One line
+   always: a wrapped label would grow the row. */
 .door-btn {
   position: relative;
   overflow: hidden;
@@ -462,12 +534,14 @@ canvas.game-canvas {
   backdrop-filter: var(--chip-blur);
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-3);
-  min-width: 96px;
+  min-width: 128px;
+  white-space: nowrap;
   font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--text-muted);
   pointer-events: auto;
+  cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 .door-btn:disabled { cursor: default; }
@@ -486,6 +560,8 @@ canvas.game-canvas {
   color: var(--color-power);
   animation: door-pulse 0.9s ease-in-out infinite;
 }
+/* Live, but deliberately NOT pulsing: closing now is allowed, it is not what
+   the game is asking for. The pulse arrives with the clean close. */
 .door-btn.door-boarding {
   border-color: var(--color-warn);
   color: var(--color-warn);
@@ -512,7 +588,9 @@ canvas.game-canvas {
   backdrop-filter: var(--chip-blur);
   box-shadow: var(--chip-shadow), 0 6px 18px rgba(0, 0, 0, 0.35);
 }
-.speed-value { font-family: ui-monospace, 'SF Mono', 'Roboto Mono', monospace; font-size: var(--text-hero); font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); display: inline-block; transition: transform 0.1s ease; }
+/* Two digits wide whatever it reads (the line tops out at 95): without the
+   reserve the whole row hopped sideways every time the train crossed 10 km/h. */
+.speed-value { font-family: ui-monospace, 'SF Mono', 'Roboto Mono', monospace; font-size: var(--text-hero); font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); display: inline-block; min-width: 2ch; text-align: right; transition: transform 0.1s ease; }
 .speed-value.bump { transform: scale(1.1); }
 .speed-unit { font-size: var(--text-micro); color: var(--text-muted); }
 
@@ -535,12 +613,37 @@ canvas.game-canvas {
 .notch-readout.powering { color: var(--color-power); border-color: var(--color-power); }
 .notch-readout.braking { color: var(--color-brake); border-color: var(--color-brake); }
 
-/* ---------- Toast ---------- */
+/* ---------- Toasts ---------- */
+/* A RAIL of up to three lines, not one slot (see ui/toastStack.ts): a stop
+   reports its accuracy and its punctuality together, and a single element
+   only ever showed the second.
+   It hangs below the whole top band — under the rail warning — and counts the
+   safe area like everything else up there. At a bare `top: 90px` it sat on
+   the clock, the pills and the diagram of any notched phone running the
+   installed app, where that row starts 47–59px lower.
+   The rail spans the screen and centres its lines with flexbox. `left: 50%`
+   plus a transform, the usual trick, quietly capped the box at HALF the
+   viewport (shrink-to-fit only sees the space right of `left`), so on a
+   phone every message wrapped at ~195px. */
 .toast {
   position: absolute;
-  top: 90px;
-  left: 50%;
-  transform: translateX(-50%) translateY(-10px);
+  top: calc(var(--safe-top) + var(--hud-band-top) + 84px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  /* Above the overlays (z-index 20): the copy-log confirmation is fired from
+     INSIDE the pause menu, and a confirmation you can't see is no
+     confirmation. */
+  z-index: 30;
+}
+/* While an automated probe is running its banner owns this spot (it is the
+   element just before the rail in the DOM); the rail steps down past it. */
+.probe-progress.show + .toast { top: calc(var(--safe-top) + var(--hud-band-top) + 180px); }
+.toast-line {
   background: rgba(10, 12, 20, 0.9);
   border: var(--chip-border);
   box-shadow: var(--chip-shadow);
@@ -548,24 +651,24 @@ canvas.game-canvas {
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-4);
   font-size: var(--text-body);
-  opacity: 0;
-  transition: opacity 0.25s, transform 0.25s;
-  pointer-events: none;
-  /* Above the overlays (z-index 20): the copy-log confirmation is fired from
-     INSIDE the pause menu, and a confirmation you can't see is no
-     confirmation. Wraps rather than overflowing a 375px screen. */
-  z-index: 30;
+  /* Wraps rather than overflowing a 375px screen. */
   max-width: min(90vw, 420px);
   text-align: center;
+  animation: toast-in 0.25s ease-out;
+  /* The way out; UI.ts removes the node once this has run (TOAST_FADE_MS). */
+  transition: opacity 0.25s, transform 0.25s;
 }
-.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-.toast.grade-perfect { border-color: var(--color-warn); color: var(--color-warn); }
-.toast.grade-good { border-color: var(--color-power); color: var(--color-power); }
-.toast.grade-overshot, .toast.grade-undershot { border-color: var(--color-brake); color: var(--color-brake); }
+.toast-line.leaving { opacity: 0; transform: translateY(-10px); }
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-10px); }
+}
+.toast-line.grade-perfect { border-color: var(--color-warn); color: var(--color-warn); }
+.toast-line.grade-good { border-color: var(--color-power); color: var(--color-power); }
+.toast-line.grade-overshot, .toast-line.grade-undershot { border-color: var(--color-brake); color: var(--color-brake); }
 
 .probe-progress {
   position: absolute;
-  top: calc(var(--safe-top) + 142px);
+  top: calc(var(--safe-top) + var(--hud-band-top) + 84px);
   left: 50%;
   transform: translateX(-50%) translateY(-8px);
   z-index: 18;
@@ -613,20 +716,49 @@ canvas.game-canvas {
   align-items: stretch;
   gap: var(--space-2);
   pointer-events: none;
+  /* The lever's ONE piece of pixel geometry: how far inside each end of the
+     rail the outermost detents sit — half the 34px handle plus 4px of air, so
+     the handle rests wholly inside the rail at EB and at P5. (It used to be
+     centred ON the bottom edge at EB, half of it hanging out, with the EB
+     zone a few pixels at the very rim of the screen.) Handle, printed scale
+     and hit-test all place a notch at
+         pad + f × (rail − 2·pad),   f = 0 at EB … 1 at P5   (ui/leverScale.ts)
+     and Controls.ts reads the pad back from the rail's padding. */
+  --lever-pad: 21px;
 }
+/* The printed scale: a positioning box exactly as tall as the rail (the flex
+   row stretches it), each tick pinned at its notch's own fraction. As a flex
+   column in `column-reverse` it read EB at the top — upside down against the
+   handle — and, being 14 lines of text, it out-grew a short rail and pushed
+   the whole lever off its margin on a phone held sideways. */
 .controller-notches {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: space-between;
+  position: relative;
+  width: 20px;
+  /* The rail's 1px border, mirrored, so both percentage boxes are the same
+     height and a tick lands exactly level with its detent. */
+  border-block: 1px solid transparent;
   font-size: var(--text-micro);
   color: var(--text-muted);
-  padding: var(--space-2) 0;
-  text-align: right;
 }
+.controller-tick {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--lever-pad) + var(--lever-f, 0) * (100% - 2 * var(--lever-pad)));
+  transform: translateY(50%);
+  line-height: 1;
+  white-space: nowrap;
+}
+.controller-tick-zero { color: var(--text-secondary); }
 .controller-track {
   position: relative;
   width: 56px;
-  height: min(46vh, 320px);
+  /* The travel is what the old rail gave (13/14 of min(46vh, 320px)) so a
+     notch is as wide under the thumb as it has always been; the two end pads
+     come on top of it. */
+  height: calc(min(42.7vh, 297px) + 2 * var(--lever-pad));
+  /* No layout role (the handle is absolutely positioned): this is how the
+     pad reaches Controls.ts as a resolved pixel length. */
+  padding-block: var(--lever-pad);
   background: var(--chip-bg);
   border: var(--chip-border);
   box-shadow: var(--chip-shadow);
@@ -649,7 +781,9 @@ canvas.game-canvas {
 .controller-handle {
   position: absolute;
   left: 50%;
-  bottom: 50%;
+  /* --lever-f is the notch as a fraction of the travel, written by
+     Controls.ts; 0.615 is N, for the instant before its first paint. */
+  bottom: calc(var(--lever-pad) + var(--lever-f, 0.615) * (100% - 2 * var(--lever-pad)));
   transform: translate(-50%, 50%);
   width: 48px;
   height: 34px;
@@ -800,7 +934,76 @@ canvas.game-canvas {
 .credits-intro { font-size: var(--text-body); color: var(--text-secondary); line-height: 1.6; }
 .team-list { list-style: none; padding: 0; margin: 0 0 var(--space-4); }
 .team-list li { padding: var(--space-3) 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font-size: var(--text-body); }
-.team-list li span { color: var(--text-secondary); }
+/* The one-line story, not the role: both are spans now (each is a separately
+   translated string), and a bare `li span` dimmed the job title along with it. */
+.team-list .team-note { color: var(--text-secondary); }
+
+/* ---------- About ---------- */
+/* What is real first (version, who, privacy, licences), then the crew, then
+   the small print. The sections share the Atmosphere sheet's quiet caption
+   style so the card reads as a reference, not as a wall of paragraphs. */
+.about-card .build-stamp { margin-bottom: var(--space-3); }
+.about-section { margin-top: var(--space-5); }
+.about-section h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-micro);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.about-section p { margin: 0 0 var(--space-2); font-size: var(--text-body); line-height: 1.6; color: var(--text-secondary); }
+/* A link in a card of buttons has to look like one, and be as easy to hit:
+   the padding is there for the thumb, not for the eye. */
+.about-link { display: inline-block; padding: var(--space-3) 0; color: var(--color-info); text-decoration: underline; text-underline-offset: 3px; }
+/* «These seven are fiction» is the sentence the old credits buried in a 10px
+   footnote under the list. It leads the list now, in body type, full
+   contrast, with a rule beside it — it must be read BEFORE the first name. */
+.about-section .about-fiction {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--color-warn);
+  color: var(--text-primary);
+}
+.about-license summary { padding: var(--space-3) 0; font-size: var(--text-body); color: var(--text-primary); cursor: pointer; }
+/* The licence text is long and nobody reads it twice: folded by default, and
+   scrollable inside itself so opening it does not push «Back» off the card. */
+.about-license pre {
+  margin: 0;
+  padding: var(--space-3);
+  max-height: 40vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  font: 11px/1.5 ui-monospace, 'SF Mono', monospace;
+  color: var(--text-secondary);
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- Language selector ---------- */
+/* Each button is written in its own language and tagged with its own `lang`,
+   so 日本語 is drawn with Japanese glyphs whatever the page is set to. In the
+   pause menu the row borrows the PA row's look (.pa-lang-row) and only adds
+   wrapping: a fourth language makes a second line instead of squeezing three
+   scripts into slivers. The 28% basis is what makes the wrap real — with the
+   PA row's `flex: 1` (basis 0) any number of buttons "fits" on one line. */
+.lang-switch { flex-wrap: wrap; }
+.pa-lang-row.lang-switch button { flex: 1 1 28%; }
+/* The welcome card's copy is deliberately quiet — auto-detection gets most
+   people right, and this is only for the one it got wrong — but it keeps a
+   full 44px touch target: the person who needs it cannot read the screen. */
+.lang-switch-quiet { display: flex; justify-content: center; gap: var(--space-1); margin-top: var(--space-2); }
+.lang-switch-quiet button {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-label);
+  cursor: pointer;
+}
+.lang-switch-quiet button.active { color: var(--text-primary); border-color: rgba(255, 255, 255, 0.25); }
 
 /* ---------- Occupancy ---------- */
 /* Sits on top of the score chip: how full your train is belongs next to how
@@ -925,13 +1128,13 @@ body.cctv-look .game-canvas {
   height: 24px;
   border: 2px solid rgba(233, 240, 233, 0.5);
 }
-.cctv-corner.tl { top: calc(var(--safe-top) + 86px); left: calc(var(--safe-left) + 14px); border-right: 0; border-bottom: 0; }
-.cctv-corner.tr { top: calc(var(--safe-top) + 86px); right: calc(var(--safe-right) + 14px); border-left: 0; border-bottom: 0; }
+.cctv-corner.tl { top: calc(var(--safe-top) + var(--hud-band-top) + 28px); left: calc(var(--safe-left) + 14px); border-right: 0; border-bottom: 0; }
+.cctv-corner.tr { top: calc(var(--safe-top) + var(--hud-band-top) + 28px); right: calc(var(--safe-right) + 14px); border-left: 0; border-bottom: 0; }
 /* One banner instead of four scattered readouts: the HUD already owns every
    corner, and a timecode hidden behind the brake scale is not a timecode. */
 .cctv-banner {
   position: absolute;
-  top: calc(var(--safe-top) + 92px);
+  top: calc(var(--safe-top) + var(--hud-band-top) + 34px);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -1015,7 +1218,7 @@ body.cctv-look .game-canvas {
    the railhead stays wet. Amber for rain, ice-blue for snow. */
 .rail-chip {
   position: absolute;
-  top: calc(var(--safe-top) + 112px);
+  top: calc(var(--safe-top) + var(--hud-band-top) + 54px);
   right: calc(var(--safe-right) + var(--space-2));
   display: flex;
   align-items: center;
@@ -1253,7 +1456,7 @@ body.cctv-look .game-canvas {
   .atmo-grid button { min-height: 38px; padding: var(--space-1) var(--space-2); }
 }
 
-.btn-atmo {
+.btn-atmo, .btn-teleport {
   width: 100%;
   margin-top: var(--space-4);
   padding: var(--space-3);
@@ -1265,15 +1468,48 @@ body.cctv-look .game-canvas {
   font-size: var(--text-body);
   cursor: pointer;
 }
+/* «Go to a station» sits right under Atmosphere: the two things the menu
+   lets you DO to the run, as opposed to the settings below them. */
+.btn-teleport { margin-top: var(--space-2); }
 
 /* ---------- Responsive tweaks ---------- */
 @media (max-width: 480px) {
   .hud-station-now, .hud-station-next { min-width: 76px; padding: var(--space-1) var(--space-2); }
   .hud-station-now-name, .hud-station-next-name { font-size: var(--text-label); }
   .speed-value { font-size: 30px; }
-  .speed-gauge { padding: var(--space-2) var(--space-4); }
-  .controller-track { width: 48px; height: min(40vh, 260px); }
+  .speed-gauge { padding: var(--space-2) 10px; }
+  /* Same rule as the wide rail: the old travel (13/14 of min(40vh, 260px))
+     plus the two end pads. */
+  .controller-track { width: 48px; height: calc(min(37.1vh, 241px) + 2 * var(--lever-pad)); }
   .controller-notches { display: none; }
+  /* The bottom row lives in (viewport − 128px): 64px of E-brake to its left,
+     the lever's 64px to its right. Doors + speed + notch asked for ~261px
+     even before the door label grew, which only a 390px phone could give — at
+     375 the notch chip ran into the rail, at 320 the row left the screen. It
+     is tightened here (259px at its widest: 112 is «◀ CERRAR YA» at this
+     size) and sheds its two least-needed pieces further down, so it always
+     ends short of the lever. */
+  .hud-bottom { gap: 6px; }
+  .door-btn { min-width: 112px; padding: var(--space-2) 10px; font-size: 11px; letter-spacing: 0.03em; }
+  .notch-readout { padding: var(--space-2) 10px; }
+}
+/* 375/360px: the unit goes. A big number that climbs as the train pulls away
+   needs no caption, and the cab has an analogue speedometer besides. */
+@media (max-width: 380px) {
+  .speed-unit { display: none; }
+}
+/* 320px: the notch chip goes too — the lever's own handle carries the notch. */
+@media (max-width: 340px) {
+  .notch-readout { display: none; }
+}
+
+/* The compact top row: station pills without their captions. Narrow portrait
+   has no room for them across; a phone held sideways has none down — and in
+   both, the caption-less pill is what lets the segment bar sit ABOVE the
+   route diagram, so the band below keeps its tight 58px. */
+@media (orientation: portrait) and (max-width: 700px), (max-height: 500px) {
+  :root { --hud-band-top: 58px; }
+  .hud-station-now small, .hud-station-next small { display: none; }
 }
 
 @media (orientation: portrait) and (max-width: 700px) {
@@ -1281,15 +1517,51 @@ body.cctv-look .game-canvas {
      folding the season and weather chips into the clock is what bought the
      ~90px that used to force the pills onto a second line (and pushed the
      route diagram down with them). The pills shrink (min-width:0 + ellipsis)
-     instead of wrapping, so the row holds down to ~320px. */
+     instead of wrapping — which only works because .hud-stations-row has a
+     definite width; see the note on it. */
   .hud-top { gap: var(--space-2); }
   .hud-clock { min-width: 0; padding: var(--space-1) var(--space-2); }
   .hud-stations { gap: var(--space-1); }
   .hud-station-now, .hud-station-next { min-width: 0; padding: var(--space-1) 7px; }
-  .hud-station-now small, .hud-station-next small { display: none; }
-  .hud-station-now-name, .hud-station-next-name { font-size: 11px; max-width: 22vw; }
+  /* When there is not room for both names, the station just LEFT gives way
+     first: the one ahead is the one being driven to. */
+  .hud-station-now { flex-shrink: 3; }
+  .hud-station-now-name, .hud-station-next-name { font-size: 11px; }
   .atmo-card { padding: var(--space-5) var(--space-4); }
   /* The adhesion warning shrinks instead of colliding with the pills row. */
   .rail-chip { max-width: 62vw; font-size: var(--text-micro); }
   .rail-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+/* The steps below decide what a phone-width row can honestly show. The sums,
+   measured in the real font: menu + clock + margins take ~180px, each pill
+   ~66px before a single letter of its name (padding, border, the 47px JL
+   badge), and a name runs 16–81px («Uji» … «Shirakawa-go»). Two full names
+   need a ~470px row. Letting both shrink — the obvious fix — left a 390px
+   phone reading «JL01 To…  JL02 Yokoha…»: two stubs. So below that width the
+   row says one thing completely instead of two things badly.
+   ≤460px: the station left behind keeps its code only; the one being driven
+   to is spelled out in full. */
+@media (orientation: portrait) and (max-width: 460px) {
+  .hud-station-now { flex-shrink: 0; }
+  .hud-station-now-name { display: none; }
+}
+/* ≤400px (390, 375): a few pixels off every gap and padding, which is what
+   lets every name on the line fit at 390 and all but the two longest at 375. */
+@media (orientation: portrait) and (max-width: 400px) {
+  .hud-top { gap: 6px; }
+  .hud-clock { padding: var(--space-1) 6px; }
+  .hud-stations-row { gap: 6px; }
+  .hud-station-now, .hud-station-next { padding: var(--space-1) 6px; }
+  .hud-station-row { gap: 3px; }
+}
+/* ≤370px (360, 320): one pill — the station ahead, in full. */
+@media (orientation: portrait) and (max-width: 370px) {
+  .hud-station-now { display: none; }
+}
+
+/* A phone held sideways: the rail is too short to print all fourteen notches
+   legibly (under ~12px each), so the scale keeps its three anchors — EB, N,
+   P5 — each still level with its detent. */
+@media (max-height: 380px) {
+  .controller-tick:not(.controller-tick-major) { display: none; }
 }
