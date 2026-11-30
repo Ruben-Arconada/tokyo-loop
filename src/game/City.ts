@@ -11,6 +11,9 @@ import { drawDistance } from './drawDistance'
 import { SignUploadWindow, dwellFillOrder, signWanted } from './signResidency'
 import { perfMark } from './PerfLog'
 import { LEGACY_FIXTURES, LEGACY_LAMP_ZS, NAME_BOARD, RETIRED_LEGACY_POOLS, VENDING, type StationKitPlanEntry } from './stationKitRecipe'
+import { GFX } from './gfxFlags'
+import { makeFacadeMaterial, bakeFacadeAttributes, setFacadeSeason } from './facadeShader'
+import { FACADE_PALETTES, LANDMARK_PALETTES, TOKYO_FLOOR_H } from './facadeLayout.ts'
 
 const THEME_GROUPS = ['business', 'downtown', 'shitamachi', 'green', 'youth', 'bay'] as const
 
@@ -26,6 +29,11 @@ export const TIER_PARAMS: Record<ZoneTier, { density: number; minH: number; maxH
   urban: { density: 2.2, minH: 24, maxH: 130 },
 }
 const N = STATIONS.length
+
+/** A district's old `buildingColor`, which the metric facade uses for its glass. */
+function districtGlass(district: (typeof THEME_GROUPS)[number]): number {
+  return STATIONS.find((st) => st.theme.district === district)?.theme.buildingColor ?? 0x445064
+}
 
 const PLATFORM_TOP = PLATFORM_GEOM.top
 const COLUMN_HEIGHT = 5.0
@@ -184,34 +192,41 @@ export class City {
     const perTheme = 270
     const dummy = new THREE.Object3D()
 
-    // Each district gets its own facade rhythm: dense cool office grids for
-    // business/bay, warm small windows in shitamachi, and a splash of colored
-    // light in the youth/downtown nightlife districts.
-    // Facade tones are kept fairly light because they multiply against each
-    // theme's buildingColor — darker values here made every district read as
-    // near-black in daylight. Denser grids = smaller windows = truer scale.
-    const windowStyles: Record<(typeof THEME_GROUPS)[number], ReturnType<typeof makeWindowGridTexture>> = {
+    // 0.2.3's window grids, kept only for `?facade=legacy` and not even
+    // painted otherwise: six of the seven 256² canvases the metric shader
+    // replaces (the seventh is the skyline's, in Scenery). Each district had
+    // its own rhythm — dense cool grids for business/bay, warm small windows
+    // in shitamachi, coloured light in youth/downtown — which lives on as the
+    // lit colours and chances of FACADE_PALETTES.
+    const windowStyles: Record<(typeof THEME_GROUPS)[number], ReturnType<typeof makeWindowGridTexture>> | null = GFX.facadeLegacy ? {
       business: makeWindowGridTexture(12, 20, { glass: '#6d7c92', facade: '#9aa4b2', litChance: 0.42, litColors: ['#eef3ff', '#dce8ff', '#fff6da'] }),
       downtown: makeWindowGridTexture(9, 15, { glass: '#707684', facade: '#a09aa8', litChance: 0.5, litColors: ['#fff6da', '#ffe9b0', '#ffd2f0', '#c8f4ff'] }),
       shitamachi: makeWindowGridTexture(6, 10, { glass: '#7a6f60', facade: '#a89c8c', litChance: 0.55, litColors: ['#ffdf9e', '#ffe9b0', '#fff6da'] }),
       green: makeWindowGridTexture(6, 9, { glass: '#6f7c6c', facade: '#9aa694', litChance: 0.4, litColors: ['#ffe9b0', '#fff6da'] }),
       youth: makeWindowGridTexture(8, 13, { glass: '#7a7090', facade: '#a49cb4', litChance: 0.52, litColors: ['#fff6da', '#ffb8e2', '#a5e8ff', '#ffe9b0'] }),
       bay: makeWindowGridTexture(11, 18, { glass: '#6c7e8e', facade: '#98a8b6', litChance: 0.4, litColors: ['#e2f0ff', '#fff6da', '#d0e6ff'] }),
-    }
+    } : null
 
     for (const theme of THEME_GROUPS) {
       const geo = new THREE.BoxGeometry(1, 1, 1)
-      const windowTex = windowStyles[theme]
-      const material = new THREE.MeshStandardMaterial({
-        color: 0x555555,
-        map: windowTex.map,
-        roughness: 0.85,
-        metalness: 0.05,
-        emissive: 0xffffff,
-        emissiveMap: windowTex.emissiveMap,
-        emissiveIntensity: 1.25,
-      })
-      applyProgressiveWindows(material)
+      let material: THREE.MeshStandardMaterial
+      if (windowStyles) {
+        const windowTex = windowStyles[theme]
+        material = new THREE.MeshStandardMaterial({
+          color: 0x555555,
+          map: windowTex.map,
+          roughness: 0.85,
+          metalness: 0.05,
+          emissive: 0xffffff,
+          emissiveMap: windowTex.emissiveMap,
+          emissiveIntensity: 1.25,
+        })
+        applyProgressiveWindows(material)
+      } else {
+        // The metric facade (facadeShader.ts). The district's old
+        // buildingColor is the colour of its glass now; the wall is a wall.
+        material = makeFacadeMaterial({ palette: FACADE_PALETTES[theme], glass: districtGlass(theme) })
+      }
       const instanced = new THREE.InstancedMesh(geo, material, perTheme)
       instanced.castShadow = true
       instanced.receiveShadow = true
@@ -245,9 +260,11 @@ export class City {
       // The theme palette doubles as each district's identity, but raw it
       // multiplies down to near-black against the facade texture — lift it
       // so daylight shows actual color instead of silhouettes.
-      this.themeGroups.get(station.theme.district)!.material.color
-        .setHex(station.theme.buildingColor)
-        .multiplyScalar(1.75)
+      if (GFX.facadeLegacy) {
+        this.themeGroups.get(station.theme.district)!.material.color
+          .setHex(station.theme.buildingColor)
+          .multiplyScalar(1.75)
+      }
 
       const zone = TIER_PARAMS[station.theme.tier]
       const markerA = this.track.markerFor(s).tFraction
@@ -782,6 +799,8 @@ export class City {
   /** Winter dusts the platform canopies white; every other season restores them. */
   setSeason(season: Season) {
     for (const pool of this.canopyPools) applySeasonToPool(pool, season)
+    // Facade roofs (districts, belt, landmarks) take their snow from one uniform.
+    setFacadeSeason(season)
   }
 
   private addLandmarkProps(id: string, stationGroup: THREE.Group, accent: number) {
@@ -795,10 +814,15 @@ export class City {
       case 'tokyo': {
         // Set fully to one side of the line — centered on local x=0 it sat
         // straight across the rails.
-        const facade = new THREE.Mesh(
-          new THREE.BoxGeometry(46, 16, 12),
-          new THREE.MeshStandardMaterial({ color: 0x7a3b2e, roughness: 0.8 }),
-        )
+        const facadeGeo = new THREE.BoxGeometry(46, 16, 12)
+        let facadeMat: THREE.MeshStandardMaterial
+        if (GFX.facadeLegacy) facadeMat = new THREE.MeshStandardMaterial({ color: 0x7a3b2e, roughness: 0.8 })
+        else {
+          // Brick in courses, stone bands, three tall storeys of windows (EDI-02).
+          bakeFacadeAttributes(facadeGeo, 101)
+          facadeMat = makeFacadeMaterial({ palette: LANDMARK_PALETTES.tokyo, glass: 0x3a4250, mode: 'brick', baked: true, archetype: 1, floorH: TOKYO_FLOOR_H })
+        }
+        const facade = new THREE.Mesh(facadeGeo, facadeMat)
         facade.position.set(40, 8, -55)
         facade.rotation.y = 0.15
         group.add(facade)
@@ -829,13 +853,20 @@ export class City {
         break
       }
       case 'fukuoka': {
-        const tower = new THREE.Mesh(
-          new THREE.CylinderGeometry(9, 12, 110, 16),
-          new THREE.MeshStandardMaterial({ color: 0x5a6478, emissive: accent, emissiveIntensity: 0, roughness: 0.4, metalness: 0.3 }),
-        )
+        const towerGeo = new THREE.CylinderGeometry(9, 12, 110, 16)
+        let towerMat: THREE.MeshStandardMaterial
+        if (GFX.facadeLegacy) {
+          towerMat = new THREE.MeshStandardMaterial({ color: 0x5a6478, emissive: accent, emissiveIntensity: 0, roughness: 0.4, metalness: 0.3 })
+          this.nightGlowMaterials.push(towerMat)
+        } else {
+          // Smooth mirrored skin and ONE observation band, no storeys (acta
+          // C9). The district accent still washes it at night, as it did.
+          bakeFacadeAttributes(towerGeo, 201, accent)
+          towerMat = makeFacadeMaterial({ palette: LANDMARK_PALETTES.fukuoka, glass: 0x2c3442, mode: 'skin', baked: true, archetype: 2, reflectBoost: 0.1 })
+        }
+        const tower = new THREE.Mesh(towerGeo, towerMat)
         tower.position.set(-70, 55, -40)
         tower.castShadow = true
-        this.nightGlowMaterials.push(tower.material as THREE.MeshStandardMaterial)
         group.add(tower)
         break
       }
@@ -845,15 +876,25 @@ export class City {
         // runs along local x≈0. The old spread (-60 + i*22) parked one
         // skyscraper straight across the tracks.
         const towerXs = [-88, -60, -34, 34, 62, 90]
+        // Glass towers on one shared material (EDI-02); the six meshes and
+        // their three city-stream draws each stay exactly as they were.
+        const glassTowers = GFX.facadeLegacy
+          ? null
+          : makeFacadeMaterial({ palette: LANDMARK_PALETTES.nagoya, glass: 0x3d4658, baked: true, archetype: 2, reflectBoost: 0.45, nightTrim: 0.3 })
         for (let i = 0; i < towerXs.length; i++) {
           const h = 90 + this.rngCity() * 90
-          const tower = new THREE.Mesh(
-            new THREE.BoxGeometry(14 + this.rngCity() * 10, h, 14 + this.rngCity() * 10),
-            new THREE.MeshStandardMaterial({ color: 0x3d4658, emissive: 0x223355, emissiveIntensity: 0, metalness: 0.4, roughness: 0.35 }),
-          )
+          const towerGeo = new THREE.BoxGeometry(14 + this.rngCity() * 10, h, 14 + this.rngCity() * 10)
+          let towerMat: THREE.MeshStandardMaterial
+          if (glassTowers) {
+            bakeFacadeAttributes(towerGeo, 301 + i)
+            towerMat = glassTowers
+          } else {
+            towerMat = new THREE.MeshStandardMaterial({ color: 0x3d4658, emissive: 0x223355, emissiveIntensity: 0, metalness: 0.4, roughness: 0.35 })
+            this.nightGlowMaterials.push(towerMat)
+          }
+          const tower = new THREE.Mesh(towerGeo, towerMat)
           tower.position.set(towerXs[i], h / 2, -60 - (i % 2) * 25)
           tower.castShadow = true
-          this.nightGlowMaterials.push(tower.material as THREE.MeshStandardMaterial)
           group.add(tower)
         }
         break
@@ -900,14 +941,24 @@ export class City {
         // Takeshita-dori color, flanking the approach — never centered on
         // x=0, where the rails run.
         const shopXs = [-60, -38, -18, 20, 42]
+        const shopColors = [0xff5da2, 0xffc857, 0x5ad1e0, 0x8fce6a]
+        // One material for the five; each shop's colour rides its own geometry as the awning strip.
+        const shopFacade = GFX.facadeLegacy
+          ? null
+          : makeFacadeMaterial({ palette: LANDMARK_PALETTES.shops, glass: 0x4a3f5c, baked: true, archetype: 1 })
         for (let i = 0; i < shopXs.length; i++) {
           const shopH = 8 + this.rngCity() * 6
-          const shop = new THREE.Mesh(
-            new THREE.BoxGeometry(8, shopH, 8),
-            new THREE.MeshStandardMaterial({ color: [0xff5da2, 0xffc857, 0x5ad1e0, 0x8fce6a][i % 4], emissive: 0x111111, emissiveIntensity: 0 }),
-          )
+          const shopGeo = new THREE.BoxGeometry(8, shopH, 8)
+          let shopMat: THREE.MeshStandardMaterial
+          if (shopFacade) {
+            bakeFacadeAttributes(shopGeo, 401 + i, shopColors[i % 4])
+            shopMat = shopFacade
+          } else {
+            shopMat = new THREE.MeshStandardMaterial({ color: shopColors[i % 4], emissive: 0x111111, emissiveIntensity: 0 })
+            this.nightGlowMaterials.push(shopMat)
+          }
+          const shop = new THREE.Mesh(shopGeo, shopMat)
           shop.position.set(shopXs[i], shopH / 2, -55)
-          this.nightGlowMaterials.push(shop.material as THREE.MeshStandardMaterial)
           group.add(shop)
         }
         break

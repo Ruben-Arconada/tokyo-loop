@@ -16,6 +16,8 @@ import { PLATFORM_GEOM } from './City'
 import { ART021_STATIONS } from './art021Contract'
 import { ART023_STATIONS } from './art023Contract'
 import { drawDistance } from './drawDistance'
+import { makeFacadeMaterial } from './facadeShader'
+import { SKYLINE_PALETTE, LEGACY_SKYLINE_EMISSIVE } from './facadeLayout.ts'
 
 const N = STATIONS.length
 
@@ -390,16 +392,24 @@ export class Scenery {
     const outerCount = 170
     const innerCount = 60
     const count = outerCount + innerCount
-    const tex = makeWindowGridTexture(10, 16, { glass: '#4a5361', facade: '#565d68', litChance: 0.45 })
-    this.skylineMat = new THREE.MeshStandardMaterial({
-      color: 0x8b93a0,
-      map: tex.map,
-      emissive: 0xffffff,
-      emissiveMap: tex.emissiveMap,
-      emissiveIntensity: 1.2,
-      roughness: 0.85,
-    })
-    applyProgressiveWindows(this.skylineMat)
+    if (GFX.facadeLegacy) {
+      const tex = makeWindowGridTexture(10, 16, { glass: '#4a5361', facade: '#565d68', litChance: 0.45 })
+      this.skylineMat = new THREE.MeshStandardMaterial({
+        color: 0x8b93a0,
+        map: tex.map,
+        emissive: 0xffffff,
+        emissiveMap: tex.emissiveMap,
+        emissiveIntensity: 1.2,
+        roughness: 0.85,
+      })
+      applyProgressiveWindows(this.skylineMat)
+    } else {
+      // The metric facade's far style: ribbon bands only, low contrast, a
+      // real wall (≈0.45) so the belt reads as buildings through the fog
+      // rather than black cut-outs. The tints below average ≈0.38 linear;
+      // tintGain brings them back to a ±15 % variation of that wall.
+      this.skylineMat = makeFacadeMaterial({ palette: SKYLINE_PALETTE, glass: 0x4a5361, archetype: 0, contrast: 0.55, tintGain: 2.6, legacyEmissive: LEGACY_SKYLINE_EMISSIVE })
+    }
     const ring = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), this.skylineMat, count)
     ring.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3)
     const dummy = new THREE.Object3D()

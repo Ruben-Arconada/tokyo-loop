@@ -75,3 +75,10 @@ test('?poles=legacy devuelve los postes de 0.2.3, para cualquiera', () => {
   assert.equal(parseGfxFlags('?poles=1', true).poleClearance, true)
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?poles=legacy', false)), ['poleClearance=false'])
 })
+
+test('?facade=legacy devuelve las fachadas de 0.2.3 a cualquiera, y lo dice en el log', () => {
+  assert.equal(GFX_DEFAULTS.facadeLegacy, false)
+  assert.equal(parseGfxFlags('?facade=legacy', false).facadeLegacy, true)
+  assert.equal(parseGfxFlags('?facade=metric', true).facadeLegacy, false)
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?canon&facade=legacy', true)), ['facadeLegacy=true'])
+})

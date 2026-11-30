@@ -101,6 +101,13 @@ export interface GfxFlags {
    * each RC2 family train, and its fuse — honoured for everyone.
    */
   readonly stationKit: boolean
+  /**
+   * `?facade=legacy` puts back the 0.2.3 buildings: the stretched 256² window
+   * grids, the near-black walls and the glowing landmark slabs. Default: the
+   * metric facade shader (facadeShader.ts). A fuse and an A/B, honoured for
+   * everyone — it changes materials only, never the world's data.
+   */
+  readonly facadeLegacy: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -119,6 +126,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   corridor: true,
   poleClearance: true,
   stationKit: true,
+  facadeLegacy: false,
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -159,6 +167,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     corridor: params.get('corridor') !== 'off',
     poleClearance: params.get('poles') !== 'legacy',
     stationKit: params.get('stationkit') !== 'legacy',
+    facadeLegacy: params.get('facade') === 'legacy',
   }
 }
 
