@@ -71,6 +71,7 @@ import { SCHEDULE_LEVELS } from './Schedule'
 import { t, getLocale, onLocaleChange } from '../i18n'
 import { tt } from '../i18n/tester'
 import { isTesterMode } from '../tester'
+import { Trackside } from './Trackside'
 
 const LOOK_YAW_LIMIT = 1.2 // ~97°, enough to look out the side windows
 const LOOK_PITCH_LIMIT = 0.55
@@ -241,6 +242,8 @@ export class Game {
   private city: City
   private artPass021: ArtPass021
   private artPass023: ArtPass023
+  /** The 0.2.4 railway corridor; null under `?corridor=off`. */
+  readonly trackside: Trackside | null = null
   private passengers: Passengers
   private scenery: Scenery
   private dayNight: DayNightCycle
@@ -584,7 +587,14 @@ export class Game {
     // (teleport, change of view, the platform camera handing over) is caught
     // again here, before three collects what to draw — and so are the frames
     // drawn outside the loop.
-    this.scene.onBeforeRender = (_r, _s, camera) => drawDistance.beforeRender(camera)
+    this.scene.onBeforeRender = (r, _s, camera) => {
+      drawDistance.beforeRender(camera)
+      this.trackside?.beforeRender(r, camera)
+    }
+    // The corridor goes in LAST among the static world (after the track, the
+    // cab and the headlight): appended at the end of the traversal, it keeps
+    // every existing key of the structural fingerprint where it was.
+    this.trackside = GFX.corridor ? new Trackside(this.scene, this.track) : null
 
     // AFTER every builder has finished: the night halos read the lit fixtures'
     // instance positions back from the tagged pools (a post-pass, no new dice),
@@ -1131,6 +1141,7 @@ export class Game {
     this.city.setSeason(this.season)
     this.artPass021.setSeason(this.season)
     this.artPass023.setSeason(this.season)
+    this.trackside?.setSeason(this.season)
     for (const pool of this.terrainPools) applySeasonToPool(pool, this.season)
     // The rail corridor joins the winter: the open-air bed moves onto the
     // atlas's snow tile and the beaten-earth band fades under snow. This used
@@ -3152,6 +3163,7 @@ export class Game {
     // in to 260 — on the tunnel's fog everything would switch off inside and
     // sweep back in at the portal (Diego, C15).
     perfPhase('f:drawdist', () => drawDistance.update(this.camera, this.scene.fog instanceof THREE.Fog ? this.scene.fog.far : Infinity))
+    if (this.trackside) this.trackside.fogFar = this.scene.fog instanceof THREE.Fog ? this.scene.fog.far : Infinity
 
     // The tunnel overrides the sky's word on light and fog: the lining is
     // close, dark and warm-lit, whatever the weather is doing overhead.

@@ -1,0 +1,349 @@
+// Explicit `.ts` on the runtime imports: test/vegContract.test.ts loads this
+// module under node's own runner, which will not guess an extension. No three
+// and no DOM here — Trackside.ts wraps these numbers in meshes.
+import { STATIONS } from '../data/stations.ts'
+import { PLATFORM_GEOM } from './platformGeom.ts'
+
+// ————————————————————————————————————————————————————————————————
+// The railway corridor, as numbers (WP-V · VEG-1 opaque).
+//
+// Between the ballast foot (4.7 out) and the first house fence (~10.3) the
+// ring was an empty lawn: one mast every 42 units on the right, one pole
+// every 58 on the left. From the cab nothing ran parallel to the rails, so
+// nothing said "railway" past the sleepers and nothing said how fast — a
+// continuous line that slides along itself carries no speed; posts going by
+// do.
+//
+// This module decides WHERE every piece goes: which stretches are open,
+// which are gaps, where the hectometre posts stand and what they read.
+// Everything is in ARC LENGTH along the track (`s`, world units from the
+// Tokyo marker), because that is what a fence, a post every 100 units and a
+// platform footprint all are measured in. The track's own parameter `t` is
+// arc-length too (Track.pointAt uses getPointAt), so `t = s / length`.
+//
+// Lateral offsets use the builders' convention: `normal = (−tangent.z, 0,
+// tangent.x)`, positive = the driver's RIGHT.
+// ————————————————————————————————————————————————————————————————
+
+/** What the corridor needs from a Track — structural, so the tests can hand in the real one and this file stays free of three. */
+export interface CorridorTrack {
+  getLength(): number
+  pointAt(t: number): { x: number; y: number; z: number }
+  trenchDepthAt(t: number): number
+  markerFor(stationIndex: number): { tFraction: number }
+}
+
+/** The pieces of the corridor. Each one has its own gap rules. */
+export type CorridorElement = 'fence' | 'trough' | 'ditch' | 'hecto'
+export type CorridorSide = 1 | -1
+
+/**
+ * Cross-section. Every lateral number is placed against what already stands
+ * beside the rails (see `_VEG-como-funciona.md`, "Ocupación lateral"):
+ * ballast foot ±4.7, catenary masts +5.6 (r 0.16), approach boards −7.5
+ * (board bottom 1.52 up), utility poles −9, hill walls ±8.35, house fences
+ * from ~10.3, platforms 3…14 on the door side. Nothing comes inside 4.8, so
+ * the gauge (|x| < 2.2 under 7.2 up) is untouched by construction.
+ */
+export const CORRIDOR = Object.freeze({
+  /** Chunks round the ring — one fused mesh each, so culling and the draw-distance cut can drop them. */
+  chunks: 32,
+  /** Longest ribbon segment. 20 units on the tightest bend (R ≈ 1100) sags 4.5 cm from the arc. */
+  segmentMax: 20,
+  fence: {
+    /** Right fence: outside the catenary masts (5.6 ± 0.16). */
+    right: 7.0,
+    /**
+     * Left fence: outside the hectometre posts, inside the approach boards.
+     * The boards' faces start 1.52 up, so a 1.2 fence passes under them.
+     */
+    left: -6.6,
+    /** Top-rail apex. Kept under the approach boards' lower edge on purpose. */
+    height: 1.18,
+    /** Post spacing along the track (posts also stand at every run end). */
+    postSpacing: 10,
+  },
+  /** Cable trough (トラフ) on the right, between the ballast foot and the masts: inner face, outer edge, lid height. */
+  trough: { inner: 4.83, outer: 5.27, top: 0.2 },
+  /** Drainage ditch on the left: a raised concrete U, dark floor between two lips. */
+  ditch: { inner: -4.85, outer: -5.4, lip: 0.14, floor: 0.08 },
+  /** Hectometre posts (距離標) on the left, between the ditch and the fence. */
+  hecto: { lateral: -5.98, spacing: 100, width: 0.3, height: 1.15, kmHeight: 1.4 },
+})
+
+/** Station-door clearance along the track: the 70-unit slab plus six, exactly as the hill walls and the acta's ±41. */
+export const PLATFORM_GAP_HALF = PLATFORM_GEOM.len / 2 + 6
+/** Level crossing: the road needs this much open along the track on each side of its centre. */
+export const CROSSING_GAP_HALF = 15
+/** Past the trench lip: nothing at street level within this many units of the cutting along the track (portal hoods, the hole in the ground plane). */
+export const TRENCH_APPROACH = 46
+/** Trench depth past which the ground plane has a hole beside the rails. */
+export const TRENCH_DEPTH_GAP = 0.25
+
+/**
+ * The authored neighbourhoods close their own edge with their own fences and
+ * railings (ArtPass021/023). The corridor fence stops there — two fences one
+ * behind the other read as a mistake. Ranges are fractions of the stretch
+ * that DEPARTS from `segment`, padded past each builder's outermost centre
+ * plus its reach:
+ *   · Yokohama→Susukino, ArtPass021.buildUrbanEdge: centres 0.28…0.74 ± 0.009
+ *     jitter, service edge 0.31…0.73 — both sides;
+ *   · Susukino→Nishiki, ArtPass021.buildMarketEdge: centres 0.20…0.73 ± 0.011,
+ *     boundaries 0.24…0.72 — both sides;
+ *   · Nishiki→Nara, ArtPass023.buildNaraEdge: fence 0.25…0.59 (+ panel reach)
+ *     — the park side only, across the rails from Nara's platform.
+ * The trough, the ditch and the hectometre posts are railway, not
+ * neighbourhood: they keep running through all three.
+ */
+export interface AuthoredFenceGap {
+  stationId: string
+  from: number
+  to: number
+  /** 0 = both sides, else the side in the normal convention. */
+  side: 0 | CorridorSide
+}
+const NARA_INDEX = STATIONS.findIndex((s) => s.id === 'nara')
+/** The Nara park side: across from the platform (doors left → park right). */
+const NARA_PARK_SIDE: CorridorSide = STATIONS[NARA_INDEX]?.doorSide === 'left' ? 1 : -1
+export const AUTHORED_FENCE_GAPS: readonly AuthoredFenceGap[] = [
+  { stationId: 'yokohama', from: 0.26, to: 0.76, side: 0 },
+  { stationId: 'susukino', from: 0.18, to: 0.76, side: 0 },
+  { stationId: 'nishiki', from: 0.22, to: 0.62, side: NARA_PARK_SIDE },
+]
+
+/** Which element sits on which side. The fence runs on both. */
+export function elementSides(element: CorridorElement): readonly CorridorSide[] {
+  return element === 'fence' ? [1, -1] : element === 'trough' ? [1] : [-1]
+}
+
+/** A stretch of track where some elements on some side are not built. `from < to`, both in [0, length) after splitting at the seam. */
+export interface CorridorGap {
+  from: number
+  to: number
+  /** 0 = both sides. */
+  side: 0 | CorridorSide
+  elements: readonly CorridorElement[]
+  reason: 'platform' | 'crossing' | 'trench' | 'hill-wall' | 'coast' | 'authored'
+}
+
+const ALL: readonly CorridorElement[] = ['fence', 'trough', 'ditch', 'hecto']
+
+/** Pushes [a, b] (may run past either end of the ring) as one or two in-range gaps. */
+function pushWrapped(out: CorridorGap[], length: number, a: number, b: number, gap: Omit<CorridorGap, 'from' | 'to'>) {
+  if (b - a >= length) {
+    out.push({ ...gap, from: 0, to: length })
+    return
+  }
+  const lo = ((a % length) + length) % length
+  const hi = lo + (b - a)
+  if (hi <= length) out.push({ ...gap, from: lo, to: hi })
+  else {
+    out.push({ ...gap, from: lo, to: length })
+    out.push({ ...gap, from: 0, to: hi - length })
+  }
+}
+
+/** What the corridor needs to know about the world that only Scenery knows. Passed in, so this file stays pure. */
+export interface CorridorWorld {
+  /** `levelCrossingT(track)` in Scenery. */
+  crossingT: number
+  /** `COAST_SPAN` in Scenery, and which side of the track the sea is on there. */
+  coast: { from: number; to: number; seaSide: CorridorSide }
+  /** `HILL_WALLS` in Scenery and the loop fraction of the hill station. */
+  hill: { center: number; window: number; minTrackY: number; crossingClear: number; stationClear: number; segment: number }
+}
+
+/** Every gap round the ring. Built once; order is irrelevant. */
+export function corridorGaps(track: CorridorTrack, world: CorridorWorld): CorridorGap[] {
+  const L = track.getLength()
+  const gaps: CorridorGap[] = []
+
+  // Platforms: the door side, the slab plus six each way. The far side keeps
+  // its fence — a real side platform faces a fenced cess across the rails.
+  for (let i = 0; i < STATIONS.length; i++) {
+    const s = track.markerFor(i).tFraction * L
+    const side: CorridorSide = STATIONS[i].doorSide === 'left' ? -1 : 1
+    pushWrapped(gaps, L, s - PLATFORM_GAP_HALF, s + PLATFORM_GAP_HALF, { side, elements: ALL, reason: 'platform' })
+  }
+
+  // The level crossing: the road crosses everything, both sides.
+  const sx = world.crossingT * L
+  pushWrapped(gaps, L, sx - CROSSING_GAP_HALF, sx + CROSSING_GAP_HALF, { side: 0, elements: ALL, reason: 'crossing' })
+
+  // The trench and its approaches: a scan, because the cutting is a profile,
+  // not a pair of numbers this module should re-derive.
+  {
+    const step = 2
+    let runStart = -1
+    for (let s = 0; s <= L; s += step) {
+      const deep = s < L && track.trenchDepthAt(s / L) > TRENCH_DEPTH_GAP
+      if (deep && runStart < 0) runStart = s
+      if (!deep && runStart >= 0) {
+        pushWrapped(gaps, L, runStart - step - TRENCH_APPROACH, s + TRENCH_APPROACH, { side: 0, elements: ALL, reason: 'trench' })
+        runStart = -1
+      }
+    }
+  }
+
+  // The hill's retaining walls: exactly the stretches Scenery walls, same
+  // arithmetic (deliberately without wrap, like the builder), widened by
+  // half a wall segment so the fence ends where the stone begins.
+  {
+    const h = world.hill
+    const step = 1
+    const half = h.segment / 2 + 0.2
+    let runStart = -1
+    const sFrom = (h.center - h.window) * L
+    const sTo = (h.center + h.window) * L
+    for (let s = sFrom; s <= sTo + step; s += step) {
+      const t = s / L
+      const inside =
+        s <= sTo &&
+        track.pointAt(t).y >= h.minTrackY &&
+        Math.abs(t - world.crossingT) * L >= h.crossingClear &&
+        Math.abs(t - h.center) * L >= h.stationClear
+      if (inside && runStart < 0) runStart = s
+      if (!inside && runStart >= 0) {
+        pushWrapped(gaps, L, runStart - half, s - step + half, { side: 0, elements: ['fence'], reason: 'hill-wall' })
+        runStart = -1
+      }
+    }
+  }
+
+  // The coast: no fence between the train and the sea.
+  pushWrapped(gaps, L, world.coast.from * L, world.coast.to * L, { side: world.coast.seaSide, elements: ['fence'], reason: 'coast' })
+
+  // The authored neighbourhoods bring their own edge.
+  for (const a of AUTHORED_FENCE_GAPS) {
+    const i = STATIONS.findIndex((s) => s.id === a.stationId)
+    if (i < 0) continue
+    const t0 = track.markerFor(i).tFraction
+    const t1 = track.markerFor((i + 1) % STATIONS.length).tFraction
+    const span = ((t1 - t0 + 1) % 1) || 1
+    pushWrapped(gaps, L, (t0 + span * a.from) * L, (t0 + span * a.to) * L, { side: a.side, elements: ['fence'], reason: 'authored' })
+  }
+
+  return gaps
+}
+
+/** Does any gap remove `element` on `side` somewhere in (a, b)? Touching ends do not count. */
+export function gapped(gaps: readonly CorridorGap[], element: CorridorElement, side: CorridorSide, a: number, b: number): boolean {
+  for (const g of gaps) {
+    if (g.side !== 0 && g.side !== side) continue
+    if (!g.elements.includes(element)) continue
+    if (g.to > a && g.from < b) return true
+  }
+  return false
+}
+
+/**
+ * The open runs of one element on one side inside [a, b]: the interval minus
+ * every gap that applies. Sorted, disjoint, and each at least `minRun` long
+ * (a few units of fence between two gaps is noise, not a fence).
+ */
+export function elementRuns(gaps: readonly CorridorGap[], element: CorridorElement, side: CorridorSide, a: number, b: number, minRun = 4): [number, number][] {
+  let runs: [number, number][] = [[a, b]]
+  for (const g of gaps) {
+    if (g.side !== 0 && g.side !== side) continue
+    if (!g.elements.includes(element)) continue
+    const next: [number, number][] = []
+    for (const [lo, hi] of runs) {
+      if (g.to <= lo || g.from >= hi) {
+        next.push([lo, hi])
+        continue
+      }
+      if (g.from > lo) next.push([lo, g.from])
+      if (g.to < hi) next.push([g.to, hi])
+    }
+    runs = next
+  }
+  return runs.filter(([lo, hi]) => hi - lo >= minRun).sort((p, q) => p[0] - q[0])
+}
+
+/** One hectometre post. */
+export interface HectoPost {
+  /** Arc length from the Tokyo marker, a multiple of 100 world units. */
+  s: number
+  /** Ordinal: s / 100. */
+  index: number
+  /** What it reads: the kilometre on a kilometre post, the hectometre digit (1…9) elsewhere. */
+  label: string
+  km: boolean
+}
+
+/**
+ * The 距離標: one every 100 WORLD units of arc length, counted from the Tokyo
+ * marker. Not the nominal kilometres of `distanceToNextKm` (the ring is
+ * ≈12.7 km of units against a nominal sum about a third of that): a post
+ * that reads 100 must stand 100 units from the last one, or it lies about
+ * speed — which is the only thing it is for.
+ */
+export function hectometrePosts(track: CorridorTrack, gaps: readonly CorridorGap[]): HectoPost[] {
+  const L = track.getLength()
+  const { spacing, width } = CORRIDOR.hecto
+  const out: HectoPost[] = []
+  for (let k = 1; k * spacing < L - 1; k++) {
+    const s = k * spacing
+    if (gapped(gaps, 'hecto', -1, s - width, s + width)) continue
+    const km = k % 10 === 0
+    out.push({ s, index: k, label: km ? String(k / 10) : String(k % 10), km })
+  }
+  return out
+}
+
+/** Fence post positions inside a run: every `spacing` of global arc length (so the rhythm does not restart at chunk seams), plus both ends. */
+export function fencePosts(a: number, b: number, spacing = CORRIDOR.fence.postSpacing): number[] {
+  const out = [a]
+  const min = spacing * 0.35
+  for (let s = Math.ceil(a / spacing) * spacing; s < b; s += spacing) {
+    if (s - out[out.length - 1] >= min && b - s >= min) out.push(s)
+  }
+  out.push(b)
+  return out
+}
+
+/** Seven-segment patterns, a…g: top, top-right, bottom-right, bottom, bottom-left, top-left, middle. */
+const SEGMENTS: Record<string, string> = {
+  '0': 'abcdef',
+  '1': 'bc',
+  '2': 'abged',
+  '3': 'abgcd',
+  '4': 'fgbc',
+  '5': 'afgcd',
+  '6': 'afgedc',
+  '7': 'abc',
+  '8': 'abcdefg',
+  '9': 'abcdfg',
+}
+
+/** Which of the seven segments a digit lights. Built as geometry on the post's face — no texture. */
+export function digitSegments(digit: string): readonly ('a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g')[] {
+  const pattern = SEGMENTS[digit]
+  if (!pattern) throw new Error(`corridorLayout: no hay dígito «${digit}»`)
+  return pattern.split('') as ('a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g')[]
+}
+
+/**
+ * How many consecutive chunks a camera can have in view at once, given the
+ * longest it keeps a chunk (`cutMax`, plus the sphere `pad` the test grants
+ * every sample). Everything kept lies on a stretch of track no longer than
+ * `cutMax + 2·pad` (pad behind the camera plane, cut + pad ahead), and a
+ * stretch of length ℓ touches at most ⌈ℓ / chunk⌉ + 1 chunks.
+ */
+export function chunksInViewBound(cutMax: number, pad: number, chunkLength: number): number {
+  return Math.ceil((cutMax + 2 * pad) / chunkLength) + 1
+}
+
+/** The worst sum of `window` consecutive entries round a ring — the triangles a camera can have in view at once. */
+export function worstWindowSum(values: readonly number[], window: number): number {
+  const n = values.length
+  if (n === 0) return 0
+  const w = Math.min(window, n)
+  let best = 0
+  for (let i = 0; i < n; i++) {
+    let sum = 0
+    for (let k = 0; k < w; k++) sum += values[(i + k) % n]
+    best = Math.max(best, sum)
+  }
+  return best
+}

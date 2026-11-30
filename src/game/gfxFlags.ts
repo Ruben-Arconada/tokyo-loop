@@ -81,6 +81,12 @@ export interface GfxFlags {
    * The A/B for LUZ-1 (sunPath.ts, DayNightCycle) and its last-resort fuse.
    */
   readonly lightLegacy: boolean
+  /**
+   * `?corridor=off` builds the ring without the railway corridor of 0.2.4
+   * (Trackside.ts: fence, cable trough, ditch, hectometre posts). Not built
+   * at all, so the world hash with it off is the hash without it.
+   */
+  readonly corridor: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -96,6 +102,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   terrainLite: false,
   frame: 'fit',
   lightLegacy: false,
+  corridor: true,
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -133,6 +140,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     terrainLite: params.get('terrain') === 'lite',
     frame: params.get('frame') === 'legacy' ? 'legacy' : 'fit',
     lightLegacy: params.get('light') === 'legacy',
+    corridor: params.get('corridor') !== 'off',
   }
 }
 

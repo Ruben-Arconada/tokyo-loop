@@ -19,6 +19,40 @@ import { drawDistance } from './drawDistance'
 
 const N = STATIONS.length
 
+/**
+ * The zone tier of the stretch a loop fraction falls in — the tier of the
+ * station it departs from (markers are sorted ascending, so the last one at
+ * or before `t` owns it). Exported so the trackside corridor (Trackside.ts)
+ * dresses each stretch by the same rule the scatter uses, without a copy.
+ */
+export function zoneTierAt(track: Track, t: number): ZoneTier {
+  const tt = ((t % 1) + 1) % 1
+  for (let s = N - 1; s >= 0; s--) {
+    if (tt >= track.markerFor(s).tFraction) return STATIONS[s].theme.tier
+  }
+  return STATIONS[N - 1].theme.tier
+}
+
+/** t of THE level crossing (0.55 into the Uji→Kiyomizu stretch). Shared by the crossing, the hill walls' gap and the corridor's gap. */
+export function levelCrossingT(track: Track): number {
+  const idx = STATIONS.findIndex((s) => s.id === 'uji')
+  const markerA = track.markerFor(idx).tFraction
+  const markerB = track.markerFor((idx + 1) % N).tFraction
+  return markerA + (((markerB - markerA + 1) % 1) || 0.02) * 0.55
+}
+
+/** Loop fractions of the Kamakura shoreline (buildCoast). The corridor leaves the sea side open here. */
+export const COAST_SPAN = { from: 0.775, to: 0.955 } as const
+
+/**
+ * The hill's retaining walls (buildHillDressing), as the rule that places
+ * them: within `window` of the hill station, only where the track rides at
+ * least `minTrackY` up, never within `crossingClear` of the level crossing or
+ * `stationClear` of the hill station. The corridor's fence stops where they
+ * stand — a railway fence in front of an ishigaki would be a second wall.
+ */
+export const HILL_WALLS = { window: 0.053, minTrackY: 3.2, crossingClear: 15, stationClear: 46, segment: 7.2 } as const
+
 // Vertical neon sign copy — generic Japanese shop-sign words (izakaya, karaoke,
 // ramen, pachinko, sushi, coffee), not real brands. Exported because the night
 // halos (glowCards.ts) tint each design's glow with its own tube colour.
@@ -486,11 +520,7 @@ export class Scenery {
 
   /** Which station's segment a loop fraction falls in — station markers are sorted ascending, so the last one at or before `t` owns it. */
   private tierAtT(t: number): ZoneTier {
-    const tt = ((t % 1) + 1) % 1
-    for (let s = N - 1; s >= 0; s--) {
-      if (tt >= this.track.markerFor(s).tFraction) return STATIONS[s].theme.tier
-    }
-    return STATIONS[N - 1].theme.tier
+    return zoneTierAt(this.track, t)
   }
 
   /**
@@ -1586,10 +1616,7 @@ export class Scenery {
 
   /** t of THE level crossing (0.55 into the Tabata→Komagome stretch) — shared by the crossing itself and the hill walls' gap. */
   private crossingTFraction(): number {
-    const idx = STATIONS.findIndex((s) => s.id === 'uji')
-    const markerA = this.track.markerFor(idx).tFraction
-    const markerB = this.track.markerFor((idx + 1) % N).tFraction
-    return markerA + (((markerB - markerA + 1) % 1) || 0.02) * 0.55
+    return levelCrossingT(this.track)
   }
 
   private isNearRoad(x: number, z: number, radius: number): boolean {
@@ -1777,7 +1804,7 @@ export class Scenery {
     })()
 
     const wallMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.95 })
-    const SEG = 7.2
+    const SEG = HILL_WALLS.segment
     const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(0.55, 1.5, SEG + 0.35), wallMat, 360)
     walls.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(360 * 3), 3)
     walls.castShadow = true
@@ -1786,13 +1813,13 @@ export class Scenery {
     const tint = new THREE.Color()
     let wi = 0
     const dtStep = SEG / len
-    for (let t = center - 0.053; t <= center + 0.053; t += dtStep) {
+    for (let t = center - HILL_WALLS.window; t <= center + HILL_WALLS.window; t += dtStep) {
       const p = this.track.pointAt(t)
-      if (p.y < 3.2) continue // walls only where the embankment is tall enough to retain
+      if (p.y < HILL_WALLS.minTrackY) continue // walls only where the embankment is tall enough to retain
       const arcToCross = Math.abs(t - crossT) * len
       const arcToStation = Math.abs(t - center) * len
-      if (arcToCross < 15) continue // leave the level crossing's road open
-      if (arcToStation < 46) continue // the platform zone has its own furniture
+      if (arcToCross < HILL_WALLS.crossingClear) continue // leave the level crossing's road open
+      if (arcToStation < HILL_WALLS.stationClear) continue // the platform zone has its own furniture
       const tangent = this.track.tangentAt(t)
       const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
       for (const side of [1, -1]) {
@@ -2395,8 +2422,8 @@ export class Scenery {
    * ribbon overlaps both, so no seam can ever open between the three.
    */
   private buildCoast() {
-    const T0 = 0.775
-    const T1 = 0.955
+    const T0 = COAST_SPAN.from
+    const T1 = COAST_SPAN.to
     const CHUNKS = 4
     const SAMPLES = 96
     // Close enough that the water is a real presence from the cab (the eye

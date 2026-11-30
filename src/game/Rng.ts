@@ -129,6 +129,7 @@ export type WorldStream =
   | 'art021-susukino-edge' // 0.2.1: near-track urban vertical slice
   | 'art021-nishiki-edge' // 0.2.1: near-track market vertical slice
   | 'art023-nara-edge' // 0.2.3: fused green park edge between Nishiki and Nara
+  | 'veg-corridor' // 0.2.4: railway corridor (Trackside.ts) — post shade only, never placement
 
 /**
  * A seeded stand-in for `Math.random` that also carries the small helpers the
