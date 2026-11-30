@@ -6,6 +6,7 @@ import { DOOR_ZS } from './TrainConsist'
 import { HybridPassengers021, type HybridPassengerReport } from './HybridPassengers021'
 import { PASSENGER_UMBRELLAS } from './passengerWardrobe'
 import { RestockLedger } from './platformRestock'
+import { DAY_TINT_UNIFORM } from './DayNightCycle'
 
 // ————————————————————————————————————————————————————————————————
 // Sprite passengers: little hand-drawn commuters generated entirely in
@@ -713,7 +714,7 @@ export class Passengers {
     const plane = new THREE.PlaneGeometry(SPRITE_W, SPRITE_H)
     plane.translate(0, SPRITE_H / 2, 0) // pivot at the feet
     const spriteMat = new THREE.ShaderMaterial({
-      uniforms: { ...this.uniforms, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) },
+      uniforms: { ...this.uniforms, uDayTint: DAY_TINT_UNIFORM, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) },
       vertexShader: /* glsl */ `
         attribute vec3 aOffset;
         attribute vec3 aData; // row, mode, phase
@@ -757,13 +758,14 @@ export class Passengers {
       fragmentShader: /* glsl */ `
         uniform sampler2D uMap;
         uniform float uNight;
+        uniform vec3 uDayTint; // colour of the light (DayNightCycle) — unlit sprites follow its hue
         varying vec2 vUv;
         #include <fog_pars_fragment>
         void main() {
           vec4 c = texture2D(uMap, vUv);
           if (c.a < 0.55) discard;
           // Hand-dimmed at night (unlit material) — platform lamps keep them readable.
-          gl_FragColor = vec4(c.rgb * mix(1.0, 0.42, uNight), 1.0);
+          gl_FragColor = vec4(c.rgb * uDayTint * mix(1.0, 0.42, uNight), 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           #include <fog_fragment>

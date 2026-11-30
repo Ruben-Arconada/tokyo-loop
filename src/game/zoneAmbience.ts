@@ -16,6 +16,8 @@
  * fingerprints are untouched.
  */
 
+import { GFX } from './gfxFlags.ts'
+
 export interface RGB {
   r: number
   g: number
@@ -163,6 +165,24 @@ export const DISTRICT_AMBIENCE: Record<string, ZoneProfile> = {
 
 const FALLBACK: ZoneProfile = DISTRICT_AMBIENCE.business
 
+/**
+ * How much of each district's `hemiW` the sampler hands out (LUZ-1).
+ *
+ * The per-district weights above were tuned in 0.2.3 against a hemisphere
+ * whose sky colour WAS the zenith — a navy that the pale district tints had to
+ * pull hard toward something warm and legible. Since LUZ-1 the hemisphere is
+ * a pale dome colour of its own (`hemiSky`, DayNightCycle), so the same pull
+ * now lands on an already-light fill and drags every shadow toward the
+ * district's cream: the "cara en sombra fría" of the acta turned beige.
+ * 0.6 keeps each district's identity in its shade — the ordering and the
+ * ratios between districts are untouched — while the sky keeps its blue.
+ * The sun weights stay: a lerp toward a tint is a relative shift, the same
+ * at 1.85 or 2.75.
+ *
+ * `?light=legacy` restores 1, so the A/B compares 0.2.3 with 0.2.3.
+ */
+export const HEMI_W_SCALE = GFX.lightLegacy ? 1 : 0.6
+
 /** The sampler's output — one resolved profile, reused every frame. */
 export interface BlendedAmbience {
   fogTintDay: RGB
@@ -267,7 +287,7 @@ export class AmbienceTrack {
     out.fogNearMul = lerp(a.fogNearMul, b.fogNearMul, u)
     out.fogFarMul = lerp(a.fogFarMul, b.fogFarMul, u)
     lerpRgb(out.hemiTint, a.hemiTint, b.hemiTint, u)
-    out.hemiW = lerp(a.hemiW, b.hemiW, u)
+    out.hemiW = lerp(a.hemiW, b.hemiW, u) * HEMI_W_SCALE
     lerpRgb(out.sunTint, a.sunTint, b.sunTint, u)
     out.sunW = lerp(a.sunW, b.sunW, u)
     out.urbanity = lerp(this.urbanities[i], this.urbanities[j], u)

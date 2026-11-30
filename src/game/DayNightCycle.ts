@@ -23,6 +23,17 @@ import {
   snapShadowCenter,
   type ShadowView,
 } from './shadowRig'
+import {
+  SUN_CULMINATION_DEG,
+  clockElevationDeg,
+  legacyLightDirection,
+  lightDirection,
+  lightElevationDeg,
+  moonWeight,
+  nightFactorAt,
+  sunWeight,
+  type SunSeason,
+} from './sunPath'
 
 // The star field is world layout, so it comes from the seed. The lightning
 // timers further down deliberately do NOT: a storm should surprise you.
@@ -54,6 +65,15 @@ interface Keyframe {
   sunColor: THREE.Color
   sunIntensity: number
   ambientIntensity: number
+  /**
+   * The hemisphere's SKY colour. 0.2.3 copied `skyTop` here, and at noon that
+   * is a nearly pure blue (linear 0.03/0.17/0.79): every face in shadow was
+   * lit navy and read as a dark blue box. A real overcast-free sky lights a
+   * shadowed wall with the whole dome, horizon included, so this is roughly
+   * the mean of zenith and horizon, a quarter desaturated. Absent in the
+   * legacy table, where it falls back to skyTop.
+   */
+  hemiSky?: THREE.Color
   fogColor: THREE.Color
   fogNear: number
   fogFar: number
@@ -70,7 +90,8 @@ const SHADOW_FOCUS_SCRATCH = new THREE.Vector3()
 const SHADOW_RIGHT_SCRATCH = new THREE.Vector3()
 const SHADOW_UP_SCRATCH = new THREE.Vector3()
 
-const KEYFRAMES: Keyframe[] = [
+/** The 0.2.3 table, verbatim — `?light=legacy`. */
+const LEGACY_KEYFRAMES: Keyframe[] = [
   { hour: 0, skyTop: C(0x03040d), skyMid: C(0x070a18), skyBottom: C(0x0c1226), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.16, fogColor: C(0x05060f), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
   { hour: 3.5, skyTop: C(0x050714), skyMid: C(0x0b1024), skyBottom: C(0x121a35), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.17, fogColor: C(0x070a18), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
   { hour: 5, skyTop: C(0x142042), skyMid: C(0x2b2a58), skyBottom: C(0x3a3560), sunColor: C(0x8a7bb8), sunIntensity: 0.25, ambientIntensity: 0.28, fogColor: C(0x241f3d), fogNear: 90, fogFar: 1450, phase: 'firstLight' },
@@ -86,6 +107,129 @@ const KEYFRAMES: Keyframe[] = [
   { hour: 24, skyTop: C(0x03040d), skyMid: C(0x070a18), skyBottom: C(0x0c1226), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.16, fogColor: C(0x05060f), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
 ]
 
+// ── LUZ-1 calibration ───────────────────────────────────────────────────────
+// Re-keyed in physical units (three ≥ 0.155: a lit face returns
+// albedo × I × cos / π). The sky, mid and fog stops are 0.2.3's — the air is
+// LUZ-3's job — except at dusk, where the blue hour now exists. Nights (0,
+// 3.5, 21, 24) are untouched: their hemiSky IS their skyTop, so a night frame
+// is lit exactly as before. What changed by day, and why:
+//   · sunIntensity ≈ ×1.4: the light now hits façades at 35–55° instead of
+//     grazing them from the zenith, and it has to out-shine the fill below.
+//   · ambientIntensity ≈ ×1.8 with a pale hemiSky: the shadowed face is lit
+//     by the dome, not by a navy zenith — "fría pero legible".
+//   · Bounce (BOUNCE_* below) is now a real fraction of the sun on the ground.
+// Every value is a starting point tuned in the browser against the gates of
+// lectura 3 (acta §2.2); retune here, not in the shader.
+const KEYFRAMES: Keyframe[] = [
+  { hour: 0, skyTop: C(0x03040d), skyMid: C(0x070a18), skyBottom: C(0x0c1226), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.16, hemiSky: C(0x03040d), fogColor: C(0x05060f), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
+  { hour: 3.5, skyTop: C(0x050714), skyMid: C(0x0b1024), skyBottom: C(0x121a35), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.17, hemiSky: C(0x050714), fogColor: C(0x070a18), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
+  { hour: 5, skyTop: C(0x142042), skyMid: C(0x2b2a58), skyBottom: C(0x3a3560), sunColor: C(0x8a7bb8), sunIntensity: 0.25, ambientIntensity: 0.3, hemiSky: C(0x2d2d4c), fogColor: C(0x241f3d), fogNear: 90, fogFar: 1450, phase: 'firstLight' },
+  { hour: 6, skyTop: C(0x2c3a6b), skyMid: C(0x8a5e78), skyBottom: C(0xe08a5c), sunColor: C(0xffab6b), sunIntensity: 1.3, ambientIntensity: 0.75, hemiSky: C(0x9d6f6a), fogColor: C(0xe08a5c), fogNear: 110, fogFar: 1400, phase: 'sunrise' },
+  { hour: 7.5, skyTop: C(0x5f8ad0), skyMid: C(0xa9b6da), skyBottom: C(0xffd9a0), sunColor: C(0xffd4a0), sunIntensity: 2.0, ambientIntensity: 1.1, hemiSky: C(0xa9b4c8), fogColor: C(0xe8d0b8), fogNear: 150, fogFar: 1300, phase: 'morning' },
+  { hour: 10, skyTop: C(0x3f7fe0), skyMid: C(0x7fb2ef), skyBottom: C(0xbfe3ff), sunColor: C(0xfff0d4), sunIntensity: 2.6, ambientIntensity: 1.0, hemiSky: C(0x9cb9e4), fogColor: C(0xcfe8ff), fogNear: 200, fogFar: 1500, phase: 'midMorning' },
+  { hour: 13, skyTop: C(0x2f74e6), skyMid: C(0x78b0f4), skyBottom: C(0xcdeaff), sunColor: C(0xfffaf0), sunIntensity: 2.75, ambientIntensity: 1.05, hemiSky: C(0xa2bbe6), fogColor: C(0xd8edff), fogNear: 220, fogFar: 1600, phase: 'midday' },
+  { hour: 16, skyTop: C(0x3d78d8), skyMid: C(0x90b5e8), skyBottom: C(0xdcecf7), sunColor: C(0xffe6c4), sunIntensity: 2.55, ambientIntensity: 0.98, hemiSky: C(0xacbdde), fogColor: C(0xdde8f2), fogNear: 180, fogFar: 1400, phase: 'afternoon' },
+  { hour: 17.5, skyTop: C(0x3a5aa8), skyMid: C(0x6a7cc0), skyBottom: C(0xf0955c), sunColor: C(0xffa25a), sunIntensity: 2.2, ambientIntensity: 1.15, hemiSky: C(0x7090dc), fogColor: C(0xf0955c), fogNear: 130, fogFar: 1200, phase: 'sunset' },
+  { hour: 18.3, skyTop: C(0x2a2f5c), skyMid: C(0x8f4260), skyBottom: C(0xe0603f), sunColor: C(0xff7a4a), sunIntensity: 0.9, ambientIntensity: 0.75, hemiSky: C(0x7a6f9a), fogColor: C(0x8a3f45), fogNear: 90, fogFar: 1000, phase: 'twilight' },
+  // Blue hour, held from 18:45 to 19:06: the sun is well under, the whole
+  // dome goes cobalt while the windows and the neon come on (nightFactor is
+  // already 1 here). 0.2.3 went orange → maroon → black and never had one.
+  { hour: 18.75, skyTop: C(0x0f1f5c), skyMid: C(0x2b4a9e), skyBottom: C(0x6d7fc2), sunColor: C(0x6d7fc2), sunIntensity: 0.1, ambientIntensity: 0.5, hemiSky: C(0x5a74c8), fogColor: C(0x3a4f8a), fogNear: 85, fogFar: 1200, phase: 'twilight' },
+  { hour: 19.1, skyTop: C(0x0c1850), skyMid: C(0x243f8c), skyBottom: C(0x5a6cb0), sunColor: C(0x6d7fc2), sunIntensity: 0.1, ambientIntensity: 0.45, hemiSky: C(0x4f68b8), fogColor: C(0x33467c), fogNear: 85, fogFar: 1250, phase: 'twilight' },
+  { hour: 19.6, skyTop: C(0x141235), skyMid: C(0x35264e), skyBottom: C(0x5a3a5e), sunColor: C(0x9a5aa0), sunIntensity: 0.3, ambientIntensity: 0.28, hemiSky: C(0x1e1d48), fogColor: C(0x281f3d), fogNear: 80, fogFar: 1450, phase: 'night' },
+  { hour: 21, skyTop: C(0x05071a), skyMid: C(0x0d112a), skyBottom: C(0x161c3a), sunColor: C(0x33447a), sunIntensity: 0.08, ambientIntensity: 0.2, hemiSky: C(0x05071a), fogColor: C(0x0a0d1e), fogNear: 70, fogFar: 1500, phase: 'deepNight' },
+  { hour: 24, skyTop: C(0x03040d), skyMid: C(0x070a18), skyBottom: C(0x0c1226), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.16, hemiSky: C(0x03040d), fogColor: C(0x05060f), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
+]
+
+/** Noon sun of each table — what "full daylight" means to the overcast lid and the sky halo, which keep 0.2.3's look. */
+const SUN_NOON_LEGACY = 1.85
+const SUN_NOON = GFX.lightLegacy ? SUN_NOON_LEGACY : 2.75
+/** The table this session runs on. Read once, like every GFX flag. */
+const ACTIVE_KEYFRAMES = GFX.lightLegacy ? LEGACY_KEYFRAMES : KEYFRAMES
+
+/**
+ * Ground bounce: what the hemisphere's lower half sends back up. albedo of
+ * the ground × the sun's colour × its irradiance on flat ground × this
+ * fraction. 0.2.3 used a constant 0x352f28 (≈3 %): eaves, canopies and the
+ * undersides of everything were black at noon.
+ */
+const BOUNCE_ALBEDO = new THREE.Color(0x9a8f78)
+/** Snow bounces almost everything: the albedo leans here with `snowAlbedo`. */
+const BOUNCE_ALBEDO_SNOW = new THREE.Color(0xe6ecf5)
+const BOUNCE_K = 0.4
+/** What the bounce never drops under — 0.2.3's night value, so the dark hours are lit exactly as before. */
+const BOUNCE_FLOOR = new THREE.Color(0x352f28).multiplyScalar(0.25)
+/**
+ * scene.environmentIntensity by day and by night. The room environment is a
+ * flat, neutral fill that lands on every lit face whatever the sun does —
+ * measured on a 0.45-grey cube at a spring noon it was HALF the light of the
+ * face in shadow, which is why a sunlit and a shaded wall read alike. By day
+ * the hemisphere (a sky-coloured fill that knows where up is) takes that
+ * share over; by night the constant stays exactly 0.2.3's 0.15, so the dark
+ * hours, and the metals under the lamps, are untouched. A uniform: changing
+ * it never recompiles anything.
+ */
+const ENV_DAY = 0.06
+const ENV_NIGHT = 0.15
+/** What the environment fill settles to where the sky cannot reach — the night value; the tunnel override pulls toward it. */
+export const ENVIRONMENT_ENCLOSED = ENV_NIGHT
+/**
+ * Light elevations (degrees) over which the fill goes from ENV_NIGHT to
+ * ENV_DAY. Only a HIGH sun out-shines the room fill: at golden hour the
+ * sun grazes the ground (cos 81° at 17:36) and the old fill is what keeps
+ * Kiyomizu's lawns from going black, so the hand-over waits for the sun.
+ */
+const ENV_DAY_FROM_DEG: readonly [number, number] = [8, 40]
+/** The moon's light, as in 0.2.3: blue-white, a quarter of a unit at full night. */
+const MOON_COLOR = new THREE.Color(0x8fa0ff)
+const MOON_INTENSITY = 0.25
+/**
+ * How far the unlit cards (sakura crowns, passenger sprites) lean toward the
+ * colour of the light. 0 = 0.2.3's neutral; 1 = the full hue of sun + sky.
+ * Hue only: the tint is normalised to the luminance of noon, so it can warm
+ * or cool a card but never brighten or darken it — uNight still owns that.
+ */
+const DAY_TINT_STRENGTH = 0.5
+
+/**
+ * Shared by every UNLIT material that should follow the colour of the light
+ * (SakuraCanopy cards, Passengers sprites): (1,1,1) at a clear noon, warm at
+ * golden hour, cobalt in the blue hour. Written once per frame by update().
+ */
+export const DAY_TINT_UNIFORM = { value: new THREE.Color(1, 1, 1) }
+
+/** The light's hue at a clear spring noon, luminance 1 — what DAY_TINT_UNIFORM is relative to. */
+/**
+ * What lights an upright unlit card (a sprite, a crown card), as an RGB
+ * triple: half the sun's horizontal share (a camera-facing card meets the
+ * sun from the side — cos of its elevation, and only half the cards face it)
+ * plus half the dome. Written into `out`; no allocation.
+ */
+function cardLight(sunColor: THREE.Color, sunI: number, sunY: number, sky: THREE.Color, ambI: number, out: { r: number; g: number; b: number }) {
+  const s = sunI * 0.5 * Math.sqrt(Math.max(0, 1 - sunY * sunY)) * (sunY > 0 ? 1 : 0)
+  const a = ambI * 0.5
+  out.r = sunColor.r * s + sky.r * a
+  out.g = sunColor.g * s + sky.g * a
+  out.b = sunColor.b * s + sky.b * a
+  return out
+}
+
+const DAY_TINT_NOON = (() => {
+  const noon = KEYFRAMES.find((k) => k.hour === 13)!
+  const sunY = Math.sin((lightElevationDeg(13, SUN_CULMINATION_DEG.spring) * Math.PI) / 180)
+  const c = cardLight(noon.sunColor, noon.sunIntensity, sunY, noon.hemiSky!, noon.ambientIntensity, { r: 0, g: 0, b: 0 })
+  const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+  return { r: c.r / lum, g: c.g / lum, b: c.b / lum }
+})()
+const DAY_TINT_SCRATCH = { r: 0, g: 0, b: 0 }
+/**
+ * Dome luminance (hemiSky × intensity) over which the tint fades in. Deep
+ * night is lit by the platform lamps, not by the navy sky, so a card under a
+ * lamp must not turn blue; the blue hour (≈0.09) is already past the top.
+ */
+const DAY_TINT_FADE: readonly [number, number] = [0.004, 0.04]
+
+
 // Written into per call rather than allocated: lerpKeyframes runs every
 // frame, and the fresh object + five Color.clone()s it used to make were
 // the render loop's biggest steady garbage source.
@@ -97,19 +241,20 @@ const KF_SCRATCH: Keyframe = {
   sunColor: new THREE.Color(),
   sunIntensity: 1,
   ambientIntensity: 0.5,
+  hemiSky: new THREE.Color(),
   fogColor: new THREE.Color(),
   fogNear: 200,
   fogFar: 1500,
   phase: 'morning',
 }
 
-function lerpKeyframes(hour: number): Keyframe {
-  let a = KEYFRAMES[0]
-  let b = KEYFRAMES[KEYFRAMES.length - 1]
-  for (let i = 0; i < KEYFRAMES.length - 1; i++) {
-    if (hour >= KEYFRAMES[i].hour && hour <= KEYFRAMES[i + 1].hour) {
-      a = KEYFRAMES[i]
-      b = KEYFRAMES[i + 1]
+function lerpKeyframes(hour: number, table: Keyframe[] = ACTIVE_KEYFRAMES): Keyframe {
+  let a = table[0]
+  let b = table[table.length - 1]
+  for (let i = 0; i < table.length - 1; i++) {
+    if (hour >= table[i].hour && hour <= table[i + 1].hour) {
+      a = table[i]
+      b = table[i + 1]
       break
     }
   }
@@ -123,6 +268,9 @@ function lerpKeyframes(hour: number): Keyframe {
   out.sunColor.copy(a.sunColor).lerp(b.sunColor, f)
   out.sunIntensity = THREE.MathUtils.lerp(a.sunIntensity, b.sunIntensity, f)
   out.ambientIntensity = THREE.MathUtils.lerp(a.ambientIntensity, b.ambientIntensity, f)
+  // The legacy table has no hemiSky: it lit the dome with skyTop.
+  if (a.hemiSky && b.hemiSky) out.hemiSky!.copy(a.hemiSky).lerp(b.hemiSky, f)
+  else out.hemiSky!.copy(out.skyTop)
   out.fogColor.copy(a.fogColor).lerp(b.fogColor, f)
   out.fogNear = THREE.MathUtils.lerp(a.fogNear, b.fogNear, f)
   out.fogFar = THREE.MathUtils.lerp(a.fogFar, b.fogFar, f)
@@ -203,8 +351,20 @@ export class DayNightCycle {
   /** Second (and third) flicker of the same strike — real lightning almost never flashes once. */
   private reflashIn = -1
   private reflashAmount = 0
+  /**
+   * THE directional light. Since LUZ-1 it is the sun by day and the moon by
+   * night — one light, so every lit fragment evaluates one directional
+   * instead of two (0.2.3 kept a second one at intensity 0 all day long).
+   */
   readonly sunLight: THREE.DirectionalLight
+  /**
+   * Alias of `sunLight` (the same object) — kept so callers that dim "the
+   * moon" too keep working. Only under `?light=legacy` is it the separate
+   * 0.2.3 light; test `moonLight !== sunLight` before scaling it twice.
+   */
   readonly moonLight: THREE.DirectionalLight
+  /** Season the light path follows (culmination, see sunPath.ts). Set by Game.applyAtmosphere. */
+  season: SunSeason = 'spring'
   readonly ambient: THREE.HemisphereLight
   readonly skyMesh: THREE.Mesh
   readonly sunSprite: THREE.Sprite
@@ -275,9 +435,16 @@ export class DayNightCycle {
     scene.add(this.sunLight)
     scene.add(this.sunLight.target)
 
-    this.moonLight = new THREE.DirectionalLight(0x8fa0ff, 0)
-    scene.add(this.moonLight)
-    scene.add(this.moonLight.target)
+    if (GFX.lightLegacy) {
+      this.moonLight = new THREE.DirectionalLight(0x8fa0ff, 0)
+      scene.add(this.moonLight)
+      scene.add(this.moonLight.target)
+    } else {
+      // One directional for the whole day, fixed from the constructor on:
+      // the light census (NUM_DIR_LIGHTS) is part of every lit program's key,
+      // so it must never change at run time — the warm-up links exactly this.
+      this.moonLight = this.sunLight
+    }
 
     this.ambient = new THREE.HemisphereLight(0x88aaff, 0x201510, 0.5)
     scene.add(this.ambient)
@@ -373,10 +540,11 @@ export class DayNightCycle {
   }
 
   get nightFactor(): number {
-    // 0 = broad daylight, 1 = full night. Derived from sun elevation for a
-    // smooth, physically-plausible twilight band.
-    const elevation = this.sunElevationDeg()
-    return THREE.MathUtils.clamp(1 - (elevation + 6) / 16, 0, 1)
+    // 0 = broad daylight, 1 = full night. Derived from the CLOCK's sun
+    // elevation for a smooth twilight band — the 0.2.3 formula, now living in
+    // sunPath.ts where test/sunPath.test.ts pins it hour by hour. The light's
+    // own path (lower, turning) never feeds this.
+    return nightFactorAt(this.timeOfDay)
   }
 
   /** Current sky color at the horizon — lets scenery (Fuji, clouds) tint itself to sit naturally against the sky. Do not mutate. */
@@ -389,7 +557,7 @@ export class DayNightCycle {
   }
 
   private sunElevationDeg(): number {
-    return Math.sin(((this.timeOfDay - 6) / 12) * Math.PI) * 90
+    return clockElevationDeg(this.timeOfDay)
   }
 
   /**
@@ -445,8 +613,10 @@ export class DayNightCycle {
       // Snow on the ground bounces light back INTO the cloud lid — a snowy
       // overcast day is famously bright — so the albedo lifts the gray a
       // step and keeps winter from reading as dusk under cloud.
-      const dayLevel = (THREE.MathUtils.clamp(kf.sunIntensity / 1.85, 0, 1) * 0.72 + 0.05) * (1 + 0.16 * this.snowAlbedo)
+      const dayLevel = (THREE.MathUtils.clamp(kf.sunIntensity / SUN_NOON, 0, 1) * 0.72 + 0.05) * (1 + 0.16 * this.snowAlbedo)
       overcastTint(kf.skyTop, o, dayLevel * 0.82)
+      // The dome that lights the shadows closes to the same pearl.
+      overcastTint(kf.hemiSky!, o, dayLevel * 0.9)
       overcastTint(kf.skyMid, o, dayLevel * 0.94)
       overcastTint(kf.skyBottom, o, dayLevel)
       overcastTint(kf.fogColor, o, dayLevel * 0.96)
@@ -467,35 +637,51 @@ export class DayNightCycle {
     if (this.flash > 0.001) {
       const f = Math.min(1, this.flash)
       kf.skyTop.lerp(FLASH_COLOR, f * 0.5)
+      // The flash IS ambient light: the lid lights every face at once.
+      kf.hemiSky!.lerp(FLASH_COLOR, f * 0.5)
       kf.skyMid.lerp(FLASH_COLOR, f * 0.62)
       kf.skyBottom.lerp(FLASH_COLOR, f * 0.7)
       kf.fogColor.lerp(FLASH_COLOR, f * 0.55)
       kf.ambientIntensity += f * 1.5
     }
 
+    // The CLOCK's elevation: nightFactor, the castShadow cut and the sprite
+    // fades keep reading it, exactly as in 0.2.3.
     const elevationDeg = this.sunElevationDeg()
     // A storm asks for MORE than a full lid (see overcastTarget), so the
     // complement is clamped before anything multiplies by it — a negative
     // opacity paints stars back in.
     const clearAmount = Math.max(0, 1 - o)
-    const azimuthDeg = 100 + this.timeOfDay * 2
-    const elevRad = THREE.MathUtils.degToRad(elevationDeg)
-    const azRad = THREE.MathUtils.degToRad(azimuthDeg)
-    const sunDir = SUN_DIR_SCRATCH.set(
-      Math.cos(elevRad) * Math.cos(azRad),
-      Math.sin(elevRad),
-      Math.cos(elevRad) * Math.sin(azRad),
-    )
+    // The LIGHT's direction (sunPath.ts): a real 35°N path, apart from the clock.
+    const legacy = GFX.lightLegacy
+    const maxEl = SUN_CULMINATION_DEG[this.season] ?? SUN_CULMINATION_DEG.spring
+    const sunDir = SUN_DIR_SCRATCH
+    if (legacy) legacyLightDirection(this.timeOfDay, sunDir)
+    else lightDirection(this.timeOfDay, maxEl, sunDir)
+    const lightEl = legacy ? elevationDeg : lightElevationDeg(this.timeOfDay, maxEl)
+    const moonDir = MOON_DIR_SCRATCH.copy(sunDir).negate()
+
+    // One directional, sun by day and moon by night. The hand-over passes
+    // through intensity 0 (sunPath.SUN_RELAY_DEG), and that is where the
+    // direction flips, so the swap itself is never on screen.
+    const sunW = legacy ? 1 : sunWeight(lightEl)
+    const moonW = legacy ? 0 : moonWeight(lightEl)
+    const keyDir = moonW > 0 ? moonDir : sunDir
     if (GFX.shadowLegacy) {
       this.shadowCenter.copy(focusPoint)
     } else {
-      this.aimShadowRig(sunDir, focusPoint, cameraMode === 'cab' ? 'cab' : 'wide', forward, elevationDeg, o)
+      this.aimShadowRig(keyDir, focusPoint, cameraMode === 'cab' ? 'cab' : 'wide', forward, elevationDeg, o)
     }
     this.sunLight.target.position.copy(this.shadowCenter)
-    this.sunLight.position.copy(this.shadowCenter).addScaledVector(sunDir, this.sunDistance)
+    this.sunLight.position.copy(this.shadowCenter).addScaledVector(keyDir, this.sunDistance)
     this.sunLight.target.updateMatrixWorld()
-    this.sunLight.color.copy(kf.sunColor)
-    this.sunLight.intensity = kf.sunIntensity
+    if (moonW > 0) {
+      this.sunLight.color.copy(MOON_COLOR)
+      this.sunLight.intensity = this.nightFactor * MOON_INTENSITY * moonW
+    } else {
+      this.sunLight.color.copy(kf.sunColor)
+      this.sunLight.intensity = kf.sunIntensity * sunW
+    }
     // Hard shadows die under a closed sky — everything goes soft-lit.
     // And in 'low' quality they never exist: gated HERE, on the light, so no
     // shadow variant of any program is ever linked and `shadowPass` in the
@@ -513,17 +699,34 @@ export class DayNightCycle {
       this.sunLight.shadow.needsUpdate = this.shadowPassThisFrame
     }
 
-    const moonDir = MOON_DIR_SCRATCH.copy(sunDir).negate()
-    this.moonLight.target.position.copy(focusPoint)
-    this.moonLight.position.copy(focusPoint).addScaledVector(moonDir, this.sunDistance)
-    this.moonLight.target.updateMatrixWorld()
-    this.moonLight.intensity = this.nightFactor * 0.25
+    if (legacy) {
+      this.moonLight.target.position.copy(focusPoint)
+      this.moonLight.position.copy(focusPoint).addScaledVector(moonDir, this.sunDistance)
+      this.moonLight.target.updateMatrixWorld()
+      this.moonLight.intensity = this.nightFactor * 0.25
 
-    this.ambient.color.copy(kf.skyTop)
-    // Ground bounce follows daylight so canopy/roof undersides aren't pure
-    // black at noon but still go dark at night.
-    this.ambient.groundColor.set(0x352f28).multiplyScalar(THREE.MathUtils.clamp(kf.sunIntensity, 0.25, 1))
-    this.ambient.intensity = kf.ambientIntensity
+      this.ambient.color.copy(kf.skyTop)
+      // Ground bounce follows daylight so canopy/roof undersides aren't pure
+      // black at noon but still go dark at night.
+      this.ambient.groundColor.set(0x352f28).multiplyScalar(THREE.MathUtils.clamp(kf.sunIntensity, 0.25, 1))
+      this.ambient.intensity = kf.ambientIntensity
+      DAY_TINT_UNIFORM.value.setRGB(1, 1, 1)
+    } else {
+      this.ambient.color.copy(kf.hemiSky!)
+      this.ambient.intensity = kf.ambientIntensity
+      // Bounce: a share of what the sun puts on flat ground, coloured by the
+      // ground (snow sends back nearly white). Divided by the hemisphere's
+      // own intensity because three multiplies groundColor by it.
+      const onGround = kf.sunIntensity * sunW * Math.max(0, sunDir.y) * BOUNCE_K / Math.max(0.05, kf.ambientIntensity)
+      this.ambient.groundColor
+        .copy(BOUNCE_ALBEDO)
+        .lerp(BOUNCE_ALBEDO_SNOW, this.snowAlbedo)
+        .multiply(kf.sunColor)
+        .multiplyScalar(onGround)
+        .add(BOUNCE_FLOOR)
+      this.writeDayTint(kf, sunW, sunDir.y)
+      this.scene.environmentIntensity = THREE.MathUtils.lerp(ENV_NIGHT, ENV_DAY, THREE.MathUtils.smoothstep(lightEl, ENV_DAY_FROM_DEG[0], ENV_DAY_FROM_DEG[1]))
+    }
 
     const mat = this.skyMesh.material as THREE.ShaderMaterial
     mat.uniforms.topColor.value.copy(kf.skyTop)
@@ -534,7 +737,9 @@ export class DayNightCycle {
     // Halo strongest when the sun rides low with real intensity behind it —
     // sunrise/sunset blaze, gentle by day, none at night.
     const lowSun = 1 - THREE.MathUtils.clamp(Math.abs(elevationDeg) / 28, 0, 1)
-    mat.uniforms.glowStrength.value = THREE.MathUtils.clamp(kf.sunIntensity, 0, 1.6) * (0.22 + lowSun * 0.55) * (1 - 0.85 * o)
+    // On 0.2.3's scale whatever the table: the halo is the sky's (LUZ-3/4), not the light's.
+    const haloSun = kf.sunIntensity * (SUN_NOON_LEGACY / SUN_NOON)
+    mat.uniforms.glowStrength.value = THREE.MathUtils.clamp(haloSun, 0, 1.6) * (0.22 + lowSun * 0.55) * (1 - 0.85 * o)
 
     if (this.scene.fog instanceof THREE.Fog) {
       this.scene.fog.color.copy(kf.fogColor)
@@ -561,6 +766,30 @@ export class DayNightCycle {
     // landmarks) stay consistent all around the enlarged loop.
     this.skyMesh.position.copy(focusPoint)
   }
+
+  /**
+   * Hue of what lights an unlit card right now (sun on its upward face +
+   * the dome), relative to a clear spring noon, leaned DAY_TINT_STRENGTH of
+   * the way. Luminance is normalised out: brightness stays uNight's job.
+   */
+  private writeDayTint(kf: Keyframe, sunW: number, sunY: number) {
+    const sky = kf.hemiSky!
+    const c = cardLight(kf.sunColor, kf.sunIntensity * sunW, sunY, sky, kf.ambientIntensity, DAY_TINT_SCRATCH)
+    const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+    const out = DAY_TINT_UNIFORM.value
+    const domeLum = (0.2126 * sky.r + 0.7152 * sky.g + 0.0722 * sky.b) * kf.ambientIntensity
+    const k = DAY_TINT_STRENGTH * THREE.MathUtils.smoothstep(domeLum, DAY_TINT_FADE[0], DAY_TINT_FADE[1])
+    if (!(lum > 1e-5) || k <= 0) {
+      out.setRGB(1, 1, 1)
+      return
+    }
+    out.setRGB(
+      THREE.MathUtils.clamp(1 + (c.r / lum / DAY_TINT_NOON.r - 1) * k, 0.6, 1.4),
+      THREE.MathUtils.clamp(1 + (c.g / lum / DAY_TINT_NOON.g - 1) * k, 0.6, 1.4),
+      THREE.MathUtils.clamp(1 + (c.b / lum / DAY_TINT_NOON.b - 1) * k, 0.6, 1.4),
+    )
+  }
+
 
   /**
    * Fits and places the shadow box for this frame (see shadowRig.ts for the

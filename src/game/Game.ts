@@ -47,7 +47,7 @@ import { writeRenderInfo } from '../dev/renderInfo'
 import { TextureUploadWatch } from './textureWatch'
 import { startWarmup } from './warmup'
 import { Scenery } from './Scenery'
-import { DayNightCycle } from './DayNightCycle'
+import { DayNightCycle, ENVIRONMENT_ENCLOSED } from './DayNightCycle'
 import { QUALITY, renderPixelRatio } from './quality'
 import { audio, type AnnounceSegment } from '../audio/AudioEngine'
 import { ARC_SIZE, NAME_REPEAT_GAP } from '../data/paClips'
@@ -471,6 +471,8 @@ export class Game {
     // flat black — generated once, never regenerated per Marco's perf budget.
     // (The one exception is a restored GL context: see buildEnvironment.)
     this.buildEnvironment()
+    // 0.15 is the night (and tunnel) value; under a high sun DayNightCycle
+    // trims it every frame so the shade is lit by the sky, not by a room.
     this.scene.environmentIntensity = 0.15
 
     // Near plane at 0.3 (nearest cab prop sits ~0.5 away): 3x the depth
@@ -824,7 +826,10 @@ export class Game {
    */
   private buildEnvironment() {
     const pmrem = new THREE.PMREMGenerator(this.renderer)
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    // 64 px a face (LUZ-1/PRE-5): the room is a soft blur sampled by rough
+    // metals, and 256 px bought ~6 MiB of RGBA16F for detail nobody can see
+    // through a roughness above 0.3. `?light=legacy` keeps 0.2.3's 256.
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04, 0.1, 100, { size: GFX.lightLegacy ? 256 : 64 }).texture
     pmrem.dispose()
   }
 
@@ -1155,6 +1160,7 @@ export class Game {
     // Snow bounces the light back up: an overcast winter noon stays BRIGHT
     // (H1's "invierno apagado bajo nublado" fix lives in DayNightCycle).
     this.dayNight.snowAlbedo = winter ? 1 : 0
+    this.dayNight.season = this.season
     // Thundersnow is a freak event, not a Tokyo January: a winter storm is a
     // ventisca — all wind and snow, no lightning.
     this.dayNight.stormy = this.weather === 'storm' && !winter
@@ -3152,8 +3158,14 @@ export class Game {
     if (this.viewTunnelF > 0.001) {
       const f = this.viewTunnelF
       this.dayNight.sunLight.intensity *= 1 - 0.97 * f
-      this.dayNight.moonLight.intensity *= 1 - 0.97 * f
-      this.dayNight.ambient.intensity = this.dayNight.ambient.intensity * (1 - 0.78 * f) + 0.15 * f
+      // Since LUZ-1 the moon IS the sun light (one directional): dim it once.
+      if (this.dayNight.moonLight !== this.dayNight.sunLight) this.dayNight.moonLight.intensity *= 1 - 0.97 * f
+      // 0.84 (0.78 under ?light=legacy): LUZ-1's day hemisphere is ~1.5× the
+      // 0.2.3 one, and the lining must not come out brighter than it was.
+      this.dayNight.ambient.intensity = this.dayNight.ambient.intensity * (1 - (GFX.lightLegacy ? 0.78 : 0.84) * f) + 0.15 * f
+      // The day's environment fill is trimmed for the sun (DayNightCycle);
+      // underground there is no sun, so it goes back to the enclosed value.
+      this.scene.environmentIntensity = THREE.MathUtils.lerp(this.scene.environmentIntensity, ENVIRONMENT_ENCLOSED, f)
       if (this.scene.fog instanceof THREE.Fog) {
         this.scene.fog.color.lerp(TUNNEL_FOG, f)
         this.scene.fog.near = THREE.MathUtils.lerp(this.scene.fog.near, 22, f)

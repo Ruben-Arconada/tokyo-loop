@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { AmbienceTrack, DISTRICT_AMBIENCE } from '../src/game/zoneAmbience.ts'
+import { AmbienceTrack, DISTRICT_AMBIENCE, HEMI_W_SCALE } from '../src/game/zoneAmbience.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The ring's air. Stations hold their district's profile around the
@@ -58,4 +58,21 @@ test('sampling is allocation-free after construction (same object back)', () => 
   const a = track.sample(0.1)
   const b = track.sample(0.6)
   assert.equal(a, b)
+})
+
+// LUZ-1: the hemisphere is a pale dome now, not the navy zenith, so the same
+// district pull would turn every shadow cream. The sampler hands out a fixed
+// share of each district's hemiW — the identity (order and ratios between
+// districts) survives, the cool shade survives too.
+test('el tinte de rebote por distrito se reparte escalado, sin cambiar el orden entre distritos', () => {
+  const track = new AmbienceTrack(STOPS)
+  for (const [t, d] of [[0.0, 'business'], [0.25, 'shitamachi'], [0.5, 'bay'], [0.75, 'downtown']] as const) {
+    const s = track.sample(t)
+    assert.ok(Math.abs(s.hemiW - DISTRICT_AMBIENCE[d].hemiW * HEMI_W_SCALE) < 1e-12, d)
+    // Never as strong as the pull tuned against the old navy sky.
+    assert.ok(s.hemiW <= 0.13, `${d}: ${s.hemiW}`)
+    // The sun weight is untouched: a lerp toward a tint is a relative shift.
+    assert.equal(s.sunW, DISTRICT_AMBIENCE[d].sunW)
+  }
+  assert.ok(HEMI_W_SCALE > 0 && HEMI_W_SCALE < 1)
 })

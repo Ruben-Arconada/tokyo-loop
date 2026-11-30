@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Season } from './Seasons'
 import { mulberry32, Rng } from './Rng'
 import { tagGroup } from './worldHash'
+import { DAY_TINT_UNIFORM } from './DayNightCycle'
 
 // ————————————————————————————————————————————————————————————————
 // Billboard-cloud sakura canopies (Rubén: the sphere blobs "se ven bastante
@@ -331,7 +332,7 @@ export class SakuraCanopyCloud {
 
     this.uniforms.uMap.value = bakeClumpAtlas()
     const mat = new THREE.ShaderMaterial({
-      uniforms: { ...this.uniforms, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) },
+      uniforms: { ...this.uniforms, uDayTint: DAY_TINT_UNIFORM, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) },
       vertexShader: /* glsl */ `
         attribute vec3 aPos;
         attribute vec3 aData; // size, atlas col, sway phase
@@ -362,6 +363,7 @@ export class SakuraCanopyCloud {
       fragmentShader: /* glsl */ `
         uniform sampler2D uMap;
         uniform float uNight;
+        uniform vec3 uDayTint; // colour of the light (DayNightCycle) — unlit cards follow its hue
         varying vec2 vUv;
         varying vec3 vTint;
         #include <fog_pars_fragment>
@@ -369,7 +371,7 @@ export class SakuraCanopyCloud {
           vec4 c = texture2D(uMap, vUv);
           if (c.a < 0.5) discard;
           // Hand-dimmed at night like the passenger sprites (unlit cards).
-          gl_FragColor = vec4(c.rgb * vTint * mix(1.05, 0.34, uNight), 1.0);
+          gl_FragColor = vec4(c.rgb * vTint * uDayTint * mix(1.05, 0.34, uNight), 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           #include <fog_fragment>

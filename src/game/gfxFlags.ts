@@ -74,6 +74,13 @@ export interface GfxFlags {
    * probe, so the art can be measured on its own.
    */
   readonly frame: 'fit' | 'legacy'
+  /**
+   * `?light=legacy` — the whole 0.2.3 light: the clock's own sun path
+   * (zenith at noon, azimuth 100 + 2t), the old keyframes, sky-blue hemisphere
+   * with a 3 % bounce, sun and moon as TWO directionals, 256-px environment.
+   * The A/B for LUZ-1 (sunPath.ts, DayNightCycle) and its last-resort fuse.
+   */
+  readonly lightLegacy: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -88,6 +95,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   drawDistance: true,
   terrainLite: false,
   frame: 'fit',
+  lightLegacy: false,
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -124,6 +132,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     drawDistance: params.get('draw') !== 'legacy',
     terrainLite: params.get('terrain') === 'lite',
     frame: params.get('frame') === 'legacy' ? 'legacy' : 'fit',
+    lightLegacy: params.get('light') === 'legacy',
   }
 }
 
