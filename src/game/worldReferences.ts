@@ -115,14 +115,15 @@ export interface SeasonReference {
  *   towers and for Fushimi's gate and pines (they cast as one draw, not
  *   fourteen);
  * · `stationkit-bay` — the roofing panels of Kamakura and Kobe, a value closer
- *   to the sheet (vertex colour only).
+ *   to the sheet (vertex colour only; lowered once more after the second
+ *   round, which moved this group alone).
  * Two clean loads agreed on all eight.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '25164bfc', structural: 'c9260095' },
-  summer: { semantic: 'a054669f', structural: '305cbd32' },
-  autumn: { semantic: '180f1a3e', structural: '781c44dc' },
-  winter: { semantic: 'fb45f0e2', structural: '8ccce188' },
+  spring: { semantic: '882a24e8', structural: '95c4af08' },
+  summer: { semantic: 'ea78fe73', structural: 'a0c32bc3' },
+  autumn: { semantic: '448974b2', structural: '8895e205' },
+  winter: { semantic: 'f7f3208e', structural: 'd78b3a79' },
 }
 
 // ————————————————————————————————————————————————————————————————

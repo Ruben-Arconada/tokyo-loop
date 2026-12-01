@@ -90,6 +90,11 @@ export const FAMILY_DISTRICT: Readonly<Record<StationFamily, string>> = {
  * else the single accent colour of a canopy is muted (the business blue-grey,
  * the shitamachi rust…). Families read it; the contract does not police
  * colour, because colour is the panel's call.
+ *
+ * The rule is about the CANOPY. A vignette past the platform end may carry a
+ * local colour of its own — the one declared exception today is Shinsekai's
+ * red paper lanterns (terminal family, business district): they hang in the
+ * departure vignette, never on the roof.
  */
 export const FAMILY_SATURATED_ACCENT: Readonly<Record<StationFamily, boolean>> = {
   terminal: false,

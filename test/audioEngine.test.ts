@@ -892,6 +892,22 @@ test('pause: the train goes quiet, the weather drops back, and nothing is suspen
   assert.ok(rainWashGain.gain.heading >= wash * 0.75)
 })
 
+test('pause: the platform recedes with the game — crowd, murmur and room tone do not sit there hissing', (t) => {
+  const { engine } = boot(t)
+  // Stopped at a platform at rush hour, doors wide open.
+  engine.updateAmbient(0, 0, 8, 1, 1, 0)
+  const { crowdGain, stationMurmurGain, roomToneGain } = priv(engine)
+  const before = [crowdGain.gain.heading, stationMurmurGain.gain.heading, roomToneGain.gain.heading]
+  assert.ok(before.every((v) => v > 0), `the three beds are up: ${before}`)
+  engine.setGamePaused(true)
+  const paused = [crowdGain.gain.heading, stationMurmurGain.gain.heading, roomToneGain.gain.heading]
+  // Halved like the weather: further away, not gone (silence is what going to the background does).
+  paused.forEach((v, i) => assert.ok(v > 0 && v < before[i], `bed ${i}: ${before[i]} → ${v}`))
+  engine.setGamePaused(false)
+  engine.updateAmbient(0, 0, 8, 1, 1, 0)
+  assert.deepEqual([crowdGain.gain.heading, stationMurmurGain.gain.heading, roomToneGain.gain.heading], before)
+})
+
 test('pause: the station melody stops repeating and picks up when the menu closes', (t) => {
   const { engine, ctx } = boot(t)
   const before = oscillators(ctx).length

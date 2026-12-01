@@ -466,8 +466,9 @@ sombra). El coste de escritorio no certifica un teléfono.
 lecturas del acta, los vetos limpios, el presupuesto y las dos sondas pasadas
 (§2.5). Hasta entonces ningún texto de versión ni pantalla lo dice. Si una
 sonda falla, la escalera de fusibles es la del acta C2 (`sky=lite` →
-`terrain=lite` y `groundtone=off` → `air=legacy` → DPR fijo más bajo →
-`frame=legacy` el último); la cadencia de sombras NO es un peldaño.
+`terrain=lite` y `groundtone=off` → `air=legacy` → DPR fijo más bajo con
+`?dpr=` → `frame=legacy` el último). NO son peldaños ni la cadencia de sombras
+(vetada) ni `quality=low` (apaga varias cosas a la vez: no atribuye nada).
 
 ## Publicar
 

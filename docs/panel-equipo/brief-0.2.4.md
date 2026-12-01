@@ -53,11 +53,11 @@ deterministas (tres pasadas idénticas):
 
 | Puerta (§2.4) | Resultado |
 |---|---|
-| Draws a mediodía ≤ 0,90× por pose | ×0,63…×0,87 (media ×0,74); máximo absoluto 175 |
-| Triángulos ≤ 0,75× y ≤ 520k | ×0,50…×0,55; máximo 394.976 |
-| Draws de noche, diferencia ≤ 0 | ×0,72…×0,99 en las 33 poses (la peor, 146 → 144) |
-| Pase de sombra ≤ 70k tri | 50,4k…64,6k (eran ≈ 185k) |
-| Pase de sombra ≤ 20 draws | 11…18 en las 33 poses (ronda 2: un proxy de sombra para las seis torres de Nagoya y otro para el conjunto de Fushimi; eran 39 y 47 en 0.2.3) |
+| Draws a mediodía ≤ 0,90× por pose | ×0,63…×0,87 (media ×0,75); máximo absoluto 178 |
+| Triángulos ≤ 0,75× y ≤ 520k (noche ≤ 0,85×) | mediodía ×0,51…×0,55, máximo 395.582; noche ≤ ×0,65 |
+| Draws de noche, diferencia ≤ 0 | ×0,73…×0,99 en las 33 poses (la peor, 146 → 144) |
+| Pase de sombra ≤ 70k tri | 49,2k…64,6k (eran ≈ 185k) |
+| Pase de sombra ≤ 20 draws | 11…18 en las 33 poses de mediodía y 19 como máximo en las 66 (ronda 2: un proxy de sombra para las seis torres de Nagoya y otro para el conjunto de Fushimi; eran 39 y 47 en 0.2.3) |
 | Texturas GPU ≤ base − 30 MiB | 109,6 → 30,0 MiB |
 | Programas ≤ base + 6 (mismo barrido, sin precalentar) | 107 → 104 |
 | Kit por estación (≤ 2 draws, ≤ 2.800 tri propios + ≤ 300 de capa común, 0 texturas, 0 luces) | 0 infracciones en las 30 |
@@ -105,7 +105,8 @@ memoria, no de pareja. Además, en `after/`:
 2. `C-D-F-estaciones-del-ano-y-arranque.jpg` — Takayama en verano, otoño,
    invierno y ventisca nocturna; Kiyomizu exterior en la hora azul; Nagoya
    exterior parado; Tokio 16:00; Nara con lluvia; y el **fotograma de arranque**
-   (bloque D: Tokio en el marcador, 7:30, primavera).
+   (bloque D: Tokio en el marcador, 7:30, primavera; el rótulo de cabina dice
+   YOKOHAMA porque en la salida muestra la PRÓXIMA parada).
 3. `E-parado-y-cctv.jpg` — parado en el andén y cámara de andén en una estación
    por familia.
 4. `30-estaciones-cabina-dia.jpg`, `30-estaciones-cabina-noche.jpg`,
@@ -183,7 +184,10 @@ Sam 7. Sin consenso. Lo que cambió desde entonces está en el commit
      registra) y el p95 de `f:audio` contra base (la sonda de mediodía no
      existía en 0.2.3: no hay base con la que compararlo). Es un escritorio:
      demuestra que la sonda funciona de principio a fin, no certifica un
-     teléfono.
+     teléfono. El log dice `version 0.2.3 · commit 40344a6` porque el
+     servidor de dev hornea ese sello al arrancar y llevaba arrancado desde
+     antes: el código que corrió es el de `e3ecff3` (el log contiene
+     `f:stationkit`, `f:drawdist` y `f:track`, que no existen en 40344a6).
    Tu mejora de fusionar las seis torres de Nagoya como proyector está hecha
    (y lo mismo para el conjunto de Fushimi): el pase de sombra queda en 11…18
    draws en las 33 poses.
@@ -219,7 +223,8 @@ Sam 7. Sin consenso. Lo que cambió desde entonces está en el commit
    `localhost` en la receta; `resultado-0.2.4.md` se escribe al cerrar el panel.
 
 **Diego (8).** La pausa baja ahora también `crowdGain`, `stationMurmurGain` y
-`roomToneGain`; el suelo mojado usa `viewTunnelF` (el andén de Otaru se moja
+`roomToneGain` — al 50 %, como la meteorología: más lejos, no en silencio (el
+silencio de verdad es el segundo plano); el suelo mojado usa `viewTunnelF` (el andén de Otaru se moja
 bajo la lluvia aunque el tren esté en el túnel). **Veto sonoro P0, enunciado
 exacto:** `git diff 40344a6..HEAD -- src/audio/ src/data/paClips.ts
 src/data/melodies.ts public/audio/pa` solo contiene el arreglo de pausa de
@@ -228,8 +233,9 @@ vacío porque el arreglo de bugs de audio (`40344a6`) es anterior al acta y
 tiene su commit propio.
 
 **Lena (8).** `--hud-dim-opacity` 0,4 → 0,6; los botones del menú de pausa
-miden 44 px; `--text-micro` es 11 px en todas partes (el vertical deja de ser
-byte-idéntico a 0.2.3 por esto, a propósito); dentro de ±1 s el horario dice
+miden 44 px; `--text-micro` es 11 px (quedan en 10 px, a sabiendas, `.perf-dump`,
+que solo ve el tester, y `.boot-detail` de la pantalla de error; el vertical
+deja de ser byte-idéntico a 0.2.3 por esto, a propósito); dentro de ±1 s el horario dice
 «±0s»; `IDIOMAS.md` §2.7 al día; la descripción de la página, en inglés.
 No hecho: bajar del 16 % a 667×375 y el solape del vertical con el velocímetro.
 

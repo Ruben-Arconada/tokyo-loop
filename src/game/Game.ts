@@ -236,11 +236,15 @@ const ATMO_HORIZON = new THREE.Color()
 const ATMO_SUN_TINT = new THREE.Color()
 const ATMO_INPUT: AtmosphereInput = { lightElevationDeg: 0, overcast: 0, tunnel: 0, legacy: GFX.air === 'legacy' }
 const ATMO_STRENGTHS = { height: 0, sun: 0 }
-/** Dev only: frames between two walks of the scene for fogged materials the haze missed. */
 /** Colour multiplier of the plain and the embankment at full night (linear RGB). Winter keeps its own snow tint. */
 const NIGHT_GROUND: readonly [number, number, number] = [0.56, 0.55, 0.7]
-/** Share of the ground-haze layer the exterior orbit keeps: from 40 u up the layer piles into a smog that erases hills and towers at dusk. */
+/**
+ * Share of the ground-haze layer the exterior orbit keeps. Measured effect:
+ * small — the pink veil of a dusk seen from outside is mostly the sky's own
+ * horizon band, not this layer. Kept because from 40 u up it only ever adds.
+ */
 const EXTERIOR_GROUND_HAZE = 0.35
+/** Dev only: frames between two walks of the scene for fogged materials the haze missed. */
 const ATMO_ASSERT_EVERY = 240
 
 export class Game {

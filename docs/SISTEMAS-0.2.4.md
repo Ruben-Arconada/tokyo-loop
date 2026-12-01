@@ -163,15 +163,13 @@ Las 66 filas están en `docs/rc/rc-0.2.4/cost-table.json`, junto a la base de
 
 | Puerta del acta §2.4 | Resultado |
 |---|---|
-| Draws a mediodía ≤ 0,90× por pose | ×0,66…×0,86 (media ×0,74); máximo absoluto 175 |
-| Triángulos ≤ 0,75× y ≤ 520k | ×0,50…×0,55; máximo 394.976 |
-| Draws de noche: diferencia ≤ 0 | ×0,72…×0,97 en las 33 poses |
-| Pase de sombra ≤ 70k tri | 50,4k…64,6k (eran ≈ 185k) |
-| Pase de sombra ≤ 20 draws | 11…23; 31 de 33 poses (fuera: andén de Nagoya 21, exterior de Dōtonbori 23; eran 39 y 47) |
+| Draws a mediodía ≤ 0,90× por pose | ×0,63…×0,87 (media ×0,75); máximo absoluto 178 |
+| Triángulos ≤ 0,75× y ≤ 520k (noche ≤ 0,85×) | mediodía ×0,51…×0,55, máximo 395.582; noche ≤ ×0,65 |
+| Draws de noche: diferencia ≤ 0 | ×0,73…×0,99 en las 33 poses (la peor, 146 → 144) |
+| Pase de sombra ≤ 20 draws y ≤ 70k tri | 11…18 draws a mediodía (19 como máximo en las 66 poses) y 49,2k…64,6k tri; eran hasta 47 draws y ≈ 185k tri |
 | Texturas en GPU ≤ base − 30 MiB | 109,6 → 30,0 MiB |
 | Programas ≤ base + 6 (mismo barrido, sin precalentar) | 107 → 104 |
 | Kit por estación | ≤ 2 draws, ≤ 2.800 tri propios + ≤ 300 de capa común; 0 infracciones en las 30 |
-
 | ms de GPU en escritorio, cabina (800×370, DPR 2, intercalado ×3) | mediodía **×1,17 (no pasa ≤ 1,00×)**; noche ×0,78 (pasa ≤ 1,10×) |
 | Fases nuevas por frame ≤ 0,1 ms | `f:drawdist` 0,006 · `f:track` 0,005 · `f:stationkit` 0,001 ms |
 
@@ -219,7 +217,16 @@ cierre con dos cargas limpias de `?canon&checkWorld`.
 Escalera de fusibles ante una sonda física que no pase (acta C2): se apagan de
 uno en uno, repitiendo la sonda — `?sky=lite` → `?terrain=lite` y
 `?groundtone=off` → `?air=legacy` (la corrección de espacio de color se queda) →
-un tope de DPR fijo más bajo (`?quality=low`; nunca adaptativo) → y solo al
-final `?frame=legacy`, con lo que cae la puerta de encuadre y se declara ×3.
-La cadencia de sombras (`?shadowStride`) existe para medir y **no es un peldaño**:
-está vetada como remedio.
+un tope de DPR fijo más bajo, nunca adaptativo (`?dpr=1.5`, que es bandera de
+medida: solo con `?tester=1`) → y solo al final `?frame=legacy`, con lo que cae
+la puerta de encuadre y se declara ×3.
+
+Dos cosas que NO son peldaños: la cadencia de sombras (`?shadowStride`), que
+existe para medir y está vetada como remedio; y `?quality=low`, que es el freno
+de mano manual del jugador y apaga varias cosas a la vez (DPR 1,5, sin MSAA, sin
+pase de sombra y las variantes lite), así que no atribuye nada.
+
+**Sonido y cámara de andén.** Con el tren en el túnel y la cámara de andén
+activa, la imagen muestra lluvia y andén mojado (siguen al ojo, `viewTunnelF`)
+y el audio suena a túnel: el sonido es el del tren, no el de la cámara. Es una
+decisión, no un descuido.

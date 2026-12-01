@@ -272,6 +272,10 @@ export class AudioEngine {
   private tailUntil = 0
   /** The pause menu is open: the train's own noise is down and the melody loop is parked (see setGamePaused). */
   private gamePaused = false
+  /** The level each platform bed was last asked for — what a pause recedes from (see setGamePaused). */
+  private crowdTarget = 0
+  private stationMurmurTarget = 0
+  private roomToneTarget = 0
 
   get ready() {
     return this.ctx !== null
@@ -767,7 +771,8 @@ export class AudioEngine {
     }
 
     const stillness = 1 - Math.min(1, speed01 * 6)
-    this.roomToneGain?.gain.setTargetAtTime(0.03 * stillness * duckMul, t, 0.4)
+    this.roomToneTarget = 0.03 * stillness * duckMul
+    this.roomToneGain?.gain.setTargetAtTime(this.roomToneTarget, t, 0.4)
 
     // `crowd` is how far the doors are open (the caller's name for it) —
     // the weather bed cares about that as much as the platform noise does.
@@ -856,7 +861,8 @@ export class AudioEngine {
     const rush = this.rushFactor(hour)
     // `!` because the assignment above now happens inside a timed callback,
     // which is opaque to the narrowing — it is still assigned by this point.
-    this.stationMurmurGain!.gain.setTargetAtTime(level * (0.35 + 0.65 * rush) * 0.05 * duckMul, t, 0.35)
+    this.stationMurmurTarget = level * (0.35 + 0.65 * rush) * 0.05 * duckMul
+    this.stationMurmurGain!.gain.setTargetAtTime(this.stationMurmurTarget, t, 0.35)
     this.stationMurmurPanner!.pan.setTargetAtTime(pan, t, 0.3)
   }
 
@@ -1639,7 +1645,8 @@ export class AudioEngine {
       src.start()
     }
     const level = crowd * (0.35 + 0.65 * this.rushFactor(hour))
-    this.crowdGain.gain.setTargetAtTime(level * 0.045 * duckMul, t, 0.3)
+    this.crowdTarget = level * 0.045 * duckMul
+    this.crowdGain.gain.setTargetAtTime(this.crowdTarget, t, 0.3)
 
     if (level > 0.15 && t >= this.footstepNextAt) {
       this.footstepNextAt = t + 0.12 + Math.random() * 0.35 / Math.max(level, 0.25)
@@ -2262,9 +2269,13 @@ export class AudioEngine {
     // the loop runs, so paused with the doors open they held their last value:
     // a fixed hiss behind the menu, with no footsteps in it. They recede like
     // the weather; the first frame after resuming writes them again.
-    for (const bed of [this.crowdGain, this.stationMurmurGain, this.roomToneGain]) {
-      if (bed) bed.gain.setTargetAtTime(bed.gain.value * PAUSE_WEATHER, t, PAUSE_FADE_TC)
-    }
+    // From the last level each one was ASKED for, not from `gain.value`: read
+    // in the middle of a setTargetAtTime ramp that getter has never agreed
+    // between engines (WebKit returns the value at the last render quantum,
+    // or the one set by hand).
+    this.crowdGain?.gain.setTargetAtTime(this.crowdTarget * PAUSE_WEATHER, t, PAUSE_FADE_TC)
+    this.stationMurmurGain?.gain.setTargetAtTime(this.stationMurmurTarget * PAUSE_WEATHER, t, PAUSE_FADE_TC)
+    this.roomToneGain?.gain.setTargetAtTime(this.roomToneTarget * PAUSE_WEATHER, t, PAUSE_FADE_TC)
   }
 
   /**

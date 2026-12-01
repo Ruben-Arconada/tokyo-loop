@@ -26,6 +26,8 @@ import { FACADE_PALETTES, LANDMARK_PALETTES, TOKYO_FLOOR_H } from './facadeLayou
  * eight more. Their shadows merge into one invisible proxy (colour and depth
  * writes off, positions only) in the same group and the same local frame;
  * the meshes themselves stop casting. `?shadow=legacy` keeps each one casting.
+ * The proxy is still one draw in the colour pass while it is in view (no
+ * colour, no depth: next to free) — the measured tables already count it.
  */
 const SHADOW_PROXY_MATERIAL = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
 function castAsOne(group: THREE.Group, casters: readonly THREE.Mesh[]) {

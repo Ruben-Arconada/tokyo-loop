@@ -1582,6 +1582,8 @@ body.cctv-look .game-canvas {
   margin-left: 6px;
   padding: 4px 10px;
   font-size: 12px;
+  /* The only way to apply a quality change on a phone: a real touch target. */
+  min-height: 44px;
 }
 
 /* ================= Landscape phone HUD (WP-2H) =================
