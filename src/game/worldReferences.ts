@@ -179,12 +179,33 @@ export interface SeasonReference {
  *   acta's contrast floor (NEAR_ROW.driverBackdrop). The shelter roofs' new
  *   grey and the approach boards' sign box are a vertex colour of a fused
  *   mesh and a uniform: no hash. Two clean loads agreed on all eight.
+ *
+ * Re-captured 2026-12-01 for the fifth design meeting's train, ONCE, on the
+ * integrated tree with the defaults the integrated build decided (the row's
+ * dress, its cars and the declared lots ship off: they move nothing here).
+ * Three things move, each with the fuse that gives the capture above:
+ * · D5-3 — the terrain's two materials now publish the parcels' occupancy
+ *   table (`userData.worldBytes`, 4,096 bytes each) to both fingerprints. It
+ *   always was world — it used to travel inside the shader's text, where no
+ *   hash saw it — and it is published on BOTH of its paths, so
+ *   `?parcelfast=legacy` gives these same eight. `?parcels=off`: none.
+ * · D5-2 — `city-fabric-business` and `city-fabric-youth` gain one instance
+ *   per first-row balcony (78 on the tall plan, after the orbit's gate), and
+ *   Susukino's authored edge is the finished one. `?facdepth=off`: neither.
+ *   (`aFacStatic`, the per-building answer, is marked `derived` and is in no
+ *   hash; the painted reveal, `?facreveal`, is a program.)
+ * · D5-4 — `neon-signs`: the 袖看板 fused into the neon mesh, on their own
+ *   'neon-sode' stream. `?sode=off`: none. The people of the pavements are
+ *   dynamic and in no hash.
+ * `?parcels=off&facdepth=off&sode=off` gives the capture above, eight of
+ * eight, and so does the published tree under `?parcels=off`: outside those
+ * three the world is the published one. Two clean loads agreed on all eight.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: 'a5daaef2', structural: 'dd2b83e6' },
-  summer: { semantic: '8670d7c7', structural: 'fd601a00' },
-  autumn: { semantic: '69b8b298', structural: '08bf573b' },
-  winter: { semantic: 'da78b7f1', structural: 'f9e94d99' },
+  spring: { semantic: 'd828c361', structural: 'f245ae62' },
+  summer: { semantic: '3cfe20f8', structural: 'b068acbc' },
+  autumn: { semantic: '7f43edff', structural: '36bb4ec7' },
+  winter: { semantic: 'bd9dbb62', structural: '1d4d64f9' },
 }
 
 // ————————————————————————————————————————————————————————————————
