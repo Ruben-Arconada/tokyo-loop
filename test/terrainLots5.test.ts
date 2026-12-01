@@ -70,8 +70,10 @@ test('ocupación D5-3: la textura es la de la regla 5 del cascarón (sin mips, N
   for (const k of ['THREE.NearestFilter', 'tex.generateMipmaps = false', 'THREE.NoColorSpace', "get: () => {", 'occupancyHalf(emb)', "Object.defineProperty(mat.userData, 'worldBytes'"]) {
     assert.ok(MATERIAL.includes(k), k)
   }
-  // The legacy route publishes nothing (its table is in the text, as before).
-  assert.ok(MATERIAL.includes('if (fast) {\n    // The table is world data'))
+  // BOTH routes publish the table (the review of the integrated train): where it travels — shader text or
+  // texture — is an optimisation, so `?parcelfast=legacy` gives the same world hash as the fast path.
+  assert.ok(MATERIAL.includes('if (GFX.parcels) {\n    // The table is world data'))
+  assert.ok(!MATERIAL.includes('if (fast) {\n    // The table is world data'))
 })
 
 test('lots D5-3: parcelAt sin `urban` es el de hoy; con él, solo los dos 畑 por mineral junto a una parada de ciudad cambian', () => {

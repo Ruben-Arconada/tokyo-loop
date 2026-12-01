@@ -662,9 +662,13 @@ export function createTerrainMaterial(surface: TerrainSurface, maxAnisotropy: nu
   }
   const fast = GFX.parcels && GFX.parcelFast
   const lots5 = fast && GFX.lots5
-  if (fast) {
+  if (GFX.parcels) {
     // The table is world data: published for both fingerprints, built on first ask (the
     // first compile, or a fingerprint taken before any frame — the same walk either way).
+    // On BOTH paths: the legacy one carries the same table inside its shader text, and
+    // where the table travels (text or texture) is an optimisation, not another world —
+    // `?parcelfast=legacy` must give the hash of the fast path, or an A/B of the fuse
+    // reads as «the world changed» and a change to the table goes unseen on one side.
     Object.defineProperty(mat.userData, 'worldBytes', {
       enumerable: false,
       configurable: true,
