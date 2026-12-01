@@ -139,6 +139,11 @@ export type WorldStream =
   | 'stationkit-green'
   | 'stationkit-bay'
   | 'stationkit-youth'
+  // Design meeting 2 of 0.2.4. Each on its own stream so that switching one
+  // off (`?fabric=off`, `?groves=off`, `?ridge=legacy`) moves nothing else.
+  | 'city-fabric' // cityFabricLayout.ts: the low blocks between the corridor and the towers
+  | 'groves' // groveLayout.ts: 雑木林 and 屋敷林 on the green stretches
+  | 'ridge' // Scenery.ts: the extra instances of the continuous far range
 
 /**
  * A seeded stand-in for `Math.random` that also carries the small helpers the

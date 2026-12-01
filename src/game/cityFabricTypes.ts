@@ -1,0 +1,65 @@
+// ————————————————————————————————————————————————————————————————
+// The urban fabric's plan, as the ONE thing two systems share.
+//
+// cityFabricLayout.ts (D2-2) decides where the low blocks stand; the streets
+// of streetLayout.ts (D2-5) only exist in the gaps those blocks leave. The
+// streets must never ask the 'city-fabric' stream again — Rng.ts refuses a
+// second consumer, and a second roll would be a second city — so the fabric
+// publishes its plan here once and the streets read it.
+//
+// Pure on purpose (no three, no DOM): both layouts are exercised under node.
+// ————————————————————————————————————————————————————————————————
+
+/** One block of the fabric: a box standing on the ground, aligned with the track. */
+export interface FabricLot {
+  /** Position in the plan (stable for a given seed and track). */
+  readonly index: number
+  /** Track fraction 0..1 of the lot's centre. */
+  readonly t: number
+  /** Which side of the track, in `frameAt`'s convention. */
+  readonly side: -1 | 1
+  /** 1 = the street front (from the corridor's edge to ~45 u); 2 = the taller row behind it (~55–110 u). */
+  readonly row: 1 | 2
+  /** Distance from the track's centre line to the lot's centre, world units, positive. */
+  readonly offset: number
+  /** Frontage ALONG the track, world units. */
+  readonly width: number
+  /** Depth ACROSS the track (away from it), world units. */
+  readonly depth: number
+  /** Storeys; `height` is `floors × FLOOR_H`. */
+  readonly floors: number
+  readonly height: number
+  /** World-space centre of the footprint and the ground height the box stands on (its base is sunk below this). */
+  readonly x: number
+  readonly z: number
+  readonly groundY: number
+  /** `rotation.y` of the box: the track's tangent yaw, give or take a few hundredths. */
+  readonly yaw: number
+  /** Facade palette key — the district theme whose material the pool shares. */
+  readonly district: string
+  /** Density tier of the stretch. Quiet stretches get no fabric. */
+  readonly tier: 'urban' | 'mid'
+  /** Station zone (midpoint to midpoint between markers) the lot's pool belongs to, as a station index. */
+  readonly zone: number
+  /**
+   * Run of consecutive lots on one side and row with no street between them.
+   * Two lots with the same `side`, `row` and `block` are neighbours; a change
+   * of `block` between two consecutive lots of the same side and row IS a
+   * cross street, `gapBefore` world units wide.
+   */
+  readonly block: number
+  /** Width of the street gap between this lot and the previous one of its side and row (0 inside a block). */
+  readonly gapBefore: number
+}
+
+let published: readonly FabricLot[] = Object.freeze([])
+
+/** Called once by the fabric builder with the plan it built (an empty list under `?fabric=off`). */
+export function publishFabricLots(lots: readonly FabricLot[]): void {
+  published = Object.freeze(lots.slice())
+}
+
+/** The plan the fabric built, in ring order per side and row. Empty until City has built it, and empty for good under `?fabric=off`. */
+export function getFabricLots(): readonly FabricLot[] {
+  return published
+}

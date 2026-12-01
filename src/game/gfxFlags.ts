@@ -230,6 +230,86 @@ export interface GfxFlags {
    * burnt blossom and sky to white and soffits to black (style.css).
    */
   readonly cctvLegacy: boolean
+  /**
+   * `?kanban=off` — the buildings without their shop signs (design meeting 2,
+   * D2-1): no tategaki column on an edge, no band over the shop floor. The
+   * signs are a layer of the SAME facade program (facadeShader.ts), switched
+   * by a uniform, so the world hash and the program count are the same either
+   * way. The A/B for the "no sign in sight at Dōtonbori" finding, and a fuse.
+   */
+  readonly kanban: boolean
+  /**
+   * `?facadefill=legacy` — the facade's shaded side as the release candidate
+   * lit it: allowed to fall to near black against the light. Default: a floor
+   * of indirect light and a minimum bay/wall contrast on faces turned away
+   * from the sun (D2-1). Uniform only.
+   */
+  readonly facadeFill: boolean
+  /**
+   * `?fabric=off` builds the ring without the urban fabric of design meeting
+   * 2 (D2-2, cityFabric.ts): the low blocks between the corridor fence and
+   * the towers. Not built at all, on its own stream, so the world hash with
+   * it off is the hash without it. The FIRST rung of the fuse ladder if a
+   * phone probe fails (ahead of `sky=lite`): it is new geometry no phone has
+   * measured.
+   */
+  readonly fabric: boolean
+  /**
+   * `?towergrid=legacy` turns each tower by its own free angle again, as the
+   * release candidate did. Default: within ±8° of the track's tangent, so a
+   * row of towers reads as a block and not as a hand of cards (D2-2). Same
+   * dice either way; it moves the matrices of `city-buildings-*`.
+   */
+  readonly towerGrid: boolean
+  /**
+   * `?neonatlas=off` draws the station neon as six instanced pools again
+   * (six draws in every pose). Default: one merged mesh on a six-cell atlas
+   * (D2-3) — the same signs in the same places, five draws cheaper.
+   */
+  readonly neonAtlas: boolean
+  /**
+   * `?groves=off` builds the ring without the groves of D2-3 (groveLayout.ts):
+   * the 雑木林 and 屋敷林 that give the green stretches a middle distance.
+   * Own stream; not built at all when off.
+   */
+  readonly groves: boolean
+  /**
+   * `?ridge=legacy` — the far range as the release candidate drew it: up to
+   * 24 separate cones. Default: a continuous ridge in three layers of aerial
+   * perspective, in the same pool and the same single draw (D2-3).
+   */
+  readonly ridge: boolean
+  /**
+   * `?crowns=legacy` — tree crowns as the release candidate built them,
+   * before the platform-camera fix of D2-3 (crowns that read as discs or
+   * stood off their trunk).
+   */
+  readonly crowns: boolean
+  /**
+   * `?terminalfix=legacy` builds the terminal family as the release candidate
+   * did, with the stray orange wedge and the double canopy the blind test
+   * saw on Tokyo's platform camera (D2-4).
+   */
+  readonly terminalFix: boolean
+  /**
+   * `?nightground=legacy` — the business districts' ground at night as the
+   * release candidate left it: light grey against the sky at Nagoya (the
+   * "night untouched" gate failed there by +13 %). Default: darker (D2-4).
+   */
+  readonly nightGround: boolean
+  /**
+   * `?greentone=legacy` — the green districts' ground tone at its release
+   * candidate chroma, which read as lime at Nara in spring and summer (D2-4).
+   */
+  readonly greenTone: boolean
+  /**
+   * `?streets=off` builds the ring without the streets of D2-5
+   * (streetLayout.ts): the asphalt ribbons in the gaps the urban fabric
+   * leaves. Geometry only — the terrain shader never learns about them — and
+   * they only exist where the fabric put blocks on both sides, so
+   * `?fabric=off` removes them too. Second rung of the ladder, with `fabric`.
+   */
+  readonly streets: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -265,6 +345,18 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   cabNextLabel: true,
   bridgeCableLegacy: false,
   cctvLegacy: false,
+  kanban: true,
+  facadeFill: true,
+  fabric: true,
+  towerGrid: true,
+  neonAtlas: true,
+  groves: true,
+  ridge: true,
+  crowns: true,
+  terminalFix: true,
+  nightGround: true,
+  greenTone: true,
+  streets: true,
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -322,6 +414,18 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     cabNextLabel: params.get('cabnext') !== 'off',
     bridgeCableLegacy: params.get('bridgecable') === 'legacy',
     cctvLegacy: params.get('cctv') === 'legacy',
+    kanban: params.get('kanban') !== 'off',
+    facadeFill: params.get('facadefill') !== 'legacy',
+    fabric: params.get('fabric') !== 'off',
+    towerGrid: params.get('towergrid') !== 'legacy',
+    neonAtlas: params.get('neonatlas') !== 'off',
+    groves: params.get('groves') !== 'off',
+    ridge: params.get('ridge') !== 'legacy',
+    crowns: params.get('crowns') !== 'legacy',
+    terminalFix: params.get('terminalfix') !== 'legacy',
+    nightGround: params.get('nightground') !== 'legacy',
+    greenTone: params.get('greentone') !== 'legacy',
+    streets: params.get('streets') !== 'off',
   }
 }
 
@@ -393,6 +497,12 @@ export function activeGfxFlags(flags: GfxFlags = GFX, defaults: GfxFlags = GFX_D
  *   Far above 0 on purpose: a later package may give the ground plane a slot
  *   of its own after the world, and the sky must still come after that.
  *
+ * · `fabric` — the urban fabric (cityFabric.ts), between the two. Its blocks
+ *   stand in front of the ground and of the towers behind them, so drawn
+ *   right after the cab they lay depth over most of the middle distance
+ *   before the terrain's three-read shader runs there. Fractional on purpose:
+ *   three compares renderOrder as a number, and the world keeps its 0.
+ *
  * Opaque only. A transparent mesh that took the cab's slot would jump ahead of
  * the clouds, halos and rain (renderOrder 2–3) in the transparent list — the
  * windscreen pane and the annunciator lamps keep their 0. And never on a
@@ -401,5 +511,6 @@ export function activeGfxFlags(flags: GfxFlags = GFX, defaults: GfxFlags = GFX_D
  */
 export const OPAQUE_ORDER = Object.freeze({
   cab: GFX.occluder ? -1 : 0,
+  fabric: GFX.occluder ? -0.5 : 0,
   sky: GFX.occluder ? 100 : 0,
 })

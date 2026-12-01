@@ -158,3 +158,31 @@ test('los fusibles del ciego de 0.2.4 (cámara de andén y primer fotograma) tie
     assert.equal(parseGfxFlags(query.replace(/=.*/, '=1'), true)[key], GFX_DEFAULTS[key], query)
   }
 })
+
+test('los fusibles de la segunda reunión de diseño nacen encendidos y tienen una sola posición, para cualquiera', () => {
+  const cases: [string, keyof typeof GFX_DEFAULTS][] = [
+    ['?kanban=off', 'kanban'],
+    ['?facadefill=legacy', 'facadeFill'],
+    ['?fabric=off', 'fabric'],
+    ['?towergrid=legacy', 'towerGrid'],
+    ['?neonatlas=off', 'neonAtlas'],
+    ['?groves=off', 'groves'],
+    ['?ridge=legacy', 'ridge'],
+    ['?crowns=legacy', 'crowns'],
+    ['?terminalfix=legacy', 'terminalFix'],
+    ['?nightground=legacy', 'nightGround'],
+    ['?greentone=legacy', 'greenTone'],
+    ['?streets=off', 'streets'],
+  ]
+  for (const [query, key] of cases) {
+    assert.equal(GFX_DEFAULTS[key], true, key)
+    assert.equal(parseGfxFlags('', false)[key], true, key)
+    assert.equal(parseGfxFlags(query, false)[key], false, query)
+    assert.equal(parseGfxFlags(`?canon&capture&${query.slice(1)}`, true)[key], false, query)
+    assert.deepEqual(activeGfxFlags(parseGfxFlags(query, false)), [`${key}=false`], query)
+    // A typo is what ships, not a third configuration.
+    assert.equal(parseGfxFlags(query.replace(/=.*/, '=1'), true)[key], true, query)
+  }
+  // The two new rungs can be pulled together, and the log says so.
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?fabric=off&streets=off', false)), ['fabric=false', 'streets=false'])
+})
