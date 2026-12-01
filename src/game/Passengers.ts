@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Track } from './Track'
 import { STATIONS, prevStationIndex } from '../data/stations'
 import { PLATFORM_GEOM } from './City'
+import { STAFF_POSE, STAFF_STAND, departedSituation, staffFrame, targetSituation, type StaffSituation } from './staffRitual.ts'
 import { DOOR_ZS } from './TrainConsist'
 import { HybridPassengers021, type HybridPassengerReport } from './HybridPassengers021'
 import { PASSENGER_UMBRELLAS } from './passengerWardrobe'
@@ -38,11 +39,11 @@ const STAFF_BASE = N * WAITING_PER_STATION + ALIGHT_POOL
 const TOTAL = STAFF_BASE + N
 /** Sprite-sheet row holding the attendant's poses. */
 const STAFF_ROW = 8
-/** Fixed frames within that row. */
-const POSE_STAND = 0
-const POSE_POINT = 2
-const POSE_BOW = 3
-const POSE_POINT_UP = 4
+/** Fixed frames within that row (staffRitual.ts owns the numbers; the sheet below draws them). */
+const POSE_STAND = STAFF_POSE.stand
+const POSE_POINT = STAFF_POSE.point
+const POSE_BOW = STAFF_POSE.bow
+const POSE_POINT_UP = STAFF_POSE.pointUp
 
 // The queue: two files flanking each doorway, growing away from the edge —
 // the shape any Japanese platform takes without anyone being told.
@@ -53,8 +54,6 @@ const QUEUE_X0 = 1.75
 const QUEUE_X_STEP = 0.78
 /** How far each file stands to the side of its doorway's centre line. */
 const QUEUE_Z_SPREAD = 1.15
-/** Where the attendant stands: beside the stopping mark, at the leading end. */
-const STAFF_Z = 29.5
 
 /** Ambient visibility only re-rolls this often — cheap, and pops hide inside the crowd churn. */
 const DENSITY_REFRESH_SECONDS = 1.6
@@ -108,6 +107,8 @@ export interface PassengerContext {
   distanceBehind: number
   stopped: boolean
   doorsOpen: number
+  /** The doors are on their way shut: the attendant's all-clear starts here, while he can still be seen. */
+  doorsClosing: boolean
   speed01: number
 }
 
@@ -592,7 +593,10 @@ export class Passengers {
   private slots: WaitingSlot[] = []
   private staffPose: number[] = []
   private staffTimer: number[] = []
-  private staffSituation: number[] = new Array(N).fill(-1)
+  private staffSituation: (StaffSituation | null)[] = new Array(N).fill(null)
+  /** The station the train was last released towards, and whether it has moved since (staffRitual.departedSituation). */
+  private staffReleasedTo = -1
+  private staffMoved = false
   /** Visible queue length per station, driven by PassengerFlow's real counts. */
   private visibleWaiting = new Int32Array(N)
   private frames: StationFrame[] = []
@@ -664,8 +668,10 @@ export class Passengers {
       }
     }
 
-    // One attendant per platform, standing where the cab will come to rest —
-    // close enough that the driver sees the bow through the side window.
+    // One attendant per platform, at its departure end, inside the
+    // windscreen's cone of a train stopped on its mark (staffRitual.ts): two
+    // units ahead of the cab he was 67° off the driver's axis, and nobody at
+    // the controls ever saw him.
     for (let s = 0; s < N; s++) {
       const i = STAFF_BASE + s
       const side = this.frames[s].side
@@ -674,7 +680,7 @@ export class Passengers {
       data[i * 3 + 2] = POSE_STAND
       misc[i * 2 + 0] = 1.0
       misc[i * 2 + 1] = 1
-      this.writeLocal(i, s, side * (PLATFORM_GEOM.inner + 1.7), STAFF_Z)
+      this.writeLocal(i, s, side * STAFF_STAND.x, STAFF_STAND.z)
       this.staffPose.push(POSE_STAND)
       this.staffTimer.push(0)
     }
@@ -1041,13 +1047,15 @@ export class Passengers {
   }
 
   /**
-   * The attendant's shift, in three gestures. Pointing at the incoming train
+   * The attendant's shift (staffRitual.ts). Pointing at the incoming train
    * (指差喚呼 — point and call) is a real safety procedure, not decoration:
-   * the arm goes out as the train appears, the bow greets the driver at a
-   * stand, and the raised arm signals the platform clear on departure.
+   * the arm goes out as the train appears and the bow greets the driver at a
+   * stand. The departure half happens BEFORE the train moves — the raised arm
+   * of the all-clear as the doors close, then the salute — because once the
+   * cab has moved a unit he is out of the glass; a second bow sees it off.
    */
   private updateStaff(dt: number, ctx: PassengerContext) {
-    const set = (s: number, situation: number, pose: number) => {
+    const set = (s: number, situation: StaffSituation) => {
       const i = STAFF_BASE + s
       if (this.staffSituation[s] !== situation) {
         this.staffSituation[s] = situation
@@ -1055,11 +1063,7 @@ export class Passengers {
       } else {
         this.staffTimer[s] += dt
       }
-      const held = this.staffTimer[s]
-      // Poses that are gestures, not stances, decay back to standing.
-      let frame = pose
-      if (pose === POSE_BOW && held > 2.4) frame = POSE_STAND
-      if (pose === POSE_POINT_UP && held > 2.8) frame = held < 5.0 ? POSE_BOW : POSE_STAND
+      const frame = staffFrame(situation, this.staffTimer[s])
       if (this.staffPose[s] !== frame) {
         this.staffPose[s] = frame
         this.aData.setZ(i, frame)
@@ -1068,15 +1072,19 @@ export class Passengers {
     }
 
     const t = ctx.targetStation
-    if (ctx.doorsOpen > 0.05 || ctx.stopped) set(t, 2, POSE_BOW)
-    else if (ctx.distanceToTarget < 165) set(t, 1, POSE_POINT)
-    else set(t, 0, POSE_STAND)
+    set(t, targetSituation(ctx))
 
-    // The platform just left gets the departure half of the ritual.
+    // The platform just left: the all-clear holds until the train moves, and
+    // "moved" is a wheel turning, not a distance from the marker (which reads
+    // a whole lap when the stop fell short of it).
     const p = prevStationIndex(t)
     if (p !== t) {
-      if (ctx.speed01 > 0.02 && ctx.distanceBehind < 150) set(p, 3, POSE_POINT_UP)
-      else set(p, 0, POSE_STAND)
+      if (this.staffReleasedTo !== t) {
+        this.staffReleasedTo = t
+        this.staffMoved = false
+      }
+      if (ctx.speed01 > 0.02) this.staffMoved = true
+      set(p, departedSituation(this.staffMoved))
     }
   }
 

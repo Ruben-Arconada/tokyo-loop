@@ -106,3 +106,61 @@ export class SignUploadWindow {
     return this.armed
   }
 }
+
+// ————————————————————————————————————————————————————————————————
+// The train that did not stop.
+//
+// Everything above assumes a dwell: the doors open, and the next stretch's
+// boards are painted while the train stands. A train that rolls through its
+// stations — a missed stop, a driver who never opens the doors, somebody
+// riding the loop just to look at it — never opens that window. The set still
+// moves on with the target, boards behind are let go, nothing ahead is ever
+// painted: two stations later EVERY name board on the ring is the grey
+// stand-in, and stays so until the next real stop. Rubén saw exactly that:
+// "the station signs do not say the stations' names".
+//
+// So a moving train catches up on its own: one missing board at a time, the
+// one it is about to read first, never two in the same frame. A catch-up
+// upload lands just after the target moved on, with the next platform still
+// hundreds of units away, which is the least bad place for it; the dwell
+// keeps doing the job where there is one, and then this finds nothing to do.
+// ————————————————————————————————————————————————————————————————
+
+export const SIGN_CATCH_UP = Object.freeze({
+  /** Seconds between two catch-up boards: one upload, then a breath. */
+  spacing: 0.75,
+})
+
+/**
+ * The order a moving train fills its set in, as offsets from the target: the
+ * board it is about to read, then the ones after it, then the ones behind
+ * (still in the frame from the orbit camera and the rear of a long platform).
+ */
+export function catchUpOrder(reach = SIGN_RESIDENCY.reach): number[] {
+  const order = [0]
+  for (let k = 1; k <= reach; k++) order.push(k)
+  for (let k = 1; k <= reach; k++) order.push(-k)
+  return order
+}
+
+/** Paces the catch-up: at most one board every `spacing` seconds, and none while a dwell's own window is armed. */
+export class SignCatchUp {
+  private last = -Infinity
+
+  /** May one missing board be painted at `now`? `dwellArmed` is the dwell window's state: the dwell paints its own. */
+  due(now: number, dwellArmed: boolean): boolean {
+    if (dwellArmed) return false
+    return now - this.last >= SIGN_CATCH_UP.spacing
+  }
+
+  painted(now: number) {
+    this.last = now
+  }
+}
+
+/** The first offset in `order` whose board is missing, or null when the set is whole. `has(offset)` asks the caller. */
+export function firstMissing(order: readonly number[], has: (offset: number) => boolean): number | null {
+  for (const k of order) if (!has(k)) return k
+  return null
+}
+

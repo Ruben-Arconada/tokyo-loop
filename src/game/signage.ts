@@ -216,9 +216,14 @@ export function makeStationSignTexture(opts: StationSignOptions): THREE.CanvasTe
   ctx.font = `700 98px ${JA_FONT_STACK}`
   ctx.fillText(opts.nameJa, textCenterX, 192)
 
-  ctx.fillStyle = '#333333'
-  ctx.font = '600 42px "Frutiger LT Std", "Myriad Pro", "Segoe UI", Arial, sans-serif'
-  drawTracked(ctx, opts.nameEn.toUpperCase(), textCenterX, 252, 3)
+  // The Latin name is what most players READ: at 42 px it was under five
+  // pixels tall on the driver's board from a stopped cab — "the signs do not
+  // say the stations' names" (Rubén). 58 px bold is still well under the
+  // kanji's 98, as on a real board, and the longest name on the ring
+  // (SHIRAKAWA-GO) fits the field beside the badge with room on both sides.
+  ctx.fillStyle = '#222222'
+  ctx.font = '700 58px "Frutiger LT Std", "Myriad Pro", "Segoe UI", Arial, sans-serif'
+  drawTracked(ctx, opts.nameEn.toUpperCase(), textCenterX, 262, 3)
 
   ctx.fillStyle = '#ffffff'
   ctx.font = '600 30px Arial, sans-serif'

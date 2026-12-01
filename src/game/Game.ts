@@ -598,6 +598,8 @@ export class Game {
     const kitRecords = recordStationKit(this.track, kitPlan, GFX.boardingMarks)
     this.shells = ShellClearance.fromRecords(this.track, kitRecords)
     this.city = new City(this.scene, this.track, kitPlan, this.shells)
+    // A board painted on the move (a train that never dwells) is uploaded at once, not on the frame it enters the view.
+    this.city.useSignUploader(this.renderer)
     this.flow = new PassengerFlow(this.dayNightStartHour)
     this.schedule = new Schedule(
       this.track,
@@ -3408,6 +3410,7 @@ export class Game {
       // at every stop, now that a long one no longer reads a lap away.
       stopped: dwelling,
       doorsOpen: this.train.doorsOpenAmount,
+      doorsClosing: this.train.state === 'doors_closing',
       speed01: this.train.speed01,
     }))
     perfPhase('f:scenery', () => this.scenery.update(dt, this.dayNight, this.train.progressFraction))

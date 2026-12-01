@@ -10,7 +10,7 @@ import { makeStationSignTexture, makeStationSignPlaceholderTexture, type Station
 import { registerPool, applySeasonToPool, type Season, type SeasonalPool } from './Seasons'
 import { tagGroup } from './worldHash'
 import { drawDistance } from './drawDistance'
-import { SignUploadWindow, dwellFillOrder, signWanted } from './signResidency'
+import { SignUploadWindow, dwellFillOrder, signWanted, SignCatchUp, catchUpOrder, firstMissing } from './signResidency'
 import { perfMark } from './PerfLog'
 import { DRIVER_BOARD, LEGACY_FIXTURES, LEGACY_LAMP_ZS, NAME_BOARD, RETIRED_LEGACY_POOLS, VENDING, legacyPoolCounts, type StationKitPlanEntry } from './stationKitRecipe'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -167,6 +167,9 @@ export class City {
   private signTarget = -1
   private readonly signWindow = new SignUploadWindow()
   private readonly signFillOrder = dwellFillOrder()
+  /** For the train that never dwells: one missing board at a time while it moves (signResidency.ts). */
+  private readonly signCatchUp = new SignCatchUp()
+  private readonly signCatchUpOrder = catchUpOrder()
   private signUploader: TextureUploader | null = null
   private signDoors: DoorState | null = null
   private signWatch: { watch(tex: THREE.Texture | null | undefined): void; forget(tex: THREE.Texture | null | undefined): void } | null = null
@@ -196,6 +199,14 @@ export class City {
     this.signUploader = uploader
     this.signDoors = doors
     this.signWindow.arm(this.time)
+  }
+
+  /**
+   * Who uploads a board the moment it is painted. Given once, at start: the
+   * catch-up of a train that never stops needs it before any door has opened.
+   */
+  useSignUploader(uploader: TextureUploader) {
+    this.signUploader = uploader
   }
   private time = 0
   /** Platform canopy colors, snow-capped in winter alongside the house roofs. */
@@ -865,6 +876,24 @@ export class City {
     }
   }
 
+  /**
+   * The train is not dwelling and a board of its set is missing: paint the
+   * nearest one — the board it is about to read first — and upload it now.
+   * A dwell never leaves anything for this to do; a run of stations passed
+   * without opening the doors used to leave every board on the ring blank.
+   */
+  private catchUpSign() {
+    const count = this.signEntries.length
+    if (count === 0 || this.signTarget < 0) return
+    const at = (k: number) => this.signEntries[(((this.signTarget + k) % count) + count) % count]
+    const k = firstMissing(this.signCatchUpOrder, (o) => !!at(o).texture)
+    if (k === null) return
+    const tex = this.paintSign(at(k))
+    this.signUploader?.initTexture(tex)
+    this.signCatchUp.painted(this.time)
+    perfMark('sign-catchup')
+  }
+
   private paintSign(entry: SignEntry): THREE.CanvasTexture {
     const tex = makeStationSignTexture(entry.paint)
     // Once on the GPU the 1.5 MiB canvas has nothing left to do: hand three
@@ -1102,6 +1131,7 @@ export class City {
     this.time += dt
     if (targetStationIndex !== this.signTarget) this.retargetSigns(targetStationIndex)
     if (this.signWindow.due(this.time, this.signDoors?.state === 'doors_open')) this.uploadNextSign()
+    else if (this.signCatchUp.due(this.time, this.signWindow.isArmed)) this.catchUpSign()
     // Building windows switch on per-window via the progressive shader
     // (WINDOW_DUSK_UNIFORM, driven by Game) — no per-material fade here.
     for (const mat of this.videoScreenMaterials) {
