@@ -1320,7 +1320,8 @@ export class Scenery {
     const decks = mk(new THREE.BoxGeometry(1, 0.2, 1.1), woodMat, Math.ceil(houseCount * 0.7), false, SHADOW_DIET.houseTrim)
     const deckPosts = mk(new THREE.CylinderGeometry(0.055, 0.055, 1, 5), woodMat, Math.ceil(houseCount * 0.7) * 3, false, SHADOW_DIET.thinPosts)
     const awningMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 })
-    const awnings = mk(new THREE.BoxGeometry(1, 0.07, 1), awningMat, Math.ceil(houseCount * 0.7))
+    // A 7 cm slab under an eave that already casts: its shadow lands on the wall it hangs from, inside the eave's own.
+    const awnings = mk(new THREE.BoxGeometry(1, 0.07, 1), awningMat, Math.ceil(houseCount * 0.7), true, SHADOW_DIET.houseTrim)
     // Packed-earth path from the gate to the front door — the one stroke
     // that says somebody walks in and out of here every day (Aiko).
     const pathGeo = new THREE.PlaneGeometry(1, 1)
@@ -1949,12 +1950,36 @@ export class Scenery {
       mesh.instanceMatrix.needsUpdate = true
       // Grounded things throw shadows — that anchor is half of what makes
       // the pylons read as planted rather than parked (Rubén's audit ask).
-      mesh.castShadow = true
+      // Since 0.2.4 ONE proxy casts for all six designs (below): each design
+      // pool spans the ring, so each was a draw in every shadow pass.
+      mesh.castShadow = GFX.shadowLegacy
       // One group per DESIGN, not one for all the neon: the designs share a
       // geometry and differ only by texture, so a single name would let an
       // instance move between designs without the hash noticing.
       this.scene.add(tagGroup(mesh, `neon-signs-${i}`))
     })
+    // The banners' shadow, in one draw instead of six. The designs share a
+    // geometry and differ only by texture, which a shadow map never reads;
+    // and a banner is two planes back to back, so the proxy takes one of each
+    // pair and casts from both faces. Invisible in the colour pass (colour
+    // and depth writes off), like the cherry crowns' proxies.
+    const bannerTotal = counters.reduce((a, b) => a + b, 0)
+    if (!GFX.shadowLegacy && bannerTotal > 0) {
+      const proxyMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })
+      const proxy = new THREE.InstancedMesh(meshes[0].geometry, proxyMat, bannerTotal / 2)
+      let n = 0
+      meshes.forEach((mesh, i) => {
+        // Pairs were written consecutively (flip 0, then π): keep the first of each.
+        for (let k = 0; k < counters[i]; k += 2) {
+          mesh.getMatrixAt(k, dummy.matrix)
+          proxy.setMatrixAt(n++, dummy.matrix)
+        }
+      })
+      proxy.count = n
+      proxy.instanceMatrix.needsUpdate = true
+      proxy.castShadow = true
+      this.scene.add(tagGroup(proxy, 'neon-sign-shadow'))
+    }
     poles.count = poleCount
     poles.instanceMatrix.needsUpdate = true
     // The banner above casts; a 0.2-wide pole under it adds nothing a texel

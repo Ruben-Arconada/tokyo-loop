@@ -983,7 +983,9 @@ export class City {
           const tip = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.4, 1.6), vermilion)
           tip.position.set(TORII_X + end * 11.6, 14.15, TORII_Z)
           tip.rotation.z = -end * 0.3
-          tip.castShadow = true
+          // No shadow of its own: it lies inside the kasagi's. Every one of
+          // these is a separate draw in the sun's pass whenever the gate is
+          // inside the shadow box — fourteen of them, seen from Dōtonbori.
           group.add(tip)
         }
         const shimaki = new THREE.Mesh(new THREE.BoxGeometry(19, 1.1, 1.4), vermilion)
@@ -1006,7 +1008,8 @@ export class City {
           trunk.position.set(px, 1.7, pz)
           const foliage = new THREE.Mesh(new THREE.ConeGeometry(2.4, 6.4, 8), pineMat)
           foliage.position.set(px, 6.4, pz)
-          trunk.castShadow = foliage.castShadow = true
+          // The crown's shadow swallows the trunk's (the rule the scenery pines follow).
+          foliage.castShadow = true
           group.add(trunk, foliage)
         }
         // Takeshita-dori color, flanking the approach — never centered on

@@ -26,6 +26,9 @@ import type { ShellClearance } from './stationShells'
  */
 const OWNED = /^(platform-|stationkit-|station-|art021|art023|artpass|passenger|hybrid|rails|sleepers|ballast|track|catenary-wire|glow-|halo)/
 
+/** Geometries that are round in plan: audited as the disc inscribed in their bounding square. */
+const ROUND = /^(Icosahedron|Sphere|Cylinder|Cone|Octahedron|Dodecahedron)Geometry$/
+
 /** Interpenetration below this is touching, not standing inside (a fence post grazing a vignette's ground slab). */
 export const SHELL_AUDIT_TOLERANCE = 0.1
 
@@ -83,9 +86,25 @@ export function auditShellClearance(scene: THREE.Scene, shells: ShellClearance):
         v1 = Math.max(v1, l.v)
       }
       const tol = SHELL_AUDIT_TOLERANCE
+      // A thing that is round in plan (a crown, a trunk, a pole) is a disc,
+      // not its bounding square: the builders ask the shells with a disc, so
+      // a crown planted exactly clear of a building's corner still has the
+      // corner of its bounding box inside it. Measured as a square it was a
+      // fault nobody could see; measured as what it is, it is clear.
+      const round = ROUND.test(geo.type)
+      const ru = (u1 - u0) / 2
+      const rv = (v1 - v0) / 2
+      const cu = (u0 + u1) / 2
+      const cv = (v0 + v1) / 2
+      const rr = Math.max(0, Math.min(ru, rv) - tol)
       for (const b of s.boxes) {
         if (u1 - tol <= b.x0 || u0 + tol >= b.x1 || v1 - tol <= b.z0 || v0 + tol >= b.z1) continue
         if (yMax - tol <= s.oy + b.y0 || yMin + tol >= s.oy + b.y1) continue
+        if (round) {
+          const du = cu - Math.min(b.x1, Math.max(b.x0, cu))
+          const dv = cv - Math.min(b.z1, Math.max(b.z0, cv))
+          if (du * du + dv * dv >= rr * rr) continue
+        }
         groups[group] = (groups[group] ?? 0) + 1
         total++
         if (samples.length < 24) {
