@@ -36,6 +36,7 @@ import {
   setFacadeAllBoards,
   harvestBoards,
   BOARD_LEFT,
+  prepareFacadeStatic,
 } from '../src/game/facadeShader.ts'
 
 // ————————————————————————————————————————————————————————————————
@@ -420,4 +421,141 @@ test('un pool que aparece tarde no se dibuja ni un frame sin su atributo: ese di
   assert.equal(rep.late, 1)
   assert.equal(rep.held, 2)
   assert.equal(late.onAfterRender, THREE.Object3D.prototype.onAfterRender, 'el gancho del objeto queda como estaba')
+})
+
+/** Every instance of `mesh` carries the answer the rules give (family and quiet-backdrop flag), on a geometry of its own. */
+function assertAnswered(mesh: THREE.InstancedMesh, label: string) {
+  const a = mesh.geometry.getAttribute('aFacStatic') as THREE.InstancedBufferAttribute | undefined
+  assert.ok(a, `${label}: sin aFacStatic`)
+  assert.equal(mesh.geometry.userData.facStaticOwner, mesh.id, `${label}: la geometría es suya`)
+  assert.ok((mesh.geometry.userData.derived as string[]).includes('aFacStatic'), `${label}: declarado derivado`)
+  const u = (mesh.material as THREE.Material).userData.facadeUniforms
+  const site: FamilySite | null = u.uFacFam.value.x > 0.5 ? { far: u.uFacFamMask.value.x, near: u.uFacFamMask.value.y, track: poly, tokyo } : null
+  const stops = stops4()
+  const boards = boards4()
+  const m = mesh.instanceMatrix.array as Float32Array
+  for (let i = 0; i < mesh.count; i++) {
+    const o = i * 16
+    const r = 0.5 * Math.hypot(Math.hypot(m[o], m[o + 1], m[o + 2]), Math.hypot(m[o + 8], m[o + 9], m[o + 10]))
+    const want = facStaticOf(m[o + 12], m[o + 14], r, site, true, stops, boards)
+    assert.equal(a.array[2 * i], want[0], `${label}: familia, instancia ${i}`)
+    assert.equal(a.array[2 * i + 1], want[1], `${label}: cuña, instancia ${i}`)
+  }
+}
+
+test('A5-F1 · prepareFacadeStatic responde a todos los pools ANTES del primer render: la única imagen de la pantalla de inicio sale entera (nada retenido), y repetirla no hace nada', () => {
+  resetFacStaticForTests()
+  const scene = new THREE.Scene()
+  const loud = makeFacadeMaterial({ palette: districtPalette('youth', true), glass: 0x334455, families: true, kanbanNight: 2.2, familyMask: [FAMILY_MASKS.urban.far, FAMILY_MASKS.urban.near] })
+  const quiet = makeFacadeMaterial({ palette: FACADE_PALETTES.shitamachi, glass: 0x334455, families: true, familyMask: [FAMILY_MASKS.quiet.far, FAMILY_MASKS.quiet.near] })
+  const row = makeFacadeMaterial({ palette: FACADE_PALETTES.shitamachi, glass: 0x334455, archetype: 1 })
+  row.name = 'near-row-facade'
+  const shared = new THREE.BoxGeometry(1, 1, 1)
+  const pools = [cityPool(300, 21, shared, loud), cityPool(300, 22, shared, quiet), cityPool(200, 23, new THREE.BoxGeometry(1, 1, 1), row)]
+  for (const p of pools) scene.add(p)
+  const renderer = { info: { render: { frame: 30 } } } as unknown as THREE.WebGLRenderer
+  prepareFacadeStatic(scene, renderer)
+  pools.forEach((p, i) => assertAnswered(p, `pool ${i}`))
+  assert.notEqual(pools[0].geometry, pools[1].geometry, 'la caja compartida se separa: cada pool la suya')
+  let rep = facStaticReport()
+  assert.equal(rep.pools, 3)
+  assert.equal(rep.held, 0, 'fuera de un render no se retiene nada')
+  // Idempotent and cheap: the same geometries, nothing recomputed.
+  const geos = pools.map((p) => p.geometry)
+  prepareFacadeStatic(scene, renderer)
+  assert.deepEqual(pools.map((p) => p.geometry), geos)
+  assert.equal(facStaticReport().pools, 3)
+  // The first render (frame 31, the start screen): every pool drawn whole, none held, none late.
+  drawAll(scene, 31)
+  for (const p of pools) assert.equal(drawn.get(p), p.count, 'dibujado entero en el primer frame')
+  rep = facStaticReport()
+  assert.equal(rep.held, 0)
+  assert.equal(rep.late, 0)
+  assert.equal(rep.pools, 3)
+  // `?facstatic=legacy`: it does nothing. (Without the call, the material hook still answers on the first draw, held once: the test above.)
+  assert.match(SHADER.slice(SHADER.indexOf('export function prepareFacadeStatic')), /^[^\n]*\n\s*if \(FACADE_STATIC_UNIFORM\.value < 0\.5\) return/)
+})
+
+test('A5-F2 · el barrido reconoce la fachada por lo que ES (sus uniforms, no horneada), no por su nombre: las casas de la franja (near-row-facade) se responden en el primer frame aunque no se dibujen en él', () => {
+  resetFacStaticForTests()
+  const scene = new THREE.Scene()
+  const loud = makeFacadeMaterial({ palette: districtPalette('youth', true), glass: 0x334455, families: true, kanbanNight: 2.2 })
+  const row = makeFacadeMaterial({ palette: FACADE_PALETTES.shitamachi, glass: 0x334455, archetype: 1 })
+  row.name = 'near-row-facade'
+  const baked = makeFacadeMaterial({ palette: FACADE_PALETTES.shitamachi, glass: 0x334455, baked: true })
+  const towers = cityPool(300, 31, new THREE.BoxGeometry(1, 1, 1), loud)
+  const houses = cityPool(200, 32, new THREE.BoxGeometry(1, 1, 1), row)
+  const landmark = cityPool(40, 33, new THREE.BoxGeometry(1, 1, 1), baked)
+  scene.add(towers, houses, landmark)
+  // Frame 1 draws only the towers (the strip's houses out of the starting view).
+  const renderer = { info: { render: { frame: 1 } } } as unknown as THREE.WebGLRenderer
+  const camera = new THREE.PerspectiveCamera()
+  ;(towers.material as THREE.Material).onBeforeRender(renderer, scene, camera, towers.geometry, towers, null as unknown as THREE.Group)
+  towers.onAfterRender(renderer, scene, camera, towers.geometry, towers.material as THREE.Material, null as unknown as THREE.Group)
+  assertAnswered(houses, 'near-row-facade')
+  assert.equal(landmark.geometry.getAttribute('aFacStatic'), undefined, 'la variante horneada no lleva atributo')
+  // Its first draw, later: nothing to do, not held, not late.
+  drawAll(scene, 2)
+  assert.equal(drawn.get(houses), houses.count)
+  const rep = facStaticReport()
+  assert.equal(rep.late, 0, JSON.stringify(rep))
+  assert.equal(rep.pools, 2)
+  assert.match(SHADER, /function facadeUniformsOf\(o: THREE\.Object3D\)/)
+  assert.ok(!/\.name === 'facade'/.test(SHADER), 'ningún barrido pregunta por el nombre')
+})
+
+test('A5-F3 · un trozo cortado DESPUÉS de responder su pool (la A/B de sectores) adopta el atributo copiado: ni recálculo, ni frame retenido, ni tardío; y sigue siendo suyo y correcto', () => {
+  resetFacStaticForTests()
+  const scene = new THREE.Scene()
+  const loud = makeFacadeMaterial({ palette: districtPalette('youth', true), glass: 0x334455, families: true, kanbanNight: 2.2, familyMask: [FAMILY_MASKS.urban.far, FAMILY_MASKS.urban.near] })
+  const quiet = makeFacadeMaterial({ palette: FACADE_PALETTES.shitamachi, glass: 0x334455, families: true, familyMask: [FAMILY_MASKS.quiet.far, FAMILY_MASKS.quiet.near] })
+  const box = new THREE.BoxGeometry(1, 1, 1)
+  scene.add(tagGroup(cityPool(500, 41, box, loud), 'city-buildings-youth'))
+  scene.add(tagGroup(cityPool(500, 42, box, quiet), 'city-fabric-shitamachi'))
+  drawAll(scene, 1)
+  drawAll(scene, 2)
+  const before = facStaticReport()
+  // The probe's lazy cut, in the middle of the run.
+  const report = sectorizeWorld(scene, { sectors: 6 })
+  const pieces = report.pairs.flatMap((p) => p.pieces)
+  assert.ok(pieces.length >= 6, `${pieces.length} trozos`)
+  drawAll(scene, 3)
+  for (const q of pieces) {
+    assert.equal(drawn.get(q), q.count, 'el trozo se dibuja entero en su primer frame')
+    assertAnswered(q, `trozo ${q.name}`)
+  }
+  let rep = facStaticReport()
+  assert.equal(rep.pools, before.pools, 'nada recalculado')
+  assert.equal(rep.geometries, before.geometries, 'ninguna geometría nueva')
+  assert.equal(rep.held, before.held)
+  assert.equal(rep.late, before.late)
+  assert.equal(rep.adopted, pieces.length)
+  // No geometry shared by two pieces.
+  assert.equal(new Set(pieces.map((q) => q.geometry)).size, pieces.length)
+  // The round trips of the probe: the pools come back answered, the pieces keep theirs.
+  setSectorsEnabled(report, false)
+  drawAll(scene, 4)
+  setSectorsEnabled(report, true)
+  drawAll(scene, 5)
+  rep = facStaticReport()
+  assert.equal(rep.pools, before.pools)
+  assert.equal(rep.held, before.held)
+  // A new input (the boards) still refreshes an adopted piece in place, on its own geometry.
+  const geos = pieces.map((q) => q.geometry)
+  setFacadeBoards(boardList.slice(0, 3))
+  drawAll(scene, 6)
+  assert.deepEqual(pieces.map((q) => q.geometry), geos)
+  for (const q of pieces) assertAnswered(q, `trozo ${q.name} tras cambiar carteles`)
+  setFacadeBoards(boardList)
+  drawAll(scene, 7)
+  // A geometry somebody owns is never adopted: only a fresh copy nobody owns.
+  assert.match(SHADER, /if \(geo\.userData\.facStaticOwner !== undefined\) return/)
+})
+
+test('A5-F4/F5 · sin respuesta por edificio no hay profundidad (?facstatic=legacy apaga toldo, alféizar y hueco); el diagnóstico de carteles ruidosos es solo de desarrollo', () => {
+  assert.match(SHADER, /export const FACADE_DEPTH_UNIFORM = \{ value: GFX\.facadeDepth && GFX\.facadeStatic \? 1 : 0 \}/)
+  // Every depth effect hangs off that uniform: the vertex view and depthK.
+  assert.match(SHADER, /float depthK = uFacDepthOn \* /)
+  assert.match(SHADER, /if \(uFacDepthOn > 0\.5 && vFacadeFace < 4u\)/)
+  assert.match(SHADER, /if \(import\.meta\.env\?\.DEV && loudMaterial && board !== facStaticOf\(/)
 })

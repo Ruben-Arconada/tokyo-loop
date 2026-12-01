@@ -18,6 +18,8 @@ import {
   ORBIT_VIEWS_START,
   boxCorners,
   fabricCrossingT,
+  fabricBalconies,
+  balconyOrbitVerdict,
   fabricBoxes,
   fabricLots,
   fabricNeonSpots,
@@ -58,7 +60,7 @@ import {
   fabricNightEnergy,
   fabricReportOf,
 } from '../src/game/fabricContract.ts'
-import { FLOOR_H } from '../src/game/facadeLayout.ts'
+import { BALCONY_DEPTH, FLOOR_H } from '../src/game/facadeLayout.ts'
 import { PLATFORM_GEOM } from '../src/game/platformGeom.ts'
 import { CORRIDOR, CROSSING_GAP_HALF } from '../src/game/corridorLayout.ts'
 import { insidePlatformKeepOut } from '../src/game/tracksideClearance.ts'
@@ -570,4 +572,50 @@ test('alto: la torre roja es la de Scenery', () => {
   const p = track.pointAt(track.markerFor(STATIONS.findIndex((s) => s.id === 'kobe')).tFraction)
   assert.ok(Math.abs(Math.hypot(c.x - p.x, c.z - p.z) - 420) < 1e-6)
   assert.ok(Math.hypot(c.x, c.z) < Math.hypot(p.x, p.z), 'tierra adentro, dentro del anillo')
+})
+
+test('A5-F6 · balcones del plan alto real: ninguno entre la cámara orbital y el tren, el mismo control que pasó su lote (y en el plan de la reunión 2, orbitBlocks)', () => {
+  const lines = fabricSightLines(track, fabricSightTargets(track, crossingT))
+  const bal = fabricBalconies(lots, track, lines, true, true)
+  assert.ok(bal.length >= 60, `${bal.length} balcones`)
+  const solidOf = (b: (typeof bal)[number]) => ({ x: b.x, z: b.z, w: b.depth, d: b.width, yaw: b.yaw, y0: b.y0, y1: b.y0 + b.height })
+  // Every balcony, gate or not: the starting view sees the whole train past it.
+  for (const b of bal) assert.equal(orbitBlocksTrain(track, b.lot.t * L, solidOf(b)), false, `el balcón del lote ${b.lot.index} tapa el tren`)
+  // On the camera flank the lot with its balcony keeps the frame's cap: one of
+  // the two upper bounds of their union (the sum of the shares, or the lot
+  // grown by BALCONY_DEPTH as one box) is under it.
+  for (const b of bal) {
+    const l = b.lot
+    if (l.side !== FABRIC_TALL.cameraSide) continue
+    const toward = (track.pointAt(l.t).x - l.x) * Math.cos(l.yaw) + (track.pointAt(l.t).z - l.z) * -Math.sin(l.yaw) >= 0 ? 1 : -1
+    const k = (toward * BALCONY_DEPTH) / 2
+    const grown = { x: l.x + Math.cos(l.yaw) * k, z: l.z - Math.sin(l.yaw) * k, w: l.depth + BALCONY_DEPTH, d: l.width, yaw: l.yaw, y0: l.groundY - FABRIC.sink, y1: l.groundY + l.height }
+    const lotSolid = { x: l.x, z: l.z, w: l.depth, d: l.width, yaw: l.yaw, y0: l.groundY - FABRIC.sink, y1: l.groundY + l.height }
+    const sum = orbitForegroundShare(track, l.t * L, lotSolid) + orbitForegroundShare(track, l.t * L, solidOf(b))
+    assert.ok(Math.min(sum, orbitForegroundShare(track, l.t * L, grown)) <= ORBIT_FRAME.foreground, `lote ${l.index} con su balcón`)
+  }
+  // Without the gate (the same lots, the same dice): exactly the four the
+  // review found are refused — lots 41, 44, 45 of zone 17 and 158 of
+  // Yokohama, whose balconies hide the train from the starting view. Their
+  // lots stand. Lot 35 (its lot 0.0451 of the frame, its balcony 0.0000)
+  // keeps its balcony: the union is under the cap.
+  const ungated = fabricBalconies(lots, track, lines, true, true, false)
+  const kept = new Set(bal.map((b) => b.lot.index))
+  assert.deepEqual(ungated.filter((b) => !kept.has(b.lot.index)).map((b) => b.lot.index), [41, 44, 45, 158])
+  for (const i of [41, 44, 45, 158]) {
+    const lot = lots.find((l) => l.index === i)
+    assert.ok(lot && lot.row === 1, `el lote ${i} sigue en pie`)
+    const b = ungated.find((u) => u.lot.index === i)
+    assert.ok(b, `el lote ${i} tendría balcón sin el control`)
+    assert.equal(orbitBlocksTrain(track, lot!.t * L, solidOf(b!)), true, `el balcón del lote ${i} tapa el tren`)
+    // ...and the gate refuses it for that, place's own orbitBlocksTrain, not for the frame's share.
+    assert.equal(balconyOrbitVerdict(b!, track, true), 'orbit', `lote ${i}`)
+  }
+  assert.ok(kept.has(35), 'el lote 35 conserva su balcón')
+  // The second meeting's front (`?fabrictall=off`): the outside view's test of its lots, orbitBlocks.
+  const d2bal = fabricBalconies(d2.lots, track, lines, true, false)
+  for (const b of d2bal) assert.equal(orbitBlocks(track, b.lot.t * L, solidOf(b)), false, `reunión 2: balcón del lote ${b.lot.index}`)
+  // Deterministic, and the builder hands it the plan's front.
+  assert.deepEqual(fabricBalconies(lots, track, lines, true, true), bal)
+  assert.match(builderSource, /fabricBalconies\(plan\.lots, track, fabricSightLines\(track, fabricSightTargets\(track, site\.crossingT\)\), GFX\.facadeFamilies, tall\)/)
 })

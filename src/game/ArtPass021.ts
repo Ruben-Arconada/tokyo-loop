@@ -7,6 +7,7 @@ import { GFX } from './gfxFlags'
 import { tagGroup } from './worldHash'
 import type { Season } from './Seasons'
 import { enforceStaticArtBudget, type Art021StaticReport } from './art021Contract'
+import { SODE } from './neonAtlas'
 import {
   artFrameAt as frameAt,
   artStationFrame as stationFrame,
@@ -237,6 +238,39 @@ const SKY_SHARE = 0.42
 /** The awnings' canvas on the finished edge (facadeLayout AWNING_COLOURS, the ones held off every signal), its valance a shade darker. */
 const awningOf = (variant: number) => (variant % 3 === 0 ? URBAN.accent : AWNING_COLOURS[variant % 4])
 const shade = (hex: number, k: number) => new THREE.Color(hex).multiplyScalar(k).getHex()
+/**
+ * The track face's awning: a plate RUN long off the wall, SLOPE rad down
+ * toward the line. A 袖看板 hangs from this face too (neonAtlas, from
+ * SODE.bottom above the ground, SODE.wallGap off the wall), so the plate's
+ * highest point — its top edge at the wall — stays AIR under the signs' band:
+ * the plate's centre is worked out from that, never chosen by eye. The
+ * ground under a sign is never lower than the block's own (the embankment
+ * only falls away from the line), so the frame's 0 is the signs' lowest base.
+ * It still clears the display window's head (2.725) below it.
+ */
+const EDGE_AWNING = Object.freeze({ run: 1.45, thick: 0.08, slope: 0.3, air: 0.05, out: 0.74 })
+const EDGE_AWNING_Y = SODE.bottom - EDGE_AWNING.air - (EDGE_AWNING.run / 2) * Math.sin(EDGE_AWNING.slope) - (EDGE_AWNING.thick / 2) * Math.cos(EDGE_AWNING.slope)
+/**
+ * Its valance hangs from the plate's outer edge, short enough that its foot
+ * stays over the display window's transom (2.25): the cab sees the window
+ * read in three lights under it, as before the plate came down.
+ */
+const EDGE_VALANCE = Object.freeze({ h: 0.2, drop: 0.28 })
+const EDGE_VALANCE_Y = EDGE_AWNING_Y - EDGE_VALANCE.drop
+/**
+ * The height band the plate fills (its slope's half rise and half its
+ * thickness either side of the centre), with AIR: a fire-escape step on the
+ * same face (0.155–0.805 off the wall, across the plate's z) inside it would
+ * pierce the canvas, so the finished edge leaves that step out.
+ */
+const EDGE_AWNING_HALF = (EDGE_AWNING.run / 2) * Math.sin(EDGE_AWNING.slope) + (EDGE_AWNING.thick / 2) * Math.cos(EDGE_AWNING.slope)
+const EDGE_AWNING_BAND = Object.freeze([EDGE_AWNING_Y - EDGE_AWNING_HALF - EDGE_AWNING.air, EDGE_AWNING_Y + EDGE_AWNING_HALF + EDGE_AWNING.air] as const)
+const FIRE_STEP = Object.freeze({ y0: 2.1, rise: 0.72, h: 0.12 })
+/** Whether fire-escape step `s` crosses the finished awning's band. No die: the loop draws nothing. */
+const stepUnderAwning = (s: number) => {
+  const y = FIRE_STEP.y0 + s * FIRE_STEP.rise
+  return y + FIRE_STEP.h / 2 > EDGE_AWNING_BAND[0] && y - FIRE_STEP.h / 2 < EDGE_AWNING_BAND[1]
+}
 
 /** A pane as glass: its outer face, the sky above SKY_SHARE of it and `low` below. */
 function glassPane(lights: GeometryBatch, frame: THREE.Matrix4, c: readonly [number, number, number], axis: 'x' | 'z', sign: number, front: number, w: number, h: number, low: number) {
@@ -351,7 +385,8 @@ function addUrbanBuilding(
   }
   if (variant % 2 === 0) {
     for (let s = 0; s < 7; s++) {
-      opaque.box(frame, [face + side * 0.48, 2.1 + s * 0.72, -d * 0.35 + s * d * 0.1], [0.65, 0.12, d * 0.25], 0x20252a)
+      if (finished && stepUnderAwning(s)) continue
+      opaque.box(frame, [face + side * 0.48, FIRE_STEP.y0 + s * FIRE_STEP.rise, -d * 0.35 + s * d * 0.1], [0.65, FIRE_STEP.h, d * 0.25], 0x20252a)
     }
   }
   for (let a = 0; a < 2; a++) {
@@ -367,8 +402,8 @@ function addUrbanBuilding(
     // A canvas awning of its own colour over the shop: a sloped plate off
     // the wall and its valance (review: the strip alone did not read).
     const aw = awningOf(variant)
-    opaque.box(frame, [face + side * 0.74, 2.95, 0], [1.45, 0.08, d * 0.7], aw, [0, 0, -side * 0.3])
-    opaque.box(frame, [face + side * 1.44, 2.62, 0], [0.04, 0.3, d * 0.7], shade(aw, 0.72))
+    opaque.box(frame, [face + side * EDGE_AWNING.out, EDGE_AWNING_Y, 0], [EDGE_AWNING.run, EDGE_AWNING.thick, d * 0.7], aw, [0, 0, -side * EDGE_AWNING.slope])
+    opaque.box(frame, [face + side * 1.44, EDGE_VALANCE_Y, 0], [0.04, EDGE_VALANCE.h, d * 0.7], shade(aw, 0.72))
   }
   if (finished) {
     // The shop on the track face: a framed display window in three lights, under its awning.

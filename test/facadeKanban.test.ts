@@ -658,7 +658,8 @@ test('D5-2 accesibilidad: toldos, marco del rótulo, carpintería, escaparate y 
 })
 
 test('D5-2 fusibles: profundidad y letras por uniform compartido, nunca define (un programa); apagados, el texto del sombreador es el de hoy en su rama', () => {
-  assert.match(SHADER, /FACADE_DEPTH_UNIFORM = \{ value: GFX\.facadeDepth \? 1 : 0 \}/)
+  // A5-F4: no depth without the per-building answer (?facstatic=legacy knows only the loud boards).
+  assert.match(SHADER, /FACADE_DEPTH_UNIFORM = \{ value: GFX\.facadeDepth && GFX\.facadeStatic \? 1 : 0 \}/)
   assert.match(SHADER, /const KANBAN_ATLAS_TEXTURE = kanbanAtlasTexture\(GFX\.kanbanText && GFX\.kanban\)/)
   assert.match(SHADER, /FACADE_KANBAN_TEXT_UNIFORM = \{ value: KANBAN_ATLAS_TEXTURE \? 1 : 0 \}/)
   assert.ok(!/defines[^\n]*(DEPTH|TEXT)/i.test(SHADER) && !/#if(n?def)?[^\n]*(DEPTH|KANTEXT)/i.test(SHADER))

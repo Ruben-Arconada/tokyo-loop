@@ -152,7 +152,7 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
   // D5-2 (`?facdepth=off`: none): the street front's balconies, boxes of the
   // same pool and geometry, kept off every sight line of the driver's.
   const balconies = GFX.facadeDepth && !GFX.facadeLegacy
-    ? fabricBalconies(plan.lots, track, fabricSightLines(track, fabricSightTargets(track, site.crossingT)), GFX.facadeFamilies)
+    ? fabricBalconies(plan.lots, track, fabricSightLines(track, fabricSightTargets(track, site.crossingT)), GFX.facadeFamilies, tall)
     : []
   const balconiesOf = new Map<FabricLot, (typeof balconies)[number]>(balconies.map((b) => [b.lot, b]))
   const byPool = new Map<string, FabricLot[]>()

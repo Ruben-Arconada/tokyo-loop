@@ -1192,7 +1192,16 @@ export function balconyDie(index: number): number {
  * and signs below, flats above. Elsewhere from the second storey.
  */
 export const BALCONY_LOUD_FROM = 7
-export function fabricBalconies(lots: readonly FabricLot[], track: FabricTrack, lines: readonly SightLine[] = [], familiesOn = true): FabricBalcony[] {
+/**
+ * `tall`: the plan's front (world.tall). The balcony brings the face
+ * BALCONY_DEPTH nearer the line, so it passes again the outside view's test
+ * its lot passed in `place` (the integrator's Enoshima rule: never between
+ * the orbit camera and the train) — the same functions, on its own solid; on
+ * the tall front's camera flank, the lot and its balcony together keep
+ * ORBIT_FRAME's share. A balcony that fails is simply not built: no die.
+ * `orbitGate` false skips that test (only for the tests to see what it refuses).
+ */
+export function fabricBalconies(lots: readonly FabricLot[], track: FabricTrack, lines: readonly SightLine[] = [], familiesOn = true, tall = false, orbitGate = true): FabricBalcony[] {
   const out: FabricBalcony[] = []
   for (const lot of lots) {
     const from = kanbanNightMultiplier(lot.district, familiesOn) > 1 ? BALCONY_LOUD_FROM : 1
@@ -1218,9 +1227,54 @@ export function fabricBalconies(lots: readonly FabricLot[], track: FabricTrack, 
       y0: lot.groundY + from * FLOOR_H,
     }
     if (lines.some((l) => segmentHitsBox(l.ax, l.az, l.bx, l.bz, { x: b.x, z: b.z, w: b.depth, d: b.width, yaw: b.yaw }, 0))) continue
+    if (orbitGate && balconyOrbitVerdict(b, track, tall)) continue
     out.push(b)
   }
   return out
+}
+
+/**
+ * `place`'s outside-view test, asked again of the balcony's solid (and, on
+ * the tall camera flank, of the lot and its balcony together): what it
+ * fails, as `place` names it ('orbit' between the camera and the train,
+ * 'foreground' over the frame's share), or null when it passes.
+ */
+export function balconyOrbitVerdict(b: FabricBalcony, track: FabricTrack, tall: boolean): 'orbit' | 'foreground' | null {
+  const lot = b.lot
+  const L = track.getLength()
+  const flank = orbitFlank().lateral
+  // The nearest face, as `place` measures `draft.front`: the lot's face, BALCONY_DEPTH nearer.
+  const front = lot.offset - lot.depth / 2 - BALCONY_DEPTH
+  const sCenter = lot.t * L
+  const solid: FabricSolid = { x: b.x, z: b.z, w: b.depth, d: b.width, yaw: b.yaw, y0: b.y0, y1: b.y0 + b.height }
+  if (!tall) return front - FABRIC.yawAir < flank + FABRIC_ORBIT.air + 2 && orbitBlocks(track, sCenter, solid) ? 'orbit' : null
+  if (front - FABRIC.yawAir < flank + FABRIC_ORBIT.air + 2 && orbitBlocksTrain(track, sCenter, solid)) return 'orbit'
+  if (lot.side === FABRIC_TALL.cameraSide && front - FABRIC.yawAir < flank + 40) {
+    // Two upper bounds of what the lot and its balcony cover together, and the
+    // balcony goes only when BOTH pass ORBIT_FRAME's share: the sum of the
+    // two shares (a union never covers more than its parts), and the lot
+    // grown BALCONY_DEPTH toward the line as ONE box (it holds the balcony,
+    // and more: the whole width and height, which the sum does not count
+    // twice). Either alone refuses balconies whose real union passes.
+    const lotSolid: FabricSolid = { x: lot.x, z: lot.z, w: lot.depth, d: lot.width, yaw: lot.yaw, y0: lot.groundY - FABRIC.sink, y1: lot.groundY + lot.height }
+    const sum = orbitForegroundShare(track, sCenter, lotSolid) + orbitForegroundShare(track, sCenter, solid)
+    if (sum <= ORBIT_FRAME.foreground) return null
+    // The side the line is on, as fabricBalconies stands the balcony.
+    const p = track.pointAt(lot.t)
+    const toward = (p.x - lot.x) * Math.cos(lot.yaw) - (p.z - lot.z) * Math.sin(lot.yaw) >= 0 ? 1 : -1
+    const k = (toward * BALCONY_DEPTH) / 2
+    const grown: FabricSolid = {
+      x: lot.x + Math.cos(lot.yaw) * k,
+      z: lot.z - Math.sin(lot.yaw) * k,
+      w: lot.depth + BALCONY_DEPTH,
+      d: lot.width,
+      yaw: lot.yaw,
+      y0: lot.groundY - FABRIC.sink,
+      y1: lot.groundY + lot.height,
+    }
+    if (orbitForegroundShare(track, sCenter, grown) > ORBIT_FRAME.foreground) return 'foreground'
+  }
+  return null
 }
 
 /**

@@ -353,12 +353,18 @@ export function setFacadeBoards(boards: readonly { x: number; z: number; tx: num
 // of the GLSL, test/facadeStatic.test.ts — and the loops sit behind a uniform
 // branch.
 //
-// WHEN: the material's onBeforeRender, the first time a pool is drawn. The
-// first call sweeps the whole scene, so every pool attached by then (the
-// whole canonical world) is answered on the first frame. A pool attached
-// later — a sector piece, or the whole pool again after `setSectorsEnabled`
-// — is answered on its own first draw, and counted as LATE in
-// `data-facstatic` (Sam's condition: 0 late in a canonical lap; ≤ 2 ms each).
+// WHEN: before the first frame, outside any render (`prepareFacadeStatic`,
+// which Game calls after the last builder), so no draw is ever held. Should
+// nobody call it, the material's onBeforeRender does the same the first time
+// a pool is drawn: the first call sweeps the whole scene, so every pool
+// attached by then (the whole canonical world) is answered on the first
+// frame — that frame's draws held once. A pool attached later — a sector
+// piece, or the whole pool again after `setSectorsEnabled` — is answered on
+// its own first draw, and counted as LATE in `data-facstatic` (Sam's
+// condition: 0 late in a canonical lap; ≤ 2 ms each), unless it already
+// carries its answer (a piece cut after its pool was answered adopts it:
+// adoptFacStatic). Every instanced facade pool is swept, whatever its
+// material's name (the strip's houses are 'near-row-facade').
 //
 // WHOSE GEOMETRY: an attribute is written on the GEOMETRY, and geometry can be
 // shared — the two fabric pools share one box, and `?sectors=N` hands the
@@ -382,8 +388,15 @@ const KANBAN_ATLAS_TEXTURE = kanbanAtlasTexture(GFX.kanbanText && GFX.kanban)
 export const FACADE_KANBAN_TEXT_UNIFORM = { value: KANBAN_ATLAS_TEXTURE ? 1 : 0 }
 const FACADE_KANBAN_ATLAS_UNIFORM = { value: KANBAN_ATLAS_TEXTURE }
 
-/** D5-2, `?facdepth=off`: window reveals, sills, shopfronts and awnings (a uniform: one program either way). */
-export const FACADE_DEPTH_UNIFORM = { value: GFX.facadeDepth ? 1 : 0 }
+/**
+ * D5-2, `?facdepth=off`: window reveals, sills, shopfronts and awnings (a uniform: one program either way).
+ * It needs the per-building answer too: under `?facstatic=legacy` the vertex
+ * stage only knows the LOUD boards (the uniform's), so a quiet district would
+ * put its awnings, sills and reveals back behind a quiet approach board or
+ * inside a 駅名標 wedge (the acta's «ningún rótulo, toldo ni escaparate … dentro
+ * de la caja de aproximación»). No answer per building, no depth.
+ */
+export const FACADE_DEPTH_UNIFORM = { value: GFX.facadeDepth && GFX.facadeStatic ? 1 : 0 }
 
 /** The D5-2 switch, shared by every facade: 1 = read aFacStatic, 0 = walk the loops (`?facstatic=legacy`). Never a define. */
 export const FACADE_STATIC_UNIFORM = { value: GFX.facadeStatic ? 1 : 0 }
@@ -391,7 +404,7 @@ export const FACADE_STATIC_UNIFORM = { value: GFX.facadeStatic ? 1 : 0 }
 /** Bumped when an input of aFacStatic changes (the approach boards): every pool recomputes before its next draw. */
 let facStaticVersion = 0
 /** What `data-facstatic` reports (dev): pools answered, how many after the first frame, the worst and total ms. */
-const facStatic = { pools: 0, late: 0, geometries: 0, worstMs: 0, totalMs: 0, firstFrame: -1, held: 0, loudMismatch: 0 }
+const facStatic = { pools: 0, late: 0, geometries: 0, worstMs: 0, totalMs: 0, firstFrame: -1, held: 0, loudMismatch: 0, adopted: 0 }
 let facStaticSwept = false
 
 type FacadeUniforms = Record<string, { value: unknown }>
@@ -431,6 +444,41 @@ function ownGeometry(src: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 
 /**
+ * A sector piece made AFTER its pool was answered (the A/B probe's lazy
+ * `sectorizeWorld`, Game's 'sectors' segment) already carries aFacStatic:
+ * sectorize.ts geometryForPiece re-packs every instanced column in the
+ * piece's order onto a geometry of the piece's own, and the piece's userData
+ * is a copy of its pool's (the version and the count answered). Recomputing it
+ * would cost the whole rule and hold the piece's first draw INSIDE the
+ * measured segment, for the very same numbers — so the piece adopts it: it
+ * becomes the geometry's owner, declared derived. Only a geometry nobody owns
+ * (a fresh copy: a shared one is never adopted), with room for every instance,
+ * answered under the version in force.
+ */
+function adoptFacStatic(mesh: THREE.InstancedMesh, cap: number) {
+  const geo = mesh.geometry
+  if (geo.userData.facStaticOwner !== undefined) return
+  const attr = geo.getAttribute('aFacStatic') as THREE.InstancedBufferAttribute | undefined
+  if (!attr || !attr.isInstancedBufferAttribute || attr.count < cap) return
+  if (mesh.userData.facStaticVersion !== facStaticVersion || !((mesh.userData.facStaticCount ?? -1) >= mesh.count)) return
+  geo.userData.facStaticOwner = mesh.id
+  const derived = new Set<string>(Array.isArray(geo.userData.derived) ? geo.userData.derived : [])
+  derived.add('aFacStatic')
+  geo.userData.derived = [...derived]
+  facStatic.adopted++
+}
+
+/** An instanced facade pool, by what its material IS (the facade's uniforms, not the baked landmark variant), whatever its name. */
+function facadeUniformsOf(o: THREE.Object3D): FacadeUniforms | undefined {
+  const im = o as THREE.InstancedMesh
+  if (!im.isInstancedMesh || Array.isArray(im.material)) return undefined
+  const m = im.material as THREE.Material & { defines?: Record<string, unknown> }
+  const fu = m.userData?.facadeUniforms as FacadeUniforms | undefined
+  if (!fu || (m.defines && 'FACADE_BAKED' in m.defines)) return undefined
+  return fu
+}
+
+/**
  * Writes (or refreshes) one pool's aFacStatic. Returns false when there was nothing to do.
  *
  * The attribute is NEVER added to a geometry three may already have bound:
@@ -446,8 +494,9 @@ function ownGeometry(src: THREE.BufferGeometry): THREE.BufferGeometry {
  * (behind the start screen in a normal session). Values are refreshed in
  * place afterwards (needsUpdate), which three handles.
  */
-function writeFacStatic(mesh: THREE.InstancedMesh, u: FacadeUniforms, frame: number, scene: THREE.Object3D | null = null): boolean {
+function writeFacStatic(mesh: THREE.InstancedMesh, u: FacadeUniforms, frame: number, scene: THREE.Object3D | null = null, inRender = true): boolean {
   const cap = mesh.instanceMatrix.count
+  adoptFacStatic(mesh, cap)
   const own = mesh.geometry.userData.facStaticOwner === mesh.id
   let attr = own ? (mesh.geometry.getAttribute('aFacStatic') as THREE.InstancedBufferAttribute | undefined) : undefined
   if (attr && attr.count >= cap && mesh.userData.facStaticVersion === facStaticVersion && (mesh.userData.facStaticCount ?? -1) >= mesh.count) return false
@@ -462,8 +511,10 @@ function writeFacStatic(mesh: THREE.InstancedMesh, u: FacadeUniforms, frame: num
     // (The old geometry is NOT disposed: its vertex buffers are the copy's too.)
     mesh.geometry = geo
     geo.userData.facStaticOwner = mesh.id
-    // This frame's draw (if any) still holds the OLD geometry: it is skipped (holdDraw).
-    mesh.userData.facStaticSkipFrame = frame
+    // This frame's draw (if any) still holds the OLD geometry: it is skipped
+    // (holdDraw). Outside a render (prepareFacadeStatic) nothing has been
+    // projected yet, so the first draw already takes the new geometry.
+    if (inRender) mesh.userData.facStaticSkipFrame = frame
     facStatic.geometries++
   }
   const site = facStaticSite(u)
@@ -489,7 +540,8 @@ function writeFacStatic(mesh: THREE.InstancedMesh, u: FacadeUniforms, frame: num
     // Marco's equivalence, live: a loud building's answer must be the one the
     // GLSL of today gives with the uniform's boards (loudBehindBoard keeps
     // every loud footprint off the boards the uniform leaves out).
-    if (loudMaterial && board !== facStaticOf(m[o + 12], m[o + 14], r, null, true, stops, uniformBoards)[1]) facStatic.loudMismatch++
+    // A development diagnostic (only data-facstatic shows it): production never pays the rule twice.
+    if (import.meta.env?.DEV && loudMaterial && board !== facStaticOf(m[o + 12], m[o + 14], r, null, true, stops, uniformBoards)[1]) facStatic.loudMismatch++
   }
   attr.needsUpdate = true
   mesh.userData.facStaticVersion = facStaticVersion
@@ -539,14 +591,44 @@ function facStaticBeforeRender(renderer: THREE.WebGLRenderer, scene: THREE.Scene
   if (!facStaticSwept) {
     facStaticSwept = true
     scene.traverse((o) => {
-      const im = o as THREE.InstancedMesh
-      const fu = im.isInstancedMesh ? ((im.material as THREE.Material).userData?.facadeUniforms as FacadeUniforms | undefined) : undefined
-      if (fu && (im.material as THREE.Material).name === 'facade') wrote = writeFacStatic(im, fu, frame, scene) || wrote
+      // By what the material is, not by its name: the strip's houses are 'near-row-facade' (nearRow.ts).
+      const fu = facadeUniformsOf(o)
+      if (fu) wrote = writeFacStatic(o as THREE.InstancedMesh, fu, frame, scene) || wrote
     })
   }
   wrote = writeFacStatic(mesh, u, frame, scene) || wrote
   holdDraw(mesh, frame)
-  if (wrote && import.meta.env?.DEV && typeof document !== 'undefined') document.documentElement.dataset.facstatic = JSON.stringify(facStatic)
+  if (wrote) publishFacStatic()
+}
+
+function publishFacStatic() {
+  if (import.meta.env?.DEV && typeof document !== 'undefined') document.documentElement.dataset.facstatic = JSON.stringify(facStatic)
+}
+
+/**
+ * Answers every instanced facade pool of `scene` NOW, outside any render —
+ * what Game calls once, after the last builder and before the first frame.
+ *
+ * Why: answered inside the first render (the material hook), a pool moves to
+ * its own geometry after three projected the scene, so that one draw is held
+ * (count 0). That frame may be the only one there is: the start screen is a
+ * single static render behind the overlay, and it came out without towers,
+ * fabric or the strip's houses. Here no draw is pending, so nothing is held
+ * and the first frame is complete. Idempotent: a pool already answered under
+ * the version in force costs one comparison. With `?facstatic=legacy` it does
+ * nothing. A pool attached later is still answered on its own first draw.
+ */
+export function prepareFacadeStatic(scene: THREE.Object3D, renderer?: Pick<THREE.WebGLRenderer, 'info'>): void {
+  if (FACADE_STATIC_UNIFORM.value < 0.5) return
+  // The frame about to be drawn is the "first" one: what is answered here is not late.
+  const frame = (renderer?.info.render.frame ?? 0) + 1
+  let wrote = false
+  scene.traverse((o) => {
+    const fu = facadeUniformsOf(o)
+    if (fu) wrote = writeFacStatic(o as THREE.InstancedMesh, fu, frame, scene, false) || wrote
+  })
+  facStaticSwept = true
+  if (wrote) publishFacStatic()
 }
 
 /** Every facade material made (dev only): setFacadeDebug recompiles them with FACADE_DEBUG. */
@@ -579,7 +661,7 @@ export function facStaticReport() {
 /** Tests only: forget every sweep and every count (the pools keep what they were given). */
 export function resetFacStaticForTests() {
   facStaticSwept = false
-  Object.assign(facStatic, { pools: 0, late: 0, geometries: 0, worstMs: 0, totalMs: 0, firstFrame: -1, held: 0, loudMismatch: 0 })
+  Object.assign(facStatic, { pools: 0, late: 0, geometries: 0, worstMs: 0, totalMs: 0, firstFrame: -1, held: 0, loudMismatch: 0, adopted: 0 })
   allBoards = null
 }
 
