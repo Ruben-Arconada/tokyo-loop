@@ -2,11 +2,16 @@ import { PLATFORM_GEOM } from './platformGeom.ts'
 import { CCTV_AIM, CCTV_BACK, CCTV_FOV, CCTV_HEIGHT, CCTV_LATERAL } from './cctvMount.ts'
 import { focalPixelsFromFov, hysteresis, projectedPixels } from './projectedSize.ts'
 import {
+  DRIVER_BOARD,
   HANGING_SIGN,
   LAMP_RADIUS,
   LANTERN_RADIUS,
   LED_STRIP,
   PRIMITIVE_TRIANGLES,
+  RAIL_LAYER,
+  STOPPED_EYE,
+  WINDSCREEN_CONE,
+  addSlabReading,
   type KitBuilder,
   type KitPieceOptions,
   type StationKitParams,
@@ -28,10 +33,17 @@ import {
 // tuning knobs. Changing one is a panel decision, not a code review.
 // ————————————————————————————————————————————————————————————————
 
-/** Per-station cost (acta §2.4, «Kit por estación»). */
+/**
+ * Per-station cost (acta §2.4, «Kit por estación»). `lod0Triangles` is the
+ * family's own shell (or a substrate's furniture); the common railway layer
+ * the core adds to every kit station has its own `commonTriangles`, in the
+ * same solid draw — so a family file written against 2,800 keeps its budget
+ * whatever the core lays on the slab, and the real LOD0 is ≤ 3,100.
+ */
 export const STATIONKIT_BUDGET = {
   lod0Draws: 2,
   lod0Triangles: 2800,
+  commonTriangles: 300,
   lod1Draws: 1,
   lod1Triangles: 200,
   textures: 0,
@@ -167,16 +179,88 @@ function piece(shape: KitPiece['shape'], sides: 6 | 8, center: Vec3, size: Vec3,
 }
 
 export interface RecordedStation {
+  /** 'shell' builds a LOD1; a 'substrate' (furniture under an authored shell) has none. */
+  kind: 'shell' | 'substrate'
+  /** What is drawn at LOD0: the recipe's own pieces followed by the common layer, one solid draw. */
   lod0: KitPiece[]
   lod1: KitPiece[]
+  /** The recipe's own LOD0 pieces (what `lod0Triangles` budgets). */
+  own: KitPiece[]
+  /** The common railway layer the core added (what `commonTriangles` budgets). */
+  common: KitPiece[]
 }
 
-export function recordStation(recipe: StationKitRecipe, params: StationKitParams): RecordedStation {
+/** Everything about the common layer that is not the station's own business. */
+export interface RecordOptions {
+  kind?: 'shell' | 'substrate'
+  /** GFX.boardingMarks (`?boarding=off`). */
+  boardingMarks?: boolean
+}
+
+/**
+ * Runs the recipe, then lays the common railway layer after it — closing
+ * each platform end with a fence unless the recipe says it owns that end or
+ * already drew something across it. What this returns is exactly what
+ * StationKit fuses, so the contract checks what is drawn.
+ */
+export function recordStation(recipe: StationKitRecipe, params: StationKitParams, options: RecordOptions = {}): RecordedStation {
   const a = new KitRecorder()
   recipe.lod0(a, params)
+  const own = a.pieces.slice()
+  const c = new KitRecorder()
+  addSlabReading(c, params, {
+    boardingMarks: options.boardingMarks ?? true,
+    fenceArrival: !(recipe.ownsEndFence?.arrival ?? false) && !endFenceOwned(own, -1),
+    fenceDeparture: !(recipe.ownsEndFence?.departure ?? false) && !endFenceOwned(own, 1),
+  })
   const b = new KitRecorder()
   recipe.lod1(b, params)
-  return { lod0: a.pieces, lod1: b.pieces }
+  return { kind: options.kind ?? 'shell', lod0: [...own, ...c.pieces], lod1: b.pieces, own, common: c.pieces }
+}
+
+/**
+ * Pieces lower than this over the walking surface are PAINT, not things: the
+ * boarding marks and the edge line. A passenger stands on them and the
+ * platform camera sees the floor through them, so the door-lane and CCTV
+ * occlusion rules do not count them (and there is no other way for a mark to
+ * sit on a door lane, which is the whole point of a boarding mark).
+ */
+export const PAINT_MAX = 0.03
+
+export function isPaint(p: KitPiece): boolean {
+  const b = pieceAabb(p)
+  return b.max[1] <= PLATFORM_GEOM.top + PAINT_MAX
+}
+
+/**
+ * Does the recipe already close the platform end at `end` (−1 arrival,
+ * +1 departure)? Yes when what it drew within a metre of that end, at railing
+ * height, spans at least 60 % of the slab's depth behind the safety strip — a
+ * railing, a wall, a building front. Then the core adds no fence of its own
+ * there (two railings a few centimetres apart flicker and read as a mistake).
+ */
+export function endFenceOwned(pieces: readonly KitPiece[], end: -1 | 1): boolean {
+  const { top, len, outer } = PLATFORM_GEOM
+  const zEnd = (end * len) / 2
+  const x0 = RAIL_LAYER.fence.x0
+  const spans: [number, number][] = []
+  for (const p of pieces) {
+    const b = pieceAabb(p)
+    if (b.max[2] < Math.min(zEnd, zEnd - end * 1.0) || b.min[2] > Math.max(zEnd, zEnd - end * 1.0)) continue
+    if (b.max[1] < top + 0.4 || b.min[1] > top + 1.2) continue
+    const lo = Math.max(b.min[0], x0)
+    const hi = Math.min(b.max[0], outer)
+    if (hi > lo) spans.push([lo, hi])
+  }
+  spans.sort((u, v) => u[0] - v[0])
+  let covered = 0
+  let reach = x0
+  for (const [lo, hi] of spans) {
+    if (hi <= reach) continue
+    covered += hi - Math.max(lo, reach)
+    reach = hi
+  }
+  return covered >= 0.6 * (outer - x0)
 }
 
 export function pieceTriangles(p: KitPiece): number {
@@ -355,6 +439,7 @@ export function checkDoorLanes(pieces: readonly KitPiece[], doorZs: readonly num
     box: { min: [m.x - m.radius, top, m.z - m.radius], max: [m.x + m.radius, top + DOOR_LANE.height, m.z + m.radius] },
   })
   for (const p of pieces) {
+    if (isPaint(p)) continue
     const b = pieceAabb(p)
     for (const lane of lanes) if (overlaps(b, lane.box)) out.push(`carril de puerta: ${describe(p)} invade la ${lane.name}`)
   }
@@ -377,7 +462,7 @@ function cctvFrame() {
  * camera is mounted to see. Exposed for the docs and tests.
  */
 export function cctvOccludedShare(pieces: readonly KitPiece[]): number {
-  const solid = pieces.filter((p) => !p.glass)
+  const solid = pieces.filter((p) => !p.glass && !isPaint(p))
   const { f, r, u } = cctvFrame()
   const tanV = Math.tan((CCTV_FOV * Math.PI) / 360)
   const tanH = tanV * CCTV_RULES.aspect
@@ -545,17 +630,105 @@ export function checkFixtures(pieces: readonly KitPiece[], p: StationKitParams):
   return out
 }
 
-/** Per-station cost, on the recorded pieces. */
-export function checkBudget(rec: RecordedStation): string[] {
+/**
+ * Per-station cost, on the recorded pieces. The common layer rides in the
+ * solid draw: it may add triangles (≤ 300) but never a draw, never glass, and
+ * nothing of it is drawn at LOD1. A substrate has no LOD1 at all.
+ */
+export function checkBudget(rec: Pick<RecordedStation, 'lod0' | 'lod1'> & Partial<RecordedStation>): string[] {
   const out: string[] = []
   const B = STATIONKIT_BUDGET
+  const own = lodCost(rec.own ?? rec.lod0)
+  const common = lodCost(rec.common ?? [])
   const l0 = lodCost(rec.lod0)
   const l1 = lodCost(rec.lod1)
   if (l0.draws > B.lod0Draws) out.push(`presupuesto: LOD0 ${l0.draws} draws > ${B.lod0Draws}`)
-  if (l0.triangles > B.lod0Triangles) out.push(`presupuesto: LOD0 ${l0.triangles} triángulos > ${B.lod0Triangles}`)
+  if (own.triangles > B.lod0Triangles) out.push(`presupuesto: LOD0 ${own.triangles} triángulos > ${B.lod0Triangles}`)
+  if (common.triangles > B.commonTriangles) out.push(`presupuesto: capa ferroviaria común ${common.triangles} triángulos > ${B.commonTriangles}`)
+  if (common.glass) out.push('presupuesto: la capa ferroviaria común no puede llevar vidrio')
+  if (rec.common?.length && own.draws === 0) out.push('presupuesto: la capa común necesita el draw sólido de la estación')
+  if (rec.kind === 'substrate') {
+    if (l1.draws !== 0) out.push(`presupuesto: un sustrato no tiene LOD1 (${l1.draws} draws)`)
+    return out
+  }
   if (l1.draws !== B.lod1Draws) out.push(`presupuesto: LOD1 ${l1.draws} draws != ${B.lod1Draws}`)
   if (l1.glass) out.push('presupuesto: LOD1 no puede llevar vidrio')
   if (l1.triangles > B.lod1Triangles) out.push(`presupuesto: LOD1 ${l1.triangles} triángulos > ${B.lod1Triangles}`)
+  return out
+}
+
+/** The four corners and the centre of the driver's board face, unsigned frame. */
+export function driverBoardPoints(): Vec3[] {
+  const d = DRIVER_BOARD
+  const hw = d.width / 2
+  const hh = d.height / 2
+  return [
+    [d.x, d.y, d.z],
+    [d.x - hw, d.y - hh, d.z],
+    [d.x + hw, d.y - hh, d.z],
+    [d.x - hw, d.y + hh, d.z],
+    [d.x + hw, d.y + hh, d.z],
+  ]
+}
+
+/** Is `point` inside the stopped driver's windscreen, seen from the eye at lateral `eyeX`? */
+export function inWindscreen(point: Vec3, eyeX: number): boolean {
+  const dz = point[2] - STOPPED_EYE.z
+  if (dz <= 0.5) return false
+  const side = Math.abs(point[0] - eyeX) / dz
+  const rise = (point[1] - STOPPED_EYE.y) / dz
+  return side <= WINDSCREEN_CONE.side && rise <= WINDSCREEN_CONE.up && -rise <= WINDSCREEN_CONE.down
+}
+
+/**
+ * The 駅名標 the stopped driver reads (E3): it has its frame behind it, the
+ * whole face sits inside the windscreen from either side of the axis, and no
+ * piece of the station stands between the eye and any corner of it.
+ */
+export function checkDriverBoard(pieces: readonly KitPiece[]): string[] {
+  const out: string[] = []
+  const d = DRIVER_BOARD
+  const behind: Vec3 = [d.x, d.y, d.z + d.frameDepth / 2 + 0.01]
+  const framed = pieces.some((p) => {
+    const b = pieceAabb(p)
+    return behind[0] > b.min[0] && behind[0] < b.max[0] && behind[1] > b.min[1] && behind[1] < b.max[1] && behind[2] > b.min[2] && behind[2] < b.max[2]
+  })
+  if (!framed) out.push('rótulo del maquinista: no tiene marco del kit detrás')
+  const solid = pieces.filter((p) => !p.glass && !isPaint(p))
+  for (const eyeX of STOPPED_EYE.xs) {
+    const eye: Vec3 = [eyeX, STOPPED_EYE.y, STOPPED_EYE.z]
+    for (const pt of driverBoardPoints()) {
+      if (!inWindscreen(pt, eyeX)) {
+        out.push(`rótulo del maquinista: (${pt.map(fmt).join(', ')}) queda fuera del parabrisas desde x = ${eyeX}`)
+        continue
+      }
+      const v: Vec3 = [pt[0] - eye[0], pt[1] - eye[1], pt[2] - eye[2]]
+      const len = Math.hypot(v[0], v[1], v[2])
+      const dir = normalize(v)
+      const blocker = solid.find((p) => segmentHitsPiece(p, eye, dir, 0.3, len - 0.05) !== null)
+      if (blocker) out.push(`rótulo del maquinista: ${describe(blocker)} lo tapa desde x = ${eyeX}`)
+    }
+  }
+  return out
+}
+
+/**
+ * A substrate furnishes an authored shell; it never roofs it again (acta:
+ * nunca doble cubierta). No canopy or column roles, and nothing broad
+ * overhead: a piece above head height may not cover more than 2 m² in plan
+ * (a clock, a board, a lamp housing, a cable rail — not a sheet).
+ */
+export function checkSubstrate(pieces: readonly KitPiece[]): string[] {
+  const out: string[] = []
+  for (const p of pieces) {
+    if (p.role) out.push(`sustrato: ${describe(p)} es '${p.role}'; la cubierta y sus pilares son de la ArtPass`)
+    const b = pieceAabb(p)
+    const w = b.max[0] - b.min[0]
+    const d = b.max[2] - b.min[2]
+    const area = w * d
+    // Broad in BOTH directions: a 64 u cable rail is long, not a roof.
+    if (b.min[1] > PLATFORM_GEOM.top + 2.4 && area > 2 && Math.min(w, d) > 0.6) out.push(`sustrato: ${describe(p)} cubre ${fmt(area)} m² por encima de las cabezas: sería una segunda cubierta`)
+  }
   return out
 }
 
@@ -571,6 +744,8 @@ export function checkStationKitStation(rec: RecordedStation, p: StationKitParams
     ...checkSupports(rec.lod0, p.ground),
     ...checkSupports(rec.lod1, p.ground),
     ...checkFixtures(rec.lod0, p),
+    ...checkDriverBoard(rec.lod0),
+    ...(rec.kind === 'substrate' ? checkSubstrate(rec.own) : []),
   ]
 }
 
@@ -582,9 +757,13 @@ export interface StationKitStationReport {
   id: string
   family: string
   subvariant: number
-  /** Real, post-merge: meshes and triangles of what was built. */
+  /** 'shell' (a family's carcass) or 'substrate' (furniture under an authored ArtPass; no LOD1). */
+  kind: 'shell' | 'substrate'
+  /** Real, post-merge: meshes and triangles of what was built. LOD0 includes the common layer. */
   lod0Draws: number
   lod0Triangles: number
+  /** The common railway layer's share of `lod0Triangles` (recorded; it is fused into the same draw). */
+  commonTriangles: number
   lod1Draws: number
   lod1Triangles: number
   textures: number
@@ -608,8 +787,10 @@ export function assertStationKitReport(report: StationKitReport) {
   for (const s of report.stations) {
     const problems = [...s.violations]
     if (s.lod0Draws > B.lod0Draws) problems.push(`LOD0 ${s.lod0Draws} draws > ${B.lod0Draws}`)
-    if (s.lod0Triangles > B.lod0Triangles) problems.push(`LOD0 ${s.lod0Triangles} triángulos > ${B.lod0Triangles}`)
-    if (s.lod1Draws !== B.lod1Draws) problems.push(`LOD1 ${s.lod1Draws} draws != ${B.lod1Draws}`)
+    if (s.lod0Triangles > B.lod0Triangles + B.commonTriangles) problems.push(`LOD0 ${s.lod0Triangles} triángulos > ${B.lod0Triangles} + ${B.commonTriangles}`)
+    if (s.commonTriangles > B.commonTriangles) problems.push(`capa común ${s.commonTriangles} triángulos > ${B.commonTriangles}`)
+    const lod1Draws = s.kind === 'substrate' ? 0 : B.lod1Draws
+    if (s.lod1Draws !== lod1Draws) problems.push(`LOD1 ${s.lod1Draws} draws != ${lod1Draws}`)
     if (s.lod1Triangles > B.lod1Triangles) problems.push(`LOD1 ${s.lod1Triangles} triángulos > ${B.lod1Triangles}`)
     if (s.textures !== B.textures) problems.push(`${s.textures} texturas != ${B.textures}`)
     if (s.lights !== B.lights) problems.push(`${s.lights} luces != ${B.lights}`)

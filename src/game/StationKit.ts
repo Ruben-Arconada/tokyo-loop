@@ -15,10 +15,12 @@ import { tagGroup } from './worldHash'
 import { drawDistance } from './drawDistance'
 import { registerWarmupObject } from './warmup'
 import { focalPixels } from './projectedSize'
-import { DOOR_ZS } from './TrainConsist'
+import { CAB_OFFSET, DOOR_ZS } from './TrainConsist'
 import { GFX } from './gfxFlags'
 import type { Season } from './Seasons'
+import { STATION_KIT_SUBSTRATES } from './stationKitSubstrate'
 import {
+  STOPPED_EYE,
   makeStationKitParams,
   planStationKit,
   stationKitRngs,
@@ -29,6 +31,7 @@ import {
   CONTRACT_DOOR_ZS,
   checkStationKitStation,
   enforceStationKit,
+  lodCost,
   recordStation,
   stationKitLod0,
   type KitPiece,
@@ -60,6 +63,13 @@ import {
 //      at load and the first swap never compiles.
 //   4. Each mesh carries `userData.seedTable` (artSeedTable): a fused mesh is
 //      otherwise invisible to `__checkWorld()` beyond its identity matrix.
+//
+// recordStation lays the COMMON RAILWAY LAYER after every recipe (edge line,
+// boarding marks, end fences, the stopped driver's name board: see
+// addSlabReading), so it is fused into the same solid draw and checked by the
+// same contract. The three authored stations (ArtPass021/023) get a plan
+// entry too, of kind 'substrate' (stationKitSubstrate.ts): their platform
+// furniture and the common layer, no roof and no LOD1.
 // ————————————————————————————————————————————————————————————————
 
 const found = import.meta.glob<{ family: StationKitFamilyModule }>('./stationkit/*.ts', { eager: true })
@@ -73,14 +83,18 @@ export const STATION_KIT_MODULES: readonly StationKitFamilyModule[] = Object.key
     return mod
   })
 
-/** Which stations get a shell in this build. `?stationkit=legacy` answers "none". */
+/**
+ * Which stations get a shell — and, under the three authored ArtPasses, a
+ * substrate — in this build. `?stationkit=legacy` answers "none".
+ */
 export function stationKitPlan(): (StationKitPlanEntry | null)[] {
-  return planStationKit(GFX.stationKit ? STATION_KIT_MODULES : [])
+  return GFX.stationKit ? planStationKit(STATION_KIT_MODULES, STATION_KIT_SUBSTRATES) : planStationKit([])
 }
 
 interface KitStation {
   lod0: THREE.Mesh[]
-  lod1: THREE.Mesh
+  /** null for a substrate: past LOD0 range furniture is not a silhouette. */
+  lod1: THREE.Mesh | null
   /** World-space centre the LOD distance is measured to. */
   cx: number
   cy: number
@@ -105,6 +119,10 @@ export class StationKit {
       if (DOOR_ZS.length !== CONTRACT_DOOR_ZS.length || DOOR_ZS.some((z, i) => Math.abs(z - CONTRACT_DOOR_ZS[i]) > 1e-6)) {
         throw new Error(`StationKit: CONTRACT_DOOR_ZS (${CONTRACT_DOOR_ZS}) no coincide con TrainConsist.DOOR_ZS (${DOOR_ZS})`)
       }
+      // Same for the stopped driver's eye the 駅名標 is placed for (Game's CAB_EYE_Y is 3.15).
+      if (Math.abs(CAB_OFFSET - STOPPED_EYE.z) > 0.05) {
+        throw new Error(`StationKit: STOPPED_EYE.z (${STOPPED_EYE.z}) no es TrainConsist.CAB_OFFSET (${CAB_OFFSET})`)
+      }
     }
     // Drawn once per family for every kit station, recipe or not: see stationKitRngs.
     const rngs = entries.length > 0 ? stationKitRngs() : new Map<number, () => number>()
@@ -115,10 +133,11 @@ export class StationKit {
       const side = station.doorSide === 'left' ? 1 : -1
       const railY = track.pointAt(track.markerFor(i).tFraction).y
       const ground = (x: number) => groundHeightAt(railY, side * x) - railY
-      const params = makeStationKitParams(entry, ground, rngs.get(i)!, CONTRACT_DOOR_ZS)
-      const rec = recordStation(entry.recipe, params)
+      // A substrate has no dice of its own (its stations are not in any family stream).
+      const params = makeStationKitParams(entry, ground, rngs.get(i) ?? (() => 0.5), CONTRACT_DOOR_ZS)
+      const rec = recordStation(entry.recipe, params, { kind: entry.kind, boardingMarks: GFX.boardingMarks })
       const frame = artStationFrame(track, i)
-      const group = `stationkit-${entry.site.art.family}`
+      const group = entry.kind === 'substrate' ? 'stationkit-substrate' : `stationkit-${entry.site.art.family}`
 
       const build = (pieces: readonly KitPiece[], glass: boolean) => {
         const batch = new GeometryBatch({ finish: 'baked' })
@@ -156,17 +175,17 @@ export class StationKit {
       const glass0 = build(rec.lod0, true)
       if (glass0) lod0.push(mesh(glass0, this.glass, 'lod0-glass'))
       const solid1 = build(rec.lod1, false)
-      if (!solid1) throw new Error(`StationKit: ${station.id} no tiene LOD1`)
-      const lod1 = mesh(solid1, this.solid, 'lod1')
-      lod1.visible = false
+      if (!solid1 && entry.kind === 'shell') throw new Error(`StationKit: ${station.id} no tiene LOD1`)
+      const lod1 = solid1 ? mesh(solid1, this.solid, 'lod1') : null
+      if (lod1) lod1.visible = false
       for (const m of lod0) root.add(m)
-      root.add(lod1)
+      if (lod1) root.add(lod1)
       scene.add(root)
       // In the graph from the start, so warm-up finds them anyway; registered
       // as the contract for LOD meshes asks, in case a later train detaches them.
       registerWarmupObject(root)
 
-      const sphere = (solid0 ?? solid1).boundingSphere!
+      const sphere = (solid0 ?? solid1)!.boundingSphere!
       drawDistance.add(root, sphere.center, sphere.radius)
       this.stations.push({ lod0, lod1, cx: sphere.center.x, cy: sphere.center.y, cz: sphere.center.z, lod0On: true })
 
@@ -181,10 +200,12 @@ export class StationKit {
         id: station.id,
         family: entry.site.art.family,
         subvariant: entry.site.art.subvariant,
+        kind: entry.kind,
         lod0Draws: lod0.length,
         lod0Triangles: lod0.reduce((n, m) => n + artTrianglesOf(m.geometry), 0),
-        lod1Draws: 1,
-        lod1Triangles: artTrianglesOf(lod1.geometry),
+        commonTriangles: lodCost(rec.common).triangles,
+        lod1Draws: lod1 ? 1 : 0,
+        lod1Triangles: lod1 ? artTrianglesOf(lod1.geometry) : 0,
         textures,
         lights,
         violations: checkStationKitStation(rec, params),
@@ -235,7 +256,7 @@ export class StationKit {
       if (on === s.lod0On) continue
       s.lod0On = on
       for (let k = 0; k < s.lod0.length; k++) s.lod0[k].visible = on
-      s.lod1.visible = !on
+      if (s.lod1) s.lod1.visible = !on
     }
   }
 }

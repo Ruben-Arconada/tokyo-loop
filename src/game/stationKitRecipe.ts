@@ -211,6 +211,25 @@ export interface StationKitRecipe {
   lod0: (b: KitBuilder, p: StationKitParams) => void
   /** The silhouette past ~300 u: one draw, no glass, ≤ 200 triangles. */
   lod1: (b: KitBuilder, p: StationKitParams) => void
+  /**
+   * The common railway layer closes both platform ends with a fence. A recipe
+   * whose own vignette already does that at an end can say so here; it does
+   * not have to — the core also sees a railing it drew across the end (see
+   * `endFenceOwned` in the contract) and skips its own. Default: neither end.
+   */
+  ownsEndFence?: { arrival?: boolean; departure?: boolean }
+}
+
+/**
+ * What the core gives a station whose shell is AUTHORED (ArtPass021/023):
+ * the platform furniture the sixteen retired pools used to put under that
+ * shell, and nothing above it. No LOD1 — past 300 u furniture is not a
+ * silhouette — and never a roof (acta: nunca doble cubierta).
+ */
+export interface StationKitSubstrate {
+  anchors?: StationKitRecipe['anchors']
+  lod0: (b: KitBuilder, p: StationKitParams) => void
+  ownsEndFence?: StationKitRecipe['ownsEndFence']
 }
 
 /** What a file in src/game/stationkit/ exports as `family`. */
@@ -223,6 +242,8 @@ export interface StationKitFamilyModule {
 export interface StationKitPlanEntry {
   index: number
   site: StationKitSite
+  /** 'shell': a family's carcass. 'substrate': furniture under an authored shell (stationKitSubstrate.ts). */
+  kind: 'shell' | 'substrate'
   recipe: StationKitRecipe
   anchors: FixtureAnchors
 }
@@ -238,8 +259,22 @@ export function stationKitSite(index: number): StationKitSite {
  * station, or a family twice — those are authoring mistakes, and the kit must
  * never stack a second roof over an ArtPass (acta: nunca doble cubierta).
  */
-export function planStationKit(modules: readonly StationKitFamilyModule[]): (StationKitPlanEntry | null)[] {
+export function planStationKit(
+  modules: readonly StationKitFamilyModule[],
+  substrates: Readonly<Record<string, StationKitSubstrate>> = {},
+): (StationKitPlanEntry | null)[] {
   const plan: (StationKitPlanEntry | null)[] = STATIONS.map(() => null)
+  for (const id of Object.keys(substrates)) {
+    const index = STATIONS.findIndex((s) => s.id === id)
+    if (index < 0) throw new Error(`StationKit: sustrato para una estación que no existe: ${id}`)
+    const site = stationKitSite(index)
+    if (site.art.shell !== 'authored') {
+      throw new Error(`StationKit: ${id} no tiene carcasa autoral; el sustrato solo va bajo una ArtPass`)
+    }
+    const s = substrates[id]
+    const recipe: StationKitRecipe = { anchors: s.anchors, lod0: s.lod0, lod1: () => {}, ownsEndFence: s.ownsEndFence }
+    plan[index] = { index, site, kind: 'substrate', recipe, anchors: resolveAnchors(recipe, site) }
+  }
   const seen = new Set<StationFamily>()
   for (const mod of modules) {
     if (!STATION_FAMILIES.includes(mod.family)) throw new Error(`StationKit: familia desconocida '${mod.family}'`)
@@ -256,7 +291,7 @@ export function planStationKit(modules: readonly StationKitFamilyModule[]): (Sta
         throw new Error(`StationKit: ${id} tiene carcasa autoral; el kit solo puede darle sustrato, nunca otra cubierta`)
       }
       const recipe = mod.recipes[id]
-      plan[index] = { index, site, recipe, anchors: resolveAnchors(recipe, site) }
+      plan[index] = { index, site, kind: 'shell', recipe, anchors: resolveAnchors(recipe, site) }
     }
   }
   return plan
@@ -388,4 +423,186 @@ export function addClock(b: KitBuilder, x: number, y: number, z: number, hangTo:
   const top = y + 0.4
   const len = hangTo - top
   if (len > 0.02) b.box([x, top + len / 2, z], [0.05, len, 0.05], rim)
+}
+
+// ————————————————————————————————————————————————————————————————
+// The sixteen retired pools, as a table City sizes them from.
+//
+// How many instances each pool holds per legacy station. A station with a
+// kit shell or a substrate holds none. City builds every retired pool with
+// exactly `legacyPoolCounts(plan)` instances and does not build a pool whose
+// count is 0 — so the day the last family lands, none of the sixteen exists:
+// no draw, no zero-count InstancedMesh left in the graph, nothing to warm.
+// Pure, so the node test can plant all thirty and prove it; City checks in
+// development that what it actually placed is this table (they cannot drift).
+// ————————————————————————————————————————————————————————————————
+
+/** Which stations a pool serves: all, only 'quiet' ones (rustic ridge, lantern posts) or only the others (windbreaks). */
+export type LegacyPoolTiers = 'all' | 'quiet' | 'not-quiet'
+
+export const LEGACY_POOL_LAYOUT: Readonly<Record<string, { perStation: number; tiers: LegacyPoolTiers }>> = {
+  'platform-roof': { perStation: 1, tiers: 'all' },
+  'platform-fascia': { perStation: 1, tiers: 'all' },
+  'platform-columns': { perStation: 5, tiers: 'all' },
+  'platform-column-bands': { perStation: 5, tiers: 'all' },
+  'platform-struts': { perStation: 5, tiers: 'all' },
+  'platform-lamp-housings': { perStation: 5, tiers: 'all' },
+  'platform-sign-frames': { perStation: 1, tiers: 'all' },
+  'platform-sign-rods': { perStation: 2, tiers: 'all' },
+  'platform-benches': { perStation: 1, tiers: 'all' },
+  'platform-clock-poles': { perStation: 1, tiers: 'all' },
+  'platform-clock-faces': { perStation: 1, tiers: 'all' },
+  'platform-map-boards': { perStation: 1, tiers: 'all' },
+  'platform-ridges': { perStation: 1, tiers: 'quiet' },
+  'platform-lantern-posts': { perStation: 2, tiers: 'quiet' },
+  'platform-windbreaks': { perStation: 2, tiers: 'not-quiet' },
+  'platform-beams': { perStation: 5, tiers: 'all' },
+}
+
+/** Instances each retired pool needs for this plan: 0 = the pool is not built at all. */
+export function legacyPoolCounts(plan: readonly (StationKitPlanEntry | null)[]): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const name of RETIRED_LEGACY_POOLS) {
+    const { perStation, tiers } = LEGACY_POOL_LAYOUT[name]
+    let n = 0
+    STATIONS.forEach((station, i) => {
+      if (plan[i]) return
+      const quiet = station.theme.tier === 'quiet'
+      if (tiers === 'quiet' && !quiet) return
+      if (tiers === 'not-quiet' && quiet) return
+      n += perStation
+    })
+    out[name] = n
+  }
+  return out
+}
+
+// ————————————————————————————————————————————————————————————————
+// THE COMMON RAILWAY LAYER (EST-5, as kit geometry — acta C10).
+//
+// What makes a slab a Japanese platform rather than a grey floor, the same at
+// every kit station, added by the core: families never call it and cannot
+// forget it. It goes into the station's LOD0 solid draw (0 extra draws) and
+// nothing of it reaches LOD1. `platform-slab`, the yellow safety strip and
+// the 点字 tactile strip are live pools and are NOT touched: this is laid on
+// and around them.
+//
+//   · A white edge line on the coping, turned down the platform face so the
+//     driver reads the edge at grazing angles.
+//   · Six boarding marks (乗車位置) at DOOR_ZS — two lines bracketing each
+//     queue, which is where the passengers already stand. Behind
+//     `?boarding=off` (Rubén's call, C10).
+//   · A fence across each platform end, unless the shell already closes it.
+//   · A second 駅名標 the STOPPED driver can read: the only board stood at
+//     z = +10, 17.5 u behind the cab. Its painted face is a second quad of
+//     City's board mesh (same material, same draw, hash-neutral); the kit
+//     supplies its frame and post.
+//
+// Everything flat sits a centimetre or so ABOVE the slab, never on it: with a
+// 0.3 near plane a 24-bit depth buffer separates 12 mm out to ~250 u, which
+// is past where LOD0 hands over. No polygon offset — that would be a second
+// material, i.e. a second draw.
+// ————————————————————————————————————————————————————————————————
+
+export const RAIL_LAYER = Object.freeze({
+  /** Paint thickness over the walking surface (see the depth note above). */
+  paint: 0.012,
+  /** The edge line: from just proud of the platform face to the safety strip (which starts at inner + 0.1), turned down 0.15. */
+  edge: { x0: PLATFORM_GEOM.inner - 0.02, x1: PLATFORM_GEOM.inner + 0.09, drop: 0.15, color: 0xeceae2 },
+  /** Boarding marks: two lines per door, across the queue (x 4.75–6.3), just outside its ±1.15. */
+  marks: { x0: PLATFORM_GEOM.inner + 1.3, x1: PLATFORM_GEOM.inner + 3.45, halfGap: 1.27, width: 0.12, color: 0x8fc31f },
+  /** End fences: just inside the slab's end, from behind the safety strip to the back edge. */
+  fence: { inset: 0.15, x0: PLATFORM_GEOM.inner + 0.4, x1: PLATFORM_GEOM.outer - 0.12, height: 1.15, color: 0x5d6368 },
+})
+
+/**
+ * The stopped driver's eye, in the unsigned station frame: CAB_OFFSET ahead
+ * of the marker (StationKit checks it against TrainConsist in development)
+ * and Game's CAB_EYE_Y over the rail (private there; CabInterior copies it
+ * too). Laterally it is on the track axis, but
+ * the slab is straight and the track is not: on the ring's curves the axis
+ * is up to ~0.6 u off the station's own at z = 27.5 (Tokyo measured 0.41),
+ * either way, so the checks try both.
+ */
+export const STOPPED_EYE = Object.freeze({ z: 27.5, y: 3.15, xs: [-0.6, 0.6] as readonly number[] })
+
+/**
+ * What the stopped driver sees through the windscreen at 800 × 370 (the
+ * phone the panel judges, `frame=fit`): measured on the capture, the glass
+ * spans ±0.725 NDC across a 94° lens and +0.476/−0.62 NDC up/down a 53° one.
+ * As tangents of the angle off straight ahead, with a little margin.
+ */
+export const WINDSCREEN_CONE = Object.freeze({ side: 0.76, up: 0.22, down: 0.29 })
+
+/**
+ * The second name board, for the stopped driver. The platform ahead of the
+ * cab is only 7.5 u long and the glass sees at most ~37° off axis, so a board
+ * parallel to the track (the z = +10 kind) would sit outside the windscreen
+ * whatever its size. This one stands at the departure end, square to the
+ * track, facing the arriving cab — as wide as the cone allows while staying
+ * ON the platform: a 駅名標 never hangs over the gap, and at 2.0 u wide this
+ * one overhung the edge by half a unit. 1.4 u, its near edge 0.1 u inside
+ * the coping, still fills the cone. Same canvas as the main board (1024 × 384).
+ */
+export const DRIVER_BOARD = (() => {
+  const width = 1.4
+  const height = width / (1024 / 384)
+  return Object.freeze({
+    x: PLATFORM_GEOM.inner + 0.1 + width / 2,
+    y: 3.35,
+    z: PLATFORM_GEOM.len / 2 - 0.45,
+    width,
+    height,
+    /** The frame behind it (towards +z), and the post under its centre. */
+    frameDepth: 0.06,
+    frameMargin: 0.06,
+    postX: PLATFORM_GEOM.inner + 0.1 + width / 2,
+  })
+})()
+
+export interface CommonLayerOptions {
+  /** `?boarding=off` turns the six boarding marks off (GFX.boardingMarks). */
+  boardingMarks: boolean
+  /** Close the arrival (−z) / departure (+z) end with a fence. */
+  fenceArrival: boolean
+  fenceDeparture: boolean
+}
+
+/** Lays the common railway layer into `b`. Pure: the same pieces whatever the dice. */
+export function addSlabReading(b: KitBuilder, p: StationKitParams, o: CommonLayerOptions) {
+  const L = RAIL_LAYER
+  const { top, len } = p.geom
+
+  // Edge line: paint-thin over the coping, and down the platform front.
+  const e = L.edge
+  const edgeTop = top + L.paint
+  b.box([(e.x0 + e.x1) / 2, edgeTop - (e.drop + L.paint) / 2, 0], [e.x1 - e.x0, e.drop + L.paint, len - 0.3], e.color, { rest: 'slab' })
+
+  if (o.boardingMarks) {
+    const m = L.marks
+    for (const z of p.doorZs) {
+      for (const s of [-1, 1]) {
+        b.box([(m.x0 + m.x1) / 2, top + L.paint / 2, z + s * m.halfGap], [m.x1 - m.x0, L.paint, m.width], m.color, { rest: 'slab' })
+      }
+    }
+  }
+
+  const f = L.fence
+  for (const [end, wanted] of [[-1, o.fenceArrival], [1, o.fenceDeparture]] as const) {
+    if (!wanted) continue
+    const z = end * (len / 2 - f.inset)
+    const span = f.x1 - f.x0
+    for (const y of [top + 0.55, top + f.height - 0.03]) b.box([(f.x0 + f.x1) / 2, y, z], [span, 0.06, 0.05], f.color)
+    for (const x of [f.x0 + 0.04, (f.x0 + f.x1) / 2, f.x1 - 0.04]) {
+      b.box([x, top + f.height / 2, z], [0.08, f.height, 0.08], f.color, { rest: 'slab' })
+    }
+  }
+
+  // The driver's board: the frame behind the painted quad City hangs, and one post.
+  const d = DRIVER_BOARD
+  const frameH = d.height + 2 * d.frameMargin
+  const frameZ = d.z + d.frameDepth / 2 + 0.01
+  b.box([d.x, d.y, frameZ], [d.width + 2 * d.frameMargin, frameH, d.frameDepth], 0x3a3f45)
+  const postTop = d.y - frameH / 2
+  b.box([d.postX, (top + postTop) / 2, frameZ], [0.1, postTop - top, 0.08], f.color, { rest: 'slab' })
 }

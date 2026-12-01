@@ -155,6 +155,14 @@ export interface GfxFlags {
    * everyone.
    */
   readonly skyLite: boolean
+  /**
+   * `?boarding=off` leaves the six boarding marks (乗車位置) out of the common
+   * railway layer of every kit station (stationKitRecipe.ts). They are in by
+   * default — they mark where the passengers already queue — and this is
+   * Rubén's veto switch for them (acta C10). Edge line, end fences and the
+   * driver's name board stay either way.
+   */
+  readonly boardingMarks: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -180,6 +188,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   houseArt: true,
   air: 'on',
   skyLite: false,
+  boardingMarks: true,
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -227,6 +236,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     houseArt: params.get('houses') !== 'legacy',
     air: params.get('air') === 'legacy' ? 'legacy' : 'on',
     skyLite: params.get('sky') === 'lite',
+    boardingMarks: params.get('boarding') !== 'off',
   }
 }
 

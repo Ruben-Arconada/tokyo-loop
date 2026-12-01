@@ -11,7 +11,8 @@ Plantilla completa y comentada: `src/game/stationkit/terminal.ts` (Tokyo).
 | Fichero | Qué es |
 |---|---|
 | `src/data/stationArt.ts` | familia, subvariante y silueta de las 30 (puro) |
-| `src/game/stationKitRecipe.ts` | API de receta, fijaciones conservadas, sustrato, semillas (puro) |
+| `src/game/stationKitRecipe.ts` | API de receta, fijaciones conservadas, helpers de mobiliario, semillas, capa ferroviaria común, tabla de pools retirados (puro) |
+| `src/game/stationKitSubstrate.ts` | sustrato de Susukino, Nishiki y Nara (bajo su ArtPass; puro, del núcleo) |
 | `src/game/stationKitContract.ts` | reglas, función de LOD, informe y `enforce` (puro) |
 | `src/game/StationKit.ts` | ensamblado: piezas → mallas horneadas, LOD, niebla, uniforms |
 | `src/game/ArtKit.ts` | `GeometryBatch({ finish: 'baked' })`, `makeArtKitSolidMaterial`, `artSeedTable` |
@@ -42,6 +43,59 @@ export const family: StationKitFamilyModule = {
   mobiliario de los 16 pools retirados.
 - Subvariante = silueta (`FAMILY_SILHOUETTES`). La alegoría va en el edificio de
   viajeros y la viñeta de salida, nunca en la cubierta. Ninguna señal encendida.
+- La **capa ferroviaria común** la pone el núcleo (ver abajo): no la dibujes.
+  Si tu viñeta ya cierra un extremo del andén con una barandilla, el núcleo lo
+  detecta y no pone su valla ahí; también puedes declararlo con
+  `ownsEndFence: { arrival?, departure? }`.
+
+## Capa ferroviaria común (EST-5 como geometría del kit, acta C10)
+
+`addSlabReading` (stationKitRecipe.ts), añadida por `recordStation` a TODAS las
+estaciones del plan (carcasas y sustratos), en el mismo draw sólido de LOD0 y
+nada en LOD1. ≤ 300 tri por estación, presupuesto aparte de los 2.800 de la
+familia (LOD0 real ≤ 3.100). `platform-slab`, la franja amarilla y el 点字 no se
+mueven: son pools vivos.
+
+- Línea blanca de borde sobre la albardilla, doblada por la cara del andén.
+- 6 marcas de embarque (乗車位置) en `DOOR_ZS`: dos líneas que enmarcan cada cola.
+  Bandera `?boarding=off` (veto de Rubén). Son pintura: 12 mm sobre la losa
+  (sin polygon offset, que sería otro material) y el contrato no las cuenta
+  como obstáculo (`PAINT_MAX`, 3 cm).
+- Valla en cada extremo del andén salvo donde la receta ya lo cierra
+  (`endFenceOwned`: ≥ 60 % del fondo cubierto a altura de barandilla).
+- Un **segundo 駅名標 para el maquinista parado** (`DRIVER_BOARD`): el de z = +10
+  queda 17,5 u detrás de la cabina. Está en el extremo de salida, de cara a la
+  cabina, de 2,0 u porque el parabrisas no ve más de ~37° (medido a 800 × 370;
+  `WINDSCREEN_CONE`, `STOPPED_EYE`). Su cara pintada es un segundo quad de la
+  MISMA malla del rótulo en City (mismo material, misma residencia, mismo
+  draw); el kit pone marco y poste. `checkDriverBoard` exige marco, que las
+  cuatro esquinas caigan en el parabrisas desde ±0,6 u del eje y que nada lo tape.
+
+## Sustrato bajo las tres carcasas autorales
+
+Susukino, Nishiki y Nara (`shell: 'authored'`) reciben un plan `kind:
+'substrate'` desde `stationKitSubstrate.ts`: se les retiran los 16 pools (era una
+cubierta plana DEBAJO de la autoral) y el núcleo repone solo lo que la ArtPass
+no da — marco y tirantes del rótulo, carcasa de cada lámpara, tirantes de las
+のりば, carril de la tira LED (Susukino) o postes de farol (Nishiki, Nara),
+banco, reloj y tótem — más la capa común. Un sustrato no tiene LOD1 ni
+cubierta (`checkSubstrate`: nada de `role`, nada ancho por encima de las
+cabezas). Las alturas de la estructura autoral están copiadas de
+ArtPass021/023 en ese fichero: si una ArtPass mueve una viga, se mueve allí.
+Fijaciones que se mueven: la tira LED de Susukino (de x = 1,4, sobre el tren, al
+borde del andén), las lámparas de Nishiki y Nara (bajan bajo los cabios/la
+riostra en las que estaban metidas) y los faroles de ambas (de z = ±24, dentro
+de la cola de la puerta de ±23,6, a ±26,6). Los contratos art021/art023 no
+cambian: el sustrato es malla del kit con su propio informe.
+
+## Retirada de los 16 pools
+
+`legacyPoolCounts(plan)` (puro) dice cuántas instancias necesita cada pool
+retirable; City construye cada uno con exactamente ese tamaño y **no lo
+construye** si es 0. Con las 27 recetas y los 3 sustratos ninguno existe: ni
+draw, ni `InstancedMesh` vacío en el grafo, ni calentamiento. El test lo prueba
+plantando recetas vacías para las 30; en desarrollo City comprueba que lo que
+colocó es esa tabla.
 
 ## Lo que el test exige a cada estación (y a las 30 en conjunto)
 
@@ -55,8 +109,10 @@ export const family: StationKitFamilyModule = {
    `ground(x)` en cada esquina inferior.
 7. Lámparas, tablillas, tira LED/faroles y rótulo cuelgan (o se apoyan) en el kit,
    ninguno queda dentro de una pieza; la expendedora conserva su sitio.
-8. LOD0 ≤ 2 draws y ≤ 2.800 tri; LOD1 1 draw, sin vidrio, ≤ 200 tri; 0 texturas,
-   0 luces. Determinismo: dos ejecuciones dan las mismas piezas.
+8. LOD0 ≤ 2 draws y ≤ 2.800 tri propios (+ ≤ 300 de capa común en el mismo draw);
+   LOD1 1 draw, sin vidrio, ≤ 200 tri; 0 texturas, 0 luces. Determinismo: dos
+   ejecuciones dan las mismas piezas.
+9. El 駅名標 del maquinista tiene marco, cae en el parabrisas y nada lo tapa.
 
 En el juego, `enforceStationKit` repite las mismas comprobaciones con el informe
 real post-fusión: en desarrollo lanza, en producción registra. Informe en
@@ -73,9 +129,15 @@ real post-fusión: en desarrollo lanza, en producción registra. Informe en
 
 ## Hash
 
-Cada familia que aterriza cambia, en el semántico, los `platform-*` retirados en
+Cada familia que aterriza cambia, en el semántico, `station-landmarks` (la malla
+del rótulo de sus estaciones pasa de `PlaneGeometry` a la fusión con el quad del
+maquinista), los `platform-*` retirados en
 sus estaciones (`roof`, `fascia`, `columns`, `column-bands`, `struts`,
 `lamp-housings`, `sign-frames`, `sign-rods`, `benches`, `clock-poles`,
 `clock-faces`, `map-boards`, `beams` y `windbreaks` o `ridges`/`lantern-posts`),
 los conservados cuyas fijaciones mueva (Tokyo: `platform-led-strips`) y añade
-`stationkit-<familia>`. Sin ninguna familia el mundo es idéntico (8/8).
+`stationkit-<familia>`. El sustrato (WP-K7) ya movió los 16 retirados en
+Susukino/Nishiki/Nara, `platform-lamp-bodies` y `platform-lanterns` (Nishiki,
+Nara), `platform-led-strips` (Susukino) y añadió `stationkit-substrate`.
+`?boarding=off` solo cambia `stationkit-*`. Con `?stationkit=legacy` el mundo es
+el de 0.2.3 (8/8).

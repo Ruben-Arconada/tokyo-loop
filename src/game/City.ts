@@ -10,7 +10,8 @@ import { tagGroup } from './worldHash'
 import { drawDistance } from './drawDistance'
 import { SignUploadWindow, dwellFillOrder, signWanted } from './signResidency'
 import { perfMark } from './PerfLog'
-import { LEGACY_FIXTURES, LEGACY_LAMP_ZS, NAME_BOARD, RETIRED_LEGACY_POOLS, VENDING, type StationKitPlanEntry } from './stationKitRecipe'
+import { DRIVER_BOARD, LEGACY_FIXTURES, LEGACY_LAMP_ZS, NAME_BOARD, RETIRED_LEGACY_POOLS, VENDING, legacyPoolCounts, type StationKitPlanEntry } from './stationKitRecipe'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { GFX } from './gfxFlags'
 import { makeFacadeMaterial, bakeFacadeAttributes, setFacadeSeason } from './facadeShader'
 import { FACADE_PALETTES, LANDMARK_PALETTES, TOKYO_FLOOR_H } from './facadeLayout.ts'
@@ -346,6 +347,22 @@ export class City {
   private buildPlatforms() {
     const dummy = new THREE.Object3D()
 
+    // ——— StationKit (RC2): the sixteen pools a kit shell replaces ———
+    // Each is built for exactly the stations still on the 0.2.3 platform
+    // (legacyPoolCounts, pure and tested), and NOT built at all once no
+    // station needs it: when the last family lands there is no draw, no
+    // zero-count InstancedMesh in the graph and nothing for the warm-up.
+    // With no shell anywhere every count is the 0.2.3 one, so the world is
+    // unchanged. A pool's geometry is only made when the pool is.
+    const legacyCounts = legacyPoolCounts(this.kitPlan)
+    const legacyPool = (name: string, geometry: () => THREE.BufferGeometry, material: THREE.Material, tinted = false) => {
+      const count = legacyCounts[name]
+      if (!count) return null
+      const mesh = new THREE.InstancedMesh(geometry(), material, count)
+      if (tinted) mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3)
+      return mesh
+    }
+
     // Station furniture splits into two looks via per-instance tints on
     // white-based materials: RUSTIC (shitamachi/green — wooden columns,
     // warm stone, tiled-brown canopies, timber benches) for the quieter
@@ -369,53 +386,49 @@ export class City {
     const tactileStrip = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.06, PLATFORM_LEN - 2), tactileMat, N)
 
     const roofMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.25 })
-    const roof = new THREE.InstancedMesh(new THREE.BoxGeometry(ROOF_WIDTH, ROOF_THICK, PLATFORM_LEN + 2), roofMat, N)
-    roof.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3)
-    roof.castShadow = true
+    const roof = legacyPool('platform-roof', () => new THREE.BoxGeometry(ROOF_WIDTH, ROOF_THICK, PLATFORM_LEN + 2), roofMat, true)
+    if (roof) roof.castShadow = true
 
     const fasciaMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.3 })
-    const fascia = new THREE.InstancedMesh(new THREE.BoxGeometry(0.15, 0.5, PLATFORM_LEN + 2), fasciaMat, N)
-    fascia.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3)
+    const fascia = legacyPool('platform-fascia', () => new THREE.BoxGeometry(0.15, 0.5, PLATFORM_LEN + 2), fasciaMat, true)
 
     const columnMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.35, roughness: 0.55 })
-    const columns = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, COLUMN_HEIGHT, 0.42), columnMat, N * COLUMN_ZS.length)
-    columns.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * COLUMN_ZS.length * 3), 3)
-    columns.castShadow = true
+    const columns = legacyPool('platform-columns', () => new THREE.BoxGeometry(0.42, COLUMN_HEIGHT, 0.42), columnMat, true)
+    if (columns) columns.castShadow = true
     const columnBandMat = new THREE.MeshStandardMaterial({ color: 0xffcc00, roughness: 0.6 })
-    const columnBands = new THREE.InstancedMesh(new THREE.BoxGeometry(0.46, 0.35, 0.46), columnBandMat, N * COLUMN_ZS.length)
+    const columnBands = legacyPool('platform-column-bands', () => new THREE.BoxGeometry(0.46, 0.35, 0.46), columnBandMat)
     const strutMat = new THREE.MeshStandardMaterial({ color: 0x333844, metalness: 0.4, roughness: 0.5 })
-    const struts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6), strutMat, N * COLUMN_ZS.length)
+    const struts = legacyPool('platform-struts', () => new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6), strutMat)
 
     const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff2c0, emissive: 0xfff2c0, emissiveIntensity: 0 })
     const lampBody = new THREE.InstancedMesh(new THREE.SphereGeometry(0.25, 8, 8), lampMat, N * LAMP_ZS.length)
     const housingMat = new THREE.MeshStandardMaterial({ color: 0x2a2e35, metalness: 0.5, roughness: 0.4 })
-    const lampHousing = new THREE.InstancedMesh(new THREE.ConeGeometry(0.4, 0.35, 10, 1, true), housingMat, N * LAMP_ZS.length)
+    const lampHousing = legacyPool('platform-lamp-housings', () => new THREE.ConeGeometry(0.4, 0.35, 10, 1, true), housingMat)
 
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x505860, metalness: 0.7, roughness: 0.3 })
-    const signFrame = new THREE.InstancedMesh(new THREE.BoxGeometry(0.15, FRAME_H, FRAME_W), frameMat, N)
+    const signFrame = legacyPool('platform-sign-frames', () => new THREE.BoxGeometry(0.15, FRAME_H, FRAME_W), frameMat)
     const rodMat = new THREE.MeshStandardMaterial({ color: 0xc9c9c9, metalness: 0.6, roughness: 0.4 })
-    const signRods = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.035, Math.max(ROD_LEN, 0.15), 6), rodMat, N * 2)
+    const signRods = legacyPool('platform-sign-rods', () => new THREE.CylinderGeometry(0.035, 0.035, Math.max(ROD_LEN, 0.15), 6), rodMat)
 
     const benchMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 })
-    const bench = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 0.9, 2.4), benchMat, N)
-    bench.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3)
+    const bench = legacyPool('platform-benches', () => new THREE.BoxGeometry(0.7, 0.9, 2.4), benchMat, true)
     const vendingMat = new THREE.MeshStandardMaterial({ color: 0xd7dde3, emissive: 0x6fb8ff, emissiveIntensity: 0.15, roughness: 0.4, metalness: 0.2 })
     const vending = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 1.9, 1.3), vendingMat, N)
     this.vendingMat = vendingMat
     const clockPoleMat = new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.5, roughness: 0.4 })
-    const clockPole = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), clockPoleMat, N)
+    const clockPole = legacyPool('platform-clock-poles', () => new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), clockPoleMat)
     const clockFaceMat = new THREE.MeshStandardMaterial({ color: 0xf5f3ec, emissive: 0x111111, roughness: 0.5 })
-    const clockFace = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.4, 0.4, 0.06, 20), clockFaceMat, N)
+    const clockFace = legacyPool('platform-clock-faces', () => new THREE.CylinderGeometry(0.4, 0.4, 0.06, 20), clockFaceMat)
     const mapBoardMat = new THREE.MeshStandardMaterial({ color: 0xeceadf, roughness: 0.7 })
     // Floor-standing wayfinding totem: the old 1.1-tall board hovered 0.85
     // over the slab with no leg under it (grounding audit, 2026-07-30).
-    const mapBoard = new THREE.InstancedMesh(new THREE.BoxGeometry(0.08, 2.3, 1.6), mapBoardMat, N)
+    const mapBoard = legacyPool('platform-map-boards', () => new THREE.BoxGeometry(0.08, 2.3, 1.6), mapBoardMat)
 
     // ——— Per-style character props ———
     // Rustic: a gabled ridge riding the flat canopy (so roofs stop being
     // slabs) + paper-lantern posts with a warm night glow.
     const rusticCount = STATIONS.filter((s) => s.theme.tier === 'quiet').length
-    const ridgeGeo = (() => {
+    const ridgeGeo = () => {
       const g = new THREE.BufferGeometry()
       const hw = ROOF_WIDTH / 2 + 0.3
       const ridgeH = 1.7
@@ -429,12 +442,12 @@ export class City {
       g.setAttribute('position', new THREE.BufferAttribute(verts, 3))
       g.computeVertexNormals()
       return g
-    })()
+    }
     const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x6b4f3a, roughness: 0.85 })
-    const ridges = new THREE.InstancedMesh(ridgeGeo, ridgeMat, rusticCount)
-    ridges.castShadow = true
+    const ridges = legacyPool('platform-ridges', ridgeGeo, ridgeMat)
+    if (ridges) ridges.castShadow = true
     const lanternPostMat = new THREE.MeshStandardMaterial({ color: 0x3d2f24, roughness: 0.8 })
-    const lanternPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.06, 2.1, 6), lanternPostMat, rusticCount * 2)
+    const lanternPosts = legacyPool('platform-lantern-posts', () => new THREE.CylinderGeometry(0.05, 0.06, 2.1, 6), lanternPostMat)
     this.lanternMat = new THREE.MeshStandardMaterial({ color: 0xfff1d8, emissive: 0xffb64a, emissiveIntensity: 0, roughness: 0.6 })
     const lanterns = new THREE.InstancedMesh(new THREE.SphereGeometry(0.19, 8, 8), this.lanternMat, rusticCount * 2)
 
@@ -442,7 +455,7 @@ export class City {
     // cool LED strip under the canopy lip.
     const modernCount = N - rusticCount
     const glassMat = new THREE.MeshStandardMaterial({ color: 0xcfe2ee, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.38, depthWrite: false })
-    const windbreaks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.08, 1.5, 7), glassMat, modernCount * 2)
+    const windbreaks = legacyPool('platform-windbreaks', () => new THREE.BoxGeometry(0.08, 1.5, 7), glassMat)
     this.ledStripMat = new THREE.MeshStandardMaterial({ color: 0xdff2ff, emissive: 0xbfe8ff, emissiveIntensity: 0.1, roughness: 0.5 })
     const ledStrips = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.06, PLATFORM_LEN - 6), this.ledStripMat, modernCount)
 
@@ -450,8 +463,7 @@ export class City {
     // hanging wayfinding boards under the canopy — the roof stops being an
     // empty slab overhead.
     const beamMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.3, roughness: 0.6 })
-    const beams = new THREE.InstancedMesh(new THREE.BoxGeometry(ROOF_WIDTH - 1.2, 0.14, 0.2), beamMat, N * COLUMN_ZS.length)
-    beams.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * COLUMN_ZS.length * 3), 3)
+    const beams = legacyPool('platform-beams', () => new THREE.BoxGeometry(ROOF_WIDTH - 1.2, 0.14, 0.2), beamMat, true)
     const hangSignTex = (() => {
       const canvas = document.createElement('canvas')
       canvas.width = 128
@@ -476,7 +488,7 @@ export class City {
     // Each pool carries the name its instances answer to in the semantic
     // fingerprint. Sector pools split off these keep the SAME name — that is
     // what lets the ring be partitioned without the world's hash moving.
-    const instancedPools: [THREE.InstancedMesh, string][] = [
+    const instancedPools: [THREE.InstancedMesh | null, string][] = [
       [platformSlab, 'platform-slab'],
       [safetyStrip, 'platform-safety-strip'],
       [tactileStrip, 'platform-tactile-strip'],
@@ -505,33 +517,38 @@ export class City {
     let rusticIdx = 0
     let modernIdx = 0
 
-    // ——— StationKit (RC2): the sixteen pools a kit shell replaces ———
-    // A station whose family has a recipe gets its canopy, columns, braces,
-    // benches, clock, map board, sign frame… from the kit, so these pools
-    // simply do not place an instance there. Instances are written with a
-    // running counter per pool, never at `s * k + i`: a skipped station leaves
-    // no gap and no identity matrix (a degenerate instance at the world
-    // origin would still be drawn and fingerprinted). With no shell anywhere
-    // the counter walks the exact legacy indices, so the world is unchanged.
-    // The other eight pools carry live wiring (City.update's emissives, the
-    // night halos that read lamp and lantern positions back, the のりば
-    // boards) and are NEVER retired; a shell only says where its lamps,
-    // boards, LED strip and lanterns hang (FixtureAnchors).
-    const retiredPools = new Map<THREE.InstancedMesh, number>([
-      [roof, 0], [fascia, 0], [columns, 0], [columnBands, 0], [struts, 0], [lampHousing, 0],
-      [signFrame, 0], [signRods, 0], [bench, 0], [clockPole, 0], [clockFace, 0], [mapBoard, 0],
-      [ridges, 0], [lanternPosts, 0], [windbreaks, 0], [beams, 0],
-    ])
+    // A station whose family has a recipe (or an authored station with its
+    // substrate) gets its canopy, columns, braces, benches, clock, map board,
+    // sign frame… from the kit, so these pools simply do not place an
+    // instance there. Instances are written with a running counter per pool,
+    // never at `s * k + i`: a skipped station leaves no gap and no identity
+    // matrix (a degenerate instance at the world origin would still be drawn
+    // and fingerprinted). With no shell anywhere the counter walks the exact
+    // legacy indices, so the world is unchanged. The other eight pools carry
+    // live wiring (City.update's emissives, the night halos that read lamp and
+    // lantern positions back, the のりば boards) and are NEVER retired; a
+    // shell only says where its lamps, boards, LED strip and lanterns hang
+    // (FixtureAnchors).
+    const retiredByName: Record<string, THREE.InstancedMesh | null> = {
+      'platform-roof': roof, 'platform-fascia': fascia, 'platform-columns': columns,
+      'platform-column-bands': columnBands, 'platform-struts': struts, 'platform-lamp-housings': lampHousing,
+      'platform-sign-frames': signFrame, 'platform-sign-rods': signRods, 'platform-benches': bench,
+      'platform-clock-poles': clockPole, 'platform-clock-faces': clockFace, 'platform-map-boards': mapBoard,
+      'platform-ridges': ridges, 'platform-lantern-posts': lanternPosts, 'platform-windbreaks': windbreaks,
+      'platform-beams': beams,
+    }
+    const retiredPools = new Map<THREE.InstancedMesh, number>()
+    for (const mesh of Object.values(retiredByName)) if (mesh) retiredPools.set(mesh, 0)
     /** Next free slot of a retired pool, or −1 when this station's shell replaces it. */
-    const slot = (mesh: THREE.InstancedMesh, shell: boolean) => {
-      if (shell) return -1
+    const slot = (mesh: THREE.InstancedMesh | null, shell: boolean) => {
+      if (shell || !mesh) return -1
       const i = retiredPools.get(mesh)!
       retiredPools.set(mesh, i + 1)
       return i
     }
 
-    const put = (mesh: THREE.InstancedMesh, index: number, group: THREE.Group, local: THREE.Vector3, yRot = 0, xRot = 0, zRot = 0) => {
-      if (index < 0) return
+    const put = (mesh: THREE.InstancedMesh | null, index: number, group: THREE.Group, local: THREE.Vector3, yRot = 0, xRot = 0, zRot = 0) => {
+      if (index < 0 || !mesh) return
       dummy.position.copy(local).applyMatrix4(group.matrixWorld)
       dummy.quaternion.copy(group.quaternion)
       if (yRot) dummy.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yRot))
@@ -563,9 +580,10 @@ export class City {
       const fasciaIdx = slot(fascia, shell)
       const benchIdx = slot(bench, shell)
       if (!shell) {
-        roof.setColorAt(roofIdx, tint.setHex(style.roof))
-        fascia.setColorAt(fasciaIdx, tint.setHex(style.fascia))
-        bench.setColorAt(benchIdx, tint.setHex(style.bench))
+        // A legacy station exists, so these pools were built (legacyPoolCounts).
+        roof!.setColorAt(roofIdx, tint.setHex(style.roof))
+        fascia!.setColorAt(fasciaIdx, tint.setHex(style.fascia))
+        bench!.setColorAt(benchIdx, tint.setHex(style.bench))
       }
 
       const group = new THREE.Group()
@@ -595,8 +613,8 @@ export class City {
         const columnIdx = slot(columns, shell)
         const beamIdx = slot(beams, shell)
         if (!shell) {
-          columns.setColorAt(columnIdx, tint.setHex(style.column))
-          beams.setColorAt(beamIdx, tint.setHex(style.column).multiplyScalar(0.82))
+          columns!.setColorAt(columnIdx, tint.setHex(style.column))
+          beams!.setColorAt(beamIdx, tint.setHex(style.column).multiplyScalar(0.82))
         }
         put(columns, columnIdx, group, new THREE.Vector3(sx(PLATFORM_OUTER - 0.6), COLUMN_Y, cz))
         put(columnBands, slot(columnBands, shell), group, new THREE.Vector3(sx(PLATFORM_OUTER - 0.6), PLATFORM_TOP + 0.6, cz))
@@ -680,10 +698,37 @@ export class City {
       // it on purpose — the towers stand against the sky.
       const boards = new THREE.Group()
       group.add(boards)
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), signMat)
+      const sign = new THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>(new THREE.PlaneGeometry(SIGN_W, SIGN_H), signMat)
       sign.position.set(frameX - side * 0.08, SIGN_Y, 10)
       sign.rotation.y = faceTrackYRot
       boards.add(sign)
+      let boardsCenter = new THREE.Vector3(frameX, SIGN_Y, 10)
+      let boardsRadius = SIGN_BOARD_RADIUS
+      if (this.kitPlan[s]) {
+        // The STOPPED driver's board (StationKit common layer, DRIVER_BOARD):
+        // a second quad of this same mesh, so it is the same material, the
+        // same residency-managed canvas and the same draw. NOT hash-neutral:
+        // the fingerprint keys a plain mesh by its geometry type and
+        // parameters, and the merge turns this PlaneGeometry into a plain
+        // BufferGeometry, so `station-landmarks` moves at every kit station
+        // (declared in docs/STATIONKIT.md). The kit supplies frame and post. It faces −z, the
+        // arriving cab, and a π turn keeps the lettering unmirrored at both
+        // door sides.
+        sign.updateMatrix()
+        const d = DRIVER_BOARD
+        const place = new THREE.Matrix4().compose(
+          new THREE.Vector3(sx(d.x), d.y, d.z),
+          new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI),
+          new THREE.Vector3(1, 1, 1),
+        )
+        const second = new THREE.PlaneGeometry(d.width, d.height).applyMatrix4(sign.matrix.clone().invert().multiply(place))
+        const merged = mergeGeometries([sign.geometry, second])
+        sign.geometry.dispose()
+        second.dispose()
+        sign.geometry = merged
+        boardsCenter = new THREE.Vector3(sx((PLATFORM_INNER + 1.2 + d.x) / 2), SIGN_Y, (10 + d.z) / 2)
+        boardsRadius = Math.hypot(sx(PLATFORM_INNER + 1.2) - boardsCenter.x, 10 - boardsCenter.z) + SIGN_BOARD_RADIUS
+      }
       const signBack = new THREE.Mesh(new THREE.PlaneGeometry(SIGN_W, SIGN_H), signMat)
       signBack.position.set(frameX + side * 0.08, SIGN_Y, 10)
       signBack.rotation.y = faceTrackYRot + Math.PI
@@ -692,31 +737,31 @@ export class City {
       // without walking further up, and it can run straight after this
       // constructor, before any render has refreshed the tree.
       boards.updateMatrixWorld(true)
-      drawDistance.add(boards, group.localToWorld(new THREE.Vector3(frameX, SIGN_Y, 10)), SIGN_BOARD_RADIUS)
+      drawDistance.add(boards, group.localToWorld(boardsCenter), boardsRadius)
 
       this.addLandmarkProps(station.id, group, station.theme.accentColor)
     }
 
     if (import.meta.env.DEV) {
-      // The contract test pins the 16 + 8 split by NAME; this is where the
-      // names meet the meshes that actually get skipped.
-      const names = instancedPools.filter(([mesh]) => retiredPools.has(mesh)).map(([, name]) => name).sort()
-      if (names.join() !== [...RETIRED_LEGACY_POOLS].sort().join()) {
-        throw new Error(`City: los pools retirables (${names}) no son RETIRED_LEGACY_POOLS`)
+      // The contract test pins the 16 + 8 split by NAME, and the instance
+      // counts by legacyPoolCounts; this is where both meet the meshes that
+      // were actually filled. A pool placed short or long would leave an
+      // identity instance at the world origin, or write past its end.
+      if (Object.keys(retiredByName).sort().join() !== [...RETIRED_LEGACY_POOLS].sort().join()) {
+        throw new Error(`City: los pools retirables (${Object.keys(retiredByName)}) no son RETIRED_LEGACY_POOLS`)
+      }
+      for (const [name, mesh] of Object.entries(retiredByName)) {
+        const placed = mesh ? retiredPools.get(mesh)! : 0
+        if (placed !== legacyCounts[name]) throw new Error(`City: ${name} colocó ${placed} instancias y legacyPoolCounts dice ${legacyCounts[name]}`)
       }
     }
+    // What the kit took over, for its report: the 0.2.3 count minus what is left.
+    const allLegacy = legacyPoolCounts([])
+    for (const name of RETIRED_LEGACY_POOLS) {
+      if (legacyCounts[name] < allLegacy[name]) this.retiredLegacy[name] = allLegacy[name] - legacyCounts[name]
+    }
     for (const [mesh, group] of instancedPools) {
-      const live = retiredPools.get(mesh)
-      if (live !== undefined && live < mesh.count) {
-        this.retiredLegacy[group] = mesh.count - live
-        mesh.count = live
-        // The last family train empties a pool: kept in the graph (the
-        // fingerprint reads its zero count) but never drawn or warmed again.
-        if (live === 0) {
-          mesh.visible = false
-          mesh.userData.skipWarmup = true
-        }
-      }
+      if (!mesh) continue
       mesh.instanceMatrix.needsUpdate = true
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
       this.scene.add(tagGroup(mesh, group))
@@ -724,7 +769,7 @@ export class City {
     this.lampMaterials.push(lampMat)
     // Only the canopies still standing take legacy snow; a kit shell whitens
     // its own roof through a uniform (ArtKit, aFx).
-    this.canopyPools.push(registerPool('roof', roof.instanceColor!, 0, roof.count))
+    if (roof) this.canopyPools.push(registerPool('roof', roof.instanceColor!, 0, roof.count))
   }
 
   /**

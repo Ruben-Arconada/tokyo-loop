@@ -13,9 +13,15 @@ import {
   stationArtAt,
 } from '../src/data/stationArt.ts'
 import {
+  DRIVER_BOARD,
   LEGACY_FIXTURES,
+  LEGACY_POOL_LAYOUT,
+  RAIL_LAYER,
   RETIRED_LEGACY_POOLS,
   KEPT_LEGACY_POOLS,
+  STOPPED_EYE,
+  addSlabReading,
+  legacyPoolCounts,
   makeStationKitParams,
   planStationKit,
   stationKitRngs,
@@ -23,6 +29,9 @@ import {
   type StationKitPlanEntry,
   type StationKitRecipe,
 } from '../src/game/stationKitRecipe.ts'
+import { STATION_KIT_SUBSTRATES } from '../src/game/stationKitSubstrate.ts'
+import { parseGfxFlags } from '../src/game/gfxFlags.ts'
+import { PLATFORM_GEOM } from '../src/game/platformGeom.ts'
 import {
   CCTV_EYE,
   CONTRACT_DOOR_ZS,
@@ -34,10 +43,18 @@ import {
   KitRecorder,
   assertStationKitReport,
   cctvOccludedShare,
+  PAINT_MAX,
   checkBudget,
   checkCctv,
   checkDoorLanes,
+  checkDriverBoard,
   checkFixtures,
+  checkSubstrate,
+  endFenceOwned,
+  inWindscreen,
+  driverBoardPoints,
+  isPaint,
+  lodCost,
   checkGalibo,
   checkOverhang,
   checkStationKitStation,
@@ -71,14 +88,15 @@ for (const file of familyFiles) {
 }
 
 const track = new Track()
-const plan = planStationKit(modules)
+const plan = planStationKit(modules, STATION_KIT_SUBSTRATES)
 const entries = plan.filter((e): e is StationKitPlanEntry => e !== null)
 
 function paramsFor(entry: StationKitPlanEntry) {
   const station = STATIONS[entry.index]
   const side = station.doorSide === 'left' ? 1 : -1
   const railY = track.pointAt(track.markerFor(entry.index).tFraction).y
-  const rng = stationKitRngs().get(entry.index)!
+  // Substrate stations are in no family stream: they roll no dice.
+  const rng = stationKitRngs().get(entry.index) ?? (() => 0.5)
   return makeStationKitParams(entry, (x) => groundHeightAt(railY, side * x) - railY, rng, CONTRACT_DOOR_ZS)
 }
 
@@ -176,15 +194,17 @@ test('Tokyo es la primera: la familia terminal la trae', () => {
 // ——— Every recipe that exists, at its real station ———
 
 for (const entry of entries) {
-  test(`${entry.site.id}: la carcasa cumple el contrato entero`, () => {
-    const params = paramsFor(entry)
-    const rec = recordStation(entry.recipe, params)
-    assert.deepEqual(checkStationKitStation(rec, params), [])
-  })
+  for (const boardingMarks of [true, false]) {
+    test(`${entry.site.id} (${entry.kind}${boardingMarks ? '' : ', ?boarding=off'}): cumple el contrato entero, capa común incluida`, () => {
+      const params = paramsFor(entry)
+      const rec = recordStation(entry.recipe, params, { kind: entry.kind, boardingMarks })
+      assert.deepEqual(checkStationKitStation(rec, params), [])
+    })
+  }
 
   test(`${entry.site.id}: determinista — la misma semilla da las mismas piezas`, () => {
-    const a = recordStation(entry.recipe, paramsFor(entry))
-    const b = recordStation(entry.recipe, paramsFor(entry))
+    const a = recordStation(entry.recipe, paramsFor(entry), { kind: entry.kind })
+    const b = recordStation(entry.recipe, paramsFor(entry), { kind: entry.kind })
     assert.deepEqual(a, b)
   })
 }
@@ -338,6 +358,8 @@ test('enforce: en desarrollo lanza, en producción registra y sigue', () => {
         id: 'tokyo',
         family: 'terminal',
         subvariant: 1,
+        kind: 'shell',
+        commonTriangles: 0,
         lod0Draws: 2,
         lod0Triangles: 2800,
         lod1Draws: 1,
@@ -353,7 +375,7 @@ test('enforce: en desarrollo lanza, en producción registra y sigue', () => {
     triangles: 3000,
   })
   assert.doesNotThrow(() => assertStationKitReport(report()))
-  for (const patch of [{ lod0Draws: 3 }, { lod0Triangles: 2801 }, { lod1Draws: 2 }, { lod1Triangles: 201 }, { textures: 1 }, { lights: 1 }, { violations: ['x'] }]) {
+  for (const patch of [{ lod0Draws: 3 }, { lod0Triangles: 3101 }, { commonTriangles: 301 }, { lod1Draws: 2 }, { lod1Triangles: 201 }, { textures: 1 }, { lights: 1 }, { violations: ['x'] }]) {
     assert.throws(() => assertStationKitReport(report(patch)))
   }
   const messages: string[] = []
@@ -370,4 +392,233 @@ test('las semillas: una por estación de kit, y añadir una receta no resiembra 
   const a = stationKitRngs().get(17)!()
   const b = stationKitRngs(['terminal']).get(17)!()
   assert.equal(a, b)
+})
+
+// ——— Substrate under the three authored shells ———
+
+test('sustrato: exactamente las tres estaciones autorales, y nunca en una de kit', () => {
+  const authored = STATIONS.filter((s) => STATION_ART[s.id].shell === 'authored').map((s) => s.id).sort()
+  assert.deepEqual(Object.keys(STATION_KIT_SUBSTRATES).sort(), authored)
+  const p = planStationKit([], STATION_KIT_SUBSTRATES)
+  assert.deepEqual(
+    p.filter((e) => e).map((e) => [e!.site.id, e!.kind]),
+    [['susukino', 'substrate'], ['nishiki', 'substrate'], ['nara', 'substrate']],
+  )
+  assert.throws(() => planStationKit([], { tokyo: { lod0: () => {} } }), /autoral/)
+  assert.throws(() => planStationKit([], { atlantis: { lod0: () => {} } }), /no existe/)
+})
+
+test('sustrato: nunca una segunda cubierta, ni pilares, ni LOD1', () => {
+  const roofed = rec()
+  roofed.box([8, 6.5, 0], [10, 0.2, 60], 0) // a sheet over the platform: what the legacy canopy was
+  assert.match(checkSubstrate(roofed.pieces)[0], /segunda cubierta/)
+  const role = rec()
+  role.box([8, 3, 0], [0.3, 4, 0.3], 0, { role: 'column', rest: 'slab' })
+  assert.match(checkSubstrate(role.pieces)[0], /ArtPass/)
+  const furniture = rec()
+  furniture.box([8, 5.9, 0], [0.5, 0.12, 0.5], 0) // a lamp housing: overhead but small
+  furniture.box([10, 1.6, 0], [0.6, 0.06, 2.3], 0) // a bench seat: broad but low
+  assert.deepEqual(checkSubstrate(furniture.pieces), [])
+  const withLod1 = rec()
+  withLod1.box([10, 3, 0], [1, 1, 1], 0)
+  assert.ok(checkBudget({ kind: 'substrate', lod0: [], lod1: withLod1.pieces }).some((v) => /sustrato no tiene LOD1/.test(v)))
+  assert.deepEqual(checkBudget({ kind: 'substrate', lod0: [], lod1: [] }), [])
+})
+
+test('sustrato: lámparas, faroles y tira LED solo se mueven donde la ArtPass lo exige', () => {
+  const p = planStationKit([], STATION_KIT_SUBSTRATES)
+  const at = (id: string) => p[STATIONS.findIndex((s) => s.id === id)]!.anchors
+  // Kept fixture POSITIONS are fingerprinted (live pools): only these change.
+  assert.deepEqual(at('susukino').lamps, LEGACY_FIXTURES.lamps)
+  assert.notDeepEqual(at('susukino').ledStrip, LEGACY_FIXTURES.ledStrip)
+  assert.ok(at('susukino').ledStrip[0] >= GALIBO.halfWidth, 'la tira LED deja de colgar sobre el tren')
+  for (const id of ['nishiki', 'nara']) {
+    assert.deepEqual(at(id).lamps.map((l) => [l[0], l[2]]), LEGACY_FIXTURES.lamps.map((l) => [l[0], l[2]]), `${id}: solo baja la altura`)
+    assert.ok(at(id).lamps.every((l) => l[1] < LEGACY_FIXTURES.lamps[0][1]))
+    assert.deepEqual(at(id).lanterns.map((l) => Math.abs(l[2])), [26.6, 26.6])
+  }
+  for (const id of ['susukino', 'nishiki', 'nara']) assert.deepEqual(at(id).hangingSigns, LEGACY_FIXTURES.hangingSigns)
+})
+
+// ——— Retiring the sixteen pools ———
+
+test('pools retirados: hoy cuentan lo legacy menos las estaciones con carcasa o sustrato', () => {
+  const none = legacyPoolCounts(planStationKit([]))
+  const quiet = STATIONS.filter((s) => s.theme.tier === 'quiet').length
+  assert.equal(none['platform-roof'], 30)
+  assert.equal(none['platform-columns'], 150)
+  assert.equal(none['platform-ridges'], quiet)
+  assert.equal(none['platform-lantern-posts'], quiet * 2)
+  assert.equal(none['platform-windbreaks'], (30 - quiet) * 2)
+  // Tokyo (mid) and the three substrates (urban, quiet, quiet), as this build ships.
+  const today = legacyPoolCounts(plan)
+  assert.equal(today['platform-roof'], 30 - entries.length)
+  assert.equal(today['platform-ridges'], quiet - 2)
+  assert.equal(today['platform-windbreaks'], (30 - quiet - 2) * 2)
+  assert.deepEqual(Object.keys(LEGACY_POOL_LAYOUT).sort(), [...RETIRED_LEGACY_POOLS].sort())
+})
+
+test('pools retirados: con las 27 recetas y los 3 sustratos no queda NINGUNO (ni con cero instancias)', () => {
+  // Every family file the other trains will write, planted as stubs: the
+  // plan must then leave no station on the legacy platform.
+  const stub: StationKitRecipe = { lod0: () => {}, lod1: () => {} }
+  const stubModules: StationKitFamilyModule[] = (['terminal', 'market', 'urban', 'green', 'bay', 'youth'] as const).map((family) => ({
+    family,
+    recipes: Object.fromEntries(
+      STATIONS.filter((s) => STATION_ART[s.id].family === family && STATION_ART[s.id].shell === 'kit').map((s) => [s.id, stub]),
+    ),
+  }))
+  const full = planStationKit(stubModules, STATION_KIT_SUBSTRATES)
+  assert.equal(full.filter((e) => e).length, 30)
+  const counts = legacyPoolCounts(full)
+  for (const name of RETIRED_LEGACY_POOLS) assert.equal(counts[name], 0, `${name} debe desaparecer`)
+  // And the converse: one station short and its pools come back, sized for it alone.
+  const missing = full.map((e, i) => (STATIONS[i].id === 'kobe' ? null : e))
+  const one = legacyPoolCounts(missing)
+  assert.equal(one['platform-roof'], 1)
+  assert.equal(one['platform-columns'], 5)
+  assert.equal(one['platform-windbreaks'], 2) // Kobe is bay: mid tier
+  assert.equal(one['platform-ridges'], 0)
+})
+
+// ——— The common railway layer ———
+
+const commonOf = (boardingMarks = true, fenceArrival = true, fenceDeparture = true) => {
+  const b = rec()
+  addSlabReading(b, flatParams(), { boardingMarks, fenceArrival, fenceDeparture })
+  return b.pieces
+}
+
+test('capa común: línea de borde blanca, 6 marcas en DOOR_ZS, valla en cada extremo y rótulo del maquinista', () => {
+  const pieces = commonOf()
+  const tri = lodCost(pieces).triangles
+  assert.ok(tri <= STATIONKIT_BUDGET.commonTriangles, `${tri} triángulos`)
+  assert.equal(lodCost(pieces).draws, 1)
+  // The edge line runs the platform on the coping.
+  const edge = pieces.filter((p) => p.color === RAIL_LAYER.edge.color)
+  assert.equal(edge.length, 1)
+  assert.ok(edge[0].size[2] > PLATFORM_GEOM.len - 1)
+  // Two lines bracketing each door, all paint, all on the queue's span.
+  const marks = pieces.filter((p) => p.color === RAIL_LAYER.marks.color)
+  assert.equal(marks.length, 2 * CONTRACT_DOOR_ZS.length)
+  for (const z of CONTRACT_DOOR_ZS) {
+    const pair = marks.filter((m) => Math.abs(m.center[2] - z) < 1.5)
+    assert.equal(pair.length, 2, `puerta z = ${z}`)
+    assert.ok(Math.abs(pair[0].center[2] + pair[1].center[2] - 2 * z) < 1e-9, 'centradas en la puerta')
+  }
+  assert.ok(marks.every((m) => isPaint(m)) && edge.every((e) => isPaint(e)))
+  // A fence at each end.
+  const fence = pieces.filter((p) => p.color === RAIL_LAYER.fence.color && Math.abs(p.center[2]) > PLATFORM_GEOM.len / 2 - 0.5)
+  assert.ok(fence.some((f) => f.center[2] < 0) && fence.some((f) => f.center[2] > 0))
+  // Nothing of it in the gálibo, the lanes, the CCTV, the ground rules; the board is framed and seen.
+  const p = flatParams()
+  assert.deepEqual(
+    [...checkGalibo(pieces), ...checkDoorLanes(pieces), ...checkCctv(pieces), ...checkSupports(pieces, p.ground), ...checkDriverBoard(pieces)],
+    [],
+  )
+})
+
+test('capa común: ?boarding=off quita las marcas y nada más', () => {
+  const on = commonOf(true)
+  const off = commonOf(false)
+  assert.equal(on.length - off.length, 2 * CONTRACT_DOOR_ZS.length)
+  assert.ok(!off.some((p) => p.color === RAIL_LAYER.marks.color))
+  assert.equal(parseGfxFlags('', true).boardingMarks, true)
+  assert.equal(parseGfxFlags('?boarding=off', false).boardingMarks, false)
+})
+
+test('capa común: la pintura no es un obstáculo, pero 4 cm ya lo son', () => {
+  const top = PLATFORM_GEOM.top
+  const paint = rec()
+  paint.box([5.5, top + 0.006, 4.6], [2, 0.012, 0.12], 0, { rest: 'slab' })
+  assert.deepEqual(checkDoorLanes(paint.pieces), [])
+  assert.equal(cctvOccludedShare(paint.pieces), 0)
+  const kerb = rec()
+  kerb.box([5.5, top + 0.02, 4.6], [2, 0.04, 0.12], 0, { rest: 'slab' })
+  assert.ok(kerb.pieces[0].size[1] > PAINT_MAX)
+  assert.equal(checkDoorLanes(kerb.pieces).length, 1)
+})
+
+test('capa común: no duplica la valla de una viñeta que ya cierra el andén', () => {
+  const railing = rec()
+  const endZ = PLATFORM_GEOM.len / 2 - 0.15
+  for (const y of [1.75, 2.3]) railing.box([8.95, y, endZ], [9.7, 0.06, 0.05], 0)
+  assert.ok(endFenceOwned(railing.pieces, 1))
+  assert.ok(!endFenceOwned(railing.pieces, -1))
+  // A short stub across a third of the end does not close it.
+  const stubRail = rec()
+  stubRail.box([5, 1.75, endZ], [3, 0.06, 0.05], 0)
+  assert.ok(!endFenceOwned(stubRail.pieces, 1))
+  // A rail at foot height (steps, a kerb) is not a fence.
+  const low = rec()
+  low.box([8.95, 1.3, endZ], [9.7, 0.1, 0.5], 0)
+  assert.ok(!endFenceOwned(low.pieces, 1))
+  // Recorded through recordStation, the core then lays only the other end's fence.
+  const recipe: StationKitRecipe = { lod0: (b) => { for (const y of [1.75, 2.3]) b.box([8.95, y, endZ], [9.7, 0.06, 0.05], 0) }, lod1: () => {} }
+  const r = recordStation(recipe, flatParams())
+  const coreFence = r.common.filter((p) => p.color === RAIL_LAYER.fence.color && Math.abs(Math.abs(p.center[2]) - endZ) < 0.1)
+  assert.ok(coreFence.length > 0 && coreFence.every((p) => p.center[2] < 0))
+  // …and `ownsEndFence` says the same without any geometry.
+  const declared = recordStation({ lod0: () => {}, lod1: () => {}, ownsEndFence: { arrival: true } }, flatParams())
+  assert.ok(declared.common.filter((p) => p.color === RAIL_LAYER.fence.color && Math.abs(Math.abs(p.center[2]) - endZ) < 0.1).every((p) => p.center[2] > 0))
+})
+
+test('capa común: el presupuesto de la capa es aparte y no admite vidrio', () => {
+  const own = rec()
+  own.box([10, 3, 0], [1, 1, 1], 0)
+  const lod1 = rec()
+  lod1.box([10, 3, 0], [1, 1, 1], 0)
+  const heavy = rec()
+  for (let i = 0; i <= STATIONKIT_BUDGET.commonTriangles / 12; i++) heavy.box([10, 1.21, i], [1, 0.01, 0.1], 0)
+  const tooMuch = checkBudget({ lod0: [...own.pieces, ...heavy.pieces], lod1: lod1.pieces, own: own.pieces, common: heavy.pieces })
+  assert.ok(tooMuch.some((v) => /capa ferroviaria común/.test(v)))
+  const glassy = rec()
+  glassy.box([10, 3, 0], [1, 1, 1], 0, { glass: true })
+  assert.ok(checkBudget({ lod0: [...own.pieces, ...glassy.pieces], lod1: lod1.pieces, own: own.pieces, common: glassy.pieces }).some((v) => /vidrio/.test(v)))
+  // A family at its full 2,800 keeps it: the common layer does not eat into it.
+  const full = rec()
+  for (let i = 0; i < Math.floor(STATIONKIT_BUDGET.lod0Triangles / 12); i++) full.box([10, 3, i], [1, 1, 1], 0)
+  const common = commonOf()
+  assert.deepEqual(checkBudget({ lod0: [...full.pieces, ...common], lod1: lod1.pieces, own: full.pieces, common }), [])
+})
+
+test('rótulo del maquinista: dentro del parabrisas desde la parada, enmarcado y sin nada delante', () => {
+  for (const x of STOPPED_EYE.xs) for (const pt of driverBoardPoints()) assert.ok(inWindscreen(pt, x), `(${pt}) desde x = ${x}`)
+  // The 0.2.3 board (z = +10) is behind the stopped driver: that is why this one exists.
+  assert.ok(!inWindscreen([4.2, 4.15, 10], 0))
+  // Outside the gálibo, on the slab, ahead of the queues and the station master.
+  assert.ok(DRIVER_BOARD.x - DRIVER_BOARD.width / 2 >= GALIBO.halfWidth)
+  // …and on the platform, never over the gap: a real 駅名標 does not overhang the edge.
+  assert.ok(DRIVER_BOARD.x - DRIVER_BOARD.width / 2 >= PLATFORM_GEOM.inner)
+  assert.ok(DRIVER_BOARD.z > 29.5 + 0.5 && DRIVER_BOARD.z < PLATFORM_GEOM.len / 2)
+  // Planted faults: no frame; a post between the eye and the board.
+  const bare = commonOf().filter((p) => p.color !== 0x3a3f45)
+  assert.ok(checkDriverBoard(bare).some((v) => /marco/.test(v)))
+  const blocked = rec()
+  blocked.box([2.8, 2.7, 33], [0.6, 3, 0.3], 0, { rest: 'slab' }) // a column 1.5 u in front of the board
+  assert.ok(checkDriverBoard([...commonOf(), ...blocked.pieces]).some((v) => /lo tapa/.test(v)))
+})
+
+test('report: un sustrato informa 0 draws de LOD1 y la capa común se presupuesta aparte', () => {
+  const base = {
+    id: 'nara',
+    family: 'green',
+    subvariant: 0,
+    kind: 'substrate' as const,
+    lod0Draws: 1,
+    lod0Triangles: 900,
+    commonTriangles: 300,
+    lod1Draws: 0,
+    lod1Triangles: 0,
+    textures: 0,
+    lights: 0,
+    violations: [],
+  }
+  const report = (patch = {}): StationKitReport => ({ families: [], stations: [{ ...base, ...patch }], retired: {}, meshes: 1, triangles: 900 })
+  assert.doesNotThrow(() => assertStationKitReport(report()))
+  assert.throws(() => assertStationKitReport(report({ lod1Draws: 1 })))
+  assert.throws(() => assertStationKitReport(report({ commonTriangles: 301 })))
+  assert.throws(() => assertStationKitReport(report({ kind: 'shell' })), /LOD1/)
+  assert.doesNotThrow(() => assertStationKitReport(report({ kind: 'shell', lod1Draws: 1, lod0Triangles: 3100 })))
+  assert.throws(() => assertStationKitReport(report({ kind: 'shell', lod1Draws: 1, lod0Triangles: 3101 })))
 })
