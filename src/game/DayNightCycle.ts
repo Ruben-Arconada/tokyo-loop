@@ -810,6 +810,11 @@ export class DayNightCycle {
     // A closed sky hides the stars long before it hides the city glow.
     this.starsMaterial.opacity = this.nightFactor * 0.75 * clearAmount
     this.starsBrightMaterial.opacity = this.nightFactor * 0.95 * clearAmount
+    // By day they are drawn at zero opacity — 3,020 points and two draws for
+    // nothing. Toggling `visible` re-keys no program (and warmup.ts compiles
+    // hidden objects anyway); the world hash walks the graph, not `.visible`.
+    this.stars.visible = this.starsMaterial.opacity > 0.01
+    this.starsBright.visible = this.starsBrightMaterial.opacity > 0.01
     this.stars.position.copy(focusPoint)
     this.starsBright.position.copy(focusPoint)
     // Sky dome follows the cab so its gradient (and margins against distant

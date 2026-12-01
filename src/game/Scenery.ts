@@ -4,7 +4,7 @@ import { applyFootHaze } from './atmosphere'
 import { groundHeightAt, HILL_STATION_ID, mountainRoadPath, trenchPortalOffset, terrainRelief, BASE_GROUND_Y } from './Track'
 import type { DayNightCycle } from './DayNightCycle'
 import { STATIONS, type ZoneTier } from '../data/stations'
-import { makeCloudTexture, makeNeonSignTexture, makeWindowGridTexture, makeRoofTileTexture, applyProgressiveWindows } from './signage'
+import { makeCloudTexture, makeCumulusAtlas, makeNeonSignTexture, makeWindowGridTexture, makeRoofTileTexture, applyProgressiveWindows } from './signage'
 import { registerPool, applySeasonToPool, type Season, type SeasonalPool, type Weather } from './Seasons'
 import { SakuraCanopyCloud, PetalCarpet, makeLumpySphereGeometry, type CarpetSpot } from './SakuraCanopy'
 import { worldStream, mulberry32 } from './Rng'
@@ -70,6 +70,13 @@ export const NEON_SIGNS: { text: string; bg: string; fg: string }[] = [
 ]
 
 const CLOUD_COUNT = 26
+/**
+ * The volume clouds' ring (WP-31). Each billboard stays under the same width
+ * cap (radius × 0.28 / 0.4), so no single quad eats more fill than before;
+ * there are simply more of them, because 26 left the cab's strip of sky with
+ * two clouds in it. Still one instanced draw.
+ */
+const CLOUD_COUNT_VOLUME = 36
 const PETALS_PER_CLUSTER = 40
 
 /**
@@ -150,6 +157,107 @@ varying vec2 vUv;
 void main() {
   vec4 tex = texture2D(map, vUv);
   gl_FragColor = vec4(tex.rgb * tint, tex.a * opacity);
+}
+`
+
+// ————————————————————————————————————————————————————————————————
+// Volume clouds (WP-31). The same billboards in the same single draw, but the
+// texture is the cumulus atlas of signage.ts — normals, a soft blob and an
+// eroded alpha — and the fragment lights it with the sky's own sun. `tint` is still
+// what update() makes of the horizon colour, so a cloud keeps sitting in its
+// sky; the shading only redistributes that colour between a lit top and a
+// shaded belly. Nothing here can exceed `tint × CUMULUS_LIGHT.lit` (the
+// silver lining is clamped to it), which is how a white noon cloud stays off
+// the clip: the brightest texel is exactly the flat cloud of 0.2.3.
+//
+// Calibration, all in one place for whoever tunes it live:
+//   shadow     what the side turned away from the sun keeps (0..1 of tint)
+//   shadowTint cool cast of that shade — skylight, not sunlight, fills it
+//   skyFill    share of the light that comes from straight above (the sky),
+//              the rest from the sun's direction
+//   belly      how much darker the flat base reads than the side above it
+//   silver     extra light on thin rims when the sun stands behind the cloud
+//   lit        the lit top's level, ≤ 1 so it never outshines today's flat white
+const CUMULUS_LIGHT = {
+  shadow: 0.68,
+  shadowTint: [0.86, 0.9, 1.0],
+  skyFill: 0.3,
+  belly: 0.3,
+  silver: 0.35,
+  lit: 1.0,
+} as const
+const glslFloat = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v))
+
+const CUMULUS_VERTEX = /* glsl */ `
+uniform float uTime;
+uniform vec3 sunDir;
+varying vec2 vUv;
+varying float vLocalY;
+varying float vFlip;
+varying vec3 vSun;
+varying float vBehind;
+void main() {
+  vec3 center = instanceMatrix[3].xyz;
+  // Which of the four variants, and mirrored or not: read off the seeded
+  // position, so it costs no attribute and no draw from the 'clouds' stream.
+  float pick = fract(center.x * 0.0137 + center.z * 0.0291);
+  float variant = floor(pick * 4.0);
+  vFlip = fract(pick * 7.0) > 0.5 ? -1.0 : 1.0;
+  vec2 local = vec2(vFlip < 0.0 ? 1.0 - uv.x : uv.x, uv.y);
+  vUv = (vec2(mod(variant, 2.0), floor(variant * 0.5)) + local) * 0.5;
+  vLocalY = uv.y;
+  float a = uTime * 0.0035;
+  float ca = cos(a);
+  float sa = sin(a);
+  center.xz = mat2(ca, -sa, sa, ca) * center.xz;
+  float sx = length(instanceMatrix[0].xyz);
+  float sy = length(instanceMatrix[1].xyz);
+  vec3 camRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+  vec3 camUp = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+  vec3 camBack = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
+  // The sun in the billboard's own frame — the frame the atlas normals live in.
+  vSun = vec3(dot(sunDir, camRight), dot(sunDir, camUp), dot(sunDir, camBack));
+  // Sun behind the cloud (looking towards it): thin rims glow.
+  vec3 toCloud = normalize(center - cameraPosition);
+  vBehind = pow(max(dot(toCloud, sunDir), 0.0), 6.0);
+  vec3 wp = center + camRight * position.x * sx + camUp * position.y * sy;
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+}
+`
+const CUMULUS_FRAGMENT = /* glsl */ `
+uniform sampler2D map;
+uniform vec3 tint;
+uniform float opacity;
+uniform float shade;
+uniform float lid;
+varying vec2 vUv;
+varying float vLocalY;
+varying float vFlip;
+varying vec3 vSun;
+varying float vBehind;
+void main() {
+  vec4 tex = texture2D(map, vUv);
+  if (max(tex.a, tex.b) < 0.004) discard;
+  vec2 nxy = vec2((tex.r * 2.0 - 1.0) * vFlip, tex.g * 2.0 - 1.0);
+  vec3 n = vec3(nxy, sqrt(max(0.0, 1.0 - dot(nxy, nxy))));
+  // Wrapped Lambert: cumulus scatter light deep into their shaded side.
+  float sun = clamp(dot(n, vSun) * 0.6 + 0.4, 0.0, 1.0);
+  float sky = n.y * 0.5 + 0.5;
+  float lit = mix(sun, sky, ${glslFloat(CUMULUS_LIGHT.skyFill)});
+  vec3 shadowCol = vec3(${CUMULUS_LIGHT.shadowTint.map(glslFloat).join(', ')}) * ${glslFloat(CUMULUS_LIGHT.shadow)};
+  vec3 light = mix(shadowCol, vec3(${glslFloat(CUMULUS_LIGHT.lit)}), lit);
+  // The flat base: the lowest part of every variant is in its own shadow.
+  light *= 1.0 - ${glslFloat(CUMULUS_LIGHT.belly)} * smoothstep(0.42, 0.18, vLocalY);
+  light += ${glslFloat(CUMULUS_LIGHT.silver)} * vBehind * (1.0 - tex.b) * (1.0 - tex.b);
+  // Never past the lit top: the rim may catch up with it, not outshine it.
+  light = min(light, vec3(${glslFloat(CUMULUS_LIGHT.lit)}));
+  // shade = 0 is the flat 0.2.3 colour (night, a lightning flash); a closed
+  // lid takes part of the modelling away, not all of it.
+  // Under a closing lid the heaped cauliflower outline melts into the soft
+  // blob of channel B: a storm's nimbus is a dark mass, and a charcoal
+  // cumulus silhouette reads as smoke.
+  float a = mix(tex.a, smoothstep(0.2, 0.85, tex.b), lid);
+  gl_FragColor = vec4(tint * mix(vec3(1.0), light, shade), a * opacity);
 }
 `
 
@@ -2739,20 +2847,26 @@ export class Scenery {
   }
 
   private buildClouds() {
-    const tex = makeCloudTexture()
+    // `?sky=lite` is 0.2.3 to the byte: flat blob, flat shader. Otherwise the
+    // cumulus atlas with its own lighting — `sunDir` and `shade` are simply
+    // unused by the lite program.
+    const lite = GFX.skyLite
     this.cloudMat = new THREE.ShaderMaterial({
       uniforms: {
-        map: { value: tex },
+        map: { value: lite ? makeCloudTexture() : makeCumulusAtlas() },
         tint: { value: new THREE.Color(0xffffff) },
         opacity: { value: 0.85 },
         uTime: { value: 0 },
+        sunDir: { value: new THREE.Vector3(0, 1, 0) },
+        shade: { value: 1 },
+        lid: { value: 0 },
       },
-      vertexShader: CLOUD_VERTEX,
-      fragmentShader: CLOUD_FRAGMENT,
+      vertexShader: lite ? CLOUD_VERTEX : CUMULUS_VERTEX,
+      fragmentShader: lite ? CLOUD_FRAGMENT : CUMULUS_FRAGMENT,
       transparent: true,
       depthWrite: false,
     })
-    this.cloudsMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), this.cloudMat, CLOUD_COUNT)
+    this.cloudsMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), this.cloudMat, GFX.skyLite ? CLOUD_COUNT : CLOUD_COUNT_VOLUME)
     this.cloudsMesh.frustumCulled = false
     // NOT part of the static world, however much it looks like scenery: the
     // ring is reseeded on every weather change, and the draws come off the
@@ -2780,9 +2894,11 @@ export class Scenery {
   private seedClouds() {
     const heavy = this.weatherLook === 'rain' || this.weatherLook === 'storm'
     const mid = this.weatherLook === 'cloudy'
+    const vol = !GFX.skyLite
     const dummy = new THREE.Object3D()
-    for (let i = 0; i < CLOUD_COUNT; i++) {
-      const angle = (i / CLOUD_COUNT) * Math.PI * 2 + this.rngClouds() * 0.4
+    const count = this.cloudsMesh.count
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 + this.rngClouds() * 0.4
       // Kept far out, with width capped relative to distance, so no single
       // transparent quad ever eats a huge slice of mobile fill rate.
       const radius = heavy ? 1100 + this.rngClouds() * 1900 : mid ? 1300 + this.rngClouds() * 2100 : 1500 + this.rngClouds() * 2400
@@ -2790,10 +2906,14 @@ export class Scenery {
         heavy ? 520 + this.rngClouds() * 520 : mid ? 400 + this.rngClouds() * 500 : 320 + this.rngClouds() * 480,
         radius * (heavy ? 0.4 : 0.28),
       )
-      const y = heavy ? 200 + this.rngClouds() * 220 : mid ? 250 + this.rngClouds() * 300 : 300 + this.rngClouds() * 380
+      // Volume clouds ride lower in fair weather: the cab's window of sky is
+      // a strip a dozen degrees tall, and the old 300–680 band parked half
+      // the ring above it. Same draws from the stream either way.
+      const y = heavy ? 200 + this.rngClouds() * 220 : mid ? 250 + this.rngClouds() * 300 : vol ? CLEAR_CLOUD_Y[0] + this.rngClouds() * CLEAR_CLOUD_Y[1] : 300 + this.rngClouds() * 380
       dummy.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius)
-      // Storm slabs flatten out; fair-weather puffs stay rounder.
-      dummy.scale.set(w, w * (heavy ? 0.3 : 0.42), 1)
+      // Storm slabs flatten out; fair-weather puffs stay rounder. A volume
+      // cloud keeps its atlas tile's own 2:1, or the spheres turn to eggs.
+      dummy.scale.set(w, w * (heavy ? (vol ? 0.36 : 0.3) : vol ? 0.5 : 0.42), 1)
       dummy.updateMatrix()
       this.cloudsMesh.setMatrixAt(i, dummy.matrix)
     }
@@ -2898,8 +3018,19 @@ export class Scenery {
     const tint = this.cloudMat.uniforms.tint.value as THREE.Color
     tint.copy(horizon).lerp(WHITE, 0.55).multiplyScalar(1 - night * 0.82)
     if (o > 0.001) tint.lerp(overcastTintTarget, (raining && !snowing ? 0.85 : 0.7) * o)
-    this.cloudMat.uniforms.opacity.value = (0.85 - night * 0.55) * (1 + (raining ? 0.3 : 0.18) * o)
+    this.cloudMat.uniforms.opacity.value = (0.85 - night * 0.55) * (1 + (raining ? 0.3 : 0.18) * o) * (GFX.skyLite ? 1 : 1 - CLOUD_VOLUME_LID_SHEER * o)
     this.cloudMat.uniforms.uTime.value = this.time
+    // Volume shading fades to the flat colour where there is no sun to model
+    // it: at night, under a closing lid (diffuse light has no direction), and
+    // in a lightning flash — the lid lights up from inside, evenly, exactly as
+    // bright as the flat clouds did.
+    ;(this.cloudMat.uniforms.sunDir.value as THREE.Vector3).copy(dayNight.sunDirection)
+    // The flat blobs let the flashing sky show through their thin bodies;
+    // the solid volumes hide it, so they take the flash on themselves — the
+    // lid lit from within, as bright on screen as the see-through blobs were.
+    if (!GFX.skyLite && dayNight.flash > 0.001) tint.lerp(CLOUD_FLASH, Math.min(1, dayNight.flash) * CLOUD_FLASH_LIFT)
+    this.cloudMat.uniforms.lid.value = o
+    this.cloudMat.uniforms.shade.value = (1 - night) * (1 - CLOUD_SHADE_OVERCAST * o) * (1 - Math.min(1, dayNight.flash))
 
     // The sea breathes: streak texture creeping shoreward, foam pulsing on
     // the ~9-second rhythm of real surf. Two uniform-ish writes per frame.
@@ -2998,6 +3129,19 @@ const WHITE = new THREE.Color(0xffffff)
 // read as smoke plumes — panel ronda 1), a middle gray for plain cloudy,
 // and a genuinely dark nimbus for rain (director's note: rain clouds must
 // be DARK, and never the same clouds as fair weather).
+/** Fair-weather band of the volume clouds: base height and spread (world units). */
+const CLEAR_CLOUD_Y = [210, 330] as const
+/** How much of the volume shading a full overcast takes away (the rest keeps storm bellies dark). */
+const CLOUD_SHADE_OVERCAST = 0.55
+/**
+ * The flat blobs were never more than 85 % opaque, and the dark nimbus of a
+ * storm got its softness from the sky showing through. The atlas is solid at
+ * the core, so under a lid it is thinned by this much to keep that softness.
+ */
+const CLOUD_VOLUME_LID_SHEER = 0.3
+/** Sheet-lightning white (DayNightCycle's FLASH_COLOR) and how far a full flash carries a volume cloud towards it. */
+const CLOUD_FLASH = new THREE.Color(0xdfe8ff)
+const CLOUD_FLASH_LIFT = 0.18
 const OVERCAST_CLOUD = new THREE.Color(0x99a1ab)
 const MID_CLOUD = new THREE.Color(0x848d98)
 const STORM_CLOUD = new THREE.Color(0x424a55)

@@ -147,6 +147,14 @@ export interface GfxFlags {
    * sky darker than the fog in front of it. Honoured for everyone.
    */
   readonly air: 'on' | 'legacy'
+  /**
+   * `?sky=lite` — the 0.2.3 clouds: flat white blobs tinted as one colour,
+   * where the default lights a cumulus atlas with the real sun (top lit,
+   * belly in shade). Same draw, same texture memory either way; the fuse
+   * ladder's first rung (acta C2) and the A/B for WP-31. Honoured for
+   * everyone.
+   */
+  readonly skyLite: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -171,6 +179,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   hudBlurLegacy: false,
   houseArt: true,
   air: 'on',
+  skyLite: false,
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -217,6 +226,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     hudBlurLegacy: params.get('hudblur') === 'legacy',
     houseArt: params.get('houses') !== 'legacy',
     air: params.get('air') === 'legacy' ? 'legacy' : 'on',
+    skyLite: params.get('sky') === 'lite',
   }
 }
 

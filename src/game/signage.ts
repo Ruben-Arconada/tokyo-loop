@@ -697,6 +697,205 @@ export function makeCloudTexture(): THREE.DataTexture {
   return tex
 }
 
+/** Fixed grain of the cumulus atlas — its own literal, like every new texture (see ARTWORK_SEEDS). */
+const CUMULUS_SEED = 0x3c0a11d5
+
+/** Layout of the cumulus atlas: a 2×2 grid of cloud variants. The cloud shader picks one per instance. */
+export const CUMULUS_ATLAS = Object.freeze({ width: 512, height: 256, cols: 2, rows: 2 })
+
+/**
+ * The volume clouds' atlas (WP-31): four cumulus variants, each a union of
+ * spheres seen from the side — big bodies along a flat base, smaller
+ * cauliflower heads riding their upper rims. It is a NORMAL map with an
+ * alpha, not a picture: the cloud shader lights it with the real sun, so the
+ * top facing the light is bright, the belly is in shade, and a cloud at dusk
+ * is lit from the side the sun is actually on.
+ *
+ *   R, G  the surface normal's screen x / y (0.5 = 0), from the winning sphere
+ *   B     the coverage blurred into a soft blob: low near the outline, where
+ *         a sun behind the cloud shines through the thin edge, and the
+ *         rounded silhouette a storm lid melts the cauliflower back to
+ *   A     coverage, its rim eroded by fixed-seed value noise so the edge is
+ *         wispy rather than a row of perfect circles
+ *
+ * Same size and format as the flat blob it sits beside (512×256 RGBA, no
+ * mips — 0.5 MiB), so the sky costs no more memory than it did. Linear data
+ * on purpose (NoColorSpace): an sRGB decode would bend the normals. Raw bytes
+ * for the reason makeCloudTexture gives: no canvas premultiplication.
+ */
+export function makeCumulusAtlas(): THREE.DataTexture {
+  const { width: W, height: H, cols, rows } = CUMULUS_ATLAS
+  const tw = W / cols
+  const th = H / rows
+  const rnd = mulberry32(CUMULUS_SEED)
+  const data = new Uint8Array(W * H * 4)
+  // Value noise on a coarse wrapping lattice, for the eroded rim. One
+  // lattice for the whole atlas: neighbouring tiles never touch (their
+  // margins are empty). `u`, `v` may run past 1 — the lattice wraps.
+  const NG = 24
+  const lattice = new Float32Array(NG * NG)
+  for (let i = 0; i < lattice.length; i++) lattice[i] = rnd()
+  const at = (x: number, y: number) => lattice[(((y % NG) + NG) % NG) * NG + (((x % NG) + NG) % NG)]
+  const noise = (u: number, v: number): number => {
+    const x = u * NG
+    const y = v * NG
+    const x0 = Math.floor(x)
+    const y0 = Math.floor(y)
+    const fx = x - x0
+    const fy = y - y0
+    const sx = fx * fx * (3 - 2 * fx)
+    const sy = fy * fy * (3 - 2 * fy)
+    const a = at(x0, y0)
+    const b = at(x0 + 1, y0)
+    const c = at(x0, y0 + 1)
+    const d = at(x0 + 1, y0 + 1)
+    return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy
+  }
+  const tileA = new Float32Array(tw * th)
+  for (let v = 0; v < cols * rows; v++) {
+    const ox = (v % cols) * tw
+    const oy = Math.floor(v / cols) * th
+    // Tile-local, y UP (the texture is uploaded without a flip, so row 0 is
+    // the bottom of the tile). The flat base sits a fifth of the way up.
+    const margin = 3
+    const base = th * (0.2 + rnd() * 0.06)
+    const puffs: [number, number, number][] = []
+    // Bodies: a bell of sizes along the base, biggest near the middle — the
+    // tower of a fair-weather cumulus. Variants differ in count and skew.
+    const bodies = 4 + Math.floor(rnd() * 3)
+    const skew = (rnd() - 0.5) * 0.25
+    for (let i = 0; i < bodies; i++) {
+      const f = (i + 0.5) / bodies
+      const cx = tw * (0.16 + 0.68 * f + (rnd() - 0.5) * 0.06)
+      const bell = Math.exp(-(((f - 0.5 - skew) / 0.3) ** 2))
+      const r = th * (0.17 + 0.2 * bell + rnd() * 0.06)
+      puffs.push([cx, base + r * (0.35 + rnd() * 0.25), r])
+    }
+    // Heads: smaller spheres on the upper rim of each body, then smaller
+    // ones again on theirs — the heaped cauliflower of a growing cumulus.
+    // Two generations are enough at the size a cloud is ever seen.
+    let from = 0
+    for (const [count, size] of [[3, 0.42], [2, 0.5]] as const) {
+      const to = puffs.length
+      for (let i = from; i < to; i++) {
+        const [bx, by, br] = puffs[i]
+        const heads = 1 + Math.floor(rnd() * count)
+        for (let k = 0; k < heads; k++) {
+          const ang = Math.PI * (0.12 + 0.76 * rnd())
+          const rr = br * (size * 0.8 + rnd() * size * 0.5)
+          const dist = br * (0.7 + rnd() * 0.18)
+          puffs.push([bx + Math.cos(ang) * dist, by + Math.sin(ang) * dist, rr])
+        }
+      }
+      from = to
+    }
+    // Every sphere is shrunk to stay inside its tile, so no texel of one
+    // variant can bleed into a neighbour under linear filtering.
+    // A head that had to shrink to almost nothing is dropped rather than
+    // left as a lone speck above the cloud.
+    for (const p of puffs) {
+      const fit = Math.min(p[2], p[0] - margin, tw - margin - p[0], th - margin - p[1])
+      p[2] = fit >= Math.max(4, p[2] * 0.5) ? fit : 0
+    }
+    for (let y = 0; y < th; y++) {
+      for (let x = 0; x < tw; x++) {
+        // A SOFT union of the spheres: each one's normal weighs in by how far
+        // in front it stands, so the creases where two puffs meet are folds,
+        // not the hard seams a plain "front-most wins" draws. `inside` is the
+        // linear distance in from the nearest sphere's rim (0..1), for the edge.
+        let wSum = 0
+        let nx = 0
+        let ny = 0
+        let inside = 0
+        let best = -Infinity
+        for (let p = 0; p < puffs.length; p++) {
+          const [cx, cy, r] = puffs[p]
+          const dx = x + 0.5 - cx
+          const dy = y + 0.5 - cy
+          const q = r * r - dx * dx - dy * dy
+          if (q <= 0) continue // also every dropped head (r = 0)
+          const h = Math.sqrt(q)
+          // Bodies sit deeper than heads: compare heights in a common frame
+          // with the bigger sphere's centre a little further back.
+          const front = h + r * 0.15
+          if (front > best) best = front
+          const k = Math.exp(front / 5)
+          wSum += k
+          nx += (k * dx) / r
+          ny += (k * dy) / r
+          inside = Math.max(inside, 1 - Math.sqrt(dx * dx + dy * dy) / r)
+        }
+        let alpha = 0
+        if (wSum > 0) {
+          nx /= wSum
+          ny /= wSum
+          const u = (ox + x) / W
+          const w = (oy + y) / H
+          // A flat base: below it the cloud thins out fast, and the normal
+          // there turns to face down — the shaded belly.
+          const underBase = Math.min(1, Math.max(0, (base - y) / (th * 0.08)))
+          ny = ny * (1 - underBase) - underBase
+          const n = noise(u * 2, w * 2) * 0.6 + noise(u * 6, w * 6) * 0.4
+          const edge = inside - (n - 0.45) * 0.35
+          alpha = Math.min(1, Math.max(0, edge / 0.22))
+          alpha = alpha * alpha * (3 - 2 * alpha) * (1 - underBase * underBase)
+        }
+        const len = Math.hypot(nx, ny)
+        if (len > 1) {
+          nx /= len
+          ny /= len
+        }
+        const i = ((oy + y) * W + ox + x) * 4
+        data[i] = Math.round((nx * 0.5 + 0.5) * 255)
+        data[i + 1] = Math.round((ny * 0.5 + 0.5) * 255)
+        data[i + 3] = Math.round(alpha * 255)
+        tileA[y * tw + x] = alpha
+      }
+    }
+    // B: the coverage blurred to a soft blob (three box passes ≈ a gaussian),
+    // faded to nothing at the tile's own border so a blob can never be cut
+    // by the quad's edge.
+    blurTile(tileA, tw, th, 9)
+    for (let y = 0; y < th; y++) {
+      for (let x = 0; x < tw; x++) {
+        const border = Math.min(x, tw - 1 - x, y, th - 1 - y)
+        const win = Math.min(1, Math.max(0, (border - 2) / 12))
+        data[((oy + y) * W + ox + x) * 4 + 2] = Math.round(Math.min(1, tileA[y * tw + x] * win) * 255)
+      }
+    }
+  }
+  const tex = new THREE.DataTexture(data, W, H)
+  tex.colorSpace = THREE.NoColorSpace
+  tex.flipY = false
+  // No mips, as for the flat blobs: the clouds are always mid-size on screen.
+  tex.generateMipmaps = false
+  tex.minFilter = THREE.LinearFilter
+  tex.magFilter = THREE.LinearFilter
+  tex.needsUpdate = true
+  return tex
+}
+
+/** In-place separable box blur of a w×h scalar field, three passes (≈ gaussian), clamped at the edges. */
+function blurTile(f: Float32Array, w: number, h: number, radius: number) {
+  const tmp = new Float32Array(Math.max(w, h))
+  const pass = (n: number, stride: number, lines: number, lineStride: number) => {
+    for (let l = 0; l < lines; l++) {
+      const o = l * lineStride
+      let sum = 0
+      for (let k = -radius; k <= radius; k++) sum += f[o + Math.min(n - 1, Math.max(0, k)) * stride]
+      for (let i = 0; i < n; i++) {
+        tmp[i] = sum / (2 * radius + 1)
+        sum += f[o + Math.min(n - 1, i + radius + 1) * stride] - f[o + Math.max(0, i - radius) * stride]
+      }
+      for (let i = 0; i < n; i++) f[o + i * stride] = tmp[i]
+    }
+  }
+  for (let p = 0; p < 3; p++) {
+    pass(w, 1, h, w)
+    pass(h, w, w, 1)
+  }
+}
+
 /** One vertical neon sign: colored panel, vertical kanji column, thin border — Tokyo backstreet style. */
 export function makeNeonSignTexture(text: string, bg: string, fg: string): THREE.CanvasTexture {
   const W = 96

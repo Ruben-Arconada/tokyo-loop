@@ -105,3 +105,13 @@ test('?air=legacy devuelve la niebla plana de 0.2.3, para cualquiera', () => {
   assert.equal(parseGfxFlags('?air=off', true).air, 'on')
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?canon&air=legacy', false)), ['air=legacy'])
 })
+
+test('?sky=lite devuelve las nubes planas de 0.2.3, para cualquiera', () => {
+  assert.equal(parseGfxFlags('', false).skyLite, false)
+  assert.equal(parseGfxFlags('?sky=lite', false).skyLite, true)
+  assert.equal(parseGfxFlags('?canon&sky=lite&capture', true).skyLite, true)
+  // One position only: anything else is what ships.
+  assert.equal(parseGfxFlags('?sky=full', true).skyLite, false)
+  assert.equal(parseGfxFlags('?sky=', true).skyLite, false)
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?sky=lite', false)), ['skyLite=true'])
+})
