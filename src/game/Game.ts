@@ -10,6 +10,7 @@ import { WindshieldFX } from './WindshieldFX'
 import { City, PLATFORM_GEOM } from './City'
 import { CCTV_AIM, CCTV_BACK, CCTV_HEIGHT, CCTV_LATERAL, CCTV_PITCH_MAX, CCTV_PITCH_MIN, CCTV_YAW_LIMIT } from './cctvMount'
 import { Passengers } from './Passengers'
+import { timeBuild } from './buildTimes'
 import { Precipitation } from './Precipitation'
 import { TrainConsist, CAB_OFFSET, CONTACT_WIRE_Y } from './TrainConsist'
 import { interpolateLoopProgress, stepAlpha } from './renderInterp'
@@ -651,7 +652,7 @@ export class Game {
     // D5-4: the 袖看板 of the loud streets, fused into the neon mesh Scenery
     // built (same draw), BEFORE the shell audit checks the world and the
     // halos read it back; and the street's spots, asked of the world as built.
-    this.buildStreetNight()
+    if (GFX.sodeKanban || GFX.streetLife) timeBuild('street', () => this.buildStreetNight())
     // The static world is complete: does any of it stand inside a station
     // shell? Each builder asked before planting; this checks what they built
     // (the catenary, the utility line, the scatter, the landmark props), so a

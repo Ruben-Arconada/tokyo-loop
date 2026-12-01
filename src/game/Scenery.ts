@@ -21,7 +21,7 @@ import { SHELL_CLEARANCE, ShellClearance } from './stationShells'
 import { fabricBlocks } from './cityFabricTypes'
 import { drawDistance } from './drawDistance'
 import { PLATFORM_GEOM } from './platformGeom.ts'
-import { makeFacadeMaterial, setFacadeBoards } from './facadeShader'
+import { makeFacadeMaterial, setFacadeAllBoards, setFacadeBoards } from './facadeShader'
 import { loudBehindBoard } from './cityFabricLayout.ts'
 import { SKYLINE_PALETTE, LEGACY_SKYLINE_EMISSIVE } from './facadeLayout.ts'
 import { timeBuild } from './buildTimes.ts'
@@ -2584,16 +2584,17 @@ export class Scenery {
     // the material's three sources, not by the board's own station). Read
     // from what was actually placed, so the crossing nudge and the dropped
     // boards are the same ones.
-    setFacadeBoards(
-      this.lineBoards
-        .filter((b) => loudBehindBoard(this.track, b.t))
-        .map((b) => {
-          const p = this.track.pointAt(b.t)
-          const tg = this.track.tangentAt(b.t)
-          const l = Math.hypot(tg.x, tg.z) || 1
-          return { x: p.x, z: p.z, tx: tg.x / l, tz: tg.z / l }
-        }),
-    )
+    const boardFrame = (b: { t: number }) => {
+      const p = this.track.pointAt(b.t)
+      const tg = this.track.tangentAt(b.t)
+      const l = Math.hypot(tg.x, tg.z) || 1
+      return { x: p.x, z: p.z, tx: tg.x / l, tz: tg.z / l }
+    }
+    setFacadeBoards(this.lineBoards.filter((b) => loudBehindBoard(this.track, b.t)).map(boardFrame))
+    // Every board, loud backdrop or not (D5-2): no awning and no lit shop
+    // window stands behind any of them. Only the per-building answer reads
+    // this list, on the CPU, so it has no cap.
+    setFacadeAllBoards(this.lineBoards.map(boardFrame))
     boardMeshes.forEach((mesh, di) => {
       mesh.count = boardCounts[di]
       mesh.instanceMatrix.needsUpdate = true
