@@ -69,3 +69,62 @@ test('the window closes before the boarding cue, with half a second to spare', (
   const slots = Math.floor((SIGN_RESIDENCY.lastAfterOpen - SIGN_RESIDENCY.firstAfterOpen) / SIGN_RESIDENCY.spacing) + 1
   assert.ok(slots >= dwellFillOrder().length)
 })
+
+// ————— The train that did not stop (Rubén, 2026-12-01: "the station signs do not say the names") —————
+
+import { SIGN_CATCH_UP, SignCatchUp, catchUpOrder, firstMissing } from '../src/game/signResidency.ts'
+
+test('a moving train fills the board it is about to read first, then ahead, then behind', () => {
+  assert.deepEqual(catchUpOrder(), [0, 1, 2, -1, -2])
+  // Every offset it fills is in the resident set, and it covers the whole set.
+  const offsets = [...Array(N).keys()].filter((i) => signWanted(i, 10, N)).map((i) => ringOffset(i, 10, N)).sort((a, b) => a - b)
+  assert.deepEqual([...catchUpOrder()].sort((a, b) => a - b), offsets)
+})
+
+test('rolling through thirty stations without ever opening the doors leaves no board blank', () => {
+  // The resident set as City keeps it: released when unwanted, painted only by the catch-up.
+  const resident = new Set<number>()
+  const order = catchUpOrder()
+  const catchUp = new SignCatchUp()
+  let now = 0
+  let worstBlankSeconds = 0
+  for (let target = 0; target < N * 2; target++) {
+    const t = target % N
+    for (const i of [...resident]) if (!signWanted(i, t, N)) resident.delete(i)
+    // 12 s between stations at speed, in 1/30 s frames; the dwell window never arms.
+    let blankFor = resident.has(t) ? 0 : -1
+    for (let f = 0; f < 360; f++) {
+      now += 1 / 30
+      if (catchUp.due(now, false)) {
+        const k = firstMissing(order, (o) => resident.has((((t + o) % N) + N) % N))
+        if (k !== null) {
+          resident.add((((t + k) % N) + N) % N)
+          catchUp.painted(now)
+        }
+      }
+      if (blankFor < 0 && resident.has(t)) blankFor = (f + 1) / 30
+    }
+    worstBlankSeconds = Math.max(worstBlankSeconds, blankFor)
+    // Arriving: the target's board and the two after it are real.
+    for (const o of [0, 1, 2]) assert.ok(resident.has((t + o) % N), `target ${t}: board +${o} is blank on arrival`)
+    assert.ok(resident.size <= 5)
+  }
+  // Once caught up, the board the train is about to read is real within one catch-up step of the target moving on.
+  assert.ok(worstBlankSeconds <= SIGN_CATCH_UP.spacing + 1 / 30 + 1e-9, `target board blank for ${worstBlankSeconds}s`)
+})
+
+test('the catch-up never paints two boards closer than its spacing, and stands aside for a dwell', () => {
+  const c = new SignCatchUp()
+  assert.equal(c.due(0, false), true)
+  c.painted(0)
+  assert.equal(c.due(SIGN_CATCH_UP.spacing - 0.01, false), false)
+  assert.equal(c.due(SIGN_CATCH_UP.spacing, false), true)
+  // While the dwell's own window is armed the dwell paints, not this.
+  assert.equal(c.due(100, true), false)
+})
+
+test('firstMissing walks the order and says null when the set is whole', () => {
+  assert.equal(firstMissing([0, 1, 2, -1, -2], (o) => o !== 2), 2)
+  assert.equal(firstMissing([0, 1, 2, -1, -2], (o) => o > 0), 0)
+  assert.equal(firstMissing([0, 1, 2, -1, -2], () => true), null)
+})
