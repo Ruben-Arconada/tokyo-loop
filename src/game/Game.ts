@@ -2421,6 +2421,9 @@ export class Game {
       // over seconds, one frame of lag is nothing). The pane repaints itself
       // on quantised steps.
       frost: this.glassState.frost,
+      // The horizon seen through the glass, by reference (no copy): the room
+      // takes the hour's warmth from it, under ?cabsky=on (opt-in).
+      skyTint: this.dayNight.horizonColor,
     })
     if (this.train.targetStationIndex !== this.lastDestinationIdx) {
       this.lastDestinationIdx = this.train.targetStationIndex

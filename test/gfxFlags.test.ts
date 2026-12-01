@@ -202,9 +202,8 @@ test('los fusibles de la tercera reunión (cabina y techo del tren) devuelven la
   assert.equal(parseGfxFlags('?cabbake=legacy', false).cabBake, 'legacy')
   assert.equal(parseGfxFlags('?cabbake=off', true).cabBake, 'on')
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabbake=legacy', false)), ['cabBake=legacy'])
-  const cases: [string, 'cabCeil' | 'cabSky' | 'trainRoof'][] = [
+  const cases: [string, 'cabCeil' | 'trainRoof'][] = [
     ['?cabceil=legacy', 'cabCeil'],
-    ['?cabsky=off', 'cabSky'],
     ['?trainroof=off', 'trainRoof'],
   ]
   for (const [query, key] of cases) {
@@ -213,6 +212,14 @@ test('los fusibles de la tercera reunión (cabina y techo del tren) devuelven la
     assert.equal(parseGfxFlags(query.replace(/=.*/, '=1'), true)[key], true, query)
     assert.deepEqual(activeGfxFlags(parseGfxFlags(query, false)), [`${key}=false`], query)
   }
+  // The hour's tint did not pass two signed conditions at once (hue ≤ 10° and ΔE ≥ 3):
+  // it is opt-in, and anything but `on` — the old `off` included — is what ships.
+  assert.equal(GFX_DEFAULTS.cabSky, false)
+  assert.equal(parseGfxFlags('', false).cabSky, false)
+  assert.equal(parseGfxFlags('?cabsky=on', false).cabSky, true)
+  assert.equal(parseGfxFlags('?cabsky=off', true).cabSky, false)
+  assert.equal(parseGfxFlags('?cabsky=1', true).cabSky, false)
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabsky=on', false)), ['cabSky=true'])
   // The whole cab of the release candidate in one link, as the acta promises Rubén.
-  assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabbake=legacy&cabceil=legacy&cabsky=off', false)), ['cabBake=legacy', 'cabCeil=false', 'cabSky=false'])
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabbake=legacy&cabceil=legacy', false)), ['cabBake=legacy', 'cabCeil=false'])
 })

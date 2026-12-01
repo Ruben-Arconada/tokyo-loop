@@ -13,7 +13,8 @@ import {
   makeScuffedPanelTexture,
 } from './signage'
 import { enforceCab0212Budget, type Cab0212Report } from './cab0212Contract'
-import { GFX, OPAQUE_ORDER } from './gfxFlags'
+import { GFX, OPAQUE_ORDER, type GfxFlags } from './gfxFlags'
+import { BAKE_KIND, apertureSamples, bakeCabLight, cabLightFactors, type CabRoom } from './cabBake'
 import { GlassRepaintGate, glassKeyFrost, glassKeyNight } from './glassRepaint'
 import type { CabFraming } from './framing'
 
@@ -110,11 +111,80 @@ const BINNACLE_T = 0.09
  * invisible and apparently missing.
  */
 const BINNACLE_FACE = BINNACLE_T / 2 + 0.012
+/** Thickness of the interior lining (walls, header, roof): its inner faces sit half of it inside each plane. */
+const LINING_T = 0.11
+/** The inner faces of the header and the roof lining — where the cabceil fabrication hangs. */
+const HEADER_FACE_Z = SCREEN_Z + LINING_T / 2
+const ROOF_FACE_Y = CEIL - LINING_T / 2
+/**
+ * The cabceil pieces' art numbers (buildCeilingFabrication), sized for a
+ * 667×375 phone frame: joints and slats ≥ 2 px, slats ≥ 6 px apart. `albedo`
+ * scales the accent tint down to the dark lining the pieces are fixed to.
+ */
+const CEIL_FAB = Object.freeze({
+  /**
+   * Albedo against the lining's own (the pieces are merged into it), per
+   * kind of piece, measured on screen to land each within ±8 % of the panel
+   * around it (Yui) and the diffuser within +10 % of the roof beside it
+   * (Haruto): relief, not a pattern.
+   */
+  albedo: Object.freeze({ fabric: 0.9, diffuser: 1.0, outlet: 1.1, alongRoof: 0.95 }),
+  joint: Object.freeze({ width: 0.03, depth: 0.014 }),
+  screw: 0.022,
+  lamp: Object.freeze({ w: 0.62, d: 0.2, h: 0.04 }),
+  outlet: Object.freeze({ w: 0.26, d: 0.3, slats: 4, slat: Object.freeze({ w: 0.016, h: 0.026 }), pitch: 0.05 }),
+  /** `at`: the cover's centre, as a fraction of the header from the glass up to the roof. */
+  cover: Object.freeze({ w: 0.56, h: 0.12, t: 0.012, at: 0.8 }),
+})
+
 /** Half-width of the desk: short of the side walls, so the cab reads as a room with a desk in it rather than a bulkhead with holes. */
 const DESK_HALF_W = 1.72
 
-const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => {
-  const g = new THREE.BoxGeometry(w, h, d)
+/**
+ * The room as the window bake sees it (cabBake.ts, D3-1). Nothing here is a
+ * new dimension: every field is one of the constants above, which are the
+ * shared ones from TrainConsist — the windscreen is `WINDSCREEN` and the side
+ * windows are `CAB_SIDE_WINDOW` through `CAB_FRAMING.side`, the same record
+ * the lens and the wall openings read. Both side windows are one record
+ * mirrored, so the light is symmetric by construction.
+ */
+export const CAB_ROOM: CabRoom = Object.freeze({
+  floor: FLOOR,
+  ceil: CEIL,
+  halfW: INNER_HALF_W,
+  screenZ: SCREEN_Z,
+  bulkheadZ: BULKHEAD_Z,
+  desk: Object.freeze({ top: DESK_TOP, halfW: DESK_HALF_W, nearZ: DESK_NEAR_Z, farZ: DESK_FAR_Z }),
+  windscreen: Object.freeze({ halfW: WINDSCREEN.outer, bottom: SCREEN_BOTTOM, top: SCREEN_TOP, z: SCREEN_Z }),
+  side: Object.freeze({
+    x: CAB_FRAMING.side.x,
+    front: fwd(CAB_FRAMING.side.far),
+    back: fwd(CAB_FRAMING.side.near),
+    bottom: CAB_FRAMING.side.bottom,
+    top: CAB_FRAMING.side.top,
+  }),
+})
+
+/** The openings of CAB_ROOM as light samples, built once. */
+const CAB_SAMPLES = apertureSamples(CAB_ROOM)
+
+/** The cab's three fuses (gfxFlags.ts), read once at construction. Tests pass their own. */
+export type CabFlags = Pick<GfxFlags, 'cabBake' | 'cabCeil' | 'cabSky'>
+
+/** What the window bake may do to a part: see BAKE_KIND. Carried on the part until it is merged. */
+const bakeKind = (g: THREE.BufferGeometry, kind: number) => {
+  g.userData.bakeKind = kind
+  return g
+}
+
+/**
+ * `segs` subdivides the box (width, height, depth segments) so a baked
+ * gradient has vertices to live on. Only the window bake asks for it; without
+ * it the box is built exactly as it always was, which `?cabbake=legacy`
+ * depends on byte for byte.
+ */
+const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0, segs?: readonly [number, number, number]) => {
+  const g = segs ? new THREE.BoxGeometry(w, h, d, segs[0], segs[1], segs[2]) : new THREE.BoxGeometry(w, h, d)
   g.translate(x, y, z)
   return g
 }
@@ -240,7 +310,181 @@ export interface CabInstrumentState {
   coldOutside: number
   /** 0..1 — winter's grip on the pane; Game eases it, the pane repaints in gated steps (glassRepaint.ts). */
   frost: number
+  /**
+   * The sky's colour at the horizon this frame — DayNightCycle.horizonColor,
+   * by reference, never copied. A colour in three's LINEAR working space,
+   * the same space the room materials' `color` is in, so the two are mixed
+   * as they are: converting it to sRGB first would encode it twice (Marco).
+   * Only its chroma is used (cabRoomMultiplier). Optional: without it, or
+   * without `?cabsky=on` (the default), the room is the release candidate's.
+   */
+  skyTint?: { readonly r: number; readonly g: number; readonly b: number }
 }
+
+/**
+ * The hour's colour in the room (design meeting 3, D3-2), as art numbers.
+ * `mix` is the most the room leans toward the sky's chroma (≤ 0.12, the
+ * meeting's cap); `nightKeep` is how much of that the night takes away — at
+ * full night the cab is its certified tungsten, mixing at most
+ * mix × (1 − nightKeep) = 0.036; `chroma` caps how far from grey the room's
+ * multiplier may end up, measured AFTER winter's warmth (cozy) is in, so a
+ * blizzard sunset cannot stack two oranges. `warmth` is how far the
+ * horizon's red must stand above its blue (luma-normalised) for the full lean.
+ * `hueMax` is Yui's condition (2): the uguisu lining, as it is drawn, never
+ * turns more than this many degrees of CIELAB hue — the lean is scaled back
+ * until it does not.
+ */
+export const CAB_SKY = Object.freeze({ mix: 0.12, nightKeep: 0.7, chroma: 0.24, warmth: 0.6, hueMax: 10 })
+
+/**
+ * The lining as it is drawn before the room multiplier, linear: the shell's
+ * scuffed texture base (#272c28) × its tint (0xdfe6df). The bake and the
+ * texture's scuffs only scale it, so its hue is the lining's hue everywhere —
+ * this is what Yui's hue condition is measured on.
+ */
+export const CAB_LINING: { readonly r: number; readonly g: number; readonly b: number } = Object.freeze(
+  (() => {
+    const c = new THREE.Color('#272c28').multiply(new THREE.Color(0xdfe6df))
+    return { r: c.r, g: c.g, b: c.b }
+  })(),
+)
+
+const luma709 = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+/** CIELAB hue angle (degrees) of a linear-sRGB colour, D65. Allocation-free: it runs in the frame. */
+const labF = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116)
+function labHue(r: number, g: number, b: number): number {
+  const f = labF
+  const fx = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047)
+  const fy = f(0.2126 * r + 0.7152 * g + 0.0722 * b)
+  const fz = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883)
+  return (Math.atan2(200 * (fy - fz), 500 * (fx - fy)) * 180) / Math.PI
+}
+
+/** The smaller angle between two hues, in degrees. */
+const hueGap = (a: number, b: number) => {
+  const d = Math.abs(a - b) % 360
+  return d > 180 ? 360 - d : d
+}
+
+/**
+ * The room multiplier: ONE term for the whole room, the same for every room
+ * material (roomMats), written into `out` — no allocation, it runs every
+ * frame.
+ *
+ * `sky` false (the default; `?cabsky=on` turns it on): exactly the release candidate's expression,
+ * float for float — day/night/tunnel dimming and winter's warmth.
+ *
+ * `sky` true: that multiplier, leaned toward the chroma of the horizon by at
+ * most CAB_SKY.mix and then put back to its own luma, so only the colour
+ * moves: the exposure of the cab is untouched at every hour. The lean is
+ * scaled by (1 − tunnelFactor) — the very value Game passes to the audio's
+ * setTunnel, read here and nowhere stored or smoothed, so underground the
+ * tint is exactly zero and it starts to fade on the frame the reverb is told
+ * to change — and by (1 − nightKeep · nightFactor). Last, it is scaled back
+ * until `lining` (the surface it is drawn on) turns no more than
+ * CAB_SKY.hueMax degrees from where the release candidate put it.
+ */
+export function cabRoomMultiplier(
+  s: Pick<CabInstrumentState, 'nightFactor' | 'tunnelFactor' | 'coldOutside' | 'skyTint'>,
+  sky: boolean,
+  out: { r: number; g: number; b: number },
+  lining: { readonly r: number; readonly g: number; readonly b: number } = CAB_LINING,
+) {
+  const dark = Math.max(s.nightFactor, s.tunnelFactor)
+  const room = 1 - dark * 0.55
+  // Warm as it dims: after dark a cab is lit by its own tungsten, not by a
+  // grey dimmer. Tinting the multiplier gets that for free. When winter
+  // rides outside the glass, the warmth leans in further — most after dark,
+  // clearly visible even at noon. (Round 1: four judges read v1's whisper
+  // as no contrast at all; the amber must survive a JPEG.)
+  const cozy = s.coldOutside * (0.55 + 0.45 * dark)
+  out.r = Math.min(1.12, room * (1 + cozy * 0.13))
+  out.g = room * (1 - dark * 0.07 - cozy * 0.02)
+  out.b = room * (1 - dark * 0.2 - cozy * 0.22)
+  const t = s.skyTint
+  if (!sky || !t) return out
+  const tl = luma709(t.r, t.g, t.b)
+  if (!(tl > 1e-6)) return out
+  // The sky's chroma: its colour at luma 1, as a deviation from grey. Only
+  // its WARMTH counts: a day sky's blue is the white the eye has adapted to
+  // (the horizon at a clear noon is (0.49, 0.66, 0.89) — taken as it is, the
+  // cab went blue at midday), so the lean fades in as the horizon turns from
+  // blue to warm and is gone while it is blue. The blue hour gets no cold
+  // lean either: toward blue the uguisu green turns cyan within a few
+  // degrees, which Yui's condition (2) forbids as a white-balance fault.
+  const cr = t.r / tl - 1
+  const cg = t.g / tl - 1
+  const cb = t.b / tl - 1
+  const warm = cr - cb
+  const w = warm <= 0 ? 0 : warm >= CAB_SKY.warmth ? 1 : (warm / CAB_SKY.warmth) * (warm / CAB_SKY.warmth) * (3 - (2 * warm) / CAB_SKY.warmth)
+  const mix = CAB_SKY.mix * w * (1 - s.tunnelFactor) * (1 - CAB_SKY.nightKeep * s.nightFactor)
+  if (!(mix > 0)) return out
+  const r0 = out.r
+  const g0 = out.g
+  const b0 = out.b
+  const l0 = luma709(r0, g0, b0)
+  const c0r = r0 / l0 - 1
+  const c0g = g0 / l0 - 1
+  const c0b = b0 / l0 - 1
+  const cap = Math.max(CAB_SKY.chroma, Math.sqrt(c0r * c0r + c0g * c0g + c0b * c0b))
+  const hue0 = labHue(lining.r * r0, lining.g * g0, lining.b * b0)
+  if (leanRoom(out, r0, g0, b0, l0, cr, cg, cb, cap, mix, lining, hue0) <= CAB_SKY.hueMax) return out
+  // Too far round the wheel: the largest lean that keeps the hue, by
+  // bisection (the turn grows with the lean). A dozen steps, no allocation.
+  let lo = 0
+  let hi = mix
+  for (let i = 0; i < 12; i++) {
+    const m = (lo + hi) / 2
+    if (leanRoom(out, r0, g0, b0, l0, cr, cg, cb, cap, m, lining, hue0) <= CAB_SKY.hueMax) lo = m
+    else hi = m
+  }
+  leanRoom(out, r0, g0, b0, l0, cr, cg, cb, cap, lo, lining, hue0)
+  return out
+}
+
+/**
+ * cabRoomMultiplier's lean at `m`: (r0, g0, b0) tinted by the sky's chroma
+ * (cr, cg, cb), put back to the room's luma l0, its chroma capped after cozy
+ * (never further from grey than `cap`), written into `out`. Returns how many
+ * degrees it turns the lining's hue from hue0. A plain function of numbers —
+ * no closure, nothing allocated in the frame.
+ */
+function leanRoom(
+  out: { r: number; g: number; b: number },
+  r0: number,
+  g0: number,
+  b0: number,
+  l0: number,
+  cr: number,
+  cg: number,
+  cb: number,
+  cap: number,
+  m: number,
+  lining: { readonly r: number; readonly g: number; readonly b: number },
+  hue0: number,
+): number {
+  let r = r0 * (1 + m * cr)
+  let g = g0 * (1 + m * cg)
+  let b = b0 * (1 + m * cb)
+  const k = l0 / luma709(r, g, b)
+  r *= k
+  g *= k
+  b *= k
+  const dr = r / l0 - 1
+  const dg = g / l0 - 1
+  const db = b / l0 - 1
+  const chroma = Math.sqrt(dr * dr + dg * dg + db * db)
+  const f = chroma > cap ? cap / chroma : 1
+  out.r = l0 * (1 + dr * f)
+  out.g = l0 * (1 + dg * f)
+  out.b = l0 * (1 + db * f)
+  return hueGap(labHue(lining.r * out.r, lining.g * out.g, lining.b * out.b), hue0)
+}
+
+/** cabRoomMultiplier's outputs, reused every frame: the room as it was, and the lining with the hour in it. */
+const ROOM = { r: 1, g: 1, b: 1 }
+const LINING = { r: 1, g: 1, b: 1 }
 
 /** Tiny deterministic PRNG for the frost speckle — artwork, not gameplay. */
 function frostRng(seed: number) {
@@ -277,6 +521,15 @@ export class CabInterior {
   private readonly gaugeGlow: THREE.MeshBasicMaterial[] = []
   /** The room's unlit materials, scaled together by one day/night/tunnel term. */
   private readonly roomMats: THREE.MeshBasicMaterial[] = []
+  /**
+   * The ones that also take the hour's colour (D3-2): the lining only —
+   * header, roof, jambs, walls. Everything an instrument is read against
+   * (the desk and binnacle, the accent frames and bezels, the handles, the
+   * printed planes) keeps the luma-only term: tinted, the warm binnacle cost
+   * the annunciators and the NEXT screen up to 0.9 % of contrast under a
+   * deutan simulation at sunset (Lena's gate). Same luma either way.
+   */
+  private readonly skyMats: THREE.MeshBasicMaterial[] = []
   private readonly disposables: (THREE.BufferGeometry | THREE.Material | THREE.Texture)[] = []
   /** Wall fittings, handed to the desk's lighter material so they are visible against the wall. */
   private readonly trim: THREE.BufferGeometry[] = []
@@ -307,7 +560,20 @@ export class CabInterior {
   /** Free-running phase for the compressor cycle the MR needle rides on. */
   private compressorPhase = 0
 
-  constructor(scene: THREE.Scene) {
+  /** Box segments, only when the window bake will use them (`?cabbake=legacy` builds every box unsplit). */
+  private readonly bakeSegs = (s: readonly [number, number, number]) => (this.flags.cabBake === 'on' ? s : undefined)
+
+  /** The cabceil pieces that were built, by name — the list Haruto signed, checked by the test. */
+  readonly ceilPieces: string[] = []
+
+  /** What the window bake did, mesh by mesh — published with the contract in dev. */
+  private readonly bakeLog: { mesh: string; legacy: number; baked: number; legacyView: number; bakedView: number }[] = []
+  private bakeMs = 0
+
+  private readonly flags: CabFlags
+
+  constructor(scene: THREE.Scene, flags: CabFlags = GFX) {
+    this.flags = flags
     // Re-planted at the eye every frame, so it is placed by the simulation and
     // not by the world seed. Inherited by everything below — one line keeps the
     // whole cab out of the world fingerprint.
@@ -341,6 +607,7 @@ export class CabInterior {
     const shellMat = new THREE.MeshBasicMaterial({ map: darkTex, vertexColors: true, toneMapped: false })
     const deskMat = new THREE.MeshBasicMaterial({ map: panelTex, vertexColors: true, toneMapped: false })
     this.roomMats.push(shellMat, deskMat)
+    this.skyMats.push(shellMat)
     this.disposables.push(shellMat, deskMat)
 
     this.buildShell(shellMat)
@@ -363,8 +630,96 @@ export class CabInterior {
     // to cast is now a tint on the room multiplier, which costs nothing and
     // cannot be thrown off by whichever way the train is pointing.
     this.report = measureCab0212(this.group)
-    enforceCab0212Budget(this.report, import.meta.env.DEV)
-    if (import.meta.env.DEV) document.documentElement.dataset.cab0212 = JSON.stringify(this.report)
+    enforceCab0212Budget(this.report, import.meta.env?.DEV === true)
+    // The bake's own numbers ride along (time, and each mesh's mean luma
+    // against legacy), so an audit reads the cost where it is paid.
+    if (import.meta.env?.DEV) {
+      const bake = this.flags.cabBake === 'on' ? { ms: Math.round(this.bakeMs * 100) / 100, meshes: this.bakeLog } : 'legacy'
+      document.documentElement.dataset.cab0212 = JSON.stringify({ ...this.report, bake, ceil: this.flags.cabCeil, sky: this.flags.cabSky })
+    }
+  }
+
+  /**
+   * Merges the parts of one mesh and bakes its vertex colours.
+   *
+   * `?cabbake=legacy`: exactly the release candidate — merge, then
+   * `bakeShading`, one value per face from the normal alone.
+   *
+   * Default: the window bake (cabBake.ts). The raw light is evaluated PER PART
+   * before the merge, because only a part still knows where each of its faces
+   * begins and ends (a face is lit along one axis — see cabBake's header);
+   * then the merged mesh is normalised as a whole so its area-weighted mean
+   * luma stays the legacy one (the energy does not move, only where the
+   * light sits). Parts tagged `keep` — the instruments and everything they
+   * are read against — hold their legacy value; the header (`open`) alone
+   * may leave the room's band.
+   */
+  private bakeMerged(name: string, input: THREE.BufferGeometry[], tint: THREE.Color): THREE.BufferGeometry {
+    // merge() turns EVERY part non-indexed as soon as one is (the
+    // RoundedBoxGeometry trap above), which changes vertex counts: do it here
+    // first, carrying each part's tags, so the per-part light, kinds and
+    // albedo ranges below are laid out exactly as the merged mesh will be.
+    const parts = input.some((p) => !p.index)
+      ? input.map((p) => {
+          if (!p.index) return p
+          const flat = p.toNonIndexed()
+          flat.userData = p.userData
+          p.dispose()
+          return flat
+        })
+      : input
+    // A part may carry its own albedo against the mesh's tint (the cabceil
+    // pieces, matched to the panel they hang on). Applied after the bake,
+    // over that part's own vertices — no albedo part, no change at all.
+    const albedo: [number, number, number][] = []
+    {
+      let at = 0
+      for (const p of parts) {
+        const n = p.getAttribute('position').count
+        if (p.userData.albedo !== undefined) albedo.push([at, at + n, p.userData.albedo])
+        at += n
+      }
+    }
+    const applyAlbedo = (geo: THREE.BufferGeometry) => {
+      const color = geo.getAttribute('color') as THREE.BufferAttribute
+      for (const [from, to, k] of albedo) for (let i = from * 3; i < to * 3; i++) color.array[i] *= k
+    }
+    if (this.flags.cabBake !== 'on') {
+      const geo = merge(parts)
+      bakeShading(geo, tint)
+      applyAlbedo(geo)
+      return geo
+    }
+    const t0 = performance.now()
+    let count = 0
+    for (const p of parts) count += p.getAttribute('position').count
+    const raw = new Float32Array(count)
+    const kind = new Uint8Array(count)
+    let at = 0
+    for (const p of parts) {
+      const position = p.getAttribute('position')
+      const normal = p.getAttribute('normal')
+      const k = p.userData.bakeKind ?? BAKE_KIND.room
+      // A held part never reads its light: skip the evaluation.
+      if (k !== BAKE_KIND.keep) raw.set(cabLightFactors(CAB_ROOM, position.array, normal.array, CAB_SAMPLES), at)
+      kind.fill(k, at, at + position.count)
+      at += position.count
+    }
+    this.bakeMs += performance.now() - t0
+    const geo = merge(parts)
+    const position = geo.getAttribute('position')
+    if (position.count !== count) throw new Error(`CabInterior: ${name} changed vertex count in the merge`)
+    const t1 = performance.now()
+    const result = bakeCabLight(
+      { positions: position.array, normals: geo.getAttribute('normal').array, index: geo.index ? geo.index.array : null, raw, kind },
+      [tint.r, tint.g, tint.b],
+    )
+    geo.setAttribute('color', new THREE.BufferAttribute(result.colors, 3))
+    applyAlbedo(geo)
+    this.bakeMs += performance.now() - t1
+    const r4 = (v: number) => Math.round(v * 1e4) / 1e4
+    this.bakeLog.push({ mesh: name, legacy: r4(result.legacyMean), baked: r4(result.bakedMean), legacyView: r4(result.legacyView), bakedView: r4(result.bakedView) })
+    return geo
   }
 
   /**
@@ -414,7 +769,7 @@ export class CabInterior {
     })
     // Readable from an automated audit: 16 opaque meshes took the slot and the
     // 4 transparent ones (pane + three lamps) were left where they were.
-    if (import.meta.env.DEV) document.documentElement.dataset.cabOrder = JSON.stringify({ opaque, transparent, renderOrder: OPAQUE_ORDER.cab })
+    if (import.meta.env?.DEV) document.documentElement.dataset.cabOrder = JSON.stringify({ opaque, transparent, renderOrder: OPAQUE_ORDER.cab })
   }
 
   // ── Structure ─────────────────────────────────────────────────────────────
@@ -429,20 +784,26 @@ export class CabInterior {
    */
   private buildShell(mat: THREE.MeshBasicMaterial) {
     const parts: THREE.BufferGeometry[] = []
-    const T = 0.11 // wall thickness of the interior lining
+    const T = LINING_T
     const W = INNER_HALF_W
+    const segs = this.bakeSegs
 
     // ── Front bulkhead, built AROUND the two panes ──
     const sillH = SCREEN_BOTTOM - FLOOR
-    parts.push(box(W * 2, sillH, T, 0, FLOOR + sillH / 2, SCREEN_Z))
+    // Below the glass the bulkhead is the backdrop the 時刻表 and the NEXT
+    // screen are read against: the window bake holds it at legacy (Lena).
+    parts.push(bakeKind(box(W * 2, sillH, T, 0, FLOOR + sillH / 2, SCREEN_Z), BAKE_KIND.keep))
     const headH = CEIL - SCREEN_TOP
-    parts.push(box(W * 2, headH, T, 0, SCREEN_TOP + headH / 2, SCREEN_Z))
+    // The header is the slab a 4:3 frame gives a third of its height to: it
+    // carries the lip-to-roof gradient, so it gets rows to carry it on.
+    // It alone takes the open band (BAKE_KIND.open, Aiko's clause 1).
+    parts.push(bakeKind(box(W * 2, headH, T, 0, SCREEN_TOP + headH / 2, SCREEN_Z, segs([1, 4, 1])), BAKE_KIND.open))
     // Jambs outboard of the glass. No centre pillar: the pane is panoramic
     // now — see the note on WINDSCREEN for why the pillar lost.
     const glassH = SCREEN_TOP - SCREEN_BOTTOM
     for (const side of [-1, 1]) {
       const jambW = W - WINDSCREEN.outer
-      parts.push(box(jambW, glassH, T, side * (WINDSCREEN.outer + jambW / 2), SCREEN_BOTTOM + glassH / 2, SCREEN_Z))
+      parts.push(box(jambW, glassH, T, side * (WINDSCREEN.outer + jambW / 2), SCREEN_BOTTOM + glassH / 2, SCREEN_Z, segs([2, 1, 1])))
     }
 
     // ── Side walls, with the 運転士側窓 opening ──
@@ -457,10 +818,16 @@ export class CabInterior {
     for (const side of [-1, 1]) {
       const x = side * W
       // Ahead of the opening, behind it, under it and over it.
-      parts.push(box(T, CEIL - FLOOR, Math.abs(SCREEN_Z - winFront), x, (FLOOR + CEIL) / 2, (SCREEN_Z + winFront) / 2))
+      // The strip ahead of the opening stands right beside the 時刻表 in a wide
+      // frame: the window bake holds it at legacy so the timetable keeps its contrast (Lena).
+      parts.push(bakeKind(box(T, CEIL - FLOOR, Math.abs(SCREEN_Z - winFront), x, (FLOOR + CEIL) / 2, (SCREEN_Z + winFront) / 2), BAKE_KIND.keep))
       parts.push(box(T, CEIL - FLOOR, Math.abs(winBack - BULKHEAD_Z), x, (FLOOR + CEIL) / 2, (winBack + BULKHEAD_Z) / 2))
-      parts.push(box(T, winBottom - FLOOR, Math.abs(winFront - winBack), x, (FLOOR + winBottom) / 2, (winFront + winBack) / 2))
-      parts.push(box(T, CEIL - winTop, Math.abs(winFront - winBack), x, (winTop + CEIL) / 2, (winFront + winBack) / 2))
+      // Under the opening: no window reaches it (its own is above it, in its
+      // plane), so the bake would push it to the bottom of the band — a black
+      // panel beside the held strip ahead of it, the moment the driver looks
+      // out. Held at legacy instead, like that strip.
+      parts.push(bakeKind(box(T, winBottom - FLOOR, Math.abs(winFront - winBack), x, (FLOOR + winBottom) / 2, (winFront + winBack) / 2), BAKE_KIND.keep))
+      parts.push(box(T, CEIL - winTop, Math.abs(winFront - winBack), x, (winTop + CEIL) / 2, (winFront + winBack) / 2, segs([1, 1, 3])))
     }
 
     // ── What is ON the walls ──
@@ -482,7 +849,8 @@ export class CabInterior {
     // ── Ceiling and floor ──
     const depth = Math.abs(SCREEN_Z - BULKHEAD_Z)
     const midZ = (SCREEN_Z + BULKHEAD_Z) / 2
-    parts.push(box(W * 2, T, depth, 0, CEIL, midZ))
+    // The roof runs from over the glass back to the bulkhead: light to dark.
+    parts.push(box(W * 2, T, depth, 0, CEIL, midZ, segs([1, 1, 6])))
     parts.push(box(W * 2, T, depth, 0, FLOOR, midZ))
 
     // ── Rear bulkhead, with the doorway through to the saloon offset to one
@@ -496,7 +864,11 @@ export class CabInterior {
 
     // ── Sun visor under the header: the hood that keeps low sun off the glass.
     // Tucked right up against the header so it shades without cropping.
-    parts.push(tilted(W * 1.9, 0.06, 0.30, -0.26, 0, SCREEN_TOP - 0.035, SCREEN_Z + 0.17))
+    // Its underside is the dark step between the lit lip of the header and
+    // the glass — the layering header → visor → gasket → glass. Lit by the
+    // window bake it went as bright as the lip and the step was lost (review
+    // of D3-1), so the window bake holds it at legacy.
+    parts.push(bakeKind(tilted(W * 1.9, 0.06, 0.30, -0.26, 0, SCREEN_TOP - 0.035, SCREEN_Z + 0.17), BAKE_KIND.keep))
 
     // ── 遮光幕 — the roller blind, stowed. One roll of cloth on a spindle
     // spanning the pane. Cheap geometry for the single most recognisable thing
@@ -509,8 +881,13 @@ export class CabInterior {
       parts.push(roll)
     }
 
-    const geo = merge(parts)
-    bakeShading(geo, new THREE.Color(0xdfe6df))
+    // cabceil: the roof's fabrication, merged into the lining it is fixed to
+    // — same material, texture and tint, so it takes the same light and the
+    // same hour (`?cabsky`) as the panel around it; appended after every
+    // lining part and kept out of the mean (`follow`), so the lining's own
+    // vertices do not move by a bit when the fuse falls.
+    if (this.flags.cabCeil) parts.push(...this.buildCeilingFabrication())
+    const geo = this.bakeMerged('shell', parts, new THREE.Color(0xdfe6df))
     const mesh = new THREE.Mesh(geo, mat)
     this.group.add(mesh)
     this.disposables.push(geo)
@@ -526,38 +903,44 @@ export class CabInterior {
     const parts: THREE.BufferGeometry[] = []
     const depth = Math.abs(DESK_NEAR_Z - DESK_FAR_Z)
     const midZ = (DESK_NEAR_Z + DESK_FAR_Z) / 2
+    const segs = this.bakeSegs
 
     // Top slab, tipped very slightly toward the driver so light rakes across it.
-    const top = box(DESK_HALF_W * 2, 0.09, depth, 0, DESK_TOP, midZ)
+    // Held at its legacy value under the window bake, like everything the
+    // instruments sit in: the strip of it in frame is the floor of the dials'
+    // surround, and lighting it moved their contrast (Lena's gate). It is the
+    // 防眩 top, matte, so it is the last place a highlight belongs anyway.
+    const top = bakeKind(box(DESK_HALF_W * 2, 0.09, depth, 0, DESK_TOP, midZ), BAKE_KIND.keep)
     parts.push(top)
     // Fascia down the front, and returns at each end so the desk has thickness.
-    parts.push(box(DESK_HALF_W * 2, 0.44, 0.08, 0, DESK_TOP - 0.26, DESK_NEAR_Z))
+    // The window bake puts it in penumbra under the desk's lip.
+    parts.push(box(DESK_HALF_W * 2, 0.44, 0.08, 0, DESK_TOP - 0.26, DESK_NEAR_Z, segs([1, 2, 1])))
     for (const side of [-1, 1]) parts.push(box(0.08, 0.44, depth, side * DESK_HALF_W, DESK_TOP - 0.26, midZ))
 
     // Binnacle: an angled face rising from the back of the desk to meet the
     // windscreen sill exactly, carrying the dials.
-    parts.push(tilted(DESK_HALF_W * 1.86, BINNACLE_H, BINNACLE_T, -BINNACLE_TILT, 0, BINNACLE_MID_Y, BINNACLE_MID_Z))
+    // It carries the dials: an instrument face, held at its legacy value.
+    parts.push(bakeKind(tilted(DESK_HALF_W * 1.86, BINNACLE_H, BINNACLE_T, -BINNACLE_TILT, 0, BINNACLE_MID_Y, BINNACLE_MID_Z), BAKE_KIND.keep))
     // Cheeks either side of the binnacle so it is a moulded housing, not a card.
     for (const side of [-1, 1]) {
-      parts.push(box(0.09, BINNACLE_H * 0.8, 0.28, side * DESK_HALF_W * 0.95, DESK_TOP + 0.17, DESK_FAR_Z + 0.07))
+      parts.push(bakeKind(box(0.09, BINNACLE_H * 0.8, 0.28, side * DESK_HALF_W * 0.95, DESK_TOP + 0.17, DESK_FAR_Z + 0.07), BAKE_KIND.keep))
     }
 
     // 時刻表 — the timetable clip on the driver's side, a small angled ledge.
-    parts.push(tilted(0.32, 0.02, 0.22, 0.30, -1.2, DESK_TOP + 0.07, fwd(1.5)))
+    parts.push(bakeKind(tilted(0.32, 0.02, 0.22, 0.30, -1.2, DESK_TOP + 0.07, fwd(1.5)), BAKE_KIND.keep))
 
     // The desk between the binnacle and its near edge was a bare slab, which is
     // the one place a low-poly cab looks unfinished: a big flat surface with
     // nothing on it, right where the eye rests. These are the odds and ends a
     // desk actually carries — a switch bank, the horn plunger, a document tray.
-    const bank = tilted(0.46, 0.035, 0.20, 0.16, -1.24, DESK_TOP + 0.06, fwd(1.16))
+    const bank = bakeKind(tilted(0.46, 0.035, 0.20, 0.16, -1.24, DESK_TOP + 0.06, fwd(1.16)), BAKE_KIND.keep)
     parts.push(bank)
     // Full timetable tray. The old 30×17 cm block claimed to be a document
     // holder but could not visibly hold even one sheet from this camera.
     parts.push(tilted(0.50, 0.025, 0.34, 0.30, 1.22, DESK_TOP + 0.075, fwd(1.2)))
     parts.push(box(0.055, 0.075, 0.055, 0.9, DESK_TOP + 0.08, fwd(1.22)))
 
-    const geo = merge([...parts, ...this.trim])
-    bakeShading(geo, new THREE.Color(0xffffff))
+    const geo = this.bakeMerged('desk', [...parts, ...this.trim], new THREE.Color(0xffffff))
     const mesh = new THREE.Mesh(geo, mat)
     this.group.add(mesh)
     this.disposables.push(geo)
@@ -779,6 +1162,9 @@ export class CabInterior {
       parts.push(knob)
 
       const geo = merge(parts)
+      // Not the window bake, on purpose: each handle's tint is its identity
+      // (主幹制御器 grey, brake brown), and they are held like the
+      // instruments are. bakeShading is exactly the legacy value.
       bakeShading(geo, new THREE.Color(tint))
       const mesh = new THREE.Mesh(geo, handleMat)
       pivot.add(mesh)
@@ -810,6 +1196,8 @@ export class CabInterior {
 
   /** The bits bolted to the desk that never move: handle bases and dial hubs. */
   private buildFittings(mat: THREE.MeshBasicMaterial) {
+    // Handle bases, hubs, detent marks: the controls' own hardware, held at
+    // legacy like the handles themselves (and like the dials they sit by).
     const geo = merge(this.fittings)
     bakeShading(geo, new THREE.Color(0x9aa0a8))
     const mesh = new THREE.Mesh(geo, mat)
@@ -834,8 +1222,12 @@ export class CabInterior {
     const glassH = (SCREEN_TOP - SCREEN_BOTTOM) * 1.035
 
     // Panoramic rubber gasket. Still no centre pillar: the view contract wins.
-    accents.push(box(glassW, 0.045, 0.035, 0, SCREEN_BOTTOM - 0.012, z))
-    accents.push(box(glassW, 0.045, 0.035, 0, SCREEN_TOP + 0.012, z))
+    // The foot of the gasket is the top edge of the instruments' surround: held at legacy (Lena).
+    accents.push(bakeKind(box(glassW, 0.045, 0.035, 0, SCREEN_BOTTOM - 0.012, z), BAKE_KIND.keep))
+    // Its head is the dark step between the lit lip of the header and the
+    // glass: held at legacy too, or the lip and the gasket fuse into one
+    // bright band and the layering header → gasket → glass is lost.
+    accents.push(bakeKind(box(glassW, 0.045, 0.035, 0, SCREEN_TOP + 0.012, z), BAKE_KIND.keep))
     for (const side of [-1, 1]) {
       accents.push(box(0.045, glassH, 0.035, side * glassW / 2, (SCREEN_TOP + SCREEN_BOTTOM) / 2, z))
     }
@@ -858,10 +1250,12 @@ export class CabInterior {
       const bottom = this.gaugeMount(x, BINNACLE_FACE + 0.007, along - h / 2)
       const left = this.gaugeMount(x - w / 2, BINNACLE_FACE + 0.007, along)
       const right = this.gaugeMount(x + w / 2, BINNACLE_FACE + 0.007, along)
-      accents.push(tilted(w, 0.018, 0.018, -BINNACLE_TILT, top.pos.x, top.pos.y, top.pos.z))
-      accents.push(tilted(w, 0.018, 0.018, -BINNACLE_TILT, bottom.pos.x, bottom.pos.y, bottom.pos.z))
-      accents.push(tilted(0.018, h, 0.018, -BINNACLE_TILT, left.pos.x, left.pos.y, left.pos.z))
-      accents.push(tilted(0.018, h, 0.018, -BINNACLE_TILT, right.pos.x, right.pos.y, right.pos.z))
+      // Instrument frames hold their legacy value under the window bake.
+      const keep = (g: THREE.BufferGeometry) => accents.push(bakeKind(g, BAKE_KIND.keep))
+      keep(tilted(w, 0.018, 0.018, -BINNACLE_TILT, top.pos.x, top.pos.y, top.pos.z))
+      keep(tilted(w, 0.018, 0.018, -BINNACLE_TILT, bottom.pos.x, bottom.pos.y, bottom.pos.z))
+      keep(tilted(0.018, h, 0.018, -BINNACLE_TILT, left.pos.x, left.pos.y, left.pos.z))
+      keep(tilted(0.018, h, 0.018, -BINNACLE_TILT, right.pos.x, right.pos.y, right.pos.z))
     }
     frame(-1.02, 0.075, 0.60, 0.20)
     frame(-1.02, -0.145, 0.62, 0.18)
@@ -874,21 +1268,21 @@ export class CabInterior {
       const ring = new THREE.TorusGeometry(radius + 0.011, 0.012, 6, 28)
       ring.rotateX(mount.rotX)
       ring.translate(mount.pos.x, mount.pos.y, mount.pos.z)
-      accents.push(ring)
+      accents.push(bakeKind(ring, BAKE_KIND.keep))
     }
 
     // Binnacle seam and fasteners: enough to show separate service panels
     // without drawing a grid over the controls.
     {
       const seam = this.gaugeMount(0, BINNACLE_FACE + 0.006, -0.19)
-      accents.push(tilted(DESK_HALF_W * 1.75, 0.012, 0.016, -BINNACLE_TILT, seam.pos.x, seam.pos.y, seam.pos.z))
+      accents.push(bakeKind(tilted(DESK_HALF_W * 1.75, 0.012, 0.016, -BINNACLE_TILT, seam.pos.x, seam.pos.y, seam.pos.z), BAKE_KIND.keep))
       for (const x of [-1.53, -0.68, 0.58, 1.52]) {
         for (const along of [-0.18, 0.19]) {
           const mount = this.gaugeMount(x, BINNACLE_FACE + 0.014, along)
           const screw = new THREE.CylinderGeometry(0.012, 0.012, 0.016, 6)
           screw.rotateX(Math.PI / 2 - BINNACLE_TILT)
           screw.translate(mount.pos.x, mount.pos.y, mount.pos.z)
-          accents.push(screw)
+          accents.push(bakeKind(screw, BAKE_KIND.keep))
         }
       }
     }
@@ -897,15 +1291,14 @@ export class CabInterior {
     // plane where the driver's normal view can actually see them.
     for (let i = 0; i < 5; i++) {
       const mount = this.gaugeMount(-1.02 + (i - 2) * 0.112, BINNACLE_FACE + 0.021, -0.145)
-      accents.push(tilted(0.024, 0.052, 0.025, -BINNACLE_TILT, mount.pos.x, mount.pos.y, mount.pos.z))
+      accents.push(bakeKind(tilted(0.024, 0.052, 0.025, -BINNACLE_TILT, mount.pos.x, mount.pos.y, mount.pos.z), BAKE_KIND.keep))
     }
 
     // A dark lip at the near edge makes the desk read as a moulded assembly
     // rather than one uninterrupted horizontal plane.
     accents.push(box(DESK_HALF_W * 1.98, 0.035, 0.035, 0, DESK_TOP + 0.047, DESK_NEAR_Z - 0.015))
 
-    const accentGeo = merge(accents)
-    bakeShading(accentGeo, new THREE.Color(0x303531))
+    const accentGeo = this.bakeMerged('accents', accents, new THREE.Color(0x303531))
     const accentMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
     const accentMesh = new THREE.Mesh(accentGeo, accentMat)
     this.group.add(accentMesh)
@@ -965,6 +1358,118 @@ export class CabInterior {
       this.roomMats.push(material)
       this.disposables.push(geometry, texture, material)
     }
+  }
+
+  /**
+   * cabceil — the fabrication of the cab's upper third (design meeting 3,
+   * D3-1, second commit; `?cabceil=legacy` leaves it out). The same class of
+   * work as the 0.2.1.2 pass, and only what is on the list Haruto signed:
+   *
+   *   · FRP panel joints with their screws: the cornice where header meets
+   *     roof, two across the roof at its own panel pitch and two along it;
+   *   · the 室内灯 housing, OFF: a housing and an opaque diffuser, no colour
+   *     of its own and no emission — it takes the room's light like the roof;
+   *   · a LINEAR air outlet (ラインデリア / 冷房吹出口): four slats parallel to
+   *     the car's axis — never a round diffuser or a 扇風機, which read as a bus;
+   *   · the access cover with its four screws on the header, over the 遮光幕.
+   *
+   * No joint crosses the header. Vertical joints there were tried and read
+   * well in 4:3, but on a 667×375 phone the HUD's top strip ends 52 px down
+   * and every one of them ran straight through that edge — Aiko's condition
+   * (3) is that no joint or slat comes within 6 px of it, and her remedy is
+   * to cut the piece. The cover sits high on the header so its lower edge
+   * clears the strip too.
+   *
+   * Nothing functional, no text, no colour that could read as a lamp or a
+   * label, no RNG. Every position hangs off ROOF_FACE_Y, HEADER_FACE_Z,
+   * SCREEN_TOP, SCREEN_Z, BULKHEAD_Z and INNER_HALF_W; the sizes are
+   * CEIL_FAB's, chosen for 667×375 (every piece ≥ 2 px, slat pitch ≥ 6 px)
+   * and checked there. Each piece stands its full thickness proud of its
+   * panel — never closer than half of it, the rule the dials taught — and
+   * nothing goes below SCREEN_TOP − 0.035.
+   *
+   * Merged into the lining (shell) mesh — one draw, no new material, the
+   * lining's texture and tint, and so its hour under `?cabsky` — as BAKE_KIND
+   * `follow` (`followOpen` for what hangs on the header's face, which takes
+   * the header's own light): lit by the window bake where it hangs without
+   * moving any lining vertex, and given an albedo that puts it within a few
+   * percent of the panel it is fixed to — relief, not a high-contrast pattern
+   * in the top of the frame (Yui).
+   */
+  private buildCeilingFabrication(): THREE.BufferGeometry[] {
+    const out: THREE.BufferGeometry[] = []
+    const piece = (name: string, g: THREE.BufferGeometry, albedo: number = CEIL_FAB.albedo.fabric, kind: number = BAKE_KIND.follow) => {
+      g.userData.bakeKind = kind
+      g.userData.albedo = albedo
+      out.push(g)
+      this.ceilPieces.push(name)
+    }
+    const W = INNER_HALF_W
+    const { joint, screw } = CEIL_FAB
+    /** A square screw head, turned to face the driver, a little proud of what it holds. */
+    const screwOnHeader = (x: number, y: number, proud: number) => {
+      const g = new THREE.PlaneGeometry(screw, screw)
+      g.translate(x, y, HEADER_FACE_Z + proud + screw / 4)
+      piece('screw', g, CEIL_FAB.albedo.fabric, BAKE_KIND.followOpen)
+    }
+    const screwOnRoof = (x: number, z: number, proud: number) => {
+      const g = new THREE.PlaneGeometry(screw, screw)
+      g.rotateX(Math.PI / 2) // its face turned down, at the driver
+      g.translate(x, ROOF_FACE_Y - proud - screw / 4, z)
+      piece('screw', g)
+    }
+
+    // The cornice: header meets roof.
+    const cornice = joint.depth * 2.5
+    piece('joint', box(W * 2, cornice, cornice, 0, ROOF_FACE_Y - cornice / 2, HEADER_FACE_Z + cornice / 2))
+
+    // The roof in eight bays from the glass to the bulkhead: two joints across
+    // it at that pitch and two along it, outboard of the lamp and the outlet.
+    const bay = (BULKHEAD_Z - SCREEN_Z) / 8
+    for (let j = 1; j <= 2; j++) {
+      const z = HEADER_FACE_Z + bay * j
+      piece('joint', box(W * 2, joint.depth, joint.width, 0, ROOF_FACE_Y - joint.depth / 2, z))
+      for (const side of [-1, 1]) screwOnRoof(side * W * 0.6, z, joint.depth)
+    }
+    {
+      const z0 = HEADER_FACE_Z + cornice
+      const z1 = BULKHEAD_Z - LINING_T / 2
+      for (const side of [-1, 1]) {
+        const x = side * W * 0.6
+        piece('joint', box(joint.width, joint.depth, z1 - z0, x, ROOF_FACE_Y - joint.depth / 2, (z0 + z1) / 2), CEIL_FAB.albedo.alongRoof)
+        screwOnRoof(x, HEADER_FACE_Z + bay * 1.5, joint.depth)
+      }
+    }
+
+    // In the first bay: the 室内灯 (off) on the driver's side, the air outlet on the other.
+    const bayZ = HEADER_FACE_Z + bay / 2
+    {
+      const { w, d, h } = CEIL_FAB.lamp
+      const x = -W * 0.4
+      piece('lamp housing', box(w, h, d, x, ROOF_FACE_Y - h / 2, bayZ))
+      // The opaque diffuser, set into the housing's face.
+      piece('lamp diffuser', box(w * 0.86, h * 0.3, d * 0.7, x, ROOF_FACE_Y - h - (h * 0.3) / 2, bayZ), CEIL_FAB.albedo.diffuser)
+    }
+    {
+      const { w, d, slats, slat, pitch } = CEIL_FAB.outlet
+      const x = W * 0.4
+      // The outlet's frame plate, flush-mounted.
+      piece('outlet frame', box(w, joint.depth, d, x, ROOF_FACE_Y - joint.depth / 2, bayZ), CEIL_FAB.albedo.outlet)
+      for (let i = 0; i < slats; i++) {
+        const sx = x + (i - (slats - 1) / 2) * pitch
+        piece('outlet slat', box(slat.w, slat.h, d * 0.92, sx, ROOF_FACE_Y - joint.depth - slat.h / 2, bayZ), CEIL_FAB.albedo.outlet)
+      }
+    }
+
+    // The access cover, high on the header over the 遮光幕 (see above for why high).
+    {
+      const { w, h, t, at } = CEIL_FAB.cover
+      const y = SCREEN_TOP + (ROOF_FACE_Y - SCREEN_TOP) * at
+      // On the header's face: it takes the header's own light (followOpen).
+      piece('access cover', box(w, h, t, 0, y, HEADER_FACE_Z + t / 2), CEIL_FAB.albedo.fabric, BAKE_KIND.followOpen)
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) screwOnHeader(sx * (w / 2 - 0.035), y + sy * (h / 2 - 0.03), t)
+    }
+    return out
   }
 
   /**
@@ -1222,15 +1727,15 @@ export class CabInterior {
     // it and a steady cab never touches the texture.
     this.glassGate.advance(dt, s.frost, s.nightFactor)
 
-    const dark = Math.max(s.nightFactor, s.tunnelFactor)
-    const room = 1 - dark * 0.55
-    // Warm as it dims: after dark a cab is lit by its own tungsten, not by a
-    // grey dimmer. Tinting the multiplier gets that for free. When winter
-    // rides outside the glass, the warmth leans in further — most after dark,
-    // clearly visible even at noon. (Round 1: four judges read v1's whisper
-    // as no contrast at all; the amber must survive a JPEG.)
-    const cozy = s.coldOutside * (0.55 + 0.45 * dark)
-    for (const m of this.roomMats) m.color.setRGB(Math.min(1.12, room * (1 + cozy * 0.13)), room * (1 - dark * 0.07 - cozy * 0.02), room * (1 - dark * 0.2 - cozy * 0.22))
+    // ONE term for the whole room (cabRoomMultiplier): dimming and winter's
+    // warmth; and, under `?cabsky=on`, the hour's colour on the lining —
+    // the same luma, so the room still dims and warms as one.
+    cabRoomMultiplier(s, false, ROOM)
+    for (const m of this.roomMats) m.color.setRGB(ROOM.r, ROOM.g, ROOM.b)
+    if (this.flags.cabSky) {
+      cabRoomMultiplier(s, true, LINING)
+      for (const m of this.skyMats) m.color.setRGB(LINING.r, LINING.g, LINING.b)
+    }
   }
 
   dispose() {

@@ -338,10 +338,13 @@ export interface GfxFlags {
    */
   readonly cabCeil: boolean
   /**
-   * `?cabsky=off` — the cab's room multiplier without the hour's chroma: the
-   * same cab from 7:30 to 17:30, as in the release candidate. Default: a
-   * capped tint from the sky's horizon colour, luma untouched, gone in the
-   * tunnel on the audio's own tunnel factor and mostly gone at night (D3-2).
+   * `?cabsky=on` — the hour's warmth in the cab's room multiplier: a capped
+   * tint from the sky's horizon colour on the lining, luma untouched, gone in
+   * the tunnel on the audio's own tunnel factor and mostly gone at night
+   * (D3-2). OFF by default: two signed conditions cannot both hold on the
+   * uguisu lining — the hue may not turn more than 10° (Yui) and the dusk has
+   * to differ by ΔE ≥ 3 (Aiko); with the hue guard it measures ΔE 0.9, which
+   * nobody sees. Kept as an opt-in A/B until the panel chooses.
    */
   readonly cabSky: boolean
   /**
@@ -401,7 +404,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   streets: true,
   cabBake: 'on',
   cabCeil: true,
-  cabSky: true,
+  cabSky: false,
   trainRoof: true,
 })
 
@@ -474,7 +477,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     streets: params.get('streets') !== 'off',
     cabBake: params.get('cabbake') === 'legacy' ? 'legacy' : 'on',
     cabCeil: params.get('cabceil') !== 'legacy',
-    cabSky: params.get('cabsky') !== 'off',
+    cabSky: params.get('cabsky') === 'on',
     trainRoof: params.get('trainroof') !== 'off',
   }
 }
