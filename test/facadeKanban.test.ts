@@ -562,3 +562,48 @@ test('D4-3 lectura ferroviaria: detrás del 駅名標 del maquinista parado ning
   const city = readFileSync(new URL('../src/game/City.ts', import.meta.url), 'utf8')
   assert.match(city, /FACADE_STOPS_UNIFORM\.value\[s\]\.set\(p\.x \+ tg\.x \* STOPPED_EYE\.z, p\.z \+ tg\.z \* STOPPED_EYE\.z, tg\.x \* k, tg\.z \* k\)/)
 })
+
+// ————— The approach boards (integration finding, 2026-12-01) —————
+// The first measurement on the integrated build found 675 sign pixels behind
+// Dōtonbori's 250 board from the cab, where there had been none: the wedge
+// that protects the 駅名標 did not know about the boards beside the track.
+
+import { FACADE_BOARD_COUNT, KANBAN_APPROACH_BOX, inApproachBoardBox } from '../src/game/facadeLayout.ts'
+
+test('carteles de aproximación: un edificio ruidoso detrás del cartel, en su lado, no lleva rótulos', () => {
+  const B = KANBAN_APPROACH_BOX
+  // The board stands 7.5 u to the driver's left. As the cab closes on it from 100 u to 15 u,
+  // the line through the board's grown rectangle (its width again on each side: 7.5 ± 2.55 u)
+  // lands, X units past the board, at lateral (7.5 ± 2.55)·(D + X)/D.
+  for (const D of [100, 60, 30, 24, 15]) {
+    for (const X of [5, 20, 40, 60]) {
+      for (const edge of [-2.55, 0, 2.55]) {
+        const lateral = ((7.5 + edge) * (D + X)) / D
+        if (lateral > B.outer + 6) continue // past the first rows: fog and distance take it
+        assert.ok(inApproachBoardBox(X, lateral, 6), `ojo a ${D} u, ${X} u tras el cartel, lateral ${lateral.toFixed(1)}: fuera de la caja`)
+      }
+    }
+  }
+  // The other side of the line, the far side of the fence line and what is well short of the board stay loud.
+  assert.equal(inApproachBoardBox(30, -15, 6), false, 'el flanco derecho no está detrás del cartel')
+  assert.equal(inApproachBoardBox(-20, 15, 6), false, 'lo que queda antes del cartel no está detrás')
+  assert.equal(inApproachBoardBox(B.ahead + 20, 15, 6), false)
+  assert.equal(inApproachBoardBox(30, B.outer + 20, 6), false)
+})
+
+test('carteles de aproximación: el sombreador usa la misma caja y Scenery le pasa los carteles que colocó', () => {
+  // Same constants, not a copy: the GLSL is built from KANBAN_APPROACH_BOX.
+  assert.match(SHADER, /uniform vec4 uFacBoards\[\$\{FACADE_BOARD_COUNT\}\];/)
+  assert.match(SHADER, /KANBAN_APPROACH_BOX\.back/)
+  assert.match(SHADER, /KANBAN_APPROACH_BOX\.ahead/)
+  assert.match(SHADER, /KANBAN_APPROACH_BOX\.inner/)
+  assert.match(SHADER, /KANBAN_APPROACH_BOX\.outer/)
+  // A flagged building carries no sign at all (the same switch as the 駅名標 wedge).
+  assert.match(SHADER, /kEligible && !kBoard/)
+  // More boards than the shader keeps is an error, never a silent truncation.
+  assert.match(SHADER, /boards\.length > FACADE_BOARD_COUNT\) throw/)
+  const scenery = readFileSync(new URL('../src/game/Scenery.ts', import.meta.url), 'utf8')
+  assert.match(scenery, /setFacadeBoards\(\s*this\.lineBoards/)
+  // Seven loud stations (four youth, three downtown) with three boards each fit.
+  assert.ok(FACADE_BOARD_COUNT >= 21)
+})

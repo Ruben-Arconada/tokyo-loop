@@ -725,6 +725,30 @@ export const KANBAN_LOUD_FAR = 0.75
  * vertex stage against the 30 stops (City.ts fills the stops uniform).
  */
 export const KANBAN_BOARD_WEDGE = Object.freeze({ tan: 0.9, len: 165 })
+/**
+ * The approach boards (500 / 250 / 100, on the driver's left, 7.5 u from the
+ * axis: Scenery.buildApproachBoards) get the same protection as the 駅名標,
+ * for the same reason and by the same acta line: «ningún emisor de kanban
+ * dentro del rect proyectado del tablero ampliado 1× por lado». The first
+ * integrated measurement found 675 sign pixels behind Dōtonbori's 250 board
+ * from the cab — the new podium's shop signs — where there had been none.
+ *
+ * As the cab closes on a board from 100 u to about 15, what stands behind its
+ * grown rectangle sweeps a fan on the board's side of the line: from just
+ * behind the board to ~70 u past it, and from the fence out to ~46 u. A loud
+ * building whose footprint enters that box keeps the quiet sign rule, as in
+ * the wedge above. Unsigned station-frame units, origin at the track point
+ * abreast of the board: `along` is the direction of travel, `left` away from
+ * the axis on the driver's left.
+ */
+export const KANBAN_APPROACH_BOX = Object.freeze({ back: 2, ahead: 72, inner: 4.9, outer: 46 })
+/** Twin of the vertex-stage test (facadeShader.ts): does a footprint of radius `r` centred `along`/`left` of a board's track point enter its box? */
+export function inApproachBoardBox(along: number, left: number, r: number): boolean {
+  const B = KANBAN_APPROACH_BOX
+  return along + r > -B.back && along - r < B.ahead && left + r > B.inner && left - r < B.outer
+}
+/** How many approach boards the facade shader keeps (those standing in a loud district's zone: 7 loud stations × 3 at most). */
+export const FACADE_BOARD_COUNT = 24
 /** By day, with the fuse on, a sign takes its own value: this range of its own colour, per sign. */
 export const KANBAN_OWN_VALUE: readonly [number, number] = [0.8, 1.0]
 

@@ -970,7 +970,19 @@ export class City {
     for (const entry of this.signEntries) {
       if (entry.texture && !signWanted(entry.index, target, count)) this.releaseSign(entry)
     }
-    if (stepped) return
+    if (stepped) {
+      // The dwell before a step has normally painted everything. If it did
+      // not — no dwell at all, a station picked from the menu one stop on, a
+      // harness walking the ring — the board the train is about to read is
+      // painted here and now; the catch-up brings the rest, one at a time.
+      const next = this.signEntries[target]
+      if (next && !next.texture) {
+        this.signUploader?.initTexture(this.paintSign(next))
+        this.signCatchUp.painted(this.time)
+        perfMark('sign-step')
+      }
+      return
+    }
     let painted = 0
     for (const entry of this.signEntries) {
       if (!entry.texture && signWanted(entry.index, target, count)) {

@@ -238,7 +238,7 @@ export const NEAR_ROW_PALETTE = Object.freeze({
   vendingBody: [0xe6e6e2, 0xdadcdf, 0xe6e2d6, 0x5f6f86] as const,
   vendingPanel: 0x2b3036,
   vendingDisplay: 0xd7dde2,
-  shelterRoof: 0xd5dbde,
+  shelterRoof: 0x707478,
   steel: 0x5a5f64,
   bikes: [0x2a2c30, 0x5d6168, 0x3b4352] as const,
   car: [0xe6e6e2, 0xdadcdf, 0x6a6e72, 0x556a85, 0xe6e2d6] as const,

@@ -33,6 +33,8 @@ import {
   KANBAN_LOUD_INK,
   KANBAN_OWN_VALUE,
   KANBAN_BOARD_WEDGE,
+  KANBAN_APPROACH_BOX,
+  FACADE_BOARD_COUNT,
   FAMILY_TRACK_POINTS,
   FAMILY_ALL,
   familyGlsl,
@@ -236,6 +238,22 @@ export const FACADE_STOP_COUNT = 30
 export const FACADE_TRACK_UNIFORM = { value: Array.from({ length: FAMILY_TRACK_POINTS / 2 }, () => new THREE.Vector4()) }
 export const FACADE_TOKYO_UNIFORM = { value: new THREE.Vector2(1e6, 1e6) }
 export const FACADE_STOPS_UNIFORM = { value: Array.from({ length: FACADE_STOP_COUNT }, () => new THREE.Vector4(1e6, 1e6, 0, 1)) }
+/**
+ * The approach boards a loud building must not put a sign behind
+ * (KANBAN_APPROACH_BOX): per board the track point abreast of it and the
+ * line's direction there. Scenery fills it once, after it has placed the
+ * boards; an unused slot sits a thousand kilometres away.
+ */
+export const FACADE_BOARDS_UNIFORM = { value: Array.from({ length: FACADE_BOARD_COUNT }, () => new THREE.Vector4(1e6, 1e6, 0, 1)) }
+/** Called once by whoever places the approach boards; more than the shader keeps is a contract failure, not a silent truncation. */
+export function setFacadeBoards(boards: readonly { x: number; z: number; tx: number; tz: number }[]): void {
+  if (boards.length > FACADE_BOARD_COUNT) throw new Error(`facadeShader: ${boards.length} carteles de aproximación en distritos ruidosos y el sombreador guarda ${FACADE_BOARD_COUNT}`)
+  FACADE_BOARDS_UNIFORM.value.forEach((v, i) => {
+    const b = boards[i]
+    if (b) v.set(b.x, b.z, b.tx, b.tz)
+    else v.set(1e6, 1e6, 0, 1)
+  })
+}
 
 /** Winter dusts every facade roof (a uniform, never a pool: nothing seasonal moves the fingerprint). */
 export function setFacadeSeason(season: string) {
@@ -378,6 +396,7 @@ uniform float uFacReflect;
 uniform vec4 uFacTrack[${FAMILY_TRACK_POINTS / 2}];
 uniform vec2 uFacTokyo;
 uniform vec4 uFacStops[${FACADE_STOP_COUNT}];
+uniform vec4 uFacBoards[${FACADE_BOARD_COUNT}];
 uniform vec2 uFacFamMask;
 ${familyTableGlsl()}
 uniform vec4 uFacKanbanCfg;
@@ -472,6 +491,14 @@ const VERTEX_MAIN = /* glsl */ `
       float wA = dot(wD, wF);
       float wL = dot(wD, wG);
       if (wA + wR > 0.0 && wA - wR < ${f5(KANBAN_BOARD_WEDGE.len)} && wL + wR > 0.0 && wL - wR < ${f5(KANBAN_BOARD_WEDGE.tan)} * (wA + wR)) kBoard = true;
+    }
+    // …and behind an approach board (500 / 250 / 100) as the cab closes on it.
+    for (int i = 0; i < ${FACADE_BOARD_COUNT}; i++) {
+      vec4 bd = uFacBoards[i];
+      vec2 bD = wP - bd.xy;
+      float bA = dot(bD, bd.zw);
+      float bL = dot(bD, vec2(bd.w, -bd.z));
+      if (bA + wR > ${f5(-KANBAN_APPROACH_BOX.back)} && bA - wR < ${f5(KANBAN_APPROACH_BOX.ahead)} && bL + wR > ${f5(KANBAN_APPROACH_BOX.inner)} && bL - wR < ${f5(KANBAN_APPROACH_BOX.outer)}) kBoard = true;
     }
     if (kBoard) kLoud = 1.0;
   }
@@ -1051,6 +1078,7 @@ export function makeFacadeMaterial(opts: FacadeMaterialOptions): THREE.MeshStand
     uFacTrack: FACADE_TRACK_UNIFORM,
     uFacTokyo: FACADE_TOKYO_UNIFORM,
     uFacStops: FACADE_STOPS_UNIFORM,
+    uFacBoards: FACADE_BOARDS_UNIFORM,
   }
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: ROUGH_WALL, metalness: 0, emissive: 0xffffff })
   const baked = !!opts.baked

@@ -21,7 +21,9 @@ import { SHELL_CLEARANCE, ShellClearance } from './stationShells'
 import { fabricBlocks } from './cityFabricTypes'
 import { drawDistance } from './drawDistance'
 import { PLATFORM_GEOM } from './platformGeom.ts'
-import { makeFacadeMaterial } from './facadeShader'
+import { makeFacadeMaterial, setFacadeBoards } from './facadeShader'
+import { kanbanNightMultiplier } from './facadeLayout.ts'
+import { zoneAt } from './cityFabricLayout.ts'
 import { SKYLINE_PALETTE, LEGACY_SKYLINE_EMISSIVE } from './facadeLayout.ts'
 import { timeBuild } from './buildTimes.ts'
 import { LEGACY_PEAKS_MAX, makeRidgeGeometry, rangeInstances, FUJI, RIDGE_TEX_ROWS, RidgePainter, type RidgeFootprint } from './ridgeLayout.ts'
@@ -2556,6 +2558,20 @@ export class Scenery {
     poles.count = pi
     poles.instanceMatrix.needsUpdate = true
     this.scene.add(tagGroup(poles, 'approach-poles'))
+    // The boards that stand in a loud district's zone go to the facade
+    // shader: no shop sign may light behind one (facadeLayout,
+    // KANBAN_APPROACH_BOX). Read from what was actually placed, so the
+    // crossing nudge and the dropped boards are the same ones.
+    setFacadeBoards(
+      this.lineBoards
+        .filter((b) => kanbanNightMultiplier(STATIONS[zoneAt(this.track, b.t)].theme.district, true) > 1)
+        .map((b) => {
+          const p = this.track.pointAt(b.t)
+          const tg = this.track.tangentAt(b.t)
+          const l = Math.hypot(tg.x, tg.z) || 1
+          return { x: p.x, z: p.z, tx: tg.x / l, tz: tg.z / l }
+        }),
+    )
     boardMeshes.forEach((mesh, di) => {
       mesh.count = boardCounts[di]
       mesh.instanceMatrix.needsUpdate = true
