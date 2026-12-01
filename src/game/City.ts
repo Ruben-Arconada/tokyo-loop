@@ -4,6 +4,8 @@ import { groundHeightAt, mountainRoadPath } from './Track'
 import { PLATFORM_GEOM } from './platformGeom.ts'
 import { STATIONS, prevStationIndex, nextStationIndex, type ZoneTier } from '../data/stations'
 import { worldStream } from './Rng'
+import { ShellClearance } from './stationShells'
+import { FUSHIMI_TORII } from './landmarkLayout'
 import { makeStationSignTexture, makeStationSignPlaceholderTexture, type StationSignOptions, makePlatformTileTexture, makeTactilePavingTexture, makeWindowGridTexture, applyProgressiveWindows, LOOP_LINE_COLOR } from './signage'
 import { registerPool, applySeasonToPool, type Season, type SeasonalPool } from './Seasons'
 import { tagGroup } from './worldHash'
@@ -175,10 +177,16 @@ export class City {
   /** Legacy pool → instances it no longer holds because a kit shell replaced them (empty with no shells). */
   readonly retiredLegacy: Record<string, number> = {}
 
-  constructor(scene: THREE.Scene, track: Track, kitPlan: readonly (StationKitPlanEntry | null)[] = []) {
+  /** What the station shells occupy (stationShells.ts): no city block or landmark prop is planted inside it. */
+  private readonly shells: ShellClearance
+  /** Blocks rolled and not built because a shell stands there, by semantic group (dev report). */
+  readonly shellRefusals: Record<string, number> = {}
+
+  constructor(scene: THREE.Scene, track: Track, kitPlan: readonly (StationKitPlanEntry | null)[] = [], shells: ShellClearance = ShellClearance.none) {
     this.scene = scene
     this.track = track
     this.kitPlan = kitPlan
+    this.shells = shells
     this.buildBuildings()
     this.buildPlatforms()
     // The boards around the train's first stop, so the start screen does not
@@ -325,6 +333,16 @@ export class City {
         dummy.updateMatrix()
 
         const globalIdx = counters.get(visualStation.theme.district)!
+        // A block that would reach a station shell (stationShells.ts) is not
+        // built: half-diagonal, as for the road, since the yaw is random. Its
+        // shade die is still rolled exactly when the slot would have rolled
+        // it, so every block after it is the block it was.
+        if (this.shells.propBlocked(pos.x, pos.z, Math.hypot(width, depth) / 2)) {
+          if (globalIdx < perTheme) this.rngCity()
+          const group = `city-buildings-${visualStation.theme.district}`
+          this.shellRefusals[group] = (this.shellRefusals[group] ?? 0) + 1
+          continue
+        }
         if (globalIdx < perTheme) {
           group.instanced.setMatrixAt(globalIdx, dummy.matrix)
           const shade = 0.85 + this.rngCity() * 0.3
@@ -854,6 +872,9 @@ export class City {
     // shows a shadow gap. Station groups sit at track level, hence the wrapper.
     const group = new THREE.Group()
     group.position.y = -0.58
+    // Named so the load-time shell audit (shellAudit.ts) can find the props
+    // among the station's other dressing. Names are not hashed.
+    group.name = 'landmark-props'
     stationGroup.add(group)
     switch (id) {
       case 'tokyo': {
@@ -948,34 +969,39 @@ export class City {
         // Grand vermilion torii flanked by pines — Fushimi Inari's calling
         // card, and the red that reads from a moving cab. Myōjin style:
         // kasagi with upturned tips + shimaki + nuki.
-        // The whole gate ensemble lives beside the line (centered at local
-        // x=+24) — a torii straddling a working railway would be nonsense,
-        // and its legs used to bracket the rails.
-        const TORII_X = 24
+        // The whole gate ensemble lives beside the line — a torii straddling
+        // a working railway would be nonsense, and its legs used to bracket
+        // the rails. Since 0.2.4 it stands 20 units clear of the platform's
+        // outer edge and behind the kit station (landmarkLayout.ts, where the
+        // test reads the same numbers).
+        const TORII_X = FUSHIMI_TORII.x
+        const TORII_Z = FUSHIMI_TORII.z
         const vermilion = new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.65 })
         const kasagi = new THREE.Mesh(new THREE.BoxGeometry(22, 1.5, 1.6), vermilion)
-        kasagi.position.set(TORII_X, 13.6, 50)
+        kasagi.position.set(TORII_X, 13.6, TORII_Z)
         for (const end of [-1, 1]) {
           const tip = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.4, 1.6), vermilion)
-          tip.position.set(TORII_X + end * 11.6, 14.15, 50)
+          tip.position.set(TORII_X + end * 11.6, 14.15, TORII_Z)
           tip.rotation.z = -end * 0.3
           tip.castShadow = true
           group.add(tip)
         }
         const shimaki = new THREE.Mesh(new THREE.BoxGeometry(19, 1.1, 1.4), vermilion)
-        shimaki.position.set(TORII_X, 12.3, 50)
+        shimaki.position.set(TORII_X, 12.3, TORII_Z)
         const nuki = new THREE.Mesh(new THREE.BoxGeometry(17, 0.9, 1.1), vermilion)
-        nuki.position.set(TORII_X, 9.2, 50)
+        nuki.position.set(TORII_X, 9.2, TORII_Z)
         const legGeo = new THREE.CylinderGeometry(0.85, 0.95, 13, 10)
         const legL = new THREE.Mesh(legGeo, vermilion)
-        legL.position.set(TORII_X - 7, 6.5, 50)
+        legL.position.set(TORII_X - 7, 6.5, TORII_Z)
         const legR = new THREE.Mesh(legGeo, vermilion)
-        legR.position.set(TORII_X + 7, 6.5, 50)
+        legR.position.set(TORII_X + 7, 6.5, TORII_Z)
         kasagi.castShadow = shimaki.castShadow = legL.castShadow = legR.castShadow = true
         group.add(kasagi, shimaki, nuki, legL, legR)
         const pineTrunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3527 })
         const pineMat = new THREE.MeshStandardMaterial({ color: 0x2e4a2e, roughness: 1 })
-        for (const [px, pz] of [[11, 46], [36, 54], [13, 57], [38, 44]]) {
+        for (const [dx, dz] of FUSHIMI_TORII.pines) {
+          const px = TORII_X + dx
+          const pz = TORII_Z + dz
           const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, 3.4, 6), pineTrunkMat)
           trunk.position.set(px, 1.7, pz)
           const foliage = new THREE.Mesh(new THREE.ConeGeometry(2.4, 6.4, 8), pineMat)

@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import type { Track } from './Track'
-import { groundHeightAt } from './Track'
 import { STATIONS } from '../data/stations'
 import {
   ART_KIT_UNIFORMS,
@@ -19,20 +18,13 @@ import { CAB_OFFSET, DOOR_ZS } from './TrainConsist'
 import { GFX } from './gfxFlags'
 import type { Season } from './Seasons'
 import { STATION_KIT_SUBSTRATES } from './stationKitSubstrate'
-import {
-  STOPPED_EYE,
-  makeStationKitParams,
-  planStationKit,
-  stationKitRngs,
-  type StationKitFamilyModule,
-  type StationKitPlanEntry,
-} from './stationKitRecipe'
+import { STOPPED_EYE, planStationKit, type StationKitFamilyModule, type StationKitPlanEntry } from './stationKitRecipe'
+import type { RecordedKitStation } from './stationShells'
 import {
   CONTRACT_DOOR_ZS,
   checkStationKitStation,
   enforceStationKit,
   lodCost,
-  recordStation,
   stationKitLod0,
   type KitPiece,
   type StationKitReport,
@@ -50,9 +42,12 @@ import {
 // retired — the world is byte-for-byte 0.2.3's.
 //
 // Per station with a recipe:
-//   1. The recipe runs ONCE through the recording builder. The contract checks
-//      run on those pieces (gálibo, overhang, CCTV, door lanes, ground,
-//      fixtures, budget) — the same function the node test runs.
+//   1. The recipe runs ONCE through the recording builder — in Game, before
+//      anything else is planted (stationShells.ts `recordStationKit`), since
+//      the pole lines, the scatter and the corridor keep clear of the same
+//      pieces. The contract checks run on those pieces (gálibo, overhang,
+//      CCTV, door lanes, ground, fixtures, budget) — the same function the
+//      node test runs.
 //   2. The same pieces go into baked GeometryBatches (EST-3 finish): LOD0 is
 //      one solid draw (opaque + night glow + winter snow, via `aFx`) plus one
 //      glass draw if the shell has glass; LOD1 one solid draw.
@@ -108,12 +103,19 @@ export class StationKit {
   private readonly solid = makeArtKitSolidMaterial()
   private readonly glass = makeArtMaterial('glass')
 
-  constructor(scene: THREE.Scene, track: Track, plan: readonly (StationKitPlanEntry | null)[], retired: Record<string, number>) {
-    const entries = plan.filter((e): e is StationKitPlanEntry => e !== null)
+  /**
+   * `records` is the plan already run through the recorder (stationShells.ts
+   * `recordStationKit`): Game records every recipe ONCE, before Scenery and
+   * City scatter anything, because the same pieces are what the rest of the
+   * world must keep clear of. Each station's dice are a stateful stream, so
+   * recording again here would build different pieces from the ones the
+   * world was cleared for.
+   */
+  constructor(scene: THREE.Scene, track: Track, records: readonly RecordedKitStation[], retired: Record<string, number>) {
     const reports: StationKitStationReport[] = []
     let meshes = 0
     let triangles = 0
-    if (entries.length > 0 && import.meta.env.DEV) {
+    if (records.length > 0 && import.meta.env.DEV) {
       // The contract keeps its own copy of the door positions (TrainConsist
       // cannot load under node). Here both exist: they must agree.
       if (DOOR_ZS.length !== CONTRACT_DOOR_ZS.length || DOOR_ZS.some((z, i) => Math.abs(z - CONTRACT_DOOR_ZS[i]) > 1e-6)) {
@@ -124,18 +126,10 @@ export class StationKit {
         throw new Error(`StationKit: STOPPED_EYE.z (${STOPPED_EYE.z}) no es TrainConsist.CAB_OFFSET (${CAB_OFFSET})`)
       }
     }
-    // Drawn once per family for every kit station, recipe or not: see stationKitRngs.
-    const rngs = entries.length > 0 ? stationKitRngs() : new Map<number, () => number>()
-
-    for (const entry of entries) {
+    for (const { entry, params, rec } of records) {
       const i = entry.index
       const station = STATIONS[i]
       const side = station.doorSide === 'left' ? 1 : -1
-      const railY = track.pointAt(track.markerFor(i).tFraction).y
-      const ground = (x: number) => groundHeightAt(railY, side * x) - railY
-      // A substrate has no dice of its own (its stations are not in any family stream).
-      const params = makeStationKitParams(entry, ground, rngs.get(i) ?? (() => 0.5), CONTRACT_DOOR_ZS)
-      const rec = recordStation(entry.recipe, params, { kind: entry.kind, boardingMarks: GFX.boardingMarks })
       const frame = artStationFrame(track, i)
       const group = entry.kind === 'substrate' ? 'stationkit-substrate' : `stationkit-${entry.site.art.family}`
 
@@ -224,7 +218,7 @@ export class StationKit {
       import.meta.env.DEV,
       (message) => console.error(`[StationKit] CONTRATO INCUMPLIDO; producción continúa: ${message}`),
     )
-    if (import.meta.env.DEV && entries.length > 0) console.info(`[StationKit] ${JSON.stringify(this.report)}`)
+    if (import.meta.env.DEV && records.length > 0) console.info(`[StationKit] ${JSON.stringify(this.report)}`)
   }
 
   /** Winter whitens every kit roof through one shared uniform. */

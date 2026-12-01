@@ -127,6 +127,34 @@ real post-fusión: en desarrollo lanza, en producción registra. Informe en
 - Noche y nieve son dos uniforms compartidos (`ART_KIT_UNIFORMS`).
 - Bandera: `?stationkit=legacy` = ninguna carcasa, nada retirado (A/B y fusible).
 
+## El mundo deja sitio a las carcasas (encaje, paquete A)
+
+Lo construido antes del kit solo conocía la losa de 70 × 11. Ahora Game graba
+las recetas **una vez, antes de plantar nada** (`recordStationKit` en
+`src/game/stationShells.ts`; StationKit funde esos mismos registros) y las
+reduce a unas pocas cajas por estación (`shellBoxes`: rejilla de 2 u, bandas de
+altura de 3 u; 4–16 cajas, ~10 ms las 27). Los sustratos no cuentan: no salen
+de la losa. Quien planta pregunta a `ShellClearance`:
+
+- **Postes** (`poleLayout.ts`): ningún fuste a < 0,6 u de una caja, brazos
+  libres, ningún vano por debajo de techo + 0,5. La línea de servicios se
+  retira detrás de la estación (y sigue esquivando casas y árboles); un mástil
+  de catenaria cruza la vía (hoy ninguno lo necesita: medido).
+- **Dispersión** (Scenery, City): árbol, arbusto, casa, cartel o bloque que
+  cae en una caja (+0,5 u) no se planta, **con todos sus dados tirados**
+  (`PlantDraft`; `SakuraCanopyCloud.addTree(…, discard)` tira los de las
+  tarjetas). La arboleda de Kiyomizu no se pierde: cada cerezo se aparta hacia
+  fuera hasta que su copa queda libre.
+- **Corredor** (`corridorLayout.ts`): el hueco de andén se alarga hasta donde
+  la carcasa tocaría la valla/canaleta/cuneta, medido en el mundo (Karuizawa
+  está en curva).
+- **Landmarks** (`landmarkLayout.ts`): el torii de Fushimi Inari, a ≥ 20 u del
+  borde exterior del andén (acta) y detrás del edificio.
+
+Comprobación: `test/shellClearance.test.ts` (recetas reales, 30 estaciones,
+cada regla con un fallo plantado) y, en dev, `data-shell-clearance`: la
+auditoría de lo construido (`shellAudit.ts`) que lanza si algo quedó dentro.
+
 ## Hash
 
 Cada familia que aterriza cambia, en el semántico, `station-landmarks` (la malla

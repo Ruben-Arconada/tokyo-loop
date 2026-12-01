@@ -13,6 +13,7 @@ import {
   CORRIDOR,
   chunksInViewBound,
   corridorGaps,
+  shellCorridorSpans,
   digitSegments,
   elementRuns,
   fencePosts,
@@ -23,6 +24,7 @@ import {
   type HectoPost,
 } from './corridorLayout'
 import { enforceVegCorridorBudget, type VegCorridorReport } from './vegContract'
+import { ShellClearance } from './stationShells'
 
 // ————————————————————————————————————————————————————————————————
 // The railway corridor (0.2.4, WP-V · VEG-1 opaque).
@@ -196,7 +198,7 @@ export class Trackside {
   peakDraws = 0
   peakTriangles = 0
 
-  constructor(scene: THREE.Scene, track: Track) {
+  constructor(scene: THREE.Scene, track: Track, shells: ShellClearance = ShellClearance.none) {
     this.track = track
     this.length = track.getLength()
     const L = this.length
@@ -205,6 +207,7 @@ export class Trackside {
       crossingT: levelCrossingT(track),
       coast: { from: COAST_SPAN.from, to: COAST_SPAN.to, seaSide: this.seaSide((COAST_SPAN.from + COAST_SPAN.to) / 2) },
       hill: { center: track.markerFor(Math.max(0, hillIdx)).tFraction, ...HILL_WALLS },
+      shells: shellCorridorSpans(track, shells),
     })
     const posts = hectometrePosts(track, gaps)
     // Station markers split runs, so a fence never changes style mid-run.

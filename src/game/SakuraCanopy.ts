@@ -248,8 +248,13 @@ export class SakuraCanopyCloud {
    * grandes y más frondosos, el tronco casi igual"), the broadleaf a
    * rounder, slightly lower head. Broadleaf callers pass their as-built
    * tint (the pool's spring baseline); sakura mixes its own pink.
+   *
+   * `discard`: the caller rolled this tree and a station shell refused it
+   * (Scenery's PlantDraft). Its cards still draw every die from `canopyRng`,
+   * which is one sequence for the whole ring — skipping them would re-deal
+   * the crown of every tree planted after it — and are then not kept.
    */
-  addTree(x: number, groundY: number, z: number, scale: number, family: CanopyFamily, evergreen: boolean, tint?: THREE.Color) {
+  addTree(x: number, groundY: number, z: number, scale: number, family: CanopyFamily, evergreen: boolean, tint?: THREE.Color, discard = false) {
     const sakura = family === 'sakura'
     const cards = sakura ? 15 : 9
     const cores = sakura ? 3 : 2
@@ -271,7 +276,7 @@ export class SakuraCanopyCloud {
           : (canopyRng.random() - 0.38) * (sakura ? 2.1 : 1.5) * scale
       if (sakura) this.tint.setHSL(0.93 + canopyRng.random() * 0.03, 0.55, 0.82 + canopyRng.random() * 0.08).multiply(BLOSSOM_BASE)
       else this.tint.copy(tint!)
-      this.pending.push({
+      const card = {
         x: x + Math.cos(a) * rXZ,
         y: crownY + yOff,
         z: z + Math.sin(a) * rXZ,
@@ -283,7 +288,8 @@ export class SakuraCanopyCloud {
         b: this.tint.b,
         rowBase: FAMILY_ROW_BASE[family],
         evergreen,
-      })
+      }
+      if (!discard) this.pending.push(card)
     }
   }
 

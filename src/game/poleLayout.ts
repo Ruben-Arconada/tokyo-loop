@@ -153,7 +153,7 @@ export const POLE_CLEARANCE = {
  * as the builder had them: this is a relocation, and the instance matrices
  * (which the world fingerprint digests) must not move by a bit.
  */
-export function catenaryMasts(track: PoleFrameTrack, stops: readonly PlatformStop[] = []): PolePlacement[] {
+export function catenaryMasts(track: PoleFrameTrack, stops: readonly PlatformStop[] = [], shells?: ShellQuery): PolePlacement[] {
   const count = Math.max(CATENARY_MASTS.minCount, Math.floor(track.getLength() / CATENARY_MASTS.spacing))
   const out: PolePlacement[] = []
   for (let i = 0; i < count; i++) {
@@ -172,11 +172,79 @@ export function catenaryMasts(track: PoleFrameTrack, stops: readonly PlatformSto
       out[hit.pole] = { ...mast, offset: -mast.offset, relocated: true }
     }
   }
+  // The same move for a mast that a station SHELL reaches past the slab: a
+  // right-door station's vignette (relay hut, staff steps, a pipe rack) runs
+  // along the track on the masts' side up to ~30 units past the platform end.
+  // Shells only ever stand on their platform's side (the kit's x ≥ 2.3), so
+  // the far side is open — `blocked` records the case where it is not, and
+  // the report counts it.
+  if (shells) {
+    for (let i = 0; i < out.length; i++) {
+      const mast = out[i]
+      if (mast.buried || !mastHitsShell(track, mast, shells)) continue
+      const across = { ...mast, offset: -mast.offset, relocated: true }
+      out[i] = mastHitsShell(track, across, shells) ? { ...mast, blocked: true } : across
+    }
+  }
   return out
 }
 
+/**
+ * The station shells as the pole lines see them — structural, so this file
+ * stays free of the recorder (stationShells.ts implements it): the first
+ * shell box a disc at world (x, z) touches among those reaching above
+ * `minTop` and starting below `maxBottom`.
+ */
+export interface ShellQuery {
+  hit(x: number, z: number, radius: number, minTop?: number, maxBottom?: number): { station: string; index: number } | null
+}
+
+/** What the pole lines keep from a station shell (the acta for package A). */
+export const SHELL_POLES = {
+  /** No shaft within 0.6 u of a shell: the catenary shaft's radius (0.16) plus that. */
+  mastShaft: 0.76,
+  /** Mast shaft top over the track height (the arm is at +7). */
+  mastTop: 7.1,
+  /** The mast arm: a 0.1 bar, sampled every half unit, with this much air round it. */
+  mastArm: 0.35,
+  /**
+   * Added to every radius the utility line already asks with (shaft 0.35,
+   * arms 1.3, wire 0.4 — see UTILITY_POLES): 0.35 + 0.41 = the shaft's 0.16
+   * plus the 0.6 the acta asks for.
+   */
+  utilityPad: 0.41,
+  /** A wire must pass this far above the top of a shell box it crosses. */
+  wireAbove: 0.5,
+} as const
+
+function mastHitsShell(track: PoleFrameTrack, mast: PolePlacement, shells: ShellQuery): boolean {
+  const f = poleFootXZ(track, mast)
+  const y = track.pointAt(mast.t).y
+  if (shells.hit(f.x, f.z, SHELL_POLES.mastShaft, -Infinity, y + SHELL_POLES.mastTop)) return true
+  // The arm reaches 4.6 in towards the wire, at the mast's top.
+  const tan = track.tangentAt(mast.t)
+  const tn = Math.hypot(tan.x, tan.z) || 1
+  const inward = -Math.sign(mast.offset)
+  const nx = (-tan.z / tn) * inward
+  const nz = (tan.x / tn) * inward
+  for (let d = 0; d <= 4.6; d += 0.5) {
+    if (shells.hit(f.x + nx * d, f.z + nz * d, SHELL_POLES.mastArm, y + 6.85, y + 7.15)) return true
+  }
+  return false
+}
+
+/** The utility line's own occupancy questions, asked of the shells: shaft, arms and wire, each with the shell's air added. */
+export function shellOccupancy(shells: ShellQuery): OccupiedQuery {
+  return (x, z, radius, minTop) => shells.hit(x, z, radius + SHELL_POLES.utilityPad, minTop - SHELL_POLES.wireAbove) !== null
+}
+
 /** The utility line. Same contract as above: identical arithmetic, new address. */
-export function utilityPoles(track: PoleFrameTrack, stops: readonly PlatformStop[] = [], occupied?: OccupiedQuery): PolePlacement[] {
+export function utilityPoles(
+  track: PoleFrameTrack,
+  stops: readonly PlatformStop[] = [],
+  occupied?: OccupiedQuery,
+  shells?: ShellQuery,
+): PolePlacement[] {
   const count = Math.floor(track.getLength() / UTILITY_POLES.spacing)
   const out: PolePlacement[] = []
   for (let i = 0; i < count; i++) {
@@ -184,7 +252,10 @@ export function utilityPoles(track: PoleFrameTrack, stops: readonly PlatformStop
     const inCut = track.trenchDepthAt(t) > UTILITY_POLES.cutDepth
     out.push({ t, offset: inCut ? UTILITY_POLES.cutOffset : UTILITY_POLES.offset, buried: false })
   }
-  if (stops.length === 0) return out
+  // With no platforms AND no shells there is nothing to clear. A shell alone
+  // still is: returning here whenever `stops` was empty silently skipped the
+  // shell steps below for any caller that asked about shells only.
+  if (stops.length === 0 && !shells) return out
 
   // 1. A pole inside a (left-door) platform steps back behind it, on the same
   //    side: the street the line serves runs behind the station, and the
@@ -195,21 +266,43 @@ export function utilityPoles(track: PoleFrameTrack, stops: readonly PlatformStop
   for (const hit of polesInsidePlatforms(track, out, stops, PLATFORM_GEOM, POLE_CLEARANCE.margin)) {
     out[hit.pole] = { ...out[hit.pole], offset: behindOf(stopById.get(hit.station)!), relocated: true }
   }
+  // 1b. The station SHELLS stand further back than the slab: a kit building
+  //     reaches x 21–24.5, so a pole stepped to `outer + 4` (18) stands in
+  //     it, and a vignette past the platform end can catch a pole the slab
+  //     never did. Every pole (or its arms) inside a shell is displaced the
+  //     same way — behind the station on its own side — and step 3 walks it
+  //     out past the shell, which is in its occupancy from here on.
+  const shellOcc = shells ? shellOccupancy(shells) : undefined
+  const away = (pole: PolePlacement) => {
+    const sign = Math.sign(pole.offset) || -1
+    return { ...pole, offset: sign * Math.max(Math.abs(pole.offset), PLATFORM_GEOM.outer + UTILITY_POLES.behind), relocated: true }
+  }
+  if (shellOcc) {
+    for (let i = 0; i < out.length; i++) {
+      if (!out[i].relocated && footOccupied(track, out[i], shellOcc)) out[i] = away(out[i])
+    }
+  }
   // 2. The wires hang straight from top to top. A span from a displaced pole
   //    back to an untouched one at -9 cuts diagonally across the end of the
   //    canopy, low enough to pass through its roof — so the untouched end
   //    steps back too. That end stands beyond the platform (spans are 58
   //    long, the canopy 72), so the diagonal it now carries runs clear of the
   //    station. Repeated until nothing moves; in practice one round.
+  //    A span through a shell (a wire under a station building's eaves, over
+  //    a vignette's pipe rack) displaces its untouched ends the same way.
   for (let round = 0; round < 4; round++) {
     const spans = wireSpansOverPlatforms(track, out, stops)
-    if (spans.length === 0) break
+    const shellSpans = shellOcc ? spansThrough(track, out, shellOcc) : []
+    if (spans.length === 0 && shellSpans.every(([a, b]) => out[a].relocated && out[b].relocated)) break
     for (const span of spans) {
       const behind = behindOf(stopById.get(span.station)!)
       for (const end of [span.from, span.to]) {
         if (out[end].relocated) continue
         out[end] = { ...out[end], offset: behind, relocated: true }
       }
+    }
+    for (const [a, b] of shellSpans) {
+      for (const end of [a, b]) if (!out[end].relocated) out[end] = away(out[end])
     }
   }
   // 3. Behind a platform is where the town starts: the house rows deal from
@@ -221,7 +314,12 @@ export function utilityPoles(track: PoleFrameTrack, stops: readonly PlatformStop
   //    pole pass over whatever is there (a wire over a low roof is a Tokyo
   //    street; a wire through a roof is not).
   //    The run is walked in ring order so "the previous pole" is final.
-  if (occupied) {
+  //    The shells are part of "what stands there" — the builder's scatter
+  //    query does not see them (they are built after this line), so they are
+  //    asked separately and either answer occupies the ground.
+  const ask: OccupiedQuery | undefined =
+    occupied && shellOcc ? (x, z, r, top) => shellOcc(x, z, r, top) || occupied(x, z, r, top) : (occupied ?? shellOcc)
+  if (ask) {
     const n = out.length
     // Runs of consecutive displaced poles, each bounded by two that stay.
     // (A ring that is ALL displaced cannot happen: 47 of 218 at most.)
@@ -232,7 +330,7 @@ export function utilityPoles(track: PoleFrameTrack, stops: readonly PlatformStop
       for (let k = i; out[k % n].relocated && run.length < n; k++) run.push(k % n)
       runs.push(run)
     }
-    for (const run of runs) placeRun(track, out, run, occupied)
+    for (const run of runs) placeRun(track, out, run, ask)
   }
   return out
 }
@@ -317,6 +415,37 @@ function spanOccupied(track: PoleFrameTrack, a: PolePlacement, b: PolePlacement,
     if (occupied(pa.x + (pb.x - pa.x) * f, pa.z + (pb.z - pa.z) * f, UTILITY_POLES.wireReach, low)) return true
   }
   return false
+}
+
+/** Every utility span (i → i + 1, wrapping) the query says something stands in. */
+function spansThrough(track: PoleFrameTrack, poles: readonly PolePlacement[], occupied: OccupiedQuery): [number, number][] {
+  const out: [number, number][] = []
+  const n = poles.length
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n
+    if (poles[i].buried || poles[j].buried) continue
+    if (spanOccupied(track, poles[i], poles[j], occupied)) out.push([i, j])
+  }
+  return out
+}
+
+/** How the pole lines sit against the shells: what the test asserts and the load-time report carries. */
+export interface ShellPoleReport {
+  /** Standing poles (shaft or arms) inside a shell box plus its air. */
+  poles: number
+  /** Utility wire spans through a shell box below its top + 0.5 (always 0 for the catenary). */
+  spans: number
+}
+
+export function shellPoleReport(line: 'catenary' | 'utility', track: PoleFrameTrack, poles: readonly PolePlacement[], shells: ShellQuery): ShellPoleReport {
+  if (line === 'catenary') {
+    return { poles: poles.filter((m) => !m.buried && mastHitsShell(track, m, shells)).length, spans: 0 }
+  }
+  const occ = shellOccupancy(shells)
+  return {
+    poles: poles.filter((p) => !p.buried && footOccupied(track, p, occ)).length,
+    spans: spansThrough(track, poles, occ).length,
+  }
 }
 
 /** The rectangle a platform occupies, in the units of PLATFORM_GEOM. */
@@ -512,6 +641,10 @@ export interface PoleClearanceReport {
   relocated: number
   /** Relocated poles that found no open ground within reach (not a violation: reported). */
   blocked: number
+  /** Poles (shaft or arms) inside a station shell plus its air; 0 when no shells were asked about. */
+  inShell: number
+  /** Utility wire spans through a station shell below its top + 0.5. */
+  spansInShell: number
 }
 
 export function poleClearanceReport(
@@ -519,7 +652,9 @@ export function poleClearanceReport(
   track: PoleFrameTrack,
   poles: readonly PolePlacement[],
   stops: readonly PlatformStop[],
+  shells?: ShellQuery,
 ): PoleClearanceReport {
+  const shell = shells ? shellPoleReport(line, track, poles, shells) : { poles: 0, spans: 0 }
   return {
     line,
     inside: polesInsidePlatforms(track, poles, stops, PLATFORM_GEOM, POLE_CLEARANCE.margin).length,
@@ -527,6 +662,8 @@ export function poleClearanceReport(
     inGauge: poles.filter((p) => !p.buried && Math.abs(p.offset) < POLE_CLEARANCE.gauge).length,
     relocated: poles.filter((p) => p.relocated).length,
     blocked: poles.filter((p) => p.blocked).length,
+    inShell: shell.poles,
+    spansInShell: shell.spans,
   }
 }
 
@@ -534,6 +671,8 @@ export function assertPoleClearance(report: PoleClearanceReport) {
   if (report.inside > 0) throw new Error(`poleLayout(${report.line}): ${report.inside} postes dentro de la huella de un andén ±${POLE_CLEARANCE.margin} u`)
   if (report.spans > 0) throw new Error(`poleLayout(${report.line}): ${report.spans} vanos de hilo cruzan la marquesina de un andén`)
   if (report.inGauge > 0) throw new Error(`poleLayout(${report.line}): ${report.inGauge} postes a menos de ${POLE_CLEARANCE.gauge} u del eje de la vía`)
+  if (report.inShell > 0) throw new Error(`poleLayout(${report.line}): ${report.inShell} postes dentro de la carcasa de una estación (+0,6 u)`)
+  if (report.spansInShell > 0) throw new Error(`poleLayout(${report.line}): ${report.spansInShell} vanos de hilo atraviesan la carcasa de una estación`)
 }
 
 /** Same shape as the art contracts: dev throws, production reports and keeps going. */

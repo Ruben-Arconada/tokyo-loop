@@ -35,6 +35,8 @@ import { ArtPass021, type ArtPass021Report } from './ArtPass021'
 import { ArtPass023, type ArtPass023Report } from './ArtPass023'
 import { hybridModelLodDistance, setHybridModelFocal, type HybridPassengerReport } from './HybridPassengers021'
 import { StationKit, stationKitPlan } from './StationKit'
+import { ShellClearance, recordStationKit } from './stationShells'
+import { auditShellClearance, enforceShellClearance } from './shellAudit'
 import type { StationKitReport } from './stationKitContract'
 import { NEON_SIGNS } from './Scenery'
 import type { CameraMode } from './cameraModes'
@@ -252,6 +254,12 @@ export class Game {
   /** The 0.2.4 railway corridor; null under `?corridor=off`. */
   readonly trackside: Trackside | null = null
   private stationKit: StationKit
+  /**
+   * What the station shells occupy, known before anything else is planted
+   * (stationShells.ts): the pole lines, the scatter and the corridor all ask
+   * it. Empty under `?stationkit=legacy`.
+   */
+  private shells: ShellClearance = ShellClearance.none
   private passengers: Passengers
   private scenery: Scenery
   private dayNight: DayNightCycle
@@ -573,7 +581,13 @@ export class Game {
     // Which stations wear a StationKit shell is decided before City builds the
     // platforms: it must leave out the legacy props each shell replaces.
     const kitPlan = stationKitPlan()
-    this.city = new City(this.scene, this.track, kitPlan)
+    // …and every recipe is RECORDED here, once, before anything else is
+    // planted: the pieces are cheap numbers (no mesh yet), and they are what
+    // the pole lines, the trees, the houses, the city blocks and the corridor
+    // must keep clear of. StationKit fuses these same records further down.
+    const kitRecords = recordStationKit(this.track, kitPlan, GFX.boardingMarks)
+    this.shells = ShellClearance.fromRecords(this.track, kitRecords)
+    this.city = new City(this.scene, this.track, kitPlan, this.shells)
     this.flow = new PassengerFlow(this.dayNightStartHour)
     this.schedule = new Schedule(
       this.track,
@@ -582,12 +596,12 @@ export class Game {
     )
     this.passengers = new Passengers(this.scene, this.track, this.camera)
     this.passengerArtReport = this.passengers.hybridReport
-    this.scenery = new Scenery(this.scene, this.track)
+    this.scenery = new Scenery(this.scene, this.track, this.shells)
     this.artPass021 = new ArtPass021(this.scene, this.track)
     this.artReport = this.artPass021.report
     this.artPass023 = new ArtPass023(this.scene, this.track)
     this.art023Report = this.artPass023.report
-    this.stationKit = new StationKit(this.scene, this.track, kitPlan, this.city.retiredLegacy)
+    this.stationKit = new StationKit(this.scene, this.track, kitRecords, this.city.retiredLegacy)
     this.stationKitReport = this.stationKit.report
     this.dayNight = new DayNightCycle(this.scene)
     this.consist = new TrainConsist(this.scene, this.track)
@@ -612,7 +626,18 @@ export class Game {
     // The corridor goes in LAST among the static world (after the track, the
     // cab and the headlight): appended at the end of the traversal, it keeps
     // every existing key of the structural fingerprint where it was.
-    this.trackside = GFX.corridor ? new Trackside(this.scene, this.track) : null
+    this.trackside = GFX.corridor ? new Trackside(this.scene, this.track, this.shells) : null
+    // The static world is complete: does any of it stand inside a station
+    // shell? Each builder asked before planting; this checks what they built
+    // (the catenary, the utility line, the scatter, the landmark props), so a
+    // builder that forgets to ask is caught at load, not by a reviewer.
+    if (import.meta.env.DEV && this.shells.shells.length > 0) {
+      const audit = auditShellClearance(this.scene, this.shells)
+      // `refused`: what the scatter rolled and did not plant because a shell
+      // stands there — the size of the hash change, by group.
+      document.documentElement.dataset.shellClearance = JSON.stringify({ ...audit, refused: { ...this.scenery.shellRefusals, ...this.city.shellRefusals } })
+      enforceShellClearance(audit, true)
+    }
 
     // AFTER every builder has finished: the night halos read the lit fixtures'
     // instance positions back from the tagged pools (a post-pass, no new dice),
@@ -2163,10 +2188,13 @@ export class Game {
     // clearance test measures that same list, so it cannot drift from this.
     // The masts that stood in a right-door platform cross to the other side
     // of the track for its length (WP-P); `?poles=legacy` keeps 0.2.3's line.
+    // Masts a station shell reaches past its slab cross over as well (the
+    // shells are known before any of this is built: see stationShells.ts).
     const stops = GFX.poleClearance ? platformStops(this.track) : []
-    const masts = catenaryMasts(this.track, stops)
+    const shells = GFX.poleClearance ? this.shells : undefined
+    const masts = catenaryMasts(this.track, stops, shells)
     if (GFX.poleClearance) {
-      const report = poleClearanceReport('catenary', this.track, masts, stops)
+      const report = poleClearanceReport('catenary', this.track, masts, stops, shells)
       enforcePoleClearance(report, import.meta.env.DEV)
       if (import.meta.env.DEV) document.documentElement.dataset.polesCatenary = JSON.stringify(report)
     }

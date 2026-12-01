@@ -14,6 +14,7 @@ import { GFX } from './gfxFlags'
 import { buildHouseWallArrays, HOUSE_STYLE, HOUSE_STYLE_ATTRIBUTE, HOUSE_WALL_CHAMFER, HOUSE_WALL_FLAT_U0, HOUSE_WALL_FLAT_U1, HOUSE_WALL_RECORD } from './houseWall'
 import { HOUSE_SPREAD_ATTRIBUTE, makeHouseWallMaterial } from './houseWallMaterial'
 import { insidePlatformKeepOut, onAuthoredGround } from './tracksideClearance'
+import { SHELL_CLEARANCE, ShellClearance } from './stationShells'
 import { PLATFORM_GEOM } from './City'
 import { ART021_STATIONS } from './art021Contract'
 import { ART023_STATIONS } from './art023Contract'
@@ -124,6 +125,49 @@ const HOUSE_YAW_SLACK = 0.7
  * at 1.09 the crowns throw the same patch of shade they did (within 1.5 %).
  */
 const SHADOW_PROXY_RADIUS = 1.09
+
+/**
+ * A planted thing drafted in full before any of it is written. A station
+ * shell (stationShells.ts) may refuse it only AFTER every one of its dice is
+ * spent — skipping the rolls would hand them to the next tree and reshuffle
+ * every one after it — so a builder records each part's matrix and the solid
+ * it stands for here, asks the shells once, and then writes or drops all of
+ * it together. One draft is reused for the whole load: nothing allocated per
+ * tree past the first few matrices.
+ */
+class PlantDraft {
+  private readonly mats: THREE.Matrix4[] = []
+  /** Per part: x, z, plan radius, lowest y, highest y (world). */
+  private readonly solids: number[] = []
+  private n = 0
+
+  begin(): this {
+    this.n = 0
+    this.solids.length = 0
+    return this
+  }
+
+  /** The dummy's current matrix as the next part, standing for a solid of plan radius `r` between `yLo` and `yHi`. */
+  part(dummy: THREE.Object3D, r: number, yLo: number, yHi: number) {
+    if (!this.mats[this.n]) this.mats[this.n] = new THREE.Matrix4()
+    this.mats[this.n].copy(dummy.matrix)
+    this.solids.push(dummy.position.x, dummy.position.z, r, yLo, yHi)
+    this.n++
+  }
+
+  matrix(k: number): THREE.Matrix4 {
+    return this.mats[k]
+  }
+
+  /** True if any part reaches into a station shell (plus the prop air). */
+  refusedBy(shells: ShellClearance): boolean {
+    const s = this.solids
+    for (let k = 0; k < s.length; k += 5) {
+      if (shells.blocks(s[k], s[k + 1], s[k + 2] + SHELL_CLEARANCE.prop, s[k + 3], s[k + 4])) return true
+    }
+    return false
+  }
+}
 
 // Billboarded cloud quads in one InstancedMesh: the vertex shader re-derives
 // each instance's center + scale and re-expands the quad along the camera's
@@ -338,9 +382,20 @@ export class Scenery {
   private rngTunnel = worldStream('tunnel')
   private rngClouds = worldStream('clouds')
 
-  constructor(scene: THREE.Scene, track: Track) {
+  /** What the station shells occupy (stationShells.ts): trees, houses, pylons and poles keep out of it. */
+  private readonly shells: ShellClearance
+  private readonly draft = new PlantDraft()
+  /** Instances each builder rolled and then did not plant because a shell stands there, by semantic group (dev report). */
+  readonly shellRefusals: Record<string, number> = {}
+
+  private refuse(group: string) {
+    this.shellRefusals[group] = (this.shellRefusals[group] ?? 0) + 1
+  }
+
+  constructor(scene: THREE.Scene, track: Track, shells: ShellClearance = ShellClearance.none) {
     this.scene = scene
     this.track = track
+    this.shells = shells
     this.buildHorizonLandmarks()
     this.buildRainbowBridge()
     this.buildMountainRoad() // FIRST among the randomized builders: skyline ring, houses and vegetation all keep off the asphalt
@@ -832,11 +887,16 @@ export class Scenery {
 
         const groundY = groundHeightAt(p.y, side * off)
 
+        // Drafted whole, then planted or dropped whole (PlantDraft): a
+        // cherry whose trunk or crown would stand in a station shell is not
+        // planted, and its dice are spent all the same. The cluster centre
+        // above keeps counting it, so the petals fall where they always did.
+        const draft = this.draft.begin()
         dummy.position.set(pos.x, groundY + 1.6 * scale - 0.1, pos.z)
         dummy.scale.setScalar(scale)
         dummy.rotation.set(0, this.rngVeg() * Math.PI, 0)
         dummy.updateMatrix()
-        sakuraTrunks.setMatrixAt(ti++, dummy.matrix)
+        draft.part(dummy, 0.42 * scale, groundY, groundY + 3.2 * scale)
 
         for (let b = 0; b < 3; b++) {
           // ×1.2 over the visible-era size: the card crowns grew, and the
@@ -850,11 +910,18 @@ export class Scenery {
           dummy.scale.set(br, br * 0.8, br)
           dummy.rotation.set(0, 0, 0)
           dummy.updateMatrix()
-          sakuraCanopies.setMatrixAt(ci, dummy.matrix)
-          ci++
+          const r = br * SHADOW_PROXY_RADIUS
+          draft.part(dummy, r, dummy.position.y - r * 0.8, dummy.position.y + r * 0.8)
         }
-        this.sakuraCloud.addTree(pos.x, groundY, pos.z, scale, 'sakura', isHill)
-        this.carpetSpots.push({ x: pos.x, y: groundY, z: pos.z, radius: (1.7 + this.rngVeg()) * scale, evergreen: isHill })
+        const refused = draft.refusedBy(this.shells)
+        if (refused) this.refuse('sakura-trunks')
+        else {
+          sakuraTrunks.setMatrixAt(ti++, draft.matrix(0))
+          for (let b = 0; b < 3; b++) sakuraCanopies.setMatrixAt(ci++, draft.matrix(1 + b))
+        }
+        this.sakuraCloud.addTree(pos.x, groundY, pos.z, scale, 'sakura', isHill, undefined, refused)
+        const carpetRadius = (1.7 + this.rngVeg()) * scale
+        if (!refused) this.carpetSpots.push({ x: pos.x, y: groundY, z: pos.z, radius: carpetRadius, evergreen: isHill })
       }
       this.sakuraClusters.push({ x: sumX / sakuraPerStation, z: sumZ / sakuraPerStation, t: sumT / sakuraPerStation, always: isHill })
       // The hill garden's cluster blooms all year; the rest follow spring.
@@ -886,17 +953,32 @@ export class Scenery {
         const p = this.track.pointAt(t)
         const tangent = this.track.tangentAt(t)
         const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
-        const off = platformSide * lat
+        // The cluster centre (for the petals) stays on the spot as written.
+        sumX += p.x + normal.x * platformSide * lat
+        sumZ += p.z + normal.z * platformSide * lat
+        // The station's kit shell (its building and its vignette) now stands
+        // where four of these cherries were written. The grove is Rubén's one
+        // non-negotiable, so a spot the shell claims is not dropped: it steps
+        // straight out, a unit at a time, until the whole crown clears — the
+        // crown is the drafted proxies below, bounded here before any die is
+        // rolled (jitter 1.3·√2 + radius 3.6·1.09, per unit of scale).
+        let l = lat
+        const crownReach = 5.8 * scale
+        for (let step = 0; step < 30; step++) {
+          const o = platformSide * l
+          if (!this.shells.blocks(p.x + normal.x * o, p.z + normal.z * o, crownReach + SHELL_CLEARANCE.prop)) break
+          l += Math.sign(lat)
+        }
+        const off = platformSide * l
         const pos = p.clone().addScaledVector(normal, off)
         const groundY = groundHeightAt(p.y, off)
-        sumX += pos.x
-        sumZ += pos.z
 
+        const draft = this.draft.begin()
         dummy.position.set(pos.x, groundY + 1.6 * scale - 0.1, pos.z)
         dummy.scale.setScalar(scale)
         dummy.rotation.set(0, this.rngVeg() * Math.PI, 0)
         dummy.updateMatrix()
-        sakuraTrunks.setMatrixAt(ti++, dummy.matrix)
+        draft.part(dummy, 0.42 * scale, groundY, groundY + 3.2 * scale)
         for (let b = 0; b < 3; b++) {
           const br = (2.3 + this.rngVeg() * 1.3) * scale
           dummy.position.set(
@@ -907,21 +989,28 @@ export class Scenery {
           dummy.scale.set(br, br * 0.78, br)
           dummy.rotation.set(0, 0, 0)
           dummy.updateMatrix()
-          sakuraCanopies.setMatrixAt(ci, dummy.matrix)
-          ci++
+          const r = br * SHADOW_PROXY_RADIUS
+          draft.part(dummy, r, dummy.position.y - r * 0.78, dummy.position.y + r * 0.78)
         }
-        this.sakuraCloud.addTree(pos.x, groundY, pos.z, scale, 'sakura', true)
+        const refused = draft.refusedBy(this.shells)
+        if (refused) this.refuse('sakura-trunks')
+        else {
+          sakuraTrunks.setMatrixAt(ti++, draft.matrix(0))
+          for (let b = 0; b < 3; b++) sakuraCanopies.setMatrixAt(ci++, draft.matrix(1 + b))
+        }
+        this.sakuraCloud.addTree(pos.x, groundY, pos.z, scale, 'sakura', true, undefined, refused)
         // The grove sheds heavier than anyone: a disc under the crown and a
         // second one thrown toward the platform, so the drift reads as
         // covering the station and not just ringing the trunks.
-        this.carpetSpots.push({ x: pos.x, y: groundY, z: pos.z, radius: (1.9 + this.rngVeg()) * scale, evergreen: true })
-        this.carpetSpots.push({
+        const under = (1.9 + this.rngVeg()) * scale
+        const thrown = {
           x: pos.x + (this.rngVeg() - 0.5) * 7,
           y: groundY,
           z: pos.z + (this.rngVeg() - 0.5) * 7,
           radius: 1.3 + this.rngVeg() * 1.2,
           evergreen: true,
-        })
+        }
+        if (!refused) this.carpetSpots.push({ x: pos.x, y: groundY, z: pos.z, radius: under, evergreen: true }, thrown)
       }
       this.sakuraClusters.push({ x: sumX / groveSpots.length, z: sumZ / groveSpots.length, t: sumT / groveSpots.length, always: true })
       this.canopyCardPools.push({ kind: 'sakuraEver', start: groveCardStart, count: this.sakuraCloud.cardCount - groveCardStart })
@@ -944,6 +1033,7 @@ export class Scenery {
     pineFoliage.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(pineCount * 3), 3)
     pineTrunks.castShadow = SHADOW_DIET.trunks
     pineFoliage.castShadow = true
+    let pines = 0
     for (let k = 0; k < pineCount; k++) {
       // Resample (never skip: a skipped instance would be an identity matrix
       // at the world origin) until the pine is off the mountain road.
@@ -969,19 +1059,32 @@ export class Scenery {
 
       const groundY = groundHeightAt(p.y, side * off)
 
+      // Drafted, then planted at the next free slot or dropped (a pine in a
+      // station shell: Kawasaki's pipe rack had one). Its tint dice are rolled
+      // either way; the pool is packed, so a dropped pine leaves no hole.
+      const draft = this.draft.begin()
       dummy.position.set(pos.x, groundY + 1.3 * scale - 0.1, pos.z)
       dummy.scale.setScalar(scale)
       dummy.rotation.set(0, 0, 0)
       dummy.updateMatrix()
-      pineTrunks.setMatrixAt(k, dummy.matrix)
+      draft.part(dummy, 0.32 * scale, groundY, groundY + 2.6 * scale)
 
       dummy.position.set(pos.x, groundY + (2.6 + 2.2) * scale, pos.z)
       dummy.scale.setScalar(scale)
       dummy.updateMatrix()
-      pineFoliage.setMatrixAt(k, dummy.matrix)
+      draft.part(dummy, 1.6 * scale, groundY + 2.6 * scale, groundY + 7 * scale)
       tint.setHSL(0.32 + this.rngVeg() * 0.05, 0.32, 0.2 + this.rngVeg() * 0.1)
-      pineFoliage.setColorAt(k, tint)
+      if (draft.refusedBy(this.shells)) {
+        this.refuse('pine-trunks')
+        continue
+      }
+      pineTrunks.setMatrixAt(pines, draft.matrix(0))
+      pineFoliage.setMatrixAt(pines, draft.matrix(1))
+      pineFoliage.setColorAt(pines, tint)
+      pines++
     }
+    pineTrunks.count = pines
+    pineFoliage.count = pines
     pineTrunks.instanceMatrix.needsUpdate = true
     pineFoliage.instanceMatrix.needsUpdate = true
     if (pineFoliage.instanceColor) pineFoliage.instanceColor.needsUpdate = true
@@ -999,6 +1102,7 @@ export class Scenery {
     // wherever two bushes overlapped; noised lumps melt into one mass.
     const scrub = new THREE.InstancedMesh(makeLumpySphereGeometry(1, 6, 5), scrubMat, scrubCount)
     scrub.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(scrubCount * 3), 3)
+    let bushes = 0
     for (let k = 0; k < scrubCount; k++) {
       // Same resample-not-skip rule as the pines (see above).
       let p = this.track.pointAt(0)
@@ -1017,14 +1121,24 @@ export class Scenery {
         if (this.track.trenchDepthAt(t) > 0.25 && off < 44) continue // over the trench hole (chord-measured, see Game.ts)
         if (!this.isNearRoad(pos.x, pos.z, 5.5)) break
       }
-      dummy.position.set(pos.x, groundHeightAt(p.y, side * off) + 0.1, pos.z)
+      const scrubY = groundHeightAt(p.y, side * off) + 0.1
+      dummy.position.set(pos.x, scrubY, pos.z)
       dummy.scale.set(0.5 + this.rngVeg() * 0.9, 0.2 + this.rngVeg() * 0.3, 0.5 + this.rngVeg() * 0.9)
       dummy.rotation.set(0, this.rngVeg() * Math.PI, 0)
       dummy.updateMatrix()
-      scrub.setMatrixAt(k, dummy.matrix)
       tint.setHSL(0.22 + this.rngVeg() * 0.13, 0.3 + this.rngVeg() * 0.18, 0.18 + this.rngVeg() * 0.14)
-      scrub.setColorAt(k, tint)
+      // Same packing as the pines: a bush in a station shell is rolled and dropped.
+      const draft = this.draft.begin()
+      draft.part(dummy, Math.max(dummy.scale.x, dummy.scale.z), scrubY - dummy.scale.y, scrubY + dummy.scale.y)
+      if (draft.refusedBy(this.shells)) {
+        this.refuse('scrub')
+        continue
+      }
+      scrub.setMatrixAt(bushes, dummy.matrix)
+      scrub.setColorAt(bushes, tint)
+      bushes++
     }
+    scrub.count = bushes
     scrub.instanceMatrix.needsUpdate = true
     if (scrub.instanceColor) scrub.instanceColor.needsUpdate = true
         tagGroup(scrub, 'scrub')
@@ -1469,7 +1583,14 @@ export class Scenery {
         const toAhead = (backTurned ? 1 : -1) * side
         const yardFront = fz + HOUSE_YAW_SLACK
         const yardBack = mainD * 0.62 + HOUSE_YAW_SLACK // the eave overhang
+        // The StationKit shells are authored ground too (stationShells.ts):
+        // a building or vignette past the slab's ends. Asked with the disc
+        // that holds the whole yard in any yaw — same rewind as above.
+        const houseReach = Math.hypot(Math.max(fx, Math.abs(wingReach)) + HOUSE_YAW_SLACK, Math.max(yardFront, yardBack))
+        const inShell = this.shells.propBlocked(pos.x, pos.z, houseReach)
+        if (inShell) this.refuse('house-walls')
         if (
+          inShell ||
           onAuthoredGround({
             segment: s,
             segmentLength: span * this.track.getLength(),
@@ -1568,10 +1689,14 @@ export class Scenery {
     // The poles that stood in a left-door platform step back behind it, with
     // the neighbours whose wires would otherwise cut across its canopy
     // (WP-P); `?poles=legacy` keeps 0.2.3's line.
+    // …and clear of the station shells, which reach further back than the
+    // slab (a kit building stands out to x 21–24.5, where `outer + 4` put
+    // the displaced poles): see stationShells.ts.
     const stops = GFX.poleClearance ? platformStops(this.track) : []
-    const layout = utilityPoles(this.track, stops, GFX.poleClearance ? this.occupiedQuery() : undefined)
+    const shells = GFX.poleClearance ? this.shells : undefined
+    const layout = utilityPoles(this.track, stops, GFX.poleClearance ? this.occupiedQuery() : undefined, shells)
     if (GFX.poleClearance) {
-      const report = poleClearanceReport('utility', this.track, layout, stops)
+      const report = poleClearanceReport('utility', this.track, layout, stops, shells)
       enforcePoleClearance(report, import.meta.env.DEV)
       if (import.meta.env.DEV) document.documentElement.dataset.polesUtility = JSON.stringify(report)
     }
@@ -1790,6 +1915,13 @@ export class Scenery {
         // away here, with all seven of its dice already rolled, so every
         // sign after it is the sign it was.
         if (insidePlatformKeepOut((t - marker.tFraction) * trackLen, side === platformSide, off, PLATFORM_GEOM, authoredStation)) continue
+        // …nor in a station shell, which runs further back and further along
+        // than the slab (−53…+124 is well past a vignette's end). The banner
+        // is 1.1 wide on a centred pole: its half-width is the plan radius.
+        if (this.shells.propBlocked(pos.x, pos.z, 0.55 * scale)) {
+          this.refuse('neon-sign-poles')
+          continue
+        }
         const groundY = groundHeightAt(p.y, off)
         const half = 2.9 * scale
         const y = groundY + clearance + half
@@ -2029,6 +2161,7 @@ export class Scenery {
     const dummy = new THREE.Object3D()
     const tint = new THREE.Color()
     let wi = 0
+    let wallsRolled = 0
     const dtStep = SEG / len
     for (let t = center - HILL_WALLS.window; t <= center + HILL_WALLS.window; t += dtStep) {
       const p = this.track.pointAt(t)
@@ -2040,7 +2173,10 @@ export class Scenery {
       const tangent = this.track.tangentAt(t)
       const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
       for (const side of [1, -1]) {
-        if (wi >= 360) break
+        // The cap counts walls ROLLED, not walls built: a wall a shell turns
+        // away below must not let one more through at the far end.
+        if (wallsRolled >= 360) break
+        wallsRolled++
         // 8.35, not deeper out: at 8.6 the wall's outer face passed 3-9cm
         // through the utility-pole line at lateral 9.
         const pos = p.clone().addScaledVector(normal, side * 8.35)
@@ -2053,8 +2189,24 @@ export class Scenery {
         // the pole line.
         dummy.rotateZ(-side * 0.08)
         dummy.updateMatrix()
-        walls.setMatrixAt(wi, dummy.matrix)
         const shade = 0.88 + this.rngVeg() * 0.18
+        // A segment is 7.55 long along the track: three discs along it ask
+        // the station shells. The hill station's vignette runs past the 46
+        // units of `stationClear` on the platform side, and the window also
+        // takes in Shirakawa-gō, whose slab `stationClear` never knew about:
+        // a wall stood on that platform, 0.5 above its surface. The height
+        // band is the segment's own plus what the grade (up to ~0.1 over
+        // half its length) and the batter add.
+        let inShell = false
+        const reachY = 0.75 + Math.abs(tangent.y) * 3.8 + 0.1
+        for (const a of [-2.5, 0, 2.5]) {
+          inShell ||= this.shells.blocks(pos.x + tangent.x * a, pos.z + tangent.z * a, 1.3 + SHELL_CLEARANCE.prop, pos.y - reachY, pos.y + reachY)
+        }
+        if (inShell) {
+          this.refuse('hill-walls')
+          continue
+        }
+        walls.setMatrixAt(wi, dummy.matrix)
         walls.setColorAt(wi, tint.setRGB(shade, shade, shade))
         wi++
       }
@@ -2088,6 +2240,8 @@ export class Scenery {
     let ti = 0
     let ci = 0
     let pi = 0
+    let pinesRolled = 0
+    const pineCap = hillPines.count
     for (let k = 0; k < TREES; k++) {
       let placed: { pos: THREE.Vector3; groundY: number } | null = null
       for (let attempt = 0; attempt < 6 && !placed; attempt++) {
@@ -2109,14 +2263,25 @@ export class Scenery {
       const { pos, groundY } = placed
       const scale = 0.75 + this.rngVeg() * 0.8
       const kind = this.rngVeg()
-      if (kind < 0.3 && pi < hillPines.count) {
+      // Pine or broadleaf, each drafted whole and planted or dropped whole
+      // (PlantDraft) against the hill station's shell. The pine cap counts
+      // pines ROLLED, so a dropped pine does not turn a later broadleaf into
+      // one.
+      const draft = this.draft.begin()
+      if (kind < 0.3 && pinesRolled < pineCap) {
+        pinesRolled++
         // Pine: reuse the trackside pine silhouette, denser green.
         dummy.position.set(pos.x, groundY + 2.3 * scale - 0.1, pos.z)
         dummy.scale.setScalar(scale)
         dummy.rotation.set(0, this.rngVeg() * Math.PI, 0)
         dummy.updateMatrix()
-        hillPines.setMatrixAt(pi, dummy.matrix)
+        draft.part(dummy, 1.6 * scale, groundY, groundY + 4.6 * scale)
         tint.setHSL(0.33 + this.rngVeg() * 0.04, 0.35, 0.18 + this.rngVeg() * 0.09)
+        if (draft.refusedBy(this.shells)) {
+          this.refuse('hill-pines')
+          continue
+        }
+        hillPines.setMatrixAt(pi, draft.matrix(0))
         hillPines.setColorAt(pi, tint)
         pi++
         continue
@@ -2125,7 +2290,7 @@ export class Scenery {
       dummy.scale.setScalar(scale)
       dummy.rotation.set(0, this.rngVeg() * Math.PI, 0)
       dummy.updateMatrix()
-      trunks.setMatrixAt(ti++, dummy.matrix)
+      draft.part(dummy, 0.36 * scale, groundY, groundY + 2.4 * scale)
       for (let b = 0; b < 2; b++) {
         const br = (1.7 + this.rngVeg() * 1.1) * scale
         dummy.position.set(
@@ -2136,15 +2301,21 @@ export class Scenery {
         dummy.scale.set(br, br * 0.78, br)
         dummy.rotation.set(0, 0, 0)
         dummy.updateMatrix()
-        canopies.setMatrixAt(ci, dummy.matrix)
-        ci++
+        const r = br * SHADOW_PROXY_RADIUS
+        draft.part(dummy, r, dummy.position.y - r * 0.78, dummy.position.y + r * 0.78)
       }
       // All summer-green as built: the SEASON turns the hillside — these
       // are the maples/broadleafs that go full momiji in autumn. Lightness
       // ×1.2 over the sphere era: the cards are unlit, and the sun used
       // to do that part of the brightening (×1.35 read minty).
       tint.setHSL(0.27 + this.rngVeg() * 0.09, 0.42, (0.26 + this.rngVeg() * 0.1) * 1.2)
-      this.sakuraCloud.addTree(pos.x, groundY, pos.z, scale, 'broadleaf', false, tint)
+      const refused = draft.refusedBy(this.shells)
+      if (refused) this.refuse('hill-trunks')
+      else {
+        trunks.setMatrixAt(ti++, draft.matrix(0))
+        for (let b = 0; b < 2; b++) canopies.setMatrixAt(ci++, draft.matrix(1 + b))
+      }
+      this.sakuraCloud.addTree(pos.x, groundY, pos.z, scale, 'broadleaf', false, tint, refused)
     }
     // The momiji witnesses: guaranteed broadleafs framing the last ~80 units
     // into the hill station, so the autumn arrival shows blazing maples and
@@ -2156,11 +2327,12 @@ export class Scenery {
       const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
       const pos = p.clone().addScaledVector(normal, lat)
       const groundY = groundHeightAt(p.y, lat)
+      const draft = this.draft.begin()
       dummy.position.set(pos.x, groundY + 1.2 * scale - 0.1, pos.z)
       dummy.scale.setScalar(scale)
       dummy.rotation.set(0, this.rngVeg() * Math.PI, 0)
       dummy.updateMatrix()
-      trunks.setMatrixAt(ti++, dummy.matrix)
+      draft.part(dummy, 0.36 * scale, groundY, groundY + 2.4 * scale)
       for (let b = 0; b < 2; b++) {
         const br = (1.9 + this.rngVeg() * 1.0) * scale
         dummy.position.set(
@@ -2171,11 +2343,17 @@ export class Scenery {
         dummy.scale.set(br, br * 0.78, br)
         dummy.rotation.set(0, 0, 0)
         dummy.updateMatrix()
-        canopies.setMatrixAt(ci, dummy.matrix)
-        ci++
+        const r = br * SHADOW_PROXY_RADIUS
+        draft.part(dummy, r, dummy.position.y - r * 0.78, dummy.position.y + r * 0.78)
       }
       tint.setHSL(0.26 + this.rngVeg() * 0.06, 0.45, (0.3 + this.rngVeg() * 0.08) * 1.2)
-      this.sakuraCloud.addTree(pos.x, groundY, pos.z, scale, 'broadleaf', false, tint)
+      const refused = draft.refusedBy(this.shells)
+      if (refused) this.refuse('hill-trunks')
+      else {
+        trunks.setMatrixAt(ti++, draft.matrix(0))
+        for (let b = 0; b < 2; b++) canopies.setMatrixAt(ci++, draft.matrix(1 + b))
+      }
+      this.sakuraCloud.addTree(pos.x, groundY, pos.z, scale, 'broadleaf', false, tint, refused)
     }
     trunks.count = ti
     canopies.count = ci

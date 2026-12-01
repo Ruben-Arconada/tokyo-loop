@@ -151,6 +151,75 @@ export interface CorridorWorld {
   coast: { from: number; to: number; seaSide: CorridorSide }
   /** `HILL_WALLS` in Scenery and the loop fraction of the hill station. */
   hill: { center: number; window: number; minTrackY: number; crossingClear: number; stationClear: number; segment: number }
+  /**
+   * The StationKit shells (stationShells.ts), per station: the stretch of
+   * track, as arc length from the marker, along which a shell piece stands
+   * where the corridor would run on the platform side. A vignette that runs
+   * past the slab (relay huts, staff steps, a pipe rack) widens that
+   * station's platform gap to its real extent. Optional: with no shells the
+   * gap is the 0.2.4 one.
+   */
+  shells?: readonly ShellCorridorSpan[]
+}
+
+/**
+ * Unsigned offsets the scan below samples on the platform side: the trough
+ * or ditch (4.83…5.4), the hectometre posts (5.98), the fences (6.6 / 7.0).
+ */
+export const CORRIDOR_SAMPLE_LATERALS: readonly number[] = [4.8, 5.4, 6.0, 6.6, 7.0]
+/** Air left between a corridor run's end and the nearest shell piece it would meet. */
+export const SHELL_GAP_PAD = 2
+/** How far past the marker the scan looks (a vignette ends by ±67), and its step. */
+const SHELL_SCAN = { reach: 80, step: 1 } as const
+
+export interface ShellCorridorSpan {
+  stationIndex: number
+  /** Arc length from the marker (negative = arrival side) of the first and last corridor sample a shell piece stands on. */
+  from: number
+  to: number
+}
+
+/**
+ * Walks the corridor's own laterals past each shell station, in WORLD space,
+ * and asks the shells where they would be hit. Not the station's box
+ * coordinates: several stations sit on a curve, where a corridor run 7.0 out
+ * is 8.7 out in the station's straight frame 57 units along (Karuizawa).
+ * Structural types, so this file needs nothing of stationShells but the query.
+ */
+export function shellCorridorSpans(
+  track: CorridorTrack & { tangentAt(t: number): { x: number; y: number; z: number } },
+  shells: {
+    shells: readonly { index: number }[]
+    blocks(x: number, z: number, radius: number, minTop?: number, maxBottom?: number): boolean
+  },
+): ShellCorridorSpan[] {
+  const L = track.getLength()
+  const out: ShellCorridorSpan[] = []
+  for (const s of shells.shells) {
+    const i = s.index
+    const t0 = track.markerFor(i).tFraction
+    // normal = (−t.z, 0, t.x) is the driver's RIGHT; a doors-left platform is −1.
+    const side = STATIONS[i].doorSide === 'left' ? -1 : 1
+    let from = Infinity
+    let to = -Infinity
+    for (let d = -SHELL_SCAN.reach; d <= SHELL_SCAN.reach; d += SHELL_SCAN.step) {
+      const t = (((t0 + d / L) % 1) + 1) % 1
+      const p = track.pointAt(t)
+      const f = track.tangentAt(t)
+      const fn = Math.hypot(f.x, f.z) || 1
+      for (const lat of CORRIDOR_SAMPLE_LATERALS) {
+        const o = side * lat
+        // 0.3: the widest corridor piece's half-thickness plus air; up to 1.6, the hectometre post's top plus air.
+        if (shells.blocks(p.x + (-f.z / fn) * o, p.z + (f.x / fn) * o, 0.3, -Infinity, p.y + 1.6)) {
+          from = Math.min(from, d)
+          to = Math.max(to, d)
+          break
+        }
+      }
+    }
+    if (from <= to) out.push({ stationIndex: i, from, to })
+  }
+  return out
 }
 
 /** Every gap round the ring. Built once; order is irrelevant. */
@@ -160,10 +229,15 @@ export function corridorGaps(track: CorridorTrack, world: CorridorWorld): Corrid
 
   // Platforms: the door side, the slab plus six each way. The far side keeps
   // its fence — a real side platform faces a fenced cess across the rails.
+  // With a StationKit shell the gap runs to wherever the shell would meet
+  // the corridor, if that is further (shellCorridorSpans).
   for (let i = 0; i < STATIONS.length; i++) {
     const s = track.markerFor(i).tFraction * L
     const side: CorridorSide = STATIONS[i].doorSide === 'left' ? -1 : 1
-    pushWrapped(gaps, L, s - PLATFORM_GAP_HALF, s + PLATFORM_GAP_HALF, { side, elements: ALL, reason: 'platform' })
+    const shell = world.shells?.find((sp) => sp.stationIndex === i)
+    const back = Math.max(PLATFORM_GAP_HALF, shell ? -shell.from + SHELL_GAP_PAD : 0)
+    const ahead = Math.max(PLATFORM_GAP_HALF, shell ? shell.to + SHELL_GAP_PAD : 0)
+    pushWrapped(gaps, L, s - back, s + ahead, { side, elements: ALL, reason: 'platform' })
   }
 
   // The level crossing: the road crosses everything, both sides.
