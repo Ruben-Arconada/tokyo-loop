@@ -1,0 +1,3408 @@
+{
+ "protocolo": "medidas7/m7.mjs sobre http://localhost:5400/?canon&capture; 138 + 8 trabajos; rótulos = píxeles que cambian (>4/255) al apagar kanban dentro del rect del tablero ampliado 1× por lado; suelo = mín(2:1, valor con los fusibles de la cuarta tanda apagados)",
+ "lecturas": 170,
+ "cumplenContraste": 162,
+ "cumplenRotulos": 130,
+ "tabla": [
+  {
+   "pose": "dotonbori-cab-night",
+   "tablero": "cartel-250m",
+   "id": "inst14",
+   "distancia": 23.8,
+   "areaPx": 569,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 3.24,
+    "tanda4": 2.29,
+    "arreglos": 4.04
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 675,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "dotonbori-cab-night",
+   "tablero": "poste-hm",
+   "id": "s7500",
+   "distancia": 36.2,
+   "areaPx": 37,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.2,
+    "tanda4": 5.89,
+    "arreglos": 5.63
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "dotonbori-cab-night@2200",
+   "tablero": "cartel-250m",
+   "id": "inst14",
+   "distancia": 23.8,
+   "areaPx": 569,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 3.24,
+    "tanda4": 2.29,
+    "arreglos": 4.04
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 675,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "dotonbori-cab-night@2200",
+   "tablero": "poste-hm",
+   "id": "s7500",
+   "distancia": 36.2,
+   "areaPx": 37,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.22,
+    "tanda4": 5.9,
+    "arreglos": 5.65
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "enoshima-exterior-day",
+   "tablero": "cartel-250m",
+   "id": "inst18",
+   "distancia": 77.6,
+   "areaPx": 68,
+   "suelo": 1.44,
+   "contraste": {
+    "tanda2": 1.44,
+    "tanda4": 1.75,
+    "arreglos": 1.75
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "enoshima-exterior-day@2200",
+   "tablero": "cartel-250m",
+   "id": "inst18",
+   "distancia": 77.6,
+   "areaPx": 68,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.72,
+    "tanda4": 7.2,
+    "arreglos": 7.2
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "fukuoka-cab-day-4x3",
+   "tablero": "cartel-250m",
+   "id": "inst9",
+   "distancia": 23.8,
+   "areaPx": 576,
+   "suelo": 1.15,
+   "contraste": {
+    "tanda2": 1.15,
+    "tanda4": 1.17,
+    "arreglos": 1.17
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "fukuoka-cab-day-4x3@2200",
+   "tablero": "cartel-250m",
+   "id": "inst9",
+   "distancia": 23.8,
+   "areaPx": 576,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 4.66,
+    "tanda4": 4.62,
+    "arreglos": 4.57
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "kamakura-cab-day-4x3",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "kawasaki",
+   "distancia": 11.4,
+   "areaPx": 875,
+   "suelo": 1.42,
+   "contraste": {
+    "tanda2": 1.42,
+    "tanda4": 1.72,
+    "arreglos": 1.46
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "kamakura-cab-day-4x3@2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "kawasaki",
+   "distancia": 11.4,
+   "areaPx": 875,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 5.18,
+    "tanda4": 5.22,
+    "arreglos": 4.94
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "kiyomizu-exterior-dusk",
+   "tablero": "cartel-250m",
+   "id": "inst6",
+   "distancia": 75.9,
+   "areaPx": 79,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.2,
+    "tanda4": 2.24,
+    "arreglos": 2.24
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "kiyomizu-exterior-dusk@2200",
+   "tablero": "cartel-250m",
+   "id": "inst6",
+   "distancia": 75.9,
+   "areaPx": 79,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.67,
+    "tanda4": 6.71,
+    "arreglos": 6.71
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "nagoya-cab-day",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "chukagai",
+   "distancia": 11.4,
+   "areaPx": 880,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 3.04,
+    "tanda4": 3.31,
+    "arreglos": 4.07
+   },
+   "rotulosPx": {
+    "tanda2": 1068,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "nagoya-cab-day@2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "chukagai",
+   "distancia": 11.4,
+   "areaPx": 880,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 3.35,
+    "tanda4": 3.13,
+    "arreglos": 3.12
+   },
+   "rotulosPx": {
+    "tanda2": 1053,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "nagoya-cab-night",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "chukagai",
+   "distancia": 11.4,
+   "areaPx": 880,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 3.35,
+    "tanda4": 3.13,
+    "arreglos": 3.12
+   },
+   "rotulosPx": {
+    "tanda2": 1053,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "nagoya-cab-night@2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "chukagai",
+   "distancia": 11.4,
+   "areaPx": 880,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 3.35,
+    "tanda4": 3.13,
+    "arreglos": 3.12
+   },
+   "rotulosPx": {
+    "tanda2": 1053,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "nishiki-cab-day",
+   "tablero": "cartel-250m",
+   "id": "inst2",
+   "distancia": 23.8,
+   "areaPx": 568,
+   "suelo": 1.17,
+   "contraste": {
+    "tanda2": 1.17,
+    "tanda4": 1.04,
+    "arreglos": 1.04
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": false,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "nishiki-cab-day@2200",
+   "tablero": "cartel-250m",
+   "id": "inst2",
+   "distancia": 23.8,
+   "areaPx": 568,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.98,
+    "tanda4": 3.06,
+    "arreglos": 3.06
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-arashiyama-d25-1030",
+   "tablero": "cartel-500m",
+   "id": "inst1",
+   "distancia": 90.4,
+   "areaPx": 36,
+   "suelo": 1.23,
+   "contraste": {
+    "tanda2": 1.23,
+    "tanda4": 1.13,
+    "arreglos": 1.11
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": false,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-arashiyama-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "arashiyama",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.15,
+    "tanda4": 2.64,
+    "arreglos": 3.03
+   },
+   "rotulosPx": {
+    "tanda2": 3,
+    "tanda4": 17,
+    "arreglos": 17
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-arashiyama-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "arashiyama",
+   "distancia": 8.6,
+   "areaPx": 40228,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.79,
+    "tanda4": 2.89,
+    "arreglos": 2.9
+   },
+   "rotulosPx": {
+    "tanda2": 14,
+    "tanda4": 24,
+    "arreglos": 24
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-arashiyama-d25-2200",
+   "tablero": "cartel-500m",
+   "id": "inst1",
+   "distancia": 90.4,
+   "areaPx": 36,
+   "suelo": 1.49,
+   "contraste": {
+    "tanda2": 1.49,
+    "tanda4": 1.44,
+    "arreglos": 1.36
+   },
+   "rotulosPx": {
+    "tanda2": 1,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": false,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-arashiyama-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "arashiyama",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.76,
+    "tanda4": 8.06,
+    "arreglos": 8.11
+   },
+   "rotulosPx": {
+    "tanda2": 8,
+    "tanda4": 22,
+    "arreglos": 22
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-arashiyama-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "arashiyama",
+   "distancia": 8.6,
+   "areaPx": 40228,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.64,
+    "tanda4": 7.51,
+    "arreglos": 7.58
+   },
+   "rotulosPx": {
+    "tanda2": 15,
+    "tanda4": 43,
+    "arreglos": 43
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-chukagai-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "chukagai",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.64,
+    "tanda4": 2.41,
+    "arreglos": 4.62
+   },
+   "rotulosPx": {
+    "tanda2": 81,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-chukagai-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "chukagai",
+   "distancia": 8.6,
+   "areaPx": 40354,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.32,
+    "tanda4": 2.79,
+    "arreglos": 2.8
+   },
+   "rotulosPx": {
+    "tanda2": 655,
+    "tanda4": 512,
+    "arreglos": 67
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-chukagai-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "chukagai",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.75,
+    "tanda4": 9.32,
+    "arreglos": 6.58
+   },
+   "rotulosPx": {
+    "tanda2": 79,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-chukagai-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "chukagai",
+   "distancia": 8.6,
+   "areaPx": 40354,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.82,
+    "tanda4": 6.79,
+    "arreglos": 6.79
+   },
+   "rotulosPx": {
+    "tanda2": 597,
+    "tanda4": 531,
+    "arreglos": 74
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-dotonbori-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "dotonbori",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.16,
+    "tanda4": 1.72,
+    "arreglos": 2.61
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 14,
+    "arreglos": 26
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-dotonbori-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "dotonbori",
+   "distancia": 8.6,
+   "areaPx": 40499,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.66,
+    "tanda4": 2.92,
+    "arreglos": 2.91
+   },
+   "rotulosPx": {
+    "tanda2": 234,
+    "tanda4": 396,
+    "arreglos": 402
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-dotonbori-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "dotonbori",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 3.36,
+    "tanda4": 8.18,
+    "arreglos": 3.77
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 14,
+    "arreglos": 25
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-dotonbori-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "dotonbori",
+   "distancia": 8.6,
+   "areaPx": 40499,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.02,
+    "tanda4": 7.24,
+    "arreglos": 7.12
+   },
+   "rotulosPx": {
+    "tanda2": 212,
+    "tanda4": 428,
+    "arreglos": 433
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-enoshima-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "enoshima",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 1.94,
+   "contraste": {
+    "tanda2": 1.94,
+    "tanda4": 1.73,
+    "arreglos": 1.77
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 6
+   },
+   "cumpleContraste": false,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-enoshima-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "enoshima",
+   "distancia": 8.6,
+   "areaPx": 40158,
+   "suelo": 1.77,
+   "contraste": {
+    "tanda2": 1.77,
+    "tanda4": 1.85,
+    "arreglos": 1.88
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 6
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-enoshima-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "enoshima",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.06,
+    "tanda4": 6.43,
+    "arreglos": 6.58
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 5
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-enoshima-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "enoshima",
+   "distancia": 8.6,
+   "areaPx": 40158,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.72,
+    "tanda4": 6.76,
+    "arreglos": 6.72
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 5
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-fukuoka-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "fukuoka",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.59,
+    "tanda4": 2.77,
+    "arreglos": 4.68
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-fukuoka-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "fukuoka",
+   "distancia": 8.6,
+   "areaPx": 40343,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.96,
+    "tanda4": 3.18,
+    "arreglos": 3.19
+   },
+   "rotulosPx": {
+    "tanda2": 6,
+    "tanda4": 476,
+    "arreglos": 361
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-fukuoka-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "fukuoka",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.01,
+    "tanda4": 8.7,
+    "arreglos": 6.27
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-fukuoka-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "fukuoka",
+   "distancia": 8.6,
+   "areaPx": 40343,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.2,
+    "tanda4": 7.18,
+    "arreglos": 7.29
+   },
+   "rotulosPx": {
+    "tanda2": 1,
+    "tanda4": 486,
+    "arreglos": 370
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-fushimi-inari-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "fushimi-inari",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.72,
+    "tanda4": 2.35,
+    "arreglos": 3.63
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 8,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-fushimi-inari-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "fushimi-inari",
+   "distancia": 8.6,
+   "areaPx": 40464,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.5,
+    "tanda4": 2.87,
+    "arreglos": 2.9
+   },
+   "rotulosPx": {
+    "tanda2": 728,
+    "tanda4": 749,
+    "arreglos": 131
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-fushimi-inari-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "fushimi-inari",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.92,
+    "tanda4": 6.68,
+    "arreglos": 4.56
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 10,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-fushimi-inari-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "fushimi-inari",
+   "distancia": 8.6,
+   "areaPx": 40464,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.53,
+    "tanda4": 6.73,
+    "arreglos": 6.73
+   },
+   "rotulosPx": {
+    "tanda2": 771,
+    "tanda4": 794,
+    "arreglos": 139
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-ginza-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "ginza",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.23,
+    "tanda4": 2.99,
+    "arreglos": 2.96
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-ginza-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "ginza",
+   "distancia": 8.6,
+   "areaPx": 40020,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.32,
+    "tanda4": 2.65,
+    "arreglos": 2.63
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-ginza-d25-1030",
+   "tablero": "poste-hm",
+   "id": "s12400",
+   "distancia": 19.6,
+   "areaPx": 138,
+   "suelo": 1.11,
+   "contraste": {
+    "tanda2": 1.11,
+    "tanda4": 1.09,
+    "arreglos": 1
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": false,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-ginza-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "ginza",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 9.08,
+    "tanda4": 9,
+    "arreglos": 8.93
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-ginza-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "ginza",
+   "distancia": 8.6,
+   "areaPx": 40020,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.92,
+    "tanda4": 6.81,
+    "arreglos": 6.85
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-ginza-d25-2200",
+   "tablero": "poste-hm",
+   "id": "s12400",
+   "distancia": 19.6,
+   "areaPx": 138,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.7,
+    "tanda4": 6.17,
+    "arreglos": 6.25
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-himeji-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "himeji",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 1.62,
+   "contraste": {
+    "tanda2": 1.62,
+    "tanda4": 2.03,
+    "arreglos": 2.01
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-himeji-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "himeji",
+   "distancia": 8.6,
+   "areaPx": 40419,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.74,
+    "tanda4": 2.9,
+    "arreglos": 2.93
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-himeji-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "himeji",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.17,
+    "tanda4": 9.34,
+    "arreglos": 7.04
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-himeji-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "himeji",
+   "distancia": 8.6,
+   "areaPx": 40419,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.76,
+    "tanda4": 7.69,
+    "arreglos": 7.73
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-hiroshima-d25-1030",
+   "tablero": "cartel-250m",
+   "id": "inst11",
+   "distancia": 110.1,
+   "areaPx": 24,
+   "suelo": 1.83,
+   "contraste": {
+    "tanda2": 1.83,
+    "tanda4": 1.79,
+    "arreglos": 1.79
+   },
+   "rotulosPx": {
+    "tanda2": 25,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": false,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-hiroshima-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "hiroshima",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.16,
+    "tanda4": 2.39,
+    "arreglos": 2.32
+   },
+   "rotulosPx": {
+    "tanda2": 24,
+    "tanda4": 0,
+    "arreglos": 11
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-hiroshima-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "hiroshima",
+   "distancia": 8.6,
+   "areaPx": 40045,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.8,
+    "tanda4": 3.28,
+    "arreglos": 3.31
+   },
+   "rotulosPx": {
+    "tanda2": 857,
+    "tanda4": 2169,
+    "arreglos": 2760
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-hiroshima-d25-2200",
+   "tablero": "cartel-250m",
+   "id": "inst11",
+   "distancia": 110.1,
+   "areaPx": 24,
+   "suelo": 1.62,
+   "contraste": {
+    "tanda2": 1.62,
+    "tanda4": 1.71,
+    "arreglos": 1.71
+   },
+   "rotulosPx": {
+    "tanda2": 24,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-hiroshima-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "hiroshima",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 5.89,
+    "tanda4": 9.4,
+    "arreglos": 8.64
+   },
+   "rotulosPx": {
+    "tanda2": 4,
+    "tanda4": 1,
+    "arreglos": 5
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-hiroshima-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "hiroshima",
+   "distancia": 8.6,
+   "areaPx": 40045,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.2,
+    "tanda4": 6.02,
+    "arreglos": 5.88
+   },
+   "rotulosPx": {
+    "tanda2": 818,
+    "tanda4": 2191,
+    "arreglos": 2772
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-kamakura-d110-1030",
+   "tablero": "poste-hm",
+   "id": "s10100",
+   "distancia": 11.4,
+   "areaPx": 559,
+   "suelo": 1.64,
+   "contraste": {
+    "tanda2": 1.64,
+    "tanda4": 2.53,
+    "arreglos": 2.53
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kamakura-d110-2200",
+   "tablero": "poste-hm",
+   "id": "s10100",
+   "distancia": 11.4,
+   "areaPx": 559,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 8.16,
+    "tanda4": 8.79,
+    "arreglos": 8.79
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kamakura-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "kamakura",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 3.01,
+    "tanda4": 2.68,
+    "arreglos": 3.27
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kamakura-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "kamakura",
+   "distancia": 8.6,
+   "areaPx": 40305,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.04,
+    "tanda4": 2.13,
+    "arreglos": 2.15
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kamakura-d25-1030",
+   "tablero": "poste-hm",
+   "id": "s10200",
+   "distancia": 25.1,
+   "areaPx": 81,
+   "suelo": 1.52,
+   "contraste": {
+    "tanda2": 1.52,
+    "tanda4": 1.49,
+    "arreglos": 1.79
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kamakura-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "kamakura",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.13,
+    "tanda4": 9.72,
+    "arreglos": 9.19
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kamakura-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "kamakura",
+   "distancia": 8.6,
+   "areaPx": 40305,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.55,
+    "tanda4": 6.62,
+    "arreglos": 6.62
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kamakura-d25-2200",
+   "tablero": "poste-hm",
+   "id": "s10200",
+   "distancia": 25.1,
+   "areaPx": 81,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.43,
+    "tanda4": 6.59,
+    "arreglos": 6.77
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kanazawa-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "kanazawa",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 1.54,
+   "contraste": {
+    "tanda2": 1.54,
+    "tanda4": 1.53,
+    "arreglos": 1.53
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": false,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kanazawa-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "kanazawa",
+   "distancia": 8.6,
+   "areaPx": 40467,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.25,
+    "tanda4": 2.27,
+    "arreglos": 2.26
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kanazawa-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "kanazawa",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.73,
+    "tanda4": 8.19,
+    "arreglos": 7.95
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kanazawa-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "kanazawa",
+   "distancia": 8.6,
+   "areaPx": 40467,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 8.1,
+    "tanda4": 8.1,
+    "arreglos": 8.09
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-karuizawa-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "karuizawa",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.18,
+    "tanda4": 2.69,
+    "arreglos": 2.47
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-karuizawa-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "karuizawa",
+   "distancia": 8.6,
+   "areaPx": 40074,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.89,
+    "tanda4": 2.93,
+    "arreglos": 2.93
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 15,
+    "arreglos": 15
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-karuizawa-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "karuizawa",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 8.92,
+    "tanda4": 8.87,
+    "arreglos": 9.06
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-karuizawa-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "karuizawa",
+   "distancia": 8.6,
+   "areaPx": 40074,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.07,
+    "tanda4": 6.95,
+    "arreglos": 7.02
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 15,
+    "arreglos": 15
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-kawasaki-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "kawasaki",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 1.95,
+   "contraste": {
+    "tanda2": 1.95,
+    "tanda4": 1.78,
+    "arreglos": 2.65
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kawasaki-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "kawasaki",
+   "distancia": 8.6,
+   "areaPx": 40325,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.84,
+    "tanda4": 2.9,
+    "arreglos": 2.92
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kawasaki-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "kawasaki",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.91,
+    "tanda4": 8.41,
+    "arreglos": 8.8
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kawasaki-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "kawasaki",
+   "distancia": 8.6,
+   "areaPx": 40325,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.68,
+    "tanda4": 7.7,
+    "arreglos": 7.66
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kiyomizu-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "kiyomizu",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 1.47,
+   "contraste": {
+    "tanda2": 1.47,
+    "tanda4": 1.47,
+    "arreglos": 1.47
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kiyomizu-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "kiyomizu",
+   "distancia": 8.6,
+   "areaPx": 40249,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.55,
+    "tanda4": 2.56,
+    "arreglos": 2.58
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kiyomizu-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "kiyomizu",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.31,
+    "tanda4": 7.31,
+    "arreglos": 7.31
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kiyomizu-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "kiyomizu",
+   "distancia": 8.6,
+   "areaPx": 40249,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.33,
+    "tanda4": 7.32,
+    "arreglos": 7.31
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kobe-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "kobe",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 1.61,
+   "contraste": {
+    "tanda2": 1.61,
+    "tanda4": 2.72,
+    "arreglos": 3.01
+   },
+   "rotulosPx": {
+    "tanda2": 50,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kobe-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "kobe",
+   "distancia": 8.6,
+   "areaPx": 40210,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.28,
+    "tanda4": 2.47,
+    "arreglos": 2.47
+   },
+   "rotulosPx": {
+    "tanda2": 81,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kobe-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "kobe",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 9.63,
+    "tanda4": 9.4,
+    "arreglos": 8.96
+   },
+   "rotulosPx": {
+    "tanda2": 42,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-kobe-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "kobe",
+   "distancia": 8.6,
+   "areaPx": 40210,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.45,
+    "tanda4": 7.38,
+    "arreglos": 7.34
+   },
+   "rotulosPx": {
+    "tanda2": 68,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-koyasan-d110-1030",
+   "tablero": "poste-hm",
+   "id": "s1800",
+   "distancia": 39.3,
+   "areaPx": 31,
+   "suelo": 1.26,
+   "contraste": {
+    "tanda2": 1.26,
+    "tanda4": 1.37,
+    "arreglos": 1.34
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-koyasan-d110-2200",
+   "tablero": "poste-hm",
+   "id": "s1800",
+   "distancia": 39.3,
+   "areaPx": 31,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 4.73,
+    "tanda4": 4.79,
+    "arreglos": 4.79
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-koyasan-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "koyasan",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 1.15,
+   "contraste": {
+    "tanda2": 1.15,
+    "tanda4": 1.23,
+    "arreglos": 1.25
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-koyasan-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "koyasan",
+   "distancia": 8.6,
+   "areaPx": 40224,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.41,
+    "tanda4": 2.44,
+    "arreglos": 2.43
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-koyasan-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "koyasan",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.84,
+    "tanda4": 7.57,
+    "arreglos": 8.01
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-koyasan-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "koyasan",
+   "distancia": 8.6,
+   "areaPx": 40224,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.48,
+    "tanda4": 7.41,
+    "arreglos": 7.4
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-nagoya-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "nagoya",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.94,
+    "tanda4": 2.89,
+    "arreglos": 3.96
+   },
+   "rotulosPx": {
+    "tanda2": 78,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-nagoya-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "nagoya",
+   "distancia": 8.6,
+   "areaPx": 40439,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.85,
+    "tanda4": 3.18,
+    "arreglos": 3.19
+   },
+   "rotulosPx": {
+    "tanda2": 278,
+    "tanda4": 219,
+    "arreglos": 575
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-nagoya-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "nagoya",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 10.13,
+    "tanda4": 8.05,
+    "arreglos": 5.68
+   },
+   "rotulosPx": {
+    "tanda2": 74,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-nagoya-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "nagoya",
+   "distancia": 8.6,
+   "areaPx": 40439,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.24,
+    "tanda4": 7.24,
+    "arreglos": 7.07
+   },
+   "rotulosPx": {
+    "tanda2": 303,
+    "tanda4": 252,
+    "arreglos": 631
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-nara-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "nara",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 1.92,
+   "contraste": {
+    "tanda2": 1.92,
+    "tanda4": 1.92,
+    "arreglos": 1.92
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-nara-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "nara",
+   "distancia": 8.6,
+   "areaPx": 40385,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.84,
+    "tanda4": 2.88,
+    "arreglos": 2.88
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-nara-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "nara",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 8.81,
+    "tanda4": 8.81,
+    "arreglos": 8.81
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-nara-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "nara",
+   "distancia": 8.6,
+   "areaPx": 40385,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 8.05,
+    "tanda4": 8.08,
+    "arreglos": 8.08
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-nishiki-d25-1030",
+   "tablero": "cartel-100m",
+   "id": "inst4",
+   "distancia": 95.6,
+   "areaPx": 32,
+   "suelo": 1.02,
+   "contraste": {
+    "tanda2": 1.02,
+    "tanda4": 1.05,
+    "arreglos": 1.05
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-nishiki-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "nishiki",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 1.25,
+   "contraste": {
+    "tanda2": 1.25,
+    "tanda4": 1.26,
+    "arreglos": 1.26
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-nishiki-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "nishiki",
+   "distancia": 8.6,
+   "areaPx": 40191,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 3.03,
+    "tanda4": 3.05,
+    "arreglos": 3.05
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-nishiki-d25-1030",
+   "tablero": "poste-hm",
+   "id": "s1300",
+   "distancia": 15,
+   "areaPx": 264,
+   "suelo": 1.06,
+   "contraste": {
+    "tanda2": 1.06,
+    "tanda4": 1.23,
+    "arreglos": 1.23
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-nishiki-d25-2200",
+   "tablero": "cartel-100m",
+   "id": "inst4",
+   "distancia": 95.6,
+   "areaPx": 32,
+   "suelo": 1.17,
+   "contraste": {
+    "tanda2": 1.17,
+    "tanda4": 1.17,
+    "arreglos": 1.17
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-nishiki-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "nishiki",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.39,
+    "tanda4": 7.4,
+    "arreglos": 7.4
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-nishiki-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "nishiki",
+   "distancia": 8.6,
+   "areaPx": 40191,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.82,
+    "tanda4": 7.82,
+    "arreglos": 7.82
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-nishiki-d25-2200",
+   "tablero": "poste-hm",
+   "id": "s1300",
+   "distancia": 15,
+   "areaPx": 264,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 5.85,
+    "tanda4": 6.24,
+    "arreglos": 6.24
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-otaru-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "otaru",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 1.87,
+   "contraste": {
+    "tanda2": 1.87,
+    "tanda4": 1.89,
+    "arreglos": 1.88
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-otaru-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "otaru",
+   "distancia": 8.6,
+   "areaPx": 40225,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.21,
+    "tanda4": 2.54,
+    "arreglos": 2.6
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-otaru-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "otaru",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 8.18,
+    "tanda4": 8.45,
+    "arreglos": 8.85
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-otaru-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "otaru",
+   "distancia": 8.6,
+   "areaPx": 40225,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.66,
+    "tanda4": 7.6,
+    "arreglos": 7.57
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-sendai-d110-1030",
+   "tablero": "poste-hm",
+   "id": "s6900",
+   "distancia": 36.3,
+   "areaPx": 37,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.55,
+    "tanda4": 3.14,
+    "arreglos": 3.06
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-sendai-d110-2200",
+   "tablero": "poste-hm",
+   "id": "s6900",
+   "distancia": 36.3,
+   "areaPx": 37,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.41,
+    "tanda4": 6.75,
+    "arreglos": 6.77
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-sendai-d25-1030",
+   "tablero": "cartel-250m",
+   "id": "inst13",
+   "distancia": 77.3,
+   "areaPx": 49,
+   "suelo": 1.65,
+   "contraste": {
+    "tanda2": 1.65,
+    "tanda4": 1.9,
+    "arreglos": 1.9
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-sendai-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "sendai",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.65,
+    "tanda4": 3.12,
+    "arreglos": 3.34
+   },
+   "rotulosPx": {
+    "tanda2": 51,
+    "tanda4": 34,
+    "arreglos": 22
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-sendai-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "sendai",
+   "distancia": 8.6,
+   "areaPx": 40192,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.71,
+    "tanda4": 3.25,
+    "arreglos": 3.28
+   },
+   "rotulosPx": {
+    "tanda2": 311,
+    "tanda4": 157,
+    "arreglos": 169
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-sendai-d25-1030",
+   "tablero": "poste-km",
+   "id": "s7000",
+   "distancia": 51.1,
+   "areaPx": 28,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.48,
+    "tanda4": 2.92,
+    "arreglos": 2.91
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-sendai-d25-2200",
+   "tablero": "cartel-250m",
+   "id": "inst13",
+   "distancia": 77.3,
+   "areaPx": 49,
+   "suelo": 1.85,
+   "contraste": {
+    "tanda2": 1.85,
+    "tanda4": 1.9,
+    "arreglos": 1.9
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-sendai-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "sendai",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.31,
+    "tanda4": 8.6,
+    "arreglos": 8.25
+   },
+   "rotulosPx": {
+    "tanda2": 48,
+    "tanda4": 37,
+    "arreglos": 26
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-sendai-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "sendai",
+   "distancia": 8.6,
+   "areaPx": 40192,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.8,
+    "tanda4": 6.73,
+    "arreglos": 6.74
+   },
+   "rotulosPx": {
+    "tanda2": 312,
+    "tanda4": 166,
+    "arreglos": 180
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-sendai-d25-2200",
+   "tablero": "poste-km",
+   "id": "s7000",
+   "distancia": 51.1,
+   "areaPx": 28,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 4.45,
+    "tanda4": 4.5,
+    "arreglos": 4.5
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-shinsekai-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "shinsekai",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 3.22,
+    "tanda4": 2.4,
+    "arreglos": 3.36
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-shinsekai-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "shinsekai",
+   "distancia": 8.6,
+   "areaPx": 40632,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.74,
+    "tanda4": 3.02,
+    "arreglos": 3.05
+   },
+   "rotulosPx": {
+    "tanda2": 31,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-shinsekai-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "shinsekai",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.24,
+    "tanda4": 8.64,
+    "arreglos": 7.05
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-shinsekai-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "shinsekai",
+   "distancia": 8.6,
+   "areaPx": 40632,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.29,
+    "tanda4": 7.23,
+    "arreglos": 7.21
+   },
+   "rotulosPx": {
+    "tanda2": 26,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-shirakawa-go-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "shirakawa-go",
+   "distancia": 32.7,
+   "areaPx": 96,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.64,
+    "tanda4": 3.76,
+    "arreglos": 3.86
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-shirakawa-go-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "shirakawa-go",
+   "distancia": 9,
+   "areaPx": 32028,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.66,
+    "tanda4": 2.71,
+    "arreglos": 2.69
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-shirakawa-go-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "shirakawa-go",
+   "distancia": 32.7,
+   "areaPx": 96,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.85,
+    "tanda4": 7.25,
+    "arreglos": 8.08
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-shirakawa-go-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "shirakawa-go",
+   "distancia": 9,
+   "areaPx": 32028,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.48,
+    "tanda4": 7.44,
+    "arreglos": 7.36
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-shizuoka-d110-1030",
+   "tablero": "poste-hm",
+   "id": "s9300",
+   "distancia": 33,
+   "areaPx": 45,
+   "suelo": 1.95,
+   "contraste": {
+    "tanda2": 1.95,
+    "tanda4": 1.94,
+    "arreglos": 1.95
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-shizuoka-d110-2200",
+   "tablero": "poste-hm",
+   "id": "s9300",
+   "distancia": 33,
+   "areaPx": 45,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 4.88,
+    "tanda4": 4.88,
+    "arreglos": 4.88
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-shizuoka-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "shizuoka",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.88,
+    "tanda4": 2.02,
+    "arreglos": 3.67
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-shizuoka-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "shizuoka",
+   "distancia": 8.6,
+   "areaPx": 40324,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.73,
+    "tanda4": 2.93,
+    "arreglos": 2.99
+   },
+   "rotulosPx": {
+    "tanda2": 72,
+    "tanda4": 0,
+    "arreglos": 103
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-shizuoka-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "shizuoka",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 8.52,
+    "tanda4": 7.7,
+    "arreglos": 6.5
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-shizuoka-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "shizuoka",
+   "distancia": 8.6,
+   "areaPx": 40324,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.38,
+    "tanda4": 7.35,
+    "arreglos": 7.35
+   },
+   "rotulosPx": {
+    "tanda2": 76,
+    "tanda4": 0,
+    "arreglos": 110
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-susukino-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "susukino",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 3.1,
+    "tanda4": 3.34,
+    "arreglos": 3.34
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-susukino-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "susukino",
+   "distancia": 8.6,
+   "areaPx": 40505,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.69,
+    "tanda4": 2.7,
+    "arreglos": 2.7
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-susukino-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "susukino",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 5.65,
+    "tanda4": 5.24,
+    "arreglos": 5.24
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-susukino-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "susukino",
+   "distancia": 8.6,
+   "areaPx": 40505,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.89,
+    "tanda4": 7.68,
+    "arreglos": 7.86
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-takayama-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "takayama",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 1.58,
+   "contraste": {
+    "tanda2": 1.58,
+    "tanda4": 1.6,
+    "arreglos": 1.62
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-takayama-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "takayama",
+   "distancia": 8.6,
+   "areaPx": 40353,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.36,
+    "tanda4": 2.39,
+    "arreglos": 2.39
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-takayama-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "takayama",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 8.3,
+    "tanda4": 8.24,
+    "arreglos": 8.36
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-takayama-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "takayama",
+   "distancia": 8.6,
+   "areaPx": 40353,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 8.12,
+    "tanda4": 8.03,
+    "arreglos": 8.08
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-tokyo-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "tokyo",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 3.2,
+    "tanda4": 2.22,
+    "arreglos": 3.78
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-tokyo-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "tokyo",
+   "distancia": 8.6,
+   "areaPx": 40593,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.72,
+    "tanda4": 2.99,
+    "arreglos": 3
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 79,
+    "arreglos": 79
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-tokyo-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "tokyo",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 5.94,
+    "tanda4": 6.28,
+    "arreglos": 6.58
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-tokyo-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "tokyo",
+   "distancia": 8.6,
+   "areaPx": 40593,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.56,
+    "tanda4": 7.63,
+    "arreglos": 7.59
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 78,
+    "arreglos": 78
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-uji-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "uji",
+   "distancia": 31.8,
+   "areaPx": 101,
+   "suelo": 1.78,
+   "contraste": {
+    "tanda2": 1.78,
+    "tanda4": 2.11,
+    "arreglos": 2.01
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-uji-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "uji",
+   "distancia": 8.2,
+   "areaPx": 51755,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.72,
+    "tanda4": 2.79,
+    "arreglos": 2.78
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-uji-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "uji",
+   "distancia": 31.8,
+   "areaPx": 101,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 9.13,
+    "tanda4": 9.3,
+    "arreglos": 9.22
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-uji-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "uji",
+   "distancia": 8.2,
+   "areaPx": 51755,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 8.28,
+    "tanda4": 7.97,
+    "arreglos": 8.18
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-yokohama-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "yokohama",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 3.11,
+    "tanda4": 2.35,
+    "arreglos": 3.2
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-yokohama-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "yokohama",
+   "distancia": 8.6,
+   "areaPx": 40491,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 3.02,
+    "tanda4": 3.05,
+    "arreglos": 3.08
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 27,
+    "arreglos": 27
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-yokohama-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "yokohama",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 4.05,
+    "tanda4": 7.09,
+    "arreglos": 4.54
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-yokohama-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "yokohama",
+   "distancia": 8.6,
+   "areaPx": 40491,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.7,
+    "tanda4": 6.85,
+    "arreglos": 6.77
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 32,
+    "arreglos": 32
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-yoshino-d25-1030",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "yoshino",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2,
+    "tanda4": 2.42,
+    "arreglos": 2.32
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-yoshino-d25-1030",
+   "tablero": "ekimeihyo-principal",
+   "id": "yoshino",
+   "distancia": 8.6,
+   "areaPx": 40227,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.46,
+    "tanda4": 2.49,
+    "arreglos": 2.48
+   },
+   "rotulosPx": {
+    "tanda2": 7,
+    "tanda4": 24,
+    "arreglos": 19
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "s30-yoshino-d25-2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "yoshino",
+   "distancia": 32.3,
+   "areaPx": 98,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 6.91,
+    "tanda4": 7.07,
+    "arreglos": 6.07
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "s30-yoshino-d25-2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "yoshino",
+   "distancia": 8.6,
+   "areaPx": 40227,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 7.58,
+    "tanda4": 7.38,
+    "arreglos": 7.32
+   },
+   "rotulosPx": {
+    "tanda2": 4,
+    "tanda4": 17,
+    "arreglos": 16
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "susukino-cab-day",
+   "tablero": "cartel-250m",
+   "id": "inst1",
+   "distancia": 23.8,
+   "areaPx": 565,
+   "suelo": 1.23,
+   "contraste": {
+    "tanda2": 1.23,
+    "tanda4": 1.33,
+    "arreglos": 1.33
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "susukino-cab-day@2200",
+   "tablero": "cartel-250m",
+   "id": "inst1",
+   "distancia": 23.8,
+   "areaPx": 565,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.91,
+    "tanda4": 2.89,
+    "arreglos": 2.89
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "takayama-cab-day-4x3",
+   "tablero": "ekimeihyo-principal",
+   "id": "kanazawa",
+   "distancia": 52.3,
+   "areaPx": 86,
+   "suelo": 1.27,
+   "contraste": {
+    "tanda2": 1.27,
+    "tanda4": 1.27,
+    "arreglos": 1.24
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": false,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "takayama-cab-day-4x3@2200",
+   "tablero": "ekimeihyo-principal",
+   "id": "kanazawa",
+   "distancia": 52.3,
+   "areaPx": 86,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 5.04,
+    "tanda4": 5.06,
+    "arreglos": 5.17
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "tokyo-cab-day-4x3",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "ginza",
+   "distancia": 11.3,
+   "areaPx": 857,
+   "suelo": 1.13,
+   "contraste": {
+    "tanda2": 1.13,
+    "tanda4": 1.35,
+    "arreglos": 1.36
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "tokyo-cab-day-4x3@2200",
+   "tablero": "ekimeihyo-maquinista",
+   "id": "ginza",
+   "distancia": 11.3,
+   "areaPx": 857,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 5.6,
+    "tanda4": 5.19,
+    "arreglos": 5.27
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 0,
+    "arreglos": 0
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": true
+  },
+  {
+   "pose": "tokyo-platform-cctv",
+   "tablero": "ekimeihyo-principal-dorso",
+   "id": "tokyo",
+   "distancia": 33,
+   "areaPx": 120,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 2.57,
+    "tanda4": 2.78,
+    "arreglos": 2.82
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 6,
+    "arreglos": 6
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  },
+  {
+   "pose": "tokyo-platform-cctv@2200",
+   "tablero": "ekimeihyo-principal-dorso",
+   "id": "tokyo",
+   "distancia": 33,
+   "areaPx": 120,
+   "suelo": 2.0,
+   "contraste": {
+    "tanda2": 5.5,
+    "tanda4": 5.53,
+    "arreglos": 5.54
+   },
+   "rotulosPx": {
+    "tanda2": 0,
+    "tanda4": 6,
+    "arreglos": 6
+   },
+   "cumpleContraste": true,
+   "cumpleRotulos": false
+  }
+ ]
+}

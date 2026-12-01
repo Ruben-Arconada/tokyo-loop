@@ -198,3 +198,147 @@ corridas: vista clásica y vista amplia) y este panel.
   Diego.
 - La decisión de Rubén sobre la vista de cabina por defecto.
 - La lectura por una persona nativa del japonés de la ficha.
+
+## 6. La sesión a ciegas 7 y las medidas del conjunto (añadido tras medir)
+
+Todo lo de esta sección se midió sobre el árbol integrado. Los tres arreglos
+que salieron de medir están en `3d5ca65` y `22f8aa2`; lo que cambian respecto
+de lo que vieron los jueces a ciegas se dice en el punto 28.
+
+### 6.1 Sesión a ciegas 7 — 0.2.3 frente a hoy (jueces sin contexto)
+
+Siete jueces nuevos, trece parejas barajadas, 0.2.3 = 10. Claves y resultados:
+`ciego-0.2.4-sesion-7/`, `-sesion-7-amplia/`, `-sesion-7-tanda/`.
+
+| Corrida | Preferencias (hoy / antes / igual) | Magnitud mediana |
+|---|---|---:|
+| Vista **clásica** (la de por defecto) | 91 / 0 / 0 | **22** (×2,2) |
+| Vista **amplia** (opción de Pausa) | 91 / 0 / 0 | **28** (×2,8) |
+| Solo esta tanda (tanda 2 → hoy, clásica; tanda 2 = 10) | 89 / 2 / 0 | **13** (×1,3) |
+
+Por pose (mediana de siete), clásica → amplia:
+
+| Pose | Clásica | Amplia | Solo tanda |
+|---|---:|---:|---:|
+| enoshima-exterior-day | 30 | 30 | 14 |
+| tokyo-platform-cctv | 30 | 35 | 16 |
+| dotonbori-cab-night | 25 | 30 | 12 (5 a 2) |
+| nagoya-cab-night | 25 | 30 | 15 |
+| nagoya-cab-day | 25 | 32 | 16 |
+| nara-cab-day | 22 | 30 | 14 |
+| tokyo-cab-day-4x3 | 20 | 30 | 15 |
+| kamakura-cab-day-4x3 | 20 | 30 | 14 |
+| kiyomizu-exterior-dusk | 20 | 18 | 11,5 |
+| takayama-cab-day-4x3 | 18 | 22 | 12 |
+| nishiki-cab-day | 18 | 25 | 11 |
+| fukuoka-cab-day-4x3 | 18 | 22 | 13 |
+| susukino-cab-day | 16 | 20 | 10,5 |
+
+El titular de la vista clásica **no se ha movido** desde la sesión 6 (22),
+aunque la comparación directa dice que esta tanda sola vale ×1,3 sobre la
+anterior: la escala de magnitud de un juez sin contexto se satura hacia 2–3, y
+la palanca mayor que queda es el encuadre (22 → 28).
+
+Las demás lecturas del acta original:
+
+| Lectura | Resultado | ¿Pasa? |
+|---|---|---|
+| Preferencia en las trece | 91 de 91 | sí |
+| Estaciones del año | 7 de 7 jueces aciertan las cuatro | sí |
+| Noche | 7 de 7 | sí |
+| Velocidad (40/80/110) | 7 de 7 | sí |
+| Familias con el tren parado | 7 de 7 con ≥ 5 de 6 | sí |
+| Familias en el CCTV | 6 de 7 con ≥ 9 de 12 (Haruto: 2) | no del todo |
+| Arranque: balasto y plantas | 7 de 7 | sí |
+| Arranque: lado del sol | 4 de 7 | **no** |
+| Orden de las horas, Nagoya | 2 de 7 | **no** |
+| Orden de las horas, Takayama | 0 de 7 | **no** |
+
+### 6.2 Medidas que el acta dejó al integrador
+
+**Suelo del tablero** (D4-2/3/4, métrica única): 170 lecturas de 駅名標,
+carteles 500/250/100 y postes en las trece poses y en la hoja de 30, de día y
+a las 22:00. Tabla completa en `docs/rc/rc-0.2.4/tableros-tanda4.json`.
+
+| | Con los fusibles de la tanda apagados | Tanda 4, primera medida | Con los arreglos |
+|---|---:|---:|---:|
+| Contraste ≥ mín(2:1, valor anterior) | (es la referencia) | 159 de 170 | **162 de 170** |
+| Lecturas con algún píxel de rótulo en el rect ampliado | 43 | 37 | 40 |
+| …de ellas, carteles de aproximación | 3 (≤ 25 px) | 2 (675 px en Dōtonbori) | **0** |
+| …cartel del maquinista (98 px a 32 u) | 16 (hasta 1.068 px, Nagoya) | 9 (≤ 37 px) | 10 (≤ 26 px) |
+| …駅名標 principal a 8,6 u del ojo | 24 (≤ 857 px) | 24 (≤ 2.191 px) | 28 (≤ 2.772 px) |
+| …dorso de la 駅名標 en el CCTV de Tokio | 0 | 2 (6 px) | 2 (6 px) |
+
+Lo que se arregló al medir:
+
+- **Dōtonbori de noche, cartel «250»** (pose de la prueba): 675 px de rótulos
+  del bajo nuevo detrás del cartel. Ahora un edificio ruidoso cuyo solar entra
+  en la caja de un cartel de aproximación guarda la regla silenciosa, como ya
+  hacía tras el cartel del maquinista (`KANBAN_APPROACH_BOX`). 675 → 0.
+- **Cartel del maquinista sobre una casa blanca** (Dōtonbori 2,16 → 1,72,
+  Kawasaki, Enoshima): pasado el andén, en el lado de puertas, la franja de
+  valla viste oscuro y no levanta más de 3 u (`NEAR_ROW.driverBackdrop`).
+  Dōtonbori y Kawasaki vuelven a pasar el suelo.
+- **Tejadillos de aparcamiento casi blancos**: de noche eran lo más claro sin
+  luz propia junto a la vía (137 frente a un suelo de 55) y dos jueces del
+  ciego los llamaron «losa gris rara». Ahora son gris medio.
+- **El 駅名標 siguiente se pinta en el frame en que cambia el objetivo.** El
+  medidor vio tableros en blanco al saltar de estación con el arnés.
+
+**Blanco quemado**: ≤ 0,72 % del cuadro en todas las poses medidas. Pasa.
+
+**HUD e instrumentos**: contraste idéntico con la tanda encendida y apagada.
+Preexistente y sin tocar: la insignia del código de estación (2,1:1) y el
+emoji del tren (3,72:1).
+
+**Luma de la luna de noche** (informativa: la condición «noche intacta» se
+levantó en la cuarta reunión por ser de neutralidad): Nagoya 63,3 → 67,9
+(0.2.3: 58,4), Dōtonbori 62,2 → 73,7. De día a mediodía la luna es más oscura
+(105 → 89): más fachada alta en el cuadro.
+
+### 6.3 Puntos nuevos para el panel (siguen la numeración del §3)
+
+26. **Suelo de contraste: 8 lecturas de 170 no llegan**, todas por poco:
+    cartel 250 en `nishiki-cab-day` (1,17 → 1,04: amarillo sobre fachada
+    parda, cerca de 1 antes y después); cartel 500 de Arashiyama (1,23 → 1,11
+    y 1,49 → 1,36); cartel del maquinista de Enoshima (1,94 → 1,77) y Kanazawa
+    (1,54 → 1,53); poste hectométrico de Ginza (1,11 → 1,00); cartel 250 de
+    Hiroshima a 110 u (1,83 → 1,79); 駅名標 de Kanazawa visto desde Takayama
+    (1,27 → 1,24). ¿Se firma como deriva medida o alguna bloquea?
+27. **Rótulos dentro del rect ampliado: la regla literal no se cumple en 40
+    lecturas — y no se cumplía en 43 antes de esta tanda.** Tres casos
+    distintos: (a) carteles de aproximación: 0, cumplido; (b) cartel del
+    maquinista: ≤ 26 px de neón lejano (a más de 165 u, fuera de la cuña) en
+    Dōtonbori, Arashiyama, Sendai, Hiroshima y Enoshima; (c) la 駅名標
+    principal vista desde 25 u antes del punto de parada: está a 8,6 u del
+    ojo, ocupa 40.000 px y sale a medias del cuadro, así que su rect ampliado
+    es media pantalla y cuenta el neón del otro lado de la vía (Hiroshima
+    2.772 px; sube respecto de la primera medida porque las casas altas que
+    lo tapaban tras el andén ya no están). Su propio contraste de día **no
+    baja en ninguna** de las 30 (p. ej. Hiroshima 2,80 → 3,27). No se ha tocado: quitar ese neón sería apagar la calle
+    entera. Haruto decide si (c) es un daño o un artefacto de la medida.
+28. **La pose `dotonbori-cab-night` ya no es la que votaron los jueces a
+    ciegas.** El bloque de la izquierda (detrás del cartel 250) ya no lleva
+    rótulos ruidosos; la derecha sí. El 25 (clásica) y el 30 (amplia) de esa
+    pose se votaron con neón a los dos lados y **no se ha repetido el ciego**.
+    Una pose de trece no mueve la mediana (22), pero se declara.
+29. **Tres lecturas del acta original siguen sin pasar**: el orden de las
+    horas (0 de 7 en Takayama, 2 de 7 en Nagoya: confunden la mañana con la
+    tarde y dos franjas de noche entre sí), el lado del sol en el arranque
+    (4 de 7) y las familias en el CCTV (6 de 7).
+30. **El titular: ×2,2 con la vista clásica y ×2,8 con la amplia.** Ninguno es
+    ×4 ni ×3. Las dos sondas del iPhone siguen sin correr. Etiqueta: ninguna.
+31. **Lo que los jueces a ciegas dijeron del lado nuevo** (casi todos los
+    defectos que nombraron eran de 0.2.3): los cobertizos junto a la vía «son
+    cubos grises lisos, sin tejado» (dos jueces, en las tiras de velocidad);
+    «dos cubos blancos lisos en el campo» en Kiyomizu al atardecer (uno);
+    muaré en las bandas de las parcelas a media distancia en tres CCTV (uno);
+    las tiras de lucernario casi quemadas en dos CCTV (uno); torres lejanas
+    «como fantasmas» a la derecha en Takayama (una); y en Dōtonbori de noche,
+    frente a la tanda 2, que el neón «son rectángulos planos, sin letras, sin
+    halo y sin reflejo en el suelo» (los siete lo piden; dos prefirieron la
+    tanda 2).
+32. **Las capturas de `docs/art-0.2.4/after/` y las trece de vista amplia se
+    regeneraron sobre el árbol con los arreglos**; las referencias del mundo se
+    re-capturaron (la franja de valla cambia tras los andenes) y dos cargas
+    limpias coinciden. 904 tests, tipos limpios, build de Pages correcto.

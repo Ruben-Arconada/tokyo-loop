@@ -1,0 +1,341 @@
+{
+ "pares": {
+  "tokyo-cab-day-4x3": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    16,
+    15,
+    15,
+    15,
+    14,
+    14,
+    15
+   ],
+   "magnitudMediana": 15,
+   "falta": [
+    "Aiko: Las casas son cajas blancas casi idénticas y en primer plano hay bloques azules de colocación arbitraria. Falta variedad de alturas y materiales, cables y vida ",
+    "Marco: Variedad de alturas y de color en la primera fila: las casas blancas son clones; el suelo junto a la vía sigue liso; falta vida (gente, bicis, cables bajos)",
+    "Yui: Variar las casas de borde (todas son el mismo bloque blanco), añadir vida en la calle (coches, bicis, cables a las casas) y una luz con más contraste; el cielo ",
+    "Diego: Variedad en la franja baja: las casas se repiten como cajas blancas iguales. Faltan tejados con más forma, vallas, cables a las casas, aparcamientos con coches,",
+    "Haruto: Las casas son cajas lisas, sin canalones, aparatos de aire, ropa tendida ni postes de barrio. El suelo sigue siendo un color plano, y la luz es la misma en toda",
+    "Lena: Que las casas junto a la vía tengan algo de vida (ventanas iluminadas o con reflejo, aleros, vallas, ropa tendida) y que el primer plano no sean cajas lisas. La",
+    "Sam: Que la fila de casas tenga escala y vida: aceras, postes, vegetación, tejados con relieve. Ahora son cajas blancas con el mismo patrón repetido. Tampoco hay nin"
+   ],
+   "contra": []
+  },
+  "susukino-cab-day": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    10.5,
+    11,
+    10.5,
+    10.5,
+    10.5,
+    10.5,
+    10.5
+   ],
+   "magnitudMediana": 10.5,
+   "falta": [
+    "Aiko: Los edificios son prismas sin textura con ventanas como parches planos. Les falta zócalo comercial, rótulos, balcones y algo que rompa el cañón de bloques idént",
+    "Marco: Los bloques siguen siendo cajas con ventanas pintadas y planta baja muerta: les faltan escaparates, rótulos y portales a nivel de calle, y algo de profundidad e",
+    "Yui: Las fachadas siguen siendo cajas planas con ventanas pintadas. Les faltan balcones, letreros y planta baja comercial, y la calle no tiene nada: ni farolas, ni v",
+    "Diego: Los bloques son cajas con ventanas planas de color crema y sin profundidad. Faltan balcones con volumen, rótulos y tiendas en la planta baja, gente, bicis, máqu",
+    "Haruto: Las ventanas son paneles beige planos y las calles están vacías de coches, farolas y gente. Le falta también algo de profundidad en el aire: el fondo del pasill",
+    "Lena: Detalle a ras de suelo en esa franja (bordillos, bicis, máquinas expendedoras, postes), plantas bajas con escaparates y que los bloques no se repitan tanto.",
+    "Sam: Los edificios son bloques planos con ventanas pintadas y no tienen planta baja: falta comercio, rótulos, toldos y gente. El suelo sigue siendo un plano sin nada"
+   ],
+   "contra": []
+  },
+  "tokyo-platform-cctv": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    20,
+    16,
+    17,
+    17,
+    15,
+    15,
+    16
+   ],
+   "magnitudMediana": 16,
+   "falta": [
+    "Aiko: Los surcos y el aparcamiento acaban en cortes rectos sin transición. Las naves de la derecha son cajas sin tejado legible y falta vegetación de borde. El andén ",
+    "Marco: Coherencia: un campo labrado al pie de un andén urbano con rascacielos choca; los surcos marrón/verde parecen pana; la sombra de la marquesina es una cuña dura ",
+    "Yui: El edificio de la izquierda es un muro enorme y repetido sin escala humana. Los surcos se leen como papel pintado. Al aparcamiento le faltan coches y al conjunt",
+    "Diego: El aparcamiento está vacío y la explanada es un plano liso. Faltan coches, transiciones entre parcelas (bordillos, vallas, setos) y un borde del andén que se en",
+    "Haruto: Los surcos parpadean en diagonal (aliasing), el aparcamiento no tiene coches y la tierra de la izquierda es un color plano. Las naves no tienen detalle de cubie",
+    "Lena: Que las parcelas se peguen al terreno sin bordes de losa (el aparcamiento parece una placa elevada), que los surcos varíen de tono y que haya vegetación de bord",
+    "Sam: Coherencia de uso: un campo de cultivo pegado a una estación urbana con torres alrededor no se entiende. Faltan coches en el aparcamiento y gente; las torres so"
+   ],
+   "contra": []
+  },
+  "dotonbori-cab-night": {
+   "prefiereNueva": 5,
+   "prefiereVieja": 2,
+   "igual": 0,
+   "magnitudes": [
+    12,
+    8.3,
+    8.3,
+    12,
+    12,
+    11,
+    12
+   ],
+   "magnitudMediana": 12,
+   "falta": [
+    "Aiko: El neón son rectángulos planos repetidos, sin letras ni formas ni reflejo en el suelo, y la calle no tiene luz propia. Faltan rótulos verticales, luz derramada ",
+    "Marco: Juntar las dos: la estructura de y con los rótulos de neón de x colgados en vertical; la planta baja blanca de y está casi quemada y plana; faltan reflejos y lu",
+    "Yui: Combinar las dos cosas: la estructura de zócalo y torre de y con el neón vivo de x (rótulos verticales, letreros que sobresalgan, reflejos en el suelo). La fran",
+    "Diego: Los neones de x son rectángulos lisos, sin letras ni animación. Faltan carteles verticales con texto, reflejos en el suelo, luz de neón sobre la calle y la vía,",
+    "Haruto: Los carteles de x son rectángulos de color sin letras, sin marco y sin halo, y tapan fachadas enteras. A la calle le faltan reflejos en el suelo y tráfico.",
+    "Lena: Los paneles de x son rectángulos de color plano sin letras ni marco: les faltan letreros con texto, variedad de forma (verticales, banderolas), reflejo en el su",
+    "Sam: Que el neón sea neón: letreros verticales, texto, halo y reflejo en el suelo. Ahora son rectángulos de color planos. El suelo y la vía siguen apagados y sin ref"
+   ],
+   "contra": [
+    "Marco: x: muros de paneles de neón rosa/violeta planos, pegados como azulejos, y una losa gris rara a la derecha. y: zócalos con planta baja iluminada en blanco, torres detrás con ventanas encendidas, todo m",
+    "Yui: Noche en Dotonbori. x tiene fachadas tapizadas de rectángulos de neón rosa, azul y blanco, más llamativas pero planas como pegatinas. y tiene zócalo comercial iluminado con torres detrás y ventanas qu"
+   ]
+  },
+  "nara-cab-day": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    14,
+    13,
+    14,
+    14,
+    13,
+    13,
+    14
+   ],
+   "magnitudMediana": 14,
+   "falta": [
+    "Aiko: Los arrozales parecen lagos: falta la retícula de caballones que los parte en parcelas y algún brote que dé escala. La estación y el pueblo quedan lejos y poco ",
+    "Marco: Los arrozales se leen como lagos o inundación: les faltan lindes elevadas, brotes y tamaño de parcela creíble. La estación de madera sigue sin entorno (casas, c",
+    "Yui: El agua es un azul plano sin reflejos ni bordes de caballón con altura. Faltan casas de campo, caminos y postes entre los campos, y la transición hasta los bloq",
+    "Diego: El agua de los arrozales es un azul plano y uniforme. Le faltan brotes, lindes con hierba, caminos entre parcelas y alguna granja o almacén junto a los campos. ",
+    "Haruto: El agua es un azul plano sin ribazos que separen las parcelas, y no hay casas de labranza ni caminos. Los edificios grises del fondo no cuadran con un paisaje r",
+    "Lena: Los arrozales parecen lagos: les faltan caballones (bordes de tierra) visibles entre parcelas, brotes de arroz y que el azul sea menos saturado o tenga ondulaci",
+    "Sam: El agua es un azul saturado sin brillo ni borde, y se lee más como un río o una inundación que como un arrozal. Faltan los caballones con hierba, alguna casa de"
+   ],
+   "contra": []
+  },
+  "enoshima-exterior-day": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    16,
+    14,
+    15,
+    16,
+    14,
+    13,
+    14
+   ],
+   "magnitudMediana": 14,
+   "falta": [
+    "Aiko: Las casas son todas la misma caja blanca con tejado azul plano, sin jardines ni vallas que las aten al suelo. Los muros blancos sueltos del primer plano no se e",
+    "Marco: Las casas son el mismo cubo blanco de tejado azul repetido; los surcos son demasiado regulares; las tapias blancas parecen placas sueltas; faltan árboles, coche",
+    "Yui: Las casas son todas el mismo cubo blanco con tejado azul y faltan jardines, coches y caminos que las conecten. Los muretes blancos sueltos en primer plano no se",
+    "Diego: Las casas son todas el mismo módulo blanco con ventanas negras. Faltan tejados con más pendiente o variedad, jardines, coches, ropa tendida y caminos de acceso.",
+    "Haruto: Las casas son cubos idénticos con tejado azul, todas en la misma postura. Las tapias son paneles blancos sueltos y los campos tienen todos la misma raya.",
+    "Lena: Variedad en las casas (todas son el mismo cubo blanco con tejado azul), jardines, árboles y coches, y una transición menos geométrica entre las parcelas y la ví",
+    "Sam: Variedad: las casas son todas el mismo módulo blanco con tejado azul. Faltan calles que las conecten y vegetación de jardín."
+   ],
+   "contra": []
+  },
+  "fukuoka-cab-day-4x3": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    13,
+    12,
+    13,
+    13,
+    12,
+    12,
+    13
+   ],
+   "magnitudMediana": 13,
+   "falta": [
+    "Aiko: La explanada gris de la izquierda es enorme y está vacía, sin coches, marcas ni usos. Las casas tradicionales de la derecha están bien pero aisladas. Falta tram",
+    "Marco: Llenar ese solar gris (es el plano más grande y está muerto); las casas tradicionales siguen siendo pocas y aisladas; falta textura en el suelo",
+    "Yui: El gran solar gris de la izquierda es un plano vacío sin coches, marcas ni vallas, y se lee como suelo sin terminar. A la ciudad del fondo le falta escala inter",
+    "Diego: La explanada gris de la izquierda está vacía y enorme y se lee como un hueco sin terminar. Faltan coches, marcas o naves. Las casas tradicionales de la derecha ",
+    "Haruto: El solar gris de la izquierda está vacío y no se entiende qué es. Las torres siguen siendo prismas sin coronación.",
+    "Lena: Llenar esa explanada gris (coches, marcas, árboles, almacenes) para que no sea una losa vacía, y meter más casas tradicionales en segunda línea.",
+    "Sam: La gran explanada gris de la izquierda está vacía y parece un aparcamiento sin coches ni marcas. Hacen falta escala intermedia (vallas, árboles, coches) y una c"
+   ],
+   "contra": []
+  },
+  "nagoya-cab-day": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    15,
+    16,
+    16,
+    16,
+    14,
+    14,
+    16
+   ],
+   "magnitudMediana": 16,
+   "falta": [
+    "Aiko: Los rótulos son parches de color sin contenido y las casas se repiten. Faltan pasos a nivel, cables y postes de barrio, bicicletas y gente en el andén.",
+    "Marco: Las casas son el mismo módulo repetido; los rótulos de colores son rectángulos sin texto; el andén está vacío de pasajeros y mobiliario",
+    "Yui: Los objetos azules del primer plano derecho no se entienden. Faltan más variación en las casas y detalle a nivel de calle.",
+    "Diego: Más vida a pie de calle (gente, bicis, coches) y menos repetición de casas. Los objetos azules del primer plano a la derecha no se entienden. Los paneles de col",
+    "Haruto: Hay piezas azules sueltas abajo a la derecha que no se identifican. Los carteles no tienen texto y las casas están repetidas.",
+    "Lena: Que las cajas azules del primer plano derecho se entiendan (¿coches? ¿contenedores?), cables y postes de barrio, rótulos legibles en los paneles y algo de veget",
+    "Sam: Las cajas azules en primer plano a la derecha no se identifican (¿coches? ¿contenedores?). Falta densidad de calle a pie de vía y una profundidad atmosférica qu"
+   ],
+   "contra": []
+  },
+  "nagoya-cab-night": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    15,
+    15,
+    15,
+    15,
+    14,
+    14,
+    15
+   ],
+   "magnitudMediana": 15,
+   "falta": [
+    "Aiko: Las casas junto a la vía están muy oscuras y sin ventanas encendidas, así que se leen como siluetas planas. El neón no ilumina nada a su alrededor y falta luz d",
+    "Marco: La luz no toca el suelo: los neones no tiñen calle ni tejados; las casas están en negro sin ventanas encendidas; falta brillo húmedo o charcos",
+    "Yui: De noche las casas de borde salen grises y planas, como iluminadas de día: faltan ventanas encendidas, farolas y charcos de luz en el suelo.",
+    "Diego: Las casas bajas están totalmente apagadas, sin una ventana ni una farola, y se leen como bultos negros. Faltan luz a pie de calle, farolas, reflejos y letreros ",
+    "Haruto: Las casas no tienen ninguna ventana encendida, así que se leen como siluetas muertas. Las farolas no proyectan charcos de luz en el suelo.",
+    "Lena: Las casas bajas son grises planas, sin una sola luz: deberían tener ventanas encendidas, farolas en la calle y luz que caiga en el suelo. El neón no se refleja ",
+    "Sam: Las casas cercanas tienen las paredes demasiado claras para ser de noche, como si estuvieran iluminadas en plano. Faltan farolas con charcos de luz en el suelo "
+   ],
+   "contra": []
+  },
+  "kamakura-cab-day-4x3": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    13,
+    14,
+    14,
+    15,
+    13,
+    13,
+    15
+   ],
+   "magnitudMediana": 14,
+   "falta": [
+    "Aiko: La franja de x es monótona, casi la misma caja gris repetida, y tapa la torre roja, que era el elemento con más carácter. Falta un hueco de vista hacia ella y v",
+    "Marco: Las casas de x son todas blancas e iguales; podría tapar menos la torre emblemática; faltan pasajeros en el andén y detalle en el suelo",
+    "Yui: La fila de x es muy repetitiva (el mismo bloque clonado) y tapa el hito del fondo. Faltan un hueco con vista y variedad de alturas y tejados.",
+    "Diego: Recuperar algún punto de referencia lejano visible, como la torre roja. Las fachadas bajas son blancas y repetidas. Faltan tejados variados, color, vegetación y",
+    "Haruto: En x los edificios tapan la torre roja, que era el hito de la escena. Las fachadas son clones grises.",
+    "Lena: La fila de bloques de x es muy repetitiva (mismo módulo blanco). Les faltan balcones, tejados variados, plantas bajas con tiendas y algo de verde.",
+    "Sam: Los bloques son un solo módulo gris repetido. Kamakura no tiene nada propio: ni templo, ni vegetación, ni costa. La marquesina de tubos del andén se lee rara."
+   ],
+   "contra": []
+  },
+  "takayama-cab-day-4x3": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    12,
+    12,
+    13,
+    13,
+    12,
+    12,
+    13
+   ],
+   "magnitudMediana": 12,
+   "falta": [
+    "Aiko: La caja verde oscura junto a la vía no se entiende y la nave blanca queda cortada en el borde. Falta un pueblo de montaña más denso y coherente con Takayama: ma",
+    "Marco: La nave blanca en primer plano es un bloque sin rasgos; los surcos se ven planos; el lado del campo pide más elementos rurales (cobertizos de madera, arrozales,",
+    "Yui: La caja verde o seto junto a la vía y la nave blanca cortada a la derecha se ven sueltas. Los surcos lejanos se oscurecen en rayas, y faltan árboles y caminos.",
+    "Diego: La caseta blanca de la derecha es una caja sin detalle y queda cortada por el marco. Faltan casas de madera con el carácter del pueblo cerca de la vía, no blanc",
+    "Haruto: La caseta blanca del primer plano es un bloque sin detalle. Las hileras del campo son rayas pintadas, sin relieve.",
+    "Lena: Más casas de pueblo con huerto, árboles frutales o setos, y que la caja verde azulada junto a la vía se identifique. El verde de la pradera de y, que x conserva",
+    "Sam: Los cobertizos son cajas lisas sin carácter de pueblo de montaña. Faltan árboles, huertos con color y caminos."
+   ],
+   "contra": []
+  },
+  "kiyomizu-exterior-dusk": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    11,
+    12,
+    12,
+    12,
+    11,
+    11.5,
+    11
+   ],
+   "magnitudMediana": 11.5,
+   "falta": [
+    "Aiko: Los cubos blancos destacan demasiado a contraluz, como si no recibieran la luz naranja, y no se sabe qué son. Los surcos son casi invisibles de tan oscuros. Fal",
+    "Marco: Los dos cubos blancos del talud no se entienden; los surcos rayados son muy duros a contraluz; el arrozal morado a la izquierda casi no se lee",
+    "Yui: Las dos cajas blancas brillan demasiado para la hora y no se sabe qué son. Los surcos parecen un estampado repetido y faltan caminos entre parcelas.",
+    "Diego: Las dos cajas blancas junto a la vía flotan sin función clara y brillan demasiado a contraluz, igual que los muros blancos de la casa del primer plano. Falta qu",
+    "Haruto: Los bloques blancos junto a la vía no se entienden: parecen cajas puestas encima del suelo. Las parcelas tienen todas la misma raya, y el muro bajo blanco de ab",
+    "Lena: Los dos cubos blancos no se entienden: parecen cajas sin textura. Faltan cultivos visibles en los surcos, iluminación nocturna o de atardecer en el suelo y más ",
+    "Sam: Los dos cubos blancos no se entienden: parecen dados flotando. Los surcos casi no se leen con esta luz. Falta luz cálida en las casas y en las ventanas del tren"
+   ],
+   "contra": []
+  },
+  "nishiki-cab-day": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    11,
+    11,
+    11.5,
+    11.5,
+    11,
+    10.5,
+    11.5
+   ],
+   "magnitudMediana": 11,
+   "falta": [
+    "Aiko: El solar es un plano gris vacío sin bordillos ni uso. La calle de casas machiya de la izquierda funciona, pero la derecha sigue sin trama. Faltan casas a ese la",
+    "Marco: El solar gris es otro plano vacío; el lado derecho necesita casas tradicionales como las de la izquierda para que la calle sea simétrica y viva",
+    "Yui: El solar gris de la derecha es una losa vacía enorme, sin coches ni marcas, y los surcos apenas se distinguen. Hace falta algo con altura en ese lado de la vía.",
+    "Diego: La explanada gris está vacía. A la derecha le falta tejido urbano a la altura de las machiya de la izquierda: casas, tiendas, faroles, vegetación. El lado derec",
+    "Haruto: El solar gris es una losa plana sin marcas, coches ni bordillo. Al otro lado de la vía, el lado derecho sigue mucho más pobre que la fila de machiya de la izqui",
+    "Lena: La explanada gris está vacía y es enorme. Necesita uso (coches, almacén, huerto, árboles) para no parecer un hueco sin terminar. Le faltan también casas tradici",
+    "Sam: El solar gris de la derecha es un plano vacío. Faltan vida de calle tradicional (faroles, noren, bicicletas), vegetación y algo que marque la transición entre l"
+   ],
+   "contra": []
+  }
+ },
+ "resumen": {
+  "magnitudMedianaGlobal": 13,
+  "medianaDeMedianas": 14,
+  "preferencias": {
+   "nueva": 89,
+   "vieja": 2,
+   "igual": 0
+  }
+ }
+}
