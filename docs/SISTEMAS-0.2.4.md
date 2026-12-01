@@ -1,0 +1,201 @@
+# Sistemas del ciclo 0.2.4 (release candidate «gráficos ×4»)
+
+Qué entró, dónde vive, qué lo prueba y con qué bandera se apaga. El plan que lo
+gobierna es el acta `docs/panel-equipo/acta-diseno-0.2.4.md`; el veredicto del
+panel y el estado honesto, en `docs/panel-equipo/resultado-0.2.4.md`. Quien toque
+uno de estos sistemas lee su sección antes de editar.
+
+«×4» no es un adjetivo: son **cuatro lecturas desde la cabina** con puertas
+numéricas (acta §2) — *¿qué veo?* (materia, valor, encuadre), *¿dónde estoy?*
+(identidad), *¿qué hora es?* (luz y aire) y *¿a qué velocidad voy?* (ritmo).
+
+## 0. Reglas nuevas que no se pueden olvidar
+
+1. **Todo cambio visual lleva fusible de URL** en `src/game/gfxFlags.ts`
+   (interfaz `GfxFlags` + `GFX_DEFAULTS` + `parseGfxFlags`, con test). Se lee una
+   vez al arrancar, vale para cualquiera (no es herramienta de tester) y sale en
+   la cabecera del PerfLog. Tabla completa en §9.
+2. **Cielo y niebla viven en el mismo espacio de color.** La cúpula termina en
+   `colorspace_fragment` y su banda baja ES el color de la niebla. Lo que se
+   tiñe con `horizonColor` y NO convierte a la salida (las nubes) debe pasar
+   ese color a espacio de pantalla (`convertLinearToSRGB`) antes de usarlo.
+3. **Todo material con `fog: true` pasa por la atmósfera.** `installAtmosphere`
+   lo hace al cargar; uno creado después llama a `withAtmosphere(material)`.
+   En dev, `findUnhazed()` lanza con el nombre del que se escapó.
+4. **Las estrellas siguen la oscuridad del cielo, no el reloj.** `nightFactor`
+   ya vale 1 un cuarto de hora tras la puesta: atarlas a él las pintaba enteras
+   sobre la hora azul.
+5. **Una familia de estación es UN fichero** (`src/game/stationkit/<familia>.ts`)
+   y nada más: `docs/STATIONKIT.md`. La capa común (línea de borde, marcas de
+   embarque, vallas de fin de andén, 駅名標 del maquinista) la pone el núcleo.
+6. **Lo que se construye antes que el kit tiene que preguntarle por su huella**
+   (postes, cables, árboles, casas, atrezzo de landmark): ver §6.
+7. **El suelo mineral no lleva el moteado de la hierba.** Sobre gris, las
+   manchas de valor se leen como moho (`MINERAL_CALM` en `terrainMaterial.ts`).
+8. **Un rótulo de estación no vuela sobre la vía**: `DRIVER_BOARD` entero sobre
+   el andén, con test.
+
+## 1. Base: bugs, cascarón, idiomas (trenes 0)
+
+| Sistema | Ficheros | Prueba |
+|---|---|---|
+| Interpolación de render entre ticks de física (adiós al micro-tirón) | `Game.ts` | `test/renderInterp.test.ts` |
+| Horario por vueltas, andenes que se rellenan, bonus y récord | `Schedule.ts`, `Passengers.ts`, `Game.ts` | `test/schedule.test.ts`, `test/platformRestock.test.ts`, `test/passengerFlow.test.ts` |
+| Audio: niveles por idioma, freno en una sola voz, pausa real | `AudioEngine.ts` (`setGamePaused`, `setBackgrounded`) | `test/audioEngine.test.ts` |
+| Cascarón: splash, pantallas de error, pausa al ocultar, wake lock | `src/boot/*`, `src/storage.ts`, `main.ts` | `test/boot.test.ts`, `test/frameLoop.test.ts`, `test/storage.test.ts` |
+| Service worker: 3 s de espera con copia, HTML nunca en runtime | `src/sw-template.js` | `test/serviceWorker.test.ts` + los cinco casos navegados (pasados el 2026-12-01) |
+| Build de tienda | `npm run build:store` → `dist-store/` | `test/buildFlavours.test.ts` |
+| Tres idiomas con catálogo tipado (en maestro y fallback, ja, es) | `src/i18n/{index,en,ja,es,tester}.ts` | `test/i18n.test.ts`; clave ausente = error de compilación |
+| Modo tester (`?tester=1`, clave `yamanote-tester`) | `src/tester.ts` | `test/tester.test.ts`; compilado fuera con `VITE_STORE_BUILD=1` |
+| Acerca de + privacidad | `UI.ts`, `public/privacy/index.html` | — |
+
+Idiomas: decisión y fuentes en `docs/tiendas/IDIOMAS.md`. La megafonía
+grabada sigue siendo ja + en/es; los rótulos horneados son diegéticos y no se
+traducen.
+
+## 2. Instrumentos (dev)
+
+`src/dev/*`: `await window.__harness`, `__pose({station, distance, camera, hour,
+season, weather, hud})`, `__shot()`, `__stats()`, `__measure()`, `__table()`,
+`__advance()`, `__frameDiff()`, `__programs()`. Informes en `<html data-*>`:
+`frame`, `warmup`, `cab0212`, `art021`, `stationkit`, `vegcorridor`,
+`poles-*`, `render-info`, `world-check`. Guía: `docs/rc/INSTRUMENTOS.md`; base
+medida en `docs/rc/base-5fd2cbf/`.
+
+Capturas sin interfaz (un Chrome headless por CDP, sin dependencias):
+`scripts/capture/shoot.mjs` (una PNG por pose) y `scripts/capture/sheet.mjs`
+(hoja de contactos). El panel del navegador integrado está **oculto** para la
+página (`document.hidden`), así que el juego se pausa solo: las poses van con
+`hud:false`, y para ver el HUD se captura con el headless.
+
+⚠️ En esta máquina `127.0.0.1:5173` puede ser OTRO proyecto de Rubén. El dev de
+Japan Loop se abre en `http://localhost:5173`.
+
+## 3. Lectura 1 — ¿Qué veo?
+
+- **Vía** (`trackBed.ts`, `trackArcs.ts`): el balasto estaba triangulado boca
+  abajo y no se dibujó nunca. Sección real, grava horneada, nieve propia;
+  traviesas en 48 arcos con LOD por tamaño proyectado; multiplicador de mojado.
+- **Suelo** (`terrainMaterial.ts`, `terrainArt.ts`): un shader en espacio de
+  mundo, tres escalas de un ruido 256². `?terrain=lite` es la variante de una
+  lectura (y la de calidad `low`).
+- **Tono por distrito** (`zoneAmbience.ts` → `groundTone`, `STATION_GROUND_TONE`):
+  dos atributos de vértice (`aTerrOrg`, `aTerrMin`), aditivos, sin línea ni
+  junta; orgánico sigue a la estación, mineral no, la nieve lo anula.
+  `?groundtone=off`.
+- **Fachadas** (`facadeShader.ts`, `facadeLayout.ts`): plantas de 3,4 u y vanos
+  enteros desde la matriz de instancia, tres arquetipos, zócalo comercial,
+  azotea con nieve; de noche, la regla de encendido de 0.2.3 por ventana.
+  Landmarks con fachada propia (Nagoya, Fukuoka, Fushimi, Tokio).
+  `?facade=legacy`.
+- **Casas** (`houseArt.ts`, `houseWallMaterial.ts`): tesela de un ken por una
+  planta; variante quiet (pilares vistos, solo en tier quiet) y mid.
+  El pintor antiguo sigue ejecutándose solo para gastar sus dados.
+  `?houses=legacy`.
+- **Encuadre** (`framing.ts`, `Game.applyProjection`): en pantallas más anchas
+  que 16:10 el FOV horizontal se limita y la lente se ajusta al hueco real del
+  HUD. 4:3, 16:10 y vertical no cambian. `?frame=legacy`.
+- **HUD apaisado** (`style.css` bloque `html.hud-rc`, `ui/hudCruise.ts`): una
+  fila de 44 px, objetivos táctiles ≥ 44, atenuación en marcha.
+  `?hud=legacy`, `?hudblur=legacy`.
+- **Cabina primero, cielo el último** (`OPAQUE_ORDER` en `gfxFlags.ts`).
+  `?occluder=legacy`.
+
+## 4. Lectura 3 — ¿Qué hora es?
+
+- **Trayectoria solar** (`sunPath.ts`): culmina a 55° en primavera/otoño, 72°
+  en verano, 33° en invierno. El reloj, `nightFactor` y los umbrales del
+  crepúsculo no cambian. Una sola direccional (sol → luna pasando por cero),
+  hemisferio con color propio, fotograma de hora azul. `?light=legacy`.
+- **Sombras** (`shadowRig.ts`): caja ajustada y adelantada, encajada a téxel,
+  fundida en sus seis caras. Dieta de proyectores en `SHADOW_DIET` (Scenery).
+  `?shadow=legacy|trunks|nofences`, `?shadowStride`.
+- **Aire** (`atmosphere.ts`): profundidad de niebla escalada — bruma que
+  adelgaza con la altura más una capa de suelo — y tinte hacia un sol bajo solo
+  en hora dorada; todo multiplicado por `(1 − túnel)`. `?air=legacy`.
+- **Cielo** (`signage.makeCumulusAtlas`, `Scenery` `CUMULUS_*`): cúmulos con
+  normal, cima iluminada y vientre en sombra, acotados al tinte; un solo draw.
+  `?sky=lite`.
+- **Precalentamiento** (`warmup.ts`): enlaza todos los programas bajo las
+  cuatro firmas de luz antes del primer frame jugable. `?warmup=off`.
+
+No se cambió el tone mapper (vetado). No hay DPR adaptativo ni detección de
+dispositivo (vetados): la calidad es `high`/`low` a mano (`quality.ts`).
+
+## 5. Lectura 2 — ¿Dónde estoy?
+
+- **StationKit** (`StationKit.ts`, `stationKitRecipe.ts`, `stationKitContract.ts`,
+  `stationKitSubstrate.ts`, `src/data/stationArt.ts`, `stationkit/*.ts`): 27
+  carcasas y 3 sustratos (Susukino, Nishiki y Nara conservan su cubierta
+  autoral). Seis familias, catorce siluetas; ninguna ventana de tres paradas
+  consecutivas repite cubierta. Por estación: LOD0 ≤ 2 draws y ≤ 2.800 tri, LOD1
+  1 draw ≤ 200 tri, 0 texturas, 0 luces. Los 16 pools legacy de andén ya no se
+  construyen; los 8 con cableado vivo siguen. `?stationkit=legacy`,
+  `?boarding=off`.
+- **Rótulos bajo demanda** (`signResidency.ts`) y distancia de dibujo = niebla
+  (`drawDistance.ts`, `?draw=legacy`).
+- **Tokio con dos cúpulas**; ladrillo en hiladas.
+
+## 6. Lectura 4 — ¿A qué velocidad voy? y encaje del mundo
+
+- **Corredor** (`Trackside.ts`, `vegContract.ts`): valla por tier, canaleta,
+  cuneta y postes hectométricos cada 100 u, en 32 tramos fusionados por
+  fracción de vía. ≤ 3 draws y ≤ 3.082 tri en vista. `?corridor=off`.
+- **Postes fuera de los andenes** (`poleLayout.ts`): 0 mástiles y 0 postes en la
+  huella de ningún andén. `?poles=legacy`.
+- **Huella del kit**: postes, cables, árboles, casas y atrezzo no pisan los
+  edificios ni las viñetas de las estaciones nuevas (ver `resultado-0.2.4.md`
+  para el alcance exacto con que se cerró).
+
+## 7. Presupuesto medido (canónico, 33 poses × mediodía y noche, contra 0.2.3)
+
+Medido el 2026-12-01 en el Mac de desarrollo con `__table()` (headless, 800×370).
+
+| Puerta del acta §2.4 | Resultado |
+|---|---|
+| Draws a mediodía ≤ 0,90× por pose | ×0,69…×0,88 (media ×0,77); máximo absoluto 180 |
+| Triángulos ≤ 0,75× y ≤ 520k | ×0,51…×0,55; máximo 398.904 |
+| Draws de noche: diferencia ≤ 0 | ×0,71…×0,97 en las 33 poses |
+| Pase de sombra ≤ 70k tri | 52,8k…67,2k (eran ≈ 185k) |
+| Pase de sombra ≤ 20 draws | ver `resultado-0.2.4.md` |
+| Texturas en GPU ≤ base − 30 MiB | 109,6 → 30,0 MiB |
+| Programas ≤ base + 6 (mismo barrido, sin precalentar) | 107 → 104 |
+| Kit por estación | 1.536…2.716 tri, ≤ 2 draws, 0 infracciones en las 30 |
+
+Con precalentamiento los programas son 138 al cargar: es su trabajo. El tiempo
+de GPU del escritorio no es el del teléfono: **el veredicto lo dan las dos
+sondas físicas** (nocturna «🌿 Prueba gráfica» y «☀️ Prueba de mediodía», en
+Pausa → Rendimiento con `?tester=1`).
+
+## 8. Hash del mundo
+
+El semántico y el estructural cambian respecto a 0.2.3 SOLO en los grupos que
+declara el comentario de `src/game/worldReferences.ts`, que se re-capturó al
+cierre con dos cargas limpias de `?canon&checkWorld`.
+
+## 9. Fusibles
+
+| URL | Devuelve | Campo |
+|---|---|---|
+| `?frame=legacy` | lente fija de 68° | `frame` |
+| `?light=legacy` | la luz de 0.2.3 | `lightLegacy` |
+| `?shadow=legacy` / `trunks` / `nofences`, `?shadowStride=N` | sombras de 0.2.3 / troncos / sin vallas / cadencia | `shadow*` |
+| `?air=legacy` | niebla plana (la corrección de espacio de color se queda) | `air` |
+| `?sky=lite` | nubes planas | `skyLite` |
+| `?terrain=lite` | suelo de una lectura | `terrainLite` |
+| `?groundtone=off` | sin tono por distrito | `groundTone` |
+| `?facade=legacy` | fachadas de 0.2.3 | `facadeLegacy` |
+| `?houses=legacy` | casas de 0.2.3 | `houseArt` |
+| `?stationkit=legacy` | andenes de 0.2.3 | `stationKit` |
+| `?boarding=off` | sin marcas de embarque | `boardingMarks` |
+| `?corridor=off` | sin corredor | `corridor` |
+| `?poles=legacy` | postes de 0.2.3 | `poleClearance` |
+| `?draw=legacy` | sin recorte por niebla | `drawDistance` |
+| `?occluder=legacy` | orden de dibujo de 0.2.3 | `occluder` |
+| `?warmup=off` | sin precalentar shaders | `warmup` |
+| `?hud=legacy`, `?hudblur=legacy` | HUD apaisado de 0.2.3 / con desenfoque | `hudLandscape`, `hudBlurLegacy` |
+| `?quality=low|high` | nivel de calidad (no se guarda) | `quality.ts` |
+
+Escalera de fusibles ante una sonda física que no pase: `shadowStride` →
+`terrain=lite` → `sky=lite` → `air=legacy` → `facade=legacy` → `quality=low` →
+`frame=legacy` el último.
