@@ -507,13 +507,14 @@ test('accesibilidad: ningún color de pieza a ΔE2000 < 15 de una señal, tambi�
   assert.ok(worst >= 15)
 })
 
-test('accesibilidad: ninguna pieza emite (material y casas) y el 自販機 no lleva librea', () => {
+test('accesibilidad: ninguna pieza emite salvo las ventanas de las casas (D5-1, con su fusible) y el 自販機 no lleva librea', () => {
   const nr = src('game', 'nearRow.ts')
   // The fused mesh: the kit's opaque material with its floor glow at black (a uniform: the same program).
   assert.match(nr, /makeArtMaterial\('opaque'\)/)
   assert.match(nr, /material\.emissive\.setRGB\(0, 0, 0\)/)
-  // The houses: their own facade with no window, shopfront or sign light.
-  assert.match(nr, /legacyEmissive: 0,/)
+  // The houses: their own facade; window light only with D5-1's dress and its night fuse (the veto lifted for
+  // the houses' windows alone, signed by the seven) — fuses off, no window, shopfront or sign light, as before.
+  assert.match(nr, /legacyEmissive: GFX\.rowLife && GFX\.rowNightLit \? LEGACY_EMISSIVE : 0,/)
   assert.doesNotMatch(nr, /kanban/i)
   // No 'light' or 'glass' kit material anywhere in the strip.
   assert.doesNotMatch(nr, /makeArtMaterial\('(light|glass)'/)
@@ -542,21 +543,22 @@ test('contrato de color de D4-2 en las casas: media = tono, r − b = 1 − ener
   assert.match(src('game', 'nearRow.ts'), /nearRowHouseColour\([^)]*FABRIC_NIGHT_ENERGY\.other, FABRIC_ROW_PLANE\[1\]\)/)
 })
 
-test('presupuesto: ≤ 40k tri en el anillo (casas ≤ 15k), 2 draws, 0 sombra, 0 texturas, 0 emisión — la misma función que el builder', () => {
+test('presupuesto: ≤ 46k tri en el anillo (casas ≤ 15k), 2 draws, 0 sombra, 0 texturas, ≤ 1 emisión (las ventanas de las casas, D5-1) — la misma función que el builder', () => {
   let facade = 0
   let fused = 0
   for (const p of pieces) for (const part of p.parts) (part.facade ? (facade += partTriangles(part)) : (fused += partTriangles(part)))
   assert.deepEqual(plan.triangles, { facade, fused })
-  const report = nearRowReportOf(plan, { meshes: 2, shadowCasters: 0, textures: 0, emissiveMaterials: 0, fusedTriangles: fused })
+  const report = nearRowReportOf(plan, { meshes: 2, shadowCasters: 0, textures: 0, emissiveMaterials: 0, triangles: facade + fused, houseTriangles: facade })
   assertNearRowBudget(report)
+  // The walk alone stays where it was (the dress and the cars are D5-1's, test/nearRowLife.test.ts).
   assert.ok(report.triangles <= 40_000 && report.houseTriangles <= 15_000)
   assert.equal(NEAR_ROW_BUDGET.draws, 2)
   // The contract does throw.
-  assert.throws(() => assertNearRowBudget({ ...report, triangles: 40_001 }))
+  assert.throws(() => assertNearRowBudget({ ...report, triangles: 46_001 }))
   assert.throws(() => assertNearRowBudget({ ...report, houseTriangles: 15_001 }))
   assert.throws(() => assertNearRowBudget({ ...report, meshes: 3 }))
   assert.throws(() => assertNearRowBudget({ ...report, shadowCasters: 1 }))
-  assert.throws(() => assertNearRowBudget({ ...report, emissiveMaterials: 1 }))
+  assert.throws(() => assertNearRowBudget({ ...report, emissiveMaterials: 2 }))
   // Dev throws, production reports and keeps going (rule 8).
   assert.throws(() => enforceNearRowBudget({ ...report, triangles: 50_000 }, true))
   let told = ''
@@ -566,9 +568,9 @@ test('presupuesto: ≤ 40k tri en el anillo (casas ≤ 15k), 2 draws, 0 sombra, 
   assert.match(src('game', 'nearRow.ts'), /enforceNearRowBudget\(report, import\.meta\.env\.DEV\)/)
   // The triangle table is what the mesh writes (a box without floor, a gable or hip with soffit, a sheet top and underside, a quad, a balcony's underside).
   assert.deepEqual({ ...PART_TRIANGLES }, { box: 10, gable: 8, hip: 8, mono: 4, face: 2, facade: 10, floor: 2 })
-  // The report counts the meshes as built (castShadow, maps, the facade's uFacEmis gate), not constants.
+  // The report counts the meshes as built (castShadow, maps, the facade's uFacEmis gate, the triangles), not constants.
   const nr = src('game', 'nearRow.ts')
-  assert.match(nr, /nearRowReportOf\(plan, \{ \.\.\.measureNearRowMeshes\(built\), fusedTriangles: fused\.triangles \}\)/)
+  assert.match(nr, /nearRowReportOf\(plan, measureNearRowMeshes\(built\)\)/)
   assert.match(nr, /mesh\.castShadow\) shadowCasters\+\+/)
   assert.match(nr, /facadeUniforms/)
   assert.doesNotMatch(nr, /textures: 0/)

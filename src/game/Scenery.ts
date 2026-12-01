@@ -1457,8 +1457,27 @@ export class Scenery {
     // 5×3 sphere: a grass blob needs no more — halves the pool's triangles.
     const tufts = mk(new THREE.SphereGeometry(1, 5, 3), tuftMat, houseCount * TUFTS_PER_HOUSE, true, false)
 
-    const wallTones = [0xcfc4b0, 0xbfb6a6, 0xd8d2c4, 0xa89c8a, 0xc4b8b0, 0xb0a898, 0xd6cbb2]
-    const roofTones = [0x3a4453, 0x46424a, 0x54423a, 0x3d4a42, 0x424b58, 0x5a3a30, 0x2e3a4e]
+    // D5-1 (`?rowlife=off` keeps 0.2.4's): the same seven-entry tables, so
+    // the same `rngHouses` die picks the same slot, with other VALUES — the
+    // white cube under a blue roof becomes cool plaster and siding, light to
+    // mid, under dark 瓦. A house reads by its roof against its wall: every
+    // roof is far darker than every wall (the review saw grey walls under grey
+    // roofs, «bultos» with no roof line). The walls are multiplied by their
+    // texture and no longer lifted ×1.2 (lifted they were the palest thing of
+    // the frame from the cab); the roofs are still ×1.7 over the tile texture:
+    // black and charcoal 瓦, a dark brown sheet; no blue (that was the cube's)
+    // and no terracotta (protan: the red aspect). A warm wall of any value
+    // between L* 30 and 90 reads as a signal under deutan or protan, so the
+    // walls are cool. Every value is in the accessibility walk (test/nearRowLife).
+    const wallTones = GFX.rowLife
+      ? [0xb0b8c6, 0x8a96a8, 0xa6b2c2, 0x98a6b8, 0xaab4c2, 0x9aa8bc, 0xb8c0cc]
+      : [0xcfc4b0, 0xbfb6a6, 0xd8d2c4, 0xa89c8a, 0xc4b8b0, 0xb0a898, 0xd6cbb2]
+    const roofTones = GFX.rowLife
+      ? [0x1e2228, 0x2a2e34, 0x33261f, 0x22262c, 0x303438, 0x241c1a, 0x1a1e24]
+      : [0x3a4453, 0x46424a, 0x54423a, 0x3d4a42, 0x424b58, 0x5a3a30, 0x2e3a4e]
+    /** The walls' old lift (×1.2, the L-plan wing ×1.14): gone with the dress. */
+    const wallLift = GFX.rowLife ? 1 : 1.2
+    const wingLift = GFX.rowLife ? 1 : 1.14
     const fenceTones = [0xb3ac9c, 0xa8a294, 0xbfb8a9]
     const woodFence = 0x6b4a33
 
@@ -1565,7 +1584,7 @@ export class Scenery {
         // unlifted they all sat in murk.
         const hEff = h + spread
         put(walls, iWall, 0, h - hEff / 2, 0, mainW, hEff, mainD)
-        walls.setColorAt(iWall, tint.setHex(wallTone).multiplyScalar(1.2))
+        walls.setColorAt(iWall, tint.setHex(wallTone).multiplyScalar(wallLift))
         wallStyle[iWall] = wallStyleHere
         wallSpread[iWall] = spread
         iWall++
@@ -1607,7 +1626,7 @@ export class Scenery {
           const wingZ = mainD * 0.12
           const wingHEff = wingH + spread
           put(walls, iWall, wingX, wingH - wingHEff / 2, wingZ, wingW, wingHEff, wingD)
-          walls.setColorAt(iWall, tint.setHex(wallTone).multiplyScalar(1.14))
+          walls.setColorAt(iWall, tint.setHex(wallTone).multiplyScalar(wingLift))
           wallStyle[iWall] = wallStyleHere
           wallSpread[iWall] = spread
           iWall++

@@ -10,6 +10,10 @@ import { makeFacadeMaterial } from './facadeShader'
 import { registerPool, type SeasonalPool } from './Seasons'
 import { getFabricLots } from './cityFabricTypes'
 import { FABRIC_NIGHT_ENERGY, FABRIC_ROW_PLANE } from './cityFabric'
+import { LEGACY_EMISSIVE } from './facadeLayout'
+import { parcelAt } from './terrainArt'
+import { AmbienceTrack } from './zoneAmbience'
+import { STATIONS } from '../data/stations'
 import { AUTHORED_ROWS, onAuthoredGround } from './tracksideClearance'
 import type { ShellClearance } from './stationShells'
 import { fabricCrossingT, FABRIC_COAST, type FabricObstacle } from './cityFabricLayout'
@@ -18,7 +22,12 @@ import {
   NEAR_ROW_HOUSE_PALETTE,
   NEAR_ROW_HOUSE_GLASS,
   NEAR_ROW_HOUSE_SHADE,
+  NEAR_ROW_HOUSE_PALETTE_LIFE,
+  NEAR_ROW_HOUSE_GLASS_LIFE,
+  NEAR_ROW_LIFE,
   NEAR_ROW_SHADES,
+  nearRowHouseColourLife,
+  nearRowCarAudit,
   MONO_SHEET,
   boxesOverlap,
   shade,
@@ -33,6 +42,7 @@ import {
   quietShare,
   type NearRowPart,
   type NearRowPiece,
+  type NearRowLifeInput,
   type NearRowPlan,
   type NearRowReport,
   type NearRowWorld,
@@ -436,6 +446,11 @@ function emitPart(f: Fused, piece: NearRowPiece, part: NearRowPart) {
     const under = part.top ?? shade(side, NEAR_ROW_SHADES.under)
     Q(sky, look(0, 0, 1), P(o0, a0, y1 + k), P(o1, a0, y1 + r + k), P(o1, a1, y1 + r + k), P(o0, a1, y1 + k), side)
     Q(wall, look(0, 0, -1), P(o0, a1, y1), P(o1, a1, y1 + r), P(o1, a0, y1 + r), P(o0, a0, y1), under)
+    if (part.ends !== undefined) {
+      // D5-1: a house's 片流れ closes its two sides down to the flat wall top.
+      T(wall, look(0, -1, 0), P(o0, a0, y1), P(o1, a0, y1), P(o1, a0, y1 + r + k), part.ends)
+      T(wall, look(0, 1, 0), P(o1, a1, y1), P(o0, a1, y1), P(o1, a1, y1 + r + k), part.ends)
+    }
     return
   }
   const r = part.rise ?? 1
@@ -498,7 +513,8 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
       authored: (segment, segmentLength, fraction, side, alongBack, alongAhead, near, far) =>
         onAuthoredGround({ segment, segmentLength, fraction, side, alongBack, alongAhead, near, far }),
   }
-  const plan = nearRowPlan(track, world, worldStream('near-row'))
+  const rowLife = nearRowLife(track)
+  const plan = nearRowPlan(track, world, worldStream('near-row'), undefined, rowLife)
   const tPlan = performance.now()
 
   // ── The houses' walls: the facade ──
@@ -509,13 +525,19 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
   const built: THREE.Mesh[] = []
   if (houses.length) {
     const material = makeFacadeMaterial({
-      palette: NEAR_ROW_HOUSE_PALETTE,
-      glass: NEAR_ROW_HOUSE_GLASS,
+      palette: GFX.rowLife ? NEAR_ROW_HOUSE_PALETTE_LIFE : NEAR_ROW_HOUSE_PALETTE,
+      // With the dress, a darker pane and less of the sky in it: by day a house's window is darker than its
+      // wall (a pale pane on a dark wall read as a blind panel). Uniforms only: the program is the same.
+      glass: GFX.rowLife ? NEAR_ROW_HOUSE_GLASS_LIFE : NEAR_ROW_HOUSE_GLASS,
+      reflectBoost: GFX.rowLife ? NEAR_ROW_LIFE.glassReflect : 0,
       // 'punched': a house's windows, not an office's ribbon.
       archetype: 1,
       floorH: NEAR_ROW_FLOOR_H,
-      // No window, shopfront or sign light: no piece of the strip emits in this package.
-      legacyEmissive: 0,
+      // D5-1 lifts «no piece of the strip emits» for the houses' windows only
+      // (signed by the seven): the fabric's own window energy, gated per house
+      // by its instance colour (red − blue = 1 − energy: a house the lit-sight
+      // rules keep dark carries 0). Fuses off: no light at all, as before.
+      legacyEmissive: GFX.rowLife && GFX.rowNightLit ? LEGACY_EMISSIVE : 0,
     })
     material.name = 'near-row-facade'
     withAtmosphere(material as unknown as Parameters<typeof withAtmosphere>[0])
@@ -537,7 +559,12 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
       dummy.scale.set(depth, part.y1 - part.y0, length)
       dummy.updateMatrix()
       mesh.setMatrixAt(i, dummy.matrix)
-      const [r, g, b] = nearRowHouseColour(NEAR_ROW_HOUSE_SHADE[piece.index % NEAR_ROW_HOUSE_SHADE.length], FABRIC_NIGHT_ENERGY.other, FABRIC_ROW_PLANE[1])
+      const life = piece.house
+      const [r, g, b] = life
+        ? nearRowHouseColourLife(life.value, life.lit ? FABRIC_NIGHT_ENERGY.other : 0)
+        : // A house the dress could not touch keeps today's colour — and, when the material emits (the dress on),
+          // no light: it never passed the lit-sight rules (energy 0: red − blue = 1, the facade's fNight = 0).
+          nearRowHouseColour(NEAR_ROW_HOUSE_SHADE[piece.index % NEAR_ROW_HOUSE_SHADE.length], GFX.rowLife ? 0 : FABRIC_NIGHT_ENERGY.other, FABRIC_ROW_PLANE[1])
       mesh.setColorAt(i, col.setRGB(r, g, b))
     })
     mesh.instanceMatrix.needsUpdate = true
@@ -553,12 +580,14 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
 
   // ── Everything else: one fused mesh ──
   const tris: Record<Season, number> = { roof: 0, pine: 0, scrub: 0, none: 0 }
-  for (const piece of plan.pieces) for (const part of piece.parts) if (!part.facade) {
+  // The strip's pieces and, beyond the band, the parked cars (D5-1): one mesh, one draw.
+  const fusedPieces = plan.cars.length ? [...plan.pieces, ...plan.cars] : plan.pieces
+  for (const piece of fusedPieces) for (const part of piece.parts) if (!part.facade) {
     const n = partSeasonTriangles(part)
     for (const k of SEASONS) tris[k] += n[k]
   }
   const fused = new Fused(tris)
-  for (const piece of plan.pieces) for (const part of piece.parts) if (!part.facade) emitPart(fused, piece, part)
+  for (const piece of fusedPieces) for (const part of piece.parts) if (!part.facade) emitPart(fused, piece, part)
   if (fused.triangles) {
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.BufferAttribute(fused.pos, 3))
@@ -569,7 +598,7 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
     {
       const box = new THREE.Box3()
       const v = new THREE.Vector3()
-      for (const p of plan.pieces) {
+      for (const p of fusedPieces) {
         const r = Math.sqrt(p.depth * p.depth + p.length * p.length) / 2
         box.expandByPoint(v.set(p.x - r, p.baseY, p.z - r))
         box.expandByPoint(v.set(p.x + r, p.baseY + p.height, p.z + r))
@@ -590,7 +619,7 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
     mesh.name = 'near-row-pieces'
     // The fused mesh only hands the fingerprint its matrix: the seed table carries every piece.
     const seeds: number[] = []
-    for (const p of plan.pieces) seeds.push(KIND_CODE[p.kind], p.side, p.s, p.front, p.depth, p.length, p.height, p.baseY, p.yaw)
+    for (const p of fusedPieces) seeds.push(KIND_CODE[p.kind], p.side, p.s, p.front, p.depth, p.length, p.height, p.baseY, p.yaw)
     mesh.userData.seedTable = new Float32Array(seeds)
     scene.add(tagGroup(mesh, 'near-row-pieces'))
     built.push(mesh)
@@ -600,7 +629,8 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
     }
   }
 
-  const report = nearRowReportOf(plan, { ...measureNearRowMeshes(built), fusedTriangles: fused.triangles })
+  // Counted from the meshes as built (index.count / 3 of each, every instance, the cars included), not from the plan.
+  const report = nearRowReportOf(plan, measureNearRowMeshes(built))
   // The construction ends here (the acta's ≤ 40 ms): what follows is the dev audit.
   const tBuilt = performance.now()
   // Rule 8: the builder calls the contract; dev throws, production reports and keeps going.
@@ -611,9 +641,10 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
     const rhythm = nearRowRhythmFaults(plan.pieces)
     const byKind: Record<string, number> = {}
     for (const p of plan.pieces) byKind[p.kind] = (byKind[p.kind] ?? 0) + 1
-    document.documentElement.dataset.nearRow = JSON.stringify({ ...report, byKind, refused: plan.refused, rhythm, quiet: Math.round(quietShare(track, plan.pieces) * 1000) / 10, ms: Math.round((tBuilt - t0) * 10) / 10, msQuery: Math.round((tQuery - t0) * 10) / 10, msPlan: Math.round((tPlan - tQuery) * 10) / 10, msParts: plan.ms, msMesh: Math.round((tBuilt - tPlan) * 10) / 10, ringLength: Math.round(L) })
+    document.documentElement.dataset.nearRow = JSON.stringify({ ...report, byKind, refused: plan.refused, rhythm, quiet: Math.round(quietShare(track, plan.pieces) * 1000) / 10, ms: Math.round((tBuilt - t0) * 10) / 10, msQuery: Math.round((tQuery - t0) * 10) / 10, msPlan: Math.round((tPlan - tQuery) * 10) / 10, msParts: plan.ms, msLife: plan.life?.ms, cars: plan.cars.length, msMesh: Math.round((tBuilt - tPlan) * 10) / 10, ringLength: Math.round(L) })
     // The acta's rules, re-checked piece by piece on the plan the game built (the test does its own in node).
-    const audit = nearRowAudit(track, world, plan.pieces)
+    // The cars too (they stand past the band, so the strip's audit never sees them): the 踏切 and their lot.
+    const audit = { ...nearRowAudit(track, world, plan.pieces, { icon: GFX.rowLife }), ...prefixed('car-', nearRowCarAudit(track, plan.cars, rowLife?.parcel)) }
     document.documentElement.dataset.nearRowAudit = JSON.stringify(audit)
     const broken = [...Object.entries(rhythm), ...Object.entries(audit)].filter(([, n]) => n > 0)
     if (broken.length) throw new Error(`NearRow: reglas incumplidas: ${broken.map(([k, n]) => `${k} ${n}`).join(', ')}`)
@@ -627,11 +658,19 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
  * many can emit — the kit's emissive colour, or the facade's window, shop
  * and sign light (its uFacEmis uniform).
  */
-export function measureNearRowMeshes(meshes: readonly THREE.Mesh[]): { meshes: number; shadowCasters: number; textures: number; emissiveMaterials: number } {
+export function measureNearRowMeshes(meshes: readonly THREE.Mesh[]): { meshes: number; shadowCasters: number; textures: number; emissiveMaterials: number; triangles: number; houseTriangles: number } {
   let shadowCasters = 0
   let textures = 0
   let emissiveMaterials = 0
+  let triangles = 0
+  let houseTriangles = 0
   for (const mesh of meshes) {
+    // What the GPU is handed: the index (or the vertices) over 3, times the instances.
+    const geo = mesh.geometry
+    const perCopy = (geo.index ? geo.index.count : geo.getAttribute('position').count) / 3
+    const inst = (mesh as THREE.InstancedMesh).isInstancedMesh ? (mesh as THREE.InstancedMesh).count : 1
+    triangles += perCopy * inst
+    if (inst > 1 || (mesh as THREE.InstancedMesh).isInstancedMesh) houseTriangles += perCopy * inst
     if (mesh.castShadow) shadowCasters++
     const mat = mesh.material as THREE.Material & Record<string, unknown>
     for (const key of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap', 'bumpMap', 'lightMap', 'envMap', 'displacementMap']) if (mat[key]) textures++
@@ -641,7 +680,56 @@ export function measureNearRowMeshes(meshes: readonly THREE.Mesh[]): { meshes: n
     const intensity = typeof mat.emissiveIntensity === 'number' ? mat.emissiveIntensity : 1
     if (facade ? (facade.uFacEmis?.value ?? 0) > 0 : !!emissive && emissive.getHex() !== 0 && intensity > 0) emissiveMaterials++
   }
-  return { meshes: meshes.length, shadowCasters, textures, emissiveMaterials }
+  return { meshes: meshes.length, shadowCasters, textures, emissiveMaterials, triangles, houseTriangles }
+}
+
+/**
+ * The D5-1 pass's inputs (nearRowLayout.NearRowLifeInput): the three fuses,
+ * the package's two streams — each asked only when its fuse is on, so with
+ * the fuses off neither is ever drawn — and the terrain's parcel at a world
+ * point on the ribbon, asked LIVE from terrainArt.parcelAt with the mineral
+ * weight the ground is painted with (the AmbienceTrack Game tones it by, as
+ * Scenery.mineralGroundAt samples it). Whatever the terrain calls asphalt —
+ * under D5-3's fuse or not — is where a car parks.
+ */
+function prefixed(prefix: string, o: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const [k, v] of Object.entries(o)) out[prefix + k] = v
+  return out
+}
+
+function nearRowLife(track: Track): NearRowLifeInput | undefined {
+  if (!GFX.rowLife && !GFX.rowCars) return undefined
+  const L = track.getLength()
+  let ambience: AmbienceTrack | null = null
+  const mineralCache = new Map<number, number>()
+  const mineralAt = (s: number) => {
+    if (!GFX.groundTone) return 0
+    const bin = Math.floor(s / 4)
+    let m = mineralCache.get(bin)
+    if (m === undefined) {
+      const t = ((((bin + 0.5) * 4) / L) % 1 + 1) % 1
+      if (track.trenchDepthAt(t) > 0.4) m = 0
+      else {
+        ambience ??= new AmbienceTrack(track.stationMarkers.map((mk) => ({ tFraction: mk.tFraction, district: STATIONS[mk.index].theme.district, id: STATIONS[mk.index].id })))
+        m = ambience.sample(t).groundMineral.w
+      }
+      mineralCache.set(bin, m)
+    }
+    return m
+  }
+  return {
+    life: GFX.rowLife,
+    cars: GFX.rowCars,
+    night: GFX.rowNightLit,
+    dress: GFX.rowLife ? worldStream('near-row-dress') : () => 0,
+    carRand: GFX.rowCars ? worldStream('near-row-cars') : () => 0,
+    // `?parcels=off` (a rung of the C2 ladder) paints no lot: then no car either, or they stand on the grass.
+    // A car stands only where the lot is painted at nearly full weight (NEAR_ROW_LIFE.carMineral), asked with
+    // a margin (carLotMargin) so a lot the ground only half paints, or a vertex's lower weight, never holds one.
+    parcel: GFX.parcels ? (x, z, lateral, s) => parcelAt(x, z, mineralAt(s) * NEAR_ROW_LIFE.carLotMargin, lateral, ((s % L) + L) % L) : undefined,
+    lotsPossible: (s) => GFX.parcels && mineralAt(s) >= NEAR_ROW_LIFE.carMineral,
+  }
 }
 
 const rowNight: { material: THREE.MeshStandardMaterial | null; shown: number } = { material: null, shown: -1 }
@@ -653,4 +741,4 @@ export function setNearRowLamp(lamp: number) {
   rowNight.material.color.setScalar(nearRowNightScalar(lamp, GFX.nearRowNight))
 }
 
-const KIND_CODE: Record<NearRowPiece['kind'], number> = { house: 1, wall: 2, hedge: 3, shed: 4, vending: 5, bikes: 6, carport: 7, kura: 8, barn: 9, garden: 10 }
+const KIND_CODE: Record<NearRowPiece['kind'], number> = { house: 1, wall: 2, hedge: 3, shed: 4, vending: 5, bikes: 6, carport: 7, kura: 8, barn: 9, garden: 10, car: 11 }

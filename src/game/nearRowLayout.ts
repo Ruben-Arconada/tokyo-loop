@@ -46,11 +46,14 @@ import { CORRIDOR, CROSSING_GAP_HALF, TRENCH_APPROACH, TRENCH_DEPTH_GAP } from '
 import { CCTV_BACK } from './cctvMount.ts'
 import { UTILITY_POLES } from './poleLayout.ts'
 import type { FabricLot } from './cityFabricTypes.ts'
-import type { FacadePalette } from './facadeLayout.ts'
+import { ARCHETYPES, KANBAN_BOARD_WEDGE, baysFor, facadeHashJs, inApproachBoardBox, storeysFor, type FacadePalette } from './facadeLayout.ts'
+import { STOPPED_EYE } from './stationKitRecipe.ts'
+import { PARCEL, PARCEL_CROSSINGS } from './terrainArt.ts'
 import {
   FABRIC_ORBIT,
   FABRIC_SIGHT,
   ORBIT_VIEWS,
+  iconTowerBase,
   fabricSightTargets,
   onArtGround,
   orbitFront,
@@ -162,8 +165,8 @@ export const NEAR_ROW = Object.freeze({
   window: 8,
   minKinds: 3,
   maxRepeat: 2,
-  /** Ring caps (acta: ≤ 40k tri in all, houses ≤ 15k). */
-  maxTriangles: 40_000,
+  /** Ring caps (acta D4-4: houses ≤ 15k; D5-1 opens the whole to 46k for the dress and the cars). */
+  maxTriangles: 46_000,
   maxHouseTriangles: 15_000,
 })
 
@@ -191,6 +194,8 @@ export type NearRowKind =
   | 'kura'
   | 'barn'
   | 'garden'
+  // D5-1 (`rowcars`): parked in the asphalt lots, beyond the band — never in the walk
+  | 'car'
 
 /** What may stand where (acta: «en quiet, solo piezas rurales»). */
 /** The dark front of a 自販機 sits low: on the sign side (the posts' ring) there are none. */
@@ -356,8 +361,16 @@ export interface NearRowPart {
   open?: 'back' | 'ends' | 'sides'
   /** The house walls: drawn by the facade mesh, not the fused one. */
   facade?: true
+  /** D5-1: a house wall the fused mesh draws (a lean-to): the posts see it only through the block wall, as a facade. */
+  screened?: true
   /** Season pool of its vertices: roofs take snow, hedges and crops follow the season. */
   season?: 'roof' | 'pine' | 'scrub'
+  /**
+   * D5-1, a mono roof over a house: its two side triangles closed in this
+   * colour (the wall's), between the flat wall top and the sloped sheet.
+   * Only the dress writes it: today's sheets keep their two faces.
+   */
+  ends?: number
 }
 
 export interface NearRowPiece {
@@ -386,6 +399,27 @@ export interface NearRowPiece {
   /** kind + rounded size: the rhythm rule's «tipo+tamaño». */
   sizeKey: string
   parts: NearRowPart[]
+  /** D5-1 (`rowlife`): the rhythm's terna, class + cladding + roof (the walk still reads `sizeKey`). */
+  dressKey?: string
+  /** D5-1 (`rowlife`): a house's cladding, roof and night, as the dress dealt them. */
+  house?: NearRowHouseLife
+}
+
+/** What the dress decided for one house (D5-1). */
+export interface NearRowHouseLife {
+  /** Index into NEAR_ROW_CLADDINGS. */
+  cladding: number
+  /** The facade's own per-building mix between the palette's two walls (facadeWallMix of the core's centre). */
+  t: number
+  /** The wall's value multiplier the instance colour carries (cladding × the piece's shade, clamped to what the shader can carry). */
+  value: number
+  /** The wall as the facade paints it by day, sRGB: what the fused parts of the same house (lean-to, gable ends) wear. */
+  colour: number
+  roof: 'hip' | 'gable' | 'mono'
+  /** Lights after dark (rownight): only where every lit-sight rule holds. */
+  lit: boolean
+  /** Bottom of the lowest window above the highest ground under the house (u). */
+  windowBase: number
 }
 
 /** Why a candidate was not built, counted (dev report and tests). */
@@ -419,6 +453,31 @@ export interface NearRowPlan {
   triangles: { facade: number; fused: number }
   /** Where the construction time went, ms: the track table, the sightlines, the masks and grids, each side's run (the dev report prints it). */
   ms: { table: number; sight: number; masks: number; right: number; left: number }
+  /** D5-1 (`rowcars`): cars parked in the asphalt lots' stalls, beyond the band (empty with the fuse off). */
+  cars: NearRowPiece[]
+  /** D5-1: what the dress did (null with every fuse of the package off). */
+  life: NearRowLifeReport | null
+}
+
+/** What the D5-1 pass did, counted (dev report and tests). */
+export interface NearRowLifeReport {
+  /** Pieces that took the full dress, only its colours (the full one cut a rule), or kept today's. */
+  dressed: number
+  coloured: number
+  plain: number
+  /** Houses lit after dark, and houses left dark by each lit-sight rule. */
+  lit: number
+  dark: Record<'low' | 'wedge' | 'board' | 'crossing' | 'off', number>
+  /** Pieces taken out of the line from the cab to the icon tower (Kamakura), and any that could not be (with why). */
+  icon: number
+  iconStuck: string[]
+  /** Stalls asked, and why a stall got no car. */
+  stalls: number
+  carRefused: Record<string, number>
+  /** Triangles the pass added over the walk's plan. */
+  addedTriangles: number
+  /** Where its time went, ms (the tower's line, the dress, the cars). */
+  ms: { icon: number; dress: number; cars: number }
 }
 
 /** What the plan needs from the world that only the builders know. */
@@ -840,7 +899,7 @@ export const PART_TRIANGLES = Object.freeze({ box: 10, gable: 8, hip: 8, mono: 4
 export function partTriangles(part: NearRowPart): number {
   if (part.facade) return PART_TRIANGLES.facade
   const open = part.open === 'back' ? 2 : part.open === 'ends' ? 4 : part.open === 'sides' ? 8 : 0
-  return PART_TRIANGLES[part.shape] + (part.floor ? PART_TRIANGLES.floor : 0) - (part.shape === 'box' ? open : 0)
+  return PART_TRIANGLES[part.shape] + (part.floor ? PART_TRIANGLES.floor : 0) - (part.shape === 'box' ? open : 0) + (part.shape === 'mono' && part.ends !== undefined ? 2 : 0)
 }
 
 // ── The pieces, as kits of parts ────────────────────────────────────────────
@@ -900,7 +959,7 @@ export function draftSkirtFits(parts: readonly NearRowPart[], skirtTop: number):
   const walled = parts.some((p) => p.shape === 'box' && !p.facade && p.out0 <= 1e-9 && p.y0 <= 0 && p.y1 >= skirtTop && fits(p.colour))
   for (const p of parts) {
     if (p.y0 >= skirtTop) continue
-    if (p.facade) {
+    if (p.facade || p.screened) {
       if (!walled) return false
       continue
     }
@@ -1252,6 +1311,9 @@ function draftParts(kind: NearRowKind, tier: ZoneTier, room: number, rand: () =>
       }
       return { kind, depth, length, inset, sizeKey: `garden:${length}`, parts }
     }
+    case 'car':
+      // Never drafted: the car pass parks them (parkCars), beyond the band.
+      throw new Error('nearRow: un coche no se dibuja en el paseo')
   }
 }
 
@@ -1654,7 +1716,7 @@ function boxMeetsDisc(box: FabricObstacle, x: number, z: number, r: number): boo
  * draft; the checks run cheapest first, the 3D ones only for a draft that
  * already stands on free ground.
  */
-export function nearRowPlan(track: FabricTrack, world: NearRowWorld, rand: () => number, traceDrafts?: { s: number; side: -1 | 1; kind: NearRowKind; why: NearRowRefusal; detail?: string }[]): NearRowPlan {
+export function nearRowPlan(track: FabricTrack, world: NearRowWorld, rand: () => number, traceDrafts?: { s: number; side: -1 | 1; kind: NearRowKind; why: NearRowRefusal; detail?: string }[], life?: NearRowLifeInput): NearRowPlan {
   const L = track.getLength()
   const refused = Object.fromEntries(
     (['band', 'art', 'authored', 'seaward', 'station', 'trench', 'crossing', 'road', 'shell', 'fabric', 'house', 'pole', 'occupied', 'ground', 'sight', 'sign', 'orbit', 'cap'] as const).map((k) => [k, 0]),
@@ -1755,6 +1817,67 @@ export function nearRowPlan(track: FabricTrack, world: NearRowWorld, rand: () =>
   const box: FabricObstacle = { x: 0, z: 0, w: 0, d: 0, yaw: 0 }
   const bound: FabricSolid = { x: 0, z: 0, w: 0, d: 0, yaw: 0, y0: 0, y1: 0 }
   const at: PieceFrame = { x: 0, z: 0, yaw: 0, side: 1, depth: 0, baseY: 0 }
+
+  /**
+   * The rules a piece's SOLIDS answer to (not its footprint): the starting
+   * outside view's line to the consist, the cab's sightlines, the orbit
+   * camera. `fr` must already be the frame at `sCenter`. The walk asks it of
+   * every draft that stands on free ground, and the D5-1 dress asks it again
+   * of a piece whose parts it changed — the same code, so a dressed piece
+   * answers exactly the rules a drafted one does.
+   */
+  const solidsRefusal = (side: -1 | 1, sCenter: number, x: number, z: number, yaw: number, depth: number, length: number, baseY: number, height: number, front: number, parts: readonly NearRowPart[]): { why: NearRowRefusal; detail?: string } | null => {
+    box.x = x
+    box.z = z
+    box.w = depth
+    box.d = length
+    box.yaw = yaw
+    // The solids, into scratch.
+    let count = 0
+    at.x = x
+    at.z = z
+    at.yaw = yaw
+    at.side = side
+    at.depth = depth
+    at.baseY = baseY
+    for (const part of parts) count += partSolidsInto(at, part, solids, count)
+    // The starting outside view, on its own side: every solid under its line to the consist's skirt.
+    if (side === NEAR_ROW.cameraSide) {
+      // Nothing under the line where it is lowest (the band's inner edge) can meet it.
+      const floor = silhouetteCeiling(NEAR_ROW.inner) - NEAR_ROW.silhouette.air
+      for (let i = 0; i < count; i++) {
+        const b = solids[i]
+        if (b.y1 - fr.p.y <= floor) continue
+        // The solid's nearest lateral to the track (its four corners), and its top above the rail.
+        const c = Math.cos(b.yaw)
+        const sn = Math.sin(b.yaw)
+        let near = Infinity
+        for (let k = 0; k < 4; k++) {
+          const lx = ((k & 1 ? 1 : -1) * b.w) / 2
+          const lz = ((k & 2 ? 1 : -1) * b.d) / 2
+          const lat = (b.x + lx * c + lz * sn - fr.p.x) * fr.nx + (b.z - lx * sn + lz * c - fr.p.z) * fr.nz
+          near = Math.min(near, lat * side)
+        }
+        if (b.y1 - fr.p.y + NEAR_ROW.silhouette.air > silhouetteCeiling(near)) return { why: 'orbit', detail: 'silhouette' }
+      }
+    }
+    bound.x = x
+    bound.z = z
+    bound.w = depth
+    bound.d = length
+    bound.yaw = yaw
+    bound.y0 = baseY
+    bound.y1 = baseY + height
+    const cut = sight.blocked(box, bound, solids, count)
+    if (cut) return { why: 'sight', detail: cut.label }
+    // The outside view: never between the orbit camera and the train. A
+    // piece under the starting flank's line with a metre to spare (orbitFront,
+    // the fabric's own bound) cannot block it; the rest are tested in 3D.
+    if (front < ORBIT_FRONT.at(baseY + height - fr.p.y + 1)) {
+      if (orbitBlocksAny(tab, sCenter, solids, ORBIT_VIEWS, count, bound)) return { why: 'orbit' }
+    }
+    return null
+  }
 
   /** Why a draft at arc `sCenter` on `side` cannot stand, or the piece. */
   const place = (side: -1 | 1, sCenter: number, d: Draft, tier: ZoneTier): { piece?: NearRowPiece; why?: NearRowRefusal; detail?: string; skip?: number } => {
@@ -1911,50 +2034,8 @@ export function nearRowPlan(track: FabricTrack, world: NearRowWorld, rand: () =>
       if (!draftSkirtFits(d.parts, skirtAt(front, postFoot) + fr.p.y - baseY)) return { why: 'sign' }
     }
     if (world.occupied?.(box, NEAR_ROW.air, baseY, baseY + height)) return { why: 'occupied' }
-    // The solids, into scratch.
-    let count = 0
-    at.x = x
-    at.z = z
-    at.yaw = yaw
-    at.side = side
-    at.depth = d.depth
-    at.baseY = baseY
-    for (const part of d.parts) count += partSolidsInto(at, part, solids, count)
-    // The starting outside view, on its own side: every solid under its line to the consist's skirt.
-    if (side === NEAR_ROW.cameraSide) {
-      // Nothing under the line where it is lowest (the band's inner edge) can meet it.
-      const floor = silhouetteCeiling(NEAR_ROW.inner) - NEAR_ROW.silhouette.air
-      for (let i = 0; i < count; i++) {
-        const b = solids[i]
-        if (b.y1 - fr.p.y <= floor) continue
-        // The solid's nearest lateral to the track (its four corners), and its top above the rail.
-        const c = Math.cos(b.yaw)
-        const sn = Math.sin(b.yaw)
-        let near = Infinity
-        for (let k = 0; k < 4; k++) {
-          const lx = ((k & 1 ? 1 : -1) * b.w) / 2
-          const lz = ((k & 2 ? 1 : -1) * b.d) / 2
-          const lat = (b.x + lx * c + lz * sn - fr.p.x) * fr.nx + (b.z - lx * sn + lz * c - fr.p.z) * fr.nz
-          near = Math.min(near, lat * side)
-        }
-        if (b.y1 - fr.p.y + NEAR_ROW.silhouette.air > silhouetteCeiling(near)) return { why: 'orbit', detail: 'silhouette' }
-      }
-    }
-    bound.x = x
-    bound.z = z
-    bound.w = d.depth
-    bound.d = d.length
-    bound.yaw = yaw
-    bound.y0 = baseY
-    bound.y1 = baseY + height
-    const cut = sight.blocked(box, bound, solids, count)
-    if (cut) return { why: 'sight', detail: cut.label }
-    // The outside view: never between the orbit camera and the train. A
-    // piece under the starting flank's line with a metre to spare (orbitFront,
-    // the fabric's own bound) cannot block it; the rest are tested in 3D.
-    if (front < ORBIT_FRONT.at(baseY + height - fr.p.y + 1)) {
-      if (orbitBlocksAny(tab, sCenter, solids, ORBIT_VIEWS, count, bound)) return { why: 'orbit' }
-    }
+    const solid = solidsRefusal(side, sCenter, x, z, yaw, d.depth, d.length, baseY, height, front, d.parts)
+    if (solid) return solid
     const piece: NearRowPiece = {
       index: pieces.length,
       kind: d.kind,
@@ -2111,7 +2192,300 @@ export function nearRowPlan(track: FabricTrack, world: NearRowWorld, rand: () =>
   }
   if (traceDrafts) for (const d of traceDrafts) byKind[`${d.kind}:${d.why}`] = (byKind[`${d.kind}:${d.why}`] ?? 0) + 1
   const lap = (i: number) => Math.round((clock[i + 1] - clock[i]) * 10) / 10
-  return { pieces, refused, refusedByKind: byKind, misses, triangles: { facade: triFacade, fused: triFused }, ms: { table: lap(0), sight: lap(1), masks: lap(2), right: lap(3), left: lap(4) } }
+  const plan: NearRowPlan = { pieces, refused, refusedByKind: byKind, misses, triangles: { facade: triFacade, fused: triFused }, ms: { table: lap(0), sight: lap(1), masks: lap(2), right: lap(3), left: lap(4) }, cars: [], life: null }
+  if (!life || (!life.life && !life.cars)) return plan
+
+  // ── D5-1: the barrio — AFTER the walk, so the walk is today's ──────────────
+  // The walk above dealt exactly today's pieces from exactly today's dice:
+  // the 'near-row' stream gains and loses nothing, and the ring is not
+  // re-dealt (integrator's notice, informe-integracion-tanda4 §6.2/§7). What
+  // follows only changes pieces that already stand — their colours and parts,
+  // each re-asked every rule its solids answer to — takes a few out of the
+  // line to Kamakura's tower, and parks cars beyond the band. Its dice come
+  // from 'near-row-dress' and 'near-row-cars', a fixed number per piece, drawn
+  // before any rule is asked: what one piece's rules say never moves another's.
+  const report: NearRowLifeReport = { dressed: 0, coloured: 0, plain: 0, lit: 0, dark: { low: 0, wedge: 0, board: 0, crossing: 0, off: 0 }, icon: 0, iconStuck: [], stalls: 0, carRefused: {}, addedTriangles: 0, ms: { icon: 0, dress: 0, cars: 0 } }
+  const lifeClock = performance.now()
+  plan.life = report
+  const facadeBefore = triFacade
+  const fusedBefore = triFused
+  let iconSight: SightBuckets | null = null
+  /** Do these parts, standing where `q` stands, cut the line from the cab to the icon tower? */
+  const cutsIcon = (q: NearRowPiece, parts: readonly NearRowPart[], height: number) => {
+    if (!iconSight) return false
+    let count = 0
+    for (const part of parts) count += partSolidsInto(q, part, solids, count)
+    const pb: FabricObstacle = { x: q.x, z: q.z, w: q.depth, d: q.length, yaw: q.yaw }
+    const bb: FabricSolid = { ...pb, y0: q.baseY, y1: q.baseY + height }
+    return !!iconSight.blocked(pb, bb, solids, count)
+  }
+  const skirtRel = new WeakMap<NearRowPiece, number>()
+  const iconAt = STATIONS.findIndex((st) => st.id === NEAR_ROW_ICON.station)
+  const iconS = iconAt >= 0 ? markersS[iconAt] : -1e9
+  if (life.life) {
+    // The line from the cab to the icon tower: a piece that cuts it gives way
+    // to a low block wall or hedge of its own length, or leaves — whichever
+    // first clears the line and keeps the row's rhythm (no die moves).
+    iconSight = new SightBuckets(nearRowIconLines(track, world, tab))
+    const cuts = (q: NearRowPiece) => cutsIcon(q, q.parts, q.height)
+    for (let i = 0; i < pieces.length; i++) {
+      const p = pieces[i]
+      // Only what stands between the first eye and the station can cut a line from it.
+      const along = arc(p.s, iconS)
+      if (along < -NEAR_ROW_ICON.arrivals[0] - 20 || along > 40) continue
+      if (!cuts(p)) continue
+      report.icon++
+      refused.sight++
+      misses.push({ s: p.s, side: p.side, why: 'sight' })
+      const sign = p.side === NEAR_ROW.signSide
+      const P = NEAR_ROW_PALETTE
+      const lowWall = (): NearRowPiece => {
+        const colour = sign ? P.blockDark[0] : P.block[i % P.block.length]
+        return { ...p, kind: 'wall', sizeKey: `wall:${Math.round(p.length)}`, height: 1.6, parts: [{ shape: 'box', out0: 0, out1: 0.2, along0: -p.length / 2, along1: p.length / 2, y0: 0, y1: 1.6, colour, top: sign ? shade(colour, 1.1) : P.coping, foot: sign ? undefined : true, open: 'ends' }] }
+      }
+      const lowHedge = (): NearRowPiece => {
+        const colour = sign ? P.hedgeSign : P.hedge[i % P.hedge.length]
+        const d = Math.min(1, p.depth)
+        return { ...p, kind: 'hedge', sizeKey: `hedge:${Math.round(p.length)}`, height: 1.5, parts: [{ shape: 'box', out0: 0, out1: d, along0: -p.length / 2 + 0.05, along1: p.length / 2 - 0.05, y0: 0, y1: 1.5, colour, top: sign ? colour : shade(colour, 1.35), season: 'pine' }] }
+      }
+      // The rhythm rule, asked of the side's pieces round this one (a window reaches 8 either way).
+      const lowShed = (): NearRowPiece => {
+        const colour = sign ? P.shedDark[i % P.shedDark.length] : NEAR_ROW_DRESS_PALETTE.shed[i % NEAR_ROW_DRESS_PALETTE.shed.length]
+        const lid = P.roof[7]
+        const len = Math.min(p.length, 2.6)
+        const d = Math.min(p.depth, 1.5)
+        return {
+          ...p,
+          kind: 'shed',
+          sizeKey: `shed:${len}`,
+          height: 1.9 + 0.3 + MONO_SHEET,
+          parts: [
+            { shape: 'box', out0: 0.25, out1: 0.25 + d - 0.4, along0: -len / 2, along1: len / 2, y0: 0, y1: 1.9, colour, foot: sign ? undefined : true },
+            { shape: 'mono', out0: 0, out1: Math.min(p.depth, d), along0: -len / 2 - 0.15, along1: len / 2 + 0.15, y0: 1.9, y1: 1.9, rise: 0.3, colour: lid, top: shade(lid, 0.7), season: 'roof' },
+          ],
+        }
+      }
+      const lowVending = (): NearRowPiece => {
+        const parts: NearRowPart[] = []
+        let a = -1.01
+        for (let k = 0; k < 2; k++) {
+          parts.push({ shape: 'box', out0: 0.06, out1: 0.82, along0: a, along1: a + 0.95, y0: 0, y1: 1.83, colour: P.vendingBody[(i + k) % 3], foot: true })
+          parts.push({ shape: 'face', out0: 0.03, out1: 0.03, along0: a + 0.08, along1: a + 0.87, y0: 0.25, y1: 1.25, colour: P.vendingPanel })
+          a += 1.01
+        }
+        return { ...p, kind: 'vending', sizeKey: 'vending:2', height: 1.83, parts }
+      }
+      const lowBikes = (): NearRowPiece => {
+        const len = Math.max(4, Math.min(p.length, 7))
+        const d = Math.min(p.depth, 2.1)
+        const sheet = NEAR_ROW_DRESS_PALETTE.shelterSheet
+        return {
+          ...p,
+          kind: 'bikes',
+          sizeKey: `bikes:${Math.round(len)}`,
+          height: 2.15 + 0.25 + MONO_SHEET,
+          parts: [
+            { shape: 'mono', out0: 0, out1: d, along0: -len / 2, along1: len / 2, y0: 2.15, y1: 2.15, rise: 0.25, colour: sheet, top: shade(sheet, 0.6) },
+            { shape: 'box', out0: d - 0.12, out1: d, along0: -len / 2 + 0.2, along1: len / 2 - 0.2, y0: 0.9, y1: 2.3, colour: sign ? P.signDoor : P.steel },
+            { shape: 'box', out0: 0.45, out1: Math.min(1.75, d - 0.2), along0: -len / 2 + 0.5, along1: len / 2 - 0.5, y0: 0, y1: 1.0, colour: sign ? P.signDoor : P.bikes[i % 3], top: sign ? P.signDoor : shade(P.bikes[i % 3], 1.2) },
+          ],
+        }
+      }
+      const sideRun = (list: readonly NearRowPiece[]) => {
+        const run: NearRowPiece[] = []
+        for (let k = Math.max(0, i - 40); k < Math.min(list.length, i + 40); k++) if (list[k].side === p.side) run.push(list[k])
+        return nearRowRhythmFaults(run)
+      }
+      let placed = false
+      const tried: string[] = []
+      for (const make of sign ? [lowWall, lowHedge, lowShed, lowBikes] : [lowWall, lowHedge, lowShed, lowVending, lowBikes]) {
+        const q = make()
+        if (cuts(q)) {
+          tried.push(`${q.kind}:icon`)
+          continue
+        }
+        tab.frameInto(q.s, fr)
+        if (!skirtHolds(q, q.parts)) {
+          tried.push(`${q.kind}:skirt`)
+          continue
+        }
+        const solid = solidsRefusal(q.side, q.s, q.x, q.z, q.yaw, q.depth, q.length, q.baseY, q.height, q.front, q.parts)
+        if (solid) {
+          tried.push(`${q.kind}:${solid.why}`)
+          continue
+        }
+        const trial = pieces.slice()
+        trial[i] = q
+        const f = sideRun(trial)
+        if (f.kinds || f.repeats) {
+          tried.push(`${q.kind}:rhythm`)
+          continue
+        }
+        pieces[i] = q
+        placed = true
+        break
+      }
+      if (placed) continue
+      const trial = pieces.slice(0, i).concat(pieces.slice(i + 1))
+      const f = sideRun(trial)
+      if (f.kinds || f.repeats) {
+        report.iconStuck.push(`${p.kind}@${Math.round(p.s)}: ${tried.join(' ')} remove:rhythm`)
+        continue
+      }
+      pieces.splice(i, 1)
+      i--
+    }
+    pieces.forEach((q, i) => (q.index = i))
+    triFacade = 0
+    triFused = 0
+    for (const q of pieces) for (const part of q.parts) part.facade ? (triFacade += partTriangles(part)) : (triFused += partTriangles(part))
+    report.ms.icon = Math.round((performance.now() - lifeClock) * 10) / 10
+    const stops = STATIONS.map((st, i) => {
+      const f = tab.frame(markersS[i])
+      return { x: f.p.x + f.tx * STOPPED_EYE.z, z: f.p.z + f.tz * STOPPED_EYE.z, tx: f.tx, tz: f.tz, door: (st.doorSide === 'left' ? -1 : 1) as -1 | 1 }
+    })
+    const boardFrames = boards.map((b) => ({ ...tab.frame(b.s), side: b.side }))
+    const crossingS = world.crossingT * L
+    // Per side: the last house dressed, and the rhythm keys of the last two pieces (the terna's window is three).
+    const lastHouse = new Map<number, { cladding: number; value: number }>()
+    const lastKeys = new Map<number, [string | null, string | null]>()
+    const DRESSED: ReadonlySet<NearRowKind> = new Set<NearRowKind>(['house', 'shed', 'bikes', 'kura', 'barn'])
+    for (const p of pieces) {
+      // Every piece draws its dice (the stream never depends on what it is); the kinds the dress leaves as they
+      // are (walls, hedges, gardens, carports, vending) stop there — their version WAS the walk's own.
+      const dice: number[] = []
+      for (let k = 0; k < DRESS_DICE; k++) dice.push(life.dress())
+      const [k1, k2] = lastKeys.get(p.side) ?? [null, null]
+      if (!DRESSED.has(p.kind)) {
+        p.dressKey = p.sizeKey
+        report.plain++
+        lastKeys.set(p.side, [p.sizeKey, k1])
+        continue
+      }
+      const old = isOldZone(p.zone)
+      const variants = dressVariants(p, dice, old, { prev: lastHouse.get(p.side) ?? null, avoid: k1 !== null && k1 === k2 ? k1 : null })
+      let done = false
+      let oldF = 0
+      let oldU = 0
+      for (const part of p.parts) part.facade ? (oldF += partTriangles(part)) : (oldU += partTriangles(part))
+      for (let v = 0; v < variants.length && !done; v++) {
+        const cand = variants[v].make()
+        if (!dressFits(p, cand)) continue
+        let triF = 0
+        let triU = 0
+        for (const part of cand.parts) part.facade ? (triF += partTriangles(part)) : (triU += partTriangles(part))
+        if (triFacade - oldF + triF > NEAR_ROW.maxHouseTriangles || triFacade + triFused - oldF - oldU + triF + triU > NEAR_ROW.maxTriangles) continue
+        triFacade += triF - oldF
+        triFused += triU - oldU
+        if (cand.house) {
+          const h = cand.house
+          const why = !life.night ? 'off' : h.windowBase < NEAR_ROW_LIFE.litBase ? 'low' : litSightZone(p, stops, boardFrames, crossingS, L)
+          h.lit = why === null
+          if (h.lit) report.lit++
+          else report.dark[why as keyof NearRowLifeReport['dark']]++
+        }
+        const changed = cand.parts !== p.parts
+        p.parts = cand.parts
+        p.height = cand.height
+        p.house = cand.house
+        p.dressKey = cand.dressKey
+        if (!changed) report.plain++
+        else if (cand.geometry) report.dressed++
+        else report.coloured++
+        done = true
+      }
+      if (!done) report.plain++
+      if (p.house) lastHouse.set(p.side, { cladding: p.house.cladding, value: p.house.value })
+      lastKeys.set(p.side, [p.dressKey ?? p.sizeKey, k1])
+    }
+  }
+  report.ms.dress = Math.round((performance.now() - lifeClock) * 10) / 10 - report.ms.icon
+  if (life.cars && life.parcel) {
+    const carSolids = (c: NearRowPiece) => {
+      tab.frameInto(c.s, fr)
+      return solidsRefusal(c.side, c.s, c.x, c.z, c.yaw, c.depth, c.length, c.baseY, c.height, c.front, c.parts)?.why ?? null
+    }
+    const cars = parkCars(track, world, tab, life, report, { lotBoxes, roadGrid, poleGrid, ring, markersS, wireSide, solids: carSolids })
+    for (const c of cars) {
+      let tri = 0
+      for (const part of c.parts) tri += partTriangles(part)
+      if (triFacade + triFused + tri > NEAR_ROW.maxTriangles) {
+        report.carRefused.cap = (report.carRefused.cap ?? 0) + 1
+        continue
+      }
+      triFused += tri
+      c.index = plan.cars.length
+      plan.cars.push(c)
+    }
+  }
+  report.ms.cars = Math.round((performance.now() - lifeClock) * 10) / 10 - report.ms.icon - report.ms.dress
+  plan.triangles = { facade: triFacade, fused: triFused }
+  report.addedTriangles = triFacade + triFused - facadeBefore - fusedBefore
+  return plan
+
+  /** Does a dressed version of piece `p` still answer every rule its new parts could break? */
+  function dressFits(p: NearRowPiece, cand: DressVariant): boolean {
+    if (cand.geometry === false) {
+      // Colours only: the posts' skirt is the one rule a colour can break.
+      return skirtHolds(p, cand.parts)
+    }
+    if (!skirtHolds(p, cand.parts)) return false
+    if (behindDriverBoard(p.side, p.s - p.length / 2) && cand.height > NEAR_ROW.driverBackdrop.top) return false
+    tab.frameInto(p.s, fr)
+    // Every part inside the footprint the walk placed (the band, the overlaps and the ground were asked of it).
+    for (const part of cand.parts) {
+      if (part.out0 < -1e-6 || part.out1 > p.depth + 1e-6) return false
+      if (part.along0 < -p.length / 2 - 1e-6 || part.along1 > p.length / 2 + 1e-6) return false
+    }
+    // Taller than the walk's piece: the wires, the poles' arms and what stands overhead.
+    if (cand.height > p.height + 1e-6) {
+      if (p.side === wireSide) {
+        let tallOut = Infinity
+        for (const part of cand.parts) if (partTop(part) > UTILITY_POLES.wireLow - NEAR_ROW.wireAir) tallOut = Math.min(tallOut, part.out0)
+        if (p.front + tallOut < wire + UTILITY_POLES.wireReach && p.front + p.depth > wire - UTILITY_POLES.wireReach) return false
+      }
+      const pb: FabricObstacle = { x: p.x, z: p.z, w: p.depth, d: p.length, yaw: p.yaw }
+      const halfDiag = Math.sqrt(p.depth * p.depth + p.length * p.length) / 2
+      if (cand.height > UTILITY_POLES.armLow - NEAR_ROW.wireAir) {
+        for (const pole of poleGrid.near(p.x, p.z, halfDiag + UTILITY_POLES.armReach)) if (boxMeetsDisc(pb, pole.x, pole.z, UTILITY_POLES.armReach + NEAR_ROW.air)) return false
+      }
+      if (world.occupied?.(pb, NEAR_ROW.air, p.baseY, p.baseY + cand.height)) return false
+    }
+    // The solids rules are asked of each solid on its own: the parts the walk already passed (the same shape in
+    // the same place, or one the dress only made smaller) cannot fail them now — only what is new is asked.
+    // They are asked as what they are: their own top (the bound and the outside view's flank line) and their own
+    // nearest face (an addition behind the wall cannot come nearer the line than the wall did).
+    const fresh = cand.parts.filter((q, i) => !(p.parts[i] && sameOrInside(q, p.parts[i])) && !p.parts.some((o) => sameOrInside(q, o)))
+    if (fresh.length) {
+      let top = 0
+      let out = Infinity
+      for (const q of fresh) {
+        top = Math.max(top, partTop(q))
+        out = Math.min(out, q.out0)
+      }
+      if (solidsRefusal(p.side, p.s, p.x, p.z, p.yaw, p.depth, p.length, p.baseY, top, p.front + Math.max(0, out), fresh)) return false
+    }
+    // …and the line to the icon tower, which the walk never asked (only where the icon pass looks: what stands
+    // between the first eye and the station).
+    const along = arc(p.s, iconS)
+    if (along < -NEAR_ROW_ICON.arrivals[0] - 20 || along > 40) return true
+    return !cutsIcon(p, cand.parts, cand.height)
+  }
+
+  function skirtHolds(p: NearRowPiece, parts: readonly NearRowPart[]): boolean {
+    if (p.side !== NEAR_ROW.signSide) return true
+    // The skirt's height over the piece's base is the piece's own (the ground under the posts at its arc): asked
+    // once per piece, however many versions of it the dress tries.
+    let rel = skirtRel.get(p)
+    if (rel === undefined) {
+      tab.frameInto(p.s, fr)
+      const lat = p.side * NEAR_ROW.postLateral
+      const postFoot = world.groundAt(fr.p.y, lat, fr.p.x + fr.nx * lat, fr.p.z + fr.nz * lat) - fr.p.y
+      rel = skirtAt(p.front, postFoot) + fr.p.y - p.baseY
+      skirtRel.set(p, rel)
+    }
+    return draftSkirtFits(parts, rel)
+  }
 }
 
 /** What may stand by the lip of an embankment's or a cut's wall: roofed pieces and hedges. */
@@ -2125,7 +2499,7 @@ const POSITIONAL = new Set<NearRowRefusal>(['art', 'authored', 'station', 'trenc
  * that keep the row continuous first (a hedge, a wall), then the small
  * upright ones, the big ones last.
  */
-const FALLBACK_RANK: Record<NearRowKind, number> = { shed: 0, wall: 1, carport: 2, hedge: 3, garden: 4, vending: 5, bikes: 6, barn: 7, kura: 8, house: 9 }
+const FALLBACK_RANK: Record<NearRowKind, number> = { shed: 0, wall: 1, carport: 2, hedge: 3, garden: 4, vending: 5, bikes: 6, barn: 7, kura: 8, house: 9, car: 10 }
 
 
 /**
@@ -2155,8 +2529,13 @@ export function quietShare(track: Pick<FabricTrack, 'getLength' | 'markerFor'>, 
  * between the orbit camera and the train, no sightline of the fabric's
  * targets cut. Counts of faults (all zero when the plan holds).
  */
-export function nearRowAudit(track: FabricTrack, world: NearRowWorld, pieces: readonly NearRowPiece[]): Record<'band' | 'station' | 'board' | 'skirt' | 'silhouette' | 'orbit' | 'sight', number> {
-  const out = { band: 0, station: 0, board: 0, skirt: 0, silhouette: 0, orbit: 0, sight: 0 }
+export function nearRowAudit(
+  track: FabricTrack,
+  world: NearRowWorld,
+  pieces: readonly NearRowPiece[],
+  life: { icon?: boolean } = {},
+): Record<'band' | 'station' | 'board' | 'skirt' | 'silhouette' | 'orbit' | 'sight' | 'lit-sight', number> {
+  const out = { band: 0, station: 0, board: 0, skirt: 0, silhouette: 0, orbit: 0, sight: 0, 'lit-sight': 0 }
   const L = track.getLength()
   const tab = new TrackTable(track)
   const fr: TrackFrame = { t: 0, p: { x: 0, y: 0, z: 0 }, tx: 0, tz: 0, nx: 0, nz: 0 }
@@ -2168,9 +2547,24 @@ export function nearRowAudit(track: FabricTrack, world: NearRowWorld, pieces: re
   }
   const markersS = STATIONS.map((_, i) => track.markerFor(i).tFraction * L)
   const boards = fabricSightTargets(track, world.crossingT).filter((tg) => tg.kind === 'board')
-  const sight = new SightBuckets(nearRowSightLines(track, world, tab, 0))
+  // With the dress on, the line to Kamakura's tower is one more sightline of NEAR_ROW_SIGHT (D5-1).
+  const sight = new SightBuckets([...nearRowSightLines(track, world, tab, 0), ...(life.icon ? nearRowIconLines(track, world, tab) : [])])
   const solids: FabricSolid[] = Array.from({ length: 64 }, () => ({ x: 0, z: 0, w: 0, d: 0, yaw: 0, y0: 0, y1: 0 }))
+  // The lit-sight zones, from the track's own markers and the fabric's own boards (not the plan's scratch).
+  const stops = STATIONS.map((st, i) => {
+    const f = tab.frame(markersS[i])
+    return { x: f.p.x + f.tx * STOPPED_EYE.z, z: f.p.z + f.tz * STOPPED_EYE.z, tx: f.tx, tz: f.tz, door: (st.doorSide === 'left' ? -1 : 1) as -1 | 1 }
+  })
+  const boardFrames = boards.map((b) => ({ ...tab.frame(b.s), side: Math.sign(b.laterals[0]) as -1 | 1 }))
   for (const p of pieces) {
+    if (p.house?.lit) {
+      // A lit house: none of its windows under 1.5 over the ground, none in a 駅名標 wedge, a board's box or a crossing's cone.
+      let core: NearRowPart | null = null
+      for (const part of p.parts) if (part.facade && (!core || part.y1 > core.y1)) core = part
+      const rows = core ? houseFacadeRows(core.y0, core.y1) : null
+      if (!rows || rows.shopTop > 0 || p.baseY + rows.windowBottom - p.groundMax < NEAR_ROW_LIFE.litBase - 1e-6) out['lit-sight']++
+      else if (litSightZone(p, stops, boardFrames, world.crossingT * L, L)) out['lit-sight']++
+    }
     tab.frameInto(p.s, fr)
     const c = Math.cos(p.yaw)
     const sn = Math.sin(p.yaw)
@@ -2227,6 +2621,935 @@ export function nearRowAudit(track: FabricTrack, world: NearRowWorld, pieces: re
   return out
 }
 
+// ── D5-1: the barrio that is not a clone and lights up ──────────────────────
+//
+// Fifth design meeting (acta-diseno-0.2.4-ronda5.md, D5-1), behind three
+// fuses (`?rowlife=off`, `?rowcars=off`, `?rownight=off`): the strip's houses
+// take a cladding, a roof of their own and a few things on the wall; the
+// sheds a darker lid over a smaller, mid-value body; Kamakura's row opens on
+// its tower; cars stand in the asphalt lots' stalls; after dark a share of
+// the houses' windows light. Every number here was asked of the rules the
+// strip already answers (the walk's solids test, the posts' skirt, the
+// driver's 駅名標) and of the accessibility test (ΔE2000 ≥ 15 from every
+// signal colour, normal, deutan and protan).
+
+/** What the builder hands the pass: the fuses, the two new streams and the live parcel query. */
+export interface NearRowLifeInput {
+  /** `GFX.rowLife`: claddings, roofs, dress, sheds, Kamakura's gap. */
+  life: boolean
+  /** `GFX.rowCars`. */
+  cars: boolean
+  /** `GFX.rowNightLit`: houses whose windows may light (only with `life`: today's houses keep their sunk storey and its low windows). */
+  night: boolean
+  /** worldStream('near-row-dress'), drawn DRESS_DICE times per piece. */
+  dress: () => number
+  /** worldStream('near-row-cars'), drawn CAR_DICE times per stall whose ground is asphalt. */
+  carRand: () => number
+  /**
+   * The parcel the terrain paints on the ribbon at a world point, asked LIVE
+   * (terrainArt.parcelAt with the ground's own mineral weight, in nearRow.ts):
+   * whatever the terrain calls asphalt is where a car may park. Never a copy.
+   */
+  parcel?: (x: number, z: number, lateral: number, s: number) => { family: string; strength: number; key: number; edge: number }
+  /** Whether any lot can stand at arc `s` (the ground's mineral weight there is above 0): a column where none can is not probed. */
+  lotsPossible?: (s: number) => boolean
+}
+
+export const NEAR_ROW_LIFE = Object.freeze({
+  /**
+   * The houses' buried storey becomes a foundation (基礎): the box sinks only
+   * as far as the facade's shopfront glass (0.7 of its ground storey) plus
+   * this, so no shop band ever shows above the ground and the first windows
+   * rise — the lit-sight rule wants their sills ≥ `litBase` over the ground.
+   */
+  shopMargin: 0.03,
+  /** One-storey eaves over the base with the full dress (3.15 today): what puts their sills over `litBase`. */
+  oneStoreyWall: 3.45,
+  /** No lit window under this, over the highest ground beneath the house (acta: ≥ 1.5 m). */
+  litBase: 1.5,
+  /** Either side of the level crossing's gap, no lit window (the 踏切's cone). */
+  crossingCone: 60,
+  /** Cars: out to this from the centreline (acta: < 64 u), stall pitch and car size. */
+  carReach: 64,
+  carInner: 22,
+  carLength: 4.3,
+  carWidth: 1.72,
+  /** A car's profile (≈ 1.5 for 4.3 long): lower it read as a slab from the cab. */
+  carHeight: 1.55,
+  carBelt: 0.82,
+  /** Nose this far off the row's edge (the bund's half-width and a hair). */
+  carNose: 0.9,
+  /** Share of the stalls a car stands in, and at most this many in one lot. */
+  carShare: 0.45,
+  carsPerLot: 5,
+  /** Corner-to-corner ground step a parked car tolerates. */
+  carStep: 0.35,
+  /**
+   * The ground's mineral weight a column needs before a car parks in it: the
+   * terrain paints a lot over that weight, and under it the asphalt is a
+   * wash over the grass or the field — a car there stood «in the field».
+   */
+  carMineral: 0.7,
+  /** The lot is asked at this share of the weight: only a lot the ground paints with room to spare holds a car. */
+  carLotMargin: 0.6,
+  /** The panes' sky, lowered with the dress (a uniform): 0.08–0.4 becomes 0.02–0.34. */
+  glassReflect: -0.06,
+  /** A cell joint / bund this near a car's corner: the car would cross it. */
+  carEdge: 0.75,
+})
+
+/** Dice the dress draws per piece, whatever the piece — fixed, so the stream never depends on what a rule said. */
+export const DRESS_DICE = 10
+/** Dice a stall draws once its ground is asphalt (share, colour, turn). */
+export const CAR_DICE = 3
+
+/**
+ * The houses' facade family with the dress on: two walls the facade mixes
+ * per building (facadeWallMix), a cool foundation grey for the plinth, and
+ * lit colours that keep ΔE2000 ≥ 15 from every signal — normal, deutan and
+ * protan — both at full energy and at the energy they show at
+ * (× FABRIC_NIGHT_ENERGY.other). Measured, not chosen by eye: under deutan
+ * and protan a warm tan, ochre or mid warm grey from L* 35 to 90 IS the
+ * signal green's grey-olive or the red's dark olive (the scan is in the
+ * test), so the warm wall is a dark toasted brown, the cool one a slate
+ * blue-grey, and every mix between them keeps its chroma. The warm white of
+ * a lamp (0xffe9c4) is the ATS amber to a deuteranope, and any warm white —
+ * the rose-white too — falls under 15 somewhere on its way up at dusk (the
+ * window's energy climbs from 0 with onShare): the windows burn the cool
+ * white of a Japanese home's fluorescent ceiling light, ≥ 15 at every
+ * energy from 0.05 to 1. The acta asked for «cálido»; that cannot pass its
+ * own ΔE condition, and the condition wins (declared to the panel).
+ */
+export const NEAR_ROW_HOUSE_PALETTE_LIFE: FacadePalette = Object.freeze({
+  wallA: 0x4a2e22,
+  wallB: 0x9cb0c8,
+  plinth: 0x585b60,
+  accent: 0x585b60,
+  accentAmount: 0,
+  lit: [0xe8f0ff, 0xe4ecff, 0xf4f0ff, 0xdce8ff] as const,
+  litChance: 0.4,
+})
+
+export interface NearRowCladding {
+  name: string
+  /** The span of the facade's own mix (facadeWallMix) this cladding reads in. */
+  t: readonly [number, number]
+  /** Value multiplier of the mixed wall. */
+  value: number
+  /** Only in the old families (Takayama, Nishiki, Kamakura: shitamachi and Kamakura's stretch), only urban, or never old. */
+  only?: 'old' | 'urban'
+  notOld?: true
+}
+
+/**
+ * The eight claddings. A house's hue is the facade's own per-building mix
+ * (its position hash, which the dress cannot choose); the dress chooses,
+ * inside the span that hue falls in, the cladding — by tier and piece
+ * index (through a hash: the houses of a street often stand every other
+ * piece), no die — and so its value. Four spans, a dark and a light value
+ * in each (the pale mortar reaching over the two cool ones): with a hue that
+ * has little chroma to spend (the accessibility walk), it is the arrangement
+ * whose every pair keeps ΔE2000 ≥ 8 (Lena: the fix must not bring the clones
+ * back). Toasted wood only in the old families, the pale tile only in urban
+ * stretches; elsewhere the span's other claddings.
+ */
+export const NEAR_ROW_CLADDINGS: readonly NearRowCladding[] = Object.freeze([
+  { name: 'madera tostada', t: [0, 0.1], value: 0.56, only: 'old' },
+  { name: 'siding avellana', t: [0, 0.1], value: 1.5 },
+  { name: 'mortero oscuro', t: [0.1, 0.34], value: 0.56 },
+  { name: 'gris cálido', t: [0.1, 0.34], value: 1.5 },
+  { name: 'siding oscuro', t: [0.34, 0.58], value: 0.56 },
+  { name: 'mortero pálido', t: [0.34, 1], value: 1.1 },
+  { name: 'siding pizarra', t: [0.58, 1], value: 0.62 },
+  { name: 'azulejo claro', t: [0.58, 1], value: 1.5, only: 'urban' },
+] as const)
+
+/** Per-house shade with the dress on (the acta opens the cycle to 0.80–1.10), by piece index — no die. */
+export const NEAR_ROW_HOUSE_SHADE_LIFE: readonly number[] = Object.freeze([1.06, 0.86, 0.98, 0.8, 1.1, 0.92])
+
+/** The value range the facade can carry in an instance colour: its 0.92–1.08 shade clamp times its 0.6–1.4 value plane. */
+export const FACADE_VALUE_RANGE: readonly [number, number] = [0.92 * 0.6, 1.08 * 1.4]
+
+/** Roof colours by family (瓦 silver and black, a dark brown sheet, the Sea of Japan's glazed blue). No terracotta: under protan it IS the red aspect. */
+export const NEAR_ROW_ROOFS = Object.freeze({
+  /**
+   * In the noon sun a sloped roof catches far more light than the wall under
+   * it: a silver 瓦 (0x6a6e72) over a dark-valued wall came out PALER than
+   * that wall from the exterior camera (126 against 114 at Enoshima) and the
+   * house lost its roof line. So every roof is a dark one — the old families
+   * charcoal and black 瓦 with one dark silver, the rest black 瓦, a dark
+   * brown sheet and a deep glazed blue — and the house reads by its roof.
+   */
+  old: [0x2f3540, 0x262a30, 0x181a1e, 0x3b4350] as const,
+  other: [0x14161a, 0x262a30, 0x2f3540, 0x2a221e, 0x2a3446, 0x33261f, 0x181a1e] as const,
+  /** Over a pale or mid wall: the darkest — black 瓦 and a dark brown sheet. */
+  dark: [0x14161a, 0x181a1e, 0x1e1814, 0x1a1612] as const,
+})
+
+/** What the dress adds to the walls and the yard, sRGB (all in the accessibility test). */
+export const NEAR_ROW_DRESS_PALETTE = Object.freeze({
+  gutter: 0x464b52,
+  gate: 0x4a3c34,
+  laundry: [0xd6dcea, 0xc8d4e6, 0xe2d4ea] as const,
+  /** Sheds and their kin: a mid, cool body (the pale cubes were the brightest unlit thing at dusk). */
+  shed: [0x7f8894, 0x6f7a86, 0x8a8696, 0x5f6c78] as const,
+  shelterSheet: 0x4d535a,
+  kuraWindow: 0x3a4048,
+  /** Parked cars: white and silver as the streets have them, and the dark ones a white lot needs to read as cars. */
+  car: [0xe6e6e2, 0xdadcdf, 0x6a6e72, 0x556a85, 0x2a2d33, 0x2f3a52, 0x8a8f96, 0xe6e2d6] as const,
+})
+
+/** The old families: shitamachi stretches and Kamakura's (Haruto: 瓦 only, toasted wood allowed). */
+export function isOldZone(zone: number): boolean {
+  const st = STATIONS[zone]
+  return !!st && (st.theme.district === 'shitamachi' || st.id === 'kamakura')
+}
+
+/**
+ * The facade's per-building mix between its two walls (facadeShader.ts
+ * VERTEX_MAIN: `mix(uFacWallA, uFacWallB, facadeRand(vFacadeSeed))`, the seed
+ * a hash of the metre cell the instance's centre stands in), in JS. The
+ * instance matrix is float32: the centre is rounded the same way first.
+ */
+export function facadeWallMix(x: number, z: number): number {
+  const cx = Math.floor(Math.fround(x))
+  const cz = Math.floor(Math.fround(z))
+  const seed = facadeHashJs((Math.imul((cx + 65536) >>> 0, 0x8da6b343) ^ Math.imul((cz + 65536) >>> 0, 0xd8163841)) >>> 0)
+  return (facadeHashJs(seed) >>> 8) / 16777216
+}
+
+const srgbToLin = (v: number) => {
+  v /= 255
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+}
+const linToSrgb = (v: number) => Math.round(255 * Math.max(0, Math.min(1, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)))
+
+/** A house wall as the facade paints it: the palette's two walls mixed at `t` (in linear, as the shader does), times `value`; sRGB hex. */
+export function claddingColour(t: number, value: number, palette: FacadePalette = NEAR_ROW_HOUSE_PALETTE_LIFE): number {
+  const ch = (shift: number) => {
+    const a = srgbToLin((palette.wallA >> shift) & 255)
+    const b = srgbToLin((palette.wallB >> shift) & 255)
+    return linToSrgb((a + (b - a) * t) * value)
+  }
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0)
+}
+
+/**
+ * The claddings a house of this tier, family and index may wear where the
+ * facade's mix is `t`, best first. Without a neighbour, by index through a
+ * hash (no die). With the previous house of the same side (`prev`), the one
+ * whose value stands farthest from that house's comes first and the
+ * neighbour's own cladding last: two houses in a row differ in value at the
+ * first glance (the review read a street of one slate, pale and pale again).
+ */
+export function claddingOrder(t: number, tier: ZoneTier, old: boolean, index: number, prev?: { cladding: number; value: number } | null): number[] {
+  const fits = claddingFits(t, tier, old)
+  const h = facadeHashJs((index * 0x9e3779b1) >>> 0)
+  const first = fits[h % fits.length]
+  if (!prev) return [first, ...fits.filter((i) => i !== first)]
+  const far = (i: number) => Math.abs(Math.log(NEAR_ROW_CLADDINGS[i].value) - Math.log(prev.value))
+  return fits.slice().sort((a, b) => (a === prev.cladding ? 1 : 0) - (b === prev.cladding ? 1 : 0) || far(b) - far(a) || (a === first ? -1 : b === first ? 1 : a - b))
+}
+
+/** The cladding a house of this tier, family and index wears where the facade's mix is `t` (no neighbour asked). */
+export function claddingFor(t: number, tier: ZoneTier, old: boolean, index: number): number {
+  return claddingOrder(t, tier, old, index)[0]
+}
+
+function claddingFits(t: number, tier: ZoneTier, old: boolean): number[] {
+  const fits: number[] = []
+  NEAR_ROW_CLADDINGS.forEach((c, i) => {
+    if (t < c.t[0] || t > c.t[1]) return
+    if (c.only === 'old' && !old) return
+    if (c.only === 'urban' && tier !== 'urban') return
+    if (c.notOld && old) return
+    fits.push(i)
+  })
+  return fits
+}
+
+/** The opened shade cycle by piece index, through the same kind of hash. */
+export function houseShadeLife(index: number): number {
+  return NEAR_ROW_HOUSE_SHADE_LIFE[facadeHashJs((index * 0x85ebca6b + 0x27d4eb2d) >>> 0) % NEAR_ROW_HOUSE_SHADE_LIFE.length]
+}
+
+/** A wall value as the facade's instance colour carries it (clamped to what the shader can carry). */
+export function carriedValue(v: number): number {
+  return Math.min(FACADE_VALUE_RANGE[1], Math.max(FACADE_VALUE_RANGE[0], v))
+}
+
+/**
+ * The instance colour that makes the facade paint `value` × its mixed wall
+ * and light at `energy` (D4-2's contract, read the other way): the 0.92–1.08
+ * shade clamp takes what it can, the green-over-red–blue plane the rest;
+ * red − blue = 1 − energy (0: dark), never under 0.01.
+ */
+export function nearRowHouseColourLife(value: number, energy: number): [number, number, number] {
+  const v = carriedValue(value)
+  const m = Math.min(1.08, Math.max(0.92, v))
+  const plane = v / m
+  const delta = (plane - 1) / 2
+  const s = m - delta / 3
+  const split = Math.max(0.01, 1 - energy) / 2
+  return [s + split, s + delta, s - split]
+}
+
+/**
+ * Where a house's facade box puts its storeys (facadeShader: storeys of
+ * fH / round(fH / floorH), a shopfront ground storey with its glass from 0.3
+ * to 0.7 of it, punched windows from 0.32 to 0.84 of every storey above it,
+ * and a parapet band at the top). Heights over the piece's base; `y0` the
+ * box's bottom (negative: buried).
+ */
+export function houseFacadeRows(y0: number, y1: number) {
+  const storeys = storeysFor(y1 - y0, NEAR_ROW_FLOOR_H)
+  const fh = (y1 - y0) / storeys
+  const win = ARCHETYPES[1]
+  return { storeys, fh, shopTop: y0 + 0.7 * fh, windowBottom: y0 + fh * (1 + win.y0), windowTop: y0 + fh * (1 + win.y1) }
+}
+
+/** The foundation depth that buries the shopfront of a wall of `visible` storeys topping out at `wall` (NEAR_ROW_LIFE.shopMargin under it). */
+export function foundationDepth(wall: number, visible: number): number {
+  const n = visible + 1
+  return (0.7 * wall / n + NEAR_ROW_LIFE.shopMargin) / (1 - 0.7 / n)
+}
+
+/** A dressed version of a piece, and whether it moved geometry (the colour-only one did not). */
+interface DressVariant {
+  parts: NearRowPart[]
+  height: number
+  geometry: boolean
+  dressKey: string
+  house?: NearRowHouseLife
+}
+
+/**
+ * The versions of a piece the dress tries, best first: the full dress, then
+ * its colours alone (a colour can only break the posts' skirt). `dice` are
+ * the piece's DRESS_DICE draws, whatever it is and whichever version stands.
+ */
+function dressVariants(p: NearRowPiece, dice: readonly number[], old: boolean, near: DressNeighbours): DressTry[] {
+  if (p.kind === 'house') return houseVariants(p, dice, old, near)
+  const one = otherVariant(p, dice)
+  return [{ key: one.dressKey, make: () => one }]
+}
+
+/** A version of a piece the dress may try: its rhythm key known before it is built. */
+interface DressTry {
+  key: string
+  make: () => DressVariant
+}
+
+/** What the dress knows of the pieces before this one on its side. */
+interface DressNeighbours {
+  /** The last house dressed on this side (its cladding and value), if any. */
+  prev: { cladding: number; value: number } | null
+  /** A key the two pieces before this one share: a third would repeat the terna. */
+  avoid: string | null
+}
+
+/** A piece that is not a house: its one dressed version (colours, and shapes that stay inside its own). */
+function otherVariant(p: NearRowPiece, dice: readonly number[]): DressVariant {
+  const P = NEAR_ROW_PALETTE
+  const D = NEAR_ROW_DRESS_PALETTE
+  const sign = p.side === NEAR_ROW.signSide
+  const clone = (parts: readonly NearRowPart[]) => parts.map((q) => ({ ...q }))
+  if (p.kind === 'shed') {
+    // A smaller body (物置 are ~1.5–2.5 wide, under 2.1 tall) of a mid value, under its darker lid.
+    const [body, door, lid] = clone(p.parts)
+    const k = 0.84
+    const depth = body.out1 - body.out0
+    const along = (body.along1 - body.along0) * 0.86
+    const h = body.y1 * k
+    const colour = sign ? body.colour : pick(D.shed, dice[0])
+    const lidColour = sign ? lid.colour : dice[1] < 0.5 ? P.roof[7] : P.roof[0]
+    body.out1 = body.out0 + depth * 0.82
+    body.along0 = -along / 2
+    body.along1 = along / 2
+    body.y1 = h
+    body.colour = colour
+    door.along0 = body.along0 + 0.18
+    door.along1 = door.along0 + Math.min(1.2, along * 0.55)
+    door.y1 = h - 0.28
+    door.colour = sign ? door.colour : shade(colour, 0.72)
+    lid.out1 = body.out1 + 0.15
+    lid.along0 = body.along0 - 0.16
+    lid.along1 = body.along1 + 0.16
+    lid.y0 = lid.y1 = h
+    lid.colour = lidColour
+    lid.top = shade(lidColour, 0.7)
+    const parts = [body, door, lid]
+    return { parts, height: partTop(lid), geometry: false, dressKey: p.sizeKey }
+  }
+  if (p.kind === 'bikes') {
+    const parts = clone(p.parts)
+    if (!sign) {
+      parts[0].colour = D.shelterSheet
+      parts[0].top = shade(D.shelterSheet, 0.6)
+    }
+    return { parts, height: p.height, geometry: false, dressKey: p.sizeKey }
+  }
+  if (p.kind === 'kura') {
+    // The 蔵 stood as a blind white slab, the palest thing of Takayama's arrival (Lena): its walls take a
+    // dark timber wainscot (腰板) up to a band of plaster under the eaves, and two small windows in that band.
+    const parts = clone(p.parts)
+    const [base, body] = parts
+    const h = body.y1
+    const len = body.along1 - body.along0
+    const band = Math.max(base.y1 + 0.4, h - 1.7)
+    if (!sign) {
+      parts.push({ shape: 'box', out0: body.out0 - 0.03, out1: body.out1 + 0.03, along0: body.along0 - 0.03, along1: body.along1 + 0.03, y0: base.y1, y1: band, colour: pick(P.barnWood, dice[0]), top: shade(pick(P.barnWood, dice[0]), 1.3) })
+      body.y0 = band
+    }
+    // The kura already has one small high window at its + end (along L/2 − 1.3 … L/2 − 0.6): the two new
+    // ones stand on the other side of the middle, clear of it whatever the length.
+    for (const c of [-0.32, -0.04]) {
+      const a = c * len
+      if (a + 0.38 > len / 2 - 1.3 - 0.2) continue
+      parts.push({ shape: 'face', out0: body.out0 - 0.05, out1: body.out0 - 0.05, along0: a - 0.38, along1: a + 0.38, y0: h - 1.45, y1: h - 0.9, colour: D.kuraWindow })
+    }
+    return { parts, height: p.height, geometry: false, dressKey: p.sizeKey }
+  }
+  if (p.kind === 'barn') {
+    // The 納屋's pale upper wall becomes weathered board: no pale slab by the line.
+    const parts = clone(p.parts)
+    const upper = parts[1]
+    if (!sign && lumaOf(upper.colour) > 0.4) {
+      upper.colour = pick(P.boardFence, dice[0])
+      upper.top = upper.colour
+      parts[4].top = upper.colour
+    }
+    return { parts, height: p.height, geometry: false, dressKey: p.sizeKey }
+  }
+  return { parts: p.parts, height: p.height, geometry: false, dressKey: p.sizeKey }
+}
+
+/**
+ * The house's versions: cladding, roof, foundation, dress — the roof the die
+ * chose, then the full dress under a lower roof or a 寄棟 (a 切妻 that cannot
+ * stand no longer takes the whole dress with it), and only then the same
+ * colours on today's shapes. For each cladding in claddingOrder's order.
+ */
+function houseVariants(p: NearRowPiece, dice: readonly number[], old: boolean, near: DressNeighbours): DressTry[] {
+  const D = NEAR_ROW_DRESS_PALETTE
+  const sign = p.side === NEAR_ROW.signSide
+  const parts = p.parts.map((q) => ({ ...q }))
+  // The core: the tallest facade part; a lean-to is the lower one in front of it.
+  let core = -1
+  for (let i = 0; i < parts.length; i++) if (parts[i].facade && (core < 0 || parts[i].y1 > parts[core].y1)) core = i
+  if (core < 0) return []
+  const coreP = parts[core]
+  const hipI = parts.findIndex((q) => q.shape === 'hip')
+  const hip = parts[hipI]
+  const two = coreP.y1 > WALL_TOP(1) + 1
+  const coreOut = coreP.out0
+  const body = coreP.out1 - coreP.out0
+  const length = coreP.along1 - coreP.along0
+  const rEave = coreOut - hip.out0
+  // The facade box's centre in the world, as nearRow.ts places it: its hue is the facade's own.
+  const oc = (coreP.out0 + coreP.out1) / 2 - p.depth / 2
+  const lx = -p.side * oc
+  const c = Math.cos(p.yaw)
+  const sn = Math.sin(p.yaw)
+  const ac = (coreP.along0 + coreP.along1) / 2
+  const t = facadeWallMix(p.x + lx * c + ac * sn, p.z - lx * sn + ac * c)
+  const roofKind: NearRowHouseLife['roof'] = dice[0] < 1 / 3 ? 'gable' : dice[0] < 2 / 3 ? 'hip' : 'mono'
+  const tries: DressTry[] = []
+  for (const cladding of claddingOrder(t, p.tier, old, p.index, near.prev)) {
+    const value = carriedValue(NEAR_ROW_CLADDINGS[cladding].value * houseShadeLife(p.index))
+    const key = (kind: NearRowHouseLife['roof']) => `house|${cladding}|${kind}`
+    const add = (kind: NearRowHouseLife['roof'], full: boolean, low = false) => {
+      if (key(kind) !== near.avoid) tries.push({ key: key(kind), make: () => version(cladding, value, kind, full, low) })
+    }
+    add(roofKind, true)
+    if (roofKind === 'gable') add('gable', true, true)
+    if (roofKind !== 'hip') add('hip', true)
+    add('hip', false)
+  }
+  return tries
+
+  function version(cladding: number, value: number, roofKind: NearRowHouseLife['roof'], full: boolean, low: boolean): DressVariant {
+  const colour = claddingColour(t, value)
+  // A pale or mid wall never wears the glazed blue (the clone's look: the white cube under a blue roof), and
+  // its roof is always one of the dark ones: the house reads by its roof line against its wall.
+  const roofs = old ? NEAR_ROW_ROOFS.old : value >= 0.9 ? NEAR_ROW_ROOFS.dark : NEAR_ROW_ROOFS.other
+  const roofColour = pick(roofs, dice[1])
+  {
+    const q = parts.map((x) => ({ ...x }))
+    const cp = q[core]
+    const wall = full && !two ? NEAR_ROW_LIFE.oneStoreyWall : cp.y1
+    const lift = wall - cp.y1
+    cp.y1 = wall
+    cp.y0 = -foundationDepth(wall, two ? 2 : 1)
+    // Every part that sat on the wall top rises with it (only a one-storey house's roof does).
+    for (let i = 0; i < q.length; i++) {
+      if (i === core) continue
+      const x = q[i]
+      if (x.shape === 'hip' || (x.y0 >= cp.y1 - lift - 0.3 && x.shape !== 'box')) {
+        x.y0 += lift
+        x.y1 += lift
+      }
+    }
+    const roof = q[hipI]
+    roof.colour = roofColour
+    let kind: NearRowHouseLife['roof'] = 'hip'
+    if (full && roofKind === 'gable') {
+      // 切妻 with its gable end to the track: the ridge runs away from the line.
+      kind = 'gable'
+      roof.shape = 'gable'
+      roof.ridge = 'out'
+      roof.rise = Math.min((length / 2 + rEave) * (low ? 0.22 : 0.32), low ? 1.0 : 1.5)
+      roof.top = colour
+    } else if (full && roofKind === 'mono') {
+      // 片流れ: one sheet rising away from the track, its two sides closed in the wall's colour.
+      kind = 'mono'
+      roof.shape = 'mono'
+      roof.rise = Math.min((body + 2 * rEave) * 0.24, 1.3)
+      roof.ends = colour
+      roof.top = shade(roofColour, NEAR_ROW_SHADES.soffit)
+    }
+    // The lean-to's walls: the fused mesh in the core's own colour (a second facade box would hash its own hue).
+    for (const x of q) {
+      if (!x.facade || x === cp) continue
+      delete x.facade
+      x.y0 = 0
+      x.colour = colour
+      x.open = 'back'
+      x.foot = sign ? undefined : true
+      x.screened = true
+    }
+    // The house's block wall in front: concrete block in a cool mid grey, not pale render — at dusk the pale wall
+    // was the brightest unlit thing at Kiyomizu (76 against a ground of 25). The sign side keeps its own.
+    if (!sign) {
+      for (const x of q) {
+        if (x.shape === 'box' && x.out0 === 0 && x.out1 <= 0.2 && x.open === 'ends' && lumaOf(x.colour) > 0.2) {
+          x.colour = pick(NEAR_ROW_PALETTE.blockDark, dice[7])
+          if (x.top !== undefined) x.top = shade(x.colour, 1.2)
+        }
+      }
+    }
+    const rows = houseFacadeRows(cp.y0, cp.y1)
+    if (full) {
+      const bays = baysFor(length, ARCHETYPES[1].bay)
+      const bw = length / bays
+      // 雨樋: a gutter along the eave over the track (hip and mono), and its downpipe down the wall.
+      if (kind !== 'gable') {
+        const o0 = Math.max(0, coreOut - rEave)
+        q.push({ shape: 'box', out0: o0, out1: o0 + 0.12, along0: -length / 2 - rEave + 0.06, along1: length / 2 + rEave - 0.06, y0: cp.y1 - 0.2, y1: cp.y1 - 0.06, colour: D.gutter, open: 'ends' })
+      }
+      const pipeAt = dice[2] < 0.5 ? -1 : 1
+      q.push({ shape: 'face', out0: coreOut - 0.06, out1: coreOut - 0.06, along0: pipeAt * (length / 2 - 0.42) - 0.06, along1: pipeAt * (length / 2 - 0.42) + 0.06, y0: 0.05, y1: cp.y1 - 0.2, colour: sign ? NEAR_ROW_PALETTE.signDoor : D.gutter })
+      // A balcony on the upper floor of a two-storey house that has none (its rail at the storey line, its floor seen from below).
+      let balcony = q.find((x) => x.floor)
+      const leanTo = q.some((x) => x.screened)
+      if (two && !balcony && !leanTo && dice[8] < 0.55) {
+        const deep = Math.min(0.85, coreOut - 0.05)
+        if (deep >= 0.5) {
+          const span = Math.max(2.4, length * (0.45 + 0.3 * dice[9]))
+          const a0 = Math.max(-length / 2 + 0.4, -span / 2 + (dice[9] - 0.5) * (length - span))
+          const y0 = 2 * rows.fh + cp.y0 - 0.15
+          balcony = { shape: 'box', out0: coreOut - deep, out1: coreOut, along0: a0, along1: Math.min(length / 2 - 0.4, a0 + span), y0, y1: y0 + 0.95, colour: pick(NEAR_ROW_PALETTE.balcony, dice[2]), top: pick(NEAR_ROW_PALETTE.balcony, dice[2]), floor: true, open: 'back' }
+          q.push(balcony)
+        }
+      }
+      // 庇: a small canopy over one first-storey window, clear of a balcony.
+      if (dice[3] < 0.6) {
+        const k = Math.min(bays - 1, Math.floor(dice[4] * bays))
+        const mid = -length / 2 + (k + 0.5) * bw
+        const half = 0.3 * bw + 0.2
+        const y = rows.windowTop + 0.1
+        const clear = !balcony || mid + half < balcony.along0 - 0.2 || mid - half > balcony.along1 + 0.2 || y + 0.2 < balcony.y0
+        if (clear && y + 0.3 < cp.y1 - 0.3) q.push({ shape: 'mono', out0: coreOut - 0.55, out1: coreOut - 0.05, along0: mid - half, along1: mid + half, y0: y, y1: y, rise: 0.12, colour: roofColour, top: shade(roofColour, NEAR_ROW_SHADES.under) })
+      }
+      // 室外機 on the ground by the wall (the sign side keeps the ground's value).
+      if (dice[5] < 0.45 && coreOut >= 0.5) {
+        const a = -length / 2 + 0.6 + dice[6] * Math.max(0, length - 2.1)
+        q.push({ shape: 'box', out0: coreOut - 0.4, out1: coreOut - 0.04, along0: a, along1: a + 0.95, y0: 0, y1: 0.72, colour: sign ? NEAR_ROW_PALETTE.signDoor : NEAR_ROW_PALETTE.unit, open: 'back' })
+      }
+      // 門扉: the block wall opens on a dark gate (only where there is a block wall).
+      const fenceI = q.findIndex((x) => x.shape === 'box' && x.out0 === 0 && x.out1 <= 0.2 && x.open === 'ends')
+      if (fenceI >= 0) {
+        const f = q[fenceI]
+        const g0 = -0.55 + (dice[7] - 0.5) * Math.max(0, length - 3)
+        const g1 = g0 + 1.1
+        if (g0 > f.along0 + 0.6 && g1 < f.along1 - 0.6) {
+          const right = { ...f, along0: g1 }
+          f.along1 = g0
+          q.push(right)
+          q.push({ shape: 'box', out0: 0.05, out1: 0.15, along0: g0, along1: g1, y0: 0, y1: Math.min(1.25, f.y1 - 0.08), colour: sign ? NEAR_ROW_PALETTE.signDoor : D.gate, open: 'back' })
+        }
+      }
+      // Laundry on a balcony's rail (洗濯物), half the time.
+      if (balcony && dice[4] < 0.5) {
+        const a0 = balcony.along0 + 0.3
+        const span = balcony.along1 - balcony.along0 - 0.6
+        for (let k = 0; k < 2; k++) {
+          const x0 = a0 + (k * span) / 2 + 0.1
+          q.push({ shape: 'face', out0: coreOut - 0.45, out1: coreOut - 0.45, along0: x0, along1: x0 + span / 2 - 0.25, y0: balcony.y1 - 0.25, y1: balcony.y1 + 0.42, colour: pick(D.laundry, (dice[6] + k * 0.37) % 1) })
+        }
+      }
+    }
+    let height = 0
+    for (const x of q) height = Math.max(height, partTop(x))
+    const house: NearRowHouseLife = {
+      cladding,
+      t,
+      value,
+      colour,
+      roof: kind,
+      lit: false,
+      windowBase: p.baseY + rows.windowBottom - p.groundMax,
+    }
+    return { parts: q, height, geometry: full, dressKey: `house|${cladding}|${kind}`, house }
+  }
+  }
+}
+
+/**
+ * A part the walk already answered for: the same shape over the same plan, no higher, no lower than the one it
+ * replaces (a facade box whose buried bottom rose stays inside the box the walk asked).
+ */
+function sameOrInside(q: NearRowPart, o: NearRowPart): boolean {
+  if (q.shape !== o.shape || q.ridge !== o.ridge || (q.rise ?? 0) > (o.rise ?? 0) + 1e-9) return false
+  if (q.shape !== 'box' && q.shape !== 'face' && (Math.abs(q.y0 - o.y0) > 1e-9 || Math.abs(q.y1 - o.y1) > 1e-9)) return false
+  return q.out0 >= o.out0 - 1e-9 && q.out1 <= o.out1 + 1e-9 && q.along0 >= o.along0 - 1e-9 && q.along1 <= o.along1 + 1e-9 && q.y0 >= o.y0 - 1e-9 && q.y1 <= o.y1 + 1e-9
+}
+
+/** Is a house inside one of the lit-sight zones: the stopped driver's 駅名標 wedge, an approach board's box, the crossing's cone? */
+export function litSightZone(
+  p: Pick<NearRowPiece, 'x' | 'z' | 'depth' | 'length' | 's'>,
+  stops: readonly { x: number; z: number; tx: number; tz: number; door: -1 | 1 }[],
+  boards: readonly { p: { x: number; z: number }; tx: number; tz: number; nx: number; nz: number; side: -1 | 1 }[],
+  crossingS: number,
+  L: number,
+): 'wedge' | 'board' | 'crossing' | null {
+  const r = 0.5 * Math.hypot(p.depth, p.length)
+  for (const st of stops) {
+    // facadeShader's wedge: ahead of the stopped eye, on the door side, inside tan·ahead.
+    const gx = st.door === -1 ? st.tz : -st.tz
+    const gz = st.door === -1 ? -st.tx : st.tx
+    const dx = p.x - st.x
+    const dz = p.z - st.z
+    const a = dx * st.tx + dz * st.tz
+    const l = dx * gx + dz * gz
+    if (a + r > 0 && a - r < KANBAN_BOARD_WEDGE.len && l + r > 0 && l - r < KANBAN_BOARD_WEDGE.tan * (a + r)) return 'wedge'
+  }
+  for (const b of boards) {
+    const dx = p.x - b.p.x
+    const dz = p.z - b.p.z
+    const along = dx * b.tx + dz * b.tz
+    const toward = (dx * b.nx + dz * b.nz) * b.side
+    if (inApproachBoardBox(along, toward, r)) return 'board'
+  }
+  let d = (p.s - crossingS) % L
+  if (d > L / 2) d -= L
+  if (d < -L / 2) d += L
+  if (Math.abs(d) < CROSSING_GAP_HALF + NEAR_ROW_LIFE.crossingCone) return 'crossing'
+  return null
+}
+
+/**
+ * The line from the cab to Kamakura's icon tower (Lena: half its height or
+ * more in view on the arrival): from the eye on the centre line at each of
+ * `arrivals` short of the station, to the tower's axis and its four feet at
+ * `heights` over its base. A piece that cuts one leaves the row.
+ */
+export const NEAR_ROW_ICON = Object.freeze({ station: 'kamakura', arrivals: [320, 280, 240, 200, 160, 120] as readonly number[], heights: [30, 70, 120] as readonly number[], feet: 21 + Math.tan(0.16) * 60 })
+
+export function nearRowIconLines(track: FabricTrack, world: Pick<NearRowWorld, 'groundAt'>, tab: TrackTable = new TrackTable(track)): SightLine3[] {
+  const out: SightLine3[] = []
+  const i = STATIONS.findIndex((s) => s.id === NEAR_ROW_ICON.station)
+  if (i < 0) return out
+  const L = tab.L
+  const c = iconTowerBase(track)
+  const f = NEAR_ROW_ICON.feet
+  const markerS = track.markerFor(i).tFraction * L
+  for (const d of NEAR_ROW_ICON.arrivals) {
+    const e = tab.frame(markerS - d)
+    const baseY = world.groundAt(e.p.y, 420, c.x, c.z) - 1.6
+    for (const h of NEAR_ROW_ICON.heights) {
+      for (const [x, z] of [[c.x, c.z], [c.x - f, c.z - f], [c.x + f, c.z - f], [c.x - f, c.z + f], [c.x + f, c.z + f]]) {
+        out.push({ ax: e.p.x, az: e.p.z, bx: x, bz: z, s0: markerS - d, s1: markerS, label: `icon:${NEAR_ROW_ICON.station}`, ay: e.p.y + NEAR_ROW_SIGHT.eye, by: baseY + h })
+      }
+    }
+  }
+  return out
+}
+
+/** Grids and masks the walk built, lent to the car pass. */
+interface CarSite {
+  lotBoxes: { near(x: number, z: number, r: number): FabricObstacle[] }
+  roadGrid: { near(x: number, z: number, r: number): { x: number; z: number }[] }
+  poleGrid: { near(x: number, z: number, r: number): { x: number; z: number }[] }
+  ring: RingMasks
+  markersS: readonly number[]
+  wireSide: number
+  /** The walk's own solids rules (silhouette, sightlines, orbit), asked of a car as of any piece. */
+  solids: (p: NearRowPiece) => string | null
+}
+
+/** Laterals a column of stalls is probed at (one per ribbon row the cars may use: the row past the fence's, and the next). */
+const CAR_PROBES: readonly number[] = [34, 54]
+
+/**
+ * Cars in the painted stalls of the asphalt lots, beyond the band and inside
+ * NEAR_ROW_LIFE.carReach: the terrain is asked where its lots are (live), the
+ * ground where they stand, and the cars keep off everything the strip keeps
+ * off. A stall is a 2.6 u bay between two worn lines at the lot's edge; a
+ * car stands in it nose to the edge, never across a joint.
+ */
+function parkCars(track: FabricTrack, world: NearRowWorld, tab: TrackTable, life: NearRowLifeInput, report: NearRowLifeReport, g: CarSite): NearRowPiece[] {
+  const C = NEAR_ROW_LIFE
+  const L = tab.L
+  const parcel = life.parcel!
+  const out: NearRowPiece[] = []
+  const no = (why: string) => {
+    report.carRefused[why] = (report.carRefused[why] ?? 0) + 1
+  }
+  const P = NEAR_ROW_PALETTE
+  const fr = tab.frame(0)
+  const fc = tab.frame(0)
+  const crossingS = world.crossingT * L
+  const pitch = 2.6
+  /** Per lot (its key): the edge nearest the line last found, and how many cars it holds. */
+  const lotEdges = new Map<number, number>()
+  const perLot = new Map<number, number>()
+  const arc = (a: number, b: number) => {
+    let d = (a - b) % L
+    if (d > L / 2) d -= L
+    if (d < -L / 2) d += L
+    return d
+  }
+  const columns = Math.ceil(L / pitch)
+  /**
+   * A lot is ≥ 16 u long (the ribbon's cut jitter): probing every 6th column (15.6 u) finds every one, and a find
+   * opens the five columns either side of it (13 u) — the start-up budget pays for the probes, not the cars.
+   */
+  const STRIDE = 6
+  // Whether a column's ground can hold a lot at all: the same for both sides, asked once per column.
+  const possible = new Uint8Array(columns)
+  for (let k = 0; k < columns; k++) possible[k] = !life.lotsPossible || life.lotsPossible(k * pitch) ? 1 : 0
+  for (const side of [1, -1] as const) {
+    // Which columns can hold a lot at all: a coarse pass, then the columns round each asphalt find.
+    const wanted = new Uint8Array(columns)
+    for (let k = 0; k < columns; k += STRIDE) {
+      const s = k * pitch
+      if (!possible[k]) continue
+      tab.frameInto(s, fr)
+      for (const probe of CAR_PROBES) {
+        const q = parcel(fr.p.x + fr.nx * side * probe, fr.p.z + fr.nz * side * probe, side * probe, s)
+        if (q.family !== 'asphalt') continue
+        for (let j = Math.max(0, k - STRIDE + 1); j < Math.min(columns, k + STRIDE); j++) wanted[j] = 1
+        break
+      }
+    }
+    // Every other stall of the column: parked cars with room between them, at half the probing.
+    for (let k = 0; k < columns; k += 2) {
+      if (!wanted[k]) continue
+      const s = k * pitch
+      // The coarse pass marked the columns round a find: each one is asked again (the weight moves along).
+      if (!possible[k]) continue
+      tab.frameInto(s, fr)
+      const at = (l: number) => parcel(fr.p.x + fr.nx * side * l, fr.p.z + fr.nz * side * l, side * l, s)
+      // A lot's edge across, from a lateral inside it, outward (dir +1) or inward (−1): step 2 u until the key changes, then bisect.
+      const edgeFrom = (l0: number, key: number, dir: 1 | -1) => {
+        let lo = l0
+        let hi = l0
+        for (let n = 0; n < 24; n++) {
+          hi = lo + 2 * dir
+          if (at(hi).key !== key) break
+          lo = hi
+        }
+        for (let it = 0; it < 7; it++) {
+          const m = (lo + hi) / 2
+          if (at(m).key === key) lo = m
+          else hi = m
+        }
+        return (lo + hi) / 2
+      }
+      // The column of stalls: a probe per ribbon row; the first asphalt lot found gets its edge nearest the line (live, bisected).
+      const edges: { lat: number; inward: -1 | 1; key: number }[] = []
+      const seen = new Set<number>()
+      for (const probe of CAR_PROBES) {
+        const q = at(probe)
+        if (seen.has(q.key)) continue
+        seen.add(q.key)
+        if (q.family !== 'asphalt' || q.strength < 0.98) continue
+        // An edge already found for this lot is reused: the four corners of every car are asked again below,
+        // so a lot whose edge moves along it (the first row's depth changes cell by cell) only loses that car.
+        const known = lotEdges.get(q.key)
+        const inner = known ?? edgeFrom(probe, q.key, -1)
+        lotEdges.set(q.key, inner)
+        // The stalls along the lot's edge nearest the line: the ones the cab sees.
+        edges.push({ lat: inner, inward: 1, key: q.key })
+        break
+      }
+      for (const e of edges) {
+        report.stalls++
+        const near = e.inward === 1 ? e.lat + C.carNose : e.lat - C.carNose - C.carLength
+        const far = near + C.carLength
+        if (far > C.carReach || near < C.carInner) continue
+        // A stall whose ground is asphalt draws its dice — then, only if a car stands there, everything else is asked.
+        const dice = Array.from({ length: CAR_DICE }, () => life.carRand())
+        if (dice[0] > C.carShare) {
+          no('empty')
+          continue
+        }
+        if ((perLot.get(e.key) ?? 0) >= C.carsPerLot) {
+          no('full')
+          continue
+        }
+        // The car's four corners in the same lot, on asphalt, clear of its joints.
+        let fits = true
+        for (const l of [near + 0.1, far - 0.1]) {
+          for (const a of [-C.carWidth / 2, C.carWidth / 2]) {
+            const sa = s + a
+            const fa = tab.frameInto(sa, fc)
+            const q = parcel(fa.p.x + fa.nx * side * l, fa.p.z + fa.nz * side * l, side * l, sa)
+            if (q.key !== e.key || q.family !== 'asphalt' || q.strength < 0.98 || q.edge < C.carEdge * 0.5) fits = false
+          }
+        }
+        if (!fits) {
+          no('lot')
+          continue
+        }
+        const why = carRefusal(side, s, near, far)
+        if (why) {
+          no(why)
+          continue
+        }
+        const yaw = tangentYaw(fr.tx, fr.tz) + (dice[2] - 0.5) * 0.08
+        const mid = (near + far) / 2
+        const x = fr.p.x + fr.nx * side * mid
+        const z = fr.p.z + fr.nz * side * mid
+        // Ground under the corners and the centre.
+        let gMin = Infinity
+        let gMax = -Infinity
+        for (const [u, v] of [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          const l = mid + (u * C.carLength) / 2
+          const sa = s + (v * C.carWidth) / 2
+          const fa = tab.frameInto(sa, fc)
+          const gy = world.groundAt(fa.p.y, side * l, fa.p.x + fa.nx * side * l, fa.p.z + fa.nz * side * l)
+          gMin = Math.min(gMin, gy)
+          gMax = Math.max(gMax, gy)
+        }
+        if (gMax - gMin > C.carStep) {
+          no('ground')
+          continue
+        }
+        const body = pick(NEAR_ROW_DRESS_PALETTE.car, dice[1])
+        // Nose to the lot's edge: the cabin sits back from it.
+        const noseNear = e.inward === 1
+        // A bonnet in front of a cabin set back from it, glass all round under a roof in the body's colour.
+        const cab0 = noseNear ? 0.36 : 0.16
+        const cab1 = noseNear ? 0.84 : 0.64
+        const parts: NearRowPart[] = [
+          { shape: 'box', out0: 0, out1: C.carLength, along0: -C.carWidth / 2, along1: C.carWidth / 2, y0: 0.16, y1: C.carBelt, colour: body, top: shade(body, 1.05), foot: true },
+          { shape: 'box', out0: C.carLength * cab0, out1: C.carLength * cab1, along0: -C.carWidth / 2 + 0.08, along1: C.carWidth / 2 - 0.08, y0: C.carBelt, y1: C.carHeight, colour: P.carGlass, top: body },
+        ]
+        const piece: NearRowPiece = {
+          index: 0,
+          kind: 'car',
+          side,
+          tier: STATIONS[g.ring.segment(s)].theme.tier,
+          zone: 0,
+          t: s / L,
+          s,
+          front: near,
+          depth: C.carLength,
+          length: C.carWidth,
+          height: C.carHeight,
+          x,
+          z,
+          yaw,
+          baseY: gMin - 0.04,
+          groundMin: gMin,
+          groundMax: gMax,
+          sizeKey: 'car',
+          parts,
+        }
+        const solid = carSolids(piece) ?? g.solids(piece)
+        if (solid) {
+          no(solid)
+          continue
+        }
+        perLot.set(e.key, (perLot.get(e.key) ?? 0) + 1)
+        out.push(piece)
+      }
+    }
+  }
+  return out
+
+  /** What keeps a car out of a stall: the strip's own rules, at the car's place. */
+  function carRefusal(side: -1 | 1, s: number, near: number, far: number): string | null {
+    const half = C.carWidth / 2
+    if (g.ring.art(s - half, s + half)) return 'art'
+    if (g.ring.trench(s - half - TRENCH_APPROACH, s + half + TRENCH_APPROACH)) return 'trench'
+    if (Math.abs(arc(s, crossingS)) < half + CROSSING_GAP_HALF + NEAR_ROW.crossingApproach) return 'crossing'
+    const t = s / L
+    const seaward = (fr.nx * fr.p.x + fr.nz * fr.p.z) * side > 0
+    if (seaward && t >= world.coast.from && t <= world.coast.to) return 'seaward'
+    const [a, b] = g.ring.nearestStations(s)
+    for (const i of [a, b]) {
+      const along = arc(s, g.markersS[i])
+      if (Math.abs(along) > 200) continue
+      const platformSide = STATIONS[i].doorSide === 'left' ? -1 : 1
+      if (insidePlatformKeepOut(along, side === platformSide, near, PLATFORM_GEOM, false)) return 'station'
+    }
+    if (world.authored) {
+      const seg = g.ring.segment(s)
+      if (g.ring.authoredSegment(seg)) {
+        const ta = track.markerFor(seg).tFraction
+        const tb = track.markerFor((seg + 1) % N).tFraction
+        const span = (((tb - ta) % 1) + 1) % 1 || 0.02
+        if (world.authored(seg, span * L, wrap01(t - ta) / span, side, half + 1, half + 1, near - 0.5, far + 0.5)) return 'authored'
+      }
+    }
+    return null
+  }
+
+  function carSolids(p: NearRowPiece): string | null {
+    const box: FabricObstacle = { x: p.x, z: p.z, w: p.depth, d: p.length, yaw: p.yaw }
+    const r = Math.hypot(p.depth, p.length) / 2
+    for (const q of g.roadGrid.near(p.x, p.z, 5 + r)) if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 < (5 + r) ** 2) return 'road'
+    if (world.shells?.propBlocked(p.x, p.z, r)) return 'shell'
+    for (const o of g.lotBoxes.near(p.x, p.z, r + NEAR_ROW.air)) if (boxesOverlap(box, o, NEAR_ROW.air)) return 'fabric'
+    for (const pole of g.poleGrid.near(p.x, p.z, r + UTILITY_POLES.shaftReach)) if (boxMeetsDisc(box, pole.x, pole.z, UTILITY_POLES.shaftReach + NEAR_ROW.air)) return 'pole'
+    if (world.occupied?.(box, NEAR_ROW.air, p.baseY, p.baseY + p.height)) return 'occupied'
+    return null
+  }
+}
+
+/**
+ * The cars' own audit (the strip's nearRowAudit asks only its pieces, and a
+ * car stands past the band on purpose): `crossing`, a car within
+ * PARCEL.crossingClear of a 踏切; `lot`, a car whose four corners are not
+ * all on the same asphalt lot (asked of `parcel` exactly as the plan asked).
+ */
+export function nearRowCarAudit(track: FabricTrack, cars: readonly NearRowPiece[], parcel: NonNullable<NearRowLifeInput['parcel']> | undefined, tab: TrackTable = new TrackTable(track)): { crossing: number; lot: number } {
+  const out = { crossing: 0, lot: 0 }
+  const f = tab.frame(0)
+  for (const c of cars) {
+    for (const [cx, cz] of PARCEL_CROSSINGS) if (Math.hypot(c.x - cx, c.z - cz) < PARCEL.crossingClear) out.crossing++
+    if (!parcel) {
+      out.lot++
+      continue
+    }
+    let key: number | null = null
+    let ok = true
+    for (const l of [c.front + 0.1, c.front + c.depth - 0.1]) {
+      for (const a of [-c.length / 2, c.length / 2]) {
+        tab.frameInto(c.s + a, f)
+        const q = parcel(f.p.x + f.nx * c.side * l, f.p.z + f.nz * c.side * l, c.side * l, c.s + a)
+        if (q.family !== 'asphalt' || (key !== null && q.key !== key)) ok = false
+        key = q.key
+      }
+    }
+    if (!ok) out.lot++
+  }
+  return out
+}
+
 // ── The rhythm, counted ─────────────────────────────────────────────────────
 
 /**
@@ -2243,7 +3566,9 @@ export function nearRowRhythmFaults(pieces: readonly NearRowPiece[]): { kinds: n
     }
     for (let i = 0; i + NEAR_ROW.maxRepeat + 1 <= run.length; i++) {
       const w = run.slice(i, i + NEAR_ROW.maxRepeat + 1)
-      if (w.every((p) => p.sizeKey === w[0].sizeKey)) out.repeats++
+      // A dressed house is compared by the acta's terna (class, cladding, roof): its size no longer tells it apart.
+      const key = (p: NearRowPiece) => p.dressKey ?? p.sizeKey
+      if (w.every((p) => key(p) === key(w[0]))) out.repeats++
     }
   }
   return out
@@ -2272,6 +3597,8 @@ export const NEAR_ROW_HOUSE_PALETTE: FacadePalette = Object.freeze({
 })
 /** Glass tint of the houses' windows: a dark, slightly cool pane. */
 export const NEAR_ROW_HOUSE_GLASS = 0x46505c
+/** With the dress: a darker pane, so by day a window is darker than its wall, pale or dark. */
+export const NEAR_ROW_HOUSE_GLASS_LIFE = 0x1e242c
 /** Per-house shades (the facade clamps the mean to 0.92…1.08 on the wall), cycled by piece index — no die. */
 export const NEAR_ROW_HOUSE_SHADE: readonly number[] = Object.freeze([1.08, 0.94, 1.02, 0.92, 1.05, 0.97])
 /**
@@ -2292,13 +3619,17 @@ export function nearRowHouseColour(shadeValue: number, otherEnergy: number, rowP
 export const NEAR_ROW_BUDGET = Object.freeze({
   /** Draws the strip may add in any pose: the houses and the fused mesh. */
   draws: 2,
-  /** Ring triangles (acta: ≤ 40k; houses ≤ 15k). */
+  /** Ring triangles (acta D5-1: ≤ 46k, the cars included; houses ≤ 15k). */
   triangles: NEAR_ROW.maxTriangles,
   houseTriangles: NEAR_ROW.maxHouseTriangles,
   shadowCasters: 0,
   textures: 0,
-  /** Materials with emission: none (acta: «ninguna pieza emite luz»). */
-  emissiveMaterials: 0,
+  /**
+   * Materials with emission: one, the houses' facade, for their windows only
+   * (acta D5-1 lifts «ninguna pieza emite luz» for them, signed by the seven).
+   * Sheds, cars, machines and walls keep no light of their own.
+   */
+  emissiveMaterials: 1,
 })
 
 export interface NearRowReport {
@@ -2311,15 +3642,22 @@ export interface NearRowReport {
   emissiveMaterials: number
 }
 
+/**
+ * The report as built: meshes, shadow casters, textures, emitters AND the
+ * triangles, all measured on the meshes the builder made (index.count / 3 of
+ * each, times its instances; the cars are in the fused one). The plan's own
+ * count is only a forecast: the contract reads what is drawn (Marco, D5-1;
+ * the hole fabricContract.ts:220 has must not be born here).
+ */
 export function nearRowReportOf(
   plan: NearRowPlan,
-  built: { meshes: number; shadowCasters: number; textures: number; emissiveMaterials: number; fusedTriangles: number },
+  built: { meshes: number; shadowCasters: number; textures: number; emissiveMaterials: number; triangles: number; houseTriangles: number },
 ): NearRowReport {
   return {
-    pieces: plan.pieces.length,
+    pieces: plan.pieces.length + plan.cars.length,
     meshes: built.meshes,
-    triangles: plan.triangles.facade + built.fusedTriangles,
-    houseTriangles: plan.triangles.facade,
+    triangles: built.triangles,
+    houseTriangles: built.houseTriangles,
     shadowCasters: built.shadowCasters,
     textures: built.textures,
     emissiveMaterials: built.emissiveMaterials,
