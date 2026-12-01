@@ -54,6 +54,11 @@ para el commit que la corrió.
   propósito.
 - **Paso a nivel**: la campana suena con la barrera ya a la vista.
 
+- **Quinta tanda — el rumor de calle (Diego):** llegando a Susukino y a
+  Nishiki, con gente en las aceras, ¿se oye un murmullo de calle bajo, que no
+  tapa el aviso ni la melodía, y que calla en el túnel y detrás del menú de
+  pausa? (En Nishiki puede no oírse aunque se vea gente: está apuntado.)
+
 ## Si una sonda suspende
 
 Se apaga UN fusible cada vez y se repite la sonda. En una PWA instalada la URL
@@ -64,6 +69,14 @@ no llega, así que la repetición se hace en Safari **sin instalar**, con
    la clásica (Pausa → Vista de cabina). Si suspende la sonda NOCTURNA:
    `?tester=1&fabrictall=off` y, si no basta, `&facadefam=off`. Si suspende la
    de MEDIODÍA: `?tester=1&parcels=off` y, si no basta, `&nearrow=off`.
+0b. **Quinta tanda, después de lo anterior.** Lo que se publica encendido no
+   cuesta más GPU de escritorio que la entrega anterior, así que va detrás de
+   los fusibles de la cuarta. De noche: `&sode=off` (halos y charcos son
+   sobredibujo) y luego `&street=off`. De día: `&street=off` y luego
+   `&facdepth=off`. NO apagues `facstatic` ni `parcelfast`: son optimizaciones
+   y apagarlas cuesta. Apunta también `buildMs.street` de la cabecera del
+   PerfLog (≈ 100 ms en escritorio; ningún teléfono lo ha medido y el equipo
+   no le ha puesto umbral todavía).
 1. `?tester=1&fabric=off` — el tejido urbano (y, cuando existan, las calles).
    Si con esto pasa, el defecto de `fabric` pasa a apagado en el commit
    siguiente, **sin revertir código**. Es el compromiso con el que el panel de
@@ -90,3 +103,18 @@ la cadencia de sombras (vetada) y `quality=low` (apaga varias cosas a la vez).
 - Los vídeos de acabado de Yui con ojos humanos (aquí se sustituyeron por
   series de fotogramas medidas).
 - La lectura del japonés de la ficha por una persona nativa.
+
+## Después de las sondas: lo que la quinta tanda dejó apagado
+
+Si las dos sondas pasan con margen, estas tres cosas existen, están probadas
+y esperan solo ese dato (se prueban en Safari sin instalar, con el fusible en
+la URL):
+
+- `?rowlife=on&rownight=on` — las casas junto a la vía vestidas y, de noche,
+  con las paredes oscuras y las ventanas encendidas (≈ +3 % de GPU de
+  escritorio; es lo que gustó de Nagoya de noche).
+- `?lots=on` — solares con uso, y sin el 畑 junto a la terminal de Tokio
+  (≈ +5 %).
+- `?facreveal=on` — ventanas con hueco y carpintería en las torres (+6 % en
+  paradas de ciudad).
+

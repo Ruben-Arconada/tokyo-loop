@@ -1962,8 +1962,12 @@ html.cctv-legacy body.cctv-look .game-canvas {
   :root.hud-rc.cabview-wide .mute-chip { width: 44px; height: 44px; }
   :root.hud-rc.cabview-wide .cam-chip, :root.hud-rc.cabview-wide .door-btn { min-height: 44px; }
   :root.hud-rc.cabview-wide .hud-menu-btn { width: 44px; height: 44px; }
-  :root.hud-rc.cabview-wide .controller { bottom: calc(var(--safe-bottom) + 27vh); }
-  :root.hud-rc.cabview-wide .controller-track { height: calc(min(38vh, 297px) + 2 * var(--lever-pad)); }
+  /* The lever stays where the classic layout has it. D5-H raised it here
+     (bottom 27vh) to clear the 次は LED, and the acceptance panel found what
+     that cost: stopped at a platform on the RIGHT (Uji, Kiyomizu) the raised
+     rail stood over the platform attendant and a third of the driver's 駅名標
+     — the two things this view was laid out to show. Back down, its legend
+     covers the LED's right end again, as in the published build. */
   :root.hud-rc.cabview-wide .mute-chip, :root.hud-rc.cabview-wide .cam-chip { top: auto; bottom: calc(var(--safe-bottom) + var(--space-2)); left: auto; }
   :root.hud-rc.cabview-wide .mute-chip { right: calc(var(--safe-right) + var(--space-2) + 56px + var(--space-2) + var(--space-2)); }
   :root.hud-rc.cabview-wide .cam-chip { right: calc(var(--safe-right) + var(--space-2) + 56px + var(--space-2) + var(--space-2) + 44px + var(--space-2)); }

@@ -133,6 +133,12 @@ por sí solo nunca se aisló: el grupo «fachada» de la primera mirada apagaba 
 la vez lo construido, lo pintado y la letra de los rótulos, y fuera de
 Susukino daba 10–11.
 
+Una advertencia sobre esas medianas de 10,5 a 11,5 (Sam, panel de
+aceptación): en nishiki, fukuoka, kamakura y tokyo-cabina lo único que cambia
+es la gente de las aceras, y la gente se sortea en cada carga. Ese punto de
+más es «hay gente», no un cambio fijo del cuadro: otra carga pone a otras
+personas en otros sitios. Lo estable son Susukino y Dōtonbori.
+
 ## 4. La revisión adversarial del código
 
 Ocho lentes sobre `git diff ed1fc43..HEAD` (suelo, fachada, tejido, barrio,
@@ -285,10 +291,27 @@ que lo publicado**. Lo que cuesta se queda apagado: los solares ≈ +5 % a
 mediodía, el barrio ≈ +3 %, el hueco pintado ≈ +6 % en ciudad. Ningún teléfono
 ha medido nada de esto.
 
-Las dos optimizaciones (`facstatic`, `parcelfast`) no ahorran nada que este
-escritorio distinga; se quedan porque quitan del vértice de fachada tres
-bucles de 64, 30 y 24 vueltas y de la compilación del terreno una tabla que
-cambiaba con el mundo.
+Las dos optimizaciones (`facstatic`, `parcelfast`): a mediodía no ahorran nada
+que este escritorio distinga; **de noche, en ciudad, `facstatic` ahorra unos 3
+o 4 puntos** (solo las optimizaciones +6,6 % frente a +9,8 % con todo apagado,
+antes del arreglo; después, valores por defecto −0,9 % frente a +3,0 % con
+todo apagado). Dos consecuencias que hay que tener presentes (Marco, panel de
+aceptación):
+
+- **Apagar los fusibles de la tanda no devuelve el coste de lo publicado.**
+  Con los diez apagados la noche en ciudad queda en +3,0 % (5 de 6 parejas, una
+  de ellas a +16,7 %): el texto de los rótulos se apaga con un uniform y su
+  código sigue en el programa, y `facstatic=legacy` devuelve los bucles del
+  vértice. El suelo de coste, si una sonda obliga a bajar, es ese y no
+  `ed1fc43`.
+- Quedan en la fachada dos fusibles de fragmento por uniform (`kanbantext` y
+  el relleno `facadefill`); pasarlos a `#define` como el hueco es lo primero
+  de la tanda siguiente en rendimiento.
+
+En la tabla de 66 poses el número de programas vivos en cada pose sale 11 por
+debajo de lo publicado; el conjunto al final del barrido es el mismo, 155.
+Depende del orden en que se compilan (el pase previo de fachadas adelanta
+trabajo) y no se ha investigado más.
 
 ## 7. Con qué valores por defecto se propone publicar
 
@@ -394,3 +417,28 @@ Solo puede hacerlo una persona:
   (edificios modelados y texturizados, luz nocturna que toque el suelo,
   tráfico) merece abrirse: es lo que el equipo dijo, por unanimidad, que hace
   falta para acercarse a un ×4.
+
+## 10. El panel de aceptación, y lo que se hizo después
+
+Los siete, con este informe y el árbol delante (`aceptacion-tanda5.md`):
+**siete ochos, ningún bloqueo, etiqueta «ninguna»**, los nueve valores por
+defecto de la §7 firmados por los siete sin un solo «lo cambiaría», y la misma
+cuenta de todos: el cuadro cambia a la primera mirada en 2 de 13 poses y no
+empeora en ninguna.
+
+Dejaron cuatro arreglos «antes de publicar, si es barato»:
+
+| Quién | Qué | Hecho |
+|---|---|---|
+| Marco | La §6.3 decía que las optimizaciones no ahorran nada; de noche ahorran 3–4 puntos, y «todo apagado» no vuelve al coste de lo publicado | corregido arriba y en `SISTEMAS-0.2.4.md` §9 |
+| Sam | Cuatro poses «suben a 11» solo por peatones, que son aleatorios | dicho en la §3.3 |
+| Lena | Vista amplia a 640×480, andén a la derecha (Uji, Kiyomizu): la palanca subida tapaba al empleado y ≈ 40 % del 駅名標; el paquete y este informe decían «0 % a 640» | **arreglado**: en ese diseño la palanca vuelve a su sitio publicado (`style.css`); el empleado y el cartel quedan libres como en lo publicado, 戸締 y ATS siguen libres, y su leyenda vuelve a tapar el extremo derecho del LED 次は, como en lo publicado. La afirmación del 0 % era falsa en los andenes a la derecha: el paquete midió el cartel con el tren en andenes a la izquierda |
+| Haruto | En los tramos de borde de autor (Yokohama→Susukino, Susukino→Nishiki, lado del parque de Nara) la valla del corredor se corta y los dos carriles interiores de peatones caen en el arcén, a 5–6 m del carril exterior: «se lee como entrada en zona ferroviaria» | **no hecho, y no era barato**: se probó. Rechazar todo lo que queda por dentro de la fachada de autor (14,6 u) vacía la calle de Susukino; rechazar solo los dos carriles interiores (10,6 u) deja una o dos figuras en `susukino-cab-day`, por debajo del suelo de presencia que el acta firmó (≥ 8 visibles). El pavimento de delante de las tiendas ES esos dos carriles; hace falta que el plan distinga arcén de pavimento, y eso es trabajo de la tanda siguiente. Queda declarado |
+
+Después del panel solo cambió eso: una regla de CSS de la vista amplia en 4:3
+y documentación. Las medidas de GPU y la tabla de coste son de `0ee8284`; lo
+posterior son tests, documentos y tres cambios de código pequeños (los
+fusibles del barrio dicen lo que se dibuja, `refitToHud`, la caché de rects
+del HUD por diseño), ninguno en un sombreador ni en lo que se dibuja con los
+valores por defecto — las trece poses salen iguales salvo la gente.
+

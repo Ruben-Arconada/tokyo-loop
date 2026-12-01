@@ -334,6 +334,13 @@ todo fusible futuro: **un `if` sobre un uniform no apaga el coste** — la GPU
 aplana la rama y ejecuta los dos lados (§22). Lo que tenga que salir del
 frame sale del programa (un `#define`) o de la escena.
 
+**El suelo de coste de esa escalera no es lo publicado.** Con los diez
+fusibles de la quinta tanda apagados, la noche en ciudad cuesta +3,0 % sobre
+`ed1fc43` (5 de 6 parejas): `?kanbantext=off` deja su código en el programa y
+`?facstatic=legacy` devuelve los bucles del vértice. Con los valores por
+defecto cuesta −1,0 %. Es decir: NO apagues `facstatic` ni `parcelfast` para
+ahorrar — son las que ahorran (3–4 puntos de noche en ciudad).
+
 **Lo que el PerfLog del teléfono decide por sí solo** (ronda 2 de aceptación,
 Sam y Marco): la cabecera `buildMs` trae ahora `nearRow` y `parcels`. Si la
 franja tarda más de 150 ms en el teléfono, `?nearrow=off` sube a primer

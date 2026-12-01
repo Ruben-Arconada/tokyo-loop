@@ -82,6 +82,40 @@ Actas y números de esta segunda entrega: `acta-diseno-0.2.4-ronda2.md`,
 valga más); y si los carteles colgantes de «のりば» pasan a llevar el nombre de
 la estación (seis lo condicionan a su respuesta; Aiko no los cambiaría).
 
+## Tercera entrega de la candidata (tanda 5) — 2026-12-01
+
+La quinta reunión respondió por unanimidad que un 40 a ciegas no sale de
+paquetes como estos, y aun así aprobó una tanda más con una regla nueva: no
+puede costar más GPU de escritorio que lo publicado. Resultado, medido:
+
+| | Tanda 4 (`ed1fc43`) | **Tanda 5** |
+|---|---:|---:|
+| Magnitud a ciegas frente a 0.2.3, vista clásica | ×2,5 (sesión 8) | **×2,2** (sesión 9) — sin cambio: el instrumento varía ±0,3 |
+| …con la vista de cabina amplia | ×2,5 | ×3,0 |
+| Frente a la entrega anterior, a ciegas (5 jueces) | — | la prefieren 45, a la anterior 0, igual 20; cambia a la primera en 2 de 13 poses; ninguna empeora |
+| GPU de escritorio frente a la entrega anterior | — | mediodía +1,0 % (ruido) · noche en ciudad −1,0 % |
+| Panel de aceptación | 7 × 8 | **7 × 8, sin bloqueos** |
+| Etiqueta | ninguna | **ninguna** |
+
+**Qué trae encendido:** el borde de calle de Susukino terminado (toldos,
+escaparates, marcos, balcones); rótulos de comercio con letra; 袖看板 con halo
+en las calles de neón; gente y bicis en las aceras y un rumor de calle; el
+HUD de la vista de cabina amplia colocado alrededor del pupitre; filas de
+opciones accesibles. **Qué arregla:** el primer render salía sin edificios;
+un arranque que podía fallar; las rocas de Enoshima, que se leían como una
+mancha negra; y un sobrecoste del 10 % de GPU en ciudad que nadie había visto
+(el hueco de ventana pintado, que se pagaba con su fusible apagado).
+**Qué deja apagado, con su fusible:** el barrio vestido y su noche, los coches,
+los solares con uso y el hueco pintado — porque no se veían, o porque
+costaban. Todo, con sus números, en `informe-integracion-tanda5.md` y
+`aceptacion-tanda5.md`.
+
+**El ×4 sigue sin alcanzarse**, y la tanda confirma lo que el equipo dijo antes
+de hacerla: más paquetes de este tipo no mueven la medida. Lo que queda para
+acercarse es otra clase de trabajo — edificios modelados y texturizados, luz
+nocturna que toque el suelo, tráfico — y decidirlo corresponde a Rubén
+después de sus sondas.
+
 ## La prueba a ciegas del acta: cuánto es, de verdad
 
 El acta define la etiqueta con una prueba a ciegas (§2.5): parejas
