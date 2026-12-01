@@ -1,0 +1,1998 @@
+{
+ "what": "Tabla de coste de la release candidate 0.2.4: 11 estaciones × 3 cámaras × mediodía y noche (66 poses), el mismo __table() que docs/rc/base-5fd2cbf/cost-table.json",
+ "build": "rc-0.2.4 @ e3ecff3 (dev)",
+ "measured": "2026-12-01",
+ "env": {
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro)",
+  "browser": "chrome-headless-shell 149 por CDP (scripts/capture)",
+  "viewport": "800x370",
+  "dpr": 2,
+  "seed": "japan-loop-0.5-world-1"
+ },
+ "protocol": "?canon&capture · carga limpia · reloj en pausa · HUD oculto. Tres pasadas de la candidata INTERCALADAS con tres de la base (0.2.3 + instrumentos, servida desde su worktree) en la misma sesión.",
+ "deterministic": "draws, triangles, shadowDraws y shadowTriangles son idénticos en las tres pasadas (comprobado al generar este fichero).",
+ "gpuMsIs": "mediana de tres pasadas; baseGpuMs es la mediana de las tres pasadas de la base intercaladas. El temporizador de GPU en escritorio tiene una dispersión del orden de ±20 % por pose en cabina: sirve para medias, no para decidir una pose.",
+ "programs": "Acumulado del barrido CON precalentamiento (≈140-155 al cargar, a propósito). Sin precalentar (?warmup=off), el mismo barrido acaba en 104; la base, en 107.",
+ "rows": [
+  {
+   "id": "tokyo-cab-1300",
+   "station": "tokyo",
+   "camera": "cab",
+   "hour": 13,
+   "draws": 137,
+   "triangles": 383402,
+   "shadowActive": true,
+   "shadowDraws": 11,
+   "shadowTriangles": 50438,
+   "programs": 120,
+   "textureMib": 29.33,
+   "gpuMs": 0.882,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    0.895,
+    0.882,
+    0.879
+   ],
+   "baseGpuMs": 0.993,
+   "baseGpuMsRuns": [
+    0.993,
+    0.969,
+    1.15
+   ],
+   "baseDraws": 170,
+   "baseTriangles": 699736,
+   "baseShadowDraws": 32,
+   "baseShadowTriangles": 183274
+  },
+  {
+   "id": "tokyo-exterior-1300",
+   "station": "tokyo",
+   "camera": "exterior",
+   "hour": 13,
+   "draws": 87,
+   "triangles": 321732,
+   "shadowActive": true,
+   "shadowDraws": 15,
+   "shadowTriangles": 54042,
+   "programs": 121,
+   "textureMib": 29.66,
+   "gpuMs": 1.1,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    1.094,
+    1.105,
+    1.1
+   ],
+   "baseGpuMs": 1.182,
+   "baseGpuMsRuns": [
+    1.81,
+    1.164,
+    1.182
+   ],
+   "baseDraws": 122,
+   "baseTriangles": 628898,
+   "baseShadowDraws": 34,
+   "baseShadowTriangles": 185842
+  },
+  {
+   "id": "tokyo-platform-1300",
+   "station": "tokyo",
+   "camera": "platform",
+   "hour": 13,
+   "draws": 131,
+   "triangles": 395582,
+   "shadowActive": true,
+   "shadowDraws": 14,
+   "shadowTriangles": 53330,
+   "programs": 121,
+   "textureMib": 29.73,
+   "gpuMs": 1.159,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    1.159,
+    1.152,
+    1.17
+   ],
+   "baseGpuMs": 1.255,
+   "baseGpuMsRuns": [
+    1.255,
+    1.256,
+    1.249
+   ],
+   "baseDraws": 195,
+   "baseTriangles": 724216,
+   "baseShadowDraws": 32,
+   "baseShadowTriangles": 184346
+  },
+  {
+   "id": "tokyo-cab-2200",
+   "station": "tokyo",
+   "camera": "cab",
+   "hour": 22,
+   "draws": 129,
+   "triangles": 333518,
+   "shadowActive": false,
+   "shadowDraws": 13,
+   "shadowTriangles": 52950,
+   "programs": 136,
+   "textureMib": 29.73,
+   "gpuMs": 1.037,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    1.015,
+    1.263,
+    1.037
+   ],
+   "baseGpuMs": 1.577,
+   "baseGpuMsRuns": [
+    0.703,
+    1.577,
+    1.58
+   ],
+   "baseDraws": 139,
+   "baseTriangles": 517038,
+   "baseShadowDraws": 31,
+   "baseShadowTriangles": 183106
+  },
+  {
+   "id": "tokyo-exterior-2200",
+   "station": "tokyo",
+   "camera": "exterior",
+   "hour": 22,
+   "draws": 75,
+   "triangles": 268244,
+   "shadowActive": false,
+   "shadowDraws": 17,
+   "shadowTriangles": 58294,
+   "programs": 136,
+   "textureMib": 29.73,
+   "gpuMs": 1.032,
+   "cpuRenderMs": 0.4,
+   "gpuMsRuns": [
+    1.139,
+    1.028,
+    1.032
+   ],
+   "baseGpuMs": 0.732,
+   "baseGpuMsRuns": [
+    0.705,
+    1.023,
+    0.732
+   ],
+   "baseDraws": 89,
+   "baseTriangles": 443632,
+   "baseShadowDraws": 34,
+   "baseShadowTriangles": 185974
+  },
+  {
+   "id": "tokyo-platform-2200",
+   "station": "tokyo",
+   "camera": "platform",
+   "hour": 22,
+   "draws": 119,
+   "triangles": 342650,
+   "shadowActive": false,
+   "shadowDraws": 15,
+   "shadowTriangles": 55518,
+   "programs": 136,
+   "textureMib": 29.73,
+   "gpuMs": 1.083,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    1.683,
+    1.083,
+    0.983
+   ],
+   "baseGpuMs": 1.077,
+   "baseGpuMsRuns": [
+    1.077,
+    0.782,
+    1.109
+   ],
+   "baseDraws": 164,
+   "baseTriangles": 540446,
+   "baseShadowDraws": 32,
+   "baseShadowTriangles": 184346
+  },
+  {
+   "id": "susukino-cab-1300",
+   "station": "susukino",
+   "camera": "cab",
+   "hour": 13,
+   "draws": 141,
+   "triangles": 391612,
+   "shadowActive": true,
+   "shadowDraws": 14,
+   "shadowTriangles": 52038,
+   "programs": 137,
+   "textureMib": 29.73,
+   "gpuMs": 1.823,
+   "cpuRenderMs": 0.7,
+   "gpuMsRuns": [
+    1.823,
+    1.827,
+    1.362
+   ],
+   "baseGpuMs": 1.053,
+   "baseGpuMsRuns": [
+    1.053,
+    1.053,
+    1.058
+   ],
+   "baseDraws": 195,
+   "baseTriangles": 720748,
+   "baseShadowDraws": 32,
+   "baseShadowTriangles": 182918
+  },
+  {
+   "id": "susukino-exterior-1300",
+   "station": "susukino",
+   "camera": "exterior",
+   "hour": 13,
+   "draws": 92,
+   "triangles": 363318,
+   "shadowActive": true,
+   "shadowDraws": 16,
+   "shadowTriangles": 54606,
+   "programs": 137,
+   "textureMib": 29.73,
+   "gpuMs": 1.145,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    1.145,
+    1.37,
+    1.14
+   ],
+   "baseGpuMs": 1.327,
+   "baseGpuMsRuns": [
+    1.327,
+    1.364,
+    1.327
+   ],
+   "baseDraws": 132,
+   "baseTriangles": 697972,
+   "baseShadowDraws": 34,
+   "baseShadowTriangles": 185486
+  },
+  {
+   "id": "susukino-platform-1300",
+   "station": "susukino",
+   "camera": "platform",
+   "hour": 13,
+   "draws": 160,
+   "triangles": 367292,
+   "shadowActive": true,
+   "shadowDraws": 15,
+   "shadowTriangles": 52610,
+   "programs": 137,
+   "textureMib": 29.73,
+   "gpuMs": 1.15,
+   "cpuRenderMs": 0.7,
+   "gpuMsRuns": [
+    1.147,
+    1.15,
+    1.171
+   ],
+   "baseGpuMs": 2.683,
+   "baseGpuMsRuns": [
+    2.69,
+    1.284,
+    2.683
+   ],
+   "baseDraws": 234,
+   "baseTriangles": 700444,
+   "baseShadowDraws": 34,
+   "baseShadowTriangles": 185486
+  },
+  {
+   "id": "susukino-cab-2200",
+   "station": "susukino",
+   "camera": "cab",
+   "hour": 22,
+   "draws": 129,
+   "triangles": 340044,
+   "shadowActive": false,
+   "shadowDraws": 14,
+   "shadowTriangles": 52038,
+   "programs": 137,
+   "textureMib": 29.73,
+   "gpuMs": 0.749,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    1.514,
+    0.749,
+    0.613
+   ],
+   "baseGpuMs": 0.98,
+   "baseGpuMsRuns": [
+    0.854,
+    1.726,
+    0.98
+   ],
+   "baseDraws": 164,
+   "baseTriangles": 538406,
+   "baseShadowDraws": 32,
+   "baseShadowTriangles": 182918
+  },
+  {
+   "id": "susukino-exterior-2200",
+   "station": "susukino",
+   "camera": "exterior",
+   "hour": 22,
+   "draws": 79,
+   "triangles": 309266,
+   "shadowActive": false,
+   "shadowDraws": 14,
+   "shadowTriangles": 53234,
+   "programs": 137,
+   "textureMib": 29.73,
+   "gpuMs": 1.089,
+   "cpuRenderMs": 0.4,
+   "gpuMsRuns": [
+    1.301,
+    1.089,
+    1.075
+   ],
+   "baseGpuMs": 1.111,
+   "baseGpuMsRuns": [
+    1.11,
+    1.154,
+    1.111
+   ],
+   "baseDraws": 99,
+   "baseTriangles": 513062,
+   "baseShadowDraws": 34,
+   "baseShadowTriangles": 185486
+  },
+  {
+   "id": "susukino-platform-2200",
+   "station": "susukino",
+   "camera": "platform",
+   "hour": 22,
+   "draws": 148,
+   "triangles": 315236,
+   "shadowActive": false,
+   "shadowDraws": 15,
+   "shadowTriangles": 52610,
+   "programs": 137,
+   "textureMib": 29.73,
+   "gpuMs": 1.098,
+   "cpuRenderMs": 0.7,
+   "gpuMsRuns": [
+    1.1,
+    0.813,
+    1.098
+   ],
+   "baseGpuMs": 0.781,
+   "baseGpuMsRuns": [
+    0.779,
+    0.781,
+    0.807
+   ],
+   "baseDraws": 201,
+   "baseTriangles": 515534,
+   "baseShadowDraws": 34,
+   "baseShadowTriangles": 185486
+  },
+  {
+   "id": "nishiki-cab-1300",
+   "station": "nishiki",
+   "camera": "cab",
+   "hour": 13,
+   "draws": 133,
+   "triangles": 358846,
+   "shadowActive": true,
+   "shadowDraws": 13,
+   "shadowTriangles": 50694,
+   "programs": 137,
+   "textureMib": 29.73,
+   "gpuMs": 1.679,
+   "cpuRenderMs": 0.7,
+   "gpuMsRuns": [
+    1.674,
+    1.679,
+    1.689
+   ],
+   "baseGpuMs": 1.523,
+   "baseGpuMsRuns": [
+    2.057,
+    0.997,
+    1.523
+   ],
+   "baseDraws": 197,
+   "baseTriangles": 691284,
+   "baseShadowDraws": 33,
+   "baseShadowTriangles": 184278
+  },
+  {
+   "id": "nishiki-exterior-1300",
+   "station": "nishiki",
+   "camera": "exterior",
+   "hour": 13,
+   "draws": 90,
+   "triangles": 342340,
+   "shadowActive": true,
+   "shadowDraws": 15,
+   "shadowTriangles": 52610,
+   "programs": 137,
+   "textureMib": 29.73,
+   "gpuMs": 1.201,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    1.198,
+    1.219,
+    1.201
+   ],
+   "baseGpuMs": 1.326,
+   "baseGpuMsRuns": [
+    1.32,
+    1.354,
+    1.326
+   ],
+   "baseDraws": 130,
+   "baseTriangles": 669100,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 186846
+  },
+  {
+   "id": "nishiki-platform-1300",
+   "station": "nishiki",
+   "camera": "platform",
+   "hour": 13,
+   "draws": 158,
+   "triangles": 354714,
+   "shadowActive": true,
+   "shadowDraws": 17,
+   "shadowTriangles": 54998,
+   "programs": 137,
+   "textureMib": 29.73,
+   "gpuMs": 1.116,
+   "cpuRenderMs": 0.7,
+   "gpuMsRuns": [
+    1.126,
+    1.116,
+    1.111
+   ],
+   "baseGpuMs": 1.311,
+   "baseGpuMsRuns": [
+    1.268,
+    1.313,
+    1.311
+   ],
+   "baseDraws": 194,
+   "baseTriangles": 685120,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 187198
+  },
+  {
+   "id": "nishiki-cab-2200",
+   "station": "nishiki",
+   "camera": "cab",
+   "hour": 22,
+   "draws": 123,
+   "triangles": 308706,
+   "shadowActive": false,
+   "shadowDraws": 13,
+   "shadowTriangles": 50694,
+   "programs": 137,
+   "textureMib": 29.73,
+   "gpuMs": 1.562,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    1.551,
+    1.562,
+    1.563
+   ],
+   "baseGpuMs": 1.664,
+   "baseGpuMsRuns": [
+    1.663,
+    1.664,
+    1.686
+   ],
+   "baseDraws": 165,
+   "baseTriangles": 507582,
+   "baseShadowDraws": 33,
+   "baseShadowTriangles": 184278
+  },
+  {
+   "id": "nishiki-exterior-2200",
+   "station": "nishiki",
+   "camera": "exterior",
+   "hour": 22,
+   "draws": 78,
+   "triangles": 290284,
+   "shadowActive": false,
+   "shadowDraws": 15,
+   "shadowTriangles": 52610,
+   "programs": 137,
+   "textureMib": 29.73,
+   "gpuMs": 1.124,
+   "cpuRenderMs": 0.4,
+   "gpuMsRuns": [
+    1.124,
+    0.853,
+    1.347
+   ],
+   "baseGpuMs": 1.131,
+   "baseGpuMsRuns": [
+    1.131,
+    1.128,
+    1.149
+   ],
+   "baseDraws": 96,
+   "baseTriangles": 482830,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 186846
+  },
+  {
+   "id": "nishiki-platform-2200",
+   "station": "nishiki",
+   "camera": "platform",
+   "hour": 22,
+   "draws": 141,
+   "triangles": 300192,
+   "shadowActive": false,
+   "shadowDraws": 17,
+   "shadowTriangles": 54998,
+   "programs": 137,
+   "textureMib": 29.73,
+   "gpuMs": 1.071,
+   "cpuRenderMs": 0.7,
+   "gpuMsRuns": [
+    1.065,
+    1.082,
+    1.071
+   ],
+   "baseGpuMs": 1.103,
+   "baseGpuMsRuns": [
+    1.103,
+    1.106,
+    0.795
+   ],
+   "baseDraws": 160,
+   "baseTriangles": 498498,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 187198
+  },
+  {
+   "id": "nara-cab-1300",
+   "station": "nara",
+   "camera": "cab",
+   "hour": 13,
+   "draws": 138,
+   "triangles": 349700,
+   "shadowActive": true,
+   "shadowDraws": 15,
+   "shadowTriangles": 52430,
+   "programs": 137,
+   "textureMib": 29.72,
+   "gpuMs": 1.043,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    1.734,
+    0.857,
+    1.043
+   ],
+   "baseGpuMs": 0.995,
+   "baseGpuMsRuns": [
+    0.995,
+    2.042,
+    0.986
+   ],
+   "baseDraws": 203,
+   "baseTriangles": 680596,
+   "baseShadowDraws": 33,
+   "baseShadowTriangles": 184630
+  },
+  {
+   "id": "nara-exterior-1300",
+   "station": "nara",
+   "camera": "exterior",
+   "hour": 13,
+   "draws": 102,
+   "triangles": 350734,
+   "shadowActive": true,
+   "shadowDraws": 15,
+   "shadowTriangles": 53262,
+   "programs": 137,
+   "textureMib": 29.72,
+   "gpuMs": 1.153,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    1.153,
+    1.145,
+    1.158
+   ],
+   "baseGpuMs": 1.29,
+   "baseGpuMsRuns": [
+    1.269,
+    1.292,
+    1.29
+   ],
+   "baseDraws": 136,
+   "baseTriangles": 673376,
+   "baseShadowDraws": 36,
+   "baseShadowTriangles": 187918
+  },
+  {
+   "id": "nara-platform-1300",
+   "station": "nara",
+   "camera": "platform",
+   "hour": 13,
+   "draws": 178,
+   "triangles": 351060,
+   "shadowActive": true,
+   "shadowDraws": 17,
+   "shadowTriangles": 54998,
+   "programs": 137,
+   "textureMib": 29.97,
+   "gpuMs": 1.133,
+   "cpuRenderMs": 0.7,
+   "gpuMsRuns": [
+    1.099,
+    1.133,
+    1.228
+   ],
+   "baseGpuMs": 1.226,
+   "baseGpuMsRuns": [
+    1.226,
+    1.241,
+    1.221
+   ],
+   "baseDraws": 226,
+   "baseTriangles": 681952,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 187198
+  },
+  {
+   "id": "nara-cab-2200",
+   "station": "nara",
+   "camera": "cab",
+   "hour": 22,
+   "draws": 126,
+   "triangles": 297824,
+   "shadowActive": false,
+   "shadowDraws": 15,
+   "shadowTriangles": 52430,
+   "programs": 137,
+   "textureMib": 29.97,
+   "gpuMs": 1.237,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    1.66,
+    0.804,
+    1.237
+   ],
+   "baseGpuMs": 0.943,
+   "baseGpuMsRuns": [
+    1.655,
+    0.805,
+    0.943
+   ],
+   "baseDraws": 171,
+   "baseTriangles": 496542,
+   "baseShadowDraws": 33,
+   "baseShadowTriangles": 184630
+  },
+  {
+   "id": "nara-exterior-2200",
+   "station": "nara",
+   "camera": "exterior",
+   "hour": 22,
+   "draws": 90,
+   "triangles": 298026,
+   "shadowActive": false,
+   "shadowDraws": 19,
+   "shadowTriangles": 56370,
+   "programs": 137,
+   "textureMib": 29.97,
+   "gpuMs": 0.926,
+   "cpuRenderMs": 0.4,
+   "gpuMsRuns": [
+    1.109,
+    0.769,
+    0.926
+   ],
+   "baseGpuMs": 1.092,
+   "baseGpuMsRuns": [
+    1.092,
+    1.098,
+    0.772
+   ],
+   "baseDraws": 101,
+   "baseTriangles": 486034,
+   "baseShadowDraws": 36,
+   "baseShadowTriangles": 187918
+  },
+  {
+   "id": "nara-platform-2200",
+   "station": "nara",
+   "camera": "platform",
+   "hour": 22,
+   "draws": 144,
+   "triangles": 295952,
+   "shadowActive": false,
+   "shadowDraws": 17,
+   "shadowTriangles": 54998,
+   "programs": 138,
+   "textureMib": 29.97,
+   "gpuMs": 0.783,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    1.074,
+    0.783,
+    0.77
+   ],
+   "baseGpuMs": 0.764,
+   "baseGpuMsRuns": [
+    0.762,
+    0.764,
+    0.765
+   ],
+   "baseDraws": 192,
+   "baseTriangles": 495330,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 187198
+  },
+  {
+   "id": "takayama-cab-1300",
+   "station": "takayama",
+   "camera": "cab",
+   "hour": 13,
+   "draws": 153,
+   "triangles": 354974,
+   "shadowActive": true,
+   "shadowDraws": 15,
+   "shadowTriangles": 61262,
+   "programs": 138,
+   "textureMib": 29.98,
+   "gpuMs": 1.821,
+   "cpuRenderMs": 0.7,
+   "gpuMsRuns": [
+    0.9,
+    1.821,
+    1.848
+   ],
+   "baseGpuMs": 1.055,
+   "baseGpuMsRuns": [
+    2.095,
+    1.055,
+    1.018
+   ],
+   "baseDraws": 215,
+   "baseTriangles": 688232,
+   "baseShadowDraws": 33,
+   "baseShadowTriangles": 199090
+  },
+  {
+   "id": "takayama-exterior-1300",
+   "station": "takayama",
+   "camera": "exterior",
+   "hour": 13,
+   "draws": 99,
+   "triangles": 350738,
+   "shadowActive": true,
+   "shadowDraws": 16,
+   "shadowTriangles": 61378,
+   "programs": 138,
+   "textureMib": 29.98,
+   "gpuMs": 1.158,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    1.158,
+    1.155,
+    1.248
+   ],
+   "baseGpuMs": 1.3,
+   "baseGpuMsRuns": [
+    1.291,
+    1.305,
+    1.3
+   ],
+   "baseDraws": 132,
+   "baseTriangles": 688376,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 201658
+  },
+  {
+   "id": "takayama-platform-1300",
+   "station": "takayama",
+   "camera": "platform",
+   "hour": 13,
+   "draws": 172,
+   "triangles": 360476,
+   "shadowActive": true,
+   "shadowDraws": 18,
+   "shadowTriangles": 64558,
+   "programs": 138,
+   "textureMib": 29.98,
+   "gpuMs": 1.334,
+   "cpuRenderMs": 0.8,
+   "gpuMsRuns": [
+    1.205,
+    1.334,
+    1.382
+   ],
+   "baseGpuMs": 1.244,
+   "baseGpuMsRuns": [
+    1.222,
+    1.244,
+    1.251
+   ],
+   "baseDraws": 222,
+   "baseTriangles": 699492,
+   "baseShadowDraws": 37,
+   "baseShadowTriangles": 205986
+  },
+  {
+   "id": "takayama-cab-2200",
+   "station": "takayama",
+   "camera": "cab",
+   "hour": 22,
+   "draws": 141,
+   "triangles": 294266,
+   "shadowActive": false,
+   "shadowDraws": 12,
+   "shadowTriangles": 51326,
+   "programs": 138,
+   "textureMib": 29.98,
+   "gpuMs": 0.877,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    0.889,
+    0.663,
+    0.877
+   ],
+   "baseGpuMs": 0.979,
+   "baseGpuMsRuns": [
+    0.823,
+    0.98,
+    0.979
+   ],
+   "baseDraws": 183,
+   "baseTriangles": 489718,
+   "baseShadowDraws": 34,
+   "baseShadowTriangles": 202690
+  },
+  {
+   "id": "takayama-exterior-2200",
+   "station": "takayama",
+   "camera": "exterior",
+   "hour": 22,
+   "draws": 86,
+   "triangles": 289914,
+   "shadowActive": false,
+   "shadowDraws": 14,
+   "shadowTriangles": 53894,
+   "programs": 138,
+   "textureMib": 29.98,
+   "gpuMs": 1.104,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    1.104,
+    1.125,
+    1.102
+   ],
+   "baseGpuMs": 1.096,
+   "baseGpuMsRuns": [
+    1.096,
+    1.118,
+    0.784
+   ],
+   "baseDraws": 98,
+   "baseTriangles": 487294,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 201658
+  },
+  {
+   "id": "takayama-platform-2200",
+   "station": "takayama",
+   "camera": "platform",
+   "hour": 22,
+   "draws": 157,
+   "triangles": 296472,
+   "shadowActive": false,
+   "shadowDraws": 15,
+   "shadowTriangles": 56346,
+   "programs": 138,
+   "textureMib": 29.98,
+   "gpuMs": 1.178,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    1.178,
+    0.857,
+    1.18
+   ],
+   "baseGpuMs": 1.048,
+   "baseGpuMsRuns": [
+    1.059,
+    1.048,
+    0.749
+   ],
+   "baseDraws": 186,
+   "baseTriangles": 494082,
+   "baseShadowDraws": 37,
+   "baseShadowTriangles": 205986
+  },
+  {
+   "id": "kiyomizu-cab-1300",
+   "station": "kiyomizu",
+   "camera": "cab",
+   "hour": 13,
+   "draws": 169,
+   "triangles": 354464,
+   "shadowActive": true,
+   "shadowDraws": 16,
+   "shadowTriangles": 61686,
+   "programs": 138,
+   "textureMib": 29.99,
+   "gpuMs": 1.209,
+   "cpuRenderMs": 0.7,
+   "gpuMsRuns": [
+    1.604,
+    1.209,
+    0.933
+   ],
+   "baseGpuMs": 1.999,
+   "baseGpuMsRuns": [
+    1.999,
+    1.997,
+    2.001
+   ],
+   "baseDraws": 222,
+   "baseTriangles": 694950,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 203418
+  },
+  {
+   "id": "kiyomizu-exterior-1300",
+   "station": "kiyomizu",
+   "camera": "exterior",
+   "hour": 13,
+   "draws": 108,
+   "triangles": 351808,
+   "shadowActive": true,
+   "shadowDraws": 18,
+   "shadowTriangles": 64254,
+   "programs": 138,
+   "textureMib": 29.99,
+   "gpuMs": 1.137,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    1.133,
+    1.158,
+    1.137
+   ],
+   "baseGpuMs": 1.34,
+   "baseGpuMsRuns": [
+    1.385,
+    1.317,
+    1.34
+   ],
+   "baseDraws": 153,
+   "baseTriangles": 693368,
+   "baseShadowDraws": 37,
+   "baseShadowTriangles": 205986
+  },
+  {
+   "id": "kiyomizu-platform-1300",
+   "station": "kiyomizu",
+   "camera": "platform",
+   "hour": 13,
+   "draws": 151,
+   "triangles": 356830,
+   "shadowActive": true,
+   "shadowDraws": 17,
+   "shadowTriangles": 62306,
+   "programs": 138,
+   "textureMib": 29.99,
+   "gpuMs": 1.192,
+   "cpuRenderMs": 0.8,
+   "gpuMsRuns": [
+    1.201,
+    1.162,
+    1.192
+   ],
+   "baseGpuMs": 1.212,
+   "baseGpuMsRuns": [
+    1.212,
+    1.226,
+    1.21
+   ],
+   "baseDraws": 192,
+   "baseTriangles": 698370,
+   "baseShadowDraws": 37,
+   "baseShadowTriangles": 205986
+  },
+  {
+   "id": "kiyomizu-cab-2200",
+   "station": "kiyomizu",
+   "camera": "cab",
+   "hour": 22,
+   "draws": 156,
+   "triangles": 293332,
+   "shadowActive": false,
+   "shadowDraws": 14,
+   "shadowTriangles": 56882,
+   "programs": 138,
+   "textureMib": 29.99,
+   "gpuMs": 0.679,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    0.609,
+    1.589,
+    0.679
+   ],
+   "baseGpuMs": 0.941,
+   "baseGpuMsRuns": [
+    1.601,
+    0.788,
+    0.941
+   ],
+   "baseDraws": 188,
+   "baseTriangles": 492108,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 203418
+  },
+  {
+   "id": "kiyomizu-exterior-2200",
+   "station": "kiyomizu",
+   "camera": "exterior",
+   "hour": 22,
+   "draws": 93,
+   "triangles": 288108,
+   "shadowActive": false,
+   "shadowDraws": 17,
+   "shadowTriangles": 61398,
+   "programs": 138,
+   "textureMib": 29.99,
+   "gpuMs": 0.842,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    1.093,
+    0.778,
+    0.842
+   ],
+   "baseGpuMs": 0.808,
+   "baseGpuMsRuns": [
+    1.101,
+    0.803,
+    0.808
+   ],
+   "baseDraws": 117,
+   "baseTriangles": 487958,
+   "baseShadowDraws": 37,
+   "baseShadowTriangles": 205986
+  },
+  {
+   "id": "kiyomizu-platform-2200",
+   "station": "kiyomizu",
+   "camera": "platform",
+   "hour": 22,
+   "draws": 134,
+   "triangles": 295000,
+   "shadowActive": false,
+   "shadowDraws": 17,
+   "shadowTriangles": 62306,
+   "programs": 138,
+   "textureMib": 29.99,
+   "gpuMs": 1.157,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    1.157,
+    1.162,
+    0.9
+   ],
+   "baseGpuMs": 1.053,
+   "baseGpuMsRuns": [
+    1.057,
+    1.053,
+    0.866
+   ],
+   "baseDraws": 156,
+   "baseTriangles": 492960,
+   "baseShadowDraws": 37,
+   "baseShadowTriangles": 205986
+  },
+  {
+   "id": "fukuoka-cab-1300",
+   "station": "fukuoka",
+   "camera": "cab",
+   "hour": 13,
+   "draws": 126,
+   "triangles": 333326,
+   "shadowActive": true,
+   "shadowDraws": 13,
+   "shadowTriangles": 50982,
+   "programs": 138,
+   "textureMib": 29.99,
+   "gpuMs": 1.654,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    1.654,
+    1.65,
+    1.654
+   ],
+   "baseGpuMs": 1.942,
+   "baseGpuMsRuns": [
+    1.929,
+    1.943,
+    1.942
+   ],
+   "baseDraws": 177,
+   "baseTriangles": 650996,
+   "baseShadowDraws": 33,
+   "baseShadowTriangles": 183126
+  },
+  {
+   "id": "fukuoka-exterior-1300",
+   "station": "fukuoka",
+   "camera": "exterior",
+   "hour": 13,
+   "draws": 92,
+   "triangles": 335912,
+   "shadowActive": true,
+   "shadowDraws": 16,
+   "shadowTriangles": 56182,
+   "programs": 138,
+   "textureMib": 29.99,
+   "gpuMs": 1.152,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    1.152,
+    1.142,
+    1.171
+   ],
+   "baseGpuMs": 1.274,
+   "baseGpuMsRuns": [
+    1.268,
+    1.308,
+    1.274
+   ],
+   "baseDraws": 127,
+   "baseTriangles": 650752,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 185694
+  },
+  {
+   "id": "fukuoka-platform-1300",
+   "station": "fukuoka",
+   "camera": "platform",
+   "hour": 13,
+   "draws": 156,
+   "triangles": 338314,
+   "shadowActive": true,
+   "shadowDraws": 15,
+   "shadowTriangles": 53550,
+   "programs": 138,
+   "textureMib": 29.99,
+   "gpuMs": 1.191,
+   "cpuRenderMs": 0.8,
+   "gpuMsRuns": [
+    1.191,
+    2.123,
+    1.166
+   ],
+   "baseGpuMs": 1.217,
+   "baseGpuMsRuns": [
+    1.217,
+    1.227,
+    1.214
+   ],
+   "baseDraws": 180,
+   "baseTriangles": 656356,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 185694
+  },
+  {
+   "id": "fukuoka-cab-2200",
+   "station": "fukuoka",
+   "camera": "cab",
+   "hour": 22,
+   "draws": 116,
+   "triangles": 282898,
+   "shadowActive": false,
+   "shadowDraws": 13,
+   "shadowTriangles": 49598,
+   "programs": 138,
+   "textureMib": 29.99,
+   "gpuMs": 0.951,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    0.951,
+    0.955,
+    0.595
+   ],
+   "baseGpuMs": 1.528,
+   "baseGpuMsRuns": [
+    1.528,
+    1.54,
+    0.563
+   ],
+   "baseDraws": 145,
+   "baseTriangles": 468446,
+   "baseShadowDraws": 32,
+   "baseShadowTriangles": 182262
+  },
+  {
+   "id": "fukuoka-exterior-2200",
+   "station": "fukuoka",
+   "camera": "exterior",
+   "hour": 22,
+   "draws": 79,
+   "triangles": 280284,
+   "shadowActive": false,
+   "shadowDraws": 14,
+   "shadowTriangles": 52102,
+   "programs": 138,
+   "textureMib": 29.99,
+   "gpuMs": 1.077,
+   "cpuRenderMs": 0.4,
+   "gpuMsRuns": [
+    1.077,
+    1.064,
+    1.092
+   ],
+   "baseGpuMs": 1.085,
+   "baseGpuMsRuns": [
+    0.963,
+    1.085,
+    1.104
+   ],
+   "baseDraws": 93,
+   "baseTriangles": 465634,
+   "baseShadowDraws": 34,
+   "baseShadowTriangles": 184830
+  },
+  {
+   "id": "fukuoka-platform-2200",
+   "station": "fukuoka",
+   "camera": "platform",
+   "hour": 22,
+   "draws": 144,
+   "triangles": 285318,
+   "shadowActive": false,
+   "shadowDraws": 16,
+   "shadowTriangles": 54414,
+   "programs": 138,
+   "textureMib": 29.99,
+   "gpuMs": 1.097,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    1.097,
+    1.129,
+    0.797
+   ],
+   "baseGpuMs": 0.763,
+   "baseGpuMsRuns": [
+    1.035,
+    0.763,
+    0.746
+   ],
+   "baseDraws": 146,
+   "baseTriangles": 471238,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 185694
+  },
+  {
+   "id": "nagoya-cab-1300",
+   "station": "nagoya",
+   "camera": "cab",
+   "hour": 13,
+   "draws": 155,
+   "triangles": 337220,
+   "shadowActive": true,
+   "shadowDraws": 13,
+   "shadowTriangles": 50854,
+   "programs": 140,
+   "textureMib": 29.99,
+   "gpuMs": 1.874,
+   "cpuRenderMs": 0.7,
+   "gpuMsRuns": [
+    1.879,
+    1.874,
+    1.865
+   ],
+   "baseGpuMs": 1.982,
+   "baseGpuMsRuns": [
+    1.982,
+    2,
+    1.38
+   ],
+   "baseDraws": 193,
+   "baseTriangles": 652988,
+   "baseShadowDraws": 37,
+   "baseShadowTriangles": 182714
+  },
+  {
+   "id": "nagoya-exterior-1300",
+   "station": "nagoya",
+   "camera": "exterior",
+   "hour": 13,
+   "draws": 97,
+   "triangles": 335856,
+   "shadowActive": true,
+   "shadowDraws": 15,
+   "shadowTriangles": 53422,
+   "programs": 140,
+   "textureMib": 29.99,
+   "gpuMs": 1.166,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    1.163,
+    1.166,
+    1.167
+   ],
+   "baseGpuMs": 1.287,
+   "baseGpuMsRuns": [
+    1.287,
+    1.319,
+    1.284
+   ],
+   "baseDraws": 136,
+   "baseTriangles": 654216,
+   "baseShadowDraws": 39,
+   "baseShadowTriangles": 185282
+  },
+  {
+   "id": "nagoya-platform-1300",
+   "station": "nagoya",
+   "camera": "platform",
+   "hour": 13,
+   "draws": 174,
+   "triangles": 343820,
+   "shadowActive": true,
+   "shadowDraws": 16,
+   "shadowTriangles": 55778,
+   "programs": 140,
+   "textureMib": 29.99,
+   "gpuMs": 1.147,
+   "cpuRenderMs": 0.7,
+   "gpuMsRuns": [
+    1.147,
+    1.126,
+    1.797
+   ],
+   "baseGpuMs": 1.211,
+   "baseGpuMsRuns": [
+    1.211,
+    1.241,
+    0.984
+   ],
+   "baseDraws": 222,
+   "baseTriangles": 659810,
+   "baseShadowDraws": 39,
+   "baseShadowTriangles": 185282
+  },
+  {
+   "id": "nagoya-cab-2200",
+   "station": "nagoya",
+   "camera": "cab",
+   "hour": 22,
+   "draws": 145,
+   "triangles": 286920,
+   "shadowActive": false,
+   "shadowDraws": 14,
+   "shadowTriangles": 53210,
+   "programs": 140,
+   "textureMib": 29.99,
+   "gpuMs": 0.73,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    0.692,
+    0.908,
+    0.73
+   ],
+   "baseGpuMs": 0.906,
+   "baseGpuMsRuns": [
+    0.766,
+    0.906,
+    0.92
+   ],
+   "baseDraws": 157,
+   "baseTriangles": 470850,
+   "baseShadowDraws": 37,
+   "baseShadowTriangles": 182714
+  },
+  {
+   "id": "nagoya-exterior-2200",
+   "station": "nagoya",
+   "camera": "exterior",
+   "hour": 22,
+   "draws": 85,
+   "triangles": 282988,
+   "shadowActive": false,
+   "shadowDraws": 17,
+   "shadowTriangles": 57882,
+   "programs": 140,
+   "textureMib": 29.99,
+   "gpuMs": 1.129,
+   "cpuRenderMs": 0.4,
+   "gpuMsRuns": [
+    1.125,
+    1.129,
+    1.155
+   ],
+   "baseGpuMs": 0.852,
+   "baseGpuMsRuns": [
+    1.075,
+    0.852,
+    0.792
+   ],
+   "baseDraws": 98,
+   "baseTriangles": 469510,
+   "baseShadowDraws": 39,
+   "baseShadowTriangles": 185282
+  },
+  {
+   "id": "nagoya-platform-2200",
+   "station": "nagoya",
+   "camera": "platform",
+   "hour": 22,
+   "draws": 161,
+   "triangles": 288596,
+   "shadowActive": false,
+   "shadowDraws": 16,
+   "shadowTriangles": 55778,
+   "programs": 143,
+   "textureMib": 29.99,
+   "gpuMs": 1.098,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    1.224,
+    1.098,
+    0.803
+   ],
+   "baseGpuMs": 0.753,
+   "baseGpuMsRuns": [
+    0.756,
+    0.753,
+    0.752
+   ],
+   "baseDraws": 184,
+   "baseTriangles": 475104,
+   "baseShadowDraws": 39,
+   "baseShadowTriangles": 185282
+  },
+  {
+   "id": "dotonbori-cab-1300",
+   "station": "dotonbori",
+   "camera": "cab",
+   "hour": 13,
+   "draws": 147,
+   "triangles": 338142,
+   "shadowActive": true,
+   "shadowDraws": 13,
+   "shadowTriangles": 52946,
+   "programs": 143,
+   "textureMib": 29.99,
+   "gpuMs": 1.78,
+   "cpuRenderMs": 0.7,
+   "gpuMsRuns": [
+    1.785,
+    1.78,
+    1.033
+   ],
+   "baseGpuMs": 0.955,
+   "baseGpuMsRuns": [
+    0.955,
+    0.707,
+    1.425
+   ],
+   "baseDraws": 202,
+   "baseTriangles": 654502,
+   "baseShadowDraws": 45,
+   "baseShadowTriangles": 182930
+  },
+  {
+   "id": "dotonbori-exterior-1300",
+   "station": "dotonbori",
+   "camera": "exterior",
+   "hour": 13,
+   "draws": 91,
+   "triangles": 334872,
+   "shadowActive": true,
+   "shadowDraws": 16,
+   "shadowTriangles": 55682,
+   "programs": 143,
+   "textureMib": 29.99,
+   "gpuMs": 1.159,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    1.357,
+    1.124,
+    1.159
+   ],
+   "baseGpuMs": 1.287,
+   "baseGpuMsRuns": [
+    1.243,
+    1.287,
+    1.542
+   ],
+   "baseDraws": 144,
+   "baseTriangles": 655622,
+   "baseShadowDraws": 47,
+   "baseShadowTriangles": 185498
+  },
+  {
+   "id": "dotonbori-platform-1300",
+   "station": "dotonbori",
+   "camera": "platform",
+   "hour": 13,
+   "draws": 163,
+   "triangles": 391368,
+   "shadowActive": true,
+   "shadowDraws": 14,
+   "shadowTriangles": 53278,
+   "programs": 143,
+   "textureMib": 29.99,
+   "gpuMs": 1.192,
+   "cpuRenderMs": 0.8,
+   "gpuMsRuns": [
+    1.476,
+    1.192,
+    1.186
+   ],
+   "baseGpuMs": 1.271,
+   "baseGpuMsRuns": [
+    1.27,
+    1.283,
+    1.271
+   ],
+   "baseDraws": 220,
+   "baseTriangles": 712134,
+   "baseShadowDraws": 33,
+   "baseShadowTriangles": 185210
+  },
+  {
+   "id": "dotonbori-cab-2200",
+   "station": "dotonbori",
+   "camera": "cab",
+   "hour": 22,
+   "draws": 137,
+   "triangles": 285750,
+   "shadowActive": false,
+   "shadowDraws": 13,
+   "shadowTriangles": 50878,
+   "programs": 143,
+   "textureMib": 29.99,
+   "gpuMs": 0.799,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    0.816,
+    0.799,
+    0.595
+   ],
+   "baseGpuMs": 0.867,
+   "baseGpuMsRuns": [
+    0.863,
+    0.945,
+    0.867
+   ],
+   "baseDraws": 158,
+   "baseTriangles": 472148,
+   "baseShadowDraws": 45,
+   "baseShadowTriangles": 182930
+  },
+  {
+   "id": "dotonbori-exterior-2200",
+   "station": "dotonbori",
+   "camera": "exterior",
+   "hour": 22,
+   "draws": 78,
+   "triangles": 279744,
+   "shadowActive": false,
+   "shadowDraws": 16,
+   "shadowTriangles": 55682,
+   "programs": 143,
+   "textureMib": 29.99,
+   "gpuMs": 1.051,
+   "cpuRenderMs": 0.4,
+   "gpuMsRuns": [
+    1.048,
+    1.051,
+    1.067
+   ],
+   "baseGpuMs": 0.755,
+   "baseGpuMsRuns": [
+    0.748,
+    0.755,
+    0.934
+   ],
+   "baseDraws": 98,
+   "baseTriangles": 470700,
+   "baseShadowDraws": 47,
+   "baseShadowTriangles": 185498
+  },
+  {
+   "id": "dotonbori-platform-2200",
+   "station": "dotonbori",
+   "camera": "platform",
+   "hour": 22,
+   "draws": 152,
+   "triangles": 338644,
+   "shadowActive": false,
+   "shadowDraws": 14,
+   "shadowTriangles": 53278,
+   "programs": 143,
+   "textureMib": 29.99,
+   "gpuMs": 1.138,
+   "cpuRenderMs": 0.7,
+   "gpuMsRuns": [
+    1.138,
+    1.123,
+    1.138
+   ],
+   "baseGpuMs": 0.775,
+   "baseGpuMsRuns": [
+    0.773,
+    1.116,
+    0.775
+   ],
+   "baseDraws": 188,
+   "baseTriangles": 527500,
+   "baseShadowDraws": 33,
+   "baseShadowTriangles": 185210
+  },
+  {
+   "id": "kamakura-cab-1300",
+   "station": "kamakura",
+   "camera": "cab",
+   "hour": 13,
+   "draws": 161,
+   "triangles": 384430,
+   "shadowActive": true,
+   "shadowDraws": 14,
+   "shadowTriangles": 53242,
+   "programs": 143,
+   "textureMib": 29.98,
+   "gpuMs": 1.806,
+   "cpuRenderMs": 0.8,
+   "gpuMsRuns": [
+    1.813,
+    1.806,
+    1.806
+   ],
+   "baseGpuMs": 1.029,
+   "baseGpuMsRuns": [
+    1.521,
+    1.008,
+    1.029
+   ],
+   "baseDraws": 214,
+   "baseTriangles": 703122,
+   "baseShadowDraws": 33,
+   "baseShadowTriangles": 183574
+  },
+  {
+   "id": "kamakura-exterior-1300",
+   "station": "kamakura",
+   "camera": "exterior",
+   "hour": 13,
+   "draws": 117,
+   "triangles": 337550,
+   "shadowActive": true,
+   "shadowDraws": 16,
+   "shadowTriangles": 55810,
+   "programs": 143,
+   "textureMib": 29.98,
+   "gpuMs": 1.186,
+   "cpuRenderMs": 0.7,
+   "gpuMsRuns": [
+    1.181,
+    1.186,
+    1.196
+   ],
+   "baseGpuMs": 1.299,
+   "baseGpuMsRuns": [
+    1.299,
+    1.279,
+    1.314
+   ],
+   "baseDraws": 155,
+   "baseTriangles": 653982,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 186142
+  },
+  {
+   "id": "kamakura-platform-1300",
+   "station": "kamakura",
+   "camera": "platform",
+   "hour": 13,
+   "draws": 167,
+   "triangles": 386644,
+   "shadowActive": true,
+   "shadowDraws": 16,
+   "shadowTriangles": 55810,
+   "programs": 143,
+   "textureMib": 29.98,
+   "gpuMs": 1.185,
+   "cpuRenderMs": 0.8,
+   "gpuMsRuns": [
+    1.198,
+    1.185,
+    1.175
+   ],
+   "baseGpuMs": 1.245,
+   "baseGpuMsRuns": [
+    1.249,
+    1.242,
+    1.245
+   ],
+   "baseDraws": 195,
+   "baseTriangles": 704162,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 186142
+  },
+  {
+   "id": "kamakura-cab-2200",
+   "station": "kamakura",
+   "camera": "cab",
+   "hour": 22,
+   "draws": 150,
+   "triangles": 331742,
+   "shadowActive": false,
+   "shadowDraws": 13,
+   "shadowTriangles": 51178,
+   "programs": 143,
+   "textureMib": 29.98,
+   "gpuMs": 0.86,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    0.877,
+    0.86,
+    0.636
+   ],
+   "baseGpuMs": 1.187,
+   "baseGpuMsRuns": [
+    1.187,
+    0.79,
+    1.609
+   ],
+   "baseDraws": 182,
+   "baseTriangles": 520124,
+   "baseShadowDraws": 33,
+   "baseShadowTriangles": 183574
+  },
+  {
+   "id": "kamakura-exterior-2200",
+   "station": "kamakura",
+   "camera": "exterior",
+   "hour": 22,
+   "draws": 104,
+   "triangles": 282294,
+   "shadowActive": false,
+   "shadowDraws": 14,
+   "shadowTriangles": 53446,
+   "programs": 143,
+   "textureMib": 29.98,
+   "gpuMs": 1.147,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    1.147,
+    1.172,
+    0.844
+   ],
+   "baseGpuMs": 0.955,
+   "baseGpuMsRuns": [
+    1.091,
+    0.955,
+    0.816
+   ],
+   "baseDraws": 121,
+   "baseTriangles": 468416,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 186142
+  },
+  {
+   "id": "kamakura-platform-2200",
+   "station": "kamakura",
+   "camera": "platform",
+   "hour": 22,
+   "draws": 154,
+   "triangles": 331388,
+   "shadowActive": false,
+   "shadowDraws": 15,
+   "shadowTriangles": 53798,
+   "programs": 143,
+   "textureMib": 29.98,
+   "gpuMs": 1.104,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    1.104,
+    1.106,
+    0.828
+   ],
+   "baseGpuMs": 0.769,
+   "baseGpuMsRuns": [
+    0.765,
+    0.784,
+    0.769
+   ],
+   "baseDraws": 161,
+   "baseTriangles": 518596,
+   "baseShadowDraws": 36,
+   "baseShadowTriangles": 186562
+  },
+  {
+   "id": "enoshima-cab-1300",
+   "station": "enoshima",
+   "camera": "cab",
+   "hour": 13,
+   "draws": 159,
+   "triangles": 365826,
+   "shadowActive": true,
+   "shadowDraws": 13,
+   "shadowTriangles": 51738,
+   "programs": 143,
+   "textureMib": 29.98,
+   "gpuMs": 1.656,
+   "cpuRenderMs": 0.7,
+   "gpuMsRuns": [
+    1.36,
+    1.662,
+    1.656
+   ],
+   "baseGpuMs": 1.174,
+   "baseGpuMsRuns": [
+    0.98,
+    1.174,
+    1.49
+   ],
+   "baseDraws": 195,
+   "baseTriangles": 698078,
+   "baseShadowDraws": 33,
+   "baseShadowTriangles": 183574
+  },
+  {
+   "id": "enoshima-exterior-1300",
+   "station": "enoshima",
+   "camera": "exterior",
+   "hour": 13,
+   "draws": 113,
+   "triangles": 333384,
+   "shadowActive": true,
+   "shadowDraws": 16,
+   "shadowTriangles": 56370,
+   "programs": 143,
+   "textureMib": 29.98,
+   "gpuMs": 1.135,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    1.121,
+    1.139,
+    1.135
+   ],
+   "baseGpuMs": 1.302,
+   "baseGpuMsRuns": [
+    1.276,
+    1.493,
+    1.302
+   ],
+   "baseDraws": 151,
+   "baseTriangles": 653974,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 186142
+  },
+  {
+   "id": "enoshima-platform-1300",
+   "station": "enoshima",
+   "camera": "platform",
+   "hour": 13,
+   "draws": 159,
+   "triangles": 385068,
+   "shadowActive": true,
+   "shadowDraws": 16,
+   "shadowTriangles": 54726,
+   "programs": 143,
+   "textureMib": 29.98,
+   "gpuMs": 1.173,
+   "cpuRenderMs": 0.8,
+   "gpuMsRuns": [
+    1.163,
+    1.173,
+    1.192
+   ],
+   "baseGpuMs": 1.235,
+   "baseGpuMsRuns": [
+    1.23,
+    1.474,
+    1.235
+   ],
+   "baseDraws": 186,
+   "baseTriangles": 702602,
+   "baseShadowDraws": 35,
+   "baseShadowTriangles": 186142
+  },
+  {
+   "id": "enoshima-cab-2200",
+   "station": "enoshima",
+   "camera": "cab",
+   "hour": 22,
+   "draws": 149,
+   "triangles": 314642,
+   "shadowActive": false,
+   "shadowDraws": 12,
+   "shadowTriangles": 49166,
+   "programs": 143,
+   "textureMib": 29.98,
+   "gpuMs": 0.703,
+   "cpuRenderMs": 0.6,
+   "gpuMsRuns": [
+    0.945,
+    0.703,
+    0.586
+   ],
+   "baseGpuMs": 1.553,
+   "baseGpuMsRuns": [
+    1.555,
+    0.895,
+    1.553
+   ],
+   "baseDraws": 163,
+   "baseTriangles": 515080,
+   "baseShadowDraws": 34,
+   "baseShadowTriangles": 183994
+  },
+  {
+   "id": "enoshima-exterior-2200",
+   "station": "enoshima",
+   "camera": "exterior",
+   "hour": 22,
+   "draws": 100,
+   "triangles": 277568,
+   "shadowActive": false,
+   "shadowDraws": 15,
+   "shadowTriangles": 53798,
+   "programs": 143,
+   "textureMib": 29.98,
+   "gpuMs": 0.816,
+   "cpuRenderMs": 0.5,
+   "gpuMsRuns": [
+    1.06,
+    0.811,
+    0.816
+   ],
+   "baseGpuMs": 0.765,
+   "baseGpuMsRuns": [
+    0.851,
+    0.765,
+    0.761
+   ],
+   "baseDraws": 117,
+   "baseTriangles": 468408,
+   "baseShadowDraws": 36,
+   "baseShadowTriangles": 186562
+  },
+  {
+   "id": "enoshima-platform-2200",
+   "station": "enoshima",
+   "camera": "platform",
+   "hour": 22,
+   "draws": 146,
+   "triangles": 330896,
+   "shadowActive": false,
+   "shadowDraws": 15,
+   "shadowTriangles": 54306,
+   "programs": 143,
+   "textureMib": 29.98,
+   "gpuMs": 1.102,
+   "cpuRenderMs": 0.7,
+   "gpuMsRuns": [
+    1.102,
+    1.093,
+    1.215
+   ],
+   "baseGpuMs": 0.777,
+   "baseGpuMsRuns": [
+    0.875,
+    0.757,
+    0.777
+   ],
+   "baseDraws": 152,
+   "baseTriangles": 517036,
+   "baseShadowDraws": 36,
+   "baseShadowTriangles": 186562
+  }
+ ]
+}

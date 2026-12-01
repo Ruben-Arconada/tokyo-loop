@@ -172,8 +172,18 @@ Las 66 filas están en `docs/rc/rc-0.2.4/cost-table.json`, junto a la base de
 | Programas ≤ base + 6 (mismo barrido, sin precalentar) | 107 → 104 |
 | Kit por estación | ≤ 2 draws, ≤ 2.800 tri propios + ≤ 300 de capa común; 0 infracciones en las 30 |
 
-Con precalentamiento los programas son 140 al cargar: es su trabajo. El tiempo
-de GPU del escritorio no es el del teléfono: **el veredicto lo dan las dos
+| ms de GPU en escritorio, cabina (800×370, DPR 2, intercalado ×3) | mediodía **×1,17 (no pasa ≤ 1,00×)**; noche ×0,78 (pasa ≤ 1,10×) |
+| Fases nuevas por frame ≤ 0,1 ms | `f:drawdist` 0,006 · `f:track` 0,005 · `f:stationkit` 0,001 ms |
+
+El sobrecoste de la cabina a mediodía no tiene un responsable único (ni un
+fusible lo devuelve solo): es la suma de las carcasas de estación, las casas y
+el lecho de vía, que en 0.2.3 no se dibujaba. `docs/rc/rc-0.2.4/` guarda las 66
+filas, las tres pasadas de cada lado y el log de la «Prueba de mediodía»
+corrida entera en un Chrome headless de escritorio (454,6 s, p95 9,8 ms,
+programas 155 → 155, 2 frames > 33 ms en el teletransporte inicial).
+
+Con precalentamiento los programas son unos 140-155 al cargar: es su trabajo. El
+tiempo de GPU del escritorio no es el del teléfono: **el veredicto lo dan las dos
 sondas físicas** (nocturna «🌿 Prueba gráfica» y «☀️ Prueba de mediodía», en
 Pausa → Rendimiento con `?tester=1`).
 
