@@ -227,3 +227,29 @@ test('los fusibles de la tercera reunión (cabina y techo del tren) devuelven la
   // The whole cab of the release candidate in one link, as the acta promises Rubén.
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabbake=legacy&cabceil=legacy', false)), ['cabBake=legacy', 'cabCeil=false'])
 })
+
+test('los fusibles de la cuarta reunión: cuatro nacen encendidos y la vista de cabina no la decide la URL salvo que lo diga', () => {
+  const cases: [string, 'fabricTall' | 'facadeFamilies' | 'nearRow' | 'parcels'][] = [
+    ['?fabrictall=off', 'fabricTall'],
+    ['?facadefam=off', 'facadeFamilies'],
+    ['?nearrow=off', 'nearRow'],
+    ['?parcels=off', 'parcels'],
+  ]
+  for (const [query, key] of cases) {
+    assert.equal(GFX_DEFAULTS[key], true, key)
+    assert.equal(parseGfxFlags('', false)[key], true, key)
+    assert.equal(parseGfxFlags(query, false)[key], false, query)
+    assert.equal(parseGfxFlags(`?canon&capture&${query.slice(1)}`, true)[key], false, query)
+    assert.deepEqual(activeGfxFlags(parseGfxFlags(query, false)), [`${key}=false`], query)
+    assert.equal(parseGfxFlags(query.replace(/=.*/, '=1'), true)[key], true, query)
+  }
+  // The cab view: 'auto' means the URL said nothing and the player's own choice decides.
+  assert.equal(GFX_DEFAULTS.cabView, 'auto')
+  assert.equal(parseGfxFlags('', false).cabView, 'auto')
+  assert.equal(parseGfxFlags('?cabview=wide', false).cabView, 'wide')
+  assert.equal(parseGfxFlags('?cabview=classic', true).cabView, 'classic')
+  assert.equal(parseGfxFlags('?cabview=amplia', true).cabView, 'auto')
+  // Either explicit value travels in the log header: both differ from 'auto'.
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabview=classic', false)), ['cabView=classic'])
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabview=wide', false)), ['cabView=wide'])
+})

@@ -130,6 +130,7 @@ export type WorldStream =
   | 'art021-nishiki-edge' // 0.2.1: near-track market vertical slice
   | 'art023-nara-edge' // 0.2.3: fused green park edge between Nishiki and Nara
   | 'veg-corridor' // 0.2.4: railway corridor (Trackside.ts) — post shade only, never placement
+  | 'near-row' // 0.2.4, D4-4: the lineside strip (nearRowLayout.ts) — houses, sheds, walls, hedges
   // RC2 StationKit: one per family, and inside it one draw per kit station in
   // ring order whether or not its recipe has landed yet — so the train that
   // adds Yokohama cannot reseed Sendai (stationKitRecipe.stationKitRngs).

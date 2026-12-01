@@ -275,6 +275,11 @@ cierre con dos cargas limpias de `?canon&checkWorld`.
 | `?cabbake=legacy` / `on` | cabina sombreada como en la candidata (un valor por cara) / horneada por posición (D3-1) | `cabBake` |
 | `?cabceil=legacy` / `on` | tercio superior de la cabina sin / con su fabricación (D3-1) | `cabCeil` |
 | `?cabsky=on` | **opt-in**: tinte de hora en el forro de la cabina (D3-2). Apagado por defecto: dos condiciones firmadas son incompatibles | `cabSky` |
+| `?cabview=classic` / `wide` | vista de cabina por URL (D4-1): gana a la opción de Pausa y no se guarda. Sin él manda la preferencia del jugador y, si no hay, la clásica. No es peldaño: el defecto lo decide Rubén | `cabView` |
+| `?fabrictall=off` | el tejido bajo de la segunda reunión, sin torres ni pared, y apagado de noche (D4-2) | `fabricTall` |
+| `?facadefam=off` | torres con un solo muro por distrito y rótulos igualados a su fachada (D4-3) | `facadeFamilies` |
+| `?nearrow=off` | sin la franja junto a la valla (D4-4) | `nearRow` |
+| `?parcels=off` | suelo sin parcelas ni arrozales (D4-5) | `parcels` |
 
 Escalera de fusibles ante una sonda física que no pase (acta C2): se apagan de
 uno en uno, repitiendo la sonda — `?sky=lite` → `?terrain=lite` y

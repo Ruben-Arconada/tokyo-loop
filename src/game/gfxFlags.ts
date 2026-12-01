@@ -355,6 +355,54 @@ export interface GfxFlags {
    * from the cab.
    */
   readonly trainRoof: boolean
+  /**
+   * `?cabview=classic|wide` — which cab framing this load uses, when the URL
+   * says so (design meeting 4, D4-1). 'auto', the default, means the URL did
+   * not say: the player's own choice in Pause («Cab view», preference
+   * `yamanote-cab-view`) decides, and without one it is the classic framing —
+   * today's lens, exactly. A value from the URL wins over the preference and
+   * is never saved; `?canon` without it is classic; `?frame=legacy` beats
+   * both. 'wide' crops the header down to the visor's lip on 4:3 and 16:10
+   * (a tighter lens and a view offset, the eye and the cab untouched). NOT a
+   * rung of the fuse ladder: which one is the default is Rubén's to decide.
+   * Resolved by `cabView.ts`, never read directly by the framing.
+   */
+  readonly cabView: 'auto' | 'classic' | 'wide'
+  /**
+   * `?fabrictall=off` — the urban fabric as the second design meeting built
+   * it: one low block a lot, 3 to 8 storeys from 15 u out, dim at night
+   * outside the youth streets. Default (D4-2): a one-or-two-storey podium
+   * from 9 u with a tower of 7 to 14 storeys behind it, a wall of four to
+   * eight storeys on the flank the orbit camera does not look over, a taller
+   * second row, and the street lit at night (0.6, 0.96 on youth streets).
+   * `?fabric=off` still removes all of it. First rung of the ladder if the
+   * night probe fails, ahead of any sky fuse.
+   */
+  readonly fabricTall: boolean
+  /**
+   * `?facadefam=off` — towers and tall blocks in the one district wall they
+   * had, and shop signs matched to the value of their facade. Default (D4-3):
+   * finish families per building (tile, concrete, dark glass, sheet), signs
+   * with a value of their own by day and their own night energy on youth and
+   * downtown streets. Uniforms and a flat varying only: the same two facade
+   * programs. `?facade=legacy` still exists and wins.
+   */
+  readonly facadeFamilies: boolean
+  /**
+   * `?nearrow=off` builds the ring without the lineside strip (D4-4,
+   * nearRow.ts): the low houses, sheds, walls, hedges, vending machines and
+   * bicycle racks between 8.5 and 14 u from the track (18 u on quiet
+   * stretches) — the strip the earlier actas forbade building on, which is
+   * half the ground a cab sees.
+   */
+  readonly nearRow: boolean
+  /**
+   * `?parcels=off` — the ground without its parcels (D4-5): no rice paddies
+   * mirroring the sky in spring, no field rows, no jointed lots, in the
+   * terrain shader. Off is today's ground, pixel for pixel. Lifts the old
+   * "nothing painted on the ground" veto by the seven's vote.
+   */
+  readonly parcels: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -406,6 +454,11 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   cabCeil: true,
   cabSky: false,
   trainRoof: true,
+  cabView: 'auto',
+  fabricTall: true,
+  facadeFamilies: true,
+  nearRow: true,
+  parcels: true,
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -480,6 +533,11 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     cabCeil: params.get('cabceil') === 'legacy' ? false : params.get('cabceil') === 'on' ? true : GFX_DEFAULTS.cabCeil,
     cabSky: params.get('cabsky') === 'on',
     trainRoof: params.get('trainroof') !== 'off',
+    cabView: params.get('cabview') === 'wide' ? 'wide' : params.get('cabview') === 'classic' ? 'classic' : 'auto',
+    fabricTall: params.get('fabrictall') !== 'off',
+    facadeFamilies: params.get('facadefam') !== 'off',
+    nearRow: params.get('nearrow') !== 'off',
+    parcels: params.get('parcels') !== 'off',
   }
 }
 

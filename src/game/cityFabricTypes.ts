@@ -50,6 +50,15 @@ export interface FabricLot {
   readonly block: number
   /** Width of the street gap between this lot and the previous one of its side and row (0 inside a block). */
   readonly gapBefore: number
+  /**
+   * The low shop podium in front of the lot's tower (design meeting 4, D4-2),
+   * when it has one: `front` is the distance from the track's centre line to
+   * the podium's face toward the track, `depth` its depth away from it,
+   * `floors` its storeys. Absent under `?fabrictall=off`, on second-row lots
+   * and on the wall flank. Whoever builds beside the track (D4-4, D2-5) reads
+   * it as occupied ground.
+   */
+  readonly podium?: { readonly front: number; readonly depth: number; readonly floors: number }
 }
 
 let published: readonly FabricLot[] = Object.freeze([])
