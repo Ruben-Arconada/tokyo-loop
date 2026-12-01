@@ -128,12 +128,24 @@ export interface SeasonReference {
  *   canopies apart from below, and Dōtonbori's end wall.
  * The hours, the seasons and the kit's bounce light are uniforms and
  * keyframes: no hash. Two clean loads agreed on all eight.
+ *
+ * Re-captured 2026-12-01 as the second design meeting's packages were merged,
+ * one capture per merge. With every fuse of a package off
+ * (`?neonatlas=off&groves=off&ridge=legacy&crowns=legacy`, and so on) the
+ * world is the table just above, eight of eight — that is how each package
+ * was accepted. D2-1 (shop signs) is a layer of the facade program: no hash.
+ * · D2-3 — `neon-signs` NEW and `neon-signs-0…5` GONE (six banner pools merged
+ *   into one mesh over an atlas); `grove-crowns` NEW (261 crowns on the quiet
+ *   stretches); `horizon-peaks` (a three-layer far range in the same pool);
+ *   `pine-foliage` and `canopy-cards` (cones seated on their trunks, cherry
+ *   crowns closed underneath — no tree added or removed).
+ *   The package's own load and the integrator's agreed on all eight.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '60517fd6', structural: '66c6fe7d' },
-  summer: { semantic: 'ce9959b6', structural: 'e08e42e9' },
-  autumn: { semantic: '3064eaed', structural: 'f82ce442' },
-  winter: { semantic: '675fa4b2', structural: '3613175c' },
+  spring: { semantic: '569b358f', structural: '554cb1a6' },
+  summer: { semantic: '61e2220a', structural: 'e937abdc' },
+  autumn: { semantic: 'ba696d35', structural: '01d1a654' },
+  winter: { semantic: '5f026c15', structural: '29ade5ab' },
 }
 
 // ————————————————————————————————————————————————————————————————

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { NEON_RECORD } from './neonAtlas.ts'
 
 /**
  * Night halos — the Cloudpunk trick at Cloudpunk's real price, which is not a
@@ -173,6 +174,23 @@ export class GlowCards {
     scene.traverse((obj) => {
       const group = (obj.userData.semanticGroup as string) ?? ''
       if ((obj as THREE.Mesh).isMesh && !obj.userData.dynamic && CEILING_GROUPS.test(group)) ceilings.push(obj as THREE.Mesh)
+      // The neon in one mesh (D2-3, neonAtlas.ts): its banners ride in the
+      // fused mesh's record table [design, matrix…] instead of an instance
+      // matrix. Same halo as a `neon-signs-<design>` pool, read the same way.
+      if (group === 'neon-signs' && obj.userData.seedTable) {
+        const rec = obj.userData.seedTable as Float32Array
+        const src = SOURCES[0]
+        for (let o = 0; o < rec.length; o += NEON_RECORD * src.stride) {
+          mat.fromArray(rec, o + 1)
+          world.setFromMatrixPosition(mat).applyMatrix4(obj.matrixWorld)
+          pos.push(world.x, world.y + src.yLift, world.z)
+          size.push(src.size * Math.max(0.6, Math.hypot(mat.elements[0], mat.elements[1], mat.elements[2])))
+          tint.set(neonColors[rec[o]] ?? '#ffffff')
+          col.push(tint.r, tint.g, tint.b)
+          roofed.push(src.roofed)
+        }
+        return
+      }
       const inst = obj as THREE.InstancedMesh
       if (!(inst as THREE.InstancedMesh).isInstancedMesh) return
       for (const src of SOURCES) {

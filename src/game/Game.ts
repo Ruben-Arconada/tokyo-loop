@@ -630,6 +630,7 @@ export class Game {
     // about to draw — the loop, a paused frame, the capture harness alike.
     this.scene.onBeforeRender = (renderer, _s, camera) => {
       drawDistance.beforeRender(camera)
+      this.scenery.beforeRender(camera) // D2-3: groves past the fog (Scenery.beforeRender)
       this.trackside?.beforeRender(renderer, camera)
       this.stationKit.beforeRender(camera, renderer.domElement.height)
     }

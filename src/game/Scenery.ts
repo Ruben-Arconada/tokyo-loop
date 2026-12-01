@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Track } from './Track'
-import { applyFootHaze } from './atmosphere'
+import { applyFootHaze, ATMO_UNIFORMS, HAZE_BASE_Y, HAZE_GROUND_LAYER } from './atmosphere'
 import { groundHeightAt, HILL_STATION_ID, mountainRoadPath, trenchPortalOffset, terrainRelief, BASE_GROUND_Y } from './Track'
 import type { DayNightCycle } from './DayNightCycle'
 import { STATIONS, type ZoneTier } from '../data/stations'
@@ -16,16 +16,21 @@ import { AmbienceTrack } from './zoneAmbience'
 import { QUALITY } from './quality'
 import { buildHouseWallArrays, HOUSE_STYLE, HOUSE_STYLE_ATTRIBUTE, HOUSE_WALL_CHAMFER, HOUSE_WALL_FLAT_U0, HOUSE_WALL_FLAT_U1, HOUSE_WALL_RECORD } from './houseWall'
 import { HOUSE_SPREAD_ATTRIBUTE, makeHouseWallMaterial } from './houseWallMaterial'
-import { insidePlatformKeepOut, onAuthoredGround } from './tracksideClearance'
+import { onAuthoredGround } from './tracksideClearance'
 import { SHELL_CLEARANCE, ShellClearance } from './stationShells'
-import { PLATFORM_GEOM } from './City'
-import { ART021_STATIONS } from './art021Contract'
-import { ART023_STATIONS } from './art023Contract'
 import { drawDistance } from './drawDistance'
+import { PLATFORM_GEOM } from './platformGeom.ts'
 import { makeFacadeMaterial } from './facadeShader'
 import { SKYLINE_PALETTE, LEGACY_SKYLINE_EMISSIVE } from './facadeLayout.ts'
+import { LEGACY_PEAKS_MAX, makeRidgeGeometry, rangeInstances, FUJI, RIDGE_TEX_ROWS, ridgeTexel, skyFloor } from './ridgeLayout.ts'
+import { CROWN_TOP, GROVE_CROWN_TRIANGLES, GROVE_RULES, crownSize, groveBaseRing, groveCrownArrays, layoutGroves, type GroveHouse, type GroveWorld, type SightTarget } from './groveLayout.ts'
+import { chunkSpheres, enforceGroveBudget, floatingCrowns, inViewBound, sightOcclusions, yashikiOffSide, type GroveReport } from './groveContract.ts'
+import { NEON_BANNER_H, NEON_BANNER_W, NEON_PER_DESIGN, fuseNeonBanners, neonRecords, paintNeonAtlasLevels, placeNeonSigns } from './neonAtlas.ts'
 
 const N = STATIONS.length
+
+/** Floats per crown in the grove cull table: x, y, z, reach, top, size. */
+const GROVE_CULL_STRIDE = 6
 
 /**
  * The zone tier of the stretch a loop fraction falls in — the tier of the
@@ -393,6 +398,20 @@ export class Scenery {
   private rngCoast = worldStream('coast')
   private rngTunnel = worldStream('tunnel')
   private rngClouds = worldStream('clouds')
+  /** What the groves (D2-3) are placed against, collected as the builders run — no dice of their own. */
+  private scrubMat: THREE.MeshStandardMaterial | null = null
+  private readonly groveHouses: GroveHouse[] = []
+  private readonly lineBoards: { t: number; x: number; y: number; z: number }[] = []
+  /** The far range (D2-3 ridge): its unlit material, tinted by the sky every frame, and its per-ridge colours; null under `?ridge=legacy`. */
+  private ridge: { colours: THREE.BufferAttribute; texels: THREE.DataTexture; version: number; sky: number[] } | null = null
+  /** The sky dome's material (DayNightCycle), whose uniforms tint the far range. */
+  private dome: THREE.ShaderMaterial | null = null
+  /** Scratch for the grove cull (no allocation per frame). */
+  private readonly groveFrustum = new THREE.Frustum()
+  private readonly groveProj = new THREE.Matrix4()
+  private readonly groveSphere = new THREE.Sphere()
+  /** The grove meshes and their crowns as the cull reads them: GROVE_CULL_STRIDE floats per crown. */
+  private readonly groveCull: { mesh: THREE.InstancedMesh; crowns: Float32Array }[] = []
 
   /** What the station shells occupy (stationShells.ts): trees, houses, pylons and poles keep out of it. */
   private readonly shells: ShellClearance
@@ -423,6 +442,7 @@ export class Scenery {
     this.buildCrossings()
     this.buildTunnel()
     this.buildCoast()
+    this.buildGroves()
     this.buildClouds()
     // LAST: every tree builder above has fed the card cloud by now — one
     // instanced mesh for all crowns on the ring, pools registered over its
@@ -649,52 +669,97 @@ export class Scenery {
    * (its own range already stands there, tied to the mountain road).
    */
   private buildDistantRanges() {
-    const CLUSTERS = 8
-    const PEAKS_MAX = CLUSTERS * 3
-    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true })
-    const peaks = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 9), mat, PEAKS_MAX)
-    peaks.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(PEAKS_MAX * 3), 3)
-    const dummy = new THREE.Object3D()
-    const tint = new THREE.Color()
-    const dir = new THREE.Vector3()
-    let pi = 0
-    for (let c = 0; c < CLUSTERS; c++) {
-      const t = c / CLUSTERS + (this.rngTerrain() - 0.5) * 0.04
-      const tt = ((t % 1) + 1) % 1
-      if (tt > 0.70 && tt < 0.95) continue // bay arc: keep the horizon open for the sea
-      if (tt > 0.19 && tt < 0.31) continue // hill arc: the road's own range lives here
-      const p = this.track.pointAt(tt)
-      dir.set(p.x, 0, p.z).normalize()
-      const peaksHere = 2 + Math.floor(this.rngTerrain() * 2)
-      for (let k = 0; k < peaksHere && pi < PEAKS_MAX; k++) {
-        const out = 1600 + this.rngTerrain() * 900
-        const alongJitter = (this.rngTerrain() - 0.5) * 700
-        const side = new THREE.Vector3(-dir.z, 0, dir.x)
-        const base = new THREE.Vector3(p.x, 0, p.z)
-          .addScaledVector(dir, out)
-          .addScaledVector(side, alongJitter)
-        const h = 200 + this.rngTerrain() * 230
-        const r = 420 + this.rngTerrain() * 380
-        // Buried 15 deep: the plain now rolls ±14 (terrain 2.0), and a
-        // floating mountain skirt is worse than losing a few meters of cone.
-        dummy.position.set(base.x, h * 0.5 - 15, base.z)
-        dummy.scale.set(r, h, r)
-        dummy.rotation.set(0, this.rngTerrain() * Math.PI, 0)
-        dummy.updateMatrix()
-        peaks.setMatrixAt(pi, dummy.matrix)
-        tint.setHSL(0.4 + this.rngTerrain() * 0.04, 0.2, 0.16 + this.rngTerrain() * 0.06)
-        peaks.setColorAt(pi, tint)
-        pi++
-      }
+    // The candidate's cones are rolled in BOTH modes: with the ridge on they
+    // are discarded, but their terrain dice are spent exactly as before, so
+    // the road grit, the hill dressing and the vegetation sampler that draw
+    // from 'terrain' after this are the draws they were (ridgeLayout.ts).
+    const { placed, ridge } = rangeInstances(this.track, this.rngTerrain, GFX.ridge ? worldStream('ridge') : null)
+    if (ridge) {
+      this.buildRidgeMesh(placed, ridge.footprints.map((f) => f.layer))
+      return
     }
-    peaks.count = pi
+    // `?ridge=legacy`: the candidate's lit, flat-shaded cones, to the byte.
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true })
+    const peaks = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 9), mat, LEGACY_PEAKS_MAX)
+    peaks.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(LEGACY_PEAKS_MAX * 3), 3)
+    placed.forEach((inst, i) => {
+      peaks.setMatrixAt(i, inst.matrix)
+      peaks.setColorAt(i, inst.color)
+    })
+    peaks.count = placed.length
     peaks.instanceMatrix.needsUpdate = true
     if (peaks.instanceColor) peaks.instanceColor.needsUpdate = true
+    peaks.castShadow = false
     this.scene.add(tagGroup(peaks, 'horizon-peaks'))
     // The horizon votes with the season too: ochre koyo ridges in autumn,
     // deep summer green, snowed-in winter (the panel caught spring peaks
     // photobombing the autumn postcard).
     this.seasonalPools.push(registerPool('mountain', peaks.instanceColor!))
+  }
+
+  /**
+   * The far range (D2-3): drawn UNLIT and UNFOGGED in the sky's own colour
+   * (ridgeLayout.ts, ridgeShade/ridgeTexel): each crest is its layer's
+   * fraction of the darkest sky that can stand above it, and each foot
+   * melts into the haze band, repainted from the sky as it moves. Lit, the near layer was
+   * black facets at noon and paler than the navy sky at night; fogged, the
+   * far layer took the band's colour, paler than the sky just above it.
+   *
+   * One draw and NO new program: an unlit instanced material with instance
+   * colours would have been a program of its own (measured: +1). So the
+   * ridges are merged into one plain mesh, and each one's colours are a
+   * column of a small texture its vertices point at — the unlit, textured,
+   * untoned, unfogged program the game already has. The seasonal repaint
+   * still runs on a colour per ridge ('mountain' pool) and the texture
+   * follows it (beforeRender). Tone mapping is off because it lifts
+   * mid-tones past the sky.
+   */
+  private buildRidgeMesh(placed: readonly { matrix: THREE.Matrix4; color: THREE.Color }[], layers: readonly number[]) {
+    const unit = makeRidgeGeometry()
+    const up = unit.getAttribute('position')
+    const uidx = unit.getIndex()!
+    const n = placed.length
+    const pos = new Float32Array(n * up.count * 3)
+    const uv = new Float32Array(n * up.count * 2)
+    const index = new Uint16Array(n * uidx.count)
+    const v = new THREE.Vector3()
+    placed.forEach((inst, i) => {
+      for (let k = 0; k < up.count; k++) {
+        v.fromBufferAttribute(up, k).applyMatrix4(inst.matrix)
+        pos.set([v.x, v.y, v.z], (i * up.count + k) * 3)
+        // u: this ridge's column; v: its height fraction, onto the rows' centres.
+        uv.set([(i + 0.5) / n, (0.5 + up.getY(k) * (RIDGE_TEX_ROWS - 1)) / RIDGE_TEX_ROWS], (i * up.count + k) * 2)
+      }
+      for (let k = 0; k < uidx.count; k++) index[i * uidx.count + k] = uidx.getX(k) + i * up.count
+    })
+    unit.dispose()
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
+    geo.setIndex(new THREE.BufferAttribute(index, 1))
+    // Unlit, so they shade nothing — but a geometry with normals is what the
+    // game's other unlit textured meshes are, and the program key says so.
+    geo.computeVertexNormals()
+    geo.computeBoundingSphere()
+    // One colour per ridge: the seasonal pool repaints this, the texture copies it.
+    const colours = new THREE.BufferAttribute(new Float32Array(n * 3), 3)
+    placed.forEach((inst, i) => colours.setXYZ(i, inst.color.r, inst.color.g, inst.color.b))
+    // A column per ridge, a row per step of its foot fade: the colours as
+    // they come out on screen (sRGB bytes; the material is white, unlit,
+    // untoned and unfogged), rewritten when the sky or the season moves.
+    const texels = new THREE.DataTexture(new Uint8Array(n * RIDGE_TEX_ROWS * 4), n, RIDGE_TEX_ROWS, THREE.RGBAFormat)
+    texels.colorSpace = THREE.SRGBColorSpace
+    texels.magFilter = THREE.LinearFilter
+    texels.minFilter = THREE.LinearFilter
+    texels.generateMipmaps = false
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: texels, toneMapped: false, fog: false })
+    const mesh = new THREE.Mesh(geo, mat)
+    mesh.castShadow = false
+    // Ridges per layer, nearest first (planted in that order).
+    mesh.userData.ridgeLayers = [0, 1, 2].map((l) => layers.filter((x) => x === l).length)
+    this.scene.add(tagGroup(mesh, 'horizon-peaks'))
+    this.seasonalPools.push(registerPool('mountain', colours))
+    this.ridge = { colours, texels, version: -1, sky: [] }
   }
 
   /** Loop-center-relative outward placement: from a station's track point, step away from the loop center. */
@@ -752,9 +817,10 @@ export class Scenery {
     // Concave shield profile: exponent > 1 pulls the mid-slopes IN (slender
     // summit flanks flaring into a wide skirt). The first attempt used 0.7,
     // which bulges the other way and turned the mountain into a giant dome.
-    const FUJI_R = 1750
-    const FUJI_H = 780
-    const fujiProfile = (h01: number) => Math.pow(1 - h01, 1.45)
+    // Shared with the far range (ridgeLayout.ts), which must never outgrow or hide it.
+    const FUJI_R = FUJI.r
+    const FUJI_H = FUJI.h
+    const fujiProfile = (h01: number) => Math.pow(1 - h01, 1.45) // = fujiRadiusAt / FUJI_R
     const bodyPts: THREE.Vector2[] = []
     for (let i = 0; i <= 24; i++) {
       const h = i / 24
@@ -766,7 +832,7 @@ export class Scenery {
     applyFootHaze(this.fujiBodyMat, FUJI_H, 'fuji-foot-haze')
     applyFootHaze(this.fujiSnowMat, FUJI_H, 'fuji-foot-haze')
     const fuji = new THREE.Mesh(new THREE.LatheGeometry(bodyPts, 48), this.fujiBodyMat)
-    const fujiPos = new THREE.Vector3(-3650, -60, 2600) // base sunk under the plain
+    const fujiPos = new THREE.Vector3(FUJI.x, FUJI.baseY, FUJI.z) // base sunk under the plain
     fuji.position.copy(fujiPos)
     this.scene.add(tagGroup(fuji, 'fuji-body'))
     // Snow cap: same profile pushed 4% proud (coplanar cones shimmered), and
@@ -1098,10 +1164,16 @@ export class Scenery {
       dummy.updateMatrix()
       draft.part(dummy, 0.32 * scale, groundY, groundY + 2.6 * scale)
 
-      dummy.position.set(pos.x, groundY + (2.6 + 2.2) * scale, pos.z)
+      // The cone's base used to sit ON the trunk's top (2.6 up, the trunk's
+      // own top at 2.5): a dark cone hovering on a hairline trunk, which the
+      // platform camera read as floating (cctv-11, Fukuoka). With the D2-3
+      // crown fix the cone comes down over the trunk to 1.4: the trunk runs
+      // up into it, and 1.4 of it shows.
+      const coneBase = GFX.crowns ? 1.4 : 2.6
+      dummy.position.set(pos.x, groundY + (coneBase + 2.2) * scale, pos.z)
       dummy.scale.setScalar(scale)
       dummy.updateMatrix()
-      draft.part(dummy, 1.6 * scale, groundY + 2.6 * scale, groundY + 7 * scale)
+      draft.part(dummy, 1.6 * scale, groundY + coneBase * scale, groundY + (coneBase + 4.4) * scale)
       tint.setHSL(0.32 + this.rngVeg() * 0.05, 0.32, 0.2 + this.rngVeg() * 0.1)
       if (draft.refusedBy(this.shells)) {
         this.refuse('pine-trunks')
@@ -1127,6 +1199,7 @@ export class Scenery {
     // bare billiard felt, weighted toward quiet zones like the pines.
     const scrubCount = 520
     const scrubMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 })
+    this.scrubMat = scrubMat
     // Lumpy, not spherical: perfect balls showed their intersection seams
     // wherever two bushes overlapped; noised lumps melt into one mass.
     const scrub = new THREE.InstancedMesh(makeLumpySphereGeometry(1, 6, 5), scrubMat, scrubCount)
@@ -1655,6 +1728,8 @@ export class Scenery {
           continue
         }
         houseIdx++
+        // For the windbreaks (groveLayout.ts): where the house and its yard stand. No dice.
+        this.groveHouses.push({ x: pos.x, z: pos.z, reach: houseReach, t, off: side * off })
       }
     }
 
@@ -1875,150 +1950,101 @@ export class Scenery {
 
   /**
    * Vertical neon signs clustered around downtown/youth/business stations —
-   * pylon-mounted billboard columns that blaze at night. One InstancedMesh
-   * per sign design (6 designs) keeps draw calls flat.
+   * pylon-mounted billboard columns that blaze at night. Where they go is
+   * placeNeonSigns (neonAtlas.ts), which rolls the signage dice exactly as
+   * this method always did. Since D2-3 they draw as ONE mesh over a six-cell
+   * atlas; `?neonatlas=off` draws the six instanced pools of the candidate.
    */
   private buildNeonSigns() {
     // Each sign is a front/back pair of instances (rotated π) rather than a
     // DoubleSide plane, so the kanji never renders mirrored from behind.
-    const perDesign = 60
-    const dummy = new THREE.Object3D()
-    const meshes: THREE.InstancedMesh[] = []
-    const counters: number[] = []
-    // Instances ROLLED per design, as opposed to placed: the pool-full check
-    // below must keep reading what it always read, or a sign that is rolled
-    // and then turned away (see the platform keep-out) would let a later
-    // one through that used to stop after a single die — and from there on
-    // every signage roll would land on a different sign.
-    const rolled: number[] = []
+    const placed = placeNeonSigns(this.track, this.shells, this.rngSignage, NEON_SIGNS.length)
+    for (let r = 0; r < placed.shellRefusals; r++) this.refuse('neon-sign-poles')
     // The pylon the comment above always promised. The signs used to hang at
     // an ABSOLUTE height with nothing under them — dark planes nobody read by
     // day, until the night halos lit them up as a swarm of levitating lights
     // (Rubén, first lap after the ambience build). Centre-mounted pole,
     // double-faced banner: the standard Japanese pylon sign.
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x2b2e33, roughness: 0.85 })
-    const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.12, 1, 6), poleMat, (perDesign * NEON_SIGNS.length) / 2)
-    let poleCount = 0
-    for (const design of NEON_SIGNS) {
-      const tex = makeNeonSignTexture(design.text, design.bg, design.fg)
+    const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.12, 1, 6), poleMat, (NEON_PER_DESIGN * NEON_SIGNS.length) / 2)
+    placed.poles.forEach((m, i) => poles.setMatrixAt(i, m))
+    const textures = NEON_SIGNS.map((design) => makeNeonSignTexture(design.text, design.bg, design.fg))
+    const bannerGeometry = new THREE.PlaneGeometry(NEON_BANNER_W, NEON_BANNER_H)
+    const neonMaterial = (map: THREE.Texture) => {
       const mat = new THREE.MeshStandardMaterial({
-        map: tex,
+        map,
         emissive: 0xffffff,
-        emissiveMap: tex,
+        emissiveMap: map,
         emissiveIntensity: 0.08,
         roughness: 0.6,
       })
       this.neonMats.push(mat)
-      const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.1, 5.8), mat, perDesign)
-      meshes.push(mesh)
-      counters.push(0)
-      rolled.push(0)
+      return mat
     }
 
-    // Neon density is the loudest zone-contrast signal: none in quiet
-    // stretches, a shopfront or two in mid ones, a wall of them downtown.
-    const NEON_PER_TIER: Record<ZoneTier, number> = { quiet: 0, mid: 2, urban: 10 }
-    const trackLen = this.track.getLength()
-    for (let s = 0; s < N; s++) {
-      const station = STATIONS[s]
-      const base = NEON_PER_TIER[station.theme.tier]
-      if (base <= 0) continue
-      const marker = this.track.markerFor(s)
-      const signsHere = station.landmark ? Math.round(base * 1.4) : base
-      // `normal` below is the driver's right, so a left-hand platform is -1.
-      const platformSide = station.doorSide === 'left' ? -1 : 1
-      const authoredStation = (ART021_STATIONS as readonly number[]).includes(s) || (ART023_STATIONS as readonly number[]).includes(s)
-      for (let k = 0; k < signsHere; k++) {
-        const design = Math.floor(this.rngSignage() * NEON_SIGNS.length)
-        if (rolled[design] + 2 > perDesign) continue
-        const t = marker.tFraction + (this.rngSignage() - 0.3) * 0.014
-        // A sign floating over the trench hole would hang in mid-air.
-        if (this.track.trenchDepthAt(t) > 0.25) continue
-        const p = this.track.pointAt(t)
-        const tangent = this.track.tangentAt(t)
-        const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
-        const side = this.rngSignage() < 0.5 ? 1 : -1
-        const off = 13 + this.rngSignage() * 24
-        const pos = p.clone().addScaledVector(normal, side * off)
-        const yaw = Math.atan2(normal.x, normal.z) + (side < 0 ? Math.PI : 0) + (this.rngSignage() - 0.5) * 0.5
-        const scale = 0.85 + this.rngSignage() * 0.6
-        // Same die the old absolute height burned, re-read as ground
-        // clearance — the draw COUNT must not change or every signage roll
-        // after this one reshuffles.
-        const clearance = 0.6 + this.rngSignage() * 2.2
-        rolled[design] += 2
-        // The spread is -53…+124 units along the track on a random side at
-        // 13…37 out: nothing stopped a pylon from landing ON the platform
-        // (3…14 out, canopy to 15.5), where it stood through the slab and
-        // out of the roof with its halo burning inside the station. Turned
-        // away here, with all seven of its dice already rolled, so every
-        // sign after it is the sign it was.
-        if (insidePlatformKeepOut((t - marker.tFraction) * trackLen, side === platformSide, off, PLATFORM_GEOM, authoredStation)) continue
-        // …nor in a station shell, which runs further back and further along
-        // than the slab (−53…+124 is well past a vignette's end). The banner
-        // is 1.1 wide on a centred pole: its half-width is the plan radius.
-        if (this.shells.propBlocked(pos.x, pos.z, 0.55 * scale)) {
-          this.refuse('neon-sign-poles')
-          continue
-        }
-        const groundY = groundHeightAt(p.y, off)
-        const half = 2.9 * scale
-        const y = groundY + clearance + half
-        // Face roughly across the track so the driver reads them straight on.
-        for (const flip of [0, Math.PI]) {
-          dummy.position.set(pos.x, y, pos.z)
-          dummy.rotation.set(0, yaw + flip, 0)
-          dummy.scale.setScalar(scale)
-          dummy.updateMatrix()
-          meshes[design].setMatrixAt(counters[design]++, dummy.matrix)
-        }
-        // One pole per banner pair, buried 0.4 into the ground and reaching
-        // just past the sign's top rail.
-        const poleTop = y + half + 0.12
-        const poleBase = groundY - 0.4
-        dummy.position.set(pos.x, (poleBase + poleTop) / 2, pos.z)
-        dummy.rotation.set(0, 0, 0)
-        dummy.scale.set(1, poleTop - poleBase, 1)
-        dummy.updateMatrix()
-        poles.setMatrixAt(poleCount++, dummy.matrix)
-      }
+    if (GFX.neonAtlas) {
+      // One mesh, one material, one draw. The six pictures go into the atlas
+      // (neonAtlas.ts: gutters of their own background, five levels built
+      // cell by cell, so no level mixes two designs), and the six canvases
+      // that painted them are never uploaded.
+      const levels = paintNeonAtlasLevels(
+        textures.map((t) => t.image as HTMLCanvasElement),
+        NEON_SIGNS.map((d) => d.bg),
+        (w, h) => {
+          const c = document.createElement('canvas')
+          c.width = w
+          c.height = h
+          return c
+        },
+      )
+      for (const t of textures) t.dispose()
+      const atlas = new THREE.CanvasTexture(levels[0] as HTMLCanvasElement)
+      atlas.mipmaps = levels as unknown as HTMLCanvasElement[]
+      atlas.generateMipmaps = false
+      atlas.colorSpace = THREE.SRGBColorSpace
+      atlas.needsUpdate = true
+      const banners = new THREE.Mesh(fuseNeonBanners(placed.banners), neonMaterial(atlas))
+      // What the fingerprint digests and the night halos read back: a plain
+      // mesh would otherwise only hand them its identity transform.
+      banners.userData.seedTable = neonRecords(placed.banners)
+      banners.castShadow = GFX.shadowLegacy
+      this.scene.add(tagGroup(banners, 'neon-signs'))
+    } else {
+      placed.banners.forEach((list, i) => {
+        const mesh = new THREE.InstancedMesh(bannerGeometry, neonMaterial(textures[i]), NEON_PER_DESIGN)
+        list.forEach((m, k) => mesh.setMatrixAt(k, m))
+        mesh.count = list.length
+        mesh.instanceMatrix.needsUpdate = true
+        // Grounded things throw shadows — that anchor is half of what makes
+        // the pylons read as planted rather than parked (Rubén's audit ask).
+        // Since 0.2.4 ONE proxy casts for all six designs (below): each design
+        // pool spans the ring, so each was a draw in every shadow pass.
+        mesh.castShadow = GFX.shadowLegacy
+        // One group per DESIGN, not one for all the neon: the designs share a
+        // geometry and differ only by texture, so a single name would let an
+        // instance move between designs without the hash noticing.
+        this.scene.add(tagGroup(mesh, `neon-signs-${i}`))
+      })
     }
-    meshes.forEach((mesh, i) => {
-      mesh.count = counters[i]
-      mesh.instanceMatrix.needsUpdate = true
-      // Grounded things throw shadows — that anchor is half of what makes
-      // the pylons read as planted rather than parked (Rubén's audit ask).
-      // Since 0.2.4 ONE proxy casts for all six designs (below): each design
-      // pool spans the ring, so each was a draw in every shadow pass.
-      mesh.castShadow = GFX.shadowLegacy
-      // One group per DESIGN, not one for all the neon: the designs share a
-      // geometry and differ only by texture, so a single name would let an
-      // instance move between designs without the hash noticing.
-      this.scene.add(tagGroup(mesh, `neon-signs-${i}`))
-    })
     // The banners' shadow, in one draw instead of six. The designs share a
     // geometry and differ only by texture, which a shadow map never reads;
     // and a banner is two planes back to back, so the proxy takes one of each
     // pair and casts from both faces. Invisible in the colour pass (colour
-    // and depth writes off), like the cherry crowns' proxies.
-    const bannerTotal = counters.reduce((a, b) => a + b, 0)
+    // and depth writes off), like the cherry crowns' proxies. Identical with
+    // or without the atlas.
+    const bannerTotal = placed.banners.reduce((a, b) => a + b.length, 0)
     if (!GFX.shadowLegacy && bannerTotal > 0) {
       const proxyMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })
-      const proxy = new THREE.InstancedMesh(meshes[0].geometry, proxyMat, bannerTotal / 2)
+      const proxy = new THREE.InstancedMesh(bannerGeometry, proxyMat, bannerTotal / 2)
       let n = 0
-      meshes.forEach((mesh, i) => {
-        // Pairs were written consecutively (flip 0, then π): keep the first of each.
-        for (let k = 0; k < counters[i]; k += 2) {
-          mesh.getMatrixAt(k, dummy.matrix)
-          proxy.setMatrixAt(n++, dummy.matrix)
-        }
-      })
+      // Pairs were written consecutively (flip 0, then π): keep the first of each.
+      for (const list of placed.banners) for (let k = 0; k < list.length; k += 2) proxy.setMatrixAt(n++, list[k])
       proxy.count = n
       proxy.instanceMatrix.needsUpdate = true
       proxy.castShadow = true
       this.scene.add(tagGroup(proxy, 'neon-sign-shadow'))
     }
-    poles.count = poleCount
+    poles.count = placed.poles.length
     poles.instanceMatrix.needsUpdate = true
     // The banner above casts; a 0.2-wide pole under it adds nothing a texel
     // can hold.
@@ -2509,6 +2535,7 @@ export class Scenery {
         poles.setMatrixAt(pi++, dummy.matrix)
 
         dummy.position.set(pos.x, groundY + 2.15, pos.z)
+        this.lineBoards.push({ t, x: pos.x, y: groundY + 2.15, z: pos.z })
         // Face the oncoming cab: plane +Z looks back down the travel direction.
         dummy.rotation.set(0, Math.atan2(-tangent.x, -tangent.z), 0)
         dummy.updateMatrix()
@@ -3087,6 +3114,283 @@ export class Scenery {
     this.seasonalPools.push(registerPool('pine', crowns.instanceColor!))
   }
 
+  /**
+   * The groves (D2-3): 雑木林 masses and 屋敷林 windbreaks on the quiet
+   * stretches. Where they go is groveLayout.ts, on its own 'groves' stream,
+   * against everything the builders above have already placed (houses,
+   * boards, the road, the shells); what they may cost is groveContract.ts,
+   * enforced here with the same function the test runs. One mesh per open
+   * run of the ring, in the scrub's own material (same program), no shadow,
+   * no cut-out, no texture; switched off past the fog by the draw-distance
+   * pass. `?groves=off` builds none and rolls none of their dice.
+   */
+  private buildGroves() {
+    if (!GFX.groves || !this.scrubMat) return
+    const track = this.track
+    const len = track.getLength()
+    const markers = STATIONS.map((_, i) => track.markerFor(i).tFraction)
+    const wrap = (t: number) => ((t % 1) + 1) % 1
+    const at = (t: number, off: number) => {
+      const p = track.pointAt(wrap(t))
+      const f = track.tangentAt(wrap(t))
+      const l = Math.hypot(f.x, f.z)
+      return { x: p.x - (f.z / l) * off, y: p.y, z: p.z + (f.x / l) * off }
+    }
+    // The driver's sight targets: every station (300 u, both ways), its
+    // approach boards as built (300 u), the level crossing (260 u each way)
+    // and the tunnel portals (150 u each way).
+    const sights: SightTarget[] = []
+    for (let s = 0; s < N; s++) {
+      const pts = [-PLATFORM_GEOM.len / 2, 0, PLATFORM_GEOM.len / 2].map((d) => {
+        const p = at(markers[s] + d / len, 0)
+        return { x: p.x, y: p.y + 2, z: p.z }
+      })
+      sights.push({ kind: 'station', t: markers[s], points: pts, reach: 300, both: true })
+    }
+    for (const b of this.lineBoards) sights.push({ kind: 'board', t: b.t, points: [{ x: b.x, y: b.y, z: b.z }], reach: 300, both: false })
+    const crossT = this.crossingTFraction()
+    sights.push({ kind: 'crossing', t: crossT, points: [-6, 0, 6].map((o) => ({ ...at(crossT, o), y: at(crossT, o).y + 1.5 })), reach: 260, both: true })
+    const center = track.trenchCenterFraction
+    for (const tp of [center - trenchPortalOffset(), center + trenchPortalOffset()]) {
+      sights.push({ kind: 'portal', t: tp, points: [{ ...at(tp, 0), y: at(tp, 0).y + 3 }], reach: 150, both: true })
+    }
+    const world: GroveWorld = {
+      length: len,
+      pointAt: (t) => track.pointAt(wrap(t)),
+      tangentAt: (t) => track.tangentAt(wrap(t)),
+      trenchDepthAt: (t) => track.trenchDepthAt(wrap(t)),
+      markers,
+      tiers: STATIONS.map((st) => st.theme.tier),
+      bay: STATIONS.map((st) => st.theme.district === 'bay'),
+      doorLeft: STATIONS.map((st) => st.doorSide === 'left'),
+      groundAt: (t, off, x, z) => groundHeightAt(track.pointAt(wrap(t)).y, off) + terrainRelief(x, z, Math.abs(off)),
+      propBlocked: (x, z, r) => this.shells.propBlocked(x, z, r),
+      nearRoad: (x, z, r) => this.isNearRoad(x, z, r),
+      houses: this.groveHouses,
+      sights,
+      hillCenter: markers[STATIONS.findIndex((st) => st.id === HILL_STATION_ID)],
+      naraIndex: STATIONS.findIndex((st) => st.id === 'nara'),
+    }
+    const layout = layoutGroves(world, worldStream('groves'))
+
+    // The unit crown: a once-subdivided icosphere, shared vertices so it
+    // shades round — its underside turns from the sun and darkens on its own
+    // (no vertex colours) — with the buried faces of its base left out.
+    const arrays = groveCrownArrays()
+    const geo = new THREE.BufferGeometry()
+    Object.assign(geo, { type: 'GroveCrownGeometry', parameters: { baseRing: GROVE_RULES.baseRing } })
+    geo.setAttribute('position', new THREE.BufferAttribute(arrays.position, 3))
+    geo.setIndex(new THREE.BufferAttribute(arrays.index, 1))
+    geo.computeVertexNormals()
+    const dummy = new THREE.Object3D()
+    const tint = new THREE.Color()
+    const meshes: THREE.InstancedMesh[] = []
+    for (const chunk of layout.chunks) {
+      // Windbreaks after the coppice, so each kind is one range of the tint
+      // attribute: maples redden, the evergreens stay (registerPool ranges).
+      const zoki = chunk.groves.filter((g) => g.kind === 'zoki').flatMap((g) => g.crowns)
+      const yashiki = chunk.groves.filter((g) => g.kind === 'yashiki').flatMap((g) => g.crowns)
+      const crowns = [...zoki, ...yashiki]
+      if (crowns.length === 0) continue
+      const mesh = new THREE.InstancedMesh(geo, this.scrubMat, crowns.length)
+      mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(crowns.length * 3), 3)
+      crowns.forEach((k, i) => {
+        dummy.position.set(k.x, k.y, k.z)
+        dummy.rotation.set(0, k.yaw, 0)
+        dummy.scale.set(k.rx, k.ry, k.rz)
+        dummy.updateMatrix()
+        mesh.setMatrixAt(i, dummy.matrix)
+        mesh.setColorAt(i, tint.setHSL(k.h, k.s, k.l))
+      })
+      mesh.instanceMatrix.needsUpdate = true
+      mesh.instanceColor.needsUpdate = true
+      mesh.castShadow = false
+      mesh.computeBoundingSphere()
+      this.scene.add(tagGroup(mesh, 'grove-crowns'))
+      // What beforeRender's fog and size tests read: each crown's centre, reach, top and largest size.
+      const cull = new Float32Array(crowns.length * GROVE_CULL_STRIDE)
+      crowns.forEach((k, i) => cull.set([k.x, k.y, k.z, Math.max(k.rx, k.ry, k.rz), k.y + CROWN_TOP * k.ry, crownSize(k.rx, k.ry, k.rz)], i * GROVE_CULL_STRIDE))
+      this.groveCull.push({ mesh, crowns: cull })
+      if (zoki.length) this.seasonalPools.push(registerPool('broadleaf', mesh.instanceColor, 0, zoki.length))
+      if (yashiki.length) this.seasonalPools.push(registerPool('pine', mesh.instanceColor, zoki.length, yashiki.length))
+      meshes.push(mesh)
+    }
+
+    // The contract, from what was actually built (groveContract.ts).
+    const ring: { x: number; z: number; y: number }[] = []
+    for (let i = 0; i < 2000; i++) ring.push(track.pointAt(i / 2000))
+    const groundAtXZ = (x: number, z: number) => {
+      let best = 0
+      let bd = Infinity
+      for (let i = 0; i < ring.length; i++) {
+        const d = (ring[i].x - x) ** 2 + (ring[i].z - z) ** 2
+        if (d < bd) {
+          bd = d
+          best = i
+        }
+      }
+      const t = best / ring.length
+      const p = track.pointAt(t)
+      const f = track.tangentAt(t)
+      const l = Math.hypot(f.x, f.z)
+      const off = (x - p.x) * (-f.z / l) + (z - p.z) * (f.x / l)
+      return groundHeightAt(p.y, off) + terrainRelief(x, z, Math.abs(off))
+    }
+    const spheres = chunkSpheres(layout)
+    const bound = inViewBound(world, spheres)
+    const crownsTotal = meshes.reduce((a, m) => a + m.count, 0)
+    const mats = new Set(meshes.map((m) => m.material as THREE.MeshStandardMaterial))
+    const report: GroveReport = {
+      chunks: layout.chunks.length,
+      meshes: meshes.length,
+      crowns: crownsTotal,
+      triangles: crownsTotal * GROVE_CROWN_TRIANGLES,
+      trianglesPerChunkMax: Math.max(0, ...meshes.map((m) => m.count * GROVE_CROWN_TRIANGLES)),
+      drawsInViewMax: bound.draws,
+      trianglesInViewMax: bound.triangles,
+      shadowCasters: meshes.filter((m) => m.castShadow).length,
+      alphaTest: [...mats].filter((m) => m.alphaTest > 0 || m.transparent || m.alphaToCoverage).length,
+      textures: [...mats].filter((m) => m.map || m.emissiveMap || m.normalMap || m.roughnessMap || m.alphaMap).length,
+      materials: mats.size,
+      floating: floatingCrowns(layout, groveBaseRing(), groundAtXZ),
+      yashikiOffSide: yashikiOffSide(layout),
+      occlusions: sightOcclusions(world, layout),
+      groves: layout.chunks.reduce((a, c) => a + c.groves.length, 0),
+      yashikiCrowns: layout.chunks.reduce((a, c) => a + c.groves.filter((g) => g.kind === 'yashiki').reduce((b, g) => b + g.crowns.length, 0), 0),
+    }
+    enforceGroveBudget(report, import.meta.env.DEV)
+    if (import.meta.env.DEV) {
+      // Where the windbreaks stand (station ahead and distance to it), for a camera to go and look.
+      const yashiki = layout.chunks.flatMap((c) => c.groves.filter((g) => g.kind === 'yashiki')).map((g) => {
+        const ahead = markers.findIndex((m) => m > wrap(g.t))
+        const s = ahead < 0 ? 0 : ahead
+        return { station: STATIONS[s].id, distance: Math.round(wrap(markers[s] - g.t) * len), crowns: g.crowns.length }
+      })
+      document.documentElement.dataset.groves = JSON.stringify({ ...report, refused: layout.refused, yashiki })
+    }
+  }
+
+  /**
+   * Called for every frame three is about to draw, with the camera that will
+   * draw it (Game's scene.onBeforeRender).
+   *
+   * The far range takes the colour of the sky above it (ridgeLayout.ts, ridgeShade).
+   *
+   * A grove mesh is switched off when EVERY one of its crowns is outside the
+   * lens, past the point where the fog has taken all of its colour, or under
+   * GROVE_RULES.minDrawPx tall on screen. The fog factor is
+   * smoothstep(near, far, depth × haze) and the haze multiplier
+   * (atmosphere.ts) is read off this frame's own uniforms at each crown's
+   * top, where it is smallest: past that, a crown is drawn in the exact fog
+   * colour of the meadow behind it, so switching it off changes no pixel.
+   * The size cut is for the wide lenses: fog goes by depth along the view,
+   * so at the edge of the platform camera's 134° a crown across the ring
+   * keeps its colour while shrinking to a speck — a whole draw for it. The
+   * generic draw-distance pass (drawDistance.ts) tests one sphere on depth
+   * alone, which kept whole groves drawn that were nothing but fog.
+   */
+  beforeRender(camera: THREE.Camera) {
+    const fog = this.scene.fog
+    if (this.ridge) {
+      // Before the first update (a frame drawn straight after the build), find the dome in the scene.
+      if (!this.dome) {
+        this.scene.traverse((o) => {
+          const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined
+          if (!this.dome && m?.isShaderMaterial && m.uniforms?.uHorizonBand && m.uniforms.bottomColor) this.dome = m
+        })
+      }
+      if (this.dome) this.paintRidge(this.ridge, this.dome)
+    }
+    if (this.groveCull.length === 0) return
+    if (!(fog instanceof THREE.Fog)) {
+      for (const g of this.groveCull) g.mesh.visible = true
+      return
+    }
+    const a = ATMO_UNIFORMS.uAtmo.value
+    const e = camera.matrixWorld.elements
+    // The camera looks down its −Z.
+    const fx = -e[8]
+    const fy = -e[9]
+    const fz = -e[10]
+    const px = e[12]
+    const py = e[13]
+    const pz = e[14]
+    // Pixels per unit of size at unit distance, on the screen's CSS height (the 370 px of the rule).
+    const lens = camera as THREE.PerspectiveCamera
+    const screenPx = typeof window !== 'undefined' && window.innerHeight > 0 ? window.innerHeight : GROVE_RULES.screenPx
+    const focal = lens.isPerspectiveCamera ? (screenPx * lens.zoom) / (2 * Math.tan(THREE.MathUtils.degToRad(lens.fov) / 2)) : Infinity
+    // The frustum, per crown: the mesh's own sphere spans a whole stretch,
+    // so three keeps it whenever ANY of it is in the lens — and a crown
+    // behind the camera has a negative depth, which the fog test below
+    // would read as "nearer than the fog starts".
+    const frustum = this.groveFrustum.setFromProjectionMatrix(this.groveProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    const sphere = this.groveSphere
+    const S = GROVE_CULL_STRIDE
+    for (const g of this.groveCull) {
+      const c = g.crowns
+      let visible = false
+      for (let i = 0; i < c.length && !visible; i += S) {
+        sphere.center.set(c[i], c[i + 1], c[i + 2])
+        sphere.radius = c[i + 3] * 1.1
+        if (!frustum.intersectsSphere(sphere)) continue
+        const dx = c[i] - px
+        const dy = c[i + 1] - py
+        const dz = c[i + 2] - pz
+        const dist = Math.hypot(dx, dy, dz) - c[i + 3]
+        if (dist > 0 && (c[i + 5] / dist) * focal < GROVE_RULES.minDrawPx) continue
+        const depth = dx * fx + dy * fy + dz * fz - c[i + 3]
+        if (depth <= fog.near) {
+          visible = true
+          break
+        }
+        const h = Math.max(c[i + 4] - HAZE_BASE_Y, 0)
+        const x1 = h * a.x
+        const x2 = h / HAZE_GROUND_LAYER
+        const g1 = x1 < 1e-3 ? 1 - 0.5 * x1 : (1 - Math.exp(-x1)) / x1
+        const g2 = x2 < 1e-3 ? 1 - 0.5 * x2 : (1 - Math.exp(-x2)) / x2
+        const mult = 1 + (g1 + a.w * g2 - 1) * a.y
+        visible = depth * mult < fog.far
+      }
+      g.mesh.visible = visible
+    }
+  }
+
+  /**
+   * The far range's colours for this frame (ridgeLayout.ts, ridgeTexel),
+   * from the dome's own uniforms and the haze band, read where the sky
+   * shader reads them. Rewritten only when the sky moved by a quarter of a
+   * step of the 8-bit output, or the season repainted the ridges: 120 × 8
+   * texels, 3.8 KB.
+   */
+  private paintRidge(r: NonNullable<Scenery['ridge']>, dome: THREE.ShaderMaterial) {
+    const u = dome.uniforms
+    const rgb = (c: { r: number; g: number; b: number }) => [c.r, c.g, c.b]
+    const horizon = rgb(ATMO_UNIFORMS.uAtmoHorizon.value)
+    const floor = skyFloor({
+      bottom: rgb(u.bottomColor.value),
+      mid: rgb(u.midColor.value),
+      top: rgb(u.topColor.value),
+      horizon,
+      sunTint: rgb(ATMO_UNIFORMS.uAtmoSunTint.value),
+      band: u.uHorizonBand.value as number,
+    })
+    const sky = [...floor, ...horizon]
+    if (r.version === r.colours.version && r.sky.length && sky.every((v, i) => Math.abs(v - r.sky[i]) < 0.25 / 255)) return
+    r.version = r.colours.version
+    r.sky = sky
+    const n = r.colours.count
+    const data = r.texels.image.data as Uint8Array
+    for (let i = 0; i < n; i++) {
+      const c = [r.colours.getX(i), r.colours.getY(i), r.colours.getZ(i)]
+      for (let row = 0; row < RIDGE_TEX_ROWS; row++) {
+        const o = (row * n + i) * 4
+        ridgeTexel(c, floor, horizon, row / (RIDGE_TEX_ROWS - 1)).forEach((v, k) => (data[o + k] = Math.round(THREE.MathUtils.clamp(v, 0, 1) * 255)))
+        data[o + 3] = 255
+      }
+    }
+    r.texels.needsUpdate = true
+  }
+
   private buildClouds() {
     // `?sky=lite` is 0.2.3 to the byte: flat blob, flat shader. Otherwise the
     // cumulus atlas with its own lighting — `sunDir` and `shade` are simply
@@ -3187,6 +3491,7 @@ export class Scenery {
    */
   update(dt: number, dayNight: DayNightCycle, trainT: number) {
     this.time += dt
+    this.dome ??= dayNight.skyMesh.material as THREE.ShaderMaterial
     const night = dayNight.nightFactor
     const horizon = dayNight.horizonColor
     // Blossom cards: sway clock + the night dimmer their unlit shader needs.
