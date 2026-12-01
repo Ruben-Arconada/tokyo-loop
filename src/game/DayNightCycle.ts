@@ -808,8 +808,19 @@ export class DayNightCycle {
     moonMat.opacity = THREE.MathUtils.clamp((-elevationDeg + 8) / 14, 0, 1) * 0.9 * clearAmount
 
     // A closed sky hides the stars long before it hides the city glow.
-    this.starsMaterial.opacity = this.nightFactor * 0.75 * clearAmount
-    this.starsBrightMaterial.opacity = this.nightFactor * 0.95 * clearAmount
+    // Stars come out with the dark, not with the clock. nightFactor is
+    // already 1 a quarter of an hour after sunset, so tied to it alone the
+    // whole field burned at full strength through the blue hour — three
+    // thousand white dots on a bright blue sky read as snowfall. They follow
+    // the sky's own darkness instead (linear luma of the mid band): the
+    // handful of bright ones lead, the fine field waits for a sky that can
+    // carry it. At deep night the fine field sits a little under the bright
+    // handful (0.55 against 0.95): at one strength they were a second snowfall.
+    const sky = this.currentKf.skyMid
+    const skyLuma = 0.2126 * sky.r + 0.7152 * sky.g + 0.0722 * sky.b
+    const nf = this.nightFactor
+    this.starsMaterial.opacity = nf * (1 - THREE.MathUtils.smoothstep(skyLuma, 0.012, 0.06)) * 0.55 * clearAmount
+    this.starsBrightMaterial.opacity = nf * (1 - THREE.MathUtils.smoothstep(skyLuma, 0.03, 0.1)) * 0.95 * clearAmount
     // By day they are drawn at zero opacity — 3,020 points and two draws for
     // nothing. Toggling `visible` re-keys no program (and warmup.ts compiles
     // hidden objects anyway); the world hash walks the graph, not `.visible`.

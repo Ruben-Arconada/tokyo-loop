@@ -3016,7 +3016,13 @@ export class Scenery {
     // storm gets the darkest nimbus in the wardrobe.
     const overcastTintTarget = snowing ? (storm ? MID_CLOUD : OVERCAST_CLOUD) : raining ? STORM_CLOUD : MID_CLOUD
     const tint = this.cloudMat.uniforms.tint.value as THREE.Color
-    tint.copy(horizon).lerp(WHITE, 0.55).multiplyScalar(1 - night * 0.82)
+    // The cloud shaders write display-referred colour (no output conversion),
+    // which is the space every tint below was tuned in. The sky dome DOES
+    // convert since the air pass (atmosphere.ts), so the horizon colour is
+    // taken to display space first — otherwise a cloud is tinted with the
+    // linear number of a sky that is shown as its sRGB one, and floats dark
+    // and grey against it.
+    tint.copy(horizon).convertLinearToSRGB().lerp(WHITE, 0.55).multiplyScalar(1 - night * 0.82)
     if (o > 0.001) tint.lerp(overcastTintTarget, (raining && !snowing ? 0.85 : 0.7) * o)
     this.cloudMat.uniforms.opacity.value = (0.85 - night * 0.55) * (1 + (raining ? 0.3 : 0.18) * o) * (GFX.skyLite ? 1 : 1 - CLOUD_VOLUME_LID_SHEER * o)
     this.cloudMat.uniforms.uTime.value = this.time

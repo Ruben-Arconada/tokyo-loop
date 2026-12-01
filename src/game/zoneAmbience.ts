@@ -148,7 +148,7 @@ export const DISTRICT_AMBIENCE: Record<string, ZoneProfile> = {
     sunTint: rgb(0xf2f5ff),
     sunW: 0.1,
     // Mid-rise: much of the ground is paved, the rest is verge and lots.
-    groundTone: { albedo: rgb(0x76706a), weight: 0.62, mineral: 1 },
+    groundTone: { albedo: rgb(0x7b756c), weight: 0.8, mineral: 1 },
   },
   // Open water — marine light, the clearest air on the ring.
   bay: {

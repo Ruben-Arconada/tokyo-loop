@@ -95,6 +95,8 @@ const AMP_GRAIN = 0.22
  */
 const MID_WARP = 0.3
 const MID_PATCHINESS = 1.6
+/** How much of the value mottle a fully mineral ground loses (0 = as grass, 1 = flat). */
+const MINERAL_CALM = 0.6
 const MID_W_MIN = 0.6
 const MID_W_MAX = 1.4
 /** The lite read stands in for macro + mid. */
@@ -255,8 +257,14 @@ diffuseColor.rgb = diffuseColor.rgb * mix(vec3(1.0), vTerrOrg.rgb + vTerrOrg.a +
 ${read}
 ${wear}
 terrV *= mix(1.0, ${f(SNOW_DETAIL)}, uTerrSnow);
+// Value blotches are what grass looks like and what dust does not: on a
+// mineral ground the same mottle reads as stains — a mouldy lot from the
+// exterior camera at dusk. Mineral districts keep a share of it (a lot is
+// not a billiard table) and none of the hue drift, which would tint grey
+// towards green.
+terrV *= 1.0 - ${f(MINERAL_CALM)} * terrMinW;
 vec3 terrDetail = vec3(max(0.15, 1.0 + terrV));
-terrDetail *= vec3(1.0) + ${glslVec3(TERRAIN_TONE_VECTOR)} * (terrTone * ${f(2 * TONE_AMP)} * (1.0 - uTerrSnow));
+terrDetail *= vec3(1.0) + ${glslVec3(TERRAIN_TONE_VECTOR)} * (terrTone * ${f(2 * TONE_AMP)} * (1.0 - uTerrSnow) * (1.0 - terrMinW));
 diffuseColor.rgb *= terrDetail * ${f(TERRAIN_BASE)};
 }`,
       )
