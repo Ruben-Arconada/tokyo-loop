@@ -957,10 +957,13 @@ export class City {
 
   /**
    * Moves the resident set to `target ± reach`: boards that fell out are let
-   * go at once. Stepping to the next station paints nothing — the dwell
-   * before it already did, standing. Any other jump (the first set, a
-   * teleport) paints what is missing on the spot: it is a discontinuity
-   * already, and three uploads them with the frame it draws there.
+   * go at once. Stepping to the next station paints at most ONE board, the
+   * new target's, and only if it is still the stand-in (a run that did not
+   * stop, so no dwell painted it): that is the board the player is running
+   * into. The rest of the window is the dwell's or the catch-up painter's.
+   * Any other jump (the first set, a teleport) paints what is missing on the
+   * spot: it is a discontinuity already, and three uploads them with the
+   * frame it draws there.
    */
   private retargetSigns(target: number) {
     const count = this.signEntries.length

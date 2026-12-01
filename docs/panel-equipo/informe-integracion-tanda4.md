@@ -56,7 +56,7 @@ tabla de la candidata publicada.**
 De los triángulos, 31.000–31.600 por pose son D4-4: sus dos mallas abarcan el
 anillo y se dibujan enteras en todas las poses, se vea la franja o no (punto 17).
 
-**Pruebas**: `npx tsc --noEmit` limpio, `npm test` 901 de 901, `npm run build`
+**Pruebas** (en el momento de esta tabla; el árbol final, con 905, en el §7): `npx tsc --noEmit` limpio, `npm test` 901 de 901, `npm run build`
 en verde. `?canon&checkWorld` 8 de 8 contra la tabla re-capturada, dos cargas.
 
 **GPU de cabina a mediodía, intercalada ×3, EN FRÍO** — ver §2.1.
@@ -207,7 +207,7 @@ de lo que vieron los jueces a ciegas se dice en el punto 28.
 
 ### 6.1 Sesión a ciegas 7 — 0.2.3 frente a hoy (jueces sin contexto)
 
-Siete jueces nuevos, trece parejas barajadas, 0.2.3 = 10. Claves y resultados:
+Los siete perfiles del panel en instancias SIN contexto (no son siete personas nuevas: son los mismos perfiles, sin memoria del proyecto ni acceso al repositorio), trece parejas barajadas, 0.2.3 = 10. La mediana global de las 91 estimaciones va en la tabla; la mediana de las medianas por pose es 20 (clásica), 30 (amplia) y 14 (solo tanda). Claves y resultados:
 `ciego-0.2.4-sesion-7/`, `-sesion-7-amplia/`, `-sesion-7-tanda/`.
 
 | Corrida | Preferencias (hoy / antes / igual) | Magnitud mediana |
@@ -342,3 +342,90 @@ levantó en la cuarta reunión por ser de neutralidad): Nagoya 63,3 → 67,9
     regeneraron sobre el árbol con los arreglos**; las referencias del mundo se
     re-capturaron (la franja de valla cambia tras los andenes) y dos cargas
     limpias coinciden. 904 tests, tipos limpios, build de Pages correcto.
+
+## 7. Después de la ronda 2 del panel: arreglos, coste del árbol final y sesión a ciegas 8
+
+La ronda 2 (`aceptacion-tanda4.md`) dio siete 8 sin bloqueos y una lista corta
+de cosas que arreglar antes de publicar «si era barato». Lo que se hizo
+(`d607d05` y el commit que trae esta sección):
+
+- `buildMs.nearRow` y `buildMs.parcels` en el PerfLog de producción.
+- Las piezas fundidas de la franja de valla bajan su albedo de noche con los
+  farolillos (`?rownight=off`): Kiyomizu 18:45, cobertizo 83 → 14 sobre un
+  suelo de 12; 蔵 de Takayama a las 21:30, 142 → 67 junto a un andén a 79. En
+  invierno no (la nieve no toma multiplicador de noche).
+- El docstring de `City.retargetSigns` dice lo que hace.
+- **No se hizo, por no ser barato, y queda declarado**: el tejado visible de
+  los 物置 y las ventanas encendidas de las casas de la franja; la línea de
+  visión a la torre roja de Kamakura; el 畑 junto al andén de Tokio.
+
+**Coste repetido sobre el árbol final** (`docs/rc/rc-0.2.4/cost-table-tanda4.json`,
+ya con las sumas crudas): `__table()` de 66 poses — los mismos draws que la
+tabla de `d73a2c4` en las 66, 132 triángulos menos en todas, sombra y texturas
+idénticas, las mismas 155 claves de programa (0 nuevas, 0 desaparecidas).
+Contra la candidata publicada: draws −2…0, triángulos +38.024…+53.104. GPU de
+cabina a mediodía, intercalada ×3: **+11 % a +12 %** sobre la candidata en las
+dos medidas (antes y después de los arreglos); la dispersión entre pasadas
+idénticas (8 % y 16 %; la primera pasada de la segunda medida corrió con
+catorce agentes arrancando) no deja resolver nada más fino.
+
+**Pruebas sobre el árbol final**: `npx tsc --noEmit` limpio, `npm test` 905 de
+905, `npm run build` en verde, `?canon&checkWorld` 8 de 8 en dos cargas.
+
+### 7.1 Sesión a ciegas 8 — sobre el árbol que se publica
+
+Los arreglos posteriores a la sesión 7 cambiaron las imágenes: la franja de
+valla es un paseo con un solo flujo por lado, y la regla de detrás del cartel
+del maquinista la re-repartió ENTERA (no solo en Dōtonbori). Así que en lugar
+de publicar cifras votadas sobre otro árbol, la prueba se repitió completa:
+mismos siete perfiles en instancias sin contexto, mismo protocolo, parejas
+rebarajadas con otra semilla. Claves y resultados: `ciego-0.2.4-sesion-8/` y
+`-sesion-8-amplia/`.
+
+| Corrida | Sesión 7 (antes de los arreglos) | **Sesión 8 (árbol final)** |
+|---|---:|---:|
+| Vista clásica — preferencias | 91 / 0 / 0 | 91 / 0 / 0 |
+| Vista clásica — magnitud mediana | 22 | **25** |
+| Vista amplia — preferencias | 91 / 0 / 0 | 91 / 0 / 0 |
+| Vista amplia — magnitud mediana | 28 | **25** |
+
+| Pose | Clásica s7 | Clásica s8 | Amplia s7 | Amplia s8 |
+|---|---:|---:|---:|---:|
+| enoshima-exterior-day | 30 | 30 | 30 | 28 |
+| tokyo-platform-cctv | 30 | 30 | 35 | 30 |
+| nagoya-cab-day | 25 | 30 | 32 | 30 |
+| nara-cab-day | 22 | 25 | 30 | 28 |
+| dotonbori-cab-night | 25 | 25 | 30 | 30 |
+| nagoya-cab-night | 25 | 25 | 30 | 30 |
+| tokyo-cab-day-4x3 | 20 | 25 | 30 | 25 |
+| kamakura-cab-day-4x3 | 20 | 22 | 30 | 25 |
+| nishiki-cab-day | 18 | 20 | 25 | 22 |
+| fukuoka-cab-day-4x3 | 18 | 20 | 22 | 22 |
+| kiyomizu-exterior-dusk | 20 | 20 | 18 | 22 |
+| takayama-cab-day-4x3 | 18 | 20 | 22 | 22 |
+| susukino-cab-day | 16 | 18 | 20 | 20 |
+
+**Cómo leerlo.** El build publicado vale **×2,5** frente a 0.2.3 a ciegas, con
+la vista clásica y con la amplia. Entre dos sesiones del mismo instrumento
+la mediana se mueve ±3 (22 → 25 en la clásica, 28 → 25 en la amplia), así que
+**la sesión 8 no confirma que la vista amplia gane a la clásica**: la «palanca
+del encuadre» que sugería la sesión 7 queda sin demostrar. No es ×3 ni ×4.
+
+| Lectura | Sesión 7 | Sesión 8 | ¿Pasa? |
+|---|---|---|---|
+| Estaciones del año | 7 de 7 | 7 de 7 | sí |
+| Noche | 7 de 7 | 7 de 7 | sí |
+| Velocidad | 7 de 7 | 7 de 7 | sí |
+| Familias con el tren parado (≥ 5 de 6) | 7 de 7 | 7 de 7 | sí |
+| Familias en el CCTV (≥ 9 de 12) | 6 de 7 | 5 de 7 | no del todo |
+| Arranque: balasto y plantas | 7 de 7 | 7 de 7 | sí |
+| Arranque: lado del sol | 4 de 7 | 3 de 7 | **no** |
+| Orden de las horas, Nagoya | 2 de 7 | 0 de 7 | **no** |
+| Orden de las horas, Takayama | 0 de 7 | 0 de 7 | **no** |
+
+En la sesión 8 **ningún juez nombró ya cobertizos, cubos ni losas claras** en
+el lado nuevo. Lo que nombran del lado nuevo: las horas diurnas casi
+indistinguibles, el lado del sol en el arranque, la cara inferior de las
+marquesinas casi negra y los nervios de la bóveda de Kamakura en el CCTV, los
+cerezos como bolas sueltas, bandas de suelo con aspecto de muaré en dos CCTV,
+y el pino cónico junto al andén de Tokio (conocido desde la candidata).

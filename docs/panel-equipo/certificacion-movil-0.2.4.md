@@ -13,6 +13,11 @@ Hasta que las dos sondas hayan corrido sobre el commit publicado:
 
 ## Qué correr
 
+Las dos sondas se corren **dos veces**: con la vista de cabina clásica (la de
+por defecto) y con la amplia (Pausa → Vista de cabina → Amplia). El panel
+recomienda la amplia por defecto solo si pasa las dos (los siete, ronda 2 de
+aceptación de la cuarta tanda): es la palanca que queda, ×2,2 → ×2,8 a ciegas.
+
 En el iPhone, con la PWA instalada desde la URL de siempre y **con el sonido
 activo** (no en silencio: lo pide Diego). Las herramientas de tester se activan
 con siete toques en menos de cuatro segundos sobre la línea de versión de
@@ -31,7 +36,7 @@ para el commit que la corrió.
 | FPS medio, p95, frames > 33 ms, pausas largas | informe de la sonda | como 0.2.3: ≈ 60 FPS, p95 ≤ 18,5 ms, sin deriva entre mitades |
 | Temperatura al acabar | la mano | templado; anota si calienta más que 0.2.3 |
 | Si el arranque tarda más que en 0.2.3 | a ojo | el tejido y el horneado de cabina se construyen al arrancar |
-| `buildMs` de la cabecera del PerfLog (horneado de cabina, tejido, bosquetes, cordillera) | informe de la sonda | horneado ≤ 5 ms deseable; > 25 ms, `cabbake` vuelve a legacy (Marco); > 50 ms, deuda de arranque (Lena) |
+| `buildMs` de la cabecera del PerfLog (horneado de cabina, tejido, bosquetes, cordillera y, desde la cuarta tanda, `nearRow` y `parcels`) | informe de la sonda | horneado ≤ 5 ms deseable; > 25 ms, `cabbake` vuelve a legacy (Marco); > 50 ms, deuda de arranque (Lena). `nearRow` > 150 ms → `?nearrow=off` sube a primer peldaño; `parcels` > 1.000 ms → `?parcels=off` (Sam). En escritorio: ≈ 73 ms y ≈ 290 ms |
 | Fusibles en la cabecera del PerfLog | informe de la sonda | por defecto no lista ninguno; si pruebas con `?fabric=off`, debe aparecer |
 | p95 de `f:audio` y suma de `a:*` | informe de la sonda | ≤ candidata publicada + 10 % (Diego) |
 | Reapertura en modo avión tras cerrar la PWA | a mano | abre desde la copia |
@@ -55,6 +60,10 @@ Se apaga UN fusible cada vez y se repite la sonda. En una PWA instalada la URL
 no llega, así que la repetición se hace en Safari **sin instalar**, con
 `?tester=1` y el fusible:
 
+0. **Cuarta tanda, antes que nada.** Si corrías con la vista amplia, vuelve a
+   la clásica (Pausa → Vista de cabina). Si suspende la sonda NOCTURNA:
+   `?tester=1&fabrictall=off` y, si no basta, `&facadefam=off`. Si suspende la
+   de MEDIODÍA: `?tester=1&parcels=off` y, si no basta, `&nearrow=off`.
 1. `?tester=1&fabric=off` — el tejido urbano (y, cuando existan, las calles).
    Si con esto pasa, el defecto de `fabric` pasa a apagado en el commit
    siguiente, **sin revertir código**. Es el compromiso con el que el panel de

@@ -279,6 +279,7 @@ cierre con dos cargas limpias de `?canon&checkWorld`.
 | `?fabrictall=off` | el tejido bajo de la segunda reunión, sin torres ni pared, y apagado de noche (D4-2) | `fabricTall` |
 | `?facadefam=off` | torres con un solo muro por distrito y rótulos igualados a su fachada (D4-3) | `facadeFamilies` |
 | `?nearrow=off` | sin la franja junto a la valla (D4-4) | `nearRow` |
+| `?rownight=off` | las piezas fundidas de la franja (cobertizos, muros, tejadillos, 蔵) conservan de noche su albedo de día. Encendido, bajan con los farolillos como las fachadas (ronda 2 de aceptación) | `nearRowNight` |
 | `?parcels=off` | suelo sin parcelas ni arrozales (D4-5) | `parcels` |
 
 Escalera de fusibles ante una sonda física que no pase (acta C2): se apagan de
@@ -308,7 +309,15 @@ pero ningún teléfono ha medido lo que tarda.
 `?facadefam=off`; si suspende la de MEDIODÍA, `?parcels=off` (el sombreador del
 terreno es lo que más fragmentos gana) y después `?nearrow=off`. Los cuatro van
 por delante de `?fabric=off`, que quita además el tejido de D2. `?cabview` no es
-un peldaño: es la decisión de Rubén.
+un peldaño: es la decisión de Rubén. En la vista amplia, antes que cualquier
+fusible, se vuelve a la clásica. `?rownight` tampoco es peldaño (una escritura
+de color cuando cambia la lámpara).
+
+**Lo que el PerfLog del teléfono decide por sí solo** (ronda 2 de aceptación,
+Sam y Marco): la cabecera `buildMs` trae ahora `nearRow` y `parcels`. Si la
+franja tarda más de 150 ms en el teléfono, `?nearrow=off` sube a primer
+peldaño; si el recorrido de ocupación de las parcelas añade más de 1 s al
+arranque, `?parcels=off`.
 
 **`?kanban=off` NO es un peldaño de rendimiento.** Pone a cero un uniform: el
 programa de fachada conserva todo el código del rótulo, así que no ahorra
@@ -808,6 +817,13 @@ existiendo y gana).
   ampliado del tablero: Nagoya 761 → 0, Dōtonbori 603 → 0, Hiroshima 1.095 → 9
   (un edificio más allá de las 165 u; alargar la cuña dejaría sin neón la pose
   de Dōtonbori, que está a 161 u de la parada de Fushimi).
+- **Carteles de aproximación** (`KANBAN_APPROACH_BOX`, salió de la medida del
+  conjunto): un edificio ruidoso cuyo solar entra en la caja de detrás de un
+  cartel 500/250/100 (de 2 u antes a 72 u después, de la valla a 46 u) guarda
+  la regla silenciosa, igual que en la cuña. `Scenery` rellena `uFacBoards`
+  una vez, con los carteles que están en zona ruidosa (tope de 24: más lanza).
+  Dōtonbori de noche: 675 px de rótulo tras el «250» → 0. El bucle va detrás
+  de la rama `kLoud > 1`: solo corre en los materiales de distrito ruidoso.
 - Accesibilidad, con test: todo color de rótulo y las dos tintas a ΔE2000 ≥ 15
   de los colores de señal, también en deutan y protan; nada parpadea; ≤ 0,3 %
   de la luna en blanco quemado con D4-2 integrado.
@@ -835,8 +851,23 @@ Código: `nearRowLayout.ts` (plan puro), `nearRow.ts` (mallas), una llamada en
   DESPLAZAN fuera de la ventana de detrás (cambiar de tipo fallaba a una de las
   dos horas). En el lado de los postes hectométricos, lo que queda bajo el rayo
   del poste se mantiene en el valor del suelo.
+- **Detrás del 駅名標 del maquinista** (`NEAR_ROW.driverBackdrop`, salió de la
+  medida del conjunto): pasado el andén, en el lado de puertas y durante 95 u,
+  la franja viste el traje oscuro del lado de los carteles y no levanta más de
+  3 u — muros, setos, cobertizos y tejadillos; ni casa, ni 蔵, ni granero. Una
+  casa blanca de dos plantas dejaba ese cartel blanco sobre blanco en
+  Dōtonbori (2,16 → 1,72, bajo el suelo de 2:1). El plan es un paseo con un
+  solo flujo por lado: la regla re-reparte la franja entera aguas abajo.
+- **De noche** (`NEAR_ROW_NIGHT`, `?rownight=off`): las piezas fundidas bajan
+  su albedo a 0,12 con `DayNight.lampFactor`, como las fachadas (0,1). Sin
+  eso, un cobertizo claro era lo más brillante sin luz propia junto a la vía
+  (83 sobre un suelo de 12 en Kiyomizu a las 18:45; ahora 14). No en invierno:
+  la nieve no toma multiplicador de noche. Las casas de la franja van en el
+  sombreador de fachada y ya lo hacían; siguen sin ventanas encendidas.
+- Los tejadillos de aparcamiento y aparcabicis son gris medio (`shelterRoof`),
+  no casi blancos.
 - **No cumplido, declarado**: construirla tarda ≈ 73 ms en escritorio (el tope
-  del acta eran 40); 4 de 114 lecturas de postes hectométricos (de 1 a 2 px de
+  del acta eran 40; `buildMs.nearRow` lo trae en cada log); 4 de 114 lecturas de postes hectométricos (de 1 a 2 px de
   ancho) quedan bajo su contraste de hoy; y a ojo de su ingeniero llega a 13 en
   Tokio y Kamakura pero no en Fukuoka (11) ni en la cámara de andén (11,5).
 

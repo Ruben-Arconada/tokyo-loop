@@ -13,7 +13,7 @@ requiere siete notas ≥ 8. Dos rondas.
 | Lena Vogt · UX | 8 | 8 | — | ninguna |
 | Sam Okafor · producción | 7 | 8 | — | ninguna |
 
-**Resultado: CONSENSO 7/7 para publicarla como release candidate.**
+**Resultado: CONSENSO 7/7 para publicarla como release candidate.** (Esta tabla es la de la PRIMERA candidata; la segunda entrega, que es lo publicado hoy, tiene su propia sección más abajo.)
 
 **Etiqueta: NINGUNA.** «×4» era el objetivo del ciclo y sigue siéndolo. La
 prueba a ciegas del propio acta (más abajo) da una mediana de **×1,8**. Por la
@@ -21,6 +21,66 @@ regla del acta (§2.5) no se declara: las dos sondas físicas no se han corrido,
 la lectura 1 no cierra por la letra y una puerta del presupuesto no pasa. Seis
 de siete jueces dicen «ninguna»; uno, «×3». Ninguna pantalla ni nota de versión
 dice «×4» ni «×3».
+
+## Segunda entrega de la candidata (tandas 2 y 4) — 2026-12-01
+
+Lo de arriba es la primera candidata (`6679b89`, ×1,8). Después hubo dos
+reuniones de diseño más, dos trenes de paquetes y dos rondas de aceptación.
+Lo que se publica ahora es ese árbol.
+
+| | Primera candidata | Tanda 2 | **Tanda 4 (lo publicado)** |
+|---|---:|---:|---:|
+| Magnitud a ciegas frente a 0.2.3 (vista por defecto) | ×1,8 | ×2,2 | **×2,5** |
+| …con la vista de cabina amplia (opción de Pausa) | — | — | ×2,5 |
+| Preferencias en 13 parejas × 7 | 91 de 91 | 91 de 91 | 91 de 91 |
+| Panel de aceptación | 7 × 8 | 7 × 7–7,5 (no pasó) | **7 × 8, sin bloqueos** |
+| Etiqueta | ninguna | ninguna | **ninguna** |
+
+**Qué trae** (cada cosa con su fusible de URL, `docs/SISTEMAS-0.2.4.md` §9–§21):
+frente de calle alto con bajo comercial y torre; cinco familias de fachada con
+rótulos de energía propia y barrios de neón encendidos de noche; una franja de
+casas, 物置, 蔵, muros y setos junto a la valla; arrozales con agua, huertos y
+solares en el suelo; techo del tren y tercio superior de la cabina fabricados;
+tejido urbano, cordillera y bosquetes; una **vista de cabina amplia** como
+opción en Pausa (la clásica sigue por defecto). Y dos fallos que Rubén vio
+jugando, corregidos: los carteles de estación en blanco si no se paraba, y el
+saludo del empleado del andén fuera del parabrisas.
+
+**Qué NO es.** No es ×4 ni ×3: es ×2,5 medido a ciegas, y entre dos sesiones
+del mismo instrumento esa cifra se mueve ±3. La sesión 8 no confirma que la
+vista amplia valga más que la clásica (la 7 daba 22 y 28; la 8, 25 y 25).
+
+**Qué no pasa, publicado tal cual:**
+
+| Puerta | Resultado |
+|---|---|
+| Las dos sondas físicas en iPhone | **Sin correr.** Ahora también con la vista amplia |
+| Orden de las horas del día (≥ 6 de 7) | 0 de 7 en Takayama y en Nagoya: mañana y tarde se confunden |
+| Lado del sol en el fotograma de arranque (≥ 5 de 7) | 3 de 7 |
+| Familias en la cámara de andén (≥ 9 de 12) | 5 jueces de 7 |
+| Suelo de contraste de los carteles | 162 de 170 lecturas; las 8 restantes, deriva de 0,01 a 0,17 |
+| «Ningún rótulo en el rect ampliado del tablero» | 0 en los carteles de aproximación; ≤ 26 px de neón lejano tras el cartel del maquinista en 5 estaciones; la 駅名標 a 8,6 u, artefacto de la medida (firma Haruto) |
+| GPU de escritorio, cabina a mediodía | +11–12 % sobre la primera candidata (≈ ×1,3 sobre 0.2.3); ningún teléfono lo ha medido |
+| Tiempo de construcción de la franja (≤ 40 ms) y ALU por píxel de las parcelas (≤ 30) | ≈ 73 ms y 150–200: decide la sonda; `buildMs` lo trae en cada log |
+| Susukino y Nishiki | No cambian de familia de fachada en esta tanda |
+| Hito de Kamakura | La torre roja queda tapada por la fila nueva (antes se veía entera) |
+| Tokio, cámara de andén | Un 畑 de surcos pegado al andén de la terminal |
+| Sonido | La calle de Dōtonbori está encendida y sigue muda |
+
+Si una sonda suspende: de noche `?fabrictall=off` → `?facadefam=off`; a
+mediodía `?parcels=off` → `?nearrow=off`; después `?cabceil=legacy` y la
+escalera del acta C2. En la vista amplia, antes que nada, volver a la clásica.
+
+Actas y números de esta segunda entrega: `acta-diseno-0.2.4-ronda2.md`,
+`-ronda3.md`, `-ronda4.md`; `aceptacion-tanda2.md`, `aceptacion-tanda4.md`;
+`informe-integracion-tanda2.md`, `informe-integracion-tanda4.md`;
+`ciego-0.2.4-sesion-6…8/`; `docs/rc/rc-0.2.4/cost-table-tanda4.json` y
+`tableros-tanda4.json`; `certificacion-movil-0.2.4.md`.
+
+**Decisiones nuevas que se elevan a Rubén:** la vista de cabina por defecto
+(los siete: la amplia solo si pasa las sondas, y la sesión 8 ya no dice que
+valga más); y si los carteles colgantes de «のりば» pasan a llevar el nombre de
+la estación (seis lo condicionan a su respuesta; Aiko no los cambiaría).
 
 ## La prueba a ciegas del acta: cuánto es, de verdad
 

@@ -1,0 +1,1486 @@
+{
+ "panel": [
+  {
+   "nombre": "Aiko Tanabe — Dirección creativa e inmersión",
+   "nota": 8,
+   "veredicto": "Mi bloqueo de la ronda 1 era concreto: el plano medio tenía que cambiar a la primera mirada en al menos 7 de las 13 poses. Monté las trece en rejilla (candidata publicada, tanda 2, hoy en clásica y hoy en amplia) y las miré tres segundos cada una. Cambian claramente 10: Enoshima, CCTV de Tokio, Dōtonbori de noche, Nagoya de noche y de día, Nara, Tokio 4:3, Kamakura 4:3, Takayama 4:3 y Fukuoka 4:3. Kiyomizu al atardecer cambia al límite: el primer plano pasa de pradera a parcelas con cobertizos. Nishiki apenas cambia y Susukino nada. Cuento 11 de 13, así que la puerta que yo misma puse está pasada con margen y no la muevo: doy un 8. El cuadro ya no es «el mismo juego con más cosas lejos». Junto a la valla hay casas con tejado y muros, en Nara hay arrozales inundados que devuelven el cielo, y de noche las 30 estaciones están vivas (hoja 30-estaciones-cabina-noche). Ninguna pose ha quedado peor que en la tanda 2 ni que en la candidata: el bloque de juguete de Enoshima que denuncié ha desaparecido y la cordillera ya no está más oscura que lo que tiene delante. Quedan defectos de acabado que no avergüenzan una release candidate pero sí hay que nombrar. En la CCTV de la estación de Tokio hay un 畑 a rayas pegado al andén de la terminal de la capital. Los cobertizos son cubos sin tejado y al atardecer brillan como cajas blancas. El neón de Dōtonbori son rectángulos planos, y además esa pose ya no es la que votaron los jueces a ciegas. En vista amplia y 4:3 el salto es el mayor de todo el build (×2,8 a ciegas), pero no la pondría por defecto sin las sondas. Etiqueta: ninguna. El ×2,2 es honesto y se puede decir; ×3 y ×4, no.",
+   "decisiones": [
+    {
+     "punto": 1,
+     "voto": "firmo",
+     "condicion": "La amplia es opción del jugador; el suelo del 50 % sobre lo que la clásica ya tapa es razonable y está declarado."
+    },
+    {
+     "punto": 2,
+     "voto": "firmo"
+    },
+    {
+     "punto": 3,
+     "voto": "firmo",
+     "condicion": "Declarado en la nota; suavizar el salto de lente es de la tanda siguiente, no bloquea."
+    },
+    {
+     "punto": 4,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 5,
+     "voto": "firmo",
+     "condicion": "Solo no llegaba a 13, pero integrado con D4-3 y D4-4 la prueba de «solo esta tanda» da 15–16 en Nagoya de día y de noche y en Tokio 4:3, y yo lo veo a la primera en esas poses (int/after-t2 frente a docs/art-0.2.4/after). La puerta se juzga en el conjunto."
+    },
+    {
+     "punto": 6,
+     "voto": "firmo",
+     "condicion": "Comprobado en q-enoshima-exterior-day: el primer plano ya son casas pequeñas con tejado, no la caja del 25 % de la tanda 2."
+    },
+    {
+     "punto": 7,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 8,
+     "voto": "firmo"
+    },
+    {
+     "punto": 9,
+     "voto": "firmo",
+     "condicion": "Sigue reclamada: en kamakura-cab-day-4x3 el flanco derecho es por fin una fila de casas legibles (a ciegas, 14 en solo tanda). Que el flanco de pared sea el mar es geografía, no un defecto."
+    },
+    {
+     "punto": 10,
+     "voto": "firmo"
+    },
+    {
+     "punto": 11,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 12,
+     "voto": "firmo con condición",
+     "condicion": "Susukino es la única pose que no cambia (16 a ciegas en clásica, 10,5 en solo tanda; docs/art-0.2.4/after/susukino-cab-day.jpg igual a la tanda 2). Las ventanas del borde de autor de ArtPass021 entran en la tanda siguiente. No bloquea."
+    },
+    {
+     "punto": 13,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 14,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 15,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 16,
+     "voto": "firmo con condición",
+     "condicion": "Tanda siguiente, no bloquea: los cobertizos y 物置 llevan tejado o alero visible y al atardecer quedan por debajo de la luma de las casas vecinas, sin cubos blancos (int/after: kiyomizu-exterior-dusk, centro y derecha del primer plano; lo dijeron tres jueces a ciegas)."
+    },
+    {
+     "punto": 17,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 18,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 19,
+     "voto": "firmo",
+     "condicion": "En Nara el agua se lee como agua y no como nieve (q-nara-cab-day); prefiero eso a un ΔE contra la niebla."
+    },
+    {
+     "punto": 20,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 21,
+     "voto": "firmo con condición",
+     "condicion": "Nara pasa con holgura. Tanda siguiente, salvo que salga barato antes: ningún 畑 de surcos en un distrito downtown a menos de ~150 u de una estación. Hoy hay uno a rayas pegado al andén de Tokio en la CCTV (docs/art-0.2.4/after/tokyo-platform-cctv.jpg, cuadrante inferior izquierdo; origen en src/game/terrainArt.ts:716-724, donde el suelo demasiado mineral para el agua se vuelve 畑). Es un daño de credibilidad de la pose más votada; ahí debe salir solar."
+    },
+    {
+     "punto": 22,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 23,
+     "voto": "firmo",
+     "condicion": "Desde la inmersión: el empleado se ve en el parabrisas con el tren parado y saluda al salir (rb/rit-tokyo43). El orden de los gestos lo firma Haruto."
+    },
+    {
+     "punto": 24,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 25,
+     "voto": "firmo con condición",
+     "condicion": "No lo cambiaría a 駅名標 colgante: repetiría el tablero de pie, que ya nombra la estación. Lo propio del colgante es のりば con número de andén y sentido. Lo decide Rubén y va a la tanda siguiente; no bloquea."
+    },
+    {
+     "punto": 26,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 27,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 28,
+     "voto": "firmo con condición",
+     "condicion": "Que la nota de versión lo declare y que la próxima sesión a ciegas vuelva a votar dotonbori-cab-night. El flanco izquierdo ha quedado más apagado que en la tanda 2: un bloque oscuro con ventanas sueltas detrás del cartel 250 (q-dotonbori-cab-night, abajo a la izquierda). No es peor en conjunto, pero no es el cuadro que se votó. No bloquea."
+    },
+    {
+     "punto": 29,
+     "voto": "firmo con condición",
+     "condicion": "Se declaran como no pasadas. En mi área, el orden de las horas (0 de 7 en Takayama) es la deuda de inmersión más clara: va primero en la tanda siguiente, con una mañana y una tarde distinguibles en cielo, niebla y tinte de cabina. No bloquea la RC."
+    },
+    {
+     "punto": 30,
+     "voto": "firmo",
+     "condicion": "Etiqueta: ninguna. La nota puede decir «×2,2 a ciegas en la vista por defecto, ×2,8 en la amplia», pero nunca ×3 ni ×4 mientras no se corran las sondas."
+    },
+    {
+     "punto": 31,
+     "voto": "firmo con condición",
+     "condicion": "Tanda siguiente: los cobertizos con tejado (ya dicho en el punto 16) y el neón youth con letras o al menos ritmo vertical, halo de glowCards y reflejo en el suelo. Lo pidieron los siete jueces. No bloquea."
+    },
+    {
+     "punto": 32,
+     "voto": "firmo"
+    }
+   ],
+   "posesQueCambian": 11,
+   "magnitudPropia": 23,
+   "bloqueos": [],
+   "etiqueta": "ninguna",
+   "vistaDeCabina": "recomendaría a Rubén la amplia solo tras las sondas",
+   "comprobado": [
+    "Rejillas de 2×2 con candidata, tanda 2, hoy clásica y hoy amplia para las trece poses, en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/aiko/q-*.jpg, miradas una a una",
+    "Recuento a la primera mirada frente a la tanda 2: 10 claras más Kiyomizu al límite; no cambian Nishiki (casi nada) ni Susukino (nada)",
+    "Las cuatro 4:3 en vista amplia (Tokio, Kamakura, Takayama, Fukuoka): la luna pasa a ocupar más de la mitad del cuadro y los instrumentos siguen legibles",
+    "Recortes ampliados: z-tokyo.jpg (畑 a rayas y aparcamiento junto al andén de Tokio) y z-kiyo.jpg (cubos de cobertizo claros y sin tejado al atardecer)",
+    "Hojas E (parado y CCTV) y 30 estaciones de noche de docs/art-0.2.4/after",
+    "Pares d44-a (franja de valla) y d45-a (parcelas) del integrador",
+    "Fotogramas del ritual del empleado (rb/rit-tokyo43) y del 駅名標 de Nagoya (rb/s2)",
+    "informe-integracion-tanda4.md entero, SISTEMAS-0.2.4.md §16–21 y src/game/terrainArt.ts:700-725 (regla que convierte el suelo mineral en 畑)"
+   ],
+   "defectos": [
+    {
+     "donde": "docs/art-0.2.4/after/tokyo-platform-cctv.jpg, cuadrante inferior izquierdo; src/game/terrainArt.ts:716-724",
+     "que": "Hay un 畑 de surcos olivas y marrones pegado al andén de la estación de Tokio, bajo las torres de oficinas. En downtown se lee como un campo de cultivo en la terminal de la capital. El suelo demasiado mineral para el agua se convierte en 畑 en vez de en solar.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/art-0.2.4/after/kiyomizu-exterior-dusk.jpg, primer plano centro y derecha",
+     "que": "Los cobertizos de la franja de valla son cubos sin tejado y al atardecer salen gris-blanco azulado, más claros que todo lo que los rodea. Se leen como cajas sueltas en el campo.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/art-0.2.4/after/kiyomizu-exterior-dusk.jpg, abajo a la izquierda, detrás del tren",
+     "que": "Hay manchas planas lila y turquesa (arrozales que reflejan el cielo) con bordes duros, que a esa escala parecen lonas.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/art-0.2.4/after/dotonbori-cab-night.jpg, mitad izquierda",
+     "que": "Tras quitar los rótulos de detrás del cartel 250, el flanco izquierdo es un bloque oscuro con ventanas sueltas, más apagado que en la tanda 2. El neón de la derecha sigue siendo de rectángulos planos, sin letras ni halo.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/art-0.2.4/after/fukuoka-cab-day-4x3.jpg, flanco izquierdo",
+     "que": "Un solar gris muy claro y uniforme llega hasta el horizonte y se lee como una losa vacía. La pose sigue en 11 en la franja de valla.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/art-0.2.4/after/takayama-cab-day-4x3.jpg, derecha",
+     "que": "La casa blanca de dos plantas que da a la vía tiene la fachada sin ventanas: es un muro ciego plano en primer plano.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/art-0.2.4/after/susukino-cab-day.jpg",
+     "que": "Es idéntica a la tanda 2 a la primera mirada; el borde de autor de Susukino sigue sin entregar.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "notaDeVersion": [
+    "Release candidate gráfica 0.2.4, sin etiqueta ×3 ni ×4: las dos sondas del iPhone siguen sin correr.",
+    "A ciegas, frente a 0.2.3: ×2,2 en la vista de cabina por defecto (clásica) y ×2,8 en la vista amplia, que es opcional en Pausa. Esta tanda sola vale ×1,3 sobre la anterior.",
+    "Nuevo: frente de calle alto, familias de fachada con rótulos propios, franja de casas, muros y setos junto a la valla, y parcelas en el suelo (arrozales, huertos, solares). Cada cosa tiene su fusible de URL.",
+    "No pasa todavía: el orden de las horas (mañana y tarde se confunden), el lado del sol en el arranque y las familias en el CCTV de una persona de siete. Susukino y Nishiki casi no cambian.",
+    "La pose de Dōtonbori de noche se retocó después del voto a ciegas: su 25/30 corresponde al cuadro anterior.",
+    "En escritorio, la cabina a mediodía cuesta un +10 % de GPU sobre la candidata, ≈ ×1,29 sobre 0.2.3; ningún teléfono lo ha medido."
+   ],
+   "siguienteTanda": [
+    "La hora que se ve: mañana y tarde distinguibles en cielo, niebla y tinte del forro de cabina (lo de Takayama, 0 de 7, es la mayor deuda de inmersión).",
+    "Noche youth con neón de verdad: 袖看板 salientes con letras o ritmo vertical, halo de glowCards y reflejo en el suelo, con Dōtonbori como pose de prueba.",
+    "Acabado de la franja y de las parcelas: tejado en los cobertizos, ningún 畑 en downtown junto a estación, y entregar por fin el borde de Susukino y Nishiki."
+   ]
+  },
+  {
+   "nombre": "Marco Ferretti — Rendimiento, presupuesto y solidez técnica",
+   "nota": 8,
+   "veredicto": "Se publica como release candidate, sin etiqueta. Le doy un 8 con dos arreglos baratos antes de publicar. Contrasté el informe con cost-table-tanda4.json y cuadra cifra a cifra. En las 66 poses los draws van de −2 a 0 sobre la candidata. El peor caso es 178 de día y 160 de noche. Los triángulos suben de +38.156 a +53.236 y la peor pose es tokyo-platform-1300, con 425.496. La sombra se queda en 19 draws y 64.404 triángulos (−154 en todas). La memoria de texturas va de 29,75 a 30,41 MiB y las claves de programa siguen siendo 155. npx tsc --noEmit sale limpio y npm test da 904 de 904, ejecutados por mí. Mi condición del acta (D4-2 más D4-4 ≤ +48k triángulos dibujados) se cumple por cota: el total máximo sobre la candidata es +53,2k y la tanda 2 ya aportaba al menos +6,6k en cada pose, así que la cuarta tanda suma como mucho 46,6k. Mis bloqueos de la ronda 1 están cerrados. El pintor de la cordillera ya no trabaja cuando nada se mueve (ad1d99f, con test de mil frames). La GPU en frío está medida e intercalada. Y buildMs llega al PerfLog en producción. No encuentro trabajo por frame nuevo. framing.ts y cabView.ts solo resuelven la lente al cambiar el tamaño o la vista. nearRow, cityFabric y el recorrido de ocupación se ejecutan una vez. El repintado inmediato de City.retargetSigns es de la misma clase que el pintor de recuperación que ya existía y queda marcado con perfMark('sign-step'). Lo que impide que esto sea limpio: (1) La tabla de coste vuelve a no ser de HEAD. Se midió en d73a2c4, antes de 3d5ca65 y de 22f8aa2, y en la ronda 1 ya pedí la tabla del árbol que se publica. (2) Los dos constructores caros que añade esta tanda no entran en buildMs: la franja de valla tarda unos 73 ms y la tabla de ocupación del terreno unos 290 ms. La sonda del iPhone volvería sin el número del arranque, justo lo que costó una condición en la ronda 1. (3) La GPU es el riesgo real. Medido en escritorio a mediodía, es +10 % sobre la candidata y en torno a ×1,29 sobre 0.2.3. El de noche en los distritos ruidosos, donde ahora corren 30 + 24 iteraciones más por vértice, no lo ha medido nadie. Tampoco hay ningún teléfono medido. Nada de eso impide publicar una RC declarada, pero impide cualquier etiqueta. En imagen, la tanda se ve. Comparé after-t2 con after/ en tokyo-cab-day-4x3, enoshima-exterior-day y dotonbori-cab-night, y la vista amplia en after-wide/nagoya-cab-day. Lo único feo nuevo de mi lado son los cobertizos lisos y pálidos de Kiyomizu.",
+   "decisiones": [
+    {
+     "punto": 1,
+     "voto": "firmo"
+    },
+    {
+     "punto": 2,
+     "voto": "firmo",
+     "condicion": "+1.720 tri a 640×480 contra ~116k de margen y draws de −21 a 0: es ruido de presupuesto. El tope de 0 era de neutralidad; no lo reclamo."
+    },
+    {
+     "punto": 3,
+     "voto": "firmo"
+    },
+    {
+     "punto": 4,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 5,
+     "voto": "firmo"
+    },
+    {
+     "punto": 6,
+     "voto": "firmo"
+    },
+    {
+     "punto": 7,
+     "voto": "firmo con condición",
+     "condicion": "El acoplamiento con los dados del flujo signage queda fijado por un test que debe seguir dentro de npm test. Si alguien añade una llamada a ese flujo, el test tiene que fallar y no mover los postes de neón en silencio. Ya lo cumple; no bloquea."
+    },
+    {
+     "punto": 8,
+     "voto": "firmo",
+     "condicion": "Comprobado en cost-table-tanda4.json: 0 draws y +28 tri sobre la tanda 2 (−154 sobre la candidata) en las 66 poses. El pase de sombra sigue en 19/20 draws."
+    },
+    {
+     "punto": 9,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 10,
+     "voto": "firmo"
+    },
+    {
+     "punto": 11,
+     "voto": "firmo"
+    },
+    {
+     "punto": 12,
+     "voto": "firmo"
+    },
+    {
+     "punto": 13,
+     "voto": "firmo con condición",
+     "condicion": "Siguiente tanda; no bloquea la RC, pero sí cualquier etiqueta. Antes de declarar ×N hay que correr la sonda nocturna del iPhone en un distrito ruidoso. Hoy el vértice de fachada recorre 64 + 30 + 24 iteraciones (facadeShader.ts:485 y :496) para datos que son ESTÁTICOS por edificio. Propongo precalcular kBoard y la familia en CPU, una vez por instancia, en un atributo instanciado."
+    },
+    {
+     "punto": 14,
+     "voto": "firmo con condición",
+     "condicion": "Arreglar antes de publicar si es barato (dos llamadas a timeBuild). Añadir 'nearRow' a BUILD_KEYS (buildTimes.ts:15) y envolver buildNearRow, para que el PerfLog de producción traiga el tiempo real en el teléfono. Los 73 ms frente a 40 se firman como medida declarada."
+    },
+    {
+     "punto": 15,
+     "voto": "firmo"
+    },
+    {
+     "punto": 16,
+     "voto": "firmo"
+    },
+    {
+     "punto": 17,
+     "voto": "firmo",
+     "condicion": "32.412 tri siempre dibujados caben en el margen (peor pose 425k). Trocearlos cuando llegue la sectorización por fracción de vía; no antes, porque costaría draws."
+    },
+    {
+     "punto": 18,
+     "voto": "firmo con condición",
+     "condicion": "No bloquea. Debe constar por escrito en SISTEMAS-0.2.4.md, dentro de la escalera de fusibles, que ?parcels=off es el peldaño propio de D4-5, porque supera su tope de ALU entre 5 y 7 veces. Y debe constar que ?kanban=off NO es un peldaño de GPU. El veredicto lo da la sonda de mediodía del iPhone."
+    },
+    {
+     "punto": 19,
+     "voto": "firmo"
+    },
+    {
+     "punto": 20,
+     "voto": "firmo"
+    },
+    {
+     "punto": 21,
+     "voto": "firmo"
+    },
+    {
+     "punto": 22,
+     "voto": "firmo con condición",
+     "condicion": "Arreglar antes de publicar si es barato. Medir los ~290 ms del recorrido de ocupación con timeBuild (clave 'parcels') y no solo en DEV (terrainMaterial.ts:502-523). Ocurre dentro del compilado del calentamiento, de un solo trozo. Siguiente tanda: la tabla de ocupación es una constante del sombreador y no entra en ningún fingerprint; su determinismo hoy no lo vigila nada."
+    },
+    {
+     "punto": 23,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 24,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 25,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 26,
+     "voto": "firmo",
+     "condicion": "Se firma como deriva medida: de 0,01 a 0,17 y en lecturas que ya estaban por debajo de 2:1 antes de la tanda."
+    },
+    {
+     "punto": 27,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 28,
+     "voto": "firmo"
+    },
+    {
+     "punto": 29,
+     "voto": "firmo"
+    },
+    {
+     "punto": 30,
+     "voto": "firmo",
+     "condicion": "Etiqueta: ninguna. Ni ×4 ni ×3 sin las dos sondas del iPhone."
+    },
+    {
+     "punto": 31,
+     "voto": "firmo con condición",
+     "condicion": "Siguiente tanda: los cobertizos de la franja necesitan tejado o un valor más bajo. En after/kiyomizu-exterior-dusk.jpg, abajo en el centro, son las dos cajas pálidas sin tejado más claras del primer plano al atardecer. En la tanda 2 ese sitio era hierba."
+    },
+    {
+     "punto": 32,
+     "voto": "firmo con condición",
+     "condicion": "Arreglar antes de publicar si es barato: volver a pasar __table() de las 66 poses sobre HEAD 38f31ad. cost-table-tanda4.json dice build d73a2c4, anterior a 3d5ca65 y 22f8aa2. Umbral: ningún draw por encima de la candidata, las mismas 155 claves de programa y el peor triángulo ≤ ~500k. Revisión de código: no hay trabajo por frame. El bucle de 24 sobre uFacBoards va tras la rama uniforme kLoud > 1, así que solo corre de noche en edificios de zona ruidosa y en ningún caso en el horneado. setFacadeBoards se llama una vez, con un tope que lanza. driverBackdrop es determinista: consume rand antes de rechazar, deterministamente, y las referencias del mundo se recapturaron con dos cargas coincidentes. retargetSigns pinta un lienzo de 1,5 MiB y lo sube en el frame del salto solo si falta, igual que hacía el pintor de recuperación. Nit: el comentario de City.ts (~958-963) aún dice 'Stepping to the next station paints nothing'."
+    }
+   ],
+   "posesQueCambian": 10,
+   "magnitudPropia": 21,
+   "bloqueos": [],
+   "etiqueta": "ninguna",
+   "vistaDeCabina": "recomendaría a Rubén la amplia solo tras las sondas",
+   "comprobado": [
+    "cost-table-tanda4.json contra el informe §2: draws de −2 a 0, triángulos de +38.156 a +53.236, peor pose 425.496 (tokyo-platform-1300), peor de día 178 (nara-platform), peor de noche 160 (nagoya-platform), sombra 19 draws y 64.404 tri (−154 en todas), texturas de 29,75 a 30,41 MiB, 155 programas. Todo cuadra.",
+    "La tabla y la GPU en frío dicen build d73a2c4: NO incluyen 3d5ca65 ni 22f8aa2.",
+    "La condición D4-2 más D4-4 ≤ +48k triángulos dibujados se cumple por cota: 53,2k − ≥6,6k de la tanda 2 ≤ 46,6k.",
+    "npx tsc --noEmit limpio y npm test 904/904, ejecutados por mí en HEAD 38f31ad.",
+    "framing.ts y cabView.ts: solveFraming y readHudRects solo en applyProjection(refit) al cambiar el tamaño o la vista (Game.ts:2504-2530). Sin trabajo por frame.",
+    "nearRow.ts:475-618: todo en la construcción. El contrato se mide sobre las mallas construidas (measureNearRowMeshes) y enforceNearRowBudget se invoca también en producción.",
+    "cityFabric.ts: enforceFabricBudget sí se invoca, pero fabricReportOf (fabricContract.ts:220) sigue sacando trianglesPerLot de FABRIC_BUDGET y no de la geometría: el contrato se mide a sí mismo, como en la ronda 1. Las faltas de energía solo se comprueban en DEV (auditFabric).",
+    "terrainMaterial.ts:557-558: la ocupación se calcula en onBeforeCompile, una vez por material y con caché (sobrevive a la restauración de contexto). Es un array const de 1024 uint en el GLSL y su tiempo solo se reporta en DEV.",
+    "buildTimes.ts:15: BUILD_KEYS = cabBake, fabric, groves, ridge. Faltan nearRow y parcels.",
+    "facadeShader.ts:479-503: bucles por vértice de 30 paradas y 24 carteles tras kLoud > 1 uniforme, excluidos de FACADE_BAKED. Datos estáticos por edificio calculados en cada vértice.",
+    "Commit 3d5ca65: setFacadeBoards se llama una vez en Scenery tras colocar los carteles y lanza si hay más de 24. El retargetSigns nuevo pinta y sube una sola textura con perfMark.",
+    "Commit 22f8aa2: behindDriverBoard es determinista. Las referencias de worldReferences.ts se recapturaron y el test de nearRow cubre las dos mitades.",
+    "ad1d99f: skyFloor y RidgePainter ya no trabajan sin cambio (mi bloqueo de la ronda 1, cerrado).",
+    "Capturas vistas: after-t2 frente a after/ en dotonbori-cab-night, tokyo-cab-day-4x3, enoshima-exterior-day y kiyomizu-exterior-dusk; además after/nishiki-cab-day y after-wide/nagoya-cab-day."
+   ],
+   "defectos": [
+    {
+     "donde": "docs/rc/rc-0.2.4/cost-table-tanda4.json (campo build: d73a2c4)",
+     "que": "La tabla de coste y la GPU en frío no son del árbol que se publica: faltan 3d5ca65 (bucle de vértice nuevo) y 22f8aa2 (franja cambiada). Es la misma condición que puse en la ronda 1.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "src/game/buildTimes.ts:15; src/game/nearRow.ts:477; src/game/terrainMaterial.ts:502-523",
+     "que": "Los dos constructores caros nuevos (franja de valla, ~73 ms, y ocupación de parcelas, ~290 ms en escritorio) no entran en buildMs del PerfLog de producción. La sonda del iPhone no sabría cuánto arranque cuestan.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "src/game/facadeShader.ts:485-502 (y el bucle de familias de 64)",
+     "que": "Pruebas estáticas por edificio (cuña del 駅名標, caja de aproximación y familia) que se recalculan en cada vértice: 64 + 30 + 24 iteraciones. Se pueden precalcular en CPU en un atributo instanciado. El coste en teléfono no está medido.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "src/game/fabricContract.ts:220",
+     "que": "trianglesPerLot sale de FABRIC_BUDGET y no de geo.index.count/3: la comprobación de triángulos del tejido no puede fallar nunca. Pendiente desde la ronda 1.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "src/game/terrainMaterial.ts:494-530 / terrainArt.ts:861",
+     "que": "La tabla de ocupación de parcelas es una constante dentro del texto del sombreador y no entra en __worldHash ni en __semanticHash. Si un constructor añade algo estático tras el primer compilado, el suelo cambia sin que el fingerprint lo vea.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/art-0.2.4/after/kiyomizu-exterior-dusk.jpg, abajo en el centro (dos cajas pálidas junto al muro de la vía)",
+     "que": "Los cobertizos de la franja son cubos lisos sin tejado y son lo más claro del primer plano al atardecer. En after-t2/kiyomizu-exterior-dusk.jpg ese sitio era hierba.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "src/game/City.ts:958-963",
+     "que": "El docstring de retargetSigns dice que avanzar a la siguiente estación no pinta nada, y desde 3d5ca65 sí pinta el tablero objetivo si falta.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/panel-equipo/informe-integracion-tanda4.md §2.1",
+     "que": "No hay GPU de noche medida en distritos ruidosos, donde corren los bucles nuevos del vértice. Solo existe la de mediodía en cabina.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "notaDeVersion": [
+    "Sin etiqueta de multiplicador. A ciegas, frente a 0.2.3: ×2,2 en la vista clásica (la de por defecto) y ×2,8 en la amplia. Las dos sondas del iPhone siguen sin correr.",
+    "Coste medido en escritorio: nunca más draws que la candidata publicada, los mismos programas y el mismo pase de sombra. Entre 38k y 53k triángulos más por pose, 32k de ellos de la franja de valla, que se dibuja siempre.",
+    "GPU de cabina a mediodía en escritorio: +10 % sobre la candidata publicada, unos ×1,29 sobre 0.2.3. Ningún teléfono lo ha medido. Peldaños: ?parcels=off, ?nearrow=off, ?fabrictall=off, ?facadefam=off y, en la vista amplia, volver a la clásica.",
+    "Arranque: la franja de valla (~73 ms) y la tabla de parcelas (~290 ms) se añaden a la construcción en escritorio. En teléfono no se han medido.",
+    "Vista de cabina amplia disponible en Pausa. La clásica sigue siendo la de por defecto.",
+    "Tres lecturas del acta siguen sin pasar: el orden de las horas, el lado del sol en el arranque y las familias en el CCTV (6 de 7)."
+   ],
+   "siguienteTanda": [
+    "Correr las dos sondas del iPhone, la de mediodía y la nocturna en Dōtonbori, en vista clásica y en amplia, con buildMs completo. Lo que se vería: si la amplia puede ser la de por defecto (la palanca de ×2,2 a ×2,8) sin perder fps ni calentar el teléfono.",
+    "Sacar del vértice de fachada lo que es estático por edificio (cuña, caja de aproximación y familia) a un atributo instanciado calculado una vez. No cambia la imagen; deja margen de GPU para la noche de neón con halo y reflejo que pidieron los siete jueces.",
+    "Tejado y valor más bajo para los cobertizos y aparcabicis de la franja, y trocear las dos mallas de la franja por fracción de vía cuando llegue la sectorización por t. Lo que se vería: se acaban los cubos lisos pálidos del primer plano."
+   ]
+  },
+  {
+   "nombre": "Yui Sakamoto — Arte, paleta y jerarquía",
+   "nota": 8,
+   "veredicto": "Le doy un 8. La cordillera, que era lo que bloqueaba mi nota en la ronda 1, ya está bien. En kiyomizu-exterior-dusk, en la misma zona y medido igual en los tres builds: la capa cercana mide hoy luma 132,5 (219,114,56). En la tanda 2 medía 96,5 y en la candidata 142,3. La niebla mide 135,6 y las torres empañadas de delante 105,5. La perspectiva aérea vuelve a ir en el orden correcto: lo lejano es más claro que lo que tiene delante. La sierra oliva ha desaparecido (ver aceptacion2/yui/kiyo-sky-rc-t2-hoy.png).\n\nFamilias de acabado: son materiales, no cinco grises. En nagoya-cab-day se leen ladrillo pardo, cristal oscuro, hormigón claro, azulejo verdeazulado y paneles rosados. Además el cristal oscuro detrás del 駅名標 de Tokio mejora su contraste.\n\nRótulos de noche: hay color y hay energía en Dōtonbori, Nagoya, Fukuoka e Hiroshima. Pero siguen siendo rectángulos planos, sin letras, sin halo y sin reflejo. No avergüenza, pero no está terminado.\n\nAgua: en Nara, Takayama y Nara con lluvia se lee como agua azul y no como nieve. Al atardecer en Kiyomizu es una franja lavanda creíble.\n\nLo que más me pesa:\n- Los solares claros. Son grises neutros de luma 144–173, más claros que la hierba que sustituyen (125–131) y casi el doble que el balasto (78–88). En tokyo-platform-cctv el solar es lo más claro del suelo.\n- Los cobertizos, cubos lisos sin tejado. De noche, en Kiyomizu a las 18:45, miden 71 sobre un suelo de 12: lo más claro sin luz propia del primer plano.\n\nLa franja de casas se lee como barrio en Tokio, Kamakura y Nagoya. En el campo de Takayama y en Kiyomizu siguen saliendo cajas sueltas en el prado.\n\nJerarquía: la vía, la línea amarilla del andén y el 駅名標 se encuentran a la primera en las trece poses, en las 30 estaciones de noche y en la hoja E.\n\nPrueba de movimiento con __advance a 80 km/h y quality=low, en Takayama a 640×480: las bandas de las parcelas avanzan continuas entre fotogramas consecutivos. No vi muaré roto ni pop en la franja. En quality=high no tengo serie: se colgó dos veces en headless y la paré.\n\nNada de esto es un daño a la lectura ferroviaria ni un defecto que avergüence. Es acabado declarable, y lo barato puede ir antes de publicar.",
+   "decisiones": [
+    {
+     "punto": 1,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 2,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 3,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 4,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 5,
+     "voto": "firmo"
+    },
+    {
+     "punto": 6,
+     "voto": "firmo con condición",
+     "condicion": "Firmo el tope del 22 %. Condición para la siguiente tanda, no bloquea: en las poses exteriores y de andén, un solar sin luz propia no puede ser el plano más claro del suelo. Su luma no puede pasar la de la losa del andén de la misma pose. Hoy el solar de Nagoya exterior parado mide 155 y el de tokyo-platform-cctv 173."
+    },
+    {
+     "punto": 7,
+     "voto": "firmo"
+    },
+    {
+     "punto": 8,
+     "voto": "firmo"
+    },
+    {
+     "punto": 9,
+     "voto": "firmo"
+    },
+    {
+     "punto": 10,
+     "voto": "firmo"
+    },
+    {
+     "punto": 11,
+     "voto": "firmo"
+    },
+    {
+     "punto": 12,
+     "voto": "firmo con condición",
+     "condicion": "La nota de versión dice que Susukino y Nishiki no cambian de familia de fachada. No bloquea."
+    },
+    {
+     "punto": 13,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 14,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 15,
+     "voto": "firmo"
+    },
+    {
+     "punto": 16,
+     "voto": "firmo con condición",
+     "condicion": "Arreglar antes de publicar si es barato; si no, siguiente tanda. No bloquea. El cobertizo de la franja lleva tejado: alero o vertiente. Y de noche, sin luz propia, su luma no puede pasar 2× la del suelo que lo rodea. Hoy en Kiyomizu a las 18:45 mide 71 sobre un suelo de 12."
+    },
+    {
+     "punto": 17,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 18,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 19,
+     "voto": "firmo"
+    },
+    {
+     "punto": 20,
+     "voto": "firmo"
+    },
+    {
+     "punto": 21,
+     "voto": "firmo con condición",
+     "condicion": "Siguiente tanda, no bloquea: es la misma condición de los solares que en el punto 6. Además, las bandas de huerto en primer plano exterior (Enoshima, Kiyomizu) deben variar de ancho y orientación por parcela, porque hoy se leen como una alfombra a rayas."
+    },
+    {
+     "punto": 22,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 23,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 24,
+     "voto": "firmo"
+    },
+    {
+     "punto": 25,
+     "voto": "firmo con condición",
+     "condicion": "Si se cambian, el colgante usa la misma jerarquía que el 駅名標: el kanji domina y el nombre latino va a unos 0,6 de su altura. Siguiente tanda, a decisión de Rubén."
+    },
+    {
+     "punto": 26,
+     "voto": "firmo"
+    },
+    {
+     "punto": 27,
+     "voto": "firmo"
+    },
+    {
+     "punto": 28,
+     "voto": "firmo"
+    },
+    {
+     "punto": 29,
+     "voto": "firmo con condición",
+     "condicion": "No bloquea. La nota de versión lo declara. Siguiente tanda: en la hoja B, la mañana (7,5) y la tarde (16) se distinguen en el cielo y en el tono de la luz. Alba fría, tarde dorada."
+    },
+    {
+     "punto": 30,
+     "voto": "firmo"
+    },
+    {
+     "punto": 31,
+     "voto": "firmo con condición",
+     "condicion": "Nada de lo que dijeron los jueces bloquea. Los cubos sin tejado siguen la condición del punto 16, antes de publicar si es barato. El neón con letras, halo y reflejo va a la siguiente tanda. El muaré y las tiras de lucernario no los veo como daño en la serie en marcha en low."
+    },
+    {
+     "punto": 32,
+     "voto": "firmo"
+    }
+   ],
+   "posesQueCambian": 11,
+   "magnitudPropia": 21,
+   "bloqueos": [],
+   "etiqueta": "ninguna",
+   "vistaDeCabina": "recomendaría a Rubén la amplia solo tras las sondas",
+   "comprobado": [
+    "Cordillera en kiyomizu-exterior-dusk, en la misma zona en los tres builds. Capa cercana: hoy 132,5, tanda 2 96,5, candidata 142,3. Niebla 135,6 y torres 105,5: el orden aéreo vuelve a ser correcto. Recorte: /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/yui/kiyo-sky-rc-t2-hoy.png",
+    "Las doce poses restantes en pareja tanda 2 / hoy: /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/yui/pair-*.jpg",
+    "Solares medidos frente a la tanda 2: Fukuoka 4:3 143,8 (antes 125,7); Nishiki 154,4 (antes 131,0); CCTV de Tokio 173,1; Nagoya exterior parado 155 (antes 118). Balasto de 78 a 88.",
+    "Noche: cobertizo en Kiyomizu a las 18:45, 71,2 sobre un suelo de 11,6. Casa blanca de Arashiyama de noche, 94 (tanda 2: 49) sobre un suelo de 67. Casa de Takayama a las 21:30, 79, por debajo de la línea del andén (90).",
+    "Hoja de 30 estaciones de noche y hoja E: la vía, la línea amarilla y el 駅名標 se localizan en todas.",
+    "D4-3 encendido/apagado (int/d43-a.jpg): cinco acabados distinguibles de día; de noche, rótulos de color sin letras ni halo.",
+    "D4-5 encendido/apagado (int/d45-a.jpg): agua azul en Nara y Takayama y lavanda en Kiyomizu al atardecer; en Nara con lluvia también se lee como agua.",
+    "駅名標 con el nombre latino mayor (rb/s2): SHIRAKAWA-GO a unos 0,6 del kanji; la jerarquía se mantiene.",
+    "Vista amplia (after-wide, Takayama 4:3 y Nagoya de noche): más mundo en el cuadro, instrumentos visibles.",
+    "Serie a 80 km/h con quality=low en Takayama, 640×480: seis fotogramas consecutivos y tres a los 3 s; bandas de parcela continuas, sin pop. Tiras: /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/yui/lo-takayama-series.png y lo-takayama-zoom.png. La serie en quality=high se colgó en headless y la paré: no la he comprobado."
+   ],
+   "defectos": [
+    {
+     "donde": "docs/art-0.2.4/after/C-D-F-estaciones-del-ano-y-arranque.jpg, panel «kiyomizu exterior 18:45», cubos en (885,485) y (1040,425); también kiyomizu-exterior-dusk.jpg en (380,295) y (590,195)",
+     "que": "Los cobertizos de la franja (D4-4) son cubos lisos sin tejado. De noche miden 71 sobre un suelo de 12 y son lo más claro sin luz propia del primer plano. Dos jueces a ciegas los nombraron.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "tokyo-platform-cctv.jpg, zona izquierda (180,230); fukuoka-cab-day-4x3.jpg (50,290); nishiki-cab-day.jpg (600,230); hoja C-D-F, panel «nagoya exterior parado», a la derecha",
+     "que": "Los solares de «asfalto» son grises neutros de luma 144–173. Se leen como losa de hormigón, superan a la hierba que sustituyen y casi doblan el balasto. En el CCTV es el plano más claro del suelo y le quita peso al andén.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "int/d45-a.jpg, Enoshima exterior a la derecha; kiyomizu-exterior-dusk.jpg, primer plano a la derecha",
+     "que": "Las parcelas de huerto son bandas regulares de ancho y orientación idénticos: en primer plano exterior se leen como una alfombra a rayas.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "dotonbori-cab-night.jpg, flanco derecho; hoja de 30 estaciones de noche (Nagoya, Fukuoka, Hiroshima)",
+     "que": "El neón son rectángulos planos de color, sin letras, sin halo y sin reflejo en el suelo. Los siete jueces a ciegas lo piden.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "B-horas-nagoya-takayama.jpg, columnas 7,5 y 16",
+     "que": "El alba y la tarde no se distinguen: las dos son cálidas y con el mismo valor. Explica el 0 de 7 en el orden de las horas de Takayama.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "30-estaciones-cabina-noche.jpg, Arashiyama a la izquierda; nagoya-cab-night.jpg (650,200)",
+     "que": "Casas y losas claras sin ventanas encendidas de noche (luma de 94 a 104 sobre un suelo de 67). El barrio se lee apagado y sin vida.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "notaDeVersion": [
+    "Etiqueta: ninguna. A ciegas frente a 0.2.3 sale ×2,2 en la vista clásica y ×2,8 en la amplia. Las dos sondas del iPhone siguen sin correr.",
+    "Nuevo: fachadas con familias de material, frente de calle alto, parcelas (arrozales con agua, huertos, solares), franja de casas junto a la valla y vista de cabina amplia como opción en Pausa.",
+    "Corregido: la cordillera al atardecer vuelve a fundirse con la bruma; los carteles de estación ya no se quedan en blanco; el empleado del andén se ve desde la cabina.",
+    "Conocido: Susukino y Nishiki no cambian de fachada; el neón aún no tiene letras ni halo; el alba y la tarde se parecen; los cobertizos y los solares todavía son sencillos.",
+    "Coste: la cabina a mediodía cuesta un 10 % más de GPU de escritorio que la candidata. No está medido en teléfono."
+   ],
+   "siguienteTanda": [
+    "Neón con letras, halo aditivo y reflejo en el suelo mojado en los distritos youth de noche: sería lo que más se notaría en las poses nocturnas.",
+    "Material del suelo de la franja: solares en asfalto oscuro con líneas de aparcamiento, cobertizos con tejado y parcelas de huerto de ancho y orientación variados. Se acaba el «cubo en el prado».",
+    "Hora legible: alba fría y tarde dorada, distintas en el cielo y en la niebla, y ventanas encendidas en las casas de la franja de noche."
+   ]
+  },
+  {
+   "nombre": "Diego Reyes — Sonido y sincronía con lo que se ve",
+   "nota": 8,
+   "veredicto": "Publico con orgullo como release candidate, sin etiqueta. En mi área no hay regresión: `git diff 6679b89..HEAD -- src/audio src/data/paClips.ts src/data/melodies.ts public/audio` sale vacío, y en Game.ts no cambia ni una llamada `audio.*` (los callbacks onDoorsOpen, onDoorsClose, onCloseHurryUp y onDepartAnnounce son los mismos). El defecto que puse en la ronda 1 está arreglado: la regla de sincronía túnel→cabina→reverberación, τ 0,4 s y «NO arreglar», está escrita en SISTEMAS-0.2.4.md:701-715. Lo nuevo que toca a la sincronía, el ritual del empleado, casa con lo que suena. En t=0 (onDoorsClose: motor de puertas, DOOR_CHIME_CLOSE y, si el cierre es manual y temprano, el aviso de cierre) sube el brazo. En t=1,4 s (DOOR_ANIM_SECONDS) las puertas quedan cerradas, se enciende 戸締, NEXT pasa a la siguiente y empieza el «次は…» de onDepartAnnounce, con el brazo todavía arriba. En t=2,4 s hace la reverencia en mitad de ese anuncio y con el tren parado. Al moverse la rueda, una segunda reverencia lo despide. El temporizador no se reinicia al cambiar de objetivo, porque Passengers.updateStaff solo pone el temporizador a cero cuando cambia la situación y antes y después vale 'allClear'. Así se ve en rb/rit-43.jpg y rb/rit-nagoya.jpg: 戸締 apagado con el brazo arriba, 戸締 encendido y NEXT=SENDAI/YOKOHAMA con la reverencia. Ningún gesto cae en silencio ni contradice lo que suena. A la primera mirada, frente a la tanda 2, el cuadro cambia en 11 de 13 poses: no cambian Susukino ni, casi, Nishiki. Lo que me impide subir de 8 es lo mismo que en la ronda 1, ahora más visible: Dōtonbori de noche tiene rótulos encendidos y casas junto a la valla, pero la calle está muda y vacía. Además, las filas de sincronía con sonido siguen sin grabarse en un teléfono. Las dos cosas son deuda declarada, no defecto de este build.",
+   "decisiones": [
+    {
+     "punto": 1,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 2,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 3,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 4,
+     "voto": "firmo con condición",
+     "condicion": "Toca a la sincronía: el NEXT del cuadro es la confirmación visual del «次は…» que suena al arrancar. Mientras la amplia sea opcional, firmo. Si se propone como vista por defecto, el NEXT tiene que quedar libre al ≥ 90 % en 4:3 con HUD, como en la clásica (hoy 54 %). No bloquea la publicación; va a la tanda siguiente o a la decisión de Rubén."
+    },
+    {
+     "punto": 5,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 6,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 7,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 8,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 9,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 10,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 11,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 12,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 13,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 14,
+     "voto": "firmo con condición",
+     "condicion": "Los 73 ms de construcción viajan en `buildMs` del PerfLog de producción, como el resto de tiempos de construcción. En el iPhone, el arranque no puede retrasar el primer sonido del juego respecto del primer cuadro (la melodía o el ambiente no pueden empezar sobre un splash congelado). Se comprueba en la sonda con sonido; no bloquea."
+    },
+    {
+     "punto": 15,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 16,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 17,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 18,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 19,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 20,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 21,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 22,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 23,
+     "voto": "firmo",
+     "condicion": "Firmo sin condición en sincronía, comprobado en staffRitual.ts, test/staffRitual.test.ts, Passengers.ts:1057-1088, Train.ts:254-303 y Game.ts:1611-1724. El brazo sube con el sonido de cierre (t=0); 戸締 y el «次は…» llegan en t=1,4 s con el brazo arriba; la reverencia cae en t=2,4 s, dentro del anuncio y con el tren parado. Para Haruto, no para mí: el brazo sube 1,4 s antes de que se encienda 戸締. En la práctica real el 出発合図 sigue al 戸閉確認. A mi oído, que el gesto arranque con el sonido del cierre es la elección correcta; si Haruto lo mueve al encendido de 戸締, conviene ligarlo al mismo frame en que suena onDepartAnnounce y no a un temporizador propio."
+    },
+    {
+     "punto": 24,
+     "voto": "firmo",
+     "condicion": "El nombre latino mayor del 駅名標 casa con el anuncio en inglés que lo nombra. La lectura tipográfica es de Haruto y Yui."
+    },
+    {
+     "punto": 25,
+     "voto": "firmo con condición",
+     "condicion": "Hoy no avergüenza. En la tanda siguiente, si se cambian a 駅名標 colgante, deben mostrar exactamente el nombre que dice el anuncio de llegada (misma cadena de STATIONS), no una traducción propia. No bloquea."
+    },
+    {
+     "punto": 26,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 27,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 28,
+     "voto": "firmo",
+     "condicion": "Declarado, y una pose de trece no mueve la mediana. Que la nota de versión no cite el 25/30 de Dōtonbori como medido sobre este árbol."
+    },
+    {
+     "punto": 29,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 30,
+     "voto": "firmo",
+     "condicion": "Etiqueta: ninguna. Ni ×4 ni ×3: sin las dos sondas del iPhone, y sin las filas de sincronía con sonido, no hay certificación."
+    },
+    {
+     "punto": 31,
+     "voto": "firmo con condición",
+     "condicion": "Declarado. Lo de Dōtonbori («rectángulos planos, sin halo ni reflejo», siete de siete) va a la tanda siguiente junto con el sonido de calle: si se añade reflejo de neón en suelo mojado, su intensidad la gobierna la misma `wetness` que la lluvia que suena, sin curva propia. No bloquea."
+    },
+    {
+     "punto": 32,
+     "voto": "firmo"
+    }
+   ],
+   "posesQueCambian": 11,
+   "magnitudPropia": 21,
+   "bloqueos": [],
+   "etiqueta": "ninguna",
+   "vistaDeCabina": "recomendaría a Rubén la amplia solo tras las sondas",
+   "comprobado": [
+    "git diff 6679b89..HEAD -- src/audio src/data/paClips.ts src/data/melodies.ts public/audio: vacío. Ningún cambio de sonido.",
+    "git diff 6679b89..HEAD -- src/game/Game.ts: ninguna línea con `audio.` añadida ni quitada; handleDoorsOpen, handleDoorsClose, handleDoorsClosingWarning y handleDepartAnnounce siguen igual (Game.ts:1611-1724).",
+    "Cronología del cierre en Train.ts:254-303: onDoorsClose en t=0 (state doors_closing); con DOOR_ANIM_SECONDS=1,4 (Train.ts:57), en t=1,4 cambia el objetivo y salta onDepartAnnounce.",
+    "staffRitual.ts: allClear = pointUp de 0 a 2,4 s, bow de 2,4 a 4,8 s y luego stand; farewell = bow al girar la rueda (speed01 > 0,02).",
+    "Passengers.ts:1057-1088: la situación 'allClear' del objetivo pasa a la del andén anterior sin reiniciar el temporizador, así que el gesto es continuo al cerrarse las puertas.",
+    "Game.ts:3448-3460: `doorsClosing` y `stopped: dwelling` evitan el tic del brazo en los últimos frames del cierre.",
+    "test/staffRitual.test.ts: cubre el cono del parabrisas, la cabeza bajo el 駅名標, el ritual completo a velocidad cero y la despedida.",
+    "Fotogramas rb/rit-43.jpg, rb/rit-tokyo43/4-cerrando-0.6s.png y rb/rit-nagoya.jpg: brazo arriba con 戸締 apagado y NEXT de la estación actual; reverencia con 戸締 encendido y NEXT de la siguiente. Coherente con el audio.",
+    "SISTEMAS-0.2.4.md:701-715: la regla de sincronía túnel→cabina→reverberación (τ 0,4 s, NO arreglar) está escrita, que era mi defecto de la ronda 1; en la línea 473 está la nota «la calle llena sigue muda».",
+    "Las trece parejas tanda 2 → hoy, montadas en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/diego/pair-*.jpg: el cuadro cambia en 11; Susukino igual y Nishiki apenas (parcela a la derecha).",
+    "Informe de integración §2, §3 y §6 leído entero; mis puntos de la ronda 1 releídos en aceptacion-tanda2.md:71-74."
+   ],
+   "defectos": [
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/dotonbori-cab-night.jpg (toda la calle, sobre todo la torre de neón de la derecha y la fila junto a la valla) frente a /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/int/after-t2/dotonbori-cab-night.jpg",
+     "que": "La calle está ahora encendida, con rótulos de color y casas junto a la valla, pero no se oye ni se ve a nadie. El sonido por zonas no sabe del tejido. Cuanto más rica es la imagen, más se nota el silencio. Es deuda declarada; no es regresión, porque el audio no ha cambiado.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/panel-equipo/certificacion-movil-0.2.4.md / informe-integracion-tanda4.md §5",
+     "que": "Las filas de sincronía con sonido (anuncio a 260 u, lluvia en nagoya-cab-night, boca del túnel, campana del paso a nivel), y ahora también el ritual del empleado (brazo con el sonido de cierre, reverencia dentro del «次は…»), siguen sin grabarse en un teléfono. Tienen que viajar en el encargo de las sondas con sonido.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/rb/rit-tokyo43/4-cerrando-0.6s.png (empleado a la izquierda, lámpara 戸締 apagada en el pupitre)",
+     "que": "El brazo de vía libre sube 1,4 s antes de que se encienda 戸締. Con el audio casa, porque arranca con el sonido de cierre. En la práctica ferroviaria el 合図 sigue al 戸閉確認. Lo decide Haruto; anotado para que no se mueva a un temporizador desligado de onDepartAnnounce.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/kiyomizu-exterior-dusk.jpg (cuadrante derecho, dos cubos blancos en el campo) y fukuoka-cab-day-4x3.jpg (losa gris pálida en el cuadrante inferior izquierdo del parabrisas)",
+     "que": "Lo nuevo del lado de la valla tiene piezas que se leen como cubos o losas sin acabar, como ya dijeron los jueces a ciegas (punto 31). No es mi área; lo anoto como espectador.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "notaDeVersion": [
+    "El sonido no ha cambiado en esta versión: ni motor, ni anuncios, ni melodías, ni ambiente.",
+    "La calle de Dōtonbori de noche tiene ahora rótulos encendidos y casas junto a la vía, pero sigue muda y sin gente: todavía no hay sonido por barrios. Es deuda declarada, no un olvido.",
+    "El empleado del andén se ve ahora desde la cabina con el tren parado. Levanta el brazo al cerrarse las puertas, hace la reverencia mientras suena el anuncio de la estación siguiente y otra al arrancar.",
+    "Sin etiqueta de mejora: los jueces a ciegas la sitúan en torno a ×2,2 sobre 0.2.3 con la vista clásica (×2,8 con la amplia). Las pruebas en teléfono, con sonido, siguen pendientes."
+   ],
+   "siguienteTanda": [
+    "La calle viva de noche, en imagen y en sonido a la vez: siluetas de peatones a lo largo de la fila de Dōtonbori y una primera capa de ambiente de calle, gobernadas por la misma AmbienceTrack que ya tiñe el suelo, con el mismo muestreo (sin adelantarse 300 u como el suelo de Nagoya).",
+    "Reflejo del neón en el suelo mojado, atado a la misma `wetness` que la lluvia que suena: empieza y acaba con el sonido.",
+    "Grabar las filas de sincronía con sonido en el iPhone (anuncio a 260 u, lluvia, boca del túnel, paso a nivel y ritual del empleado) dentro de las dos sondas, también con la vista amplia antes de proponerla por defecto."
+   ]
+  },
+  {
+   "nombre": "Haruto Endo",
+   "nota": 8,
+   "veredicto": "Publico la build como release candidate en la URL de siempre, con orgullo y sin etiqueta. Por primera vez el paisaje junto a la vía se lee como 沿線 japonés: casas de dos o tres plantas con muro, 物置, solares y aparcamientos pegados a la valla, 田んぼ inundados con su retícula de 畦 en Nara, 畑 con surco y 商業ビル con banda comercial y torre detrás. Doce de las trece poses cambian a la primera mirada respecto de la tanda 2. Lo comprobé con las parejas delante. Lo que pedí en la ronda 1 está hecho o declarado. El 駅名標, con el latino a 58/98 del kanji, está en la proporción de JR. El empleado está bajo el cartel del maquinista y dentro del parabrisas en 16:10 y en 4:3. Sus gestos van en un orden aceptable: firme con puertas abiertas, brazo de 出発合図 hacia delante, reverencia con el tren parado y otra al arrancar. El único matiz es que el brazo sube al empezar a cerrar y no con el 戸閉 encendido. Ningún 看板 se lee como señal ni como kanji roto: son rectángulos con barras abstractas, sin círculos ni verde o rojo a altura de señal. El caso (c) del punto 27 es un artefacto de la medida, y lo miré en mis capturas de Hiroshima y Dōtonbori a 25 u. Nada avergüenza, pero hay defectos de acabado, y sobre ellos no me engaño. Los 物置 son cubos lisos sin tejado. En Takayama de noche, la casa gris clara del lado derecho es lo más claro sin luz propia del cuadro. Shinsekai de noche no tiene ni un neón. Los bloques teal se ven saturados de noche. En Kamakura, el lado derecho es una pared continua de bloques blancos iguales. Respecto de la tanda 2 hay un retroceso, y lo digo: en Dōtonbori de noche, el bloque izquierdo perdió su neón. Ahora parece una oficina con persiana pálida, aunque protege el cartel 250. No hay ×4 ni ×3, y las sondas del iPhone no se han corrido.",
+   "decisiones": [
+    {
+     "punto": 1,
+     "voto": "firmo"
+    },
+    {
+     "punto": 2,
+     "voto": "firmo"
+    },
+    {
+     "punto": 3,
+     "voto": "firmo"
+    },
+    {
+     "punto": 4,
+     "voto": "firmo con condición",
+     "condicion": "Mientras la vista amplia sea una opción de Pausa, no bloquea. Si Rubén la pone por defecto, antes debe dejar 次は/NEXT al menos un 90 % libre en 4:3 con HUD, porque es lectura ferroviaria. Va a la tanda siguiente."
+    },
+    {
+     "punto": 5,
+     "voto": "firmo"
+    },
+    {
+     "punto": 6,
+     "voto": "firmo"
+    },
+    {
+     "punto": 7,
+     "voto": "firmo"
+    },
+    {
+     "punto": 8,
+     "voto": "firmo"
+    },
+    {
+     "punto": 9,
+     "voto": "firmo con condición",
+     "condicion": "En Kamakura, lo que cambia el cuadro es la franja de valla de D4-4 (pareja d44-off/on). D4-2 no se ve ahí, así que no debe figurar como reclamada para esa pose en la documentación. No bloquea."
+    },
+    {
+     "punto": 10,
+     "voto": "firmo"
+    },
+    {
+     "punto": 11,
+     "voto": "firmo"
+    },
+    {
+     "punto": 12,
+     "voto": "firmo con condición",
+     "condicion": "La nota de versión debe decir que Susukino y Nishiki no cambian. En la tanda siguiente, Susukino necesita sus 看板: es el barrio de neón de Sapporo. No bloquea."
+    },
+    {
+     "punto": 13,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 14,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 15,
+     "voto": "firmo"
+    },
+    {
+     "punto": 16,
+     "voto": "firmo"
+    },
+    {
+     "punto": 17,
+     "voto": "firmo"
+    },
+    {
+     "punto": 18,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 19,
+     "voto": "firmo"
+    },
+    {
+     "punto": 20,
+     "voto": "firmo"
+    },
+    {
+     "punto": 21,
+     "voto": "firmo"
+    },
+    {
+     "punto": 22,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 23,
+     "voto": "firmo con condición",
+     "condicion": "Tanda siguiente, no bloquea: el brazo del 出発合図 debe subir cuando el 戸閉 se enciende (puertas cerradas), no a los 0,6 s de empezar a cerrar. Se comprueba con ritual.js: en el fotograma de 'cerrando 0,6 s' el empleado debe estar todavía firme."
+    },
+    {
+     "punto": 24,
+     "voto": "firmo"
+    },
+    {
+     "punto": 25,
+     "voto": "firmo con condición",
+     "condicion": "Tanda siguiente, no bloquea: un cartel colgante que solo dice «のりば» está incompleto. O lleva número y sentido (p. ej. «1番線 ○○方面»), o pasa a ser un 駅名標 colgante con el nombre. Que decida Rubén."
+    },
+    {
+     "punto": 26,
+     "voto": "firmo con condición",
+     "condicion": "Lo firmo como deriva medida. El 250 de Nishiki (1,04) se ve por el croma, amarillo sobre pardo. En la tanda siguiente, los carteles de aproximación y los postes hectométricos deberían llevar orla o placa de fondo oscura, como los reales, para no depender del fondo. Ninguna de las ocho lecturas bloquea."
+    },
+    {
+     "punto": 27,
+     "voto": "firmo con condición",
+     "condicion": "(a) se cumple y (b) es neón a más de 165 u, como mucho 26 px: lo firmo. (c) es un ARTEFACTO de la medida, no un daño. En hiroshima-d25-1030 y en dotonbori-d25-1030, el neón está al otro lado de la vía, a media pantalla del tablero. El kanji y el latino se leen limpios, y el contraste propio sube (2,80 → 3,31). En la tanda siguiente, recortar el rect ampliado al cuadro o al lado de vía del tablero para el 駅名標 a 8,6 u. No bloquea."
+    },
+    {
+     "punto": 28,
+     "voto": "firmo con condición",
+     "condicion": "La nota de versión y el informe deben decir que el 25 y el 30 de dotonbori-cab-night se votaron sobre otra imagen, con neón a ambos lados. Bloquea solo la redacción, no el build."
+    },
+    {
+     "punto": 29,
+     "voto": "firmo"
+    },
+    {
+     "punto": 30,
+     "voto": "firmo"
+    },
+    {
+     "punto": 31,
+     "voto": "firmo con condición",
+     "condicion": "En la tanda siguiente, los 物置 llevan tejadillo o vierteaguas, y ningún objeto sin luz junto a la vía queda más claro que el suelo de noche: los cubos blancos de Kiyomizu, la casa gris de Takayama a las 18:45 y a las 21:30 y el bloque teal de Shinsekai a las 21:30. Es el mismo criterio que ya se aplicó a los tejadillos. No bloquea."
+    },
+    {
+     "punto": 32,
+     "voto": "firmo"
+    }
+   ],
+   "posesQueCambian": 12,
+   "magnitudPropia": 22,
+   "bloqueos": [],
+   "etiqueta": "ninguna",
+   "vistaDeCabina": "recomendaría a Rubén la amplia solo tras las sondas",
+   "comprobado": [
+    "Las doce poses de la tanda 2 frente a las de hoy, apiladas en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/haruto/cmp-*.jpg. Dōtonbori de noche, comparado aparte: cambian 12 de 13; Susukino no cambia.",
+    "Dōtonbori de noche (after/ frente a after-t2/): el bloque izquierdo perdió el neón y ahora es una oficina con persiana pálida. Ese lado empeora frente a la tanda 2, pero protege el cartel 250.",
+    "Takayama de noche (B-horas-nagoya-takayama.jpg, 18:45 y 21:30): la casa gris clara de la derecha es lo más claro sin luz propia del cuadro.",
+    "Kamakura: d44-off/on demuestra que los bloques blancos de la derecha son de D4-4, no de D4-2.",
+    "Las capturas que hice yo en s30/: hiroshima-d25-1030, hiroshima-d25-2200, dotonbori-d25-1030 y nagoya-d25-1030. Confirman que el caso (c) del punto 27 es neón al otro lado de la vía, y que el 駅名標 se lee entero.",
+    "Los 駅名標 de rb/s2 (伏見稲荷, 白川郷): el latino a unos 0,59 del kanji, con la ひらがな encima. Es la proporción de JR.",
+    "El empleado en rit-nagoya y rit-tokyo43, fotograma a fotograma: firme → brazo al empezar a cerrar → brazo con puertas cerradas → reverencia parado → reverencia al salir → fuera del cuadro. En 16:10 y en 4:3 está bajo el cartel del maquinista y dentro del parabrisas.",
+    "Las capturas extra que hice en extra/. dotonbori-d220-1300: 商業ビル con banda comercial; los 看板 son abstractos, sin parecer señal ni kanji roto. shinsekai-d300-2130: sin neón y con un bloque teal saturado. nara-ext-1100: retícula de 田んぼ con 畦 verdes y 畑 con surco; nada cruza la vía. takayama-d400-1000: 物置 como cubos oscuros sin tejado.",
+    "Kiyomizu al atardecer, ampliado (kiyo-zoom.jpg): un cubo blanco liso junto al muro, una tabla teal y agua lila en los arrozales.",
+    "tableros-tanda4.json: las 170 filas filtradas. Las 8 lecturas que no llegan al suelo de contraste y las 40 con rótulos dentro, caso a caso."
+   ],
+   "defectos": [
+    {
+     "donde": "docs/art-0.2.4/after/B-horas-nagoya-takayama.jpg, Takayama 18,75 y 21,5, casa de la derecha",
+     "que": "La casa gris clara de la franja de valla es lo más claro sin luz propia del cuadro de noche. Es el mismo defecto que ya se corrigió en los tejadillos.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/haruto/extra/shinsekai-d300-2130.png, abajo a la izquierda",
+     "que": "Un bloque teal saturado y grande junto a la vía, de noche y sin luz propia: llama la atención más que nada. Además, Shinsekai no tiene ni un neón.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/haruto/extra/takayama-d400-1000.png, ambos lados; kiyo-zoom.jpg, a la derecha",
+     "que": "Los 物置 son cubos lisos sin tejado, repetidos y demasiado grandes: se leen como contenedores o armarios técnicos.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/art-0.2.4/after/dotonbori-cab-night.jpg, bloque izquierdo",
+     "que": "Respecto de la tanda 2, el bajo izquierdo perdió el neón y quedó como una oficina con persiana pálida. El cuadro votado a ciegas ya no es este.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/art-0.2.4/after/kamakura-cab-day-4x3.jpg, flanco derecho",
+     "que": "Una pared continua de bloques blancos iguales de tres plantas, sin ritmo ni tejado visible. En Kamakura debería haber casas bajas de 瓦.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/rb/rit-nagoya, fotograma 4-cerrando-0.6s",
+     "que": "El 出発合図 sube mientras las puertas se están cerrando, no con el 戸閉 ya encendido.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/art-0.2.4/after/kiyomizu-exterior-dusk.jpg, primer plano a la izquierda",
+     "que": "Al atardecer, los arrozales con agua salen lila contra un cielo naranja, y hay una tabla teal que no se sabe qué es.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "notaDeVersion": [
+    "Release candidate 0.2.4, sin etiqueta: a ciegas, ×2,2 frente a 0.2.3 con la vista clásica (la de por defecto) y ×2,8 con la amplia. Las dos sondas del iPhone no se han corrido.",
+    "Nuevo junto a la vía: casas, muros, 物置 y solares; frente de calle con bajo comercial y torre; cinco familias de fachada con rótulos de energía propia; arrozales con 畦, huertos y solares en el terreno.",
+    "Nueva vista de cabina amplia, opcional desde Pausa. La clásica sigue siendo la de por defecto.",
+    "Corregido: los carteles de estación ya no se quedan en blanco si no se para, y el empleado del andén saluda dentro del parabrisas, bajo el 駅名標, en orden: 出発合図, reverencia y despedida.",
+    "El 駅名標 lleva ahora el nombre latino más grande.",
+    "Conocido: Susukino y Nishiki no cambian. La cabina a mediodía cuesta en escritorio cerca de un 10 % más de GPU que la candidata publicada, sin medir en teléfono. Tres lecturas a ciegas no pasan: el orden de las horas, el lado del sol y las familias en el CCTV. La pose de Dōtonbori de noche cambió después de la votación a ciegas."
+   ],
+   "siguienteTanda": [
+    "Neón youth de verdad: 袖看板 salientes que se escorzan, en Dōtonbori (los dos lados, respetando la cuña de los carteles), Shinsekai y Susukino. Es lo que los siete jueces a ciegas echaron en falta de noche.",
+    "Acabado de la franja de valla: 物置 con tejadillo, casas de 瓦 en las familias old, ritmo en las paredes de Kamakura, y nada sin luz propia más claro que el suelo de noche (Takayama, Shinsekai, Kiyomizu).",
+    "Primer plano ferroviario: carteles de aproximación y postes hectométricos con orla oscura, 架線柱 con ビーム, トラフ y 地上子 ATS, y el 出発合図 sincronizado con el 戸閉."
+   ]
+  },
+  {
+   "nombre": "Lena Vogt",
+   "nota": 8,
+   "veredicto": "Se publica como release candidate en la URL de siempre, y esta vez lo firmo con orgullo desde mi aspecto. En la ronda 1 mi bloqueo era que a tamaño de teléfono la tanda no se veía: solo se notaba en Dōtonbori de noche. He repetido mi protocolo: 667×375, DSF 1,5, móvil, quality=low, con HUD, hoy frente a la tanda apagada (&fabrictall=off&facadefam=off&nearrow=off&parcels=off), en nueve llegadas. Se nota a la primera en 7 de las 9. Tokio, Nagoya, Dōtonbori, Fukuoka, Nara, Kamakura y Takayama cambian de verdad: casas y muros junto a la valla, torres con familias, arrozales con agua y noche con color. No cambian Susukino (idéntica) ni Kiyomizu (parcelas apenas visibles). La legibilidad de la vista por defecto no ha empeorado. Los paneles del HUD tienen el mismo contraste y el NEXT ámbar se lee igual. El 250 de Dōtonbori está mejor que en la tanda 2: ya no tiene la banda blanca encima y detrás queda una pared oscura. El 250 de Nishiki, recortado a 667, conserva marco y cifras legibles. En Pausa, la «Vista de cabina» está bien hecha en los tres idiomas: dos botones de 191×44 px CSS, y el seleccionado lleva ✓, aria-pressed, borde y peso 600, así que el estado se distingue sin color. Además se guarda en una preferencia con prefijo, de modo que funciona en la PWA instalada, que no recibe fusibles. Defectos que NO bloquean, porque o son opcionales o vienen de antes. (1) En la vista amplia a 640×480 con HUD, el panel BEST tapa entero el testigo 戸締, y las etiquetas B2–B4 de la palanca se imprimen encima de 次は/NEXT TOKYO. A 1024×768 no pasa nada de eso. (2) Con el tren parado a 667×375 con HUD, el empleado del andén de Tokio queda casi entero bajo ON BOARD y el de Nagoya a medias. A 852×393 se ve, salvo la mitad del de Tokio. (3) La torre roja de Kamakura, que en la tanda 2 se veía entera en 4:3, hoy solo asoma por la punta. (4) En Takayama, una casa blanca lisa ocupa el primer plano derecho. El coste en GPU (+10 % sobre la candidata, sin medir en teléfono) no es mi área, pero obliga a lo de siempre: es una release candidate, no la 0.2.4 final, hasta que corran las dos sondas del iPhone. Etiqueta: ninguna.",
+   "decisiones": [
+    {
+     "punto": 1,
+     "voto": "firmo con condición",
+     "condicion": "El suelo de conservar al menos el 50 % de lo que muestra la clásica debe medirse POR INSTRUMENTO, no por grupo. A 640×480 con HUD, la amplia deja 戸締 al 0 % y la clásica lo dejaba visible casi entero (/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/lena/pair/640-testigos.png). Hay que medirlo y declararlo. No bloquea la publicación porque la amplia es opcional, pero sí bloquea que la amplia pase a ser la vista por defecto. Va a la tanda siguiente."
+    },
+    {
+     "punto": 2,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 3,
+     "voto": "firmo con condición",
+     "condicion": "El salto de lente de 56,9° a 67,9° entre 645 y 646 px de ancho (solo en ventanas de 480 px de alto) solo aparece al redimensionar: iPad en Split View o ventana de escritorio. Pido histéresis de al menos 16 px o una transición de al menos 300 ms, para que un cambio de tamaño no produzca un salto brusco de campo de visión (confort vestibular). Va a la tanda siguiente; no bloquea."
+    },
+    {
+     "punto": 4,
+     "voto": "firmo con condición",
+     "condicion": "A 1024×768 con HUD, en la amplia el texto 次は/NEXT queda entero y es más grande; lo que tapa la columna de la palanca es el marco. A 640×480, en cambio, las etiquetas B2–B4 se imprimen encima de los glifos de DOTONBORI y TOKYO (/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/lena/pair/640-doto.png y 640-tokyo-wide-classic.png). Condición: ningún elemento del HUD puede solapar la caja de los glifos de 次は/NEXT en ninguna ventana a partir de 640×480, medido con los rects del DOM. No bloquea con la clásica por defecto; bloquea hacer la amplia por defecto."
+    },
+    {
+     "punto": 5,
+     "voto": "firmo"
+    },
+    {
+     "punto": 6,
+     "voto": "firmo"
+    },
+    {
+     "punto": 7,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 8,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 9,
+     "voto": "firmo con condición",
+     "condicion": "La torre roja de Kamakura, el hito de «¿dónde estoy?» en la llegada, pasa de verse entera en la tanda 2 a asomar solo por la punta (after-t2 frente a after/kamakura-cab-day-4x3.jpg; a 667 low, aceptacion2/lena/off frente a def/kamakura-1030.png). Condición: dejar libre la línea de visión desde la cabina a 300 u, con la base del hito visible en al menos el 50 % de su altura. Arreglar antes de publicar si es barato; si no, tanda siguiente, y declararlo."
+    },
+    {
+     "punto": 10,
+     "voto": "firmo"
+    },
+    {
+     "punto": 11,
+     "voto": "firmo"
+    },
+    {
+     "punto": 12,
+     "voto": "firmo"
+    },
+    {
+     "punto": 13,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 14,
+     "voto": "firmo con condición",
+     "condicion": "buildMs de la franja tiene que salir en el PerfLog de la sonda del iPhone. Si el arranque en frío del teléfono supera en más de 1 s al de la candidata, se declara en la nota de versión. Va con las sondas; no bloquea."
+    },
+    {
+     "punto": 15,
+     "voto": "firmo"
+    },
+    {
+     "punto": 16,
+     "voto": "firmo"
+    },
+    {
+     "punto": 17,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 18,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 19,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 20,
+     "voto": "firmo"
+    },
+    {
+     "punto": 21,
+     "voto": "firmo"
+    },
+    {
+     "punto": 22,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 23,
+     "voto": "firmo con condición",
+     "condicion": "A 800×370 sin HUD, el arreglo funciona: el empleado está dentro del parabrisas y el brazo sube con las puertas cerradas. Con HUD a 667×375, en cambio, el de Tokio queda casi entero bajo ON BOARD y el sonido, y el de Nagoya a medias (/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/lena/pair/stop-left.png). A 852×393, al de Tokio le tapa media figura (pair/stop852-left.png). Condición: al menos el 80 % de su caja libre de los rects del DOM del HUD a 667×375 y a 852×393, en las 30 estaciones. No bloquea: el estado de puertas también lo dan 戸締 y DOORS. Tanda siguiente."
+    },
+    {
+     "punto": 24,
+     "voto": "firmo"
+    },
+    {
+     "punto": 25,
+     "voto": "firmo con condición",
+     "condicion": "Lo decide Rubén. Para un jugador no japonés, un cartel colgante con el nombre y su transliteración latina orienta más que «のりば». Si se cambia, el latín no puede quedar por debajo de la proporción que ya tiene la 駅名標 (58/98 respecto del kanji). Tanda siguiente."
+    },
+    {
+     "punto": 26,
+     "voto": "firmo con condición",
+     "condicion": "Ninguna de las 8 lecturas es una pérdida nueva de legibilidad: todas estaban ya por debajo de 2:1, y las cifras negras sobre amarillo conservan su contraste interno (lo comprobé con el recorte del 250 de Nishiki a 667 low, /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/lena/pair/nishiki-250.png). Firmo como deriva medida. Condición para la tanda siguiente: los carteles de aproximación y los postes hectométricos llevan un marco oscuro que garantice al menos 3:1 de silueta contra cualquier fondo, medido también con simulación deután, porque amarillo sobre pardo a 1,04:1 es casi indistinguible para un deuteranope. No bloquea."
+    },
+    {
+     "punto": 27,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 28,
+     "voto": "firmo"
+    },
+    {
+     "punto": 29,
+     "voto": "firmo"
+    },
+    {
+     "punto": 30,
+     "voto": "firmo"
+    },
+    {
+     "punto": 31,
+     "voto": "firmo"
+    },
+    {
+     "punto": 32,
+     "voto": "firmo"
+    }
+   ],
+   "posesQueCambian": 11,
+   "magnitudPropia": 21.5,
+   "bloqueos": [],
+   "etiqueta": "ninguna",
+   "vistaDeCabina": "recomendaría a Rubén la amplia solo tras las sondas",
+   "comprobado": [
+    "Releídos mi veredicto y mis bloqueos de la ronda 1 (aceptacion-tanda2.json) y el informe de integración entero (§1–§6.3, puntos 1–32).",
+    "Mi protocolo de teléfono a 667×375, DSF 1,5, MOBILE, quality=low, con HUD (page+hud), en nueve llegadas a 300 u. Hoy en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/lena/def/, la tanda apagada en …/off/, y las parejas (arriba apagada, abajo hoy) en …/pair/<pose>.png. Se nota a la primera en 7 de 9: Tokio, Nagoya, Dōtonbori, Fukuoka, Nara, Kamakura y Takayama. No en Susukino ni en Kiyomizu. La luma del lienzo baja entre 5 y 20 puntos en las que cambian y queda igual (±0,3) en Susukino, Nara y Kiyomizu.",
+    "Menú de Pausa abierto en el arnés (ui.openPauseMenu() y luego clic en data-locale) en en, ja y es: capturas en …/aceptacion2/lena/menu/menu-{en,ja,es}-{classic,wide}.png. Los dos botones miden 191×44 px CSS. El seleccionado lleva ✓, aria-pressed=true, borde rgba(255,206,74,.65) y peso 600; el otro, peso 400 y sin borde, así que se distingue sin color. Textos: Cab view/Classic/Wide, 運転台視点/標準/ワイド, Vista de cabina/Clásica/Amplia. Se guarda en yamanote-cab-view (cabView.ts:35) y ?canon la ignora.",
+    "Vista amplia frente a clásica en 4:3 con HUD, a 1024×768 DSF 2 (…/pair/43-*.png y crop-next-doto.png) y a 640×480 DSF 2 (…/pair/640-doto.png, 640-tokyo-wide-classic.png, 640-testigos.png). A 1024, 次は/NEXT se lee entero. A 640, las etiquetas B2–B4 se imprimen sobre los glifos y el panel BEST tapa 戸締 entero.",
+    "Vista amplia a 667 low con HUD (…/pair/wide667-doto.png): mucho más mundo, NEXT sin obstáculos y más instrumentos visibles que en la clásica.",
+    "El empleado del andén, parado con HUD, a 667×375 low (…/pair/stop.png y stop-left.png) y a 852×393 DSF 2 (…/pair/stop852-left.png). Además, los fotogramas del integrador en rb/rit-nagoya (…/pair/rit-nagoya.png): dentro del parabrisas a 800×370, brazo arriba con las puertas cerradas, reverencia al salir.",
+    "駅名標 con el latín mayor en rb/s2 (FUSHIMI INARI legible a 800×370).",
+    "Las trece poses de la tanda 2 frente a hoy (after-t2 frente a docs/art-0.2.4/after), en montajes …/pair/t2-*.jpg: cambian 11 de 13; Susukino no, y Kiyomizu, al atardecer, apenas.",
+    "Recorte del cartel 250 de Nishiki a 667 low, tanda apagada frente a hoy (…/pair/nishiki-250.png): marco oscuro y cifras legibles en las dos.",
+    "Nota: el servidor de desarrollo en :5400 pinta «v0.2.4 · acc8b64» en el splash, que es la etiqueta de cuando se arrancó (acc8b64 es un ancestro de HEAD 38f31ad). Vite sirve el código del disco, así que lo capturado es el árbol actual. No afecta al build de Pages."
+   ],
+   "defectos": [
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/lena/pair/640-testigos.png (derecha: amplia, 640×480, Dōtonbori) y 640-tokyo-wide-classic.png (izquierda, abajo a la izquierda)",
+     "que": "En la vista amplia a 640×480 con HUD, el panel ON BOARD/BEST tapa entero el testigo 戸締 y la mitad de ATS. En la clásica se veían los tres.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/lena/pair/640-doto.png (derecha, x≈2230–2440, y≈720–790) y 640-tokyo-wide-classic.png (izquierda, x≈1040–1130, y≈720–790)",
+     "que": "Vista amplia a 640×480: las etiquetas B2/B3/B4 de la palanca del HUD se imprimen encima de los glifos de 次は NEXT DOTONBORI/TOKYO. A 1024×768 no ocurre.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/lena/pair/stop-left.png (Tokio a la izquierda, Nagoya a la derecha) y stop852-left.png (Tokio)",
+     "que": "Con el tren parado y el HUD a 667×375, el empleado del andén de Tokio queda casi entero bajo los botones y el panel ON BOARD, y el de Nagoya a medias. A 852×393 se ve, salvo la mitad del de Tokio. El arreglo se validó a 800×370 sin HUD.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/lena/def/kamakura-1030.png (derecha, x≈690–770, y≈170–260) frente a …/off/kamakura-1030.png; y /Users/clickcom/tokyo-loop/docs/art-0.2.4/after/kamakura-cab-day-4x3.jpg frente a int/after-t2/kamakura-cab-day-4x3.jpg",
+     "que": "La torre roja, hito de la llegada a Kamakura, queda tapada por la fila nueva junto a la valla y el frente alto: solo asoma la punta. En la tanda 2 se veía entera. Es peor que la tanda 2 en la lectura de «¿dónde estoy?».",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/lena/def/takayama-1030.png (derecha, x≈680–800, y≈790–920 en la pareja pair/takayama-1030.png)",
+     "que": "Una casa blanca lisa, sin detalle, ocupa el primer plano derecho de la llegada a Takayama a tamaño de teléfono: es lo más claro del cuadro después del cielo. Coincide con los «cubos lisos» del ciego (punto 31).",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/src/ui/UI.ts:1084-1086",
+     "que": "La fila «Vista de cabina» no tiene role=group ni aria-labelledby apuntando a su título. Un lector de pantalla anuncia «Amplia, botón conmutado, pulsado» sin decir de qué opción se trata. Lo mismo pasa en las filas de calidad y horario, que además marcan el estado solo con borde y peso, sin ✓.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "notaDeVersion": [
+    "Es una release candidate, no la versión final. La 0.2.4 no se cierra ni va a tiendas hasta que las dos sondas del iPhone (la nocturna y la de mediodía) hayan corrido sobre este commit. La cabina a mediodía cuesta en torno a ×1,29 de GPU respecto de 0.2.3 en escritorio, y ningún teléfono lo ha medido todavía.",
+    "No se declara «×4» ni «×3». Jueces a ciegas: ×2,2 con la vista clásica y ×2,8 con la amplia. Esta tanda sola vale ×1,3 sobre la anterior y, a diferencia de ella, se nota también a tamaño de teléfono.",
+    "Nuevo en Pausa: «Vista de cabina», clásica (por defecto) o amplia. La amplia enseña más mundo por el parabrisas. En ventanas pequeñas 4:3 (640×480), parte del HUD tapa el testigo de puertas cerradas y se superpone al indicador 次は/NEXT; el estado de puertas sigue en el botón DOORS.",
+    "Contraste del HUD y de los instrumentos idéntico al de la candidata. De 170 lecturas de carteles, 8 quedan algo por debajo del suelo y todas eran ya de bajo contraste; las cifras de los carteles se siguen leyendo.",
+    "Siguen sin pasar: distinguir la mañana de la tarde por el aspecto, el lado del sol en el arranque y una lectura de familias de estación desde el CCTV.",
+    "El empleado del andén ya saluda dentro del parabrisas; en pantallas pequeñas, en las estaciones con andén a la izquierda, el HUD aún puede taparlo en parte.",
+    "Los rótulos de fachada no parpadean ni usan colores de señal. La calle sigue sin sonido propio."
+   ],
+   "siguienteTanda": [
+    "Hacer la amplia la vista por defecto en el teléfono si pasan las sondas, con el encuadre y la posición del empleado resueltos a partir de los rects reales del DOM del HUD a 667×375 y 852×393: nada del HUD sobre 次は/NEXT ni sobre 戸締, y el empleado libre al menos en un 80 %. Es lo que más cambia lo que ve Rubén en su iPhone.",
+    "Marco oscuro con al menos 3:1 de silueta para carteles de aproximación y postes hectométricos, contra cualquier fondo y comprobado con simulación deután; y la línea de visión libre a los hitos de llegada (la torre de Kamakura).",
+    "La hora que se ve y la noche comercial: tinte del forro de cabina por hora (nunca en instrumentos ni HUD) para separar mañana de tarde, y 袖看板 emisivos con halo en los distritos youth, estáticos y fuera de los tonos de señal."
+   ]
+  },
+  {
+   "nombre": "Sam Okafor",
+   "nota": 8,
+   "veredicto": "Publicar como release candidate: sí, y esta vez con orgullo. Comprobé el informe contra sus fuentes y dice la verdad en todo lo que miré. npm test da 904 de 904 y tsc sale limpio. Cuadran las cifras de tableros-tanda4.json (162 de 170, 40 lecturas con rótulo, 0 tras los carteles de aproximación, Hiroshima 2.772 px) y las de los tres RESULTADO de la sesión 7: 22, 28 y 13; 91/0, 91/0 y 89/2; CCTV 6 de 7 con Haruto en 2; horas 0 y 2; sol 4 de 7. También las de cost-table-tanda4.json (draws −2 a 0; +38.156 a +53.236 tri; pico 425.496) y la aritmética de la GPU (+2,9 %, +7,8 %, +10,0 %, ×1,29). Mis condiciones de la ronda 1 están cumplidas: el streets fantasma está apagado (`streets: false`), SISTEMAS §9 y §15 documentan cabbake, cabceil y cabsky y ponen cabceil=legacy en la escalera, el parse acepta on y legacy, la enmienda de cabina se aplicó como la firmé (cabbake en legacy, cabceil comprobado contra la dispersión), la GPU se midió intercalada y en frío, la separación de commits de la tanda 2 está declarada y cada paquete D4 es un commit con su fusible. Y lo que pedía la cuarta reunión, que se vea, se ve: en 11 de 13 poses el cuadro cambia a la primera mirada frente a la tanda 2. Hay tres huecos de verdad, baratos, que no impiden el 8 pero hay que cerrar antes del push. (1) La tabla de coste se midió en d73a2c4 y la GPU antes de 3d5ca65, y ese commit añade un tercer bucle de 24 vueltas por vértice de fachada. No se ha medido nada a HEAD y el §2 sigue diciendo 901 tests. (2) Ni la franja (73 ms) ni el recorrido de ocupación de las parcelas (290 ms) aparecen en el `buildMs` del PerfLog, así que el iPhone no puede comprobar los puntos 14 y 22. (3) La sesión 7 lista como jueces los siete nombres del panel; «siete jueces nuevos» exagera la independencia. El mayor riesgo sigue siendo la GPU: ×1,29 sobre 0.2.3 a mediodía en escritorio, sin un solo teléfono. Por eso la etiqueta es ninguna, la amplia no pasa a ser la vista por defecto antes de las sondas y 0.2.4 no se declara final.",
+   "decisiones": [
+    {
+     "punto": 1,
+     "voto": "firmo"
+    },
+    {
+     "punto": 2,
+     "voto": "firmo"
+    },
+    {
+     "punto": 3,
+     "voto": "firmo con condición",
+     "condicion": "Que el salto de lente entre 645 y 646 px (56,9° a 67,9°) conste en SISTEMAS §21 y en la nota de versión de la vista amplia. Siguiente tanda: histéresis, para que girar o redimensionar en ese borde no haga parpadear la lente. No bloquea."
+    },
+    {
+     "punto": 4,
+     "voto": "firmo con condición",
+     "condicion": "La amplia no pasa a ser la vista por defecto mientras 次は/NEXT quede libre por debajo del 90 % en 4:3 con HUD, salvo que Lena lo firme leyéndolo en un teléfono. Hoy está al 54 %. No bloquea, porque la amplia es opcional."
+    },
+    {
+     "punto": 5,
+     "voto": "firmo"
+    },
+    {
+     "punto": 6,
+     "voto": "firmo"
+    },
+    {
+     "punto": 7,
+     "voto": "firmo con condición",
+     "condicion": "El acoplamiento con el flujo signage lo fija test/cityFabricTall.test.ts:322 contando usos en el texto del fuente, la misma debilidad que señalé en los pinos. Siguiente tanda: un test que compare en tiempo de ejecución los postes de neón que coloca Scenery con los que repite el plan alto. No bloquea."
+    },
+    {
+     "punto": 8,
+     "voto": "firmo"
+    },
+    {
+     "punto": 9,
+     "voto": "firmo"
+    },
+    {
+     "punto": 10,
+     "voto": "firmo"
+    },
+    {
+     "punto": 11,
+     "voto": "firmo"
+    },
+    {
+     "punto": 12,
+     "voto": "firmo con condición",
+     "condicion": "Que la nota de versión diga que Susukino y Nishiki no cambian en esta tanda. No bloquea."
+    },
+    {
+     "punto": 13,
+     "voto": "firmo con condición",
+     "condicion": "Desde 3d5ca65 hay un tercer bucle por vértice (uFacBoards, 24 vueltas). Que el informe lo añada a este punto y que la sonda nocturna lo cubra con fabrictall=off y facadefam=off como peldaños. Si suspende por ellos, se apagan sin revertir código. No bloquea."
+    },
+    {
+     "punto": 14,
+     "voto": "firmo con condición",
+     "condicion": "Antes del push, envolver buildNearRow (Scenery.ts:452) en timeBuild('nearRow') para que salga en el buildMs del PerfLog en producción. En el iPhone, más de 150 ms pone nearrow=off como peldaño. Arreglar antes de publicar, es barato. No bloquea."
+    },
+    {
+     "punto": 15,
+     "voto": "firmo"
+    },
+    {
+     "punto": 16,
+     "voto": "firmo"
+    },
+    {
+     "punto": 17,
+     "voto": "firmo con condición",
+     "condicion": "Siguiente tanda: trocear las dos mallas por fracción de vía si la sonda de mediodía no pasa con nearrow encendido. No bloquea."
+    },
+    {
+     "punto": 18,
+     "voto": "firmo con condición",
+     "condicion": "Las ALU por píxel quedan declaradas en la nota de versión (150–200 a mano, frente a un tope de 30). Decide la sonda de mediodía del iPhone: si suspende, parcels=off es el primer peldaño y el defecto se apaga sin revertir código. No bloquea."
+    },
+    {
+     "punto": 19,
+     "voto": "firmo"
+    },
+    {
+     "punto": 20,
+     "voto": "firmo"
+    },
+    {
+     "punto": 21,
+     "voto": "firmo"
+    },
+    {
+     "punto": 22,
+     "voto": "firmo con condición",
+     "condicion": "Antes del push, cronometrar occupancyFor (terrainMaterial.ts:494) con timeBuild('parcelsOccupancy'), para que salga en el PerfLog. En el iPhone, más de 1 s de arranque pone parcels=off. Arreglar antes de publicar, es barato. No bloquea."
+    },
+    {
+     "punto": 23,
+     "voto": "firmo con condición",
+     "condicion": "Que la lectura de Haruto (orden de los gestos) y la de Lena queden escritas antes de declarar 0.2.4 final. No bloquea la RC: es un arreglo ya en producción que encontró Rubén."
+    },
+    {
+     "punto": 24,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 25,
+     "voto": "firmo con condición",
+     "condicion": "En esta RC no se cambia nada hasta que conteste Rubén. Si responde que sí, va a la tanda siguiente como 駅名標 colgante con el nombre. No bloquea."
+    },
+    {
+     "punto": 26,
+     "voto": "firmo con condición",
+     "condicion": "Se firma como deriva medida. Siguiente tanda: el poste hectométrico de Ginza queda en contraste 1,00, invisible (antes 1,11, casi igual). Es preexistente, pero hay que corregirlo. No bloquea."
+    },
+    {
+     "punto": 27,
+     "voto": "firmo"
+    },
+    {
+     "punto": 28,
+     "voto": "firmo con condición",
+     "condicion": "Ninguna cifra por pose de dotonbori-cab-night (25 y 30) se cita en la nota de versión ni a Rubén sin decir que se votó sobre el árbol anterior. En la próxima sesión a ciegas se repite esa pareja. No bloquea."
+    },
+    {
+     "punto": 29,
+     "voto": "firmo"
+    },
+    {
+     "punto": 30,
+     "voto": "firmo con condición",
+     "condicion": "Las cifras son ciertas según los RESULTADO-*.json. Dos cosas de redacción antes de publicar, baratas: el informe debe decir que los jueces son los siete perfiles del panel en instancias sin contexto, no «siete jueces nuevos», y que la mediana de las medianas por pose es 20, 30 y 14 frente a la global de 22, 28 y 13. Etiqueta: ninguna. No bloquea."
+    },
+    {
+     "punto": 31,
+     "voto": "firmo con condición",
+     "condicion": "Siguiente tanda: cobertizos con tejado y, de noche, que las casas de la franja no sean lo más claro sin luz propia (ventanas encendidas o tono más oscuro). No bloquea."
+    },
+    {
+     "punto": 32,
+     "voto": "firmo con condición",
+     "condicion": "Antes del push, y es barato: repetir __table() de 66 poses a HEAD y la GPU de cabina a mediodía intercalada ×3, o declarar en el §2 que coste y GPU son de d73a2c4/c2154f8, anteriores a 3d5ca65 (bucle uFacBoards) y a 22f8aa2 (franja tras los andenes). Corregir «901 de 901» del §2 a 904 y archivar en el JSON las seis sumas crudas de las pasadas idénticas, de donde sale la dispersión del 7,6 %. Hoy no se puede comprobar."
+    }
+   ],
+   "posesQueCambian": 11,
+   "magnitudPropia": 23,
+   "bloqueos": [],
+   "etiqueta": "ninguna",
+   "vistaDeCabina": "recomendaría a Rubén la amplia solo tras las sondas",
+   "comprobado": [
+    "git log 6679b89..HEAD: 30 commits. Cada paquete D4 es un commit con su fusible (fd9c8fd, 9033d5c, 5e4bdd7, be578d9, d73a2c4). El hotfix de los carteles y del empleado está fusionado (73ae084). Hay dos arreglos posteriores a la medida (3d5ca65 y 22f8aa2).",
+    "npm test: 904 de 904 pasan. El §2 del informe dice 901 y el §6.3 dice 904, así que el §2 se quedó atrás.",
+    "npx tsc --noEmit: limpio (exit 0).",
+    "tableros-tanda4.json: 170 lecturas, 162 cumplen el suelo de contraste (159 en la primera medida). Con rótulos: 43, 37 y 40. Carteles de aproximación tras los arreglos: 0. Cartel del maquinista: 10, como máximo 26 px. 駅名標 principal: 28, con Hiroshima en 2.772 px. Las ocho que fallan coinciden una a una con el punto 26; Ginza baja a 1,00.",
+    "RESULTADO-sesion-7.json: global 22, 91/0/0. Horas: Takayama 0, Nagoya 2. Sol 4 de 7. CCTV: 6 de 7 con ≥ 9 (Haruto 2). La mediana de las medianas por pose es 20, no 22. Los jueces que lista son los siete nombres del panel.",
+    "RESULTADO-sesion-7-amplia.json: global 28, mediana de medianas 30. RESULTADO-sesion-7-tanda.json: global 13 y 89/2. En Dōtonbori, 5 a 2 con magnitudes 8,3: cuadra con el informe.",
+    "cost-table-tanda4.json: draws −2 a 0 en las 66 poses, triángulos +38.156 a +53.236, pico tokyo-platform-1300 con 425.496. Medida en d73a2c4, no a HEAD.",
+    "GPU en frío: 11,96/11,628 = +2,9 %, /11,098 = +7,8 %, /10,875 = +10,0 %; 1,17 × 1,10 = ×1,29. Las seis sumas crudas de la dispersión no están en el JSON.",
+    "3d5ca65 añade a facadeShader un bucle de 24 vueltas sobre uFacBoards por vértice de fachada, después de medir coste y GPU.",
+    "gfxFlags.ts: streets false, cabBake 'legacy', cabCeil true, cabSky false, cabView 'auto'. El parse acepta on y legacy para cabbake y cabceil.",
+    "SISTEMAS-0.2.4.md §9: están en la tabla cabbake, cabceil, cabsky, cabview y los cuatro D4. La escalera C2 incluye cabceil=legacy y los peldaños D4. §15 a §21 existen.",
+    "La separación de commits de la tanda 2 consta como no cumplida y declarada en informe-integracion-tanda2.md:84.",
+    "buildMs del PerfLog: solo hay timeBuild para fabric, ridge y groves. nearRow (Scenery.ts:452) y occupancyFor (terrainMaterial.ts:494) no se cronometran.",
+    "Miré las trece poses: candidata, tanda 2, hoy clásica y hoy amplia, en montajes en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion2/sam/cmp-*.jpg. Miré también la hoja 30-estaciones-cabina-noche.",
+    "Enoshima exterior: el bloque blanco del primer plano que denuncié en la ronda 1 (after-t2) ha desaparecido. Ahora hay casas y parcelas bajas."
+   ],
+   "defectos": [
+    {
+     "donde": "docs/panel-equipo/informe-integracion-tanda4.md §2 y §2.1 frente a docs/rc/rc-0.2.4/cost-table-tanda4.json (campo build: d73a2c4)",
+     "que": "La tabla de coste y la GPU en frío son anteriores a 3d5ca65 (bucle uFacBoards de 24 vueltas por vértice de fachada, src/game/facadeShader.ts, en VERTEX_MAIN) y a 22f8aa2. El informe no lo dice, y el §2 sigue en 901 tests cuando hay 904.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "src/game/Scenery.ts:452 (buildNearRow) y src/game/terrainMaterial.ts:494 (occupancyFor)",
+     "que": "Los dos tiempos de construcción que no cumplen su tope (73 ms frente a 40, y 290 ms) no están en timeBuild y no salen en el buildMs del PerfLog. La sonda del iPhone no puede comprobar los puntos 14 y 22. Es el mismo hueco que cerró la condición 18 de la ronda 1, ahora en lo nuevo.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "docs/rc/rc-0.2.4/cost-table-tanda4.json, gpuCabinaMediodiaEnFrio",
+     "que": "La dispersión del 7,6 % (sumas de 11,63 a 12,54) no se puede comprobar: solo están archivadas dos sumas por defecto (11,748 y 12,172). Además, la de cabceil=legacy (11,628) coincide con el mínimo citado de las pasadas idénticas.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "informe-integracion-tanda4.md §6.1 frente a ciego-0.2.4-sesion-7/RESULTADO-sesion-7.json (campo jueces)",
+     "que": "Se presentan como «siete jueces nuevos», pero el resultado lista los siete nombres del panel. Hay que decir que son instancias sin contexto de los mismos perfiles, para no sobrevender su independencia.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "docs/art-0.2.4/after/30-estaciones-cabina-noche.jpg (Arashiyama a la izquierda; Kanazawa, Takayama y Shizuoka a la derecha) y nagoya-cab-night.jpg (caseta gris clara abajo a la derecha)",
+     "que": "De noche, las casas y casetas de la franja son cajas claras sin ninguna luz propia: lo más claro junto a la vía después del andén. 3d5ca65 solo oscureció los tejadillos de los aparcamientos.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/art-0.2.4/after/dotonbori-cab-night.jpg frente a scratchpad/int/after-t2/dotonbori-cab-night.jpg",
+     "que": "El flanco izquierdo, tras el cartel 250, perdió el neón: hoy son ventanas tranquilas. La pose ya no es la que se votó (25 y 30), y dos jueces preferían la tanda 2 en la corrida de solo esta tanda. El neón sigue siendo rectángulos sin letras ni halo.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/rc/rc-0.2.4/tableros-tanda4.json, s30-ginza-d25-1030, poste-hm",
+     "que": "Contraste 1,00: el poste hectométrico no se distingue (antes 1,11).",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "test/cityFabricTall.test.ts:322",
+     "que": "La garantía de que el plan alto repite los dados de signage se comprueba contando usos en el texto del fuente, no comparando posiciones en tiempo de ejecución.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "notaDeVersion": [
+    "0.2.4 release candidate (no es final ni va a tiendas): ciudad con frente de calle alto y familias de fachada, rótulos con voz propia, arrozales, huertos y solares en el suelo, y una franja de casas, cobertizos, muros y setos junto a la valla.",
+    "Nueva opción en Pausa: vista de cabina amplia. La clásica sigue siendo la vista por defecto. En 4:3 con HUD, la amplia tapa a medias el indicador 次は/NEXT.",
+    "Corregido (ya en producción): los carteles de estación salían en blanco si no se paraba en cada estación, y el empleado del andén saludaba fuera del parabrisas.",
+    "Comparación a ciegas contra 0.2.3: los siete jueces eligen la nueva en las 13 parejas. Magnitud mediana ×2,2 con la vista clásica y ×2,8 con la amplia; esta tanda sola, ×1,3 sobre la anterior. No es ×3 ni ×4: no se declara etiqueta.",
+    "No pasan: ordenar las horas del día (0 de 7 en Takayama y 2 de 7 en Nagoya), el lado del sol en el arranque (4 de 7) y las familias en el CCTV (6 de 7). Susukino y Nishiki no cambian en esta tanda. Una pose (Dōtonbori de noche) cambió después de la votación.",
+    "Coste: nunca más draws que la candidata publicada; +38k a +53k triángulos. GPU de cabina a mediodía en escritorio: +10 % sobre la candidata (≈ ×1,29 sobre 0.2.3), medida antes de los dos últimos arreglos o repetida a HEAD, según se haga. Ningún teléfono la ha medido.",
+    "Pendiente antes de declararla final: las dos sondas del iPhone, con sonido y con las dos vistas. Si suspenden, se apagan fusibles en este orden: de noche fabrictall, luego facadefam; a mediodía parcels, luego nearrow; después cabceil=legacy.",
+    "La cabina horneada (cabbake) sigue en legacy porque su prueba A/B a ciegas no pasó. El techo fabricado sale encendido por una enmienda declarada del panel."
+   ],
+   "siguienteTanda": [
+    "Las dos sondas del iPhone, con la vista clásica y con la amplia y con buildMs completo (incluidos nearRow y la ocupación de parcelas): son las que deciden el riesgo de GPU (×1,29) y si la amplia puede pasar a ser la vista por defecto.",
+    "La noche junto a la vía: casas de la franja con ventanas encendidas o un tono más oscuro, y en Dōtonbori un neón con letras, halo y reflejo en el suelo (los siete jueces a ciegas lo pidieron). Hoy las cajas claras sin luz son lo que más desentona de noche.",
+    "La lectura «¿qué hora es?»: mañana y tarde distinguibles (luz rasante, lado del sol, color), porque el orden de las horas en 0 de 7 y 2 de 7 es la lectura del acta original que peor está."
+   ]
+  }
+ ]
+}
