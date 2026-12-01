@@ -123,6 +123,20 @@ export const NEAR_ROW = Object.freeze({
   /** The side the track's signs stand on (boards −7.5, posts −5.98). */
   signSide: -1 as const,
   /**
+   * The stopped driver's 駅名標 (stationKitRecipe.DRIVER_BOARD: 7 u ahead of
+   * the stopped eye, 3.8 u out on the door side, level with it) is read
+   * against whatever stands past the platform's end on that side: seen from
+   * the cab, stopped or running in, the ring round its face sweeps the band
+   * from the platform's end to ~`to` u past the station's marker, from the
+   * ground up. The first integrated measurement found a white two-storey
+   * house there at Dōtonbori (contrast 2.16 → 1.72, under the acta's floor),
+   * Enoshima and Kawasaki. So on the door side, over that stretch, the row
+   * wears the sign side's dress (the ground's value range) and nothing in it
+   * stands taller than `top`: walls, hedges, sheds and shelters — no house,
+   * 蔵 or barn, whose pale storey is exactly the board's background.
+   */
+  driverBackdrop: { from: PLATFORM_GEOM.len / 2, to: 130, top: 3.0 },
+  /**
    * The outside view's STARTING camera (Game.EXT_DEFAULT_YAW, behind-right at
    * the starting pitch) stands on this side. Between it and the train, a
    * piece must stay under the line from its eye to the consist's lower edge
@@ -1973,6 +1987,15 @@ export function nearRowPlan(track: FabricTrack, world: NearRowWorld, rand: () =>
     for (let i = recent.length - n; i < recent.length; i++) if (recent[i].sizeKey !== key) return false
     return true
   }
+  const behindDriverBoard = (side: -1 | 1, s: number): boolean => {
+    const B = NEAR_ROW.driverBackdrop
+    for (const i of ring.nearestStations(s)) {
+      if ((STATIONS[i].doorSide === 'left' ? -1 : 1) !== side) continue
+      const along = arc(s, markersS[i])
+      if (along >= B.from && along <= B.to) return true
+    }
+    return false
+  }
   const signKinds = Object.fromEntries((['urban', 'mid', 'quiet'] as const).map((tier) => [tier, KINDS_BY_TIER[tier].filter((k) => !NOT_ON_SIGN_SIDE.has(k))])) as Record<ZoneTier, NearRowKind[]>
 
   clock.push(performance.now())
@@ -1995,7 +2018,10 @@ export function nearRowPlan(track: FabricTrack, world: NearRowWorld, rand: () =>
       // among the kinds with a dark dress); then two fallbacks if the first
       // will not stand.
       const room = NEAR_ROW.outer[tier] - NEAR_ROW.inner
-      const kinds = allowed(side === NEAR_ROW.signSide ? signKinds[tier] : KINDS_BY_TIER[tier], mine)
+      // Past a platform's end on its door side: the stopped driver's board is read against this stretch.
+      const backdrop = behindDriverBoard(side, cursor)
+      const signDress = side === NEAR_ROW.signSide || backdrop
+      const kinds = allowed(signDress ? signKinds[tier] : KINDS_BY_TIER[tier], mine)
       // Round a station (駅前) the town is denser: within STATION_TOWN of a marker the house die weighs double.
       const n2 = ring.nearestStations(cursor)
       const near = Math.abs(arc(cursor, markersS[n2[0]])) < NEAR_ROW.stationTown || Math.abs(arc(cursor, markersS[n2[1]])) < NEAR_ROW.stationTown
@@ -2013,12 +2039,16 @@ export function nearRowPlan(track: FabricTrack, world: NearRowWorld, rand: () =>
         }
       }
       const order = [first, ...kinds.filter((k) => k !== first).sort((a, b) => FALLBACK_RANK[a] - FALLBACK_RANK[b])].slice(0, 3)
-      const site: DraftSite = { wire: side === wireSide, sign: side === NEAR_ROW.signSide, camera: side === NEAR_ROW.cameraSide }
+      const site: DraftSite = { wire: side === wireSide, sign: signDress, camera: side === NEAR_ROW.cameraSide }
       let built: NearRowPiece | null = null
       let lastWhy: NearRowRefusal = 'art'
       let skip = 0
       for (const kind of order) {
         const d = draftOf(kind, tier, room, rand, site)
+        if (backdrop && d.height > NEAR_ROW.driverBackdrop.top) {
+          lastWhy = 'sign'
+          continue
+        }
         if (repeats(mine, d.sizeKey)) continue
         const res = place(side, cursor + d.length / 2, d, tier)
         if (res.piece) {

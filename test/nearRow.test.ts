@@ -713,3 +713,39 @@ test('estaciones del año: la nieve solo en lo que mira al cielo; cada cara en s
   // Every top the layout gives is above its base (a part never stands on its head).
   for (const p of pieces) for (const part of p.parts) assert.ok(partTop(part) >= part.y0 - 1e-9)
 })
+
+test('detrás del 駅名標 del maquinista (lado de puertas, pasado el andén) nada es más alto que el rayo y todo viste el traje oscuro', () => {
+  const B = NEAR_ROW.driverBackdrop
+  const markers = STATIONS.map((_, i) => track.markerFor(i).tFraction * L)
+  const arcTo = (a: number, b: number) => {
+    let d = (a - b) % L
+    if (d > L / 2) d -= L
+    if (d < -L / 2) d += L
+    return d
+  }
+  let inZone = 0
+  let stationsWithPieces = 0
+  for (let i = 0; i < N; i++) {
+    const doorSide = STATIONS[i].doorSide === 'left' ? -1 : 1
+    let here = 0
+    for (const p of pieces) {
+      if (p.side !== doorSide) continue
+      // The rule reads the cursor (the piece's near end along the line); a piece is at most ~10 u long.
+      const start = arcTo(p.s - p.length / 2, markers[i])
+      if (start < B.from || start > B.to) continue
+      here++
+      assert.ok(p.height <= B.top + 1e-9, `pieza ${p.index} (${p.kind}, ${p.height.toFixed(2)} u) detrás del cartel del maquinista de ${STATIONS[i].id}`)
+      assert.ok(p.kind !== 'house' && p.kind !== 'kura' && p.kind !== 'barn', `${p.kind} detrás del cartel del maquinista de ${STATIONS[i].id}`)
+      // The sign side's dress: no pale body (the ground's value range) — a shed, a wall or a car there is one of the dark set.
+      for (const part of p.parts) {
+        if (part.shape !== 'box' || part.y1 - part.y0 < 0.9) continue
+        assert.ok(lumaOf(part.colour) <= 0.4, `pieza ${p.index} (${p.kind}) clara (${lumaOf(part.colour).toFixed(2)}) detrás del cartel de ${STATIONS[i].id}`)
+      }
+    }
+    inZone += here
+    if (here) stationsWithPieces++
+  }
+  // The stretch is not simply emptied: the row goes on, lower and darker.
+  assert.ok(inZone >= 30, `solo ${inZone} piezas en los tramos de fondo del cartel`)
+  assert.ok(stationsWithPieces >= 10, `solo ${stationsWithPieces} estaciones con fila detrás del cartel`)
+})

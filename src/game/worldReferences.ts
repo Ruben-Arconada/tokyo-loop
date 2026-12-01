@@ -171,12 +171,20 @@ export interface SeasonReference {
  *   Taken on the integrated tree, after D4-2: the strip reads the fabric's
  *   plan and stands aside for its podiums. `?nearrow=off` gives the D4-2
  *   capture. Two clean loads agreed on all eight.
+ * · Integrated measurement — `near-row-houses` and `near-row-pieces` again:
+ *   past each platform's end on its door side, for 95 u, the strip wears
+ *   the sign side's dark dress and stands no taller than 3 u (no house, 蔵
+ *   or barn): that stretch is what the stopped driver's 駅名標 is read
+ *   against, and a white house there had taken Dōtonbori's board under the
+ *   acta's contrast floor (NEAR_ROW.driverBackdrop). The shelter roofs' new
+ *   grey and the approach boards' sign box are a vertex colour of a fused
+ *   mesh and a uniform: no hash. Two clean loads agreed on all eight.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: 'ca9045d2', structural: 'f3d311ae' },
-  summer: { semantic: 'b691861f', structural: 'd6169d54' },
-  autumn: { semantic: '56c740d4', structural: '0e4e0473' },
-  winter: { semantic: 'e061b83d', structural: '86624159' },
+  spring: { semantic: 'a5daaef2', structural: 'dd2b83e6' },
+  summer: { semantic: '8670d7c7', structural: 'fd601a00' },
+  autumn: { semantic: '69b8b298', structural: '08bf573b' },
+  winter: { semantic: 'da78b7f1', structural: 'f9e94d99' },
 }
 
 // ————————————————————————————————————————————————————————————————
