@@ -315,7 +315,7 @@ levantó en la cuarta reunión por ser de neutralidad): Nagoya 63,3 → 67,9
     es media pantalla y cuenta el neón del otro lado de la vía (Hiroshima
     2.772 px; sube respecto de la primera medida porque las casas altas que
     lo tapaban tras el andén ya no están). Su propio contraste de día **no
-    baja en ninguna** de las 30 (p. ej. Hiroshima 2,80 → 3,27). No se ha tocado: quitar ese neón sería apagar la calle
+    baja en ninguna** de las 30 (p. ej. Hiroshima 2,80 → 3,31). No se ha tocado: quitar ese neón sería apagar la calle
     entera. Haruto decide si (c) es un daño o un artefacto de la medida.
 28. **La pose `dotonbori-cab-night` ya no es la que votaron los jueces a
     ciegas.** El bloque de la izquierda (detrás del cartel 250) ya no lleva
@@ -352,7 +352,8 @@ de cosas que arreglar antes de publicar «si era barato». Lo que se hizo
 - `buildMs.nearRow` y `buildMs.parcels` en el PerfLog de producción.
 - Las piezas fundidas de la franja de valla bajan su albedo de noche con los
   farolillos (`?rownight=off`): Kiyomizu 18:45, cobertizo 83 → 14 sobre un
-  suelo de 12; 蔵 de Takayama a las 21:30, 142 → 67 junto a un andén a 79. En
+  suelo de 12 en el recorte del integrador (Yui había medido 71 en esa pieza;
+  fuente: `docs/rc/rc-0.2.4/franja-noche.json`); 蔵 de Takayama a las 21:30, 142 → 67 junto a un andén a 79. En
   invierno no (la nieve no toma multiplicador de noche).
 - El docstring de `City.retargetSigns` dice lo que hace.
 - **No se hizo, por no ser barato, y queda declarado**: el tejado visible de
@@ -369,8 +370,8 @@ dos medidas (antes y después de los arreglos); la dispersión entre pasadas
 idénticas (8 % y 16 %; la primera pasada de la segunda medida corrió con
 catorce agentes arrancando) no deja resolver nada más fino.
 
-**Pruebas sobre el árbol final**: `npx tsc --noEmit` limpio, `npm test` 905 de
-905, `npm run build` en verde, `?canon&checkWorld` 8 de 8 en dos cargas.
+**Pruebas sobre el árbol final**: `npx tsc --noEmit` limpio, `npm test` 906 de
+906 (905 antes del arreglo del §7.2), `npm run build` en verde, `?canon&checkWorld` 8 de 8 en dos cargas.
 
 ### 7.1 Sesión a ciegas 8 — sobre el árbol que se publica
 
@@ -429,3 +430,46 @@ indistinguibles, el lado del sol en el arranque, la cara inferior de las
 marquesinas casi negra y los nervios de la bóveda de Kamakura en el CCTV, los
 cerezos como bolas sueltas, bandas de suelo con aspecto de muaré en dos CCTV,
 y el pino cónico junto al andén de Tokio (conocido desde la candidata).
+
+### 7.2 Revisión adversarial del código de los arreglos, y lo que encontró
+
+Antes de publicar, cuatro revisores con lentes distintas (corrección y
+determinismo, sombreador y GPU, cascarón y producción, tests y verdad de la
+documentación) leyeron el diff `c2154f8..HEAD` y dos escépticos intentaron
+refutar cada hallazgo. Cuatro sobrevivieron; ninguno refutado.
+
+- **Real, arreglado.** El filtro que decía qué carteles de aproximación conoce
+  el sombreador miraba el distrito de la estación más cercana, pero el
+  material ruidoso lo reparten el tramo de SALIDA (torres de City), el POOL
+  (lotes del tejido) y la zona (bloques de autor). Quedaban fuera los carteles
+  de 100 de Karuizawa, Sendai y Otaru, con lotes ruidosos detrás (seis en
+  Karuizawa, con la semilla por defecto). Ahora decide
+  `cityFabricLayout.loudBehindBoard`: 18 carteles de 55, dentro del tope de 24.
+  Un test nuevo cruza los carteles reales con los lotes reales del plan y
+  falla con el filtro antiguo (comprobado por mutación).
+- **Documentación, corregida.** «Hiroshima 2,80 → 3,27» era 3,31; y «83 → 14»
+  frente al «71» de los comentarios del código era el mismo cobertizo en dos
+  recortes: ahora los dos sitios dicen 71–83 y la medida tiene fichero.
+- **Menores, corregidos.** `buildMs.nearRow` decía ~0 ms con `?nearrow=off`
+  en vez de `null`; el test de la caja fijaba el gemelo de TS pero no el eje
+  del GLSL; un aserto no podía fallar.
+- Lo que comprobaron y está bien: el programa de fachada suma 86 vectores de
+  uniform de vértice en sus tres arrays (el mínimo garantizado en WebGL 2 es
+  256), no cambia su clave de caché ni el número de programas; el bucle nuevo
+  solo corre en los materiales de distrito ruidoso; nada nuevo trabaja ni
+  asigna por frame; nada nuevo lanza en producción; el build de tienda y el
+  service worker no cambian.
+
+**Tableros sobre el árbol final** (`tableros-tanda4.json`, columna
+`arbolFinal`): contraste 163 de 170 sobre su suelo (las siete restantes derivan
+entre 0,01 y 0,17); rótulos en el rect ampliado en 40 lecturas, ninguna en un
+cartel de aproximación de la tabla. Medidos aparte, a 24 u del cartel de 100:
+Karuizawa, Sendai y Fushimi 0 px; **Dōtonbori 52 px e Hiroshima 25–32 px de
+neón lejano**, a más de 72 u del cartel (fuera de la caja; alargarla apagaría
+el flanco izquierdo entero de la llegada). Es la misma clase que Haruto firmó
+tras el cartel del maquinista (neón lejano, decenas de píxeles); se declara.
+
+El arreglo de los carteles no toca ninguna de las trece poses de la prueba a
+ciegas: capturadas con y sin él, nueve son idénticas píxel a píxel y las otras
+cuatro cambian entre 33 y 264 píxeles de ~300.000 (animación). El ×2,5 de la
+sesión 8 es del árbol que se publica.

@@ -568,7 +568,7 @@ test('D4-3 lectura ferroviaria: detrás del 駅名標 del maquinista parado ning
 // Dōtonbori's 250 board from the cab, where there had been none: the wedge
 // that protects the 駅名標 did not know about the boards beside the track.
 
-import { FACADE_BOARD_COUNT, KANBAN_APPROACH_BOX, inApproachBoardBox } from '../src/game/facadeLayout.ts'
+import { KANBAN_APPROACH_BOX, inApproachBoardBox } from '../src/game/facadeLayout.ts'
 
 test('carteles de aproximación: un edificio ruidoso detrás del cartel, en su lado, no lleva rótulos', () => {
   const B = KANBAN_APPROACH_BOX
@@ -606,6 +606,13 @@ test('carteles de aproximación: el sombreador usa la misma caja y Scenery le pa
   assert.match(SHADER, /boards\.length > FACADE_BOARD_COUNT\) \{[\s\S]{0,260}import\.meta\.env\?\.DEV\) throw new Error\(message\)[\s\S]{0,40}console\.error\(message\)/)
   const scenery = readFileSync(new URL('../src/game/Scenery.ts', import.meta.url), 'utf8')
   assert.match(scenery, /setFacadeBoards\(\s*this\.lineBoards/)
-  // Seven loud stations (four youth, three downtown) with three boards each fit.
-  assert.ok(FACADE_BOARD_COUNT >= 21)
+  // The box is on the board's own side: Scenery stands a board at p + 7.5·(tz, −tx), and the shader's `left` axis is
+  // that same vector. Mirroring it would move the box to the far flank and no geometry test would notice (they run on
+  // the TS twin), so the text of the axis and of the four comparisons is pinned here.
+  assert.match(SHADER, /float bL = dot\(bD, vec2\(bd\.w, -bd\.z\)\);/)
+  assert.match(SHADER, /bA \+ wR > \$\{f5\(-KANBAN_APPROACH_BOX\.back\)\} && bA - wR < \$\{f5\(KANBAN_APPROACH_BOX\.ahead\)\} && bL \+ wR > \$\{f5\(KANBAN_APPROACH_BOX\.inner\)\} && bL - wR < \$\{f5\(KANBAN_APPROACH_BOX\.outer\)\}/)
+  assert.match(scenery, /const normal = new THREE\.Vector3\(-tangent\.z, 0, tangent\.x\)\.normalize\(\)\n\s+const pos = p\.clone\(\)\.addScaledVector\(normal, -7\.5\) \/\/ driver's left/)
+  // How many boards the shader has to know is counted on the real track and the real plan in test/cityFabric.test.ts
+  // (loudBehindBoard): it has to fit in FACADE_BOARD_COUNT.
+  assert.match(scenery, /\.filter\(\(b\) => loudBehindBoard\(this\.track, b\.t\)\)/)
 })

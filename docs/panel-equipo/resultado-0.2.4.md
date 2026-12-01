@@ -58,8 +58,8 @@ vista amplia valga más que la clásica (la 7 daba 22 y 28; la 8, 25 y 25).
 | Orden de las horas del día (≥ 6 de 7) | 0 de 7 en Takayama y en Nagoya: mañana y tarde se confunden |
 | Lado del sol en el fotograma de arranque (≥ 5 de 7) | 3 de 7 |
 | Familias en la cámara de andén (≥ 9 de 12) | 5 jueces de 7 |
-| Suelo de contraste de los carteles | 162 de 170 lecturas; las 8 restantes, deriva de 0,01 a 0,17 |
-| «Ningún rótulo en el rect ampliado del tablero» | 0 en los carteles de aproximación; ≤ 26 px de neón lejano tras el cartel del maquinista en 5 estaciones; la 駅名標 a 8,6 u, artefacto de la medida (firma Haruto) |
+| Suelo de contraste de los carteles | 163 de 170 lecturas; las 7 restantes, deriva de 0,01 a 0,17 |
+| «Ningún rótulo en el rect ampliado del tablero» | 0 en los carteles de aproximación de la tabla de 170 lecturas; medidos aparte a 24 u, 52 px de neón lejano tras el cartel de 100 de Dōtonbori y 25–32 px tras el de Hiroshima; ≤ 26 px tras el cartel del maquinista en 5 estaciones; la 駅名標 a 8,6 u, artefacto de la medida (firma Haruto) |
 | GPU de escritorio, cabina a mediodía | +11–12 % sobre la primera candidata (≈ ×1,3 sobre 0.2.3); ningún teléfono lo ha medido |
 | Tiempo de construcción de la franja (≤ 40 ms) y ALU por píxel de las parcelas (≤ 30) | ≈ 73 ms y 150–200: decide la sonda; `buildMs` lo trae en cada log |
 | Susukino y Nishiki | No cambian de familia de fachada en esta tanda |

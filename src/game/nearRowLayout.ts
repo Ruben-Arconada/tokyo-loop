@@ -279,11 +279,13 @@ export const NEAR_ROW_PALETTE = Object.freeze({
  * down with the lamps (facadeShader NIGHT_ALBEDO on uWindowDusk), and the
  * ground under the strip goes down with the night (Game's NIGHT_GROUND); the
  * strip's fused pieces did neither, so a pale shed stood at its noon albedo
- * under the moon — 71 of luma against a ground of 12 at Kiyomizu, 18:45, and
+ * under the moon — 71 to 83 of luma (two readings of the same shed) against a
+ * ground of 12 at Kiyomizu, 18:45, and
  * the acceptance panel's eye went straight to it. `albedo` is what a piece
  * keeps at full lamp, next to the facades' own 0.1: measured on the capture,
  * the same shed then sits at 14 against that ground of 12, and Takayama's
- * white 蔵 at 67 where the platform it stands by is at 79. Not in winter:
+ * white 蔵 at 67 where the platform it stands by is at 79
+ * (docs/rc/rc-0.2.4/franja-noche.json). Not in winter:
  * the snow takes no night multiplier, and Game hands a lamp of 0.
  */
 export const NEAR_ROW_NIGHT = Object.freeze({ albedo: 0.12 })

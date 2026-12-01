@@ -72,7 +72,7 @@ es mi área. Nadie votó «no firmo: ese fusible sale apagado».
 | Quién · punto | Qué | Estado |
 |---|---|---|
 | Marco, Sam, Lena · 14, 22 | Los tiempos de construcción de la franja de valla y del recorrido de ocupación de las parcelas tienen que salir en el `buildMs` del PerfLog en producción: la sonda del iPhone no sabría cuánto arranque cuestan | **Hecho** (`d607d05`): claves `nearRow` y `parcels`. Umbrales de Sam para el teléfono: franja > 150 ms → `?nearrow=off` es peldaño; parcelas > 1 s de arranque → `?parcels=off` |
-| Yui, Haruto, Aiko, Sam · 16, 31 | De noche, nada sin luz propia junto a la vía más claro que ~2× el suelo: los cobertizos medían 71–83 sobre un suelo de 12 en Kiyomizu a las 18:45; la casa clara de Takayama era lo más claro del cuadro | **Hecho en parte** (`d607d05`, `?rownight=off`): las piezas fundidas de la franja (cobertizos, muros, tejadillos, 蔵) bajan su albedo con los farolillos, como ya hacían las fachadas. Kiyomizu 18:45: 83 → 14 sobre 12. 蔵 de Takayama a las 21:30: 142 → 67 junto a un andén a 79. **No hecho**: el tejado o alero visible de los 物置 y las ventanas encendidas de las casas (tanda siguiente) |
+| Yui, Haruto, Aiko, Sam · 16, 31 | De noche, nada sin luz propia junto a la vía más claro que ~2× el suelo: los cobertizos medían 71–83 sobre un suelo de 12 en Kiyomizu a las 18:45; la casa clara de Takayama era lo más claro del cuadro | **Hecho en parte** (`d607d05`, `?rownight=off`): las piezas fundidas de la franja (cobertizos, muros, tejadillos, 蔵) bajan su albedo con los farolillos, como ya hacían las fachadas. Kiyomizu 18:45: 83 → 14 sobre 12 en el recorte del integrador (el de Yui daba 71; `docs/rc/rc-0.2.4/franja-noche.json`). 蔵 de Takayama a las 21:30: 142 → 67 junto a un andén a 79. **No hecho**: el tejado o alero visible de los 物置 y las ventanas encendidas de las casas (tanda siguiente) |
 | Marco, Sam · 32 | La tabla de coste y la GPU en frío eran de `d73a2c4`, anteriores a los arreglos | **Hecho**: `__table()` de 66 poses repetido sobre el árbol final — mismos draws que la tabla anterior en las 66, −132 triángulos, sombra y texturas idénticas, las mismas 155 claves de programa (0 nuevas, 0 desaparecidas). GPU en frío repetida, con las sumas crudas archivadas (`cost-table-tanda4.json`) |
 | Sam · 30, 32 | Decir que los jueces a ciegas son los siete perfiles del panel en instancias sin contexto, no «siete jueces nuevos»; dar la mediana de medianas junto a la global; «901» → el recuento real de tests | **Hecho** en el informe |
 | Haruto, Sam, Aiko · 28 | Ninguna cifra de `dotonbori-cab-night` sin decir que se votó sobre otra imagen | **Resuelto de raíz**: la sesión a ciegas se repitió entera sobre el árbol final (sesión 8, abajo) |
@@ -101,6 +101,17 @@ Las lecturas que no pasaban siguen sin pasar (orden de las horas 0 de 7 en las
 dos estaciones, lado del sol 3 de 7, familias en el CCTV 5 de 7). Ningún juez
 de la sesión 8 nombra ya cobertizos, cubos ni losas claras en el lado nuevo.
 Etiqueta: **ninguna**, como votaron los siete.
+
+## Después del voto: revisión adversarial del código
+
+Cuatro revisores y ocho escépticos sobre el diff de los arreglos
+(`informe-integracion-tanda4.md` §7.2). Un defecto real, arreglado antes de
+publicar: tres carteles de aproximación (los de 100 de Karuizawa, Sendai y
+Otaru) tenían edificios ruidosos detrás que el sombreador no conocía. Con las
+poses que se añadieron para comprobarlo aparece un residuo que la tabla de 170
+lecturas no veía y que se declara: a 24 u del cartel de 100, **52 px de neón
+lejano en Dōtonbori y 25–32 px en Hiroshima** (edificios a más de 72 u del
+cartel). El punto 27 (a) decía «0, cumplido»: es 0 en las poses de la tabla.
 
 ## Condiciones que NO bloquean y van a la nota de versión
 

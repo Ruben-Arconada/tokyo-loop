@@ -28,7 +28,7 @@ import { PLATFORM_CLEAR_END, insidePlatformKeepOut } from './tracksideClearance.
 import { CROSSING_GAP_HALF, TRENCH_APPROACH, TRENCH_DEPTH_GAP } from './corridorLayout.ts'
 import { ART021_STATIONS } from './art021Contract.ts'
 import { ART023_STATIONS } from './art023Contract.ts'
-import { FLOOR_H } from './facadeLayout.ts'
+import { FLOOR_H, KANBAN_APPROACH_BOX, kanbanNightMultiplier } from './facadeLayout.ts'
 import { UTILITY_POLES, type PolePlacement } from './poleLayout.ts'
 import { fabricPodiumBox, type FabricLot } from './cityFabricTypes.ts'
 import { placeNeonSigns } from './neonAtlas.ts'
@@ -864,6 +864,34 @@ export const FABRIC_POOLS = Object.freeze([
 /** The pool a zone's lots are built in. */
 export function poolOfZone(zone: number): (typeof FABRIC_POOLS)[number] {
   return FABRIC_POOLS.find((p) => (p.zones as readonly number[]).includes(zone)) ?? FABRIC_POOLS[1]
+}
+
+/**
+ * Whether a LOUD facade material (KANBAN_NIGHT_BOOST) can stand behind an
+ * approach board at loop fraction `t` — what decides if the facade shader has
+ * to know the board (facadeShader.setFacadeBoards, KANBAN_APPROACH_BOX).
+ *
+ * A building is loud by the MATERIAL it wears, and three things hand that
+ * out, none of them by the board's own station: City's towers wear the
+ * district of the stretch's DEPARTING station (segmentAt), the fabric's lots
+ * wear their POOL's (zone 13 is green Karuizawa, and its lots are built in
+ * the warm pool on the youth facade), and the authored blocks their zone's.
+ * The first version asked only for the zone of the nearest marker and left
+ * three boards unknown to the shader with loud buildings behind them —
+ * Karuizawa's, Sendai's and Otaru's 100 (found by the review, with the real
+ * track). Asked at the board and at the far end of its box: a board near a
+ * boundary has the next stretch behind it. One board too many costs a loop
+ * iteration; one too few is a shop sign behind a board.
+ */
+export function loudBehindBoard(track: FabricTrack, t: number, familiesOn = true): boolean {
+  const loud = (district: string) => kanbanNightMultiplier(district, familiesOn) > 1
+  const reach = KANBAN_APPROACH_BOX.ahead / track.getLength()
+  for (const tt of [t, t + reach]) {
+    const zone = zoneAt(track, tt)
+    if (loud(STATIONS[zone].theme.district) || loud(poolOfZone(zone).district)) return true
+    if (loud(STATIONS[segmentAt(track, tt)].theme.district)) return true
+  }
+  return false
 }
 
 // ── Scenery's house rows, as the bound of their own formula ──────────────────

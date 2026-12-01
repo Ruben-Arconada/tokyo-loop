@@ -234,7 +234,7 @@ test('los fusibles de la tercera reunión (cabina y techo del tren) devuelven la
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabbake=legacy&cabceil=legacy', false)), ['cabCeil=false'])
 })
 
-test('los fusibles de la cuarta reunión: cuatro nacen encendidos y la vista de cabina no la decide la URL salvo que lo diga', () => {
+test('los fusibles de la cuarta reunión: cinco nacen encendidos y la vista de cabina no la decide la URL salvo que lo diga', () => {
   const cases: [string, 'fabricTall' | 'facadeFamilies' | 'nearRow' | 'nearRowNight' | 'parcels'][] = [
     ['?fabrictall=off', 'fabricTall'],
     ['?facadefam=off', 'facadeFamilies'],

@@ -412,7 +412,7 @@ export interface GfxFlags {
    * their daytime albedo after dark. On (the default) they go down with the
    * lamps (DayNight.lampFactor), as every facade wall already does: the
    * second acceptance round found a pale shed the brightest unlit thing by
-   * the line at dusk (71 against a ground of 12). A material colour, no
+   * the line at dusk (71 to 83 against a ground of 12). A material colour, no
    * program, nothing per piece.
    */
   readonly nearRowNight: boolean

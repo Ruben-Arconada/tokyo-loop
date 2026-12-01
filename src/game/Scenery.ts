@@ -22,8 +22,7 @@ import { fabricBlocks } from './cityFabricTypes'
 import { drawDistance } from './drawDistance'
 import { PLATFORM_GEOM } from './platformGeom.ts'
 import { makeFacadeMaterial, setFacadeBoards } from './facadeShader'
-import { kanbanNightMultiplier } from './facadeLayout.ts'
-import { zoneAt } from './cityFabricLayout.ts'
+import { loudBehindBoard } from './cityFabricLayout.ts'
 import { SKYLINE_PALETTE, LEGACY_SKYLINE_EMISSIVE } from './facadeLayout.ts'
 import { timeBuild } from './buildTimes.ts'
 import { LEGACY_PEAKS_MAX, makeRidgeGeometry, rangeInstances, FUJI, RIDGE_TEX_ROWS, RidgePainter, type RidgeFootprint } from './ridgeLayout.ts'
@@ -449,7 +448,9 @@ export class Scenery {
     this.buildTunnel()
     this.buildCoast()
     timeBuild('groves', () => this.buildGroves())
-    this.seasonalPools.push(...(timeBuild('nearRow', () => buildNearRow({ scene: this.scene, track: this.track, shells: this.shells }))?.pools ?? [])) // D4-4: the lineside strip, after everything it must keep clear of
+    // D4-4: the lineside strip, after everything it must keep clear of. Timed only when it is built: with
+    // `?nearrow=off` the log has to say «not built» (null), not «built in 0 ms».
+    if (GFX.nearRow) this.seasonalPools.push(...(timeBuild('nearRow', () => buildNearRow({ scene: this.scene, track: this.track, shells: this.shells }))?.pools ?? []))
     this.buildClouds()
     // LAST: every tree builder above has fed the card cloud by now — one
     // instanced mesh for all crowns on the ring, pools registered over its
@@ -2558,13 +2559,15 @@ export class Scenery {
     poles.count = pi
     poles.instanceMatrix.needsUpdate = true
     this.scene.add(tagGroup(poles, 'approach-poles'))
-    // The boards that stand in a loud district's zone go to the facade
+    // The boards a loud facade material can stand behind go to the facade
     // shader: no shop sign may light behind one (facadeLayout,
-    // KANBAN_APPROACH_BOX). Read from what was actually placed, so the
-    // crossing nudge and the dropped boards are the same ones.
+    // KANBAN_APPROACH_BOX; cityFabricLayout.loudBehindBoard says which, by
+    // the material's three sources, not by the board's own station). Read
+    // from what was actually placed, so the crossing nudge and the dropped
+    // boards are the same ones.
     setFacadeBoards(
       this.lineBoards
-        .filter((b) => kanbanNightMultiplier(STATIONS[zoneAt(this.track, b.t)].theme.district, true) > 1)
+        .filter((b) => loudBehindBoard(this.track, b.t))
         .map((b) => {
           const p = this.track.pointAt(b.t)
           const tg = this.track.tangentAt(b.t)

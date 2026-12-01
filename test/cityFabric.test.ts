@@ -26,6 +26,7 @@ import {
   fabricSightTargets,
   houseSlotKeepOuts,
   lotBox,
+  loudBehindBoard,
   obstaclesOverlap,
   onArtGround,
   poolOfZone,
@@ -37,9 +38,9 @@ import {
   type FabricObstacle,
   type FabricWorld,
 } from '../src/game/cityFabricLayout.ts'
-import { fabricBlocks, publishFabricLots, getFabricLots, type FabricLot } from '../src/game/cityFabricTypes.ts'
+import { fabricPodiumBox, fabricBlocks, publishFabricLots, getFabricLots, type FabricLot } from '../src/game/cityFabricTypes.ts'
 import { UTILITY_POLES, platformStops, poleFootXZ, utilityPoles, type OccupiedQuery } from '../src/game/poleLayout.ts'
-import { FLOOR_H } from '../src/game/facadeLayout.ts'
+import { FACADE_BOARD_COUNT, FLOOR_H, inApproachBoardBox, kanbanNightMultiplier } from '../src/game/facadeLayout.ts'
 import { FABRIC_BUDGET, assertFabricBudget, enforceFabricBudget, fabricReportOf, type FabricReport } from '../src/game/fabricContract.ts'
 import { PLATFORM_GEOM } from '../src/game/platformGeom.ts'
 import { CORRIDOR, CROSSING_GAP_HALF, TRENCH_APPROACH } from '../src/game/corridorLayout.ts'
@@ -705,4 +706,48 @@ test('pools: Sendai lleva la fachada de sus torres (business)', () => {
     const d = STATIONS[z].theme.district
     if (d === 'business' || d === 'youth') assert.equal(pool.district, d, `${STATIONS[z].id}: ${d} en el pool ${pool.name}`)
   }
+})
+
+test('carteles de aproximación: detrás de un cartel que el sombreador NO conoce no hay ningún lote de material ruidoso, y los que conoce caben', () => {
+  // The boards as Scenery places them (the fabric's own sight targets restate its rule), on the real track and the real plan.
+  const boards = fabricSightTargets(track, crossingT).filter((tg) => tg.kind === 'board')
+  assert.ok(boards.length >= 50, `solo ${boards.length} carteles`)
+  const loud = (district: string) => kanbanNightMultiplier(district, true) > 1
+  const known: string[] = []
+  let checked = 0
+  for (const b of boards) {
+    const t = b.s / L
+    if (loudBehindBoard(track, t)) {
+      known.push(b.label)
+      continue
+    }
+    const p = track.pointAt(t)
+    const tg = track.tangentAt(t)
+    const l = Math.hypot(tg.x, tg.z) || 1
+    const tx = tg.x / l
+    const tz = tg.z / l
+    for (const lot of lots) {
+      // A lot is loud by the facade its POOL wears (cityFabric.ts), not by its zone's own district.
+      if (!loud(poolOfZone(lot.zone).district)) continue
+      checked++
+      // The shader's test, on what it draws: the tower's box and, where there is one, the podium in front of it.
+      for (const box of [lotBox(lot), (() => { const q = fabricPodiumBox(lot); return q ? { x: q.x, z: q.z, w: q.depth, d: q.width } : null })()]) {
+        if (!box) continue
+        const dx = box.x - p.x
+        const dz = box.z - p.z
+        const along = dx * tx + dz * tz
+        const left = dx * tz - dz * tx
+        const r = 0.5 * Math.hypot(box.w, box.d)
+        assert.ok(!inApproachBoardBox(along, left, r), `lote ruidoso ${lot.index} (zona ${lot.zone}) detrás de ${b.label}, que el sombreador no conoce`)
+      }
+    }
+  }
+  assert.ok(checked > 1000, `el cruce apenas miró lotes ruidosos (${checked})`)
+  // The three the first filter missed (the nearest marker's district is quiet; the material behind them is not).
+  for (const must of ['board:karuizawa:100', 'board:sendai:100', 'board:otaru:100']) assert.ok(known.includes(must), `${must} no está entre los que conoce el sombreador`)
+  // Dōtonbori's 250 is the one the integrated measurement found (675 sign pixels behind it).
+  assert.ok(known.includes('board:dotonbori:250'))
+  assert.ok(known.length <= FACADE_BOARD_COUNT, `${known.length} carteles con material ruidoso detrás y el sombreador guarda ${FACADE_BOARD_COUNT}`)
+  // Not everything: a board deep in a quiet stretch stays out (the loop is per vertex of every loud tower).
+  assert.ok(known.length < boards.length / 2, `${known.length} de ${boards.length}`)
 })

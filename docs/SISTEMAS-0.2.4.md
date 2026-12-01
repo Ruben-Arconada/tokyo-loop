@@ -821,14 +821,20 @@ existiendo y gana).
   conjunto): un edificio ruidoso cuyo solar entra en la caja de detrás de un
   cartel 500/250/100 (de 2 u antes a 72 u después, de la valla a 46 u) guarda
   la regla silenciosa, igual que en la cuña. `Scenery` rellena `uFacBoards`
-  una vez, con los carteles que están en zona ruidosa (tope de 24: más lanza).
+  una vez con los carteles que pueden tener detrás un material ruidoso
+  (`cityFabricLayout.loudBehindBoard`: el material lo reparten el tramo de
+  SALIDA para las torres de City, el POOL para los lotes del tejido y la zona
+  para los bloques de autor — no la estación del cartel; la primera versión
+  miraba solo la zona y dejaba fuera los 100 de Karuizawa, Sendai y Otaru).
+  Hoy son 18 de 55; el tope es 24 (en desarrollo lanza; en producción lo
+  registra y sigue con los 24 primeros).
   Dōtonbori de noche: 675 px de rótulo tras el «250» → 0. El bucle va detrás
   de la rama `kLoud > 1`: solo corre en los materiales de distrito ruidoso.
 - Accesibilidad, con test: todo color de rótulo y las dos tintas a ΔE2000 ≥ 15
   de los colores de señal, también en deutan y protan; nada parpadea; ≤ 0,3 %
   de la luna en blanco quemado con D4-2 integrado.
 - Coste: 0 en todo en las 66 poses. p95 de escritorio en Dōtonbori de noche
-  +3,9 %. Los bucles por vértice (64 puntos de vía, 30 paradas) no están
+  +3,9 %. Los bucles por vértice (64 puntos de vía, 30 paradas y 24 carteles) no están
   medidos en teléfono; el recuento de ALU es a mano.
 - No entregado: las ventanas del borde de autor de Susukino (`ArtPass021`).
 
@@ -861,7 +867,8 @@ Código: `nearRowLayout.ts` (plan puro), `nearRow.ts` (mallas), una llamada en
 - **De noche** (`NEAR_ROW_NIGHT`, `?rownight=off`): las piezas fundidas bajan
   su albedo a 0,12 con `DayNight.lampFactor`, como las fachadas (0,1). Sin
   eso, un cobertizo claro era lo más brillante sin luz propia junto a la vía
-  (83 sobre un suelo de 12 en Kiyomizu a las 18:45; ahora 14). No en invierno:
+  (71–83 sobre un suelo de 12 en Kiyomizu a las 18:45, según el recorte; ahora 14:
+  `docs/rc/rc-0.2.4/franja-noche.json`). No en invierno:
   la nieve no toma multiplicador de noche. Las casas de la franja van en el
   sombreador de fachada y ya lo hacían; siguen sin ventanas encendidas.
 - Los tejadillos de aparcamiento y aparcabicis son gris medio (`shelterRoof`),
