@@ -28,6 +28,7 @@ import { LEGACY_PEAKS_MAX, makeRidgeGeometry, rangeInstances, FUJI, RIDGE_TEX_RO
 import { CROWN_TOP, GROVE_CROWN_TRIANGLES, GROVE_RULES, crownSize, groveBaseRing, groveCrownArrays, layoutGroves, type GroveHouse, type GroveWorld, type SightTarget } from './groveLayout.ts'
 import { chunkSpheres, enforceGroveBudget, floatingCrowns, inViewBound, sightOcclusions, yashikiOffSide, type GroveReport } from './groveContract.ts'
 import { NEON_BANNER_H, NEON_BANNER_W, NEON_PER_DESIGN, fuseNeonBanners, neonRecords, paintNeonAtlasLevels, placeNeonSigns } from './neonAtlas.ts'
+import { buildNearRow } from './nearRow.ts'
 
 const N = STATIONS.length
 
@@ -446,6 +447,7 @@ export class Scenery {
     this.buildTunnel()
     this.buildCoast()
     timeBuild('groves', () => this.buildGroves())
+    this.seasonalPools.push(...(buildNearRow({ scene: this.scene, track: this.track, shells: this.shells })?.pools ?? [])) // D4-4: the lineside strip, after everything it must keep clear of
     this.buildClouds()
     // LAST: every tree builder above has fed the card cloud by now — one
     // instanced mesh for all crowns on the ring, pools registered over its

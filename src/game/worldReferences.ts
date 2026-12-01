@@ -164,12 +164,19 @@ export interface SeasonReference {
  *   (pines that would stand in a podium are not planted; dice still rolled).
  *   `?fabrictall=off` gives the capture just above. The package's own load
  *   and the integrator's agreed on all eight.
+ * · D4-4 — NEW `near-row-houses` and `near-row-pieces` (nearRow.ts): the
+ *   lineside strip, 1,633 pieces between 8.5 and 14 u from the track (18 u
+ *   on quiet stretches) — houses, sheds, kura, barns, walls, hedges, gardens,
+ *   carports, vending machines, bicycle racks — on its own 'near-row' stream.
+ *   Taken on the integrated tree, after D4-2: the strip reads the fabric's
+ *   plan and stands aside for its podiums. `?nearrow=off` gives the D4-2
+ *   capture. Two clean loads agreed on all eight.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '082e37c1', structural: '3b1798d2' },
-  summer: { semantic: 'e07ebf54', structural: '2d11387c' },
-  autumn: { semantic: 'b2e218a3', structural: '3352e007' },
-  winter: { semantic: '3b8abe46', structural: '32a893e1' },
+  spring: { semantic: 'ca9045d2', structural: 'f3d311ae' },
+  summer: { semantic: 'b691861f', structural: 'd6169d54' },
+  autumn: { semantic: '56c740d4', structural: '0e4e0473' },
+  winter: { semantic: 'e061b83d', structural: '86624159' },
 }
 
 // ————————————————————————————————————————————————————————————————
