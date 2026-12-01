@@ -186,3 +186,23 @@ test('los fusibles de la segunda reunión de diseño nacen encendidos y tienen u
   // The two new rungs can be pulled together, and the log says so.
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?fabric=off&streets=off', false)), ['fabric=false', 'streets=false'])
 })
+
+test('los fusibles de la tercera reunión (cabina y techo del tren) devuelven la cabina y el tren de la RC, para cualquiera', () => {
+  assert.equal(parseGfxFlags('', false).cabBake, 'on')
+  assert.equal(parseGfxFlags('?cabbake=legacy', false).cabBake, 'legacy')
+  assert.equal(parseGfxFlags('?cabbake=off', true).cabBake, 'on')
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabbake=legacy', false)), ['cabBake=legacy'])
+  const cases: [string, 'cabCeil' | 'cabSky' | 'trainRoof'][] = [
+    ['?cabceil=legacy', 'cabCeil'],
+    ['?cabsky=off', 'cabSky'],
+    ['?trainroof=off', 'trainRoof'],
+  ]
+  for (const [query, key] of cases) {
+    assert.equal(parseGfxFlags('', false)[key], true, key)
+    assert.equal(parseGfxFlags(query, false)[key], false, query)
+    assert.equal(parseGfxFlags(query.replace(/=.*/, '=1'), true)[key], true, query)
+    assert.deepEqual(activeGfxFlags(parseGfxFlags(query, false)), [`${key}=false`], query)
+  }
+  // The whole cab of the release candidate in one link, as the acta promises Rubén.
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabbake=legacy&cabceil=legacy&cabsky=off', false)), ['cabBake=legacy', 'cabCeil=false', 'cabSky=false'])
+})

@@ -310,6 +310,38 @@ export interface GfxFlags {
    * `?fabric=off` removes them too. Second rung of the ladder, with `fabric`.
    */
   readonly streets: boolean
+  /**
+   * `?cabbake=legacy` — the cab shaded as the release candidate baked it: one
+   * value per face, from the normal alone, so the header is a flat black slab
+   * and the desk a flat grey. Default 'on': the same vertex colours baked by
+   * POSITION too — light from the windscreen and the two side windows, soft
+   * occlusion in the corners — energy-neutral per mesh (design meeting 3,
+   * D3-1, cabBake.ts). Same material, same program, same draws; the fuse
+   * picks which bake function runs at construction.
+   */
+  readonly cabBake: 'on' | 'legacy'
+  /**
+   * `?cabceil=legacy` leaves out the non-functional fabrication of the cab's
+   * upper third (panel joints, the unlit lamp housing, an air diffuser, an
+   * access cover): the header as the release candidate built it. Its own
+   * fuse because it changes the header's silhouette, not only its shading.
+   */
+  readonly cabCeil: boolean
+  /**
+   * `?cabsky=off` — the cab's room multiplier without the hour's chroma: the
+   * same cab from 7:30 to 17:30, as in the release candidate. Default: a
+   * capped tint from the sky's horizon colour, luma untouched, gone in the
+   * tunnel on the audio's own tunnel factor and mostly gone at night (D3-2).
+   */
+  readonly cabSky: boolean
+  /**
+   * `?trainroof=off` — the train seen from outside as the release candidate
+   * built it: a roof in body green, bare, under a contact wire it never
+   * touches. Default: a grey roof, air-conditioning units over the bogies and
+   * a single-arm pantograph up to the wire (D3-3). Nothing of it is drawn
+   * from the cab.
+   */
+  readonly trainRoof: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -357,6 +389,10 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   nightGround: true,
   greenTone: true,
   streets: true,
+  cabBake: 'on',
+  cabCeil: true,
+  cabSky: true,
+  trainRoof: true,
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -426,6 +462,10 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     nightGround: params.get('nightground') !== 'legacy',
     greenTone: params.get('greentone') !== 'legacy',
     streets: params.get('streets') !== 'off',
+    cabBake: params.get('cabbake') === 'legacy' ? 'legacy' : 'on',
+    cabCeil: params.get('cabceil') !== 'legacy',
+    cabSky: params.get('cabsky') !== 'off',
+    trainRoof: params.get('trainroof') !== 'off',
   }
 }
 
