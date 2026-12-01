@@ -2,7 +2,8 @@
 //
 //   COLS=5 SHEET=name node scripts/capture/sheet.mjs <chromePort> <baseUrl> <outDir> '<JSON array of poses>' [datasetKeys]
 //
-// Same arguments as shoot.mjs. env: COLS (5), CW x CH cell size (400x185), SHEET file name, CHROME_BIN.
+// Same arguments as shoot.mjs. env: COLS (5), CW x CH cell size (400x185), SHEET file name, CHROME_BIN,
+// MASK='x0,y0,x1,y1;…' (black rectangles per cell, as fractions) and LABELS=0 (no captions) for blind tests.
 // The cheap way to look at all 30 stations at once before a panel.
 import { spawn } from 'node:child_process'
 import { writeFileSync, mkdirSync, rmSync } from 'node:fs'
@@ -14,6 +15,9 @@ if (!port || !url || !outdir || !posesJson) { console.error('usage: node shoot.m
 const poses = JSON.parse(posesJson)
 const COLS = Number(process.env.COLS || 5), CW = Number(process.env.CW || 400), CH = Number(process.env.CH || 185)
 const ROWS = Math.ceil(poses.length / COLS)
+// MASK='x0,y0,x1,y1;…' blacks out rectangles of every cell (fractions of the cell): blind tests hide the dash or the track.
+const MASKS = (process.env.MASK || '').split(';').filter(Boolean).map((m) => m.split(',').map(Number))
+const LABELS = process.env.LABELS !== '0'
 const CANDIDATES = [
   process.env.CHROME_BIN,
   homedir() + '/Library/Caches/ms-playwright/chromium_headless_shell-1228/chrome-headless-shell-mac-arm64/chrome-headless-shell',
@@ -79,6 +83,8 @@ for (const pose of poses) {
       const img = new Image(); img.src = url; await img.decode()
       const g = window.__sheet.getContext('2d')
       g.drawImage(img, ${col * CW}, ${row * CH}, ${CW}, ${CH})
+      for (const [x0, y0, x1, y1] of ${JSON.stringify(MASKS)}) { g.fillStyle = '#000'; g.fillRect(${col * CW} + x0 * ${CW}, ${row * CH} + y0 * ${CH}, (x1 - x0) * ${CW}, (y1 - y0) * ${CH}) }
+      if (!${LABELS}) return {}
       g.font = 'bold 13px sans-serif'; g.fillStyle = 'rgba(0,0,0,0.65)'; g.fillRect(${col * CW}, ${row * CH}, g.measureText(${JSON.stringify(name)}).width + 10, 18)
       g.fillStyle = '#fff'; g.fillText(${JSON.stringify(name)}, ${col * CW + 5}, ${row * CH + 13})
       let info = null

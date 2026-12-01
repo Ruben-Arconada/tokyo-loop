@@ -1,0 +1,69 @@
+{
+  "_": "Textos de ficha de tienda de Japan Loop por idioma. Fuente única: docs/tiendas/FICHAS.md explica cómo se usan; test/storeListing.test.ts comprueba los límites de cada consola y las palabras vetadas. Borradores: el japonés necesita revisión nativa antes de enviarse.",
+  "limits": {
+    "apple": {
+      "name": 30,
+      "subtitle": 30,
+      "promotionalText": 170,
+      "keywords": 100,
+      "description": 4000
+    },
+    "google": {
+      "title": 30,
+      "shortDescription": 80,
+      "fullDescription": 4000
+    }
+  },
+  "apple": {
+    "primary": "en-US",
+    "locales": {
+      "en-US": "en",
+      "ja": "ja",
+      "es-ES": "es",
+      "es-MX": "es-419"
+    }
+  },
+  "google": {
+    "default": "en-US",
+    "locales": {
+      "en-US": "en",
+      "ja-JP": "ja",
+      "es-ES": "es",
+      "es-419": "es-419"
+    }
+  },
+  "texts": {
+    "en": {
+      "name": "Japan Loop: Train Driver",
+      "subtitle": "One lap round miniature Japan",
+      "shortDescription": "Drive a commuter train round a miniature Japan, from dawn to the small hours.",
+      "promotionalText": "Thirty stations, four seasons and a full day and night on one loop. Stop on the mark, keep the timetable, and listen for the melody of every station.",
+      "keywords": "simulator,railway,rail,cab,commuter,station,tokyo,kyoto,relaxing,offline,densha,metro,sim,subway,zen",
+      "description": "Take the driver's seat of a commuter train and run a full lap of a miniature Japan.\n\nThirty stations on a single loop: glass towers and neon quarters, timber market towns, hillside temples under cherry blossom, and a coast where the line runs beside the sea. Each stop has its own station, its own skyline and its own departure melody.\n\nDRIVE IT PROPERLY\n• One lever, like the real thing: five power notches, seven brake steps and an emergency brake.\n• Bring the train to rest on the stop mark, open the doors, and leave on time.\n• A timetable that rewards a smooth, punctual run rather than speed.\n• Rain and snow change how the rails grip. Brake earlier.\n\nA WORLD THAT KEEPS TIME\n• A full day and night cycle: the low gold of morning, the blue hour, city windows after dark.\n• Four seasons, with rain, storms and snowfall.\n• Three views: the driver's cab, an outside view of the train, and the platform camera.\n\nMADE FOR A PHONE\n• Plays in portrait or landscape; in landscape the windscreen fills the screen.\n• Works offline once installed.\n• English, Japanese and Spanish, switchable at any time. Station announcements in Japanese with English or Spanish.\n• No ads. No account. The game collects no data.\n\nJapan Loop is an independent game with an original world and original music. It is not affiliated with or endorsed by any railway company; the station names evoke real places as place names only."
+    },
+    "ja": {
+      "name": "ジャパンループ 電車運転",
+      "subtitle": "ミニチュアの日本を電車で一周",
+      "shortDescription": "夜明けから深夜まで、ミニチュアの日本をぐるりと一周する電車運転シミュレーター。",
+      "promotionalText": "30の駅、四季、そして朝から深夜まで。停止位置にぴたりと止め、ダイヤを守り、駅ごとの発車メロディーに耳を澄ませてください。",
+      "keywords": "シミュレーター,鉄道,運転士,運転台,通勤,駅,列車,でんしゃ,トレイン,癒し,オフライン,東京,京都,ジオラマ,環状線",
+      "description": "通勤電車の運転士になって、ミニチュアの日本を一周しましょう。\n\nひとつの環状線に30の駅。ガラスの高層ビルとネオンの街、木造の町並み、桜の咲く山あいの寺、海沿いを走る区間。駅ごとに駅舎も、街並みも、発車メロディーも違います。\n\n■ 本格的な運転\n・ワンハンドルマスコン：力行5ノッチ、常用ブレーキ7段、非常ブレーキ。\n・停止位置目標にぴたりと止め、ドアを開け、定時に発車。\n・速さではなく、なめらかで定時の運転が評価されるダイヤ。\n・雨や雪の日はレールが滑ります。早めのブレーキを。\n\n■ 時間が流れる世界\n・一日の移ろい：朝の低い光、たそがれの青い時間、夜の街の窓明かり。\n・四季と、雨・嵐・雪。\n・3つの視点：運転台、車外、ホームのカメラ。\n\n■ スマートフォンのために\n・縦でも横でも遊べます。横向きでは前面の窓が画面いっぱいに広がります。\n・インストール後はオフラインで遊べます。\n・日本語・英語・スペイン語をいつでも切り替え可能。駅の放送は日本語と、英語またはスペイン語。\n・広告なし。アカウント不要。データは一切収集しません。\n\n「ジャパンループ」はオリジナルの世界と音楽による独立した作品です。いかなる鉄道会社とも提携・公認の関係はありません。駅名は実在の土地を地名として想起させるものです。"
+    },
+    "es": {
+      "name": "Japan Loop: conduce el tren",
+      "subtitle": "Vuelta al Japón en miniatura",
+      "shortDescription": "Conduce un tren de cercanías por un Japón en miniatura, del alba a la madrugada.",
+      "promotionalText": "Treinta estaciones, cuatro estaciones del año y un día entero en un solo anillo. Para en la marca, cumple el horario y escucha la melodía de cada estación.",
+      "keywords": "simulador,ferrocarril,maquinista,cabina,cercanías,estación,tokio,kioto,relajante,sin conexión,metro",
+      "description": "Siéntate en la cabina de un tren de cercanías y da una vuelta completa a un Japón en miniatura.\n\nTreinta estaciones en un solo anillo: torres de cristal y barrios de neón, pueblos de madera, templos en la ladera bajo los cerezos y una costa donde la vía corre junto al mar. Cada parada tiene su estación, su horizonte y su melodía de salida.\n\nCONDUCE DE VERDAD\n• Una sola palanca, como en la realidad: cinco puntos de tracción, siete de freno y freno de emergencia.\n• Detén el tren en la marca de parada, abre puertas y sal a tu hora.\n• Un horario que premia la conducción suave y puntual, no la velocidad.\n• La lluvia y la nieve cambian la adherencia del raíl. Frena antes.\n\nUN MUNDO CON HORA\n• Ciclo completo de día y noche: el oro bajo de la mañana, la hora azul, las ventanas de la ciudad al anochecer.\n• Cuatro estaciones del año, con lluvia, tormenta y nevadas.\n• Tres vistas: la cabina, el exterior del tren y la cámara del andén.\n\nHECHO PARA EL MÓVIL\n• En vertical o en apaisado; en apaisado el parabrisas llena la pantalla.\n• Funciona sin conexión una vez instalado.\n• En español, inglés y japonés, con cambio en cualquier momento. Megafonía en japonés con inglés o español.\n• Sin anuncios. Sin cuenta. El juego no recoge ningún dato.\n\nJapan Loop es un juego independiente, con un mundo y una música originales. No está afiliado a ninguna compañía ferroviaria ni cuenta con su respaldo; los nombres de las estaciones evocan lugares reales solo como topónimos."
+    },
+    "es-419": {
+      "name": "Japan Loop: maneja el tren",
+      "subtitle": "Vuelta al Japón en miniatura",
+      "shortDescription": "Maneja un tren urbano por un Japón en miniatura, del amanecer a la madrugada.",
+      "promotionalText": "Treinta estaciones, las cuatro estaciones del año y un día entero en un solo circuito. Detente en la marca, cumple el horario y escucha la melodía de cada estación.",
+      "keywords": "simulador,ferrocarril,maquinista,cabina,metro,estación,tokio,kioto,relajante,sin conexión,subte",
+      "description": "Siéntate en la cabina de un tren urbano y da una vuelta completa a un Japón en miniatura.\n\nTreinta estaciones en un solo circuito: torres de cristal y barrios de neón, pueblos de madera, templos en la ladera bajo los cerezos y una costa donde la vía corre junto al mar. Cada parada tiene su estación, su horizonte y su melodía de salida.\n\nMANEJA DE VERDAD\n• Una sola palanca, como en la realidad: cinco puntos de tracción, siete de freno y freno de emergencia.\n• Detén el tren en la marca de parada, abre las puertas y sal a tiempo.\n• Un horario que premia el manejo suave y puntual, no la velocidad.\n• La lluvia y la nieve cambian la adherencia del riel. Frena antes.\n\nUN MUNDO CON HORA\n• Ciclo completo de día y noche: el dorado bajo de la mañana, la hora azul, las ventanas de la ciudad al anochecer.\n• Las cuatro estaciones del año, con lluvia, tormenta y nevadas.\n• Tres vistas: la cabina, el exterior del tren y la cámara del andén.\n\nHECHO PARA EL CELULAR\n• En vertical u horizontal; en horizontal el parabrisas llena la pantalla.\n• Funciona sin conexión una vez instalado.\n• En español, inglés y japonés, con cambio en cualquier momento. Anuncios de estación en japonés con inglés o español.\n• Sin publicidad. Sin cuenta. El juego no recopila ningún dato.\n\nJapan Loop es un juego independiente, con un mundo y una música originales. No está afiliado a ninguna compañía ferroviaria ni cuenta con su respaldo; los nombres de las estaciones evocan lugares reales solo como topónimos."
+    }
+  }
+}
