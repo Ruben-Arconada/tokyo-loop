@@ -35,7 +35,7 @@ import { GlowCards, wetShownOf } from './glowCards'
 import { SODE_FRONT_GROUPS, hangSodeSigns, sodeFacadeFronts, sodeLot, type SodeFront } from './neonAtlas'
 import { ObstacleGrid, POOL_WALL_FROM, STREET_OBSTACLE_GROUPS, STREET_SOFT_GROUPS, planStreetSpots, streetCorridorMask, streetGroundSampler } from './streetLife'
 import { fabricBlocks, getFabricLots } from './cityFabricTypes'
-import { FACADE_STOPS_UNIFORM } from './facadeShader'
+import { FACADE_STOPS_UNIFORM, prepareFacadeStatic } from './facadeShader'
 import { ArtPass021, type ArtPass021Report } from './ArtPass021'
 import { ArtPass023, type ArtPass023Report } from './ArtPass023'
 import { hybridModelLodDistance, setHybridModelFocal, type HybridPassengerReport } from './HybridPassengers021'
@@ -869,6 +869,10 @@ export class Game {
     // there from the first frame, not from their first stop.
     this.ui.setScore(this.score, this.bestScore, 0)
     this.ui.setScheduleLevel(this.schedule.level)
+    // Every facade pool gets its per-building answer NOW, before anything is drawn (D5-2's aFacStatic):
+    // setCameraMode below is the scene's first render, and a pool answered inside its own first draw is
+    // held out of that draw — the first picture of the game came out without towers, fabric or houses.
+    prepareFacadeStatic(this.scene, this.renderer)
     this.setCameraMode(this.cameraMode)
     this.onResize()
     this.updateCameraFromTrain()
@@ -1452,7 +1456,7 @@ export class Game {
             // The balconies cityFabric built (its own call, read-only; none under ?facdepth=off or the legacy facade),
             // asked only for the lots that hang signs and without the driver's sight lines, which only ever take a
             // balcony away: a superset (the same 82 / 108 boxes on today's plan), for a few ms instead of ~130.
-            balconies: GFX.facadeDepth && !GFX.facadeLegacy ? fabricBalconies(getFabricLots().filter(sodeLot), this.track, [], GFX.facadeFamilies) : [],
+            balconies: GFX.facadeDepth && !GFX.facadeLegacy ? fabricBalconies(getFabricLots().filter(sodeLot), this.track, [], GFX.facadeFamilies, false, false) : [],
           },
           sodeFronts,
         )
@@ -2622,8 +2626,21 @@ export class Game {
     const cam = this.camera
     const w = Math.max(1, this.renderer.domElement.clientWidth || window.innerWidth)
     const h = Math.max(1, this.renderer.domElement.clientHeight || window.innerHeight)
-    const input = refit ? this.measureHudGap(w, h) : null
-    if (input) this.framing = solveFraming(input)
+    // The HUD first takes the layout of the view the player ASKED for, so the rects measured are that view's.
+    if (refit) this.ui?.setEffectiveCabView(null)
+    let input = refit ? this.measureHudGap(w, h) : null
+    if (input) {
+      this.framing = solveFraming(input)
+      // The wide solver found no lens at this size and fell back to the classic one: the HUD follows the
+      // lens (D5-H), and the classic lens is then solved against ITS OWN HUD. One more measure and one
+      // more solve, on a refit only (resize, change of view or camera) — it cannot loop: the second
+      // solve is told the view and never looks at the wide one again.
+      if (this.ui?.setEffectiveCabView(input.mode === 'cab' ? (this.framing.view ?? null) : null)) {
+        this.hudGap = { w: 0, h: 0, input: null }
+        input = this.measureHudGap(w, h)
+        this.framing = solveFraming({ ...input, view: 'classic' })
+      }
+    }
     cam.fov = this.framing.fovY
     if (this.framing.shiftY !== 0) {
       // +shift NDC moves the picture up: the frustum window slides DOWN by

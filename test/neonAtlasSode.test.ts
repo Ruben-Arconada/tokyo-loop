@@ -672,17 +672,21 @@ test('A5-N ningún 袖看板 dentro de un balcón de su lote: el plan real, con 
     if (inside(blind.signs) > 0) assert.ok(r.refused.balcony > 0)
   }
   assert.ok(bitten > 0, 'sin los balcones, algún letrero quedaba dentro de uno')
-  // Game hands it the balconies cityFabric built (the same fuses), asked without the sight lines for the sign lots
-  // only: the sight lines only ever take a balcony away, so that is a superset of the built ones — here, the same set.
+  // Game hands it the balconies cityFabric built (the same fuses), asked for the sign lots only and with NEITHER
+  // of the two things that can only take a balcony away — the driver's sight lines and the orbit's gate (which
+  // the builder runs with its own `tall`) — so what Game asks is always a superset of what was built, whatever
+  // the front: a sign is refused where a balcony might be, never hung where one is.
   const GAME = readFileSync(join(here, '..', 'src', 'game', 'Game.ts'), 'utf8')
-  assert.match(GAME, /balconies: GFX\.facadeDepth && !GFX\.facadeLegacy \? fabricBalconies\(getFabricLots\(\)\.filter\(sodeLot\), this\.track, \[\], GFX\.facadeFamilies\) : \[\]/)
+  assert.match(GAME, /balconies: GFX\.facadeDepth && !GFX\.facadeLegacy \? fabricBalconies\(getFabricLots\(\)\.filter\(sodeLot\), this\.track, \[\], GFX\.facadeFamilies, false, false\) : \[\]/)
   for (const familiesOn of [true, false]) {
-    const built = fabricBalconies(lots, track, lines, familiesOn).filter((b) => sodeLot(b.lot))
-    const asked = fabricBalconies(lots.filter(sodeLot), track, [], familiesOn)
-    assert.ok(built.every((b) => asked.some((a) => a.lot === b.lot && a.x === b.x && a.z === b.z && a.y0 === b.y0 && a.height === b.height)), 'cada balcón construido está en lo que se pregunta')
+    const asked = fabricBalconies(lots.filter(sodeLot), track, [], familiesOn, false, false)
+    for (const tall of [true, false]) {
+      const built = fabricBalconies(lots, track, lines, familiesOn, tall).filter((b) => sodeLot(b.lot))
+      assert.ok(built.every((b) => asked.some((a) => a.lot === b.lot && a.x === b.x && a.z === b.z && a.y0 === b.y0 && a.height === b.height)), 'cada balcón construido está en lo que se pregunta')
+    }
   }
   const FABRIC = readFileSync(join(here, '..', 'src', 'game', 'cityFabric.ts'), 'utf8')
-  assert.match(FABRIC, /GFX\.facadeDepth && !GFX\.facadeLegacy\s*\?\s*fabricBalconies\(plan\.lots, track, fabricSightLines\(track, fabricSightTargets\(track, site\.crossingT\)\), GFX\.facadeFamilies\)/)
+  assert.match(FABRIC, /GFX\.facadeDepth && !GFX\.facadeLegacy\s*\?\s*fabricBalconies\(plan\.lots, track, fabricSightLines\(track, fabricSightTargets\(track, site\.crossingT\)\), GFX\.facadeFamilies, tall\)/)
   assert.match(GAME, /poles: utilityPoles\(this\.track, GFX\.poleClearance \? platformStops\(this\.track\) : \[\], undefined, GFX\.poleClearance \? this\.shells : undefined\)/)
 })
 
