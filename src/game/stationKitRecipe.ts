@@ -510,7 +510,7 @@ export const RAIL_LAYER = Object.freeze({
   /** The edge line: from just proud of the platform face to the safety strip (which starts at inner + 0.1), turned down 0.15. */
   edge: { x0: PLATFORM_GEOM.inner - 0.02, x1: PLATFORM_GEOM.inner + 0.09, drop: 0.15, color: 0xeceae2 },
   /** Boarding marks: two lines per door, across the queue (x 4.75–6.3), just outside its ±1.15. */
-  marks: { x0: PLATFORM_GEOM.inner + 1.3, x1: PLATFORM_GEOM.inner + 3.45, halfGap: 1.27, width: 0.12, color: 0x8fc31f },
+  marks: { x0: PLATFORM_GEOM.inner + 1.3, x1: PLATFORM_GEOM.inner + 3.45, halfGap: 1.3, width: 0.2, color: 0x9ed02e },
   /** End fences: just inside the slab's end, from behind the safety strip to the back edge. */
   fence: { inset: 0.15, x0: PLATFORM_GEOM.inner + 0.4, x1: PLATFORM_GEOM.outer - 0.12, height: 1.15, color: 0x5d6368 },
 })

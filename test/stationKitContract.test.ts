@@ -450,11 +450,15 @@ test('pools retirados: hoy cuentan lo legacy menos las estaciones con carcasa o 
   assert.equal(none['platform-ridges'], quiet)
   assert.equal(none['platform-lantern-posts'], quiet * 2)
   assert.equal(none['platform-windbreaks'], (30 - quiet) * 2)
-  // Tokyo (mid) and the three substrates (urban, quiet, quiet), as this build ships.
+  // Whatever this build ships — counted from the plan itself, so the test
+  // holds with one family landed or with all six (when every pool is zero).
   const today = legacyPoolCounts(plan)
-  assert.equal(today['platform-roof'], 30 - entries.length)
-  assert.equal(today['platform-ridges'], quiet - 2)
-  assert.equal(today['platform-windbreaks'], (30 - quiet - 2) * 2)
+  const planned = STATIONS.filter((_, i) => plan[i])
+  const plannedQuiet = planned.filter((s) => s.theme.tier === 'quiet').length
+  assert.equal(planned.length, entries.length)
+  assert.equal(today['platform-roof'], 30 - planned.length)
+  assert.equal(today['platform-ridges'], quiet - plannedQuiet)
+  assert.equal(today['platform-windbreaks'], (30 - quiet - (planned.length - plannedQuiet)) * 2)
   assert.deepEqual(Object.keys(LEGACY_POOL_LAYOUT).sort(), [...RETIRED_LEGACY_POOLS].sort())
 })
 
