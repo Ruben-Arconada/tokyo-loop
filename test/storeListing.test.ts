@@ -55,7 +55,16 @@ test('fichas: las palabras clave de Apple van separadas por comas, sin espacios 
     assert.equal(new Set(words).size, words.length, `${lang}: palabra clave repetida`)
     // Apple already indexes the name and the subtitle: repeating a word there wastes keyword space.
     const titled = (t.name + ' ' + t.subtitle).toLowerCase()
-    for (const w of words) assert.ok(w.length < 3 || !new RegExp(`(^|[^\\p{L}])${w.toLowerCase()}([^\\p{L}]|$)`, 'u').test(titled), `${lang}: «${w}» ya está en el nombre o el subtítulo`)
+    // A script written without spaces has no word boundary to anchor on: 電車 inside ミニチュアの日本を電車で一周
+    // is a repeat, and a `\p{L}`-bounded match never sees it (every neighbour is a letter). There the test is
+    // plain containment, from two characters up — one kanji alone (駅) is part of too many words to mean anything.
+    const unspaced = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u
+    for (const w of words) {
+      const repeated = unspaced.test(w)
+        ? [...w].length >= 2 && titled.includes(w.toLowerCase())
+        : w.length >= 3 && new RegExp(`(^|[^\\p{L}])${w.toLowerCase()}([^\\p{L}]|$)`, 'u').test(titled)
+      assert.ok(!repeated, `${lang}: «${w}» ya está en el nombre o el subtítulo`)
+    }
   }
 })
 

@@ -54,9 +54,12 @@ primeras líneas de la descripción, y lo están.
 
 ## Antes de pegarlos en una consola
 
-- **El japonés es un borrador.** Lo ha escrito el equipo con terminología
-  ferroviaria (ワンハンドルマスコン, 力行, 常用ブレーキ, 停止位置目標), pero
-  una ficha se envía con revisión nativa. Mismo criterio que la interfaz.
+- **El japonés está revisado por el equipo, no por una persona nativa.** Tres
+  lecturas independientes y un árbitro repasaron la interfaz y la ficha
+  (27 correcciones: calcos del inglés, terminología de maquinista, palabras
+  clave) — detalle en [revision-japones-0.2.4.md](revision-japones-0.2.4.md).
+  Antes de enviar la ficha a una tienda sigue haciendo falta que la lea una
+  persona nativa. Mismo criterio que la interfaz.
 - **Megafonía.** La ficha dice «megafonía en japonés con inglés o español». Si
   la versión de tienda sale sin voces grabadas (hoy las voces son las del
   sistema de macOS y su licencia no permite redistribuirlas), hay que quitar
