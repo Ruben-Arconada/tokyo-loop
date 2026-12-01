@@ -231,7 +231,7 @@ test('v6: la cabecera lleva muted, encuadre, calidad y banderas gráficas', () =
   )
   const out = JSON.parse(log.export())
   assert.equal(out.v, 6)
-  assert.deepEqual(out.head, { muted: true, frame: 'legacy', quality: 'high', flags: ['dpr=2.6', 'terrain=lite'] })
+  assert.deepEqual(out.head, { muted: true, frame: 'legacy', cabView: PERF_HEADER_UNKNOWN, cabViewSource: PERF_HEADER_UNKNOWN, quality: 'high', flags: ['dpr=2.6', 'terrain=lite'] })
   // Gathered, not moved: tools that read the old context keys keep working.
   assert.equal(out.ctx.muted, true)
   assert.equal(out.ctx.camera, 'cab')
@@ -241,6 +241,8 @@ test('v6: una cabecera sin datos dice que no lo sabe, no que todo es lo de siemp
   const head = perfHeader({})
   assert.equal(head.muted, null)
   assert.equal(head.frame, PERF_HEADER_UNKNOWN)
+  assert.equal(head.cabView, PERF_HEADER_UNKNOWN)
+  assert.equal(head.cabViewSource, PERF_HEADER_UNKNOWN)
   assert.equal(head.quality, PERF_HEADER_UNKNOWN)
   assert.deepEqual(head.flags, [])
   // A wrong TYPE is as unknown as a missing key — `muted: 'no'` is not false.
@@ -267,15 +269,53 @@ test('v6 + buildMs: la cabecera lleva los tiempos de construcción (cabina, teji
   assert.equal(out.buildMs.groves, null)
   assert.ok(typeof out.buildMs.ridge === 'number' && out.buildMs.ridge >= 0)
   // Beside the conditions, not among them: `head` is what two laps must share.
-  assert.deepEqual(out.head, { muted: false, frame: 'wide', quality: 'high', flags: ['fabric=off', 'towergrid=off'] })
+  assert.deepEqual(out.head, { muted: false, frame: 'wide', cabView: PERF_HEADER_UNKNOWN, cabViewSource: PERF_HEADER_UNKNOWN, quality: 'high', flags: ['fabric=off', 'towergrid=off'] })
   // Same top-level keys as before, plus buildMs, in the same place relative to the others.
   assert.deepEqual(Object.keys(out), ['v', 'seed', 'head', 'buildMs', 'ctx', 'summary', 'bins', 'hitches', 'segments', 'costs'])
   resetBuildTimes()
 })
 
 test('v6: sin banderas la lista va vacía, que es «lo que recibe cualquier jugador»', () => {
-  const head = perfHeader({ muted: false, frame: 'legacy', quality: 'high', gfx: [] })
-  assert.deepEqual(head, { muted: false, frame: 'legacy', quality: 'high', flags: [] })
+  const head = perfHeader({ muted: false, frame: 'legacy', cabView: 'classic', cabViewSource: 'default', quality: 'high', gfx: [] })
+  assert.deepEqual(head, { muted: false, frame: 'legacy', cabView: 'classic', cabViewSource: 'default', quality: 'high', flags: [] })
+})
+
+// D4-1 (Sam): the cab view in force and its origin travel ALWAYS, the default
+// included — the only way to tell a probe driven with «wide» picked in Pause
+// (no URL flag anywhere) from one driven with the classic view.
+test('D4-1: con la preferencia en wide y sin URL, la cabecera dice wide/pref', async () => {
+  const store = new Map<string, string>()
+  const fake = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, String(v)),
+    removeItem: (k: string) => void store.delete(k),
+  }
+  const g = globalThis as { localStorage?: unknown }
+  const before = g.localStorage
+  g.localStorage = fake
+  try {
+    const { _resetCabViewForTest, getCabView, getCabViewSource } = await import('../src/game/cabView.ts')
+    // What Game puts in the context, read the way Game reads it.
+    const ctxNow = () => ({ muted: false, frame: 'fit', cabView: getCabView(), cabViewSource: getCabViewSource(), quality: 'high', gfx: [] })
+    _resetCabViewForTest('', 'auto')
+    assert.deepEqual([perfHeader(ctxNow()).cabView, perfHeader(ctxNow()).cabViewSource], ['classic', 'default'])
+    store.set('yamanote-cab-view', 'wide')
+    _resetCabViewForTest('', 'auto')
+    const log = new PerfLog()
+    log.start(ctxNow(), { programs: 0, textures: 0, texUploads: 0 })
+    const out = JSON.parse(log.export())
+    assert.equal(out.head.cabView, 'wide')
+    assert.equal(out.head.cabViewSource, 'pref')
+    // Nothing on the URL, so nothing in the flags: the header is the only witness.
+    assert.deepEqual(out.head.flags, [])
+    // A URL value wins and says so; ?canon says so too.
+    _resetCabViewForTest('?cabview=classic', 'classic')
+    assert.deepEqual([perfHeader(ctxNow()).cabView, perfHeader(ctxNow()).cabViewSource], ['classic', 'url'])
+    _resetCabViewForTest('?canon', 'auto')
+    assert.deepEqual([perfHeader(ctxNow()).cabView, perfHeader(ctxNow()).cabViewSource], ['classic', 'canon'])
+  } finally {
+    g.localStorage = before
+  }
 })
 
 test('shadowPass sigue significando lo mismo: fotogramas en los que el sol proyectó DE VERDAD', () => {

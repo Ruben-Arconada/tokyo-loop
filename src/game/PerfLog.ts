@@ -191,6 +191,15 @@ export interface PerfHeader {
   muted: boolean | null
   /** Which projection framed the lap — it decides how much world is on screen at all. 'legacy' is the FOV-68 frame of 0.2.3. */
   frame: string
+  /**
+   * The cab view in force (cabView.ts: 'classic' or 'wide') and where it came
+   * from ('url', 'pref', 'default', 'canon'). Written ALWAYS, the default
+   * included: a probe driven in the installed PWA with «wide» picked in
+   * Pause has no URL flag to say so, and would otherwise be booked to the
+   * classic view (D4-1, Sam). 'n/d' = the run did not say.
+   */
+  cabView: string
+  cabViewSource: string
   /** Static quality tier. */
   quality: string
   /** Graphics URL flags that differed from the shipped defaults, as `name=value` (see gfxFlags.ts). Empty = the configuration every player gets. */
@@ -211,6 +220,8 @@ export function perfHeader(ctx: Record<string, unknown>): PerfHeader {
   return {
     muted: typeof ctx.muted === 'boolean' ? ctx.muted : null,
     frame: text(ctx.frame),
+    cabView: text(ctx.cabView),
+    cabViewSource: text(ctx.cabViewSource),
     quality: text(ctx.quality),
     flags: Array.isArray(ctx.gfx) ? ctx.gfx.map(String).sort() : [],
   }

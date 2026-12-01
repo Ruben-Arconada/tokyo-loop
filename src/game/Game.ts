@@ -48,6 +48,7 @@ import { registerPool, applySeasonToPool, overcastTarget, precipProfile, type Se
 import { WORLD_SEED, worldStream } from './Rng'
 import { CANONICAL_SCENARIO, FORCE_CANONICAL, tagGroup, type WorldScenario } from './worldHash'
 import { GFX, activeGfxFlags } from './gfxFlags'
+import { CAB_VIEW_EVENT, getCabView, getCabViewSource } from './cabView'
 import { catenaryMasts, enforcePoleClearance, platformStops, poleClearanceReport, POLE_CLEARANCE } from './poleLayout'
 import { writeRenderInfo } from '../dev/renderInfo'
 import { TextureUploadWatch } from './textureWatch'
@@ -749,6 +750,13 @@ export class Game {
     // iOS can move the VISUAL viewport (toolbar collapse, PWA chrome)
     // without firing a window resize — track it explicitly (RC gate item).
     window.visualViewport?.addEventListener('resize', () => this.onResize())
+    // Pause → Cab view (cabView.ts): a new lens, nothing else. Re-measures the
+    // HUD and re-solves the framing; no onResize, so no renderer.setSize and
+    // no reallocated buffers (D4-1, Marco).
+    window.addEventListener(CAB_VIEW_EVENT, () => {
+      this.applyProjection(true)
+      if (!this.running) this.renderOnce()
+    })
     window.addEventListener('keydown', (e) => {
       // One press, one act. Both keys are toggles: held past the system's
       // repeat delay, D opened the doors and shut them again on the boarding
@@ -1019,11 +1027,18 @@ export class Game {
         // known to be outside every synchronous phase we measure.
         muted: this.muted,
         // The rest of the v6 header (PerfLog lifts these, with `muted`, into
-        // `head`). `quality` above is live; the framing is still a constant
-        // HERE until the package that adds a second one replaces the literal. `gfx` already is live;
+        // `head`). `quality` above is live; so are the framing and, beside it,
+        // the cab view (D4-1). `gfx` already is live;
         // `?sectors=N` predates gfxFlags and keeps its own parser, so it is
         // appended by hand rather than read twice.
-        frame: GFX.frame,
+        frame: `${GFX.frame}`,
+        // The cab view EFFECTIVELY framed (the solver's, not the request: a
+        // 'wide' it cannot honour on this screen is 'classic') and where the
+        // choice came from (url, pref, default, canon), always — a probe run
+        // in the installed PWA with «wide» picked in Pause must not read as
+        // the default (D4-1, Sam).
+        cabView: this.framing.view ?? getCabView(),
+        cabViewSource: getCabViewSource(),
         gfx: requestedSectors() > 1 ? [...activeGfxFlags(), `sectors=${requestedSectors()}`] : activeGfxFlags(),
         // Seconds since this Game was built. Cold versus warm decided a whole
         // A/B once: a muted run taken minutes into a session had everything

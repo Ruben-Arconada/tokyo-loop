@@ -74,6 +74,8 @@ export class WindshieldFX {
   private lastFlare = 0
   /** A mode switch (cab ↔ outside) leaves paint beyond the clip — clear it once. */
   private lastWasClipped = false
+  /** The pane's rect cut to the screen, reused every frame (see update). */
+  private readonly clipOnScreen = { x0: 0, y0: 0, x1: 0, y1: 0 }
   /** Last frame's pane rect in pixels — the clear must cover ITS union with the new one. */
   private lastPx0 = 0
   private lastPy0 = 0
@@ -127,6 +129,18 @@ export class WindshieldFX {
    * clip to); Game always hands the pane in while the cab is on screen.
    */
   update(dt: number, intensity: number, snow: boolean, speed01: number, visible: boolean, clip: { x0: number; y0: number; x1: number; y1: number } | null = null, glass: GlassState | null = null) {
+    // The pane, cut to the screen. The wide cab view (D4-1) crops the glass's
+    // corners off the frame at 4:3; drops born off-canvas would be rain
+    // nobody sees, and the clear rect would reach past the canvas. Under the
+    // classic lens the pane is always inside, so this changes nothing there.
+    if (clip) {
+      const c = this.clipOnScreen
+      c.x0 = Math.max(-1, clip.x0)
+      c.y0 = Math.max(-1, clip.y0)
+      c.x1 = Math.min(1, clip.x1)
+      c.y1 = Math.min(1, clip.y1)
+      clip = c
+    }
     // Outside the cab there is no glass, so there is nothing to draw ON. This
     // used to only stop new drops being born: the ones already on the pane
     // kept being painted — unclipped now, over the whole exterior or platform

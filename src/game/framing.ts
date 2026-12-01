@@ -33,6 +33,7 @@
 // One number for the station camera's lens: the kit's contract (which keeps
 // that view clear) and this module must read the same one.
 import { CCTV_FOV } from './cctvMount.ts'
+import { cabInstruments, getCabView, getCabViewSource, type CabView, type CabViewSource } from './cabView.ts'
 export interface CabFraming {
   /** Top edge of the windscreen glass: y / depth, positive up. */
   readonly glassTop: number
@@ -45,6 +46,30 @@ export interface CabFraming {
 }
 
 export type FramingMode = 'cab' | 'exterior' | 'platform'
+
+/** A box in the same TANGENTS as CabFraming (x right, y up, per unit of depth ahead of the eye). */
+export interface TangentBox {
+  readonly x0: number
+  readonly x1: number
+  readonly y0: number
+  readonly y1: number
+}
+
+/**
+ * The instruments the driver may never lose (D4-1), as the eye sees them:
+ * each one's bounding box in tangents. Exported by CabInterior as
+ * `CAB_INSTRUMENT_EXTENT`, derived from the desk's own dimensions.
+ */
+export interface CabInstrumentExtent {
+  /** 速度計, its whole bezel. */
+  readonly speedometer: TangentBox
+  /** The BC/MR pressure gauge, its whole bezel. */
+  readonly pressure: TangentBox
+  /** The 戸締 / ATS / 非常 annunciator strip with its printed legend. */
+  readonly annunciators: TangentBox
+  /** The 次は / NEXT screen. */
+  readonly next: TangentBox
+}
 
 /** A rectangle in CSS pixels, y down — what getBoundingClientRect gives. */
 export interface ScreenRect {
@@ -59,7 +84,29 @@ export interface ScreenRect {
    * whether it happened to be raining at that moment.
    */
   transient?: boolean
+  /**
+   * The subtitle slot (`.hud-subtitles`): it only shows while an announcement
+   * speaks. Empty it is invisible — style.css says so — but in landscape the
+   * `hud-rc` rule's `display:flex` outranks `:empty { display:none }`, so it
+   * is laid out, and the CLASSIC fit has always treated it as cover. The
+   * classic keeps doing exactly that (its lens must not move a pixel); the
+   * WIDE view and the measurements read it for what it is, a slot that comes
+   * and goes like the rail chip (D4-1).
+   */
+  speaking?: boolean
+  /**
+   * A child of a `display: contents` wrapper — the load and score chips in
+   * `.hud-left-stack` everywhere but the landscape `hud-rc` column. The
+   * wrapper has no box, so until D4-1's review these chips were never read:
+   * the CLASSIC fit has always framed without them and keeps doing so (its
+   * lens must not move a pixel); the WIDE view and every measurement count
+   * them, because they are on screen all the time.
+   */
+  unboxed?: boolean
 }
+
+/** Cover that is there all the time — what the wide view and the gates measure against. */
+export const persistentCover = (r: ScreenRect) => !r.transient && !r.speaking
 
 export interface SafeInsets {
   top: number
@@ -81,6 +128,10 @@ export interface FramingInput {
   cab: CabFraming
   /** Override of `FRAMING.clearCore`, for calibration sweeps and tests. */
   clearCore?: number
+  /** Which cab framing (cabView.ts). Missing = the one in force, `getCabView()`. */
+  view?: CabView
+  /** The mandatory instruments. Missing = the ones CabInterior registered (cabView.ts). */
+  instruments?: CabInstrumentExtent
 }
 
 export interface Framing {
@@ -90,6 +141,14 @@ export interface Framing {
   fovX: number
   /** Lens shift in NDC: the picture moves UP by this much (0 outside the cab). */
   shiftY: number
+  /**
+   * The cab view this screen EFFECTIVELY gets — not the one asked for: a
+   * request for 'wide' that the solver cannot honour (no instruments known,
+   * nothing up to 68° holds them, `?frame=legacy`) is 'classic' here. Set in
+   * every mode (outside the cab it says what the cab would get), so the
+   * PerfLog and `data-frame` can always state it (D4-1, Sam).
+   */
+  view?: CabView
 }
 
 // ── Calibration ─────────────────────────────────────────────────────────────
@@ -121,6 +180,36 @@ export const FRAMING = Object.freeze({
   maxShift: 0.3,
   /** Never narrower than this, whatever the HUD does: a floor against a bogus measurement (a HUD rect across the middle). */
   minFov: 48,
+})
+
+/**
+ * The WIDE cab view (design meeting 4, D4-1). Not one number of it is a field
+ * of view: the lens is DERIVED, in tangents from the eye, from the glass and
+ * from CAB_INSTRUMENT_EXTENT, so a change to the desk moves it by itself.
+ */
+export const WIDE_FRAMING = Object.freeze({
+  /**
+   * Tangent kept above the glass's top edge: the visor's lip, a dark frame
+   * that says "cab" above the world. Never 0 — then the header is gone and
+   * the glass reads as a picture with no room around it (Yui).
+   */
+  lip: 0.03,
+  /** Tangent kept around every mandatory instrument (≈ 2 % of the frame at 4:3). */
+  instrumentMargin: 0.03,
+  /** The furthest the wide lens may shift, NDC. The classic keeps FRAMING.maxShift. */
+  maxShift: 0.45,
+  /** Clear core of the glass against the HUD, reached `coreRamp` past 16:10 (`wideCoreShare`; classic: FRAMING.clearCore). */
+  clearCore: 0.7,
+  /** The instrument gate: this share of each instrument inside the frame and clear of the HUD… */
+  instrumentsIn: 0.95,
+  /** …with the frame taken this far in from every edge (fraction of the screen). */
+  frameMargin: 0.02,
+  /** A partly covered instrument may lose at most this share of what the classic view shows of it (`instrumentFloor`). */
+  instrumentGive: 0.5,
+  /** Aspect span past 16:10 over which the clear core grows from 0 to `clearCore` (`wideCoreShare`). */
+  coreRamp: 0.15,
+  /** Even steps tried along the admissible shift range at each lens. */
+  shiftSteps: 24,
 })
 
 const RAD = Math.PI / 180
@@ -184,7 +273,7 @@ function bestShift(input: FramingInput, e5: number): number | null {
   // Forbidden intervals of the core's top edge, from every rect in its columns.
   const forbidden: Array<[number, number]> = []
   for (const r of hud) {
-    if (r.transient) continue
+    if (r.transient || r.unboxed) continue
     if (r.x1 <= g0.x0 - m || r.x0 >= g0.x1 + m) continue
     // core [t, t+coreH] intersects [r.y0 - m, r.y1 + m] ⇔ t in (r.y0 - m - coreH, r.y1 + m)
     forbidden.push([r.y0 - m - coreH, r.y1 + m])
@@ -214,6 +303,21 @@ function bestShift(input: FramingInput, e5: number): number | null {
  * platform camera keeps its own wide lens.
  */
 export function solveFraming(input: FramingInput): Framing {
+  const classic: Framing = { ...solveClassic(input), view: 'classic' }
+  if (input.legacy || (input.view ?? getCabView()) !== 'wide') return classic
+  const instruments = input.instruments ?? cabInstruments()
+  if (!instruments) return classic
+  // Outside the cab the lens stays the classic one; the wide solve only
+  // decides what the cab would get, for the report.
+  const cabInput: FramingInput = input.mode === 'cab' ? input : { ...input, mode: 'cab' }
+  const cabClassic = input.mode === 'cab' ? classic : solveClassic(cabInput)
+  const wide = solveWide(cabInput, instruments, cabClassic)
+  if (!wide) return classic
+  return input.mode === 'cab' ? { ...wide, view: 'wide' } : { ...classic, view: 'wide' }
+}
+
+/** Today's lens (0.2.3 + the landscape fit): the classic view, and every camera but the wide cab. */
+function solveClassic(input: FramingInput): Framing {
   const aspect = input.width / input.height
   const out = (fovY: number, shiftY: number): Framing => ({ fovY, fovX: horizontalFov(fovY, aspect), shiftY })
   if (input.mode === 'platform') return out(FRAMING.cctvFov, 0)
@@ -244,6 +348,186 @@ export function solveFraming(input: FramingInput): Framing {
   return out(fovY, shift)
 }
 
+// ── The wide cab view (D4-1) ────────────────────────────────────────────────
+
+/** The mandatory instruments as a list, in a fixed order. */
+export function instrumentBoxes(inst: CabInstrumentExtent): Array<[keyof CabInstrumentExtent, TangentBox]> {
+  return [
+    ['speedometer', inst.speedometer],
+    ['pressure', inst.pressure],
+    ['annunciators', inst.annunciators],
+    ['next', inst.next],
+  ]
+}
+
+/** The tangents every wide lens keeps in frame: the visor's lip, the lowest instrument, the outermost one. */
+export function wideBounds(cab: CabFraming, inst: CabInstrumentExtent) {
+  const boxes = instrumentBoxes(inst).map(([, b]) => b)
+  const lowest = Math.min(...boxes.map((b) => b.y0))
+  const outer = Math.max(...boxes.map((b) => Math.max(Math.abs(b.x0), Math.abs(b.x1))))
+  return {
+    top: cab.glassTop + WIDE_FRAMING.lip,
+    bottom: lowest - WIDE_FRAMING.instrumentMargin,
+    side: outer + WIDE_FRAMING.instrumentMargin,
+  }
+}
+
+/** A tangent box on screen (CSS px, y down) under a lens given by tan(fovY/2) and its shift. */
+export function tangentRect(b: TangentBox, width: number, height: number, tanHalfY: number, shift: number): ScreenRect {
+  const tanHalfX = tanHalfY * (width / height)
+  const px = (tx: number) => ((tx / tanHalfX + 1) * width) / 2
+  const py = (ty: number) => ((1 - (ty / tanHalfY + shift)) * height) / 2
+  return { x0: px(b.x0), x1: px(b.x1), y0: py(b.y1), y1: py(b.y0) }
+}
+
+/**
+ * How much of the glass, about its centre, the wide lens keeps clear of the
+ * persistent HUD at this aspect. Up to 16:10 the acta frames the wide view by
+ * the cab alone (lip, lowest instrument, 戸締) and asks no clear core, so
+ * the share is 0 — the glass's centre point, the track's vanishing point,
+ * still has to be free. Past 16:10 it grows to `WIDE_FRAMING.clearCore` over
+ * `coreRamp` of aspect instead of switching on at once: a constraint that
+ * appears all at once at one aspect opens the lens all at once there, and a
+ * window dragged across 16:10 jumped by up to 9° (D4-1 review).
+ */
+export function wideCoreShare(aspect: number): number {
+  const u = Math.min(1, Math.max(0, (aspect - FRAMING.untouchedAspect) / WIDE_FRAMING.coreRamp))
+  return WIDE_FRAMING.clearCore * u * u * (3 - 2 * u)
+}
+
+/**
+ * The wide lens: the tightest one, scanned outward from the acta's closed
+ * form, that holds every bound at once —
+ *
+ *  · the glass's top plus the lip, the lowest instrument and the outermost
+ *    one (the 戸締 cell at 4:3) inside the frame: the closed form
+ *    `tMin = max((top − bottom)/2, side/aspect)`, centred on them by the view
+ *    offset — a crop, no tilt;
+ *  · each mandatory instrument ≥ 95 % inside the frame, 2 % in from its edges;
+ *  · each one as clear of the persistent HUD as `instrumentFloor` asks — the
+ *    acta's "out of every HUD rect where today it is", with a floor where
+ *    today it is only partly out;
+ *  · the glass's clear core (`wideCoreShare`) under no persistent HUD rect.
+ *
+ * ONE search at every aspect: with no HUD in the way the first lens it tries
+ * is the closed form itself, so 4:3 and 16:10 come out exactly as the acta
+ * derives them, and when the HUD does get in the way (the 4:3 load and score
+ * chips over the 戸締 strip, a phone-sized HUD in a 16:10 window) it is
+ * answered the same way on both sides of 16:10 — no second branch to jump to.
+ *
+ * null (= the classic lens) where nothing up to the game's 68° does.
+ */
+function solveWide(input: FramingInput, inst: CabInstrumentExtent, classic: Framing): Framing | null {
+  const { width: w, height: h } = input
+  const aspect = w / h
+  if (!(aspect >= 1) || !Number.isFinite(aspect)) return null
+  const { top, bottom, side } = wideBounds(input.cab, inst)
+  const out = (t: number, shiftY: number): Framing => {
+    const fovY = fromTanHalf(t)
+    return { fovY, fovX: horizontalFov(fovY, aspect), shiftY }
+  }
+  const tMin = Math.max((top - bottom) / 2, side / aspect, tanHalf(FRAMING.minFov))
+  if (tMin >= tanHalf(FRAMING.normalFov)) return null
+  const centred = (t: number) => -(top + bottom) / (2 * t)
+
+  const hud = input.hud.filter(persistentCover)
+  const classicShares = instrumentShares(input, classic, inst)
+  const floor = instrumentFloor(classicShares)
+  const gate = 100 * WIDE_FRAMING.instrumentsIn
+  // Instruments the classic lens keeps clear: the shifts where one of them
+  // just touches a HUD rect are candidates (`passes` then decides, at 95 %).
+  const keepClear = instrumentBoxes(inst)
+    .filter(([name]) => floor[name] >= gate)
+    .map(([, box]) => box)
+  const passes = (f: Framing) => {
+    const s = instrumentShares(input, f, inst)
+    return instrumentBoxes(inst).every(([name]) => s[name].inFrame >= gate && s[name].clear >= floor[name])
+  }
+  const k = wideCoreShare(aspect)
+  const m = FRAMING.marginPx
+  const pxPerNdc = h / 2
+  const { safe } = input
+  /** Every admissible shift at this lens, nearest the centred one first. */
+  const shifts = (t: number): number[] => {
+    if (side > t * aspect) return []
+    // The lip and the lowest instrument on screen: (1 − s)·t ≥ top and −(1 + s)·t ≤ bottom.
+    let a = Math.max(-WIDE_FRAMING.maxShift, -bottom / t - 1)
+    let b = Math.min(WIDE_FRAMING.maxShift, 1 - top / t)
+    const core0 = coreOf(glassRect(input.cab, w, h, 1 / t, 0), k)
+    if (k > 0 && (core0.x0 < safe.left || core0.x1 > w - safe.right)) return []
+    // A shift s moves everything up by s·h/2 px; the core stays inside the safe band.
+    a = Math.max(a, (core0.y1 - (h - safe.bottom)) / pxPerNdc)
+    b = Math.min(b, (core0.y0 - safe.top) / pxPerNdc)
+    if (a > b + 1e-12) return []
+    // Forbidden shifts: [y0, y1] at s = 0 sits at [y0 − s·p, y1 − s·p], which meets [r0, r1] for s in ((y0 − r1)/p, (y1 − r0)/p).
+    const forbidden: Array<[number, number]> = []
+    for (const r of hud) {
+      if (r.x1 <= core0.x0 - m || r.x0 >= core0.x1 + m) continue
+      forbidden.push([(core0.y0 - (r.y1 + m)) / pxPerNdc, (core0.y1 - (r.y0 - m)) / pxPerNdc])
+    }
+    const want = Math.max(a, Math.min(b, centred(t)))
+    const free = (s: number) => s >= a - 1e-12 && s <= b + 1e-12 && forbidden.every(([f0, f1]) => !(s > f0 + 1e-9 && s < f1 - 1e-9))
+    const cands = [want, a, b]
+    for (const [f0, f1] of forbidden) cands.push(f0, f1)
+    for (const box of keepClear) {
+      const ir = tangentRect(box, w, h, t, 0)
+      for (const r of hud) {
+        if (r.x1 <= ir.x0 || r.x0 >= ir.x1) continue
+        cands.push((ir.y0 - r.y1) / pxPerNdc, (ir.y1 - r.y0) / pxPerNdc)
+      }
+    }
+    // A partly covered instrument's share changes along the shift without an
+    // edge to snap to: a few even steps between the bounds find it.
+    for (let i = 1; i < WIDE_FRAMING.shiftSteps; i++) cands.push(a + ((b - a) * i) / WIDE_FRAMING.shiftSteps)
+    return cands.filter(free).sort((p, q) => Math.abs(p - want) - Math.abs(q - want))
+  }
+  // Scanned, not bisected — the HUD and the instruments make feasibility
+  // non-monotone. A resize or a change of view only; 0.05° steps keep an
+  // aspect sweep free of visible jumps.
+  //
+  // It may come out WIDER than the classic lens. On a landscape phone the
+  // classic fit closes the lens until the glass fills the HUD's gap and lets
+  // the desk fall off the bottom (the 速度計 is ~10 % on screen at 852×393);
+  // the wide view promises every mandatory instrument in frame, and there that
+  // costs a few degrees. Never past the game's own 68°.
+  const tMax = tanHalf(FRAMING.normalFov)
+  for (let t = tMin; t <= tMax; t += tanHalf(0.05) * (1 + t * t)) {
+    for (const s of shifts(t)) {
+      const f = out(t, s)
+      if (passes(f)) return f
+    }
+  }
+  return null
+}
+
+/**
+ * How clear of the persistent HUD each instrument must stay in the wide view,
+ * % — from what the classic lens leaves of it on the same screen.
+ *
+ *  · Wholly clear today (≥ 95 %): stays ≥ 95 % — the acta's words, "out of
+ *    every HUD rect where today it is".
+ *  · Partly covered today: it may lose at most `instrumentGive` of what it
+ *    shows. At 4:3 the HUD sits on the desk's bottom corners (the load and
+ *    score chips on the left, the lever column on the right) and NO lens up
+ *    to 68° clears all four: the classic leaves the 速度計 at 46 %, the
+ *    gauge at 62 %, 戸締 at 50 % and 次は at 92 %; the wide crop raises the
+ *    first two to ~71 % and ~91 % and slides the other two under the chips
+ *    and the lever. The floor keeps every instrument legible — never below
+ *    half of what the player had — without making "no worse than today, on
+ *    every one" the rule: that is a neutrality condition (acta, rule 2) and
+ *    it hands back the classic 67° at 4:3. The next station's name is also
+ *    in the HUD's own top row at all times.
+ */
+export function instrumentFloor(classicShares: Record<keyof CabInstrumentExtent, InstrumentShare>): Record<keyof CabInstrumentExtent, number> {
+  const gate = 100 * WIDE_FRAMING.instrumentsIn
+  const out = {} as Record<keyof CabInstrumentExtent, number>
+  for (const name of Object.keys(classicShares) as Array<keyof CabInstrumentExtent>) {
+    const c = classicShares[name].clear
+    out[name] = c >= gate ? gate : c * (1 - WIDE_FRAMING.instrumentGive)
+  }
+  return out
+}
+
 // ── The instrument (`data-frame`) ───────────────────────────────────────────
 
 export interface FrameReport {
@@ -255,6 +539,25 @@ export interface FrameReport {
   freeWorldPct: number
   /** PERSISTENT HUD pixels inside the central 70 % of the glass (the acta's gate: 0). */
   hudInCorePx: number
+  /** The cab view this lens EFFECTIVELY is (`Framing.view`), and where the choice came from (D4-1: always stated). */
+  view: CabView
+  viewSource: CabViewSource
+  /**
+   * The worst mandatory instrument: the smallest share (%) of any of them
+   * inside the frame taken 2 % in from every edge. The D4-1 gate is ≥ 95 in
+   * the wide view, in every format. null when no instruments are known.
+   */
+  instrumentsInFrame: number | null
+  /**
+   * Same, counting only what no persistent HUD rect covers. The gate holds it
+   * ≥ 95 wherever the classic view keeps the instruments clear of the HUD
+   * (on a landscape phone the classic lens leaves some under the bottom row).
+   */
+  instrumentsClear: number | null
+  /** Each instrument's shares — which one it is when a minimum fails. */
+  instruments: Record<string, InstrumentShare> | null
+  /** The cab header above the glass, % of the screen's height. */
+  headerPct: number
 }
 
 const inside = (r: ScreenRect, x: number, y: number) => x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1
@@ -287,7 +590,7 @@ export function measureFraming(input: FramingInput, f: Framing, step = 2): Frame
       for (let i = 0; i < hud.length; i++) {
         if (inside(hud[i], x, y)) {
           underHud = true
-          if (!hud[i].transient) {
+          if (persistentCover(hud[i])) {
             underPersistent = true
             break
           }
@@ -309,12 +612,87 @@ export function measureFraming(input: FramingInput, f: Framing, step = 2): Frame
     }
   }
   const pct = (n: number) => Math.round((1000 * n) / total) / 10
+  const inst = input.instruments ?? cabInstruments()
+  const shares = inst ? instrumentShares(input, f, inst) : null
+  const glassTopNdc = cab.glassTop * e5 + f.shiftY
   return {
     moonPct: pct(moon),
     moonOnScreenPct: pct(moonAll),
     freeWorldPct: pct(world),
     hudInCorePx: coreHud * step * step,
+    view: f.view ?? input.view ?? getCabView(),
+    viewSource: getCabViewSource(),
+    instrumentsInFrame: shares ? Math.min(...Object.values(shares).map((s) => s.inFrame)) : null,
+    instrumentsClear: shares ? Math.min(...Object.values(shares).map((s) => s.clear)) : null,
+    instruments: shares,
+    headerPct: Math.round(1000 * Math.min(1, Math.max(0, (1 - glassTopNdc) / 2))) / 10,
   }
+}
+
+export interface InstrumentShare {
+  /** % of the instrument's area inside the frame taken `WIDE_FRAMING.frameMargin` in from every edge. */
+  inFrame: number
+  /** % of it inside that frame AND under no persistent HUD rect. */
+  clear: number
+}
+
+/**
+ * Each mandatory instrument's shares, EXACT: areas of rectangles, not
+ * samples. (A 24 × 24 grid quantised a share to 4 % steps; the wide solve's
+ * floor sits on those shares, so a one-column step flipped it, and the grid
+ * cost the solver over a second at some sizes.)
+ */
+export function instrumentShares(input: FramingInput, f: Framing, inst: CabInstrumentExtent): Record<keyof CabInstrumentExtent, InstrumentShare> {
+  const { width: w, height: h } = input
+  const t = tanHalf(f.fovY)
+  const frame: ScreenRect = { x0: w * WIDE_FRAMING.frameMargin, y0: h * WIDE_FRAMING.frameMargin, x1: w * (1 - WIDE_FRAMING.frameMargin), y1: h * (1 - WIDE_FRAMING.frameMargin) }
+  const hud = input.hud.filter(persistentCover)
+  const out = {} as Record<keyof CabInstrumentExtent, InstrumentShare>
+  for (const [name, box] of instrumentBoxes(inst)) {
+    const r = tangentRect(box, w, h, t, f.shiftY)
+    const area = (r.x1 - r.x0) * (r.y1 - r.y0)
+    const seen = clipRect(r, frame)
+    const inFrame = seen ? (seen.x1 - seen.x0) * (seen.y1 - seen.y0) : 0
+    const covered = seen ? unionArea(hud.map((q) => clipRect(q, seen)).filter((q): q is ScreenRect => q !== null)) : 0
+    const p = (a: number) => (area > 0 ? Math.round((1000 * a) / area) / 10 : 0)
+    out[name] = { inFrame: p(inFrame), clear: p(inFrame - covered) }
+  }
+  return out
+}
+
+/** The part of `r` inside `c`, or null. */
+function clipRect(r: ScreenRect, c: ScreenRect): ScreenRect | null {
+  const x0 = Math.max(r.x0, c.x0)
+  const y0 = Math.max(r.y0, c.y0)
+  const x1 = Math.min(r.x1, c.x1)
+  const y1 = Math.min(r.y1, c.y1)
+  return x1 > x0 && y1 > y0 ? { x0, y0, x1, y1 } : null
+}
+
+/** Area of a union of rectangles: slabs between their x edges, merged y spans in each. A dozen rects at most. */
+function unionArea(rects: readonly ScreenRect[]): number {
+  if (rects.length === 0) return 0
+  if (rects.length === 1) return (rects[0].x1 - rects[0].x0) * (rects[0].y1 - rects[0].y0)
+  const xs = [...new Set(rects.flatMap((r) => [r.x0, r.x1]))].sort((a, b) => a - b)
+  let total = 0
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const xa = xs[i]
+    const xb = xs[i + 1]
+    const spans = rects.filter((r) => r.x0 <= xa && r.x1 >= xb).map((r) => [r.y0, r.y1] as const).sort((p, q) => p[0] - q[0])
+    let len = 0
+    let curA = -Infinity
+    let curB = -Infinity
+    for (const [a, b] of spans) {
+      if (a > curB) {
+        len += curB - curA > 0 ? curB - curA : 0
+        curA = a
+        curB = b
+      } else if (b > curB) curB = b
+    }
+    len += curB - curA > 0 ? curB - curA : 0
+    total += len * (xb - xa)
+  }
+  return total
 }
 
 // ── Reading the real HUD ────────────────────────────────────────────────────
@@ -331,22 +709,31 @@ export const TRANSIENT_HUD = ['rail-chip', 'perf-chip'] as const
 
 export function readHudRects(layers: readonly Element[], viewportWidth: number): ScreenRect[] {
   const out: ScreenRect[] = []
-  const visit = (el: Element, depth: number) => {
+  const visit = (el: Element, depth: number, unboxed = false) => {
     const cls = el.classList
     if (cls.contains('hidden') || cls.contains('cctv') || cls.contains('sr-announcer')) return
+    const style = getComputedStyle(el)
+    // A `display: contents` wrapper has no box of its own (its rect is 0×0)
+    // but its children are laid out and painted: read them (see `unboxed`).
+    if (style.display === 'contents') {
+      for (const child of Array.from(el.children)) visit(child, depth, true)
+      return
+    }
     const r = el.getBoundingClientRect()
     if (r.width < 1 || r.height < 1) return
-    const style = getComputedStyle(el)
     if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) return
     // A wide bar with a fill of its own (the line diagram's track) IS cover;
     // only a transparent layout box is looked through.
     const painted = !/^(transparent|rgba\(.*,\s*0\))$/.test(style.backgroundColor) || (style.backdropFilter && style.backdropFilter !== 'none')
     if (!painted && r.width > viewportWidth * 0.6 && el.children.length > 0 && depth < 3) {
-      for (const child of Array.from(el.children)) visit(child, depth + 1)
+      for (const child of Array.from(el.children)) visit(child, depth + 1, unboxed)
       return
     }
     const transient = TRANSIENT_HUD.some((c) => cls.contains(c))
-    out.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom, transient })
+    const rect: ScreenRect = { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom, transient }
+    if (cls.contains('hud-subtitles')) rect.speaking = true
+    if (unboxed) rect.unboxed = true
+    out.push(rect)
   }
   for (const layer of layers) for (const child of Array.from(layer.children)) visit(child, 0)
   return out

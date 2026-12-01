@@ -4,6 +4,7 @@ import { TEAM, AUTHOR_CREDIT } from '../data/team'
 import { SEASONS, WEATHERS, weatherFace, rainPhaseKey, type Season, type Weather } from '../game/Seasons'
 import { CAMERA_MODES, type CameraMode } from '../game/cameraModes'
 import { getQuality, getQualityPreference, setQualityPreference, type QualityLevel } from '../game/quality'
+import { CAB_VIEWS, getCabView, setCabView, type CabView } from '../game/cabView'
 import { Schedule, SCHEDULE_LEVELS, ON_TIME_TOLERANCE, LATE_TOLERANCE, type ScheduleLevel } from '../game/Schedule'
 import type { DayPhase } from '../game/DayNightCycle'
 import { DoorTapGuard, doorPhaseActionable, type DoorPhase } from './doorButton'
@@ -1080,6 +1081,12 @@ export class UI {
           <p class="quality-hint hidden"><span ${i18n('menu.quality.hint')}></span> <button class="btn-quality-reload" ${i18n('menu.quality.reload')}></button></p>
         </div>
         <div class="perf-block">
+          <span class="perf-title" ${i18n('menu.cabView')}></span>
+          <div class="pa-lang-row cabview-row">
+            ${CAB_VIEWS.map((v) => `<button data-cabview="${v}" aria-pressed="false"><span class="cabview-mark" aria-hidden="true" hidden>✓ </span><span ${i18n(`menu.cabView.${v}`)}></span></button>`).join('')}
+          </div>
+        </div>
+        <div class="perf-block">
           <span class="perf-title" ${i18n('menu.pa')}></span>
           <div class="pa-lang-row">
             <button data-pa="es"><span lang="ja">日本語</span> + <span lang="es">Español</span></button>
@@ -1137,6 +1144,25 @@ export class UI {
       })
     })
     el.querySelector('.btn-quality-reload')!.addEventListener('click', () => window.location.reload())
+    // Cab view (D4-1): applies at once — the lens is re-solved behind the menu.
+    // The pick is marked by a ✓ and aria-pressed, not by colour alone.
+    const cabViewButtons = el.querySelectorAll<HTMLButtonElement>('[data-cabview]')
+    const paintCabView = () => {
+      const now = getCabView()
+      cabViewButtons.forEach((b) => {
+        const on = b.dataset.cabview === now
+        b.classList.toggle('active', on)
+        b.setAttribute('aria-pressed', String(on))
+        b.querySelector<HTMLElement>('.cabview-mark')!.hidden = !on
+      })
+    }
+    paintCabView()
+    cabViewButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setCabView(btn.dataset.cabview as CabView)
+        paintCabView()
+      })
+    })
     el.querySelectorAll<HTMLButtonElement>('[data-sched]').forEach((btn) => {
       btn.addEventListener('click', () => this.cb.onScheduleLevelSet(btn.dataset.sched as ScheduleLevel))
     })

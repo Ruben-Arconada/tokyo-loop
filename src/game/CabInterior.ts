@@ -17,7 +17,8 @@ import { GFX, OPAQUE_ORDER, type GfxFlags } from './gfxFlags'
 import { BAKE_KIND, apertureSamples, bakeCabLight, cabLightFactors, type CabRoom } from './cabBake'
 import { recordBuildMs } from './buildTimes.ts'
 import { GlassRepaintGate, glassKeyFrost, glassKeyNight } from './glassRepaint'
-import type { CabFraming } from './framing'
+import type { CabFraming, CabInstrumentExtent } from './framing'
+import { provideCabInstruments } from './cabView'
 
 /**
  * The driver's cab, built from the SAME numbers as the train you see from
@@ -1749,3 +1750,47 @@ export class CabInterior {
     this.destinationMat.map?.dispose()
   }
 }
+
+/**
+ * The mandatory instruments as the lens sees them (D4-1, the wide cab view):
+ * each one's bounding box in TANGENTS from the eye, like CAB_FRAMING.
+ *
+ * Measured on the desk's own mount — `gaugeMount`, the one surface every dial,
+ * lamp and screen is fixed to — at the positions and sizes the builders above
+ * use (buildGauges, the bezels in buildFabrication, buildScreens). Nothing is
+ * read off a screenshot: move a dial and this moves with it, and
+ * test/framing.test.ts checks these boxes against the meshes the cab really
+ * builds. framing.ts derives the wide lens from them; it never holds a field
+ * of view of its own.
+ *
+ *   · 速度計 and BC/MR: the whole bezel (dial + 0.011 gap + the 0.012 torus);
+ *   · 戸締 / ATS / 非常: the printed strip, legends included (0.54 × 0.18);
+ *   · 次は / NEXT: the screen (0.56 × 0.14).
+ */
+export const CAB_INSTRUMENT_EXTENT: CabInstrumentExtent = provideCabInstruments(
+  ((): CabInstrumentExtent => {
+    const mount = (CabInterior.prototype as unknown as { gaugeMount: (x: number, off?: number, along?: number) => { pos: THREE.Vector3 } }).gaugeMount
+    const box = (points: THREE.Vector3[]) => {
+      const tx = points.map((p) => p.x / -p.z)
+      const ty = points.map((p) => p.y / -p.z)
+      return Object.freeze({ x0: Math.min(...tx), x1: Math.max(...tx), y0: Math.min(...ty), y1: Math.max(...ty) })
+    }
+    const dial = (x: number, radius: number) => {
+      const r = radius + 0.011 + 0.012
+      const pts: THREE.Vector3[] = []
+      for (let i = 0; i < 48; i++) {
+        const a = (i / 48) * Math.PI * 2
+        pts.push(mount(x + Math.cos(a) * r, BINNACLE_FACE + 0.007, Math.sin(a) * r).pos)
+      }
+      return box(pts)
+    }
+    const panel = (x: number, w: number, h: number, along: number) =>
+      box([-1, 1].flatMap((sx) => [-1, 1].map((sy) => mount(x + (sx * w) / 2, BINNACLE_FACE, along + (sy * h) / 2).pos)))
+    return Object.freeze({
+      speedometer: dial(-0.36, 0.175),
+      pressure: dial(0.24, 0.125),
+      annunciators: panel(-1.02, 0.54, 0.18, 0.02),
+      next: panel(0.95, 0.56, 0.14, 0.02),
+    })
+  })(),
+)
