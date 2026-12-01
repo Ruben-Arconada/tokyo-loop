@@ -53,10 +53,52 @@ export interface FabricLot {
 }
 
 let published: readonly FabricLot[] = Object.freeze([])
+let grid: Map<string, FabricLot[]> | null = null
+const CELL = 64
 
 /** Called once by the fabric builder with the plan it built (an empty list under `?fabric=off`). */
 export function publishFabricLots(lots: readonly FabricLot[]): void {
   published = Object.freeze(lots.slice())
+  grid = null
+}
+
+/**
+ * Does a disc of `radius` at world (x, z) touch a built lot? For whatever is
+ * planted AFTER the fabric (Scenery's pines and scrub): the rule that the
+ * kit's shells already impose — what is built later asks the footprint of
+ * what stands there (AGENTS, 0.2.4 rule 7). Always false under `?fabric=off`.
+ */
+export function fabricBlocks(x: number, z: number, radius: number): boolean {
+  if (published.length === 0) return false
+  if (!grid) {
+    grid = new Map()
+    for (const lot of published) {
+      const reach = Math.hypot(lot.width, lot.depth) / 2
+      for (let cx = Math.floor((lot.x - reach) / CELL); cx <= Math.floor((lot.x + reach) / CELL); cx++) {
+        for (let cz = Math.floor((lot.z - reach) / CELL); cz <= Math.floor((lot.z + reach) / CELL); cz++) {
+          const key = `${cx},${cz}`
+          let list = grid.get(key)
+          if (!list) grid.set(key, (list = []))
+          list.push(lot)
+        }
+      }
+    }
+  }
+  const list = grid.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`)
+  if (!list) return false
+  for (const lot of list) {
+    // The lot's frame: local x across the track (depth), local z along it (frontage), turned by `yaw`.
+    const c = Math.cos(lot.yaw)
+    const s = Math.sin(lot.yaw)
+    const dx = x - lot.x
+    const dz = z - lot.z
+    const u = Math.abs(dx * c - dz * s) - lot.depth / 2
+    const v = Math.abs(dx * s + dz * c) - lot.width / 2
+    const ou = Math.max(u, 0)
+    const ov = Math.max(v, 0)
+    if ((u <= 0 && v <= 0) || ou * ou + ov * ov < radius * radius) return true
+  }
+  return false
 }
 
 /** The plan the fabric built, in ring order per side and row. Empty until City has built it, and empty for good under `?fabric=off`. */

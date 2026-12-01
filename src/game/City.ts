@@ -16,6 +16,8 @@ import { DRIVER_BOARD, LEGACY_FIXTURES, LEGACY_LAMP_ZS, NAME_BOARD, RETIRED_LEGA
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { GFX } from './gfxFlags'
 import { makeFacadeMaterial, bakeFacadeAttributes, setFacadeSeason } from './facadeShader'
+import { FABRIC_COAST, fabricCrossingT, tangentYaw, towerYaw, type FabricObstacle } from './cityFabricLayout.ts'
+import { buildCityFabric, type CityFabric } from './cityFabric'
 import { FACADE_PALETTES, LANDMARK_PALETTES, TOKYO_FLOOR_H } from './facadeLayout.ts'
 
 /**
@@ -214,6 +216,10 @@ export class City {
   private readonly shells: ShellClearance
   /** Blocks rolled and not built because a shell stands there, by semantic group (dev report). */
   readonly shellRefusals: Record<string, number> = {}
+  /** Every background tower as built — centre, size and turn — for the fabric to keep clear of (D2-2). */
+  readonly towerFootprints: FabricObstacle[] = []
+  /** The urban fabric (cityFabric.ts); null under `?fabric=off`. */
+  readonly fabric: CityFabric | null
 
   constructor(scene: THREE.Scene, track: Track, kitPlan: readonly (StationKitPlanEntry | null)[] = [], shells: ShellClearance = ShellClearance.none) {
     this.scene = scene
@@ -222,6 +228,18 @@ export class City {
     this.shells = shells
     this.buildBuildings()
     this.buildPlatforms()
+    // The urban fabric (D2-2) after the platforms: it keeps clear of the
+    // towers just built AND of the landmark props buildPlatforms planted.
+    // Own stream, so where it runs moves no other die; null under ?fabric=off.
+    this.fabric = buildCityFabric({
+      scene,
+      track,
+      shells,
+      districtMaterial: (district) => this.themeGroups.get(district)?.material,
+      towers: this.towerFootprints,
+      crossingT: fabricCrossingT(track),
+      coast: FABRIC_COAST,
+    })
     // The boards around the train's first stop, so the start screen does not
     // open on stand-ins. If the game starts elsewhere the first update moves
     // the set like any teleport.
@@ -362,7 +380,8 @@ export class City {
         // half-swallowed by the hill (and floating a hair over the plain).
         dummy.position.set(pos.x, groundHeightAt(point.y, side * offset) + height / 2, pos.z)
         dummy.scale.set(width, height, depth)
-        dummy.rotation.y = this.rngCity() * Math.PI
+        // The same die as ever (cityFabricLayout.ts): on the grid by default, free under `?towergrid=legacy`.
+        dummy.rotation.y = towerYaw(tangentYaw(tangent.x, tangent.z), this.rngCity(), GFX.towerGrid)
         dummy.updateMatrix()
 
         const globalIdx = counters.get(visualStation.theme.district)!
@@ -378,6 +397,7 @@ export class City {
         }
         if (globalIdx < perTheme) {
           group.instanced.setMatrixAt(globalIdx, dummy.matrix)
+          this.towerFootprints.push({ x: pos.x, z: pos.z, w: width, d: depth, yaw: dummy.rotation.y })
           const shade = 0.85 + this.rngCity() * 0.3
           tintColor.setHex(0xffffff).multiplyScalar(shade)
           group.instanced.setColorAt(globalIdx, tintColor)

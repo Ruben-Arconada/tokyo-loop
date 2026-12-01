@@ -140,12 +140,19 @@ export interface SeasonReference {
  *   `pine-foliage` and `canopy-cards` (cones seated on their trunks, cherry
  *   crowns closed underneath — no tree added or removed).
  *   The package's own load and the integrator's agreed on all eight.
+ * · D2-2 — the six `city-buildings-*` groups (towers on a grid: the same die
+ *   read as a turn of at most 8° off the track's tangent, and the lots the
+ *   fabric takes); `city-fabric-business` and `city-fabric-youth` NEW (638 low
+ *   blocks between the corridor fence and the towers); `pine-foliage` and
+ *   `pine-trunks` (13 pines that would have stood inside a block are not
+ *   planted — every die still rolled). Taken on the integrated tree, where
+ *   D2-3 is already in: `?fabric=off&towergrid=legacy` gives the D2-3 capture.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '569b358f', structural: '554cb1a6' },
-  summer: { semantic: '61e2220a', structural: 'e937abdc' },
-  autumn: { semantic: 'ba696d35', structural: '01d1a654' },
-  winter: { semantic: '5f026c15', structural: '29ade5ab' },
+  spring: { semantic: 'f43df0bc', structural: '3f95310f' },
+  summer: { semantic: '55bd1beb', structural: 'ad00937f' },
+  autumn: { semantic: 'c6612a69', structural: '6c52c5d4' },
+  winter: { semantic: '00072998', structural: '22213235' },
 }
 
 // ————————————————————————————————————————————————————————————————

@@ -18,6 +18,7 @@ import { buildHouseWallArrays, HOUSE_STYLE, HOUSE_STYLE_ATTRIBUTE, HOUSE_WALL_CH
 import { HOUSE_SPREAD_ATTRIBUTE, makeHouseWallMaterial } from './houseWallMaterial'
 import { onAuthoredGround } from './tracksideClearance'
 import { SHELL_CLEARANCE, ShellClearance } from './stationShells'
+import { fabricBlocks } from './cityFabricTypes'
 import { drawDistance } from './drawDistance'
 import { PLATFORM_GEOM } from './platformGeom.ts'
 import { makeFacadeMaterial } from './facadeShader'
@@ -1179,6 +1180,9 @@ export class Scenery {
         this.refuse('pine-trunks')
         continue
       }
+      // …nor through a block of the urban fabric (D2-2), built before us: its
+      // crown may not cross a wall. Dropped after every die, like the shells.
+      if (fabricBlocks(pos.x, pos.z, 1.6 * scale)) continue
       pineTrunks.setMatrixAt(pines, draft.matrix(0))
       pineFoliage.setMatrixAt(pines, draft.matrix(1))
       pineFoliage.setColorAt(pines, tint)
@@ -1238,6 +1242,8 @@ export class Scenery {
         this.refuse('scrub')
         continue
       }
+      // A bush whose root is inside a fabric block (D2-2) is a bush in a shop.
+      if (fabricBlocks(pos.x, pos.z, 0)) continue
       // A bush is a plant: on a mineral district's paving it is no longer
       // scrub, it is a pale flattened lump with no contact shadow, and the
       // grey platform camera read it as a spindle floating over the ground
@@ -1898,8 +1904,9 @@ export class Scenery {
    */
   private occupiedQuery(): (x: number, z: number, radius: number, minTop: number) => boolean {
     // The ground-hugging pools (paths, tufts, petals, shadows) are left out:
-    // a pole may stand on a garden path, not in a house.
-    const STANDING = /^(house-(walls|gables|hips|awnings|decks|deck-posts|fences|gate-posts|doors|ridge-caps)|pine-|sakura-trunks|canopy-cards|hill-(pines|trunks|walls)|coast-pine-|city-buildings-|skyline-towers|platform-|approach-|level-crossings)/
+    // a pole may stand on a garden path, not in a house — nor in a block of
+    // the urban fabric (D2-2), which leaves the line a strip to stand in.
+    const STANDING = /^(house-(walls|gables|hips|awnings|decks|deck-posts|fences|gate-posts|doors|ridge-caps)|pine-|sakura-trunks|canopy-cards|hill-(pines|trunks|walls)|coast-pine-|city-buildings-|city-fabric-|skyline-towers|platform-|approach-|level-crossings)/
     const CELL = 16
     const grid = new Map<string, { inv: THREE.Matrix4; m: THREE.Matrix4; box: THREE.Box3; top: number }[]>()
     const inst = new THREE.Matrix4()

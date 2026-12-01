@@ -260,6 +260,8 @@ cierre con dos cargas limpias de `?canon&checkWorld`.
 | `?warmup=off` | sin precalentar shaders | `warmup` |
 | `?hud=legacy`, `?hudblur=legacy` | HUD apaisado de 0.2.3 / con desenfoque | `hudLandscape`, `hudBlurLegacy` |
 | `?quality=low|high` | nivel de calidad (no se guarda) | `quality.ts` |
+| `?fabric=off` | sin tejido urbano (D2-2; ni se construye ni tira dados) | `fabric` |
+| `?towergrid=legacy` | torres con el giro libre de la candidata (con el tejido encendido también lo baraja: para el A/B del giro, `fabric=off` en las dos ramas) | `towerGrid` |
 
 Escalera de fusibles ante una sonda física que no pase (acta C2): se apagan de
 uno en uno, repitiendo la sonda — `?sky=lite` → `?terrain=lite` y
@@ -273,7 +275,145 @@ existe para medir y está vetada como remedio; y `?quality=low`, que es el freno
 de mano manual del jugador y apaga varias cosas a la vez (DPR 1,5, sin MSAA, sin
 pase de sombra y las variantes lite), así que no atribuye nada.
 
+**Desde la segunda reunión de diseño (D2-2, Sam 3):** el PRIMER peldaño de esa
+escalera es `?fabric=off` (y `?streets=off`, que cae con él), por delante de
+`?sky=lite`: es geometría nueva que ningún teléfono ha medido todavía.
+
 **Sonido y cámara de andén.** Con el tren en el túnel y la cámara de andén
 activa, la imagen muestra lluvia y andén mojado (siguen al ojo, `viewTunnelF`)
 y el audio suena a túnel: el sonido es el del tren, no el de la cámara. Es una
 decisión, no un descuido.
+
+## 10. D2-2 · Tejido urbano y retícula de torres (segunda reunión de diseño)
+
+Acta: `docs/panel-equipo/acta-diseno-0.2.4-ronda2.md`, paquete D2-2. Código:
+`cityFabricLayout.ts` (plan puro, corre en node), `cityFabric.ts` (mallas),
+`fabricContract.ts` (presupuesto) y `test/cityFabric.test.ts`.
+
+**Retícula de torres** (`?towergrid=legacy` la devuelve). El giro de cada torre
+sale del MISMO dado de `rngCity` que antes (`towerYaw`), así que el flujo no se
+desplaza: `semanticDiff` contra legacy = solo los seis `city-buildings-*`;
+sombra idéntica en las 66 poses. **Ojo con el A/B:** con el tejido encendido,
+`?towergrid=legacy` baraja también el tejido (las torres giradas rechazan otros
+lotes, y el flujo `city-fabric` se consume lote a lote, así que todo lo que
+viene detrás cambia). Para comparar solo el giro: `?fabric=off` en las dos
+ramas.
+
+**Tejido** (`?fabric=off` no lo construye ni tira un dado). Lotes en el marco
+de la vía, frente alineado con la tangente (±0,05 rad), fila 1 de 15 a 45 u y
+fila 2 de 55 a 110 u, calles de 6–10 u cada 2–5 lotes que terminan en la valla
+(ninguna enfrente de otra al otro lado), plantas en múltiplos de `FLOOR_H`
+(urban 3–8, mid 2–4; Kioto bajo 2–4 en fila 1, comprobado en el centro y el
+extremo de cada lote), base hundida 0,5 u bajo el suelo más bajo de la huella.
+Exclusiones: tramos quiet, art021/art023 enteras y el borde de autor de
+Yokohama, lado mar (bay y costa), carcasas, andenes, ventana del neón
+(−60…+130 × 10–40; ahí la fila 1 se retranquea a 41–54), trinchera y su
+aproximación, paso a nivel, carretera, torres (su huella girada real), props
+de landmark, las filas de casas de Scenery por la COTA de su fórmula (ver la
+desviación) y la franja de la línea eléctrica desplazada (abajo). Visuales
+libres (test): andén y 駅名標 desde 300 u, paso a nivel desde 260, portal desde
+150, carteles 500/250/100 y postes de hectómetro desde 300, en curva a ambos
+lados.
+
+**Lo que se planta DESPUÉS del tejido pregunta por su huella** (regla 7,
+revisión de D2-2). Scenery se construye detrás de City:
+- Pinos y matorral: `fabricBlocks(x, z, r)` (`cityFabricTypes.ts`, la misma
+  lista publicada que lee D2-5) los descarta después de tirar todos sus dados,
+  como ya hacía con las carcasas; el flujo de vegetación no se mueve. Medido:
+  13 pinos menos (12 atravesaban un tejado o una pared), así que la sombra
+  pierde 182 triángulos (13 × 14) en las 66 poses: menos, nunca más. Con
+  `?fabric=off` la lista está vacía y el mundo es el de la RC.
+- La línea eléctrica: donde `poleLayout` la desplaza detrás de un andén de
+  puerta izquierda (o de una carcasa), el plan deja una franja libre del poste
+  anterior al siguiente, hasta 8 pasos de esquiva (32,8 u), y el recorrido
+  entero (44,8 u) alrededor del pie que comparte tramo con una casa, cayendo en
+  línea recta por sus dos hilos. La fila 1 se retranquea detrás de la franja,
+  como detrás del neón. La ocupación de Scenery cuenta `city-fabric-` como
+  edificio, así que un poste nunca elige un hueco dentro de un bloque. Medido y
+  probado en node: la línea queda donde estaba sin tejido (mismos offsets, 0
+  bloqueados), con 0 pies, 0 crucetas y 0 hilos dentro de un lote.
+- Auditoría en el navegador (todas las instancias de la escena contra los
+  lotes, con su radio): 0 pinos, 0 matorral, 0 postes, 0 crucetas, 0 hilos.
+
+**Vista exterior.** La cámara orbital gira a 36 u del tren, apuntando 2,8 u
+sobre el carril. Un bloque de la fila 1 que se interponía llenaba el cuadro de
+tejado (Sendai, Enoshima, Kobe: el 6 % del anillo). Ahora la fila 1 queda bajo
+la recta ojo → tren de los dos flancos de salida (±(π − 0,55)) con el pitch de
+salida (0,42) y por encima: un bloque más alto se retira de la valla
+(`orbitFront`: 3 plantas desde ~17 u, 4 desde ~23, 5–6 desde ~29), como las
+fachadas de una calle japonesa, y cada lote se comprueba en 3D contra la
+cámara real (`orbitBlocks`). Test en node: el anillo cada 3 u × 2 flancos × 2
+pitch, 0 vistas tapadas. Medido en el navegador (4.000 posiciones): flancos de
+salida 0 % (antes 6,2 % / 6,1 %); de lado puro 1,9 % / 1,6 %; **con el pitch
+mínimo (0,18) el ojo baja a la altura de la calle y un bloque se interpone en
+el 12,3 % / 6,5 % del anillo** (antes 11,9 % / 9,8 %): eso no se garantiza, igual que en una calle
+real; el arreglo de fondo sería que la cámara exterior colisione con el tejido
+(Game.ts, fuera de este paquete).
+
+**Dos pools, no uno por zona.** La cámara tiene el plano lejano a 9.000 u (el
+anillo entero), así que la esfera envolvente de una zona solo recorta por
+dirección de vista. Medido con `__table()`: un pool por zona ponía hasta 13
+zonas dentro del frustum a la vez (+13 draws en la cámara de andén de Nagoya).
+Se fusionaron, como ordena el acta antes de tocar el tope, en dos: cálido
+(Fukuoka→Dōtonbori, material `youth`) y frío (Sendai y Otaru→Yokohama, material
+`business`). Sendai pasó al frío en la revisión: sus bloques llevan la fachada
+de sus torres; Fukuoka y Nagoya (downtown) llevan la `youth`, que es el coste
+de la fusión (un tercer pool es un draw más en todas las poses). Mismo objeto
+material que las torres: programas idénticos (143 = 143 en la tabla). La
+condición c de Marco («la esfera de cada pool deja fuera las zonas vecinas»)
+**no se cumple por diseño**: cada pool se dibuja entero en las poses que lo
+ven. Coste: ≤ 6.380 triángulos (todo el tejido), +1/+2 draws. Pendiente de la
+aceptación explícita de Marco y Sam y de la medida de vértices en el iPhone.
+
+**Tabla de coste (`__table()`, 66 poses, revisión).** Draws: +2 en 38 poses,
++1 en 28, nunca más (tope: +3 mediodía, +2 noche). Triángulos en vista: +5.938
+como máximo (tope 40.000). Programas, texturas y `shadowDraws` idénticos a la
+RC; `shadowTriangles` −182 en las 66 (los pinos que ya no atraviesan bloques).
+**fukuoka-platform-2200 da +2, y el tope es +1 hasta que entre el −5 de D2-3**:
+el paquete no se integra antes (Marco a, Sam 2). Con los fusibles apagados la
+tabla es la de la RC fila a fila.
+
+**Noche.** Cada lote lleva su energía nocturna en el color de instancia (rojo −
+azul; 0 en todas las torres, que son grises) y una línea de `facadeShader.ts`
+la aplica a ventanas y bajos. En la revisión, medido POR URL (no ocultando
+pools en el mismo frame, que daba otra cifra): la calle de los distritos
+youth (zona youth y la vía entrando en una estación youth) a 0,9 y el resto a
+0,22 (`FABRIC_NIGHT_ENERGY`). Contra `?fabric=off&towergrid=legacy`:
+dotonbori-cab-night 57,35 → 62,33 (+8,7 %; la retícula sola lo bajaba −2,7 %);
+nagoya-cab-night 66,68 → 66,48 (−0,3 %).
+
+**Desviación declarada (pendiente de firma).** El acta pedía "en mid, nada por
+debajo de 60 u". Con una máscara de píxeles de suelo, la franja 7–60 u es el
+92 % del suelo entre la valla y las torres: con esa regla la puerta de Aiko no
+podía moverse. Se sustituyó por la cota de la fórmula de las casas (cada una de
+las 470 ranuras, ± 13 u a lo largo y 4–46 u de lado), fijada al código de
+Scenery por el test.
+
+**La puerta de Aiko no se cumple, y la geometría del acta dice por qué.** La
+máscara mide el suelo de 7 a 110 u; el acta empieza la fila 1 en 14 u. En
+tokyo-cab-day-4x3 la franja 7–15 u es el 51 % de ese suelo (10.394 de 20.212
+píxeles) y en fukuoka-cab-day-4x3 el 64 %: aunque el tejido tapara TODO el
+suelo de 15 a 110 u, la puerta no llegaría al −50 %. Medido en la revisión:
+Tokio cabina −9,4 % (−19,4 % en la parte alcanzable, 15–110 u), CCTV de Tokio
+−11,7 %, Fukuoka 0 % (la llegada a Fukuoka es tramo quiet con casas: el acta
+prohíbe ahí el tejido). En las estaciones manda además la ventana del neón
+(190 × 30 u a los dos lados para dos o tres carteles en una estación mid).
+Propuestas para el panel: la huella real del neón (cuando D2-3 lo haga una
+malla con disposición pura), que la llegada a una estación urban tome su tier,
+o mover el umbral a la franja que el acta deja construir.
+
+**Planos de valor (Yui b).** El sombreado por fila (1,08 / 0,92) queda atrapado
+por el clamp de ±8 % de la fachada y la niebla aclara lo que oscurece: la fila
+2 se leía a 1,3/255 de la fila 1 en Tokio. `FABRIC_ROW_PLANE` (fila 2 × 0,66)
+viaja en el verde del color de instancia y una línea de `facadeShader.ts` lo
+aplica solo al tejido (rojo > azul: las torres son grises y el skyline,
+azulado). Medido: fila 1 / fila 2 / torres en tokyo-cab-day-4x3 91,4 / 81,3 /
+103,6 y en fukuoka-cab-day-4x3 132,7 / 99,7 / 114,8 (≥ 8/255 entre planos).
+
+**Nota de versión (Diego):** la calle llena sigue muda. El sonido por zonas no
+sabe del tejido; es deuda de audio declarada, no un olvido.
+
+**Fusible por defecto (Lena c).** `fabric` nace encendido en `GFX_DEFAULTS`
+(commit 0, fuera de este paquete). La condición de Lena es que no salga así a
+`main` hasta que las dos sondas del iPhone hayan corrido; lo decide el
+integrador.

@@ -593,9 +593,16 @@ const FRAGMENT_MAIN = /* glsl */ `
   recM *= 1.0 - max(kanM, kanKill);
 
   vec3 wall = mix(uFacWallA, uFacWallB, r0);
+  float fNight = 1.0;
 #if !defined( FACADE_BAKED ) && defined( USE_COLOR )
   // The per-instance shade the city dealt (0.85-1.15), now a gentle variation of a real wall.
   wall *= clamp(dot(vColor.rgb, vec3(0.3333)) * uFacTintGain, 0.92, 1.08);
+  // Night energy of this instance (D2-2, cityFabric.ts): red minus blue, 0 for every grey tower tint.
+  fNight = clamp(1.0 - (vColor.r - vColor.b), 0.0, 1.0);
+  // The fabric row's value plane (D2-2, Yui b): green over the red–blue mean,
+  // past the ±8 % the clamp above allows. Fabric only — red above blue; the
+  // towers are grey and the skyline's tint is blue.
+  if (vColor.r > vColor.b) wall *= clamp(1.0 + 2.0 * (vColor.g - 0.5 * (vColor.r + vColor.b)), 0.6, 1.4);
 #endif
   // A hint of slab-to-slab variation, gone before it could alias.
   wall *= 1.0 + 0.06 * (facadeRand(rowId ^ 0x2545f491u) - 0.5) * nearY;
@@ -702,10 +709,10 @@ const FRAGMENT_MAIN = /* glsl */ `
   vec3 band = meanLit * (uFacLitChance * onShare * rowVar * ${f5(BAND_TRIM)});
   vec3 winE = mix(band, litCol * litOne, nearX * nearY);
   float gain = uFacEmis * (brick ? ${f5(LEGACY_WINDOW_FRACTION / 0.216)} : skin ? 1.0 : FACADE_EGAIN[arch]);
-  emit += winE * gain * glassM;
+  emit += winE * gain * glassM * fNight;
   // Shopfronts: most of a street's ground floor stays lit after dark —
   // dimly, and folded like the windows once it is a sliver of a pixel.
-  emit += meanLit * shopM * onShare * ${f5(SHOP_GLOW)} * uFacEmis * mix(${f5(BAND_TRIM)}, 1.0, nearX * nearY);
+  emit += meanLit * shopM * onShare * ${f5(SHOP_GLOW)} * uFacEmis * mix(${f5(BAND_TRIM)}, 1.0, nearX * nearY) * fNight;
   // Signs after dark: the windows' switch-on curve (onShare, no threshold of
   // their own) and the windows' mean energy per unit of facade, so the face
   // keeps its night energy; the colour is normalised to the lit windows'
@@ -716,7 +723,7 @@ const FRAGMENT_MAIN = /* glsl */ `
     vec3 kanNight = pow(kanAlb, vec3(${f5(KANBAN_NIGHT_DEEPEN)}));
     float kanL = max(dot(pow(kanMean, vec3(${f5(KANBAN_NIGHT_DEEPEN)})), vec3(1.0)), 1e-3);
     float kanScale = min(dot(meanLit, vec3(1.0)) / kanL, ${f5(KANBAN_NIGHT_SCALE_MAX)});
-    emit += kanNight * kanScale * kanM * onShare * uFacEmis * uFacLitChance * kanTrim * ${f5(LEGACY_WINDOW_FRACTION)};
+    emit += kanNight * kanScale * kanM * onShare * uFacEmis * uFacLitChance * kanTrim * ${f5(LEGACY_WINDOW_FRACTION)} * fNight;
   }
   // Fill of the face turned from the sun (D2-1): a floor of the indirect
   // light already arriving, on faces with N·L ≤ 0; nothing at night.
