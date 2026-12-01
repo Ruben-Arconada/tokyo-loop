@@ -472,14 +472,16 @@ export interface GfxFlags {
   /**
    * `?facreveal=on` — D5-2, what is PAINTED in the facade's fragment: the
    * window reveal with its sash, the sill, the shopfront ground floor and the
-   * awnings of the fabric. OFF by default, and compiled out (a define): the
-   * integrated measurement found that this code costs ≈ +9 % of GPU wherever
-   * facades fill the frame (six city stops at 22:00, paired against the
-   * published build, 12 of 12) — and cost it with the fuse OFF too, because
-   * the GPU flattens a branch on a uniform and runs both sides. The team's
-   * own ladder cuts the reveal first; what the blind look liked at Susukino
-   * is geometry (`facadeDepth`) and stays. Needs `facadeDepth` and
-   * `facadeStatic` (no answer per building, no depth).
+   * awnings of the fabric. OFF by default, and compiled out (a define). The
+   * integrated measurement (docs/rc/rc-0.2.4/gpu-tanda5.json; six city stops
+   * at 22:00, pairs against the published build) found this code in every
+   * facade pixel whatever its fuse said — +9.8 % of the frame with every
+   * fuse of the train OFF (8 of 8 pairs), because the GPU flattens a branch
+   * on a uniform and runs both sides. Out of the program the train costs
+   * what the published build does (−1.0 %, dearer in 2 of 12); asked for, it
+   * costs +6.2 % (6 of 6). The team's own ladder cuts the reveal first; what
+   * the blind look liked at Susukino is geometry (`facadeDepth`) and stays.
+   * Needs `facadeDepth` and `facadeStatic` (no answer per building, no depth).
    */
   readonly facadeReveal: boolean
   /** `?kanbantext=off` — D5-2: the plain sign panels of today (also the automatic route without a CJK font). `?kanban=off` still removes every sign. */
@@ -604,7 +606,10 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
   }
   const parcels = params.get('parcels') !== 'off'
   const parcelFast = fuse('parcelfast', 'legacy', GFX_DEFAULTS.parcelFast)
-  const rowLife = fuse('rowlife', 'off', GFX_DEFAULTS.rowLife)
+  const nearRow = params.get('nearrow') !== 'off'
+  // The dress, the cars and the lit windows are the strip's: without it (or, for the cars, without the parcels
+  // they park on) the flag says what is drawn, as lots5 and facadeReveal do.
+  const rowLife = nearRow && fuse('rowlife', 'off', GFX_DEFAULTS.rowLife)
   const facadeStatic = fuse('facstatic', 'legacy', GFX_DEFAULTS.facadeStatic)
   const facadeDepth = fuse('facdepth', 'off', GFX_DEFAULTS.facadeDepth)
   return {
@@ -659,11 +664,11 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     cabView: params.get('cabview') === 'wide' ? 'wide' : params.get('cabview') === 'classic' ? 'classic' : 'auto',
     fabricTall: params.get('fabrictall') !== 'off',
     facadeFamilies: params.get('facadefam') !== 'off',
-    nearRow: params.get('nearrow') !== 'off',
+    nearRow,
     nearRowNight: params.get('nearrownight') !== 'off',
     parcels,
     rowLife,
-    rowCars: fuse('rowcars', 'off', GFX_DEFAULTS.rowCars),
+    rowCars: nearRow && parcels && fuse('rowcars', 'off', GFX_DEFAULTS.rowCars),
     // The houses' windows only light on the dressed houses: without the dress the flag says what is drawn.
     rowNightLit: rowLife && fuse('rownight', 'off', GFX_DEFAULTS.rowNightLit),
     facadeStatic,

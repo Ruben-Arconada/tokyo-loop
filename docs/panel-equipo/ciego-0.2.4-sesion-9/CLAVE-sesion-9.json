@@ -1,0 +1,180 @@
+{
+ "pares": {
+  "10": {
+   "pose": "tokyo-cab-day-4x3",
+   "x": "0.2.3",
+   "y": "0.2.4"
+  },
+  "11": {
+   "pose": "nagoya-cab-night",
+   "x": "0.2.4",
+   "y": "0.2.3"
+  },
+  "12": {
+   "pose": "nagoya-cab-day",
+   "x": "0.2.4",
+   "y": "0.2.3"
+  },
+  "13": {
+   "pose": "kamakura-cab-day-4x3",
+   "x": "0.2.4",
+   "y": "0.2.3"
+  },
+  "01": {
+   "pose": "takayama-cab-day-4x3",
+   "x": "0.2.3",
+   "y": "0.2.4"
+  },
+  "02": {
+   "pose": "enoshima-exterior-day",
+   "x": "0.2.3",
+   "y": "0.2.4"
+  },
+  "03": {
+   "pose": "fukuoka-cab-day-4x3",
+   "x": "0.2.3",
+   "y": "0.2.4"
+  },
+  "04": {
+   "pose": "nishiki-cab-day",
+   "x": "0.2.3",
+   "y": "0.2.4"
+  },
+  "05": {
+   "pose": "kiyomizu-exterior-dusk",
+   "x": "0.2.4",
+   "y": "0.2.3"
+  },
+  "06": {
+   "pose": "dotonbori-cab-night",
+   "x": "0.2.4",
+   "y": "0.2.3"
+  },
+  "07": {
+   "pose": "nara-cab-day",
+   "x": "0.2.4",
+   "y": "0.2.3"
+  },
+  "08": {
+   "pose": "tokyo-platform-cctv",
+   "x": "0.2.3",
+   "y": "0.2.4"
+  },
+  "09": {
+   "pose": "susukino-cab-day",
+   "x": "0.2.3",
+   "y": "0.2.4"
+  }
+ },
+ "horas": {
+  "takayama": {
+   "A": 17.5,
+   "B": 18.75,
+   "C": 7.5,
+   "D": 10.5,
+   "E": 13,
+   "F": 21.5,
+   "G": 16
+  },
+  "nagoya": {
+   "A": 21.5,
+   "B": 18.75,
+   "C": 17.5,
+   "D": 7.5,
+   "E": 16,
+   "F": 10.5,
+   "G": 13
+  }
+ },
+ "velocidad": {
+  "A": 110,
+  "B": 40,
+  "C": 80
+ },
+ "cctv": {
+  "10": {
+   "estacion": "sendai",
+   "familia": "terminal"
+  },
+  "11": {
+   "estacion": "fukuoka",
+   "familia": "urban"
+  },
+  "12": {
+   "estacion": "kamakura",
+   "familia": "bay"
+  },
+  "01": {
+   "estacion": "kiyomizu",
+   "familia": "green"
+  },
+  "02": {
+   "estacion": "karuizawa",
+   "familia": "green"
+  },
+  "03": {
+   "estacion": "dotonbori",
+   "familia": "youth"
+  },
+  "04": {
+   "estacion": "tokyo",
+   "familia": "terminal"
+  },
+  "05": {
+   "estacion": "enoshima",
+   "familia": "bay"
+  },
+  "06": {
+   "estacion": "takayama",
+   "familia": "market"
+  },
+  "07": {
+   "estacion": "hiroshima",
+   "familia": "youth"
+  },
+  "08": {
+   "estacion": "nagoya",
+   "familia": "urban"
+  },
+  "09": {
+   "estacion": "koyasan",
+   "familia": "market"
+  }
+ },
+ "parado": {
+  "1": {
+   "estacion": "yokohama",
+   "familia": "terminal"
+  },
+  "2": {
+   "estacion": "yoshino",
+   "familia": "green"
+  },
+  "3": {
+   "estacion": "nagoya",
+   "familia": "urban"
+  },
+  "4": {
+   "estacion": "kobe",
+   "familia": "bay"
+  },
+  "5": {
+   "estacion": "arashiyama",
+   "familia": "market"
+  },
+  "6": {
+   "estacion": "chukagai",
+   "familia": "youth"
+  }
+ },
+ "estaciones": {
+  "A": "winter",
+  "B": "summer",
+  "C": "spring",
+  "D": "autumn"
+ },
+ "noche": {
+  "A": "nagoya",
+  "B": "dotonbori"
+ }
+}

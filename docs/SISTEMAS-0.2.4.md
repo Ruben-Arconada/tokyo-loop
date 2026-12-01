@@ -283,15 +283,15 @@ cierre con dos cargas limpias de `?canon&checkWorld`.
 | `?parcels=off` | suelo sin parcelas ni arrozales (D4-5) | `parcels` |
 | `?facstatic=legacy` | el vértice de fachada vuelve a recorrer 64 puntos de vía, 30 paradas y 24 carteles por vértice (D5-2, optimización; la imagen no cambia) | `facadeStatic` |
 | `?facdepth=off` | sin balcones en la fila 1 del tejido ni borde terminado en Susukino (D5-2, lo CONSTRUIDO) | `facadeDepth` |
-| `?facreveal=on` | **opt-in, compilado fuera por defecto**: hueco de ventana con carpintería, alféizar, escaparate de planta baja y toldos PINTADOS en el fragmento de fachada (D5-2). Cuesta ≈ +6 % de GPU en paradas de ciudad | `facadeReveal` |
+| `?facreveal=on` (pide `facdepth` y `facstatic`) | **opt-in, compilado fuera por defecto**: hueco de ventana con carpintería, alféizar, escaparate de planta baja y toldos PINTADOS en el fragmento de fachada (D5-2). Cuesta +6,2 % de GPU en paradas de ciudad | `facadeReveal` |
 | `?kanbantext=off` | rótulos de comercio como paneles lisos, sin letra (D5-2; también la ruta automática sin fuente CJK) | `kanbanText` |
 | `?parcelfast=legacy` | la tabla de ocupación de las parcelas, de vuelta en el texto del sombreador (D5-3, optimización; la imagen y la huella del mundo no cambian) | `parcelFast` |
 | `?lots=on` | **opt-in**: solares con uso, ningún 畑 junto a una parada de ciudad, surcos variados, arrozal con 畦 (D5-3). Apagado: no pasó su puerta de mirada y cuesta ≈ +5 % | `lots5` |
 | `?sode=off` | sin 袖看板, sus halos ni sus charcos de luz (D5-4) | `sodeKanban` |
 | `?street=off` | sin peatones ni bicis en las aceras y sin rumor de calle (D5-4) | `streetLife` |
-| `?rowlife=on` | **opt-in**: casas de la franja vestidas — tres familias de tejado, canalón, 室外機, ropa tendida, 下屋 (D5-1 v2). Apagado: neutro de día en la mirada a ciegas y ≈ +3 % de GPU | `rowLife` |
+| `?rowlife=on` (pide la franja) | **opt-in**: casas de la franja vestidas — tres familias de tejado, canalón, 室外機, ropa tendida, 下屋 (D5-1 v2). Apagado: neutro de día en la mirada a ciegas y ≈ +3 % de GPU | `rowLife` |
 | `?rownight=on` (pide `rowlife`) | **opt-in**: de noche las paredes de las casas vestidas caen y sus ventanas se encienden (D5-1) | `rowNightLit` |
-| `?rowcars=on` | **opt-in**: coches aparcados en los solares de asfalto junto a la vía (D5-1) | `rowCars` |
+| `?rowcars=on` (pide la franja y las parcelas) | **opt-in**: coches aparcados en los solares de asfalto junto a la vía (D5-1) | `rowCars` |
 
 Escalera de fusibles ante una sonda física que no pase (acta C2): se apagan de
 uno en uno, repitiendo la sonda — `?sky=lite` → `?terrain=lite` y
@@ -1041,7 +1041,8 @@ solo en un re-encaje, nunca por frame. Filas de opciones de Pausa y Atmósfera:
 
 **La lección de la tanda.** El coste de un fragmento no se apaga con un
 uniform. El hueco de ventana estaba entero dentro de `if (depthK > 0.0)` y
-costaba ≈ +9 % del frame en una parada de ciudad con su fusible apagado; no lo
+costaba +9,8 % del frame en paradas de ciudad con su fusible apagado (8 de 8
+parejas; encendido de verdad cuesta +6,2 %); no lo
 vio el recuento a mano de operaciones ni la medida del paquete contra sí
 mismo, y a mediodía en las once poses de la regla tampoco se notaba. Lo
 encontró la pareja contra el árbol publicado, de noche y en ciudad, y una

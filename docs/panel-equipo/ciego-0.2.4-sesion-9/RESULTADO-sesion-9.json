@@ -1,0 +1,1003 @@
+{
+ "jueces": [
+  "Aiko Tanabe",
+  "Marco Ferretti",
+  "Yui Sakamoto",
+  "Diego Reyes",
+  "Haruto Endo",
+  "Lena Vogt",
+  "Sam Okafor"
+ ],
+ "pares": [
+  {
+   "id": "01",
+   "pose": "takayama-cab-day-4x3",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    18,
+    18,
+    20,
+    18,
+    25,
+    18,
+    18
+   ],
+   "magnitudMediana": 18,
+   "lecturas": [
+    2,
+    2,
+    1,
+    2
+   ]
+  },
+  {
+   "id": "02",
+   "pose": "enoshima-exterior-day",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    30,
+    35,
+    30,
+    25,
+    30,
+    25,
+    25
+   ],
+   "magnitudMediana": 30,
+   "lecturas": [
+    3,
+    2,
+    1,
+    2
+   ]
+  },
+  {
+   "id": "03",
+   "pose": "fukuoka-cab-day-4x3",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    22,
+    20,
+    22,
+    18,
+    22,
+    18,
+    20
+   ],
+   "magnitudMediana": 20,
+   "lecturas": [
+    2,
+    2,
+    1,
+    2
+   ]
+  },
+  {
+   "id": "04",
+   "pose": "nishiki-cab-day",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    22,
+    20,
+    22,
+    17,
+    18,
+    16,
+    18
+   ],
+   "magnitudMediana": 18,
+   "lecturas": [
+    2,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "05",
+   "pose": "kiyomizu-exterior-dusk",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    16,
+    16,
+    13,
+    14,
+    20,
+    16,
+    18
+   ],
+   "magnitudMediana": 16,
+   "lecturas": [
+    2,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "06",
+   "pose": "dotonbori-cab-night",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    22,
+    25,
+    30,
+    25,
+    30,
+    25,
+    25
+   ],
+   "magnitudMediana": 25,
+   "lecturas": [
+    2,
+    3,
+    1,
+    2
+   ]
+  },
+  {
+   "id": "07",
+   "pose": "nara-cab-day",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    22,
+    22,
+    20,
+    18,
+    22,
+    18,
+    20
+   ],
+   "magnitudMediana": 20,
+   "lecturas": [
+    2,
+    2,
+    1,
+    2
+   ]
+  },
+  {
+   "id": "08",
+   "pose": "tokyo-platform-cctv",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    30,
+    30,
+    30,
+    25,
+    35,
+    30,
+    20
+   ],
+   "magnitudMediana": 30,
+   "lecturas": [
+    3,
+    2,
+    2,
+    1
+   ]
+  },
+  {
+   "id": "09",
+   "pose": "susukino-cab-day",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    25,
+    22,
+    20,
+    20,
+    25,
+    20,
+    22
+   ],
+   "magnitudMediana": 22,
+   "lecturas": [
+    2,
+    2,
+    1,
+    2
+   ]
+  },
+  {
+   "id": "10",
+   "pose": "tokyo-cab-day-4x3",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    25,
+    22,
+    25,
+    20,
+    28,
+    22,
+    22
+   ],
+   "magnitudMediana": 22,
+   "lecturas": [
+    2,
+    2,
+    1,
+    2
+   ]
+  },
+  {
+   "id": "11",
+   "pose": "nagoya-cab-night",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    22,
+    25,
+    25,
+    25,
+    28,
+    25,
+    25
+   ],
+   "magnitudMediana": 25,
+   "lecturas": [
+    2,
+    2,
+    1,
+    2
+   ]
+  },
+  {
+   "id": "12",
+   "pose": "nagoya-cab-day",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    25,
+    28,
+    25,
+    25,
+    30,
+    25,
+    22
+   ],
+   "magnitudMediana": 25,
+   "lecturas": [
+    3,
+    2,
+    1,
+    2
+   ]
+  },
+  {
+   "id": "13",
+   "pose": "kamakura-cab-day-4x3",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    20,
+    18,
+    22,
+    20,
+    25,
+    18,
+    18
+   ],
+   "magnitudMediana": 20,
+   "lecturas": [
+    2,
+    2,
+    0,
+    2
+   ]
+  }
+ ],
+ "horas": {
+  "takayama": [
+   {
+    "juez": "Aiko Tanabe",
+    "orden": [
+     18.75,
+     17.5,
+     7.5,
+     10.5,
+     13,
+     16,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Marco Ferretti",
+    "orden": [
+     17.5,
+     16,
+     10.5,
+     13,
+     7.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Yui Sakamoto",
+    "orden": [
+     7.5,
+     10.5,
+     13,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": true
+   },
+   {
+    "juez": "Diego Reyes",
+    "orden": [
+     7.5,
+     10.5,
+     13,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": true
+   },
+   {
+    "juez": "Haruto Endo",
+    "orden": [
+     18.75,
+     17.5,
+     7.5,
+     10.5,
+     13,
+     16,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Lena Vogt",
+    "orden": [
+     18.75,
+     7.5,
+     10.5,
+     13,
+     16,
+     17.5,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Sam Okafor",
+    "orden": [
+     7.5,
+     10.5,
+     13,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": true
+   }
+  ],
+  "nagoya": [
+   {
+    "juez": "Aiko Tanabe",
+    "orden": [
+     18.75,
+     17.5,
+     16,
+     13,
+     10.5,
+     7.5,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Marco Ferretti",
+    "orden": [
+     17.5,
+     16,
+     10.5,
+     13,
+     7.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Yui Sakamoto",
+    "orden": [
+     7.5,
+     13,
+     10.5,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Diego Reyes",
+    "orden": [
+     16,
+     10.5,
+     13,
+     7.5,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Haruto Endo",
+    "orden": [
+     18.75,
+     17.5,
+     16,
+     13,
+     10.5,
+     7.5,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Lena Vogt",
+    "orden": [
+     18.75,
+     7.5,
+     10.5,
+     13,
+     16,
+     17.5,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Sam Okafor",
+    "orden": [
+     16,
+     10.5,
+     13,
+     7.5,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   }
+  ]
+ },
+ "velocidad": [
+  {
+   "juez": "Aiko Tanabe",
+   "orden": [
+    40,
+    80,
+    110
+   ],
+   "ok": true
+  },
+  {
+   "juez": "Marco Ferretti",
+   "orden": [
+    40,
+    80,
+    110
+   ],
+   "ok": true
+  },
+  {
+   "juez": "Yui Sakamoto",
+   "orden": [
+    40,
+    80,
+    110
+   ],
+   "ok": true
+  },
+  {
+   "juez": "Diego Reyes",
+   "orden": [
+    40,
+    80,
+    110
+   ],
+   "ok": true
+  },
+  {
+   "juez": "Haruto Endo",
+   "orden": [
+    40,
+    80,
+    110
+   ],
+   "ok": true
+  },
+  {
+   "juez": "Lena Vogt",
+   "orden": [
+    40,
+    80,
+    110
+   ],
+   "ok": true
+  },
+  {
+   "juez": "Sam Okafor",
+   "orden": [
+    40,
+    80,
+    110
+   ],
+   "ok": true
+  }
+ ],
+ "arranque": [
+  {
+   "juez": "Aiko Tanabe",
+   "bajoLaVia": "balasto de grava marrón con traviesas",
+   "plantasContables": true,
+   "ladoDelSol": "izquierda",
+   "grava": true,
+   "solOk": true
+  },
+  {
+   "juez": "Marco Ferretti",
+   "bajoLaVia": "balasto pardo-grisáceo con traviesas",
+   "plantasContables": true,
+   "ladoDelSol": "izquierda",
+   "grava": true,
+   "solOk": true
+  },
+  {
+   "juez": "Yui Sakamoto",
+   "bajoLaVia": "balasto pardo de grava con traviesas",
+   "plantasContables": true,
+   "ladoDelSol": "izquierda",
+   "grava": true,
+   "solOk": true
+  },
+  {
+   "juez": "Diego Reyes",
+   "bajoLaVia": "balasto pardo-grisáceo con traviesas",
+   "plantasContables": true,
+   "ladoDelSol": "izquierda",
+   "grava": true,
+   "solOk": true
+  },
+  {
+   "juez": "Haruto Endo",
+   "bajoLaVia": "balasto pardo oscuro con traviesas, sobre una banqueta marrón",
+   "plantasContables": true,
+   "ladoDelSol": "izquierda",
+   "grava": true,
+   "solOk": true
+  },
+  {
+   "juez": "Lena Vogt",
+   "bajoLaVia": "balasto pardo de grava con traviesas",
+   "plantasContables": true,
+   "ladoDelSol": "izquierda",
+   "grava": true,
+   "solOk": true
+  },
+  {
+   "juez": "Sam Okafor",
+   "bajoLaVia": "balasto pardo de grava con traviesas",
+   "plantasContables": true,
+   "ladoDelSol": "no se lee",
+   "grava": true,
+   "solOk": false
+  }
+ ],
+ "cctv": [
+  {
+   "juez": "Aiko Tanabe",
+   "aciertos": 12
+  },
+  {
+   "juez": "Marco Ferretti",
+   "aciertos": 10
+  },
+  {
+   "juez": "Yui Sakamoto",
+   "aciertos": 10
+  },
+  {
+   "juez": "Diego Reyes",
+   "aciertos": 6
+  },
+  {
+   "juez": "Haruto Endo",
+   "aciertos": 8
+  },
+  {
+   "juez": "Lena Vogt",
+   "aciertos": 6
+  },
+  {
+   "juez": "Sam Okafor",
+   "aciertos": 8
+  }
+ ],
+ "parado": [
+  {
+   "juez": "Aiko Tanabe",
+   "aciertos": 6
+  },
+  {
+   "juez": "Marco Ferretti",
+   "aciertos": 6
+  },
+  {
+   "juez": "Yui Sakamoto",
+   "aciertos": 6
+  },
+  {
+   "juez": "Diego Reyes",
+   "aciertos": 6
+  },
+  {
+   "juez": "Haruto Endo",
+   "aciertos": 6
+  },
+  {
+   "juez": "Lena Vogt",
+   "aciertos": 6
+  },
+  {
+   "juez": "Sam Okafor",
+   "aciertos": 6
+  }
+ ],
+ "cctvDetalle": {
+  "01": {
+   "estacion": "kiyomizu",
+   "familia": "green",
+   "respuestas": {
+    "green": 6,
+    "market": 1
+   }
+  },
+  "02": {
+   "estacion": "karuizawa",
+   "familia": "green",
+   "respuestas": {
+    "green": 6,
+    "market": 1
+   }
+  },
+  "03": {
+   "estacion": "dotonbori",
+   "familia": "youth",
+   "respuestas": {
+    "youth": 5,
+    "urban": 2
+   }
+  },
+  "04": {
+   "estacion": "tokyo",
+   "familia": "terminal",
+   "respuestas": {
+    "terminal": 4,
+    "market": 1,
+    "urban": 2
+   }
+  },
+  "05": {
+   "estacion": "enoshima",
+   "familia": "bay",
+   "respuestas": {
+    "bay": 5,
+    "terminal": 2
+   }
+  },
+  "06": {
+   "estacion": "takayama",
+   "familia": "market",
+   "respuestas": {
+    "market": 4,
+    "terminal": 1,
+    "green": 1,
+    "urban": 1
+   }
+  },
+  "07": {
+   "estacion": "hiroshima",
+   "familia": "youth",
+   "respuestas": {
+    "youth": 5,
+    "urban": 2
+   }
+  },
+  "08": {
+   "estacion": "nagoya",
+   "familia": "urban",
+   "respuestas": {
+    "urban": 4,
+    "youth": 1,
+    "market": 1,
+    "terminal": 1
+   }
+  },
+  "09": {
+   "estacion": "koyasan",
+   "familia": "market",
+   "respuestas": {
+    "market": 4,
+    "bay": 3
+   }
+  },
+  "10": {
+   "estacion": "sendai",
+   "familia": "terminal",
+   "respuestas": {
+    "terminal": 7
+   }
+  },
+  "11": {
+   "estacion": "fukuoka",
+   "familia": "urban",
+   "respuestas": {
+    "urban": 4,
+    "youth": 2,
+    "market": 1
+   }
+  },
+  "12": {
+   "estacion": "kamakura",
+   "familia": "bay",
+   "respuestas": {
+    "bay": 6,
+    "youth": 1
+   }
+  }
+ },
+ "estaciones": [
+  {
+   "juez": "Aiko Tanabe",
+   "respuestas": {
+    "A": "winter",
+    "B": "summer",
+    "C": "spring",
+    "D": "autumn"
+   },
+   "aciertos": 4
+  },
+  {
+   "juez": "Marco Ferretti",
+   "respuestas": {
+    "A": "winter",
+    "B": "summer",
+    "C": "spring",
+    "D": "autumn"
+   },
+   "aciertos": 4
+  },
+  {
+   "juez": "Yui Sakamoto",
+   "respuestas": {
+    "A": "winter",
+    "B": "summer",
+    "C": "spring",
+    "D": "autumn"
+   },
+   "aciertos": 4
+  },
+  {
+   "juez": "Diego Reyes",
+   "respuestas": {
+    "A": "winter",
+    "B": "summer",
+    "C": "spring",
+    "D": "autumn"
+   },
+   "aciertos": 4
+  },
+  {
+   "juez": "Haruto Endo",
+   "respuestas": {
+    "A": "winter",
+    "B": "summer",
+    "C": "spring",
+    "D": "autumn"
+   },
+   "aciertos": 4
+  },
+  {
+   "juez": "Lena Vogt",
+   "respuestas": {
+    "A": "winter",
+    "B": "summer",
+    "C": "spring",
+    "D": "autumn"
+   },
+   "aciertos": 4
+  },
+  {
+   "juez": "Sam Okafor",
+   "respuestas": {
+    "A": "winter",
+    "B": "summer",
+    "C": "spring",
+    "D": "autumn"
+   },
+   "aciertos": 4
+  }
+ ],
+ "noche": [
+  {
+   "juez": "Aiko Tanabe",
+   "ok": true
+  },
+  {
+   "juez": "Marco Ferretti",
+   "ok": true
+  },
+  {
+   "juez": "Yui Sakamoto",
+   "ok": true
+  },
+  {
+   "juez": "Diego Reyes",
+   "ok": true
+  },
+  {
+   "juez": "Haruto Endo",
+   "ok": true
+  },
+  {
+   "juez": "Lena Vogt",
+   "ok": true
+  },
+  {
+   "juez": "Sam Okafor",
+   "ok": true
+  }
+ ],
+ "defectos": [
+  {
+   "juez": "Aiko Tanabe",
+   "defectos": [
+    "pares/par-08-x.jpg: la cara inferior de la marquesina sale negra pura, sin valor",
+    "pares/par-02-x.jpg: torres negras sin textura ni ventanas",
+    "pares/par-05-y.jpg, par-07-y.jpg, par-12-y.jpg, par-13-y.jpg, par-10-x.jpg, par-01-x.jpg: volúmenes negros lisos (edificios sin fachada)",
+    "pares/par-09-x.jpg: bloque negro en la ventanilla derecha",
+    "familias-cctv: cctv-04/cctv-11 parecen la misma pose que cctv-08 y otra; cctv-08 y cctv-11 son prácticamente idénticas",
+    "horas/takayama-D y takayama-E casi indistinguibles; nagoya-F y nagoya-G también (la luz de mediodía apenas cambia)",
+    "arranque/arranque.jpg: la dirección del sol se lee con dificultad; sombras débiles",
+    "Clasificación CCTV de baja confianza en 04/06/08/09/11: el blanco y negro no separa bien madera oscura de acero oscuro"
+   ]
+  },
+  {
+   "juez": "Marco Ferretti",
+   "defectos": [
+    "par-05-y.jpg: un cubo oscuro parece flotar sobre el horizonte, en el centro",
+    "par-02-x.jpg, par-11-y.jpg, par-12-y.jpg, par-13-y.jpg, par-07-y.jpg, par-01-x.jpg: edificios que son prismas negros o lisos sin ventanas (parecen sin textura o sin cargar)",
+    "par-08-x.jpg: la cara inferior de la marquesina sale completamente negra (como quemada a negro)",
+    "par-06-y.jpg: el suelo es un plano vacío y uniforme bajo las torres",
+    "cctv-01.jpg / cctv-02.jpg: no sé si las copas de cerezo de la derecha atraviesan el alero (no lo distingo bien)",
+    "cctv-01 y cctv-02 tienen la misma marquesina; cctv-08 y cctv-11 son casi idénticas; no lo veo como defecto, solo lo anoto",
+    "Prueba 5: veo tres marquesinas que pueden ser terminal (cctv-04, 05 y 10) y no tengo claro ningún market en CCTV salvo cctv-06; el reparto de dos por familia no me sale"
+   ]
+  },
+  {
+   "juez": "Yui Sakamoto",
+   "defectos": [
+    "par-08-x.jpg: la cara inferior de la marquesina sale negra pura, sin valor ni forma; los edificios son bloques negros sin ventanas",
+    "par-02-x.jpg y par-12-y.jpg: torres como losas negras sin ventanas",
+    "par-05-x.jpg: la niebla naranja del atardecer quema y aplana todo el fondo",
+    "par-13-y.jpg: el final del andén no tiene marquesina y queda una losa desnuda",
+    "cctv-04/cctv-09: no queda claro si la cubierta es acero plegado o madera; la tipología es ambigua",
+    "cctv-08/cctv-11: la estructura es casi idéntica en las dos; no se distingue madera de acero oscuro",
+    "takayama-D/E y nagoya-E/F/G: son casi idénticas y el orden dentro del día no se lee bien"
+   ]
+  },
+  {
+   "juez": "Diego Reyes",
+   "defectos": [
+    "par-02-x.jpg: los edificios oscuros son losas romboidales que parecen inclinadas o flotando sobre la hierba, sin base visible",
+    "par-05-y.jpg: un volumen negro enorme corta la esquina superior izquierda",
+    "par-08-x.jpg: la parte de abajo de la marquesina sale negra del todo, sin forma (posible zona sin luz o geometría invertida)",
+    "par-11-y.jpg y par-12-y.jpg: un poste marrón grueso en el andén izquierdo, delante de todo, sin relación con el resto",
+    "par-06-y.jpg: los bloques de ventanas se asientan sobre suelo vacío, sin calle ni base, y parecen recortes planos",
+    "cctv-02.jpg / cctv-03.jpg: el follaje del cerezo son racimos de cubos que se leen como manchas",
+    "cctv-08.jpg / cctv-11.jpg: no consigo distinguir la tipología de la cubierta (pórtico oscuro y grueso con franjas de luz); son la misma estructura y la asigno con poca confianza",
+    "par-13-y.jpg: la torre roja y blanca de la derecha está muy cerca de la vía y no tiene base visible"
+   ]
+  },
+  {
+   "juez": "Haruto Endo",
+   "defectos": [
+    "pares/par-08-x.jpg: la marquesina es una losa negra opaca sin forma y el andén se apoya directamente sobre la hierba, sin lecho de vía visible en su borde",
+    "pares/par-05-y.jpg: hay un bloque oscuro cortado en el borde izquierdo superior y las montañas tienen un rosa plano que no casa con la luz del suelo",
+    "pares/par-11-y.jpg y pares/par-12-y.jpg: las torres son monolitos lisos sin ventanas (de día son bloques negros) y el suelo es un plano vacío",
+    "pares/par-13-y.jpg: el borde del andén amarillo termina en seco sobre la hierba, como una losa recortada",
+    "pares/par-02-x.jpg: torres negras sin ventanas plantadas en la arena de la playa",
+    "familias-cctv/cctv-03.jpg: la losa de cubierta parece apoyarse en muy pocos pilares, se lee casi flotante en primer plano",
+    "Con 3 de 7 horas en luz diurna neutra (takayama D/E, nagoya F/G) se distinguen muy poco entre sí: el orden dentro de ese grupo es casi una conjetura"
+   ]
+  },
+  {
+   "juez": "Lena Vogt",
+   "defectos": [
+    "par-08-x: the underside of the canopy is practically black and takes up half the frame (crushed, turbid image)",
+    "par-02-x and par-12-y: black, textureless towers that look like they float over a flat plain",
+    "par-05-y: a dark box floating in mid-air over the plain at sunset, with no ground beneath it",
+    "par-06-y: the towers are flat facades with windows, with no street or base where they meet the ground",
+    "par-13-y: the station has no visible canopy (a bare platform with its yellow line and nothing over it)",
+    "cctv-04 and cctv-06: dark tonal bands on the ground beside the platform that look like shadow or texture aliasing",
+    "Cherry blossom (cctv-01 and cctv-02): masses of flowers with no visible trunk, pressed against the train or the roof"
+   ]
+  },
+  {
+   "juez": "Sam Okafor",
+   "defectos": [
+    "par-05-y.jpg: cubo oscuro flotando en el aire sobre la llanura, y una pirámide oscura cortada en el borde izquierdo",
+    "par-02-x.jpg: torres negras inclinadas como losas sin ventanas, parecen apoyadas en el aire",
+    "par-08-x.jpg: la cara inferior de la marquesina es negro puro, se come media imagen; torres negras sin textura",
+    "cctv-08.jpg y cctv-11.jpg: son casi el mismo fotograma (mismo encuadre, misma estructura); no sé distinguir dos familias entre ellas",
+    "cctv-03.jpg: degradado brusco claro/oscuro en el pavimento del andén a la izquierda del borde (posible corte de sombra)",
+    "par-13-y.jpg: losa de andén con banda amarilla sin cubierta ni gente, parece un andén sin terminar",
+    "horas/takayama-D/E y nagoya-E/F/G: prácticamente indistinguibles entre sí; el orden en esa franja es a ojo"
+   ]
+  }
+ ],
+ "resumen": {
+  "magnitudMedianaGlobal": 22,
+  "medianaPorLectura": {
+   "1": 2,
+   "2": 2,
+   "3": 1,
+   "4": 2
+  },
+  "preferencias": {
+   "nueva": 91,
+   "vieja": 0,
+   "igual": 0
+  },
+  "paresConMedianaNegativa": [],
+  "horasTakayamaOk": 3,
+  "horasNagoyaOk": 0,
+  "velocidadOk": 7,
+  "arranque": {
+   "grava": 7,
+   "plantas": 7,
+   "sol": 6
+  },
+  "cctvJuecesCon9oMas": 3,
+  "paradoJuecesCon5oMas": 7,
+  "estacionesJuecesCon4": 7,
+  "nocheOk": 7
+ }
+}

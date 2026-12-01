@@ -657,12 +657,19 @@ test('D5-2 accesibilidad: toldos, marco del rótulo, carpintería, escaparate y 
   assert.ok(!/uTime|time\b|sin\(/.test(frag))
 })
 
-test('D5-2 fusibles: profundidad y letras por uniform compartido, nunca define (un programa); apagados, el texto del sombreador es el de hoy en su rama', () => {
+test('D5-2 fusibles: las letras por uniform compartido; el hueco pintado por define (FACADE_REVEAL), fuera del programa salvo que se pida — un uniform a 0 seguía ejecutando sus tres bloques', () => {
   // A5-F4: no depth without the per-building answer (?facstatic=legacy knows only the loud boards).
   assert.match(SHADER, /FACADE_DEPTH_UNIFORM = \{ value: GFX\.facadeReveal \? 1 : 0 \}/)
   assert.match(SHADER, /const KANBAN_ATLAS_TEXTURE = kanbanAtlasTexture\(GFX\.kanbanText && GFX\.kanban\)/)
   assert.match(SHADER, /FACADE_KANBAN_TEXT_UNIFORM = \{ value: KANBAN_ATLAS_TEXTURE \? 1 : 0 \}/)
-  assert.ok(!/defines[^\n]*(DEPTH|TEXT)/i.test(SHADER) && !/#if(n?def)?[^\n]*(DEPTH|KANTEXT)/i.test(SHADER))
+  // The words stay a uniform (no define of theirs); the painted depth has exactly ONE define and one #ifdef, around depthK.
+  assert.ok(!/defines[^\n]*TEXT/i.test(SHADER) && !/#if(n?def)?[^\n]*KANTEXT/i.test(SHADER))
+  assert.equal((SHADER.match(/#ifdef FACADE_REVEAL/g) ?? []).length, 1)
+  assert.match(SHADER, /export const FACADE_REVEAL = GFX\.facadeReveal/)
+  assert.match(SHADER, /\+ \(FACADE_REVEAL \? '-reveal' : ''\)/)
+  // The instanced variant's hook hangs off `if (baked) … else`, and the define is set AFTER it for both variants: a line
+  // slipped between the two once took the `else` with it (every baked landmark swept as a pool, none hooked with the reveal on).
+  assert.match(SHADER, /  if \(baked\) mat\.defines = \{ FACADE_BAKED: '' \}\n(  \/\/[^\n]*\n)*  else mat\.onBeforeRender = /)
   // Everything the depth adds is weighted by depthK, which is 0 with the fuse off (uFacDepthOn) and below 4 px of cell.
   assert.match(SHADER, /#ifdef FACADE_REVEAL\n  float depthK = uFacDepthOn \* \(1\.0 - isRoof\) \* \(1\.0 - vFacBoard\) \* smoothstep\(/)
   // Without the define the reveal is not in the program at all: a uniform at 0 still ran its three blocks on every facade pixel.

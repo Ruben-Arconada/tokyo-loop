@@ -33,3 +33,35 @@ export function paintWideHud(root: { classList: { contains(name: string): boolea
   root.classList.toggle(WIDE_HUD_CLASS, active)
   return was !== active
 }
+
+/**
+ * One re-fit of the lens to the HUD (Game.applyProjection, on a resize or a
+ * change of view or camera — never per frame), as a sequence both Game and
+ * its test run:
+ *
+ * 1. forget the last report, so the HUD lays itself out for the view ASKED for;
+ * 2. measure it and solve;
+ * 3. tell the HUD the view the lens really took (only in the cab);
+ * 4. if that took the wide layout away — the wide solver found no lens at this
+ *    size and fell back to the classic one — measure ONCE more and solve the
+ *    classic lens against its own HUD.
+ *
+ * At most two solves, and the second is told the view: it cannot loop, and it
+ * never leaves a lens fitted to a HUD that is no longer on screen.
+ */
+export function refitToHud<I extends { mode: CameraMode }, F extends { view?: CabView }>(steps: {
+  /** UI.setEffectiveCabView: true when the layout changed. */
+  setEffective: (view: CabView | null) => boolean
+  measure: () => I
+  solve: (input: I, forceClassic: boolean) => F
+}): { input: I; framing: F } {
+  steps.setEffective(null)
+  let input = steps.measure()
+  let framing = steps.solve(input, false)
+  if (steps.setEffective(input.mode === 'cab' ? (framing.view ?? null) : null)) {
+    input = steps.measure()
+    framing = steps.solve(input, true)
+  }
+  return { input, framing }
+}
+

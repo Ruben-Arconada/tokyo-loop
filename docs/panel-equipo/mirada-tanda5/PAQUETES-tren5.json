@@ -1,0 +1,560 @@
+[
+ {
+  "id": "D5-1",
+  "rama": "rc/d5-1-barrio",
+  "sha": "8e52720b9cd0cdfde8dd6a0f9480a453c86a59bf",
+  "puertasMedidas": [
+   {
+    "puerta": "Se ve: ≥ 13 en al menos 4 de 13 (mi mirada honesta)",
+    "valor": "0 de 13; tokyo 11,5 · enoshima 11,5 · kiyomizu 10,5 · nagoya-night 12 · takayama 10,5 · kamakura 11",
+    "cumple": false
+   },
+   {
+    "puerta": "Fusibles apagados: ?canon&checkWorld (rowlife/rowcars/rownight=off)",
+    "valor": "8 de 8, «Idéntico a la referencia en las cuatro estaciones»",
+    "cumple": true
+   },
+   {
+    "puerta": "Fusibles apagados: las 13 poses frente a la base",
+    "valor": "10 idénticas byte a byte; nara 0,014 %, takayama 0,067 % y cctv 0,148 %, por debajo del ruido de pasajeros entre dos pasadas apagadas (0,18 %, 0,09 % y 5,2 %)",
+    "cumple": true
+   },
+   {
+    "puerta": "Semántico encendido solo en near-row* y en casas de Scenery",
+    "valor": "cambian house-awnings, house-gables, house-hips, house-ridge-caps, house-walls, near-row-houses y near-row-pieces",
+    "cumple": true
+   },
+   {
+    "puerta": "nearRowAudit en el juego (band, station, board, skirt, silhouette, orbit, sight, lit-sight) más car-crossing y car-lot",
+    "valor": "todo 0",
+    "cumple": true
+   },
+   {
+    "puerta": "Ritmo: repeticiones de la terna = 0",
+    "valor": "kinds 0, repeats 0 en el juego; 0 ternas de tres casas en el plan",
+    "cumple": true
+   },
+   {
+    "puerta": "Draws de la franja = 2 y +0 en las 66 poses",
+    "valor": "2 mallas; +0 draws",
+    "cumple": true
+   },
+   {
+    "puerta": "Triángulos de la franja ≤ 46k (casas ≤ 15k)",
+    "valor": "41.530 (casas 3.090)",
+    "cumple": true
+   },
+   {
+    "puerta": "Sombra 0, texturas 0, programas 155, emisivos ≤ 1",
+    "valor": "0 / 0 / 155 / 1",
+    "cumple": true
+   },
+   {
+    "puerta": "buildMs nearRow ≤ 85 ms",
+    "valor": "dev en la misma sesión: 80,1 y 81,9 frente a 61,4 apagado con carga media; 86–100 frente a 59–68 apagado con carga 9–10; PerfLog de producción sin medir",
+    "cumple": false
+   },
+   {
+    "puerta": "Accesibilidad: todo a ΔE2000 ≥ 15 de las señales (normal, deután, protán), lit a cualquier energía entre 0,05 y 1; parejas de revestimiento ≥ 8",
+    "valor": "test en verde; peor pareja de revestimientos 9,08",
+    "cumple": true
+   },
+   {
+    "puerta": "Jerarquía de Yui de día: cara de casa ≤ balasto + 40 y ≤ borde amarillo",
+    "valor": "tokyo 65 / balasto 80,5; enoshima 78,5 / 71,8 (Scenery 105 ≤ 111,8); nagoya 72,7 / 74,9; kamakura 54,5 / 79,4 (Scenery 80,1); takayama sin casas en cuadro (piezas 71,8 / 63,2); amarillo 159–178 en todas",
+    "cumple": true
+   },
+   {
+    "puerta": "Noche: ninguna superficie sin luz de la franja más de +10 sobre el suelo a las 18:45 y a las 22:00",
+    "valor": "kiyomizu 10,0 / 28,3 y 10,2 / 24,4; takayama 39,6 / 51,9 y 38,5 / 50,0; a las 17:36, 26,6 / 49",
+    "cumple": true
+   },
+   {
+    "puerta": "Tejado frente a pared en Enoshima (revisor: tejado ≤ pared − 40)",
+    "valor": "51 frente a 114",
+    "cumple": true
+   },
+   {
+    "puerta": "切妻 en un tercio",
+    "valor": "91 de 315 (29 %)",
+    "cumple": true
+   },
+   {
+    "puerta": "Coches: asfalto con mineral ≥ 0,7, a menos de 64 u, en una sola parcela, lejos del 踏切",
+    "valor": "125 en el juego; test en verde; auditoría 0",
+    "cumple": true
+   },
+   {
+    "puerta": "Torre de Kamakura ≥ 60 % de la silueta de after-t2",
+    "valor": "no medida con máscara; la línea tiene 0 cortes; la tapa el tejido (D5-2)",
+    "cumple": false
+   }
+  ],
+  "revisiones": [
+   {
+    "veredicto": "entra con arreglos",
+    "n": 12,
+    "bloquea": [
+     "El arranque pasa el tope duro del acta: buildMs 'nearRow' > 85 ms, y casi todo el exceso es la pasada de coches"
+    ]
+   },
+   {
+    "veredicto": "no entra",
+    "magnitud": "Si off = 10, en orden de la prueba:\n- dotonbori-cab-night 10,5\n- enoshima-exterior-day 10 (reclamada ≥14; no llega, y en lectura de forma es peor)\n- kiyomizu-exterior-dusk 10,5 (reclamada ≥14; no llega)\n- nagoya-cab-day 11\n- nagoya-cab-night 12 (reclamada ≥14; no llega)\n- nara-cab-day 10\n- nishiki-cab-day 10\n- susukino-cab-day 10\n- tokyo-platform-cctv 11\n- fukuoka-cab-day-4x3 10\n- kamakura-cab-day-4x3 11 (reclamada ≥13; no llega)\n- takayama-cab-day-4x3 10,5 (reclamada ≥13; no llega)\n- tokyo-cab-day-4x3 11 (reclamada ≥14; no llega)\n\nMedia de las seis reclamadas: 10,8. Poses ≥13: 0 de 13 (la regla pide al menos 4).",
+    "n": 9,
+    "bloquea": [
+     "La primera puerta no se cumple: ninguna de las trece poses llega a 13 (hacían falta al menos cuatro)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "D5-2",
+  "rama": "rc/d5-2-fachada",
+  "sha": "06db615b855274868f7e2c839b27d29b2f7b7678",
+  "puertasMedidas": [
+   {
+    "puerta": "Fusibles apagados: ?canon&checkWorld",
+    "valor": "8 de 8 idénticos (semántico a5daaef2 / estructural dd2b83e6 en primavera)",
+    "cumple": true
+   },
+   {
+    "puerta": "Fusibles apagados: las 13 poses frente a la base",
+    "valor": "10 de 13 con diferencia 0; nara, takayama y tokyo-cctv difieren en recuadros de pasajeros, que también varían entre dos tiradas apagadas del mismo código",
+    "cumple": true
+   },
+   {
+    "puerta": "Encendido: el semántico cambia solo en el tejido y en art021",
+    "valor": "Solo cambian city-fabric-business (348 → 401) y city-fabric-youth (159 → 184); art021 no está cubierto por el hash (hueco previo)",
+    "cumple": true
+   },
+   {
+    "puerta": "Optimización: aFacStatic igual a la GLSL de hoy, sectores 1/4/8 y dos vueltas de setSectorsEnabled, sin geometría compartida",
+    "valor": "Test en verde; loudMismatch 0 en vivo",
+    "cumple": true
+   },
+   {
+    "puerta": "Ningún toldo, escaparate ni hueco detrás de un 駅名標 o un cartel (todos los carteles)",
+    "valor": "Los 54 carteles en vista en las 66 poses: 0 píxeles > 4/255 en su rect ampliado, salvo Susukino (art021)",
+    "cumple": true
+   },
+   {
+    "puerta": "tableros-tanda4: cada tablero ≥ ed1fc43 (aproximación: contraste por luminancia media, tablero frente a anillo)",
+    "valor": "52 de 54 ≥. Susukino 250 m: 1,41 → 1,39 (cabina, 13 h), 1,22 → 1,19 (exterior, 13 h), 2,61 → 2,59 y 2,85 → 2,83 (22 h). Enoshima 100 m −0,0001. No es la herramienta m7 (no está en el repo)",
+    "cumple": false
+   },
+   {
+    "puerta": "__frameDiff a 80 km/h en fachadas a 300–600 u, con máscara (≤ 3/255)",
+    "valor": "on / off: Nagoya 1,08 / 1,06; Kawasaki 1,35 / 1,33; Tokio 1,62 / 1,62; Dōtonbori a las 22 h 1,74 / 1,74",
+    "cumple": true
+   },
+   {
+    "puerta": "Luma del vidrio de día entre 35 y muro − 10, con máscara",
+    "valor": "Nagoya: vidrio 86,2 / muro 109,3. Susukino (máscara de color de vértice): vidrio 40,4 / muro 53,3. Kawasaki exterior (extra): 66,0 / 101,2",
+    "cumple": true
+   },
+   {
+    "puerta": "Palabras < 8 px (hoja de 30 estaciones a 640×480)",
+    "valor": "Por construcción tMix = 0 por debajo de KAN_PX (8, o 12 para kanji densos), medido en px de dispositivo con fwidth. En la hoja nocturna no se lee ninguna palabra",
+    "cumple": true
+   },
+   {
+    "puerta": "0 paneles en espejo (mundo canónico y ?sectors=8)",
+    "valor": "0 instancias de fachada con det < 0 de 1.063, en 9 pools (sectores 1) y 33 (sectores 8)",
+    "cumple": true
+   },
+   {
+    "puerta": "data-facstatic: 0 tardíos en canónico; con sectors=8, ≤ 2 ms; buildMs ≤ 25 ms",
+    "valor": "Canónico: 10 pools, 0 tardíos, total 3,9–4,6 ms. sectors=8: de 1 a 5 tardíos, peor 1,0 ms, retenidos un frame (no se dibujan sin el atributo)",
+    "cumple": true
+   },
+   {
+    "puerta": "Draws +0, sombra idéntica, 155 claves, texturas +1 ≤ 128 KiB",
+    "valor": "+0 / idéntica / 155 / +1 (≈85 KiB)",
+    "cumple": true
+   },
+   {
+    "puerta": "Tejido ≤ +12k tri; art021 ≤ 50k",
+    "valor": "+780 (78 balcones); art021 44.338",
+    "cumple": true
+   },
+   {
+    "puerta": "Vértice ≈ +10 ALU (estático)",
+    "valor": "Recuento a mano, sin compilador fuera de línea: unas 75 ALU con facdepth encendido (dos columnas × mat3(MV), dos normalize, tres dot y el signo del determinante), 0 con facdepth=off y kanbantext=off (rama uniforme). La retirada de los bucles 64/30/24 ahorra mucho más",
+    "cumple": false
+   },
+   {
+    "puerta": "Fragmento ≤ +14 ALU en muro",
+    "valor": "Recuento a mano, muro lejano con depthK = 0: unas 15 ALU (depthK, selects de balcón y de iCol). Sin dFdx/dFdy. No hay medida de compilador",
+    "cumple": false
+   },
+   {
+    "puerta": "Fuente traducida (WEBGL_debug_shaders): bucles inalcanzables por rama uniforme",
+    "valor": "La extensión responde, pero getTranslatedShaderSource devuelve cadena vacía con ANGLE metal, gl y swiftshader. Sin leer",
+    "cumple": false
+   },
+   {
+    "puerta": "GPU cabina a mediodía ×3: facstatic solo ≤ legacy; paquete ≤ 0",
+    "valor": "Medianas: legacy 9,625; facstatic 9,081 (−5,7 %); paquete 9,214 (−4,3 %)",
+    "cumple": true
+   },
+   {
+    "puerta": "Noche (dotonbori y nagoya a las 22 h): paquete ≤ hoy",
+    "valor": "Serie 2 (mediana): 4,45 frente a 4,656. Serie 1: 1,356 frente a 1,17. Ruido grande, no concluyente",
+    "cumple": false
+   },
+   {
+    "puerta": "Mirada independiente: susukino ≥ 15; nagoya-day, dotonbori-night y kamakura ≥ 13",
+    "valor": "Mi estimación: 14,5 / 11,5 / 10,3 / 10,8",
+    "cumple": false
+   },
+   {
+    "puerta": "ΔE2000 ≥ 15 (deután y protán) frente a las señales: toldos, carpintería, vidrio y cielo de Susukino, marco, antepecho",
+    "valor": "Test en verde",
+    "cumple": true
+   }
+  ],
+  "revisiones": [
+   {
+    "veredicto": "entra con arreglos",
+    "n": 10,
+    "bloquea": []
+   },
+   {
+    "veredicto": "no entra",
+    "magnitud": "Mirada a ciegas, off = 10, mirando cada pareja unos tres segundos antes de leer al autor. Capturas propias (servidor en 5482, shoot.mjs) en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/d5/D5-2-revision/{off,on,pair}.\n- dotonbori-cab-night: 10,3 (reclama 13, NO). Desde cabina solo cambia un poco el marco de las ventanas de la casa de la derecha; ninguna palabra pasa de 8 px.\n- enoshima-exterior-day: 10,2. Huecos algo más hondos en las casas.\n- kiyomizu-exterior-dusk: 10. No veo diferencia.\n- nagoya-cab-day: 11,5 (reclama 13, NO). Ventanas con carpintería en las casas blancas de la derecha y «珈琲» legible en un panel magenta.\n- nagoya-cab-night: 11. Vidrio oscuro con carpintería en la casa de la derecha y 珈琲 encendido.\n- nara-cab-day: 10. Sin cambios.\n- nishiki-cab-day: 10. Sin cambios.\n- susukino-cab-day: 14 (reclama 15, NO por un punto). Los parches crema pasan a vidrio enmarcado y aparece escaparate con montantes; es la única pareja que cambia a la primera mirada.\n- tokyo-platform-cctv: 10,5. La retícula de ventanas de la torre izquierda gana algo de relieve.\n- fukuoka-cab-day-4x3: 10. Diferencia nula (YAVG 0,0001).\n- kamakura-cab-day-4x3: 10,7 (reclama 13 sumando D5-1, NO). Solo cambian los huecos de las casas de la derecha.\n- takayama-cab-day-4x3: 10. Solo difieren los pasajeros.\n- tokyo-cab-day-4x3: 10,8. Huecos y carpintería en las casas de la izquierda.\nMedia de las cuatro reclamadas (14 + 11,5 + 10,3 + 10,7) / 4 = 11,6. Ninguna llega a su mínimo.\nFuera de las trece, el mejor caso es kawasaki-ext-day ≈ 12: ventanas con alféizar y carpintería en las torres cercanas, aunque con el defecto del agujero negro.",
+    "n": 6,
+    "bloquea": [
+     "La primera puerta («que se vea») no se alcanza en ninguna de las cuatro poses reclamadas"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "D5-3",
+  "rama": "rc/d5-3-suelo",
+  "sha": "d5dfe292d8c572e56972470c5bcf9424f47dc2b5",
+  "puertasMedidas": [
+   {
+    "puerta": "Draws, triángulos y sombra: 0 cambios en las 66 poses (off frente a on)",
+    "valor": "Δ 0…0 en draws, triángulos, draws de sombra y triángulos de sombra",
+    "cumple": true
+   },
+   {
+    "puerta": "Claves de programa: 155 sin cambios",
+    "valor": "155 frente a 155, mismo conjunto de cacheKey",
+    "cumple": true
+   },
+   {
+    "puerta": "Texturas: +1 de 4 KiB",
+    "valor": "+1 (49→50), pero de 8 KiB (32×64: plano y terraplén en una sola)",
+    "cumple": false
+   },
+   {
+    "puerta": "Fragmento ≤110 ALU en la cinta cercana y ≤40 en la lejana (con el contador del test)",
+    "valor": "Lejana 26/14 (cumple). Cercana 358 con lots=on y 344 con lots=legacy, frente a 366 de hoy (≤110 no se alcanza con este instrumento)",
+    "cumple": false
+   },
+   {
+    "puerta": "Peor píxel rápido ≤ legacy (revisión), con lots=on y con lots=legacy, en cinta y plano, full y lite",
+    "valor": "Cinta 358/344 ≤ 366; plano 301/286 ≤ 301; más allá de 70 u 337/332 ≤ 353 y 280/274 ≤ 288. Lo afirma el test",
+    "cumple": true
+   },
+   {
+    "puerta": "Con los fusibles apagados, ?canon&checkWorld da 8 de 8",
+    "valor": "8/8: «Idéntico a la referencia en las cuatro estaciones»",
+    "cumple": true
+   },
+   {
+    "puerta": "Con los fusibles apagados, las 13 poses salen idénticas a la base f6a1cf3 (mismo servidor, ficheros de terreno de f6a1cf3 intercambiados)",
+    "valor": "Máximo 0/255 y 0 px >1/255 en las 13",
+    "cumple": true
+   },
+   {
+    "puerta": "Con ?lots=legacy y parcelfast encendido: ≤1/255 frente a la base",
+    "valor": "0/255 en las 13 poses (no he medido las 66)",
+    "cumple": true
+   },
+   {
+    "puerta": "__worldHash cambia SOLO por los bytes añadidos",
+    "valor": "Con el defecto y con lots=legacy salen los mismos 8 hashes (solo cambian por userData.worldBytes)",
+    "cumple": true
+   },
+   {
+    "puerta": "WEBGL_lose_context: __worldHash y la captura del CCTV a ≤1/255",
+    "valor": "Hash 0d85dcf2 antes y después. Quedan 100 px de residuo (máx. 95) en las celdas de las figuras del andén, ya descrito por el revisor en los dos builds. El control sin pérdida da 1 px",
+    "cumple": true
+   },
+   {
+    "puerta": "Asfalto < balasto en las poses de día",
+    "valor": "Fukuoka 76,2 < 79,8 y Nishiki 80,1 < 84,3 cumplen. CCTV: 73,1 frente a un balasto de 65,5 de media (no cumple) o 73,3 en p75 (cumple por 0,2). Lo arbitra el integrador",
+    "cumple": false
+   },
+   {
+    "puerta": "Asfalto ≥ 70 en CCTV, Fukuoka y Nishiki",
+    "valor": "73,1 / 76,2 / 80,1",
+    "cumple": true
+   },
+   {
+    "puerta": "Andén ≥ asfalto + 20 y banda amarilla por encima de los dos (CCTV)",
+    "valor": "Andén p75 117,2 ≥ 93,1; banda 179,6",
+    "cumple": true
+   },
+   {
+    "puerta": "Desviación entre lotes ≥ 4 de luma",
+    "valor": "No se puede medir: en las tres poses solo se ve un lote de asfalto",
+    "cumple": false
+   },
+   {
+    "puerta": "Kiyomizu: ningún píxel de agua lila (tono 260–320°)",
+    "valor": "0 px en la mitad inferior (off: 33)",
+    "cumple": true
+   },
+   {
+    "puerta": "buildMs 'parcels' ≤ 290 ms y sin crecer",
+    "valor": "352,5 frente a 352,4 de off en headless con la máquina cargada: no crece, pero supera 290 en los dos",
+    "cumple": false
+   },
+   {
+    "puerta": "Se ve: ≥13 en 4 de 5 poses (mi mirada)",
+    "valor": "CCTV 13, Nishiki 12, Fukuoka 11,5, Nara 11,5, Kiyomizu 10,5: 1 de 5",
+    "cumple": false
+   },
+   {
+    "puerta": "?sectors=6&quality=low sin fallos",
+    "valor": "13 poses: 0 FAILED y 0 excepciones",
+    "cumple": true
+   },
+   {
+    "puerta": "tsc, npm test y build",
+    "valor": "tsc sale con 0; 922/922 tests; build ok",
+    "cumple": true
+   }
+  ],
+  "revisiones": [
+   {
+    "veredicto": "entra con arreglos",
+    "n": 10,
+    "bloquea": []
+   },
+   {
+    "veredicto": "entra con arreglos",
+    "magnitud": "Mirada a ciegas de unos tres segundos por pareja. «off» = ?canon&capture&parcelfast=legacy&lots=legacy y vale 10; «on» = ?canon&capture. Capturas propias en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/d5/D5-3-revision/{off,on}/.\n- dotonbori-cab-night: 10,5. El solar de la izquierda se oscurece y aparecen rayas de plaza tenues.\n- enoshima-exterior-day: 12. Las losas claras de detrás del tren pasan a solares oscuros con marcas.\n- kiyomizu-exterior-dusk: 10,5. Desaparece la mancha lila del borde izquierdo y queda un arrozal oscuro verdoso; el resto no cambia.\n- nagoya-cab-day: 10,2.\n- nagoya-cab-night: 10.\n- nara-cab-day: 11. El agua está menos saturada, el 畦 es algo más ancho y las filas de plantones solo se ven si amplías la imagen.\n- nishiki-cab-day: 12. La losa gris de la derecha pasa a aparcamiento oscuro con plazas blancas.\n- susukino-cab-day: 11,5.\n- tokyo-platform-cctv: 12,5. El 畑 desaparece y la losa clara pasa a aparcamiento. Es el mejor cambio, pero la grava se lee como un plano gris liso con barras amarillas enormes.\n- fukuoka-cab-day-4x3: 11,5. Aparcamiento oscuro con plazas a la izquierda, pero ocupa poca superficie a 640×480.\n- kamakura-cab-day-4x3: 10,5.\n- takayama-cab-day-4x3: 10. No veo diferencia.\n- tokyo-cab-day-4x3: 10,2.\n\nPoses reclamadas: fukuoka 11,5, cctv 12,5, nishiki 12, nara 11 y kiyomizu 10,5. Media 11,5. Ninguna de las cinco llega a ≥13 (0 de 5, y la regla pide 4 de 5). Conforme al acta, `lots` queda en legacy por defecto, con el texto «las parcelas no pasaron la puerta, entra solo la optimización». Coincido con la estimación del autor en que no llega, aunque mis números en nara y kiyomizu son más bajos.\n\nQué haría falta para llegar a 13, pose a pose:\n- cctv: grava con grano y valor real (moteado de 2–4 u, ±10 de luma, no un gris liso). Marcas de cuerda finas y de color cuerda, no barras amarillas de un metro. Uno o dos coches aparcados, que es lo que pone D5-1.\n- fukuoka y nishiki: el aparcamiento ya se lee, pero es pequeño y está quieto. Necesita coches o algún elemento vertical (valla baja, caseta de cobro 精算機, cartel P genérico sin marca). Más contraste de bordillo no basta.\n- nara: plantones con más presencia, en filas a 0,3–0,5 u legibles a 50–100 u, y agua con reflejo de cielo más claro. Ahora mismo el cambio solo se ve ampliando la imagen.\n- kiyomizu: quitar el lila es una corrección, no una mejora. Para llegar a 13 haría falta que el agua del atardecer devolviera el naranja del horizonte con brillo especular, y caballones que se leyeran en la ladera.\n\nFuera de la puerta, con las mismas parejas off/on, en las otras siete estaciones (b-pair/): ginza-ext-day 12, yokohama-ext-day 11,5, sendai-ext-day 11,5, karuizawa-ext-day 9,5 (peor: es un barrio green convertido en un mar de aparcamientos), y las vistas de cabina entre 10 y 10,5.",
+    "n": 5,
+    "bloquea": []
+   }
+  ]
+ },
+ {
+  "id": "D5-4",
+  "rama": "rc/d5-4-noche-calle",
+  "sha": "f9682456384395ec442767e8cdb98c49dbf4baf5",
+  "puertasMedidas": [
+   {
+    "puerta": "Mirada a ciegas ≥15 dotonbori-cab-night (mi estimación)",
+    "valor": "≈12,5",
+    "cumple": false
+   },
+   {
+    "puerta": "Mirada ≥13 nagoya-cab-night (mi estimación)",
+    "valor": "≈11,5 (los 袖看板 retirados para respetar el 駅名標 de Chukagai)",
+    "cumple": false
+   },
+   {
+    "puerta": "Mirada ≥13 susukino-cab-day (mi estimación)",
+    "valor": "≈12,5–13",
+    "cumple": false
+   },
+   {
+    "puerta": "Mirada ≥13 nishiki-cab-day (mi estimación)",
+    "valor": "≈12,5–13",
+    "cumple": false
+   },
+   {
+    "puerta": "≥8 peatones/bicis en cuadro y ≥3 de ≥12 px (sonda de proyección + oclusión)",
+    "valor": "susukino 32/9, nishiki 28/8, nagoya-night 38/9, dotonbori-night 7/3",
+    "cumple": true
+   },
+   {
+    "puerta": "Draws 66 poses == fusibles off",
+    "valor": "delta 0",
+    "cumple": true
+   },
+   {
+    "puerta": "Claves de programa",
+    "valor": "155/155, conjuntos idénticos",
+    "cumple": true
+   },
+   {
+    "puerta": "Sombra sin cambio",
+    "valor": "idéntica",
+    "cumple": true
+   },
+   {
+    "puerta": "Triángulos ≤ +1.000",
+    "valor": "+708 día / +866 noche",
+    "cumple": true
+   },
+   {
+    "puerta": "Área de halos y charcos ≤ 8 % (dotonbori-cab-night)",
+    "valor": "6,42 %",
+    "cumple": true
+   },
+   {
+    "puerta": "Contraste carril/balasto en el tercio inferior, wetness 0 y 1 (fusibles off ≥ referencia)",
+    "valor": "luma de la banda de vía idéntica con y sin sode (56,40/56,40 en seco; 49,03/49,03 mojado); 0 px cambiados en el tercio inferior de Nagoya; en Dōtonbori 1.678 px, todos en x 569–668, y 217–249 (luz sobre la casa de la derecha, fuera de la vía)",
+    "cumple": true
+   },
+   {
+    "puerta": "0 px de charco sobre balasto o andén",
+    "valor": "test: charco a ≥ 7,4 u del eje y en el fondo nunca dentro de un muro; ningún charco en el tercio inferior de las dos poses",
+    "cumple": true
+   },
+   {
+    "puerta": "tableros-tanda4 de noche ≥ fusibles off",
+    "valor": "88 lecturas de noche: 14 bajan. Por los 袖看板 como mucho −0,07 (hiroshima-d25: 8,93→8,86). Por peatones, que son aleatorios, el poste-hm de Kamakura d110 baja −0,55 (8,79→8,24). El cartel 250 y el poste-hm de Dōtonbori quedan iguales (4,04 y 5,63). Ninguna lectura cae bajo su suelo",
+    "cumple": false
+   },
+   {
+    "puerta": "HUD a 667×375 y 852×393 (rects reales, dotonbori y nagoya de noche)",
+    "valor": "ningún rect empeora con el paquete; los 1–2 rects por debajo de 4,5:1 son los mismos con los fusibles apagados (preexistentes, de D5-H)",
+    "cumple": true
+   },
+   {
+    "puerta": "Ningún kanji en espejo",
+    "valor": "test sobre la geometría (u crece a la derecha en las dos caras, separación 0,06 u); en las capturas カラオケ/パチンコ se leen al derecho. El arnés de ida y vuelta no lo he podido hacer: la cámara de cabina no ve las caras traseras",
+    "cumple": true
+   },
+   {
+    "puerta": "?canon&checkWorld con sode=off&street=off",
+    "valor": "8/8",
+    "cumple": true
+   },
+   {
+    "puerta": "Semántico con sode on cambia solo en neon-signs",
+    "valor": "solo neon-signs",
+    "cumple": true
+   },
+   {
+    "puerta": "Trece poses off idénticas a la base",
+    "valor": "10 de 13 a 0 px; nara 107 px, takayama 257 px, tokyo-platform-cctv 342 px y nishiki 8 px, todos de los pasajeros de andén con Math.random, que es dinámico y anterior al paquete",
+    "cumple": true
+   }
+  ],
+  "revisiones": [
+   {
+    "veredicto": "entra con arreglos",
+    "n": 10,
+    "bloquea": []
+   },
+   {
+    "veredicto": "no entra",
+    "magnitud": "Off = 10, mirada a ciegas de unos 3 s por pareja, 800×370 (las 4×3 a 640×480), capturas propias:\n- dotonbori-cab-night: 10,5 (reclama ≥ 15, NO llega)\n- enoshima-exterior-day: 10,3 (figuras diminutas junto a la vía)\n- kiyomizu-exterior-dusk: 10 (sin diferencia)\n- nagoya-cab-day: 11,5\n- nagoya-cab-night: 11 (reclama ≥ 13, NO llega)\n- nara-cab-day: 9,5 (PEOR: peatones sobre el agua del arrozal)\n- nishiki-cab-day: 12,5 (reclama ≥ 13, NO llega, por poco)\n- susukino-cab-day: 12 (reclama ≥ 13, NO llega)\n- tokyo-platform-cctv: 10 (sin diferencia)\n- fukuoka-cab-day-4x3: 10,3\n- kamakura-cab-day-4x3: 10,2\n- takayama-cab-day-4x3: 10 (solo cambia el pasajero aleatorio)\n- tokyo-cab-day-4x3: 10,8\nMedia de las cuatro reclamadas: (10,5 + 11 + 12 + 12,5) / 4 = 11,5. Ninguna alcanza su mínimo. A tamaño de móvil (667×375, DSF 1,5, quality=low) la gente se ve algo más (Susukino ≈ 12,5, Nishiki ≈ 13), pero Dōtonbori sigue en ≈ 11.",
+    "n": 9,
+    "bloquea": [
+     "La primera puerta no se cumple en ninguna de las cuatro poses reclamadas"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "D5-H",
+  "rama": "rc/d5-h-hud",
+  "sha": "f361750cc05dbf245a01e22588ef9388e45a0ce5",
+  "puertasMedidas": [
+   {
+    "puerta": "Ningún panel del HUD sobre 戸締, ATS y 次は en la vista amplia a 640×480 (30 estaciones paradas)",
+    "valor": "戸締 100→0, ATS 55→0, 次は 0→0 en las 30",
+    "cumple": true
+   },
+   {
+    "puerta": "Ningún panel del HUD sobre 戸締, ATS y 次は en la vista amplia a 667×375 DSF 1,5 (30 estaciones)",
+    "valor": "戸締 65→0, ATS 42,3→0, 次は 0→0 en las 30",
+    "cumple": true
+   },
+   {
+    "puerta": "Empleado de andén libre en la vista amplia (30 estaciones, 640/667/844/852)",
+    "valor": "Tapado como máximo: base 26,7/54,1/13,9/13,2 %, rama 0 % en todas",
+    "cumple": true
+   },
+   {
+    "puerta": "駅名標 del maquinista parado libre en la vista amplia (regresión del revisor B)",
+    "valor": "0 % tapado en las 30 estaciones a 640, 667, 844 y 852 (Uji 31,7→0, Kiyomizu 20,8→0 frente a la versión anterior)",
+    "cumple": true
+   },
+   {
+    "puerta": "Vista amplia a 844×390 y 852×393: 戸締/ATS",
+    "valor": "844: 13/14,3 → 0/0; 852: 13/15 → 0/0 (30 estaciones)",
+    "cumple": true
+   },
+   {
+    "puerta": "Vista amplia a 800×370: 戸締/ATS (fuera de la lista del acta, medido)",
+    "valor": "22,7/21,6 → 4,5/4,3 %, borde inferior de la franja de leyendas con la cara del testigo entera",
+    "cumple": false
+   },
+   {
+    "puerta": "Botones del HUD ≥ 44 px en la vista amplia",
+    "valor": "640: 4 → 0; 667/844/852: 0 → 0",
+    "cumple": true
+   },
+   {
+    "puerta": "La vista por defecto (clásica) no cambia",
+    "valor": "Rects, lente y draws idénticos a la base a 640, 667, 800 y 844, en cabina, exterior y andén; __table clásica idéntica en 66/66",
+    "cumple": true
+   },
+   {
+    "puerta": "?hud=legacy devuelve el HUD de 0.2.3",
+    "valor": "A 640×480, vista amplia: rects, lente (57,33°) y draws idénticos a la base",
+    "cumple": true
+   },
+   {
+    "puerta": "?frame=legacy no recibe el diseño amplio",
+    "valor": "Clase cabview-wide ausente; lente 68° y rects iguales a la base a 667",
+    "cumple": true
+   },
+   {
+    "puerta": "Cámaras exterior y de andén con la preferencia amplia",
+    "valor": "Diseño base, idéntico a la base (Uji exterior: empleado 0→0)",
+    "cumple": true
+   },
+   {
+    "puerta": "Nombre de la próxima estación sin recortar con el HUD amplio",
+    "valor": "0 de 30 recortados a 667 y a 640 (base 0)",
+    "cumple": true
+   },
+   {
+    "puerta": "Coste: no más draws, sombra ni programas que la base (regla 6)",
+    "valor": "Clásica: 66/66 idénticas. Amplia: draws, tri y sombra idénticos, programas −1/−2. 30 estaciones × 5 tamaños: +0",
+    "cumple": true
+   },
+   {
+    "puerta": "role=group + aria-labelledby + aria-pressed en las filas de opciones (UI.ts:1084 y el panel Atmósfera)",
+    "valor": "6 filas de Pausa y 3 de Atmósfera con grupo con nombre; estación, clima y auto con aria-pressed; tests en verde",
+    "cumple": true
+   },
+   {
+    "puerta": "?canon&checkWorld con cabview=classic",
+    "valor": "8 de 8",
+    "cumple": true
+   },
+   {
+    "puerta": "Las trece poses idénticas a la base con el fusible apagado",
+    "valor": "10/13 a 0 px; las 3 restantes (30/229/313 px) igual que base contra base (29/216/269 px): pasajeros sin sembrar",
+    "cumple": true
+   }
+  ],
+  "revisiones": [
+   {
+    "veredicto": "entra con arreglos",
+    "n": 5,
+    "bloquea": []
+   },
+   {
+    "veredicto": "entra con arreglos",
+    "magnitud": "Primera mirada a ciegas, canvas de las trece, «off» = 10:\n- dotonbori-cab-night: 10\n- enoshima-exterior-day: 10\n- kiyomizu-exterior-dusk: 10\n- nagoya-cab-day: 10\n- nagoya-cab-night: 10\n- nara-cab-day: 10\n- nishiki-cab-day: 10\n- susukino-cab-day: 10\n- tokyo-platform-cctv: 10\n- fukuoka-cab-day-4x3: 10\n- kamakura-cab-day-4x3: 10\n- takayama-cab-day-4x3: 10\n- tokyo-cab-day-4x3: 10\n\nD5-H no reclama poses: es HUD sin fusible y la vista por defecto, la clásica, no cambia. La media de poses reclamadas no aplica, y la de las trece es 10,0.\n\nPUERTA DE LENA: % de la celda tapada por paneles del HUD, base → rama. Parado, a las 13:00, en Tokio, Nagoya, Takayama y Dōtonbori, que dan las mismas cifras de 戸締/ATS/次は.\n\nAMPLIA\n- 640×480: 戸締 100→0, ATS 55→0, 次は 0→0. Empleado libre: Tokio 100→100 (solo el 25 % en pantalla), Nagoya 77→100, Takayama 75→100, Dōtonbori 82→100.\n- 667×375 con DSF 1,5: 戸締 65→0, ATS 42,3→0, 次は 0→0. Empleado libre 55–57→100.\n- 844×390: 戸締 13→4,3, ATS 14,3→4,8, 次は 0→0. Empleado libre: Tokio 86→100, el resto 98–99→100.\n- 852×393: 戸締 13→0, ATS 15→0, 次は 0→0. Empleado libre: Tokio 87→100, el resto 98–100→100.\n\nCLÁSICA\n- 640×480: 戸締 13,6→0, ATS 0→0, 次は 0→0. Empleado libre: Tokio 35→100, Nagoya 54→100, Takayama 59→100, Dōtonbori 50→100.\n- 667×375: 戸締 80→60, ATS 65,5→49,1, 次は 0→0. Empleado libre: Tokio 19→100, Nagoya 40→100, Takayama 51→100, Dōtonbori 30→100.\n- 844×390: 戸締 73,4→73,4, ATS 85→85, 次は 0. Empleado libre: Tokio 65, Dōtonbori 85, Nagoya 95, Takayama 100 (sin cambio).\n- 852×393: 戸締 69,1→69,1, ATS 80→80, 次は 0. Empleado libre: Tokio 68, Dōtonbori 86, Nagoya 95, Takayama 100 (sin cambio).\n- 800×370, por defecto, fuera de la lista: 戸締 86,4 y ATS 90,9 en la base y en la rama.\n\nREGRESIONES fuera de la tabla:\n- Amplia a 667, Kiyomizu: el empleado pasa de 100 a 88 % libre, y el 駅名標 queda en parte bajo ON BOARD/BEST. En Uji el 駅名標 queda casi entero tapado.\n- Exterior en Uji a 667: el sprite del empleado pasa de 100 a 65 % libre.",
+    "n": 6,
+    "bloquea": []
+   }
+  ]
+ }
+]

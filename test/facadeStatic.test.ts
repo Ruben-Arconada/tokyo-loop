@@ -316,7 +316,7 @@ test('un cambio de carteles (setFacadeBoards) hace que cada pool vuelva a respon
 })
 
 test('el vértice lee la respuesta tras una rama UNIFORME; los bucles 64/30/24 solo viven al otro lado', () => {
-  // The switch is a shared uniform, never a define: one program either way (155 keys).
+  // This switch (aFacStatic or the loops) is a shared uniform, not a define: one program either way (155 keys).
   assert.match(SHADER, /FACADE_STATIC_UNIFORM = \{ value: GFX\.facadeStatic \? 1 : 0 \}/)
   assert.match(SHADER, /uFacStaticOn: FACADE_STATIC_UNIFORM,/)
   assert.ok(!/defines[^\n]*STATIC/i.test(SHADER) && !/#if(n?def)?[^\n]*STATIC/i.test(SHADER))

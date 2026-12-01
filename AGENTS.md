@@ -457,7 +457,8 @@ que firmó el equipo (qué significa el objetivo «×4», vetos y presupuesto), 
 11. **Un `if` sobre un uniform NO apaga el coste de un fragmento** (quinta
     tanda, `SISTEMAS-0.2.4.md` §22). La GPU aplana la rama y ejecuta los dos
     lados: el «hueco de ventana» de la fachada, dentro de `if (depthK > 0.0)`,
-    costaba ≈ +9 % del frame en una parada de ciudad con su fusible apagado.
+    costaba +9,8 % del frame en paradas de ciudad con su fusible apagado (8
+    de 8 parejas contra lo publicado; encendido de verdad, +6,2 %).
     Lo que tenga que salir del frame sale del programa (un `#define`, como
     `FACADE_REVEAL`) o de la escena. Un fusible que promete «apagado no
     cuesta» se mide apagado.

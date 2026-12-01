@@ -66,6 +66,7 @@ import { audio, type AnnounceSegment } from '../audio/AudioEngine'
 import { ARC_SIZE, NAME_REPEAT_GAP } from '../data/paClips'
 import { Controls } from '../ui/Controls'
 import { UI } from '../ui/UI'
+import { WIDE_HUD_CLASS, refitToHud } from '../ui/cabViewHud'
 import { STATIONS, type StationDef } from '../data/stations'
 import { getStationMelody, DOOR_CHIME_OPEN, DOOR_CHIME_CLOSE, BOARDING_DONE_CUE } from '../data/melodies'
 import { makeBallastTexture, makeTracksideWearTexture, WINDOW_DUSK_UNIFORM } from './signage'
@@ -1454,8 +1455,9 @@ export class Game {
             // switch, as cityFabric asks it): its wires cross the band of the signs on the driver's left.
             poles: utilityPoles(this.track, GFX.poleClearance ? platformStops(this.track) : [], undefined, GFX.poleClearance ? this.shells : undefined),
             // The balconies cityFabric built (its own call, read-only; none under ?facdepth=off or the legacy facade),
-            // asked only for the lots that hang signs and without the driver's sight lines, which only ever take a
-            // balcony away: a superset (the same 82 / 108 boxes on today's plan), for a few ms instead of ~130.
+            // asked only for the lots that hang signs and with neither of the two things that only ever take a
+            // balcony away (the driver's sight lines and the orbit's gate): a superset of what was built, whatever
+            // the front, for a few ms instead of ~130. A sign is refused where a balcony might be.
             balconies: GFX.facadeDepth && !GFX.facadeLegacy ? fabricBalconies(getFabricLots().filter(sodeLot), this.track, [], GFX.facadeFamilies, false, false) : [],
           },
           sodeFronts,
@@ -2605,7 +2607,7 @@ export class Game {
   /** The lens currently applied: field of view and lens shift (framing.ts). */
   private framing: Framing = { fovY: 68, fovX: 0, shiftY: 0 }
   /** Last HUD measurement and the viewport it was taken at — see measureHudGap. */
-  private hudGap: { w: number; h: number; input: FramingInput | null } = { w: 0, h: 0, input: null }
+  private hudGap: { w: number; h: number; wide: boolean; input: FramingInput | null } = { w: 0, h: 0, wide: false, input: null }
   private safeProbe: HTMLDivElement | null = null
 
   /**
@@ -2626,20 +2628,18 @@ export class Game {
     const cam = this.camera
     const w = Math.max(1, this.renderer.domElement.clientWidth || window.innerWidth)
     const h = Math.max(1, this.renderer.domElement.clientHeight || window.innerHeight)
-    // The HUD first takes the layout of the view the player ASKED for, so the rects measured are that view's.
-    if (refit) this.ui?.setEffectiveCabView(null)
-    let input = refit ? this.measureHudGap(w, h) : null
-    if (input) {
-      this.framing = solveFraming(input)
-      // The wide solver found no lens at this size and fell back to the classic one: the HUD follows the
-      // lens (D5-H), and the classic lens is then solved against ITS OWN HUD. One more measure and one
-      // more solve, on a refit only (resize, change of view or camera) — it cannot loop: the second
-      // solve is told the view and never looks at the wide one again.
-      if (this.ui?.setEffectiveCabView(input.mode === 'cab' ? (this.framing.view ?? null) : null)) {
-        this.hudGap = { w: 0, h: 0, input: null }
-        input = this.measureHudGap(w, h)
-        this.framing = solveFraming({ ...input, view: 'classic' })
-      }
+    // The lens is fitted to the HUD as it is laid out for the view the lens really takes (cabViewHud.refitToHud:
+    // measure for the view asked for, solve, and if the wide solver fell back to the classic lens, once more
+    // against the classic HUD). On a refit only — a resize, a change of view or of camera — never per frame.
+    let input: FramingInput | null = null
+    if (refit) {
+      const fitted = refitToHud({
+        setEffective: (view) => this.ui?.setEffectiveCabView(view) ?? false,
+        measure: () => this.measureHudGap(w, h),
+        solve: (i, forceClassic) => solveFraming(forceClassic ? { ...i, view: 'classic' } : i),
+      })
+      input = fitted.input
+      this.framing = fitted.framing
     }
     cam.fov = this.framing.fovY
     if (this.framing.shiftY !== 0) {
@@ -2695,10 +2695,14 @@ export class Game {
     const base = { width: w, height: h, mode, legacy: GFX.frame === 'legacy', cab: CAB_FRAMING }
     const layers = Array.from(document.querySelectorAll('.hud, .controls-layer'))
     const laidOut = layers.length > 0 && layers.every((el) => el.getClientRects().length > 0)
-    if (!laidOut && this.hudGap.input && this.hudGap.w === w && this.hudGap.h === h) {
+    const root = document.documentElement
+    // The remembered rects are those of ONE layout: the wide view's HUD and the classic one's are not each
+    // other's (after a fall back to the classic lens, a capture without HUD would fit the wide lens to the
+    // classic rects).
+    const wide = root.classList.contains(WIDE_HUD_CLASS)
+    if (!laidOut && this.hudGap.input && this.hudGap.w === w && this.hudGap.h === h && this.hudGap.wide === wide) {
       return { ...base, hud: this.hudGap.input.hud, safe: this.hudGap.input.safe }
     }
-    const root = document.documentElement
     const captureHud = root.getAttribute('data-capture-hud')
     if (!laidOut && captureHud !== null) root.removeAttribute('data-capture-hud')
     try {
@@ -2706,7 +2710,7 @@ export class Game {
       const safe = this.readSafeArea()
       const input: FramingInput = { ...base, hud, safe }
       // Only a real measurement is remembered.
-      if (hud.length > 0) this.hudGap = { w, h, input }
+      if (hud.length > 0) this.hudGap = { w, h, wide, input }
       return input
     } finally {
       if (!laidOut && captureHud !== null) root.setAttribute('data-capture-hud', captureHud)

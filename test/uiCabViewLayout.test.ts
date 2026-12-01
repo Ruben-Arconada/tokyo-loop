@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { WIDE_HUD_CLASS, paintWideHud, wideHudActive } from '../src/ui/cabViewHud.ts'
+import { WIDE_HUD_CLASS, paintWideHud, refitToHud, wideHudActive } from '../src/ui/cabViewHud.ts'
 
 // D5-H (Lena): the wide cab view lays the HUD out around the desk it frames.
 // The classic view (the default), the outside cameras and `?hud=legacy` must
@@ -69,12 +69,13 @@ test('una caída a la lente clásica se resuelve en un re-encaje acotado y estab
     solves++
     return { view: view === 'classic' || hud === 'wide-hud' ? ('classic' as const) : ('wide' as const), fittedTo: hud }
   }
-  const refit = () => {
-    setEffective(null)
-    let framing = solve(measure())
-    if (setEffective(framing.view)) framing = solve(measure(), 'classic')
-    return framing
-  }
+  // The SAME function Game.applyProjection runs (cabViewHud.refitToHud), not a copy of its steps.
+  const refit = () =>
+    refitToHud({
+      setEffective,
+      measure: () => ({ mode: 'cab' as const, hud: measure() }),
+      solve: (input, forceClassic) => solve(input.hud, forceClassic ? 'classic' : undefined),
+    }).framing
   setEffective(null)
   for (let i = 0; i < 4; i++) {
     solves = 0
@@ -227,3 +228,22 @@ test('H1 · móvil apaisado: la línea de carga y puntuación tiene tope antes d
   assert.match(decl(ruleOf(body, ':root.hud-rc.cabview-wide .hud-left-stack > .occupancy-chip'), 'max-width'), /- 96px\)$/)
   assert.match(ruleOf(body, ':root.hud-rc.cabview-wide .score-value'), /flex: none/)
 })
+
+test('Game ajusta la lente con refitToHud y recuerda los rects del HUD por diseño (amplio o clásico)', () => {
+  const game = readFileSync(new URL('../src/game/Game.ts', import.meta.url), 'utf8')
+  const at = game.indexOf('  private applyProjection(refit = false) {')
+  const body = game.slice(at, game.indexOf('cam.fov = this.framing.fovY', at))
+  assert.match(body, /refitToHud\(\{/)
+  assert.match(body, /setEffective: \(view\) => this\.ui\?\.setEffectiveCabView\(view\) \?\? false/)
+  assert.match(body, /solve: \(i, forceClassic\) => solveFraming\(forceClassic \? \{ \.\.\.i, view: 'classic' \} : i\)/)
+  // Nothing of it outside a refit: the per-frame call passes refit = false.
+  assert.match(body, /if \(refit\) \{/)
+  // The cache of HUD rects is one layout's: a classic measurement is never handed to the wide solver.
+  assert.match(game, /this\.hudGap\.wide === wide/)
+  assert.match(game, /this\.hudGap = \{ w, h, wide, input \}/)
+  // In another camera the report is «none»: the wide layout is the cab's only.
+  let reported: unknown = 'unset'
+  refitToHud({ setEffective: (v) => ((reported = v), false), measure: () => ({ mode: 'exterior' as const }), solve: () => ({ view: 'wide' as const }) })
+  assert.equal(reported, null)
+})
+

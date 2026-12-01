@@ -1,0 +1,284 @@
+{
+ "confirmados": [
+  {
+   "titulo": "El valor por defecto de facdepth se justifica con una mirada a ciegas hecha con el hueco pintado encendido, y ese hueco ya no se publica",
+   "fichero": "docs/panel-equipo/informe-integracion-tanda5.md",
+   "linea": 262,
+   "escenario": "El §7 dice «facdepth (lo construido) encendido: Susukino 14 → 16–17 en la mirada», y gfxFlags.ts:481-482 y el §6.2 dicen que lo que premiaron los jueces en Susukino «es geometría». Pero el 14 sale del grupo fachada de la mirada 1, y el 16 y el 17 salen de todo/todoL de la mirada 2, hecha sobre 2d251ed. Ahí FACADE_DEPTH_UNIFORM = facadeDepth && facadeStatic = 1, así que el hueco pintado estaba encendido. Los jueces citan precisamente lo que ahora va compilado fuera: en RESULTADO-mirada-2 todo/todoL de susukino dicen «ventanas reales», «ventanas con marco», «ventanas con cristal», y en la mirada 1 fachada, «ventanas con marco». Ninguna mirada comparó facdepth=on con facreveal apagado, que es la configuración que se publica. Tampoco hay serie que dé el «aportaba 10,5–11 fuera de Susukino» del hueco (línea 266): ese grupo apagaba a la vez facdepth y kanbantext. Las capturas de docs/art-0.2.4/after, re-hechas en 99e82bb, ya no son la imagen que vieron los jueces.",
+   "gravedad": "arreglar antes de publicar",
+   "arreglo": "Decir en el §7, y en gfxFlags.ts:481, que el 16–17 se midió con el hueco pintado encendido y que el reparto geometría/hueco es una suposición sin medir. Lo ideal es una mirada corta con facreveal=on contra off en susukino, nagoya y tokyo antes de citar la cifra como razón.",
+   "lente": "verdad",
+   "veredictos": [
+    {
+     "refutado": false,
+     "porque": "El hallazgo es cierto, pero es un fallo de redacción y no de código. Lo he comprobado en el repositorio.\n\n(1) En 2d251ed, donde se hizo la mirada 2, `FACADE_DEPTH_UNIFORM` vale `GFX.facadeDepth && GFX.facadeStatic`. En el fragmento de esa versión, el hueco con carpintería (`sashM`), el escaparate pintado y los toldos pintados dependen de `depthK = uFacDepthOn*…`, así que el hueco pintado estaba encendido en todo/todoL. En HEAD, `FACADE_DEPTH_UNIFORM` vale `GFX.facadeReveal` y el hueco depende de `#ifdef FACADE_REVEAL`, que por defecto vale false (gfxFlags.ts:568).\n\n(2) Las cifras salen de donde dice el hallazgo. El 14 es la mediana de susukino-cab-day en el grupo fachada de la mirada 1. El 16 y el 17 son las medianas de todo y todoL de la mirada 2, comparados contra lo publicado; en esos dos grupos también influyen la calle con gente y los demás grupos, no solo facdepth. Los jueces citan «ventanas con marco», «ventanas con cristal» y «ventanas reales», que es justo lo que ahora se compila fuera. También citan toldos y escaparates, que en Susukino sí son geometría (ArtPass021.ts:395-424). Por eso §6.2 y gfxFlags.ts:481-482 se quedan cortos al decir que lo premiado «es geometría»: en parte lo era y en parte no.\n\n(3) No hay ninguna mirada que compare facdepth encendido contra facreveal apagado. Tampoco ninguna serie aísla el hueco. El «10,5–11 fuera de Susukino» de la línea 266 sale del grupo fachada de la mirada 1, cuyas medianas fuera de Susukino van de 10 a 11 (nagoya-noche 10,5, tokyo 11, cctv 11…). Ese grupo apagaba facdepth y kanbantext a la vez.\n\nEs «menor» porque solo está mal la justificación. La decisión que se publica no cambia de sentido: facdepth encendido no cuesta GPU, y la geometría de Susukino que citan los jueces sigue en el build. Lo que hay que corregir son el §7, el §6.2 y el comentario de gfxFlags.ts, para que digan que el 16–17 se midió con el hueco pintado encendido, que el reparto entre geometría y hueco no se ha medido y que el 10,5–11 es del grupo facdepth+kanbantext.",
+     "gravedadReal": "menor"
+    },
+    {
+     "refutado": false,
+     "porque": "I could not refute it. The defect is real, but it sits in the documentation, not in the code, so I rate it lower than the other reviewer did.\n\n1) In 2d251ed, the commit the second look was run on, `src/game/facadeShader.ts:399` has `FACADE_DEPTH_UNIFORM = { value: GFX.facadeDepth && GFX.facadeStatic ? 1 : 0 }`, and `facreveal` did not exist yet. In the first look, from the integration of d7242aa, `facdepth` also turned on the painted reveal. So every judgement that `facdepth` was on was made with the painted reveal switched on.\n\n2) In HEAD (6f43612), that part is compiled out by default: `gfxFlags.ts:568 facadeReveal: false`, and `facadeShader.ts:1160` puts `#ifdef FACADE_REVEAL` around `depthK`, which otherwise is `const 0`. The window reveal and frame, the sill, the ground-floor shopfront and the painted awnings on the fabric are gone. No look compared `facdepth=on` with the reveal on against `facdepth=on` with it off. `LEEME.md` lists the groups and the fabric group is `facdepth=off&kanbantext=off`, so it switches the reveal and the sign lettering at the same time.\n\n3) The 14 → 16–17 figure in §7 (line 262) comes from different groups. The 14 is from the first look's fabric group at susukino-cab-day. The 16 and 17 are from `todo` and `todoL` against the published build in the second look. Those groups also turn on street, sode, lots, the neighbourhood and so on, and the judges mention people on the pavements. So even setting the reveal aside, the 16–17 cannot be credited to `facdepth` alone.\n\n4) The \"10,5–11 fuera de Susukino\" claimed for the reveal (line 266) comes from that mixed group. At Nagoya day and Nagoya night, all three judges talk only about the lettering on the pink sign, which is `kanbantext` and not the reveal. Only tokyo-cab mentions window bars (\"montantes\").\n\n5) Part of the claim in `gfxFlags.ts:481` (\"what the blind look liked at Susukino is geometry\") does hold. The pink and green awnings and the shopfronts on the Susukino edge are geometry in `ArtPass021` (`awningOf`, `pane(finished…)`, `buildUrbanEdge(..., GFX.facadeDepth)`), and they are still shipped. But \"ventanas con marco\", \"ventanas reales\" and \"ventanas con cristal\" could be either the `ArtPass021` panes or the painted reveal on the fabric. That split was never measured.\n\nWhat this means in production: on a Pages phone with the default settings, the image is not the one the judges scored. With `?facreveal=on` it would be closer, but with the post-6f43612 code. The code works and costs no more GPU than the published build, and nothing breaks for the player. What fails is the justification of a default in the decision document. The fix is to reword one line in §7 and in `gfxFlags.ts`, or to run a short `facreveal=on` vs `off` look. It does not hold back the build.",
+     "gravedadReal": "menor"
+    }
+   ]
+  },
+  {
+   "titulo": "El comentario del fusible facadeReveal cita «≈ +9 %, 12 de 12», una serie que no mide el hueco; el informe y SISTEMAS dan +6 % (6 de 6)",
+   "fichero": "src/game/gfxFlags.ts",
+   "linea": 478,
+   "escenario": "El comentario dice «≈ +9 % … six city stops at 22:00, paired against the published build, 12 of 12». En gpu-tanda5.json, las únicas series nocturnas de 12 parejas en 12 son todoMenosSolares (+10,59) y sinSolaresCochesNiBarrio (+8,67). En las dos están encendidos también los rótulos con letra, los 袖看板, la calle y facdepth, así que no aíslan el hueco. Con el fusible apagado, las series son diezFusiblesApagados (+9,84, 8 de 8), la bisección de a923e55 (+10,42, 6 de 6) y el experimento sinBloqueDeTexto (+9,55, 6 de 6). Lo que cuesta el hueco cuando se enciende es conFacreveal=on: +6,2 (6 de 6), y es la cifra que dan el informe (§6.2 y §7, «+6 %») y SISTEMAS-0.2.4. facadeShader.ts habla de «+9 %», el commit 6f43612 de «una décima parte» y el JSON de 9,84. Son tres cifras distintas para la misma cosa.",
+   "gravedad": "arreglar antes de publicar",
+   "arreglo": "Cambiar el comentario a lo que hay en el JSON: «con el fusible apagado (uniform) costaba ≈ +10 % de noche en ciudad (diez fusibles apagados, 8 de 8; bisección D5-2 +10,4 %, 6 de 6); compilado y encendido cuesta +6,2 % (6 de 6)». Usar la misma cifra en facadeShader.ts y en AGENTS.md regla 11.",
+   "lente": "verdad",
+   "veredictos": [
+    {
+     "refutado": false,
+     "porque": "El comentario existe y dice exactamente lo que cita el hallazgo (gfxFlags.ts:476-479): «≈ +9 % of GPU wherever facades fill the frame (six city stops at 22:00, paired against the published build, 12 of 12)». En docs/rc/rc-0.2.4/gpu-tanda5.json las únicas series nocturnas con 12 parejas de 12 son noche.todoMenosSolares (+10,59) y noche.sinSolaresCochesNiBarrio (+8,67). Las dos llevan encendidos más fusibles a la vez, así que no aíslan el hueco. Lo que sí lo aísla, con el fusible apagado, es: diezFusiblesApagados (+9,84, 8 de 8), la bisección a923e55 (+10,42, 6 de 6), sinBloqueDeTexto (+9,55, 6 de 6) y sinProfundidadEnElFragmento, que baja a +1,41. Por tanto, la procedencia «12 of 12» está mal citada, y en eso el defecto es real.\n\nPero el hallazgo exagera en dos cosas. La primera: la cifra «≈ +9 %» sí cuadra con el coste medido con el fusible apagado (9,5–10,4), y facadeShader.ts:408, AGENTS.md regla 11 y SISTEMAS:1044 la usan de forma coherente para eso mismo. La segunda: el +6 % de SISTEMAS:286, que corresponde a conFacreveal=on (+6,2, 6 de 6), mide otra cosa: lo que cuesta el hueco compilado y encendido. Así que no son «tres cifras distintas para la misma cosa». «Una décima parte» (commit) y 9,84 (JSON) son lo mismo redondeado.\n\nEs solo un comentario de código con la fuente mal atribuida; no cambia el comportamiento ni las cifras publicadas.",
+     "gravedadReal": "menor"
+    },
+    {
+     "refutado": false,
+     "porque": "El defecto está en un comentario, no en código que se ejecute. Con los datos delante, la cita está mal. En gpu-tanda5.json, las únicas series nocturnas que dan «12 de 12» son todoMenosSolares (+10,59) y sinSolaresCochesNiBarrio (+8,67), y en las dos están encendidos varios fusibles más, así que no miden el hueco por separado. Las series con el fusible apagado tienen 8 o 6 parejas: diezFusiblesApagados da +9,84 (8 de 8), la bisección de a923e55 +10,42 (6 de 6) y sinBloqueDeTexto +9,55 (6 de 6). El experimento sinProfundidadEnElFragmento baja a +1,41, de modo que el hueco explica unos 8 puntos. Por tanto el «≈ +9 %» con el fusible apagado se puede defender en el orden de magnitud. Lo falso es la procedencia: «paired against the published build, 12 of 12». Además, la cifra no se distingue de lo que cuesta compilado y encendido, que es conFacreveal=on: +6,2 (6 de 6). Ese +6 % es el que dan el informe (líneas 233, 249 y 266) y SISTEMAS-0.2.4.md:286. En facadeShader.ts:408 pone +9 %. Ninguna guarda ni ningún test corrige esto, porque es texto. Nada de esto se nota en producción. En el build de Pages, en un teléfono, facadeReveal está apagado y compilado fuera (FACADE_REVEAL es un define). Con ?facreveal=on el comportamiento es el previsto. Solo puede despistar a quien lea el código o deba decidir con esa cifra. Es una incoherencia de documentación real pero menor, y no bloquea publicar.",
+     "gravedadReal": "menor"
+    }
+   ]
+  }
+ ],
+ "refutados": [
+  {
+   "titulo": "Las dos fuentes de las cifras de GPU que cita la documentación no están en el repositorio",
+   "fichero": "docs/panel-equipo/informe-integracion-tanda5.md",
+   "linea": 185,
+   "escenario": "El informe (líneas 185 y 243) y SISTEMAS-0.2.4.md:974 basan la decisión de facreveal (+6,2 % encendido, 6 de 6; −0,9 % con los valores por defecto; draws +0 en 66 poses) en docs/rc/rc-0.2.4/gpu-tanda5.json y cost-table-tanda5.json. `git status` da los dos como `??`: no están en ningún commit. Quien lea la RC publicada no puede comprobar ninguna de esas cifras. Los números locales sí coinciden con el informe: trasCompilarFueraElHueco.conFacreveal=on da mediana 6,2 y 6 de 6, y defectoPropuesto da −0,91 y 3 de 8.",
+   "gravedad": "arreglar antes de publicar",
+   "arreglo": "`git add docs/rc/rc-0.2.4/gpu-tanda5.json docs/rc/rc-0.2.4/cost-table-tanda5.json` de forma explícita (nunca -A) y meterlos en un commit antes del push.",
+   "lente": "hueco",
+   "veredictos": [
+    {
+     "refutado": true,
+     "porque": "El hallazgo es falso. `git ls-files` encuentra docs/rc/rc-0.2.4/gpu-tanda5.json y cost-table-tanda5.json, así que git los sigue. Se añadieron en el commit 99e82bb, que es HEAD, y `git diff HEAD` no muestra cambios en esa carpeta. `git status --short` solo marca como `??` las dos carpetas docs/panel-equipo/ciego-0.2.4-sesion-9*, no esos JSON. Las citas del informe (líneas 185 y 243) y de SISTEMAS-0.2.4.md:974 apuntan a ficheros que están en el commit, así que quien lea la RC publicada puede comprobar las cifras.",
+     "gravedadReal": "no es un defecto"
+    },
+    {
+     "refutado": true,
+     "porque": "La premisa es falsa. `git ls-files docs/rc/rc-0.2.4` sí lista `gpu-tanda5.json` y `cost-table-tanda5.json`. `git status --porcelain docs/rc/` no devuelve nada, así que no están como `??` y tampoco tienen cambios sin guardar. `git log -- <ficheros>` muestra que entraron en el commit HEAD 99e82bb de rc-0.2.4. `git diff HEAD` sobre esa carpeta sale vacío. Los dos ficheros van, por tanto, en el mismo commit que el informe (líneas 185 y 243) y SISTEMAS-0.2.4.md:974, que los citan. Quien lea la RC publicada puede comprobar las cifras. Lo único sin guardar en git son las carpetas docs/panel-equipo/ciego-0.2.4-sesion-9*/, que no tienen nada que ver. Además, aunque faltaran, solo serían pruebas de documentación: no cambian nada del build de Pages ni de lo que ve un teléfono con ningún fusible.",
+     "gravedadReal": "no es un defecto"
+    }
+   ]
+  }
+ ],
+ "menores": [
+  {
+   "titulo": "La imagen por defecto (sin el hueco pintado) no la ha juzgado ninguna mirada a ciegas, y con el hueco se apaga también el realce nocturno de los escaparates ruidosos",
+   "fichero": "src/game/facadeShader.ts",
+   "linea": 1646,
+   "escenario": "Hasta 2d251ed, con los valores por defecto, uFacDepthOn valía 1. Así se juzgaron las dos miradas «Todo»: Susukino 16–17 y Dōtonbori-noche 15. Ahora depthK es la constante 0, y con ella desaparecen el toldo y el escaparate pintados del tejido y también el factor `1 + LOUD_SHOP_BOOST(1.6)·depthK`. Los escaparates de las calles ruidosas brillan de noche hasta 2,6 veces menos de cerca que en el build juzgado. Ni gfxFlags.ts:473 ni la tabla de SISTEMAS mencionan este realce entre lo que quita facreveal. El informe afirma, en la línea 229, que «lo que la mirada premió en Susukino es geometría y se queda», pero después del cambio solo se midió la GPU, no se hizo ninguna mirada. No es una regresión frente a lo publicado: esa ruta es la imagen publicada.",
+   "gravedad": "menor",
+   "arreglo": "Añadir «y el realce nocturno de los escaparates en distritos ruidosos (LOUD_SHOP_BOOST)» a la documentación de facadeReveal en gfxFlags y SISTEMAS. En el informe, presentar la frase de Susukino como hipótesis o hacer una mirada de Susukino y Dōtonbori-noche con los valores por defecto.",
+   "lente": "hueco"
+  },
+  {
+   "titulo": "La cifra de coste del comentario de facadeReveal no coincide con su fuente",
+   "fichero": "src/game/gfxFlags.ts",
+   "linea": 476,
+   "escenario": "El comentario dice que el código del hueco «cuesta ≈ +9 % … seis paradas de ciudad a las 22:00 … 12 de 12». En gpu-tanda5.json, encendido (?facreveal=on) cuesta +6,2 % en 6 de 6, la cifra que dan el informe y SISTEMAS. El ≈9 % es el coste con el uniform a 0 en la bisección (9,55 → 1,41, 6 de 6). El «12 de 12» es la fila «sin solares, coches ni barrio» (+8,7 %), que incluye todo D5-2 y no solo el hueco.",
+   "gravedad": "menor",
+   "arreglo": "Escribir «≈ +6 % encendido (6 de 6); ≈ +8–9 % lo pagaba con el uniform a 0 (bisección, 6 de 6)» y quitar el «12 de 12».",
+   "lente": "hueco"
+  },
+  {
+   "titulo": "El guard del test «nunca define» ya no comprueba nada, y su título y el comentario del vértice afirman lo contrario de lo que hace el código",
+   "fichero": "test/facadeKanban.test.ts",
+   "linea": 660,
+   "escenario": "El test se titula «profundidad y letras por uniform compartido, nunca define (un programa)». Su aserción `!/defines[^\\n]*(DEPTH|TEXT)/i && !/#if(n?def)?[^\\n]*(DEPTH|KANTEXT)/i` pasa solo porque el define nuevo se llama FACADE_REVEAL, y la profundidad hoy es justamente un define con dos programas por variante. El comentario de VERTEX_VIEW (facadeShader.ts:1020) sigue diciendo «`?facdepth=off` no paga nada aquí», cuando el uniform lo gobierna ahora facreveal.",
+   "gravedad": "menor",
+   "arreglo": "Renombrar el test a «letras por uniform; hueco pintado por define», limitar la aserción a TEXT/KANTEXT y cambiar `?facdepth=off` por `?facreveal` (apagado) en el comentario del vértice.",
+   "lente": "hueco"
+  },
+  {
+   "titulo": "Ningún test protege el enganche `if (baked) … else onBeforeRender`, ni compila ninguna de las dos variantes GLSL",
+   "fichero": "src/game/facadeShader.ts",
+   "linea": 1779,
+   "escenario": "El código final está bien. Pero si la línea `if (FACADE_REVEAL) …` vuelve a quedar entre `if (baked)` y `else` (el error que hubo durante el cambio), TypeScript lo acepta y el `else` se cuelga del FACADE_REVEAL. Con los valores por defecto (reveal apagado) el else se ejecuta para todos los materiales, así que `npm test` sigue en verde. Con `?facreveal=on`, el material instanciado se queda sin facStaticBeforeRender: los pools no reciben aFacStatic y vuelve el primer frame sin edificios que ya se arregló. Los tests de fachada son regex sobre el texto: un error de compilación GLSL en cualquiera de las dos ramas del #ifdef tampoco lo detectaría ningún test.",
+   "gravedad": "menor",
+   "arreglo": "Añadir una aserción que construya un material instanciado y uno baked y compruebe que solo el instanciado tiene un onBeforeRender propio (distinto de Material.prototype.onBeforeRender), o una regex sobre las dos líneas consecutivas `if (baked) mat.defines = …\\n  // …\\n  else mat.onBeforeRender`.",
+   "lente": "hueco"
+  },
+  {
+   "titulo": "La cifra de coste de facadeReveal en gfxFlags no coincide con su fuente",
+   "fichero": "src/game/gfxFlags.ts",
+   "linea": 476,
+   "escenario": "El JSDoc de `facadeReveal` dice que el hueco pintado cuesta «≈ +9 % de GPU … (seis paradas de ciudad a las 22:00, contra lo publicado, 12 de 12)». El informe que cita (docs/panel-equipo/informe-integracion-tanda5.md §6.2 y §6.3) mide con `?facreveal=on` **+6,2 % (6 de 6)** y lo resume como «el hueco pintado ≈ +6 % en ciudad». El +9 % es el +9,8 % (8 de 8) que se pagaba con el fusible APAGADO antes del #define. El «12 de 12» sale de otras filas de la tabla 6.1 («todo menos los solares» y «sin solares, coches ni barrio»), que tienen todo encendido. Quien lea la cabecera del PerfLog o vaya a decidir la escalera de fusibles a partir de este comentario se lleva una cifra que ninguna medida respalda. El comentario de test/gfxFlags.test.ts:296-297 repite el error: dice «costs a tenth of the frame» para el fusible encendido. Y dice que es «the one fuse of the train that ships OFF», cuando también nacen apagados rowLife, rowCars, rowNightLit y lots5.",
+   "gravedad": "menor",
+   "arreglo": "En gfxFlags.ts:476-478, poner la cifra encendida (+6,2 %, 6 de 6) y dejar el +9,8 % (8 de 8) solo para lo que costaba el uniform apagado. En test/gfxFlags.test.ts:296, quitar «the one fuse … that ships OFF» y cambiar «a tenth» por ≈ +6 %.",
+   "lente": "fusibles"
+  },
+  {
+   "titulo": "El nombre de un test dice «nunca define» y su guarda ya no cubre el define nuevo",
+   "fichero": "test/facadeKanban.test.ts",
+   "linea": 660,
+   "escenario": "El test se sigue llamando «profundidad y letras por uniform compartido, nunca define (un programa)». Ahora existe `FACADE_REVEAL`, un #define, y una segunda clave de programa (`-reveal`). La guarda `!/defines[^\\n]*(DEPTH|TEXT)/i` sigue pasando solo porque el define se llama REVEAL. Si mañana alguien mete otro define de profundidad con un nombre que no lleve DEPTH, la regla que el título promete no salta. Dos comentarios han quedado igual de desfasados: facadeShader.ts:1020 («Behind a uniform branch: `?facdepth=off` pays nothing here»; hoy es `facreveal` quien gobierna uFacDepthOn) y facadeLayout.ts:382 («`?facdepth=off` takes all of it away»; hoy facdepth solo gobierna lo construido).",
+   "gravedad": "menor",
+   "arreglo": "Cambiar el título a «letras por uniform, hueco pintado por define FACADE_REVEAL». Hacer que la guarda rechace cualquier define que no sea FACADE_BAKED o FACADE_REVEAL. Corregir los dos comentarios para que digan `facreveal`.",
+   "lente": "fusibles"
+  },
+  {
+   "titulo": "La normalización «el fusible dice lo que se dibuja» deja fuera rowCars y rowLife",
+   "fichero": "src/game/gfxFlags.ts",
+   "linea": 667,
+   "escenario": "Con `?rowcars=on&parcels=off`, `nearRowLife` pasa `parcel: undefined` (nearRow.ts:576) y `nearRowPlan` se salta el aparcamiento (`if (life.cars && life.parcel)`): no se dibuja ningún coche, pero `activeGfxFlags` escribe `rowCars=true` en la cabecera del PerfLog. Pasa lo mismo con `?rowcars=on&groundtone=off`: mineralAt da 0, lotsPossible da false y no aparca nada. Y con `?rowlife=on&nearrow=off` (buildNearRow devuelve null) la cabecera dice `rowLife=true`. Es justo la mentira que 3d4b356 corrigió para lots5 y rowNightLit (este último solo depende de rowLife). No revienta: lo comprobé leyendo el código, no ejecutándolo.",
+   "gravedad": "menor",
+   "arreglo": "En parseGfxFlags: `rowCars: nearRow && parcels && groundTone && fuse('rowcars', …)` y `rowLife: nearRow && fuse('rowlife', …)`. Añadir las tres aserciones al test de la quinta reunión.",
+   "lente": "fusibles"
+  },
+  {
+   "titulo": "La lista de fusibles de SISTEMAS-0.2.4.md no recoge los once de la quinta tanda",
+   "fichero": "docs/SISTEMAS-0.2.4.md",
+   "linea": 282,
+   "escenario": "AGENTS.md dice que la lista de fusibles vive en docs/SISTEMAS-0.2.4.md. Allí no aparece ninguno de los once parámetros de la tanda: rowlife, rowcars, rownight, facstatic, facdepth, facreveal, kanbantext, parcelfast, lots, sode y street. Tampoco sus valores por defecto ni sus dependencias (lots necesita parcelfast; rownight, rowlife; facreveal, facdepth y facstatic). Solo están en gfxFlags.ts y en el informe del panel. Quien vaya a hacer una sonda física o un A/B desde la documentación de la RC no los encuentra, ni sabe que `?rowlife=on` sola no reproduce lo que el panel juzgó (de noche hace falta también `rownight=on`).",
+   "gravedad": "menor",
+   "arreglo": "Añadir a la tabla de fusibles de SISTEMAS-0.2.4.md los once, con su posición por defecto y sus dependencias. Corregir de paso el comentario desfasado de nearRowLayout.ts:2612 (`?rowlife=off`…), que hoy son `=on`.",
+   "lente": "fusibles"
+  },
+  {
+   "titulo": "La caché del hueco del HUD no distingue el diseño amplio del clásico: tras una caída a la lente clásica, una captura sin HUD resuelve la lente amplia contra los rectángulos del HUD clásico",
+   "fichero": "src/game/Game.ts",
+   "linea": 2698,
+   "escenario": "El ajuste cae a la lente clásica: setEffectiveCabView('classic') quita la clase, se vacía hudGap y la segunda medida guarda en hudGap los rectángulos del HUD CLÁSICO. Después, con el mismo tamaño y el HUD oculto por el arnés (data-capture-hud=off, laidOut=false), un nuevo ajuste (setCameraMode de la pose, CAB_VIEW_EVENT) hace setEffectiveCabView(null), que vuelve a poner la clase amplia y devuelve true (el valor se descarta en la línea 2630). measureHudGap devuelve los rectángulos clásicos de la caché porque solo compara w y h. Así solveFraming prueba la lente amplia contra el HUD clásico, que es justo el peor caso que describe test/uiCabViewLayout.test.ts («encuentra lente amplia solo contra el HUD clásico»). Si la encuentra, setEffectiveCabView('wide') devuelve false y no hay segunda medida. La captura y su data-frame salen con la lente amplia, cuando el jugador con su HUD ve la clásica. No afecta a jugadores, porque con el HUD visible laidOut es true y la caché no se usa. Sí afecta a la fidelidad de capturas y cifras de encuadre.",
+   "gravedad": "menor",
+   "arreglo": "En la línea 2630, vaciar la caché cuando el informe nulo cambie el diseño: `if (refit && this.ui?.setEffectiveCabView(null)) this.hudGap = { w: 0, h: 0, input: null }`. Otra opción es guardar en hudGap si la clase cabview-wide estaba puesta y exigir que coincida para reutilizarla.",
+   "lente": "costuras"
+  },
+  {
+   "titulo": "El test de la secuencia «caída a clásica» prueba una copia del algoritmo, no Game.applyProjection",
+   "fichero": "test/uiCabViewLayout.test.ts",
+   "linea": 59,
+   "escenario": "El test reimplementa refit() con funciones falsas (setEffective, measure, solve) y no lee Game.ts. Si se borran de Game.applyProjection el segundo solve, el vaciado de hudGap o el `view: 'classic'` forzado (Game.ts:2638-2642), npm test sigue en verde. Ningún test fija esa costura, que es lo que este commit añade.",
+   "gravedad": "menor",
+   "arreglo": "Añadir una aserción sobre el fuente de Game.ts, como ya hace neonAtlasSode.test.ts con fabricBalconies, que fije la secuencia `setEffectiveCabView(null)` → measureHudGap → solveFraming → `if (setEffectiveCabView(...)) { hudGap vaciado; measureHudGap; solveFraming({ ...input, view: 'classic' }) }`. Otra opción es extraer la secuencia a una función pura y llamarla desde Game y desde el test.",
+   "lente": "costuras"
+  },
+  {
+   "titulo": "El comentario de los balcones pedidos dice «los mismos 82 / 108» y con orbitGate=false ya no es el mismo conjunto",
+   "fichero": "src/game/Game.ts",
+   "linea": 1458,
+   "escenario": "Medido con el plan del test (node, fixture de neonAtlasSode). Con el frente alto (por defecto fabricTall=true) y familias encendidas: construidos en lotes de rótulo 28, pedidos 28. Con familias apagadas: construidos 51, pedidos 52. Sin frente alto y familias apagadas: 80 contra 82. El superconjunto se cumple, pero ya no es «el mismo», y en cada caso se rechazan 1 o 2 袖看板 por un balcón que nunca se construye. Las cifras 82/108 no salen de ninguna de las cuatro combinaciones del fixture de node, aunque el plan del navegador puede diferir porque City rechaza algunos lotes.",
+   "gravedad": "menor",
+   "arreglo": "Corregir el comentario: es un superconjunto, igual o con 1-2 balcones de más según los fusibles, y una de más solo cuesta un letrero rechazado. Quitar las cifras 82/108 o volver a medirlas en el navegador.",
+   "lente": "costuras"
+  },
+  {
+   "titulo": "«Mejor 12» para lots contradice al §2 del mismo informe, que da 12,5 en el CCTV",
+   "fichero": "docs/panel-equipo/informe-integracion-tanda5.md",
+   "linea": 269,
+   "escenario": "La puerta del acta (acta-diseno-0.2.4-ronda5.md:394-395) es la mirada independiente en cinco poses. El §2 (línea 51) da para ella «cctv 12,5 · nishiki 12 · …», pero el §7 (línea 269) y gfxFlags.ts:498 dicen «no llega en ninguna (mejor 12)». El 12 sale de la mirada integrada 1 (nishiki 12); en la mirada 2, la mejor de esas cinco poses es nishiki 11,5. Las dos versiones no pueden ser ciertas a la vez. La conclusión no cambia: ninguna llega a 13.",
+   "gravedad": "menor",
+   "arreglo": "Escribir «mejor 12,5 (CCTV de Tokio) en la mirada independiente» o decir de qué mirada sale el 12.",
+   "lente": "verdad"
+  },
+  {
+   "titulo": "«Se ven en una pose de trece»: el grupo coches solo se juzgó en diez poses",
+   "fichero": "docs/panel-equipo/informe-integracion-tanda5.md",
+   "linea": 268,
+   "escenario": "En RESULTADO-mirada-1 y RESULTADO-mirada-2, el grupo coches tiene 10 poses (3×10 votos: 5/0/25 y 4/0/26), y solo tokyo-platform-cctv pasa de 10 (12). La misma frase está en gfxFlags.ts:446.",
+   "gravedad": "menor",
+   "arreglo": "«una pose de diez».",
+   "lente": "verdad"
+  },
+  {
+   "titulo": "El §1 no se actualizó con la decisión de 6f43612: falta ?facreveal=on, el hueco aparece en facdepth y se listan los A/B del barrio y de lots en la posición que ya es la de por defecto",
+   "fichero": "docs/panel-equipo/informe-integracion-tanda5.md",
+   "linea": 19,
+   "escenario": "La fila D5-2 incluye el «hueco de ventana con carpintería» entre lo integrado, con los fusibles `?facdepth=off` y `?kanbantext=off`. Pero ahora facdepth=off ya no gobierna el hueco, y `?facreveal=on` no aparece. Las filas D5-1 y D5-3 listan `?rowlife=off`, `?rowcars=off`, `?rownight=off` y `?lots=legacy`, que con los nuevos valores por defecto no hacen nada (el A/B ahora es `=on`). La línea 38 sigue diciendo «los diez fusibles», y ya son once. Quien repita una prueba siguiendo el §1 medirá lo que ya está por defecto.",
+   "gravedad": "menor",
+   "arreglo": "Añadir `?facreveal=on` a D5-2 y marcar «compilado fuera por defecto». En D5-1 y D5-3, escribir `?rowlife=on`, `?rowcars=on`, `?rownight=on` y `?lots=on` como opt-in. Línea 38: «once fusibles» o «los fusibles de la tanda».",
+   "lente": "verdad"
+  },
+  {
+   "titulo": "Las cifras de la mirada independiente por paquete (§2) no tienen fuente en el repositorio",
+   "fichero": "docs/panel-equipo/informe-integracion-tanda5.md",
+   "linea": 49,
+   "escenario": "Las medianas del §2 (D5-1: tokyo 11 · enoshima 10 …; D5-2: 14 · 11,5 · 10,3 · 10,7; D5-3: cctv 12,5 …; D5-4: 10,5 · 11 · 12 · 12,5) solo aparecen en el propio informe: `git log -S` las encuentra únicamente en 6f43612, y no hay JSON en mirada-tanda5/ ni en reunion5-material/ que las guarde. Además, «0 de 13 llegan a 13» en D5-1 no cuadra con las seis poses que reclamaba el paquete. Las puertas del acta (líneas 108-113, 254-257, 394, 508-511) sí coinciden con la columna «Reclamaba».",
+   "gravedad": "menor",
+   "arreglo": "Archivar los resultados de las cuatro miradas independientes, por ejemplo en mirada-tanda5/INDEPENDIENTE-por-paquete.json, y corregir «0 de 13» a «0 de 6».",
+   "lente": "verdad"
+  }
+ ],
+ "comprobado": [
+  {
+   "lente": "hueco",
+   "comprobado": [
+    "Fragmento entero de facadeShader.ts (1150–1700): `const float depthK = 0.0;` es un const local con inicializador constante, válido en GLSL ES 3.00 (WebGL2, ANGLE, iOS/Android). No hay ninguna asignación a depthK en todo el fichero; solo se lee en comparaciones, mix() y productos (líneas 1465, 1479, 1480, 1501, 1508, 1517, 1541, 1546, 1557, 1562, 1563, 1646).",
+    "Las variables que dependen de depthK (awnM, awnCol, shopGlass, gHit, sashM, sunSh, sillM) se declaran fuera del bloque condicional (awnM y awnCol, con valor 0) o se usan solo dentro de él. Ninguna variable de bloque se usa fuera de su ámbito.",
+    "Con FACADE_REVEAL definido, el programa es el de 2d251ed carácter a carácter salvo las líneas #ifdef/#else/#endif: el diff de 6f43612 en el GLSL solo añade esas cuatro líneas alrededor de la misma declaración de depthK. Además FACADE_DEPTH_UNIFORM = facadeReveal, que implica facadeDepth && facadeStatic, la misma condición que antes.",
+    "El define llega a las dos variantes, sin sustituir FACADE_BAKED: `{ ...(mat.defines ?? {}), FACADE_REVEAL: '' }`. Llega también a las casas de la franja (nearRow.ts:369), al skyline de Scenery y a todos los landmarks de City, porque todos se crean con makeFacadeMaterial. No hay `.clone()` de materiales de fachada.",
+    "En el código final, `else mat.onBeforeRender = …` cuelga del `if (baked)` (líneas 1778–1779) y la línea del define va después.",
+    "customProgramCacheKey añade '-reveal'. De todas formas three ya mete los defines en la clave del programa. setFacadeDebug copia `m.defines` entero, así que conserva FACADE_REVEAL al añadir o quitar FACADE_DEBUG.",
+    "Con el hueco apagado no se pierde nada de lo que debía quedarse: los balcones (`if (balc)`, vFacBalc por BALCONY_MARK en el vértice), el texto del rótulo (tMix con uFacKanTextOn) y el borde de Susukino (ArtPass021 con GFX.facadeDepth) no dependen de depthK ni de uFacDepthOn. Los balcones del tejido dependen de GFX.facadeDepth (cityFabric.ts:154, Game.ts:1459).",
+    "La rama del vértice `if (uFacDepthOn > 0.5 || uFacKanTextOn > 0.5)` sigue calculando vFacMirror cuando hay texto. vFacMirror solo se usa fuera de depthK en el texto (líneas 1298, 1323, 1325), y vFacView solo se lee dentro del bloque de depthK.",
+    "En el fragmento, uFacDepthOn queda declarado y sin usar cuando el hueco está apagado: es legal y three ignora el uniform.",
+    "gfxFlags: facadeReveal = facadeDepth && facadeStatic && fuse('facreveal','off',false). Los tests cubren el valor por defecto, ?facreveal=on, ?facreveal=1 (no vale) y las dos dependencias.",
+    "`npx tsc --noEmit` sale limpio. `node --experimental-strip-types --test` sobre facadeStatic, facadeKanban y gfxFlags: 55 de 55.",
+    "Las cifras del informe tras compilar fuera el hueco (diez apagados +3,0 % 5 de 6, con una pareja a +16,7 %; por defecto −0,9 % 3 de 8; facreveal=on +6,2 % 6 de 6) coinciden con docs/rc/rc-0.2.4/gpu-tanda5.json local, que no está commiteado.",
+    "La tabla de fusibles de SISTEMAS-0.2.4.md (líneas 285–286) separa lo construido (facdepth) de lo pintado (facreveal, opt-in), igual que el código."
+   ]
+  },
+  {
+   "lente": "fusibles",
+   "comprobado": [
+    "Los cuatro ficheros de test pedidos pasan: gfxFlags 23/23, nearRowLife 13/13, streetLife 22/22, terrainLots5 10/10. `npx tsc --noEmit` termina limpio.",
+    "Los diez fusibles leen sus dos posiciones con `fuse(name, off, shipped)`. Cualquier otro valor (p. ej. `=1`) cae en lo que se publica. GFX_DEFAULTS es coherente con la normalización: con la URL vacía, activeGfxFlags no lista nada (lots5, rowNightLit y facadeReveal valen false en los dos lados).",
+    "La normalización de lots5 (parcels && parcelFast && …), de rowNightLit (rowLife && …) y de facadeReveal (facadeDepth && facadeStatic && …) es la misma que aplican los consumidores: terrainMaterial.ts:663-664 vuelve a exigir parcels y parcelFast, y en facadeShader FACADE_DEPTH_UNIFORM y FACADE_REVEAL leen GFX.facadeReveal ya normalizado.",
+    "Ninguna combinación de URL revisada lanza (lo comprobé leyendo el código, sin ejecutarlo). `?rowlife=on` con los solares apagados funciona. `?lots=on&parcelfast=legacy` deja lots5 en false y compila la ruta legacy. `?rowcars=on&parcels=off` entra en nearRowLife con parcel undefined y se salta parkCars; nearRowCarAudit acepta parcel undefined.",
+    "`?canon` y `?capture` no tocan estos fusibles. El test fija que `?canon&capture&<fusible>=off` da false. Ni scripts/ ni tester.ts dependen de los nombres viejos.",
+    "Con rowLife apagado, la franja es la publicada, línea por línea. La paleta NEAR_ROW_HOUSE_PALETTE, NEAR_ROW_HOUSE_GLASS, NEAR_ROW_HOUSE_SHADE, nearRowHouseColour y nearRowNightScalar son idénticas a ed1fc43. legacyEmissive vale 0. El color de instancia usa FABRIC_NIGHT_ENERGY.other como antes. El oscurecimiento nocturno de paredes (rowNight.walls) solo existe con rowLife && rowNightLit. setNearRowLamp equivale a la publicada cuando walls es null.",
+    "nearRowPlan sin `life` es el paseo publicado: el diff solo extrae el bloque silueta/sight/orbit a solidsRefusal, con los mismos argumentos (box se reasigna con los mismos valores). Devuelve antes de la pasada D5-1 y no consume dados de 'near-row-dress' ni de 'near-row-cars'. emitNearRowPart es emitPart más la rama `part.ends`, que solo pone el aderezo.",
+    "Las casas de Scenery no tienen ningún cambio de tono respecto a ed1fc43. El único cambio de Scenery.ts en el tramo es setFacadeAllBoards y el gris de las rocas de Enoshima. El test «vuelven a sus tonos publicados, sin fusible» lo refleja.",
+    "Con facreveal apagado, todo lo que pinta depthK queda en 0 de verdad: `const float depthK = 0.0` sin ninguna reasignación posterior. Los balcones del tejido (vFacBalc) y lo construido por facadeDepth (cityFabric.ts:154, ArtPass021 susukino-edge, los balcones de Game.ts:1459) no dependen de depthK ni de uFacDepthOn. El bloque del vértice queda tras uFacDepthOn, que ahora sigue a facadeReveal.",
+    "La customProgramCacheKey añade '-reveal' solo con el define. Los defines de FACADE_BAKED y FACADE_REVEAL se combinan bien (`{...mat.defines}`).",
+    "streetLife con lots5 apagado pregunta a parcelAt sin `urban`, igual que el terreno legacy: nadie se pone sobre el 畑 del centro. lotMarks sigue a GFX.lots5. Los coches solo miran asfalto, que lots5 no cambia.",
+    "Las cifras del JSDoc de gfxFlags para rowLife (9/5/22, ≈ +3 %), rowNightLit (11,5 a 13), lots5 (mejor 12, ≈ +5 %), sode (14 a 15) y street (24 a 0) coinciden con informe-integracion-tanda5.md.",
+    "Ningún test ni contrato de presupuesto construye el mundo «por defecto» esperando coches, casas vestidas o solares nuevos: los tests de la franja pasan las entradas explícitas, y el tope de 46k se ejerce con los coches forzados."
+   ]
+  },
+  {
+   "lente": "costuras",
+   "comprobado": [
+    "applyProjection: el segundo solve solo corre en un re-ajuste (refit=true: setCameraMode, onResize, CAB_VIEW_EVENT). El cambio de plano lejano del túnel (Game.ts:3459) llama sin refit: sin DOM y sin solve por frame.",
+    "No oscila: el segundo solve lleva view:'classic' y solveFraming devuelve la clásica sin mirar la amplia. Son como mucho 2 medidas y 2 solves por re-ajuste.",
+    "`this.ui` existe en la primera llamada: el UI se crea en Game.ts:694 y la primera applyProjection llega desde setCameraMode en la 876. El `?.` sobra pero no hace daño.",
+    "`this.framing.view` siempre está definido cuando se informa: solveFraming pone siempre view ('classic' o 'wide'), y setEffectiveCabView solo se llama dentro de `if (input)`, nunca con el framing inicial sin view.",
+    "Cámaras exterior y de andén: se informa null y wideHudActive ya exige camera==='cab'. Con ?frame=legacy, solveFraming devuelve la clásica y wideHudActive exige !frameLegacy. Con ?hud=legacy la clase cabview-wide se pone y se quita sin efecto (todas sus reglas cuelgan de :root.hud-rc), como mucho una medida redundante.",
+    "Preferencia en Pausa: el listener de CAB_VIEW_EVENT del UI se registra antes que el de Game y anula el informe. Giro del teléfono: onResize → applyProjection(true), y los 0×0 se descartan antes. ?cabview=wide se resuelve en getCabView.",
+    "El hudGap vaciado no deja una medida a cero en captura: measureHudGap levanta data-capture-hud durante la lectura y solo memoriza medidas con rects>0.",
+    "prepareFacadeStatic va después de Trackside (652), buildStreetNight (656), GlowCards y sectorizeWorld (682), y antes del primer render (setCameraMode→renderOnce, 876). Recibe this.renderer y con ?facstatic=legacy sale en la primera línea (FACADE_STATIC_UNIFORM<0.5). Las copias de sector separadas del árbol y las de la sonda A/B se responden en su primer dibujo (adopción).",
+    "fabricBalconies(..., [], fam, false, false) es superconjunto de lo que construye cityFabric con `tall`: todos los filtros son por lote, y lines y orbitGate solo pueden quitar. Comprobado en node para tall on/off y familias on/off: 28⊇28, 52⊇51, 8⊇8, 82⊇80.",
+    "terrainMaterial: en la ruta legacy, worldBytes solo se evalúa al tomar la huella (worldHash, solo en dev). fillOccupancy reutiliza la occupancyFor memorizada, que es la misma tabla que lleva el texto del shader. La DataTexture se crea pero ningún material legacy la usa: no se sube a la GPU y no hay coste de arranque en producción.",
+    "Plano y terraplén escriben mitades distintas de occTexData (occTexRow(emb): filas 0-31 y 32-63, 4.096 bytes cada una, como dice worldReferences). Solo hay un material por superficie (Game.ts:2161 y 2291). La huella es idéntica con parcelfast on y legacy: los mismos bytes por la misma ruta en worldHash.",
+    "buildTimes: la clave `street` va al final de BUILD_KEYS y queda null con los dos fusibles apagados. perfLog.test.ts está actualizado (17/17). Es coherente con la regla de la v6 (ninguna clave cambia de significado) y con docs/SISTEMAS-0.2.4.md:1013.",
+    "Que buildStreetNight no corra con sode y street apagados no pierde nada: todo su trabajo, salvo el dataset de dev, ya estaba bajo esos dos fusibles.",
+    "Scenery: setFacadeAllBoards recibe this.lineBoards, que se rellena en el mismo punto que setMatrixAt de los carteles colocados, así que los empujes y descartes coinciden. Sube facStaticVersion y prepareFacadeStatic responde después.",
+    "lots5 queda normalizado en parseGfxFlags (parcels && parcelFast && …), así que lotMarks de buildStreetNight y el terreno coinciden.",
+    "Tests pasando: neonAtlasSode 14/14, perfLog 17/17, terrainLots5 10/10, framing 19/19, facadeStatic 11/11, cabView 5/5, uiCabViewLayout 9/9. `npx tsc --noEmit` sin errores."
+   ]
+  },
+  {
+   "lente": "verdad",
+   "comprobado": [
+    "NOTA: mientras revisaba entró el commit 99e82bb (HEAD actual), que reescribe el §6 y añade el §7 del informe, AGENTS.md reglas 11-13 y SISTEMAS-0.2.4 §22, y versiona gpu-tanda5.json y cost-table-tanda5.json. He revisado el informe en 99e82bb. El §6 antiguo (en 6f43612) citaba como «otra serie» (+10,2 %, 12 de 12; +3,3 %, 6 de 12) la serie contaminada por el simulador y no decía nada de la noche; eso está corregido.",
+    "§3.1 contra RESULTADO-mirada-1.json: los 7 grupos coinciden en encendido/apagado/igual (27/8/4, 9/15/12, 5/0/25, 14/0/16, 15/3/18, 3/0/9, 30/0/6), en las poses ≥ 13 con sus medianas y en las poses peores con sus valores; 21 jueces (VOTOS: 21 miradas).",
+    "§3.2 contra RESULTADO-mirada-2.json: todo 30/2/7 (susukino 16, dōtonbori 15, nara 9,5), todoL 31/1/7 (17, 14, 13; 0 peores), barrio 9/5/22 (nagoya-noche 11,5, takayama 11; 9,5 y 9,5), coches 4/0/26 (cctv 12), solares 16/3/17 (enoshima 12, nishiki 11,5; cctv 9,5), calle 24/0/9 (3 de 11 a 13); 18 jueces. Mediana global 11–11,5 correcta.",
+    "§2 contra el acta ronda5: la columna «Reclamaba» de D5-1 a D5-4 coincide con las puertas del acta (incluida la de lots, en 4 de 5 poses, y la frase obligatoria «entra solo la optimización»).",
+    "§4 contra REVISION-codigo.json: 9 confirmados (C4 y C9 son el mismo, worldReferences), 0 refutados, 17 menores y 106 comprobaciones (suma de las 8 lentes). La tabla C1–C8 y los menores citados (primer render sin edificios, lowShed de Kamakura, rumor en pausa, caminante de una plaza) existen en el JSON.",
+    "Los commits citados existen y son ancestros de HEAD: ac1fadc, a923e55, bd3f05f, cd1830a, d2ff647, d7242aa, 69d620e, 3d4b356, 0623459, e2fad49, 21c61a0, 20e167b, 6cc9ee2, 2d251ed, 6f43612, 0ee8284 y ed1fc43.",
+    "Cada commit citado como arreglo toca lo que el informe dice: 3d4b356 → gfxFlags.ts (lots5 = parcels && parcelFast && …, rowNightLit = rowLife && …) más su test; 0623459 → terrainMaterial y terrainLots5; e2fad49 → solo el color de rockMat en Scenery (0x3d4148 → 0x73777a, matrices intactas); 21c61a0 → cityFabricLayout, facadeShader y ArtPass021; 20e167b → style.css, UI y cabViewHud; 6cc9ee2 → streetLife, neonAtlas, AudioEngine y Game; 2d251ed → Game (prepareFacadeStatic antes de setCameraMode, setEffectiveCabView con un segundo solve, fabricBalconies con superconjunto); 69d620e → timeBuild('street') y BUILD_KEYS con 'street'.",
+    "§6 en 99e82bb contra gpu-tanda5.json: en la tabla 6.1, mediodía +1,1 (5/10), +8,3 (8/12), +3,5 (7/12), +0,1 (6/12) y noche +9,8 (8/8), +10,6 (10/10), +10,6 (12/12), +8,7 (12/12). Bisección: −0,5, +0,8 y D5-2 +10,4 (6/6). Experimentos: +9,6, +9,9 y +1,4. Tras compilar el hueco fuera: +3,0 (5/6, una pareja a +16,7), −0,9 (3/8) y facreveal=on +6,2 (6/6). Árbol final 0ee8284: +1,0 (media +0,6, 8 de 14) y −1,0 (media −0,2, 2 de 12). Avisos del 30 % y del 3–7 % correctos. Todo cuadra.",
+    "§6.3 contra cost-table-tanda5.json: 66 poses en los dos árboles, draws +0 en las 66, sombra idéntica (draws, triángulos y activo), texturas +0,00 MiB, triángulos de −3.686 a +1.596, 155 programas en cada árbol y 8 claves distintas. Todo cuadra.",
+    "GFX_DEFAULTS (gfxFlags.ts:560-576) coincide con lo que dicen los comentarios: rowLife, rowCars, rowNightLit, lots5 y facadeReveal en false; facadeStatic, facadeDepth, kanbanText, parcelFast, sodeKanban y streetLife en true. Las cifras de rowLife (9/5/22, ≈ +3 %), rowNightLit (11,5 a 13), sodeKanban (14 a 15), streetLife (24 a 0) y lots5 (≈ +5 % = 8,3 − 3,46) coinciden con los JSON. test/gfxFlags.test.ts: 23/23 en verde.",
+    "worldReferences.ts (0ee8284): el comentario cuadra con la tabla (8 hashes nuevos, re-captura única), y los fusibles que nombra (parcelfast, parcels, facdepth, facreveal, sode) existen en gfxFlags. Los «78 balcones en el plan alto» cuadran con C3 «salen 4 de 82». El «Kamakura's gap» del barrio está bajo GFX.rowLife (nearRowLayout.ts:2623), coherente con «they move nothing here». La igualdad de hashes en sí no la he podido comprobar sin navegador.",
+    "×4 / ×3: ningún texto de versión, pantalla, commit ni documento de d7242aa..HEAD afirma ×4 ni ×3 como conseguido. El único «x3» del diff es el combo de puntuación 🔥x3 en un comentario de CSS; los «4x3» son nombres de pose.",
+    "El «≈ 26 de mediana» del acta (línea 773) está bien citado en la cabecera del informe.",
+    "FALTA (trabajo en curso, no es defecto): la sesión a ciegas 9 (docs/panel-equipo/ciego-0.2.4-sesion-9 y -amplia, sin versionar) no se menciona en el informe, así que falta la mirada sobre el build con los valores por defecto finales. No hay ninguna mirada que compare facreveal=on contra off. Ningún teléfono ha medido la tanda (lo dice el propio §6.3). El §7 de valores por defecto y la re-captura del mundo ya están escritos en 99e82bb."
+   ]
+  }
+ ]
+}

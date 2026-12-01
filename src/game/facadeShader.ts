@@ -405,8 +405,10 @@ export const FACADE_DEPTH_UNIFORM = { value: GFX.facadeReveal ? 1 : 0 }
  * uniform, like every other fuse of the facade, and the integrated GPU
  * measurement showed why this one cannot be: the three blocks that hang off
  * depthK sit inside `if (depthK > 0.0 …)`, the GPU flattens those branches,
- * and every facade pixel paid for the reveal with the fuse off — +9 % of the
- * frame at six city stops at night, with every fuse of the train off. With
+ * and every facade pixel paid for the reveal with the fuse off — +9.8 % of
+ * the frame at six city stops at night with every fuse of the train off (8
+ * of 8 pairs against the published build; docs/rc/rc-0.2.4/gpu-tanda5.json).
+ * Asked for, it costs +6.2 % (6 of 6). With
  * depthK a compile-time zero the compiler removes the blocks. One program
  * per variant either way: the flags are frozen at load, so the count is the
  * same and only the key says which one this page compiled.

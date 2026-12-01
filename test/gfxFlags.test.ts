@@ -293,6 +293,11 @@ test('los fusibles de la quinta reunión: diez, cada uno con su parámetro y le�
   assert.equal(parseGfxFlags('?lots=on&parcelfast=legacy', false).lots5, false)
   assert.equal(parseGfxFlags('?lots=on&parcels=off', false).lots5, false)
   assert.equal(parseGfxFlags('?rownight=on&rowlife=off', false).rowNightLit, false)
+  assert.equal(parseGfxFlags('?rowlife=on&nearrow=off', false).rowLife, false)
+  assert.equal(parseGfxFlags('?rowlife=on&rownight=on&nearrow=off', false).rowNightLit, false)
+  assert.equal(parseGfxFlags('?rowcars=on&nearrow=off', false).rowCars, false)
+  assert.equal(parseGfxFlags('?rowcars=on&parcels=off', false).rowCars, false)
+  assert.equal(parseGfxFlags('?rowcars=on', false).rowCars, true)
   // The painted depth of the facade is the one fuse of the train that ships OFF, and compiled out: measured, it costs a
   // tenth of the frame wherever facades fill it. It needs what it is painted over and the per-building answer.
   assert.equal(GFX_DEFAULTS.facadeReveal, false)

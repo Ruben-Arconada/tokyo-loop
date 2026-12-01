@@ -12,8 +12,16 @@ gana el apagado (se anota 100 / magnitud).
 - `RESULTADO-mirada-2.json`, `VOTOS-mirada-2.json`, `CLAVE-mirada-2.json`:
   segunda mirada, tras la ronda de arreglos (`2d251ed`). El grupo `todoL` es
   el conjunto con `?lots=legacy` contra lo publicado.
-- `pares-conjunto/`: las trece parejas del grupo `todo` de la segunda mirada
-  (todo encendido contra lo publicado), tal como las vieron los jueces.
+- `RESULTADO-mirada-3.json`, `VOTOS-mirada-3.json`, `CLAVE-mirada-3.json`:
+  tercera mirada, cinco jueces: el árbol FINAL con sus valores por defecto
+  (`0ee8284`: sin el hueco pintado, sin el aderezo del barrio, sin solares
+  nuevos) contra lo publicado. `pares-final/`: sus trece parejas, tal como las
+  vieron los jueces.
+- `PAQUETES-tren5.json`: las puertas que midió cada paquete y lo que dijeron
+  sus dos revisores (código y mirada independiente). `ARREGLOS-ronda.json`: la
+  ronda de arreglos, con su revisor.
+- `REVISION-integrador.json`: la revisión adversarial de los cambios del
+  integrador.
 - `REVISION-codigo.json`: los hallazgos de la revisión adversarial del diff
   (confirmados, menores y lo comprobado), con el veredicto de cada escéptico.
 

@@ -1,0 +1,477 @@
+[
+ {
+  "id": "A5-F",
+  "sha": "9665ee77f63c0eae249b75fd93bb02e31c675527",
+  "medidas": [
+   {
+    "que": "npx tsc --noEmit",
+    "valor": "sin errores",
+    "cumple": true
+   },
+   {
+    "que": "npm test",
+    "valor": "998/998 en verde",
+    "cumple": true
+   },
+   {
+    "que": "npm run build",
+    "valor": "built OK",
+    "cumple": true
+   },
+   {
+    "que": "Chequeo del mundo con los fusibles del paquete apagados",
+    "valor": "Idéntico a la referencia en las cuatro estaciones (spring a5daaef2/dd2b83e6 … winter da78b7f1/f9e94d99)",
+    "cumple": true
+   },
+   {
+    "que": "F6: balcones del plan alto",
+    "valor": "82 sin control → 78; fuera solo 41, 44, 45 y 158 (veredicto 'orbit'); el lote 35 conserva su balcón; reunión 2: 93 → 93",
+    "cumple": true
+   },
+   {
+    "que": "F6: mutación que borra la rama orbitBlocksTrain",
+    "valor": "A5-F6 falla (antes seguía en verde)",
+    "cumple": true
+   },
+   {
+    "que": "F7: peldaños de la escalera que cruzan la placa del toldo",
+    "valor": "solo se omite s=1 (2.76–2.88 m) en el borde terminado; 0 cruces",
+    "cumple": true
+   },
+   {
+    "que": "F7: pie del faldón frente al travesaño del escaparate",
+    "valor": "2.3175 > 2.25; borde superior 2.5175, pegado al borde de la placa",
+    "cumple": true
+   },
+   {
+    "que": "F7: arranque del toldo junto a la pared",
+    "valor": "2.95 < SODE.bottom 3.0 (sin cambios)",
+    "cumple": true
+   },
+   {
+    "que": "data-facstatic en la pose exterior de Susukino, sin la llamada de Game",
+    "valor": "pools 10, late 0, held 1, firstFrame 31, loudMismatch 0",
+    "cumple": false
+   }
+  ],
+  "noHecho": [
+   "F1 en el juego: falta la llamada desde Game.ts (no es fichero mío). Hasta entonces sigue held:1 en el primer render.",
+   "La tabla de referencia del mundo con los fusibles por defecto: la recaptura le toca al integrador.",
+   "Con ?facstatic=legacy siguen construyéndose los balcones de CPU y el borde terminado de ArtPass021, porque dependen de GFX.facadeDepth. Lo pedido en F4 era el mínimo, y se cumple."
+  ],
+  "revision": {
+   "veredicto": "entra con arreglos",
+   "hallazgos": [
+    {
+     "titulo": "F7: el toldo rebajado atraviesa ahora el segundo peldaño de la escalera de incendios en los bloques pares del borde de Susukino",
+     "gravedad": "importante",
+     "evidencia": "ArtPass021.ts addUrbanBuilding: el bucle `if (variant % 2 === 0) for (let s = 0; s < 7; s++) opaque.box(frame, [face + side * 0.48, 2.1 + s * 0.72, -d * 0.35 + s * d * 0.1], [0.65, 0.12, d * 0.25], 0x20252a)` corre también con `finished`. El peldaño s=1 ocupa x 0.155–0.805 desde la pared, y 2.76–2.88 y z [-0.375d, -0.125d], y se solapa en z con el toldo (±0.35d). Con la placa de antes (centro 2.95) la holgura era de 8 mm y no había cruce. Con EDGE_AWNING_Y = 2.6975, la cara superior de la placa en x=0.48 queda a 2.82 y la inferior a 2.736, dentro de la banda del peldaño. Sonda en node (/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/reviewA5F/slat.mjs, misma composición T·R·S que ArtKit.box) con una malla de puntos del peldaño: 0 puntos dentro de la placa con Yc=2.95 y 613 con Yc=2.6975. Asoma unos 6 cm por encima de la lona junto a la pared y se ve en las vistas altas (exterior/órbita). El test A5-F7 solo comprueba el escaparate y la banda de los 袖看板, no el resto del atrezzo de esa cara (los aparatos de aire a=0 sí quedan por debajo: 2.475 < 2.636).",
+     "arreglo": "En los bloques `finished`, saltar en el bucle `s` los peldaños cuya banda [y−0.06, y+0.06] corte la del toldo (de EDGE_AWNING_Y menos la mitad del vuelo inclinado hasta la cota de arranque junto a la pared, con aire). Hoy eso es solo s=1. El bucle no sortea dados, así que no se mueve ningún flujo. Añadir al test de fuente de A5-F7 una comprobación de cruce placa-peldaño con las constantes leídas."
+    },
+    {
+     "titulo": "F6: se pierde un quinto balcón (lote 35) que el control pedido no rechaza; es un cambio visible fuera de la lista",
+     "gravedad": "menor",
+     "evidencia": "Sonda con el plan alto real: sin control (base) hay 82 balcones y 41, 44, 45 y 158 dan orbitBlocksTrain=true. Solo con orbitBlocksTrain (lo que pedía el encargo) quedan 78, exactamente esos cuatro fuera. La caja ensanchada (lote + BALCONY_DEPTH a todo lo ancho y a toda la altura) quita además el 35: su lote da 0.0451 de cuota y su balcón 0.0000. Como unión ≤ suma en cada pose, la cuota real de lote+balcón es ≤ 0.0451 < 0.05 (ORBIT_FRAME.foreground). La caja ensanchada sobreestima porque incluye un volumen que no se construye (el balcón ocupa BALCONY_SPAN del ancho y empieza en la planta `from`).",
+     "arreglo": "Rechazar solo cuando las DOS cotas superiores pasen del tope: `min(orbitForegroundShare(lot) + orbitForegroundShare(balcón), orbitForegroundShare(grown)) > ORBIT_FRAME.foreground`. Las dos son cotas válidas de la unión, así que el criterio sigue siendo conservador y el lote 35 conserva su balcón (78 balcones, solo los cuatro de la revisión fuera)."
+    },
+    {
+     "titulo": "F6: el test no distingue la rama orbitBlocksTrain, que es la que pedía el encargo",
+     "gravedad": "menor",
+     "evidencia": "Mutación en una copia del árbol: borré la línea `if (front - FABRIC.yawAir < flank + FABRIC_ORBIT.air + 2 && orbitBlocksTrain(track, sCenter, solid)) return true` y test/cityFabricTall.test.ts siguió verde (11/11). Los cuatro balcones caen también por la caja ensanchada, así que la rama del control de place() queda sin cubrir. Quitar la rama de la caja ensanchada, o el control entero, sí hace fallar A5-F6.",
+     "arreglo": "En el test, para 41, 44, 45 y 158, afirmar que el sólido de su balcón da orbitBlocksTrain=true, o llamar a una versión del control sin la rama de primer plano. Así la rama de orbitBlocksTrain queda fijada por sí misma."
+    },
+    {
+     "titulo": "F7: el faldón baja 0,25 m y desde la cabina tapa el travesaño del escaparate",
+     "gravedad": "menor",
+     "evidencia": "EDGE_VALANCE_Y = EDGE_AWNING_Y − 0.33 = 2.3675 (antes 2.62): la cara inferior del faldón queda a 2.2175, por debajo del travesaño del escaparate (plano a 2.25). Recorté susukino-cab-day.png antes y después de las capturas del autor (/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/reviewA5F/crop_before.png y crop_after.png): en la de después ya no se ve el travesaño gris claro y la banda granate del frente es más gruesa. El autor dice que la única diferencia es el toldo un poco más bajo; es consecuencia directa de F7, pero se nota en una pose a ciegas.",
+     "arreglo": "Si se quiere conservar la lectura del escaparate, acortar el faldón (por ejemplo 0.3 → 0.2, con el centro a EDGE_AWNING_Y − 0.28) para que su borde inferior quede por encima de 2.25, o dejarlo así y que la mirada a ciegas lo vuelva a valorar."
+    },
+    {
+     "titulo": "F1 no tiene efecto en el juego hasta que el integrador añada la llamada en Game.ts",
+     "gravedad": "menor",
+     "evidencia": "Game.ts no está modificado (fuera de los exclusivos, como pedía el encargo). Con el árbol tal cual, data-facstatic en la pose susukino exterior da `held:1, firstFrame:31`. El primer render de escena es el de setCameraMode (Game.ts:871), seguido de onResize y del renderOnce de la línea 882. El street (655) y la sectorización (681) van antes, así que el sitio que propone el autor es el correcto.",
+     "arreglo": "Integrador: en Game.ts:38 importar `prepareFacadeStatic` y, justo antes de `this.setCameraMode(this.cameraMode)` (871), llamar a `prepareFacadeStatic(this.scene, this.renderer)` pasando SIEMPRE el renderer (sin él, firstFrame=1 y lo que se responda en el frame 31 contaría como tardío)."
+    }
+   ],
+   "comprobado": [
+    "git diff 3d4b356..1f4ac59 toca solo ficheros exclusivos: src/game/{facadeShader,cityFabric,cityFabricLayout,ArtPass021}.ts y test/{facadeStatic,facadeKanban,cityFabricTall,art021Contract}.test.ts. Ni Game.ts ni worldReferences.ts.",
+    "npx tsc --noEmit sin errores y npm test con 998/998 en verde en el worktree.",
+    "Ningún Math.random, worldStream ni rng() nuevo en el diff. F6 no sortea: balconyDie es un hash por índice y el descarte va después.",
+    "F1: prepareFacadeStatic responde todos los pools fuera del render con inRender=false (no pone facStaticSkipFrame, así que holdDraw no retiene nada). Es idempotente (la segunda llamada devuelve false en cada pool), con ?facstatic=legacy sale enseguida y el camino de onBeforeRender queda intacto. Mutación: con inRender=true, A5-F1 falla.",
+    "F2: facadeUniformsOf identifica el pool por userData.facadeUniforms y por no llevar FACADE_BAKED. El único material renombrado es nearRow.ts ('near-row-facade'). Mutaciones: volviendo al control por nombre, A5-F2 falla; quitando la exclusión de FACADE_BAKED, A5-F2 también falla.",
+    "F3: sectorize.geometryForPiece crea una geometría nueva sin userData (no hay facStaticOwner) con aFacStatic reempaquetado en el orden del trozo, y piece.userData copia facStaticVersion/facStaticCount del pool, así que la adopción es válida. Una geometría con dueño no se adopta nunca. Por frame cuesta un getAttribute y unas comparaciones, sin asignaciones. Mutación: sin la llamada a adoptFacStatic, A5-F3 falla.",
+    "F4: FACADE_DEPTH_UNIFORM = facadeDepth && facadeStatic. uFacDepthOn controla tanto la rama del vértice (línea 1019) como depthK (1145), así que en legacy no hay toldo, alféizar ni hueco del sombreador. Los balcones (CPU, cityFabric) y el borde terminado de ArtPass021 dependen de GFX.facadeDepth y no del sombreador; con legacy siguen construyéndose (triángulos iguales a los de por defecto en la sonda), lo que está fuera del alcance mínimo pedido.",
+    "F5: el diagnóstico loudMismatch va detrás de import.meta.env?.DEV, así que en producción no se evalúa la regla dos veces.",
+    "F6: la sonda con el plan real confirma que en la base 41, 44, 45 y 158 tienen orbitBlocksTrain=true y que tras el arreglo ningún balcón lo tiene. Hay 77 balcones en el plan alto y 78 con tall=false (orbitBlocks). balconyBlocksOrbit replica el control de place() (líneas 1599-1607) sobre el sólido del balcón.",
+    "F7: EDGE_AWNING_Y = SODE.bottom − aire − (run/2)·sin(slope) − (thick/2)·cos(slope) = 2.6975. El borde superior junto a la pared queda a 2.95 < 3.0 y la placa sigue por encima de la cabeza del escaparate (2.743 > 2.725 en x=0.47). SODE se importa de neonAtlas (bottom 3.0, wallGap 0.15), no se duplica.",
+    "Con los fusibles del paquete apagados (shoot.mjs en el puerto 5481 con ?canon&capture&checkWorld&rowlife=off&rowcars=off&rownight=off&facstatic=legacy&facdepth=off&kanbantext=off&parcelfast=legacy&lots=legacy&sode=off&street=off) sale «Idéntico a la referencia en las cuatro estaciones, semántico y estructural» (spring a5daaef2/dd2b83e6 … winter da78b7f1/f9e94d99).",
+    "Con los fusibles por defecto, __checkWorld da distinto en las cuatro estaciones. Es lo esperado: la tabla de referencia es la del mundo publicado con los fusibles apagados, y el autor declara que el integrador debe recapturarla.",
+    "Probé ?facstatic=legacy, ?fabrictall=off, ?sectors=6 y los valores por defecto en la pose susukino exterior: sin errores de consola; data-facstatic coherente (legacy null; sectors=6 da 32 pools, late 0).",
+    "Al acabar paré el servidor vite del puerto 5481 y el Chrome del puerto 9991. El worktree quedó limpio (git status sin cambios); las mutaciones se hicieron en una copia en el scratchpad (/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/reviewA5F/m)."
+   ]
+  }
+ },
+ {
+  "id": "A5-N",
+  "sha": "f17190e3d48e5210e6271e158190356e6fddb4e6",
+  "medidas": [
+   {
+    "que": "nishiki-cab-day: figuras de ≥ 12 px (sonda de proyección, 4 cargas)",
+    "valor": "8 / 8 / 8 / 8 (antes de esta ronda, 3); 23–24 visibles y 29 en cuadro",
+    "cumple": true
+   },
+   {
+    "que": "susukino-cab-day: figuras de ≥ 12 px y visibles (3 cargas)",
+    "valor": "14 / 14 / 14; 34–36 visibles",
+    "cumple": true
+   },
+   {
+    "que": "enoshima-exterior-day: en cuadro / visibles / ≥ 12 px",
+    "valor": "44 / 36 / 18",
+    "cumple": true
+   },
+   {
+    "que": "nara-cab-day: nadie junto a los arrozales",
+    "valor": "0 en cuadro",
+    "cumple": true
+   },
+   {
+    "que": "Plazas de paso en mitad de un solar marcado, sin nadie aparcado de pie en ellas (test)",
+    "valor": "refused.lot = 2.892 en el navegador; 0 personas de pie en esas plazas; parados por fase a la vista: 821 frames frente a 38.231 de caminante (2 %)",
+    "cumple": true
+   },
+   {
+    "que": "Rótulos atravesados por una cruceta en postes a 10,4–11,6 u (160 juegos de dados)",
+    "valor": "34 sin la regla, 0 con ella",
+    "cumple": true
+   },
+   {
+    "que": "Tiradas por alta en un tramo corto frente a uno largo",
+    "valor": "7 en tramo corto (5 + fotograma y giro de la persona de pie) y 6 en tramo largo (5 + la de fase): las 5 hasta dirección y velocidad son iguales",
+    "cumple": true
+   },
+   {
+    "que": "?groundtone=off: plazas de calle",
+    "valor": "1.053 (8.522 con los ajustes por defecto); surface 9.344",
+    "cumple": true
+   },
+   {
+    "que": "npx tsc --noEmit, npm test y npm run build",
+    "valor": "en verde; 1.004/1.004",
+    "cumple": true
+   },
+   {
+    "que": "?canon&checkWorld con los fusibles apagados",
+    "valor": "Idéntico en las cuatro estaciones (a5daaef2/dd2b83e6 … da78b7f1/f9e94d99)",
+    "cumple": true
+   }
+  ],
+  "noHecho": [
+   "No muevo la gente de mitad del solar al bordillo: medido, solo se movían 39 plazas en todo el anillo porque ese bordillo ya es el carril 9,5. En su lugar, esas plazas son solo de paso.",
+   "No hay cambio de código para groundtone=off: es consecuencia correcta de N2. Queda anotado para el integrador."
+  ],
+  "revision": {
+   "veredicto": "entra con arreglos",
+   "hallazgos": [
+    {
+     "titulo": "N1 a medias: cuenta como «borde» del aparcamiento la junta INTERIOR entre dos solares contiguos, así que sigue habiendo gente de pie en medio de un aparcamiento marcado",
+     "gravedad": "importante",
+     "evidencia": "planStreetSpots (src/game/streetLife.ts, ~línea 562) solo comprueba `c.edge > STREET.lotEdge`. `edge` es la distancia a la junta más cercana, sea cual sea: también la que separa dos celdas que son las dos aparcamiento, o dos filas de la cinta. Sonda en HEAD (enoshima-exterior-day, sampler streetGroundSampler con GFX): «stand @359,157 lat -17.8 gravel/1.00 edge 0.18 marked true», «stand @375,167 lat -13.1 … edge 0.18 marked true», «stand @480,134 lat -17.4 … edge 0.13 marked true». Recorte de la captura (scratchpad/crop-eno3.png y crop-eno2-after.png): dos figuras de pie en el pasillo entre dos filas de cajones o cuerdas del mismo aparcamiento. Es justo la cita de los jueces. Al autor no le aparece porque la calle sale de Math.random y cambia en cada carga.",
+     "arreglo": "Que solo valga como borde una junta cuyo otro lado se pisa y no está marcado. Hay que muestrear world.ground a lotEdge + 0,5 u más allá de la junta, por el lado del lateral y del a-lo-largo que dé el `edge` mínimo, y exigir que ahí haya !lotMarked o strength < 0,5 (acera, verja). Si es más sencillo, comprobar las cuatro vecinas que ya se calculan para groundAround: la plaza vale solo si alguna de ellas no es un solar marcado. Añadir al test un caso con dos celdas de aparcamiento contiguas."
+    },
+    {
+     "titulo": "N1 borra la gente en vez de llevarla al borde: Nishiki-cab-day cae justo al suelo de presencia (de 14-16 figuras de ≥ 12 px a 3)",
+     "gravedad": "importante",
+     "evidencia": "El encargo pedía «coloca a la gente en el borde/acera del solar o caminando por él» y avisaba «NO bajes su presencia». El código rechaza la plaza (refused.lot = 2.769, más 1.887 por suelo). Mis capturas con la misma sonda, sin oclusión: nishiki-cab-day antes 39 en cuadro y 14 de ≥ 12 px, después 25 y 3. enoshima-exterior-day pasa de 54/32 a 36/21. En las imágenes (rev-before y rev-after nishiki-cab-day.png), los cinco cercanos del aparcamiento de la derecha se quedan en dos. El suelo de Aiko (≥ 3 de ≥ 12 px) se cumple sin ningún margen; el propio autor lo reconoce.",
+     "arreglo": "No descartar el candidato en mitad del solar: moverlo a la junta exterior más cercana, desplazando el lateral hasta ≤ lotEdge del borde que da a la acera (y repitiendo la prueba de suelo y de obstáculos en el punto nuevo). Si no, que un tramo bordee el solar por su acera. Sin tocar el número de tiradas por candidato. Volver a medir nishiki-cab-day con varias cargas: tiene que quedar margen sobre 3."
+    },
+    {
+     "titulo": "N4: las crucetas solo se comprueban con el radio del fuste (0,35), no con su vuelo de ±1,1 u; un rótulo junto a un poste con fachada a 10,6–11,4 u las atraviesa",
+     "gravedad": "menor",
+     "evidencia": "neonAtlas.ts, placeSodeSigns: `nearPole && lo < wire.lateral + UTILITY_POLES.shaftReach && hi > wire.lateral - UTILITY_POLES.shaftReach`. Las crucetas de Scenery son BoxGeometry(2,2…) transversales a 7,2 y 7,9 u (poleLayout.armReach = 1,3, armLow = 6,8), y el código no las lee. Sonda: añadí a una copia de test/neonAtlasSode.test.ts un frente 'facade' de ancho mínimo (u = 0) en el t de cada poste a −9, y lo pasé por el wireClashes del propio test, que incluye las crucetas. Rótulos con choque: face 10.4 → 0/0, 10.7 → 184/184, 11.0 → 185/185, 11.3 → 165/183, 11.6 → 0/185. En el mundo de hoy no pasa (el test real da 0), porque ningún frente queda a esa distancia y a < 0,1 u de un poste. Está latente.",
+     "arreglo": "En la rama nearPole, probar también el solape lateral con wire.lateral ± UTILITY_POLES.armReach. Si lo hay y bottom + h > p.y + UTILITY_POLES.armLow, recortar el techo a armLow (o rechazar con 'wire' si la escala queda bajo minScale). Añadir al test un frente a 11,0 u en el t de un poste."
+    },
+    {
+     "titulo": "N7: la tirada de andar/quedarse se mantiene, pero quien iba a andar en un tramo corto ya no tira las dos de dirección y velocidad; el número de tiradas por alta cambia",
+     "gravedad": "menor",
+     "evidencia": "streetLife.ts spawn(): `const walks = r() >= STREET.standShare; if (walks && s.runLength[...] >= STREET.minWalkRun) { … r() dir … r() speed … }`. En un tramo de menos de 3 plazas, un caminante frustrado consume 3 tiradas más las de STAND en lugar de 5 más las de STAND. El encargo pedía no cambiar cuántas tiradas consume cada alta. No tiene efecto en el mundo: el rng de StreetLife es Math.random, dinámico y fuera del fingerprint, y el autor lo ve como «cambio de secuencia».",
+     "arreglo": "En la rama corta, tirar igualmente las dos (`r(); r()`) antes de caer a STAND, o documentar que el contrato es solo «el dado de andar se tira siempre»."
+    },
+    {
+     "titulo": "N2 consecuencia: con ?groundtone=off (peldaño de la escalera C2) la calle se queda con ~1/6 de plazas",
+     "gravedad": "menor",
+     "evidencia": "Es correcto según el encargo: mineral 0 hace que el terreno pinte arrozales y 畑. Medido en HEAD (data-streetNight, shinsekai): con facadefam=off&groundtone=off salen spots 1.053 y surface 9.344; con lots=legacy salen 6.577 y con parcels=off 10.407. Si una sonda física baja a ese peldaño, los peatones casi desaparecen, y el acta lo leería como regresión de presencia.",
+     "arreglo": "Ningún cambio de código obligatorio. Avisar al integrador y anotarlo en SISTEMAS-0.2.4 / acta C2: groundtone=off también quita la calle."
+    }
+   ],
+   "comprobado": [
+    "Ficheros tocados: solo src/audio/AudioEngine.ts, src/game/Game.ts, Passengers.ts, neonAtlas.ts, streetLife.ts y los tests streetLife, neonAtlasSode y audioEngine. Todos están en la lista de exclusivos. No se editan nearRow.ts ni cityFabricLayout.ts (solo se importan). 4 commits sobre 3d4b356 y HEAD = 313d894. El worktree sigue limpio después de mi revisión.",
+    "npx tsc --noEmit sale con código 0. npm test pasa 1002 de 1002 (también ejecuta tsc -p tsconfig.test.json).",
+    "Con los fusibles apagados (?canon&capture&checkWorld&rowlife=off&rowcars=off&rownight=off&facstatic=legacy&facdepth=off&kanbantext=off&parcelfast=legacy&lots=legacy&sode=off&street=off) el resultado es «✅ Idéntico a la referencia en las cuatro estaciones, semántico y estructural» (spring a5daaef2/dd2b83e6, summer 8670d7c7/fd601a00, autumn 69b8b298/08bf573b, winter da78b7f1/f9e94d99).",
+    "Los tests nuevos fallan si se rompe el código; lo comprobé con mutaciones en una copia en el scratchpad. N3: volviendo a f.eye.y, el test de la órbita exterior falla con «cabeceo 0.42, nagoya: 16 altas o bajas a la vista». N7: quitando la condición de runLength falla. N9: quitando el salto de bicis de noche falla. N1: quitando las vecinas falla, y lotEdge infinito también. N8: quitando la línea de streetGain en setGamePaused falla. N4: sin sodeWireAt falla, y con nearPole=false también. N5: sin el balcón falla. N6: con eaveGap 0,15, o usando siempre wallGap, falla.",
+    "N3: la baja usa ahora la Y real (la misma que logEvent), e inView mide desde el centro del cuerpo con el corte acolchado (108 + 2,5). La órbita del test reproduce exactamente Game.updateCamera (EXT_DISTANCE 36, foco +2,8, yaw por defecto −(π−0,55)).",
+    "N2: streetGroundSampler reproduce literalmente las tres condiciones de mineralAt en nearRowLife: !groundTone da 0, trenchDepthAt > 0,4 da 0, y !parcels da undefined. Usa bins de 4 u. Ojo: nearRow.ts NO pasa opts.urban a parcelAt (la premisa del encargo era inexacta). El autor pasa las paradas urbanas solo con GFX.lots5, igual que createTerrainMaterial (lots5 = fast && GFX.lots5, y GFX.lots5 ya exige parcelFast), que es lo que pinta el shader. lotMarked replica la prueba de cuerdas del shader (fo = byte bajo del hash < ropeShare).",
+    "N1, arrozales: Nara está resuelto y se ve. En nara-cab-day antes salen figuras junto a los arrozales a los dos lados de la vía; después no hay ninguna (rev-before y rev-after nara-cab-day.png). La vecindad usa la misma convención lateral que la plaza: x − tz·side·lat.",
+    "N1: el flujo 'street-life' sigue consumiendo 2 tiradas por candidato antes de cualquier rechazo (lo dice el test y el código lo confirma). La prueba de suelo se movió detrás de la rejilla y los recuentos cambian (solid 12.240 → 15.653), pero no las tiradas. 'neon-sode' sigue tirando 4 dados por intento antes de los rechazos nuevos 'wire' y 'balcony'.",
+    "N4: los cables cuelgan del centro de cada poste, un solo lateral y dos alturas (Scenery: tops; dy −0,05/−0,70; flecha 0,9), así que lateral ± wireReach con tope wireLow (6,0) es correcto para los cables. sodeWireAt interpola la cuerda entre las dos bases, con la sagita incluida. Los rechazos y recortes van después de las 4 tiradas.",
+    "N5: fabricBalconies es puro por lote (balconyDie por índice, sin flujo ni tope). Filtrar por sodeLot y quitar las líneas de visión da un superconjunto de lo construido; el test lo comprueba con el plan real y facadefam on/off. Los fusibles son los mismos que en cityFabric (facadeDepth && !facadeLegacy, facadeFamilies). Con facadefam=off hay 68 rechazos 'balcony' en el navegador, sin errores.",
+    "N6: eaveGap = 0,5 (≤ 0,6 del acta) solo en frentes 'facade' cuya banda supera wallTop. Los lotes del tejido tienen el techo bajo la cubierta y nunca lo activan.",
+    "N8: setGamePaused baja streetGain con PAUSE_WEATHER y PAUSE_FADE_TC desde streetTarget, y con ?street=off no hace nada (streetGain es null).",
+    "N9: en dotonbori-cab-night, antes hay una bici visible a la izquierda y 6 bicis en el plan activo. Después no queda ninguna (kinds: walk 7, stand 16) y la bici desaparece de la imagen.",
+    "No hay asignaciones nuevas por frame: f.night es un campo del objeto StreetFrame que ya existía, y inView y pickSpot solo hacen aritmética. Nada nuevo puede lanzar en producción: sodeWireLine con menos de 2 postes devuelve null, y balconies y poles tienen valor por defecto.",
+    "Otras posiciones de los fusibles, en dev: parcels=off&facdepth=off, lots=legacy&facade=legacy y facadefam=off&groundtone=off arrancan sin excepciones. ?poles=legacy aborta con shellAudit (63 piezas en carcasas), pero el commit base 3d4b356 falla igual: no lo introduce este paquete.",
+    "Las cinco capturas de antes (3d4b356) y después (HEAD) dan los mismos draws y triángulos en las poses deterministas (p. ej. dotonbori-cab-night 135 / 324.488; nara 156 / 388.744; susukino 137 / 422.528)."
+   ]
+  }
+ },
+ {
+  "id": "A5-B",
+  "sha": "31d165f874a96f59b08316f98fbddaa04f94ccac",
+  "medidas": [
+   {
+    "que": "npx tsc --noEmit",
+    "valor": "verde",
+    "cumple": true
+   },
+   {
+    "que": "npm test",
+    "valor": "995/995 en verde",
+    "cumple": true
+   },
+   {
+    "que": "npm run build",
+    "valor": "verde",
+    "cumple": true
+   },
+   {
+    "que": "Fusibles apagados ?canon&capture&checkWorld&rowlife=off&rowcars=off&rownight=off&facstatic=legacy&facdepth=off&kanbantext=off&parcelfast=legacy&lots=legacy&sode=off&street=off",
+    "valor": "Idéntico a la referencia en las cuatro estaciones: a5daaef2/dd2b83e6, 8670d7c7/fd601a00, 69b8b298/08bf573b, da78b7f1/f9e94d99",
+    "cumple": true
+   },
+   {
+    "que": "Triángulos de la franja en el juego",
+    "valor": "45.988 ≤ 46.000; casas 3.710 ≤ 15.000",
+    "cumple": true
+   },
+   {
+    "que": "Coches en el juego (data-nearRow)",
+    "valor": "324, el tope recorta; enoshima-exterior-day sigue sin coches en cuadro",
+    "cumple": false
+   },
+   {
+    "que": "ΔE2000 al pie de la fachada (×0,62)",
+    "valor": "8,67 vestida frente a 8,65 publicada; queda escrito en el test como suelo (≥8,6 y nunca peor que la publicada), no ≥15",
+    "cumple": false
+   },
+   {
+    "que": "Mirada propia de día (tokyo-cab-day-4x3, nagoya-cab-day, kamakura-cab-day-4x3, enoshima-exterior-day)",
+    "valor": "10 / 10 / 10 / 10",
+    "cumple": true
+   },
+   {
+    "que": "Mirada propia nagoya-cab-night",
+    "valor": "13",
+    "cumple": true
+   },
+   {
+    "que": "kiyomizu-exterior-dusk",
+    "valor": "10 (antes 10,5, porque los muros de bloque vuelven a ser claros)",
+    "cumple": true
+   },
+   {
+    "que": "Línea a la torre de Kamakura",
+    "valor": "1 llegada, 1 altura, ≤2 piezas quitadas (en el juego, 0)",
+    "cumple": true
+   }
+  ],
+  "noHecho": [
+   "B4 no está cumplido: en el juego siguen siendo 324 coches y los solares del cuadro de enoshima-exterior-day siguen vacíos, también con rowlife=off. No he liberado triángulos (por ejemplo, un coche más barato) ni he dado prioridad a los solares dentro del cono de las cámaras de las poses.",
+   "No he investigado por qué el mundo de node rechaza 2203 piezas por 'house' y el juego solo 2: los discos de casas de Scenery que usa el test difieren de los del juego.",
+   "Mirada propia solo en las poses capturadas. No he revisado una por una dotonbori-cab-night, tokyo-platform-cctv, fukuoka ni takayama."
+  ],
+  "revision": {
+   "veredicto": "entra con arreglos",
+   "hallazgos": [
+    {
+     "titulo": "B4 sigue sin cumplirse donde los jueces lo vieron, y el test de coches mide un mundo distinto del juego",
+     "gravedad": "importante",
+     "evidencia": "En el juego (data-nearRow, ?canon&capture) hay 324 coches con el paquete encendido y 418 con rowlife=off; la franja queda en 45.988 tri, así que el tope recorta. En mis capturas enoshima-exterior-day los solares pintados de la derecha y de arriba a la izquierda siguen vacíos, encendido y apagado. El test dice otra cosa: en node el plan tiene 1055 piezas, 2203 rechazos 'house' y 607 coches, y no llega al tope (tri 3760+38598, cap 0). Por eso pasan `plan.cars.length >= 450` y '≥10 coches a ±400 u' en enoshima/kamakura/tokyo/nagoya/fukuoka (en node: enoshima 29/49, kamakura 12/41), pero eso no describe el juego, donde el autor mide enoshima-ext 2/5 y fukuoka 4/9. Además, en node nunca se ejecuta el reparto del tope por estación (rank por bandas de 150 u + hash), justo lo que decide qué coches se ven en el juego.",
+     "arreglo": "Dos cambios. (1) Que el test diga lo que de verdad cubre: quitar o rebajar los umbrales de ocupación que solo valen en el mundo de node. (2) Añadir un test del reparto con el tope forzado, pasando un maxTriangles bajo o un plan con triFused alto: que se queden los coches de la banda más cercana a la estación y que el orden no dependa del orden del anillo. Para que los coches lleguen al cuadro de Enoshima hay que liberar triángulos (coche de 20 tri a 12, o recortar aderezo lejano) o dar prioridad a los solares dentro del cono de las cámaras de las poses. Que no se declare B4 cumplido."
+    },
+    {
+     "titulo": "Se quita en silencio una comprobación de accesibilidad: la oclusión de base ×0,62 da ΔE2000 = 8,65, no 9,8",
+     "gravedad": "importante",
+     "evidencia": "El test 'D5-1 accesibilidad' de la base comprobaba cada revestimiento también a ×0,62, el oscurecimiento al pie de la fachada. La versión nueva lo quita (`for (const d of [1, 0.62])` desaparece) y además baja el ΔE entre parejas de 8 a 3 y `checked > 3000` a `> 1500`. Sonda en node con las fórmulas del propio test: el peor ΔE a ×0,62 es 8,67 en la paleta vestida y 8,65 en la publicada a 0,92–1,08. El autor dice 9,8. El encargo afirmaba que los claros 'pasan el test existente', y lo cierto es que no pasan su parte ×0,62. Es una relajación de condiciones del panel (Lena: ΔE ≥ 8 entre parejas; Yui: cara ≤ balasto+40), declarada en paraElIntegrador pero no escrita en el acta.",
+     "arreglo": "Dejar la excepción en el código: una aserción explícita de que a ×0,62 el peor caso es ≥ 8,6 e igual al de la paleta publicada, para que no empeore más, con un comentario que cite la cifra real (8,65). Llevar al acta/SISTEMAS-0.2.4 la decisión de dejar sin efecto ΔE≥8 entre parejas, el ×0,62 y la condición de Yui antes de integrar."
+    },
+    {
+     "titulo": "El test B5b no comprueba el reparto por estación de los triángulos emitidos, aunque su comentario dice que sí",
+     "gravedad": "menor",
+     "evidencia": "En test/nearRowLife.test.ts el comentario dice 'the season split equals partSeasonTriangles (the buffers are sized from it)', pero el código solo compara el total `n === partTriangles(part)`. Fused reserva cada estación con partSeasonTriangles, así que una cara emitida en la estación equivocada desbordaría un tramo del búfer y este test seguiría en verde. Mi sonda dice que hoy cuadra (0 desajustes en 5550 partes), pero nada lo vigila.",
+     "arreglo": "Dentro del bucle, añadir `assert.deepEqual(e, partSeasonTriangles(part))`."
+    },
+    {
+     "titulo": "B3 sin guarda de regresión: nada limita cuánto de la fila de Kamakura puede quitar la línea a la torre",
+     "gravedad": "menor",
+     "evidencia": "NEAR_ROW_ICON pasa a una sola línea (llegada 240 u, 90 m) y en el juego quita 0 piezas: la captura kamakura-cab-day-4x3 encendida muestra la fila igual que apagada y la torre roja asoma por encima. Pero el único test relacionado (línea 307) solo comprueba `piezas movidas <= plan.life.icon`. Si alguien vuelve a añadir llegadas o alturas, la 'explanada vacía' vuelve sin que falle nada. Por el mismo motivo, en el juego nunca se usa iconLowShed: B5a solo se ejerce en el test.",
+     "arreglo": "Añadir `assert.ok(plan.life!.icon <= 2)`, o como máximo una casa seguida quitada en el lado de la torre, y comprobar que NEAR_ROW_ICON tiene una sola línea."
+    },
+    {
+     "titulo": "El test de tejados contiene una aserción tautológica, y el comentario de nearRowRoofColour no describe lo que hace el código",
+     "gravedad": "menor",
+     "evidencia": "`assert.equal(roof.colour, nearRowRoofColour(was, old, 0.5) === was ? was : roof.colour)`: en la rama falsa compara roof.colour consigo mismo, así que nunca falla. Por otro lado, nearRowRoofColour cambia en las familias old cualquier color del paseo que no esté en NEAR_ROW_ROOFS.old, no solo el 'glazed blue' que dice el comentario. Hoy coincide porque old = paleta publicada menos los dos azules (0x2f4a6e, 0x3a5578), pero depende de eso.",
+     "arreglo": "Comparar con `nearRowRoofColour(was, old, diceDeEsaCasa)` o, para las old, comprobar que el color está en NEAR_ROW_ROOFS.old y que difiere de was solo si was es uno de los dos azules. En el comentario o en el código, nombrar explícitamente los dos azules."
+    },
+    {
+     "titulo": "Riesgo de día: el aderezo sigue oscureciendo el primer plano (muros de bloque y 物置)",
+     "gravedad": "menor",
+     "evidencia": "Captura tokyo-cab-day-4x3: con el paquete encendido, los muros de bloque delante de las casas de la izquierda salen gris pizarra medio-oscuro y más largos; apagado son gris azulado claro. En nagoya-cab-day, el 物置 del primer plano de la derecha pasa de gris claro a gris oscuro con tapa oscura. Las paredes de las casas sí son claras (B1 cumplido), pero los jueces castigaron 'oscuro a pleno sol', y esto puede quitarle a tokyo-cab-day el 10.",
+     "arreglo": "Si la mirada a ciegas vuelve a dar < 10 de día, el primer candidato es subir de valor NEAR_ROW_PALETTE.block / D.shed en el lado no-señal, comprobando ΔE ≥ 15."
+    },
+    {
+     "titulo": "Doc del fusible desfasado (fuera de los ficheros del paquete)",
+     "gravedad": "menor",
+     "evidencia": "src/game/gfxFlags.ts:431 dice que `?rowlife=off` devuelve 'the lineside strip and Scenery's houses as they were published', pero Scenery ya no depende de rowLife (el test lo afirma con `doesNotMatch(sc, /GFX\\.rowLife/)`). `?rownight` tampoco menciona que ahora oscurece las paredes de las casas con la lámpara.",
+     "arreglo": "Que el integrador actualice esos dos comentarios en gfxFlags.ts y SISTEMAS-0.2.4.md."
+    }
+   ],
+   "comprobado": [
+    "Ficheros tocados (git diff 3d4b356..HEAD --stat): solo nearRowLayout.ts, nearRow.ts, Scenery.ts (bloque de casas), test/nearRow.test.ts y test/nearRowLife.test.ts. Nada fuera de los exclusivos. Sin Math.random y sin flujos nuevos. near-row-cars tira más dados (cada plaza en lugar de una de cada dos), está declarado y es un flujo propio.",
+    "npx tsc --noEmit: verde. npm test: 994/994 en verde.",
+    "Fusibles apagados (?canon&capture&checkWorld&rowlife=off&rowcars=off&rownight=off&facstatic=legacy&facdepth=off&kanbantext=off&parcelfast=legacy&lots=legacy&sode=off&street=off): «✅ Idéntico a la referencia en las cuatro estaciones», semántico y estructural (a5daaef2/dd2b83e6, 8670d7c7/fd601a00, 69b8b298/08bf573b, da78b7f1/f9e94d99).",
+    "Cada fusible en su otra posición (rownight=off, rowcars=off, parcels=off, lots=legacy, rowlife=off, nearrownight=off), Kamakura 21:30: ninguna excepción. parcels=off y rowcars=off dan 0 coches. lots=legacy da los mismos 324 coches. Tri ≤ 46k en todas (máx. 45.988).",
+    "Con ?seed=revisor-a5b y ?seed=otro-mundo-7, el dev lanza 'City: las familias de acabado rompen la regla anti-patrón'. Viene de City.ts, que el paquete no toca: no es de este paquete.",
+    "B1: NEAR_ROW_HOUSE_PALETTE_LIFE = 0xf2ede4/0xc8d0d8 (la publicada). Cuatro revestimientos de 0,94/1,10 con sombra 0,98–1,04, es decir 0,92–1,14. Tejados con el color del paseo (paleta publicada; las old sin los dos azules). Cristal vuelto a NEAR_ROW_HOUSE_GLASS sin reflectBoost. El bloque de casas de Scenery es idéntico a ed1fc43: git diff ed1fc43 HEAD solo muestra cambios ajenos (setFacadeAllBoards).",
+    "B1 visto: en nagoya-cab-day, kamakura-cab-day-4x3, tokyo-cab-day-4x3 y enoshima-exterior-day, las paredes de las casas encendidas son tan claras como apagadas y Kamakura conserva la fila. Como dice el autor, de día queda «igual», no mejor.",
+    "B2: setNearRowLamp escribe uFacWallA/B (Colors propios de cada material: makeFacadeMaterial crea lin() nuevos, no son compartidos) desde copias de mediodía, sin asignaciones y solo cuando cambia la lámpara. Lo lee vFamWall en el vértice; las familias no se aplican a casas de ≤2 plantas. Invierno: Game pasa lámpara 0, factor 1. lampFactor depende solo de la hora. Visto en nagoya-cab-night: encendido, casas oscuras con ventana encendida; apagado, casas beis 'iluminadas de día'. Dōtonbori de noche: la casa de la derecha se oscurece sin ventanas, más o menos neutra.",
+    "B3: NEAR_ROW_ICON es una sola línea (240 u, 90 m). En el juego no quita ninguna casa, la fila de Kamakura queda igual que la publicada y la torre asoma sobre los tejados.",
+    "B5a: iconLowShed tiene 3 partes (box, face, mono) y otherVariant devuelve intacto un 'shed' de otra forma. El test nuevo fallaría si se quita la guarda: d2 llama a otherVariant con 2 partes, el lid queda undefined y salta un TypeError. bikes/kura/barn del paso del icono o del paseo leen partes que existen.",
+    "B5b: emitNearRowPart se ha movido literalmente a nearRowLayout (mismo cuerpo, sink en lugar de Fused). El test cuenta en node con la misma función y compara con partTriangles. floorlessIndex se comparte con nearRow.ts. Mi sonda: reparto por estación emitido = partSeasonTriangles en 5550/5550 partes.",
+    "Trabajo por frame: solo setNearRowLamp (return inmediato si la lámpara no cambia). Sin programas ni defines nuevos, solo uniforms. Las capturas no muestran draws nuevos.",
+    "Lean-to (下屋) devuelto a la fachada con `unlit`: energía 0 en nearRow.ts. draftSkirtFits ya no ve 'screened' y no queda ninguna referencia colgando.",
+    "Servidor vite :5483 y Chrome headless cerrados al acabar. Capturas en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/rev-a5b/on y /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/rev-a5b/off; sonda en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/rev-a5b/probe/probe.test.ts"
+   ]
+  }
+ },
+ {
+  "id": "A5-H",
+  "sha": "a6548dca11cc4d003286b1b4d73c03e5f3433d65",
+  "medidas": [
+   {
+    "que": "H1 · solape de la pila (carga y puntuación) con el velocímetro, la puerta y el chip N; vista amplia; 667×375 DSF 1,5; táctil y ratón; en/es/ja; Tokio, Nagoya, Uji y Kiyomizu; 8450 · MEJOR 12450 · 🔥x3 y A BORDO 132",
+    "valor": "antes: 1248/1297/445 px² con el velocímetro (más 887 px² con el chip N si hay ratón); después: 0 px² en las 72 medidas; holgura mínima 22 px en táctil y 8,1 px con ratón",
+    "cumple": true
+   },
+   {
+    "que": "H1 · el mismo solape a 640×360 (táctil y ratón)",
+    "valor": "antes: 1950/1999/1147 px² con el velocímetro (más 887 con el chip N); después: 0 en las 72 medidas",
+    "cumple": true
+   },
+   {
+    "que": "H1 · el mismo solape a 640×480, 844×390 y 852×393 en vista amplia",
+    "valor": "0 px² antes y después (a 640×480 la pila está arriba; a 844 y 852 la holgura es de 127 y 135 px)",
+    "cumple": true
+   },
+   {
+    "que": "H1 · recorte de las etiquetas (scrollWidth > clientWidth)",
+    "valor": "667 táctil: carga entera en los tres idiomas y récord recortado (61/70/94 px visibles); 640×360 con ratón: carga recortada a 53 px y récord a 24 px, con la cifra de la puntuación siempre entera (suelo de 96 px)",
+    "cumple": true
+   },
+   {
+    "que": "H2 · solape del aviso de adherencia con la puntuación, la carga y la pila a 640×480 en vista amplia, lluvia y nieve, en/es/ja, 4 estaciones",
+    "valor": "antes: 2083–5557 px² (en español con nieve, dos líneas); después: 0 px². El aviso queda en y 142–166, x 12→337 como mucho, y las tostadas empiezan en y 174",
+    "cumple": true
+   },
+   {
+    "que": "H3 · caja de los chips de vista y sonido en la vista amplia a 640×480 contra la caja del carril de la palanca clásica (la que aparece al salir de cabina)",
+    "valor": "antes: mute 1936 px² y vista 176 px²; después: 0 y 0 (mute x 516–560, vista x ≥ 420.5, carril clásico x 576–632). El test uiCabViewLayout lo comprueba sobre la hoja",
+    "cumple": true
+   },
+   {
+    "que": "H4 · UI.setEffectiveCabView en la página real (667×375, ?cabview=wide)",
+    "valor": "'classic' quita la clase y devuelve true; repetido devuelve false; null la repone y devuelve true; 'wide' no cambia nada; en exterior, 'wide' no pone la clase",
+    "cumple": true
+   },
+   {
+    "que": "H4 · re-encaje acotado y sin oscilación (test con un solver que falla solo con el HUD amplio)",
+    "valor": "4 re-encajes: siempre clásica ajustada a su HUD, ≤ 2 solves por re-encaje, la clase fuera",
+    "cumple": true
+   },
+   {
+    "que": "Vista clásica: rects del HUD (17 elementos) y data-frame antes y después, 8 combinaciones de tamaño y puntero × 36 medidas",
+    "valor": "0 diferencias",
+    "cumple": true
+   },
+   {
+    "que": "Lente amplia (data-frame fovY/shiftY) antes y después en todos los tamaños y estaciones",
+    "valor": "idéntica (p. ej. 667: 53,05°/0,2895; 640×480: 57,33°/0,2837; 844 en Uji: 51°/0,3252)",
+    "cumple": true
+   },
+   {
+    "que": "Presupuesto estático: draws, programas (hash del conjunto de cacheKey) y texturas en Tokio, vista amplia",
+    "valor": "667: 133 draws; 640×480: 129. En los dos, 140 programas con hash 294184820 igual que la base, y 43/42 texturas sin cambios. Sin trabajo por frame: un toggle de clase solo al re-encajar",
+    "cumple": true
+   },
+   {
+    "que": "Mundo con los fusibles del paquete apagados (?canon&capture&checkWorld&rowlife=off…&street=off), worldCheck",
+    "valor": "✅ Idéntico a la referencia en las cuatro estaciones, semántico y estructural",
+    "cumple": true
+   },
+   {
+    "que": "npx tsc --noEmit, npm test y npm run build antes de cada commit",
+    "valor": "verde en los 3 commits (997/997 en el último)",
+    "cumple": true
+   }
+  ],
+  "noHecho": [
+   "La línea de Game.applyProjection que llama a setEffectiveCabView no está escrita porque Game.ts no es mío; va en paraElIntegrador. Hasta que se añada, H4 solo está disponible, no conectado.",
+   "No he vuelto a capturar las trece poses a ciegas a 800×370. Son capturas del canvas sin HUD, así que este cambio no las toca, y la lente sale idéntica en data-frame a todos los tamaños.",
+   "No he medido todos los estados de la puerta. Las medidas usan la etiqueta de reposo (PUERTAS/DOORS/ドア); el tope de H1 da por hecho que la puerta mide su min-width de 112 px. Las etiquetas más largas («◀ CERRAR YA», «◀ 乗降打切») no las he medido: si alguna pasara de 112 px, la fila crecería por encima de los 8 px de holgura.",
+   "Solo he probado con márgenes seguros a 0, en Chrome headless. No hay medidas en iPhone ni Android reales con muesca o indicador de inicio; el cálculo ya incluye safe-left y safe-right.",
+   "Solo medí a DSF 1,5 a 667×375; el resto de tamaños, a DSF 1.",
+   "En la captura de shoot.mjs, la pose de nieve a 640×480 falló al aplicar el clima. La nieve está medida con mi script, forzando setRailCondition('snow').",
+   "Que los chips de vista y sonido cambien de sitio al pasar de cabina a exterior sigue ocurriendo: es inherente al diseño de D5-H y la vista clásica no puede cambiar. Lo que he arreglado es que su sitio en la vista amplia ya no sea el extremo EB de la palanca clásica."
+  ],
+  "revision": {
+   "veredicto": "entra",
+   "hallazgos": [
+    {
+     "titulo": "H1: el tope de la fila da por hecho una puerta de 112 px, pero «◀ CLOSE NOW» mide 114,3 px. En táctil la holgura real es de 5,8 px, no de 22",
+     "gravedad": "menor",
+     "evidencia": "Lo medí con mi propio script CDP (scratchpad/rev-a5h/m.mjs). Fuerzo el texto de la puerta en sus cinco fases y en los tres idiomas, con 8450 · MEJOR 12450 · 🔥x3 y A BORDO 132. Resultados: a 667×375 DSF 1,5 y a 640×360 en táctil, la puerta mide 64→178,3 (114,3 px) con «◀ CLOSE NOW». La distancia mínima entre stack.left y el final de la fila (speed/notch) es de 5,8 px. Con ratón es de 19,8 px. En la base ya medía 114,3 px (door=[64,329,178.3,373]). El autor midió solo la etiqueta de reposo, y lo reconoce en noHecho. Hay 0 solapes en las 45×5 medidas, así que hoy no hay ningún choque. Pero el margen es menor que los 8 px declarados en el comentario de style.css y en el informe, y con SF de iOS no queda colchón.",
+     "arreglo": "En --wide-row-end, usar el ancho real de la puerta más larga (116 px en vez de 112). O dar a la puerta, solo en la vista amplia, min-width: 116px para que la constante sea verdad. Actualizar la regex del test H1 (`64px + 112px + …`) y el comentario."
+    },
+    {
+     "titulo": "H4 queda disponible pero sin conectar: con la caída a la lente clásica, la clase cabview-wide sigue puesta hasta que el integrador añada la llamada en Game.applyProjection",
+     "gravedad": "menor",
+     "evidencia": "No hay ninguna llamada a setEffectiveCabView en src/game. Lo encargado era justo esto: el método en UI y la línea en paraElIntegrador. El test de re-encaje reimplementa la secuencia con un solver y un HUD falsos. Valida wideHudActive y paintWideHud reales, pero no puede detectar un Game mal cableado. He revisado la receta del integrador contra el código real y es correcta. solveFraming acepta `view` (FramingInput.view, framing.ts:132). Con view 'classic' devuelve la clásica sin probar la amplia (framing.ts:307), así que el segundo solve no puede volver a pedir la amplia. measureHudGap guarda en caché por tamaño (Game.ts:2661), y por eso hay que vaciar hudGap antes de medir la segunda vez. this.ui se crea en la línea 693, antes del primer onResize (872), así que el `?.` sobra.",
+     "arreglo": "Que el integrador aplique tal cual la sustitución de paraElIntegrador en Game.applyProjection, y que añada un test de fuente sobre Game.ts que exija `setEffectiveCabView(null)` antes de measureHudGap y el segundo solve con `view: 'classic'`."
+    },
+    {
+     "titulo": "Con ratón a 640×360 y 667×375, y en táctil a 568×320, la etiqueta de carga se recorta antes de la cifra: se pierde el número de pasajeros",
+     "gravedad": "menor",
+     "evidencia": "Con ratón se ven 53 px a 640×360 y 80 px a 667×375 («ON BO…»). En táctil a 568×320 se ven 35 px. La línea de récord se queda en 24 px, o en 0 con una puntuación de 6 cifras. La cifra de la puntuación sale siempre entera (svOut < 0 en todos los casos). Es el precio declarado de no tapar la fila. Lo dejo anotado porque el dato útil del chip es la cifra, no la palabra «A BORDO».",
+     "arreglo": "Opcional: en la vista amplia apaisada, recortar la palabra y dejar la cifra fija (dos spans, con la cifra en flex:none, como ya se hace con .score-value)."
+    },
+    {
+     "titulo": "A 640×480 en vista amplia, data-frame.cab.hudInCorePx sube de 9904 a 10168 y moonPct baja de 42 a 41,9; la lente no cambia",
+     "gravedad": "menor",
+     "evidencia": "Volqué data-frame en Tokio y en Uji, en la base (servidor extraído con git archive 3d4b356) y en la rama. fovY 57,33, shiftY 0,2837 e instrumentos (speedometer 72,7, pressure 90,5, annunciators y next al 100) salen idénticos. Solo cambian hudInCorePx (+264 px²) y moonPct. El informe dice «lente idéntica», y es verdad en fovY/shiftY, pero no menciona este cambio.",
+     "arreglo": "Ninguno obligatorio: mencionarlo en el informe para que el panel no lo tome por una regresión no declarada."
+    }
+   ],
+   "comprobado": [
+    "Ficheros tocados: solo src/style.css, src/ui/UI.ts, src/ui/cabViewHud.ts y test/uiCabViewLayout.test.ts, dentro de los exclusivos. No hay Math.random, flujos de dados, trabajo por frame (un toggle de clase solo en un re-encaje, un cambio de vista o un cambio de cámara) ni nada que pueda lanzar en producción.",
+    "npx tsc --noEmit en verde; npm test 997/997 en verde.",
+    "Todas las reglas CSS nuevas cuelgan de :root.hud-rc.cabview-wide (el test del bloque D5-H lo exige y pasa). Vista clásica: comparé los rects de 14 elementos en 45 medidas (3 idiomas × 3 estados de carril × 5 fases de puerta), base contra rama, a 640×480 con ratón y a 667×375 DSF 1,5 en táctil: 0 diferencias.",
+    "H1 reproducido en la base: a 667×375 en táctil, stack×speed da 1248 px² y la pila va de x 231,9 a 569. Después del arreglo: 0 solapes de la pila, carga y puntuación con la velocidad, la puerta, el chip N y el EB. Lo medí en 45 combinaciones por tamaño a 667×375 DSF 1,5 (táctil y ratón), 640×360 (táctil y ratón), 640×480, 844×390 y 852×393, también con una puntuación de 6 cifras y en 568×320. pointer:coarse se verificó con matchMedia. Las etiquetas se recortan con puntos suspensivos y la cifra de la puntuación no se corta nunca.",
+    "H2 reproducido en la base a 640×480 y 600×480: rail×score da 2083 y 2563 px². Después: 0. El aviso queda en y 142–166 y llega como mucho a x 337 en español con nieve, en una sola línea. La palanca elevada empieza en x 576 y las tostadas en y 174.",
+    "H3: en la página real, a 640×480, llamé a __game.setCameraMode('exterior'). Bajo las cajas que tenían en la vista amplia la cámara (439–508 × 428–472) y el sonido (516–560 × 428–472) solo queda game-canvas. El carril clásico va de 576 a 632 en x y de 225 a 472 en y. Al revés también: bajo las posiciones exterior y andén del chip de vista, en cabina amplia, solo hay canvas. En la base, el mute (588–632) caía sobre el carril clásico. El test H3 falla si se restaura el `right` antiguo (60 < 64).",
+    "H4: wideHudActive con `effective` solo puede quitar la vista amplia, nunca darla. paintWideHud devuelve si hubo cambio. El listener de CAB_VIEW_EVENT y setCameraMode olvidan el informe. Al seguir la receta del integrador con el código real de solveFraming y measureHudGap no hay bucle: el segundo solve fuerza view:'classic'.",
+    "Instrumentos en la vista amplia a 640×480 (data-frame): speedometer, pressure, annunciators y next con el mismo clear que la base. Los chips de vista y sonido bajo 次は no tapan ningún instrumento obligatorio. Lo comprobé además mirando las capturas de base y rama.",
+    "Mundo con los fusibles apagados (shoot.mjs, worldCheck): ✅ idéntico a la referencia en las cuatro estaciones, semántico y estructural (spring a5daaef2/dd2b83e6, summer 8670d7c7/fd601a00, autumn 69b8b298/08bf573b, winter da78b7f1/f9e94d99). El paquete no añade fusibles.",
+    "Los servidores vite (5484 y 5485, este con la base extraída en el scratchpad) y mis Chrome headless están parados. El worktree queda limpio. Medidas en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/rev-a5h/out"
+   ]
+  }
+ }
+]

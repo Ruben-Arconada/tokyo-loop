@@ -13,12 +13,12 @@ mejora dos escenas a la vista; no cambia de escala el salto gráfico.
 
 ## 1. Qué hay integrado
 
-| Paquete | Commit | Qué es | Fusibles |
+| Paquete | Commit | Qué es | Fusibles (posición con la que se publica, §7) |
 |---|---|---|---|
-| D5-3 | `ac1fadc` | La tabla de ocupación de las parcelas sale del texto del sombreador a una textura de 32×64; y, como cambio declarado, solares con uso (asfalto con plazas, grava), ningún 畑 junto a una parada de ciudad, surcos variados, arrozal con 畦 | `?parcelfast=legacy`, `?lots=legacy\|on` |
-| D5-2 | `a923e55` | Lo que una fachada sabe una vez se calcula una vez por edificio (`aFacStatic`); hueco de ventana con carpintería, planta baja de escaparate, balcones de la fila 1, borde terminado de Susukino y rótulos con letra | `?facstatic=legacy`, `?facdepth=off`, `?kanbantext=off` |
-| D5-1 | `bd3f05f` → v2 `cd1830a` | Casas de la franja con familias de tejado, aderezo, coches en los solares y ventanas encendidas de noche | `?rowlife=off`, `?rowcars=off`, `?rownight=off` |
-| D5-4 | `d2ff647` | 袖看板 con letra, halo y charco de luz; peatones y bicis en las aceras; rumor de calle | `?sode=off`, `?street=off` |
+| D5-3 | `ac1fadc` | La tabla de ocupación de las parcelas sale del texto del sombreador a una textura de 32×64; y, como cambio declarado, solares con uso (asfalto con plazas, grava), ningún 畑 junto a una parada de ciudad, surcos variados, arrozal con 畦 | `parcelfast` encendido (`?parcelfast=legacy`); `lots` **apagado** (`?lots=on`) |
+| D5-2 | `a923e55` | Lo que una fachada sabe una vez se calcula una vez por edificio (`aFacStatic`); balcones de la fila 1 y borde terminado de Susukino (construido); hueco de ventana con carpintería, alféizar, escaparate y toldos (pintado); rótulos con letra | `facstatic`, `facdepth` y `kanbantext` encendidos (`?facstatic=legacy`, `?facdepth=off`, `?kanbantext=off`); el hueco pintado, **apagado y fuera del programa** (`?facreveal=on`, fusible nuevo de `6f43612`) |
+| D5-1 | `bd3f05f` → v2 `cd1830a` | Casas de la franja con familias de tejado, aderezo, coches en los solares y ventanas encendidas de noche | **apagados**: `?rowlife=on`, `?rownight=on`, `?rowcars=on` |
+| D5-4 | `d2ff647` | 袖看板 con letra, halo y charco de luz; peatones y bicis en las aceras; rumor de calle | encendidos (`?sode=off`, `?street=off`) |
 | D5-H | `d7242aa` | El HUD de la vista de cabina **amplia** se coloca alrededor del pupitre (no tapa 戸締, ATS, 次は, al empleado ni el 駅名標); filas de opciones como grupos con nombre (`role=group`, `aria-pressed`) | sin fusible; la vista por defecto no cambia |
 
 Costuras y arreglos del integrador: `69d620e` (todos los carteles colocados
@@ -42,7 +42,9 @@ de Enoshima.
 ## 2. La primera puerta, paquete a paquete (mirada independiente sobre su propio build)
 
 La regla 1 del acta: un paquete visible tiene que dar ≥ 13 «a la primera
-mirada» en al menos cuatro de las poses que reclama. Ninguno la pasó.
+mirada» en al menos cuatro de las poses que reclama. Ninguno la pasó. (Fuente:
+`mirada-tanda5/PAQUETES-tren5.json`, las puertas medidas y los dos revisores
+de cada paquete.)
 
 | Paquete | Reclamaba | Midió la mirada independiente | Veredicto de la mirada |
 |---|---|---|---|
@@ -111,6 +113,26 @@ Lectura del integrador:
 - El barrio v2 es neutro de día y suma algo de noche. Los coches casi no se
   ven. Los solares se prefieren 16 a 3 pero no llegan a 13 en ninguna pose.
 
+### 3.3 Tercera mirada: lo que se publica, contra lo publicado (5 jueces)
+
+Las dos primeras se hicieron con el hueco pintado de la fachada encendido, y
+ese hueco se publica apagado (§6.2). Para no justificar un valor por defecto
+con una imagen que no es la que sale, se repitió sobre el árbol final con sus
+valores por defecto (`mirada-tanda5/pares-final/`).
+
+| Prefieren lo nuevo / lo publicado / igual | Mediana | Poses ≥ 13 | Poses peores |
+|---|---|---|---|
+| **45 / 0 / 20** | 11 | 2 de 13: susukino 15 (5 de 5 a la primera) · dōtonbori-noche 14 (5 de 5) | **0** |
+
+Susukino conserva su 15 sin el hueco pintado: lo que los jueces describen
+(«ventanas con marco», «toldos de tienda», «escaparates», «gente en las
+aceras») es el borde construido y la calle. El resto: fukuoka 11,5; nishiki,
+enoshima, nagoya-noche y tokyo-cabina 11; kamakura y nagoya-día 10,5; nara,
+takayama, kiyomizu y el CCTV de Tokio no cambian (10). Cuánto sumaba el hueco
+por sí solo nunca se aisló: el grupo «fachada» de la primera mirada apagaba a
+la vez lo construido, lo pintado y la letra de los rótulos, y fuera de
+Susukino daba 10–11.
+
 ## 4. La revisión adversarial del código
 
 Ocho lentes sobre `git diff ed1fc43..HEAD` (suelo, fachada, tejido, barrio,
@@ -143,6 +165,20 @@ Y lo que vieron los jueces a ciegas y era un defecto: gente de pie «sobre el
 agua de los arrozales», «sobre los campos labrados» y «en mitad de las plazas
 de un aparcamiento» (`6cc9ee2`: suelo pisable en la plaza y en sus cuatro
 vecinas; en un solar marcado se cruza andando, nadie se queda de pie).
+
+**Los cambios del propio integrador** (costuras, fusibles, el hueco compilado
+fuera, valores por defecto, tabla del mundo, este informe) pasaron después por
+otra revisión con cuatro lentes y dos escépticos por hallazgo
+(`mirada-tanda5/REVISION-integrador.json`): ningún defecto de código serio;
+dos confirmados, los dos de redacción y calificados «menor» por los
+escépticos (un valor por defecto justificado con una mirada hecha con el hueco
+encendido — por eso existe la §3.3 — y una cifra de coste mal citada en un
+comentario), y quince menores, todos corregidos: los fusibles del barrio dicen
+lo que se dibuja (`rowlife` y `rowcars` necesitan la franja, y los coches las
+parcelas), la secuencia de re-encaje de la lente es una función que comparten
+Game y su test (`refitToHud`), la caché de los rects del HUD es de UN diseño
+(amplio o clásico), y hay un test que protege el enganche que se rompió y se
+arregló al introducir el `#define`.
 
 ## 5. El barrio, segunda versión (`cd1830a`)
 
@@ -259,14 +295,14 @@ cambiaba con el mundo.
 | Fusible | Por defecto | Por qué |
 |---|---|---|
 | `facstatic`, `parcelfast` | encendidos | optimizaciones: la imagen no cambia |
-| `facdepth` (lo construido) | encendido | Susukino 14 → 16–17 en la mirada; nunca peor; GPU igual |
+| `facdepth` (lo construido) | encendido | con él y sin el hueco pintado, Susukino da 15 contra lo publicado (§3.3, 5 de 5); nunca peor; GPU igual |
 | `kanbantext` | encendido | rótulos con letra; nunca peor |
-| `sode` | encendido | Dōtonbori de noche 14–15; nunca peor |
-| `street` | encendido | 30 a 0 y 24 a 0 en las dos miradas; nunca peor |
-| `facreveal` (lo pintado) | **apagado, fuera del programa** | +6 % de GPU en ciudad; aportaba 10,5–11 fuera de Susukino |
-| `rowlife`, `rownight` | **apagados** | la segunda versión es neutra de día (9 a 5, 22 «igual») y cuesta ≈ +3 %; lo que gusta es la noche (11,5–13 en Nagoya) y va con el aderezo |
-| `rowcars` | **apagado** | se ven en una pose de trece; sobre los solares legacy nadie los ha juzgado |
-| `lots` | **apagado (legacy)** | regla del acta: ≥ 13 en cuatro de cinco poses y no llega en ninguna (mejor 12); es además lo más caro |
+| `sode` | encendido | Dōtonbori de noche 14 (§3.3); nunca peor |
+| `street` | encendido | 30 a 0 y 24 a 0 en las dos primeras miradas; nunca peor |
+| `facreveal` (lo pintado) | **apagado, fuera del programa** | +6,2 % de GPU en ciudad (6 de 6 parejas) si se enciende, y +9,8 % con todo apagado mientras fue un uniform; lo que sumaba a la vista nunca se aisló y Susukino no lo necesita |
+| `rowlife`, `rownight` | **apagados** | la segunda versión es neutra de día (9 a 5, 22 «igual») y cuesta ≈ +3 %; lo que gusta es la noche (11,5 en Nagoya; 13 en el conjunto sin solares) y va con el aderezo |
+| `rowcars` | **apagado** | de las diez poses en que se juzgaron, se ven en una (CCTV de Tokio, 12); sobre los solares legacy nadie los ha juzgado |
+| `lots` | **apagado (legacy)** | regla del acta: ≥ 13 en cuatro de cinco poses y no llega en ninguna (mejor 12 en la mirada integrada; 12,5 en la del paquete); es además lo más caro |
 
 «Las parcelas no pasaron la puerta, entra solo la optimización», como mandaba
 el acta que se escribiera. Lo mismo vale para el barrio: entra su código, sus
@@ -280,3 +316,81 @@ mueven la tabla de ocupación del terreno (publicada ahora a la huella en sus
 dos rutas), los balcones del tejido y el borde de Susukino, y los 袖看板. Con
 `?parcels=off&facdepth=off&sode=off` el mundo da la captura anterior, ocho de
 ocho, igual que el árbol publicado con `?parcels=off`.
+
+## 8. Sesión a ciegas 9 — 0.2.3 frente al árbol que se publica
+
+El mismo instrumento de siempre (siete perfiles sin contexto, trece parejas
+barajadas contra 0.2.3, «la peor vale 10»; objetivo del acta original: mediana
+40), sobre el árbol final. Resultados y clave en `ciego-0.2.4-sesion-9/` y
+`ciego-0.2.4-sesion-9-amplia/`.
+
+| | Sesión 8 (`ed1fc43`, publicado) | **Sesión 9 (este árbol)** |
+|---|---|---|
+| Vista clásica, mediana | 25 | **22** |
+| Vista amplia, mediana | 25 (28 en la sesión 7) | **30** |
+| Preferencias por lo nuevo | 91 de 91 | 91 de 91 (en las dos vistas) |
+| Orden de las horas del día | 0 de 7 y 0 de 7 | Takayama 3 de 7 · Nagoya 0 de 7 |
+| Lado del sol en el arranque | 3 de 7 | 6 de 7 |
+| Familias de estación en el CCTV (≥ 9 de 12) | 5 de 7 | 3 de 7 |
+| Velocidad, familias parado, estaciones del año, noche | 7 de 7 | 7 de 7 |
+
+Por pose, vista clásica (mediana; entre paréntesis la sesión 8): enoshima 30
+(30) · tokyo-cctv 30 (30) · dōtonbori-noche 25 (25) · nagoya-noche 25 (25) ·
+nagoya-día 25 (30) · **susukino 22 (18)** · tokyo-cabina 22 (25) · fukuoka 20
+(20) · nara 20 (25) · kamakura 20 (22) · takayama 18 (20) · nishiki 18 (20) ·
+kiyomizu 16 (20).
+
+Lo que dice, sin adornos:
+
+- **La tanda no mueve la mediana.** 22 contra 25 está dentro del ±3 que este
+  instrumento varía de una sesión a otra con el mismo árbol, y si algo es más
+  bajo. El acta estimó 26 «dentro del ruido»; ni siquiera eso. La única pose
+  que sube es la única donde la tanda cambia el cuadro, Susukino (18 → 22).
+  Dōtonbori de noche, donde los jueces de la §3.3 dan 14 contra lo publicado,
+  aquí se queda en 25: frente a una 0.2.3 mucho más pobre, un rótulo más no
+  cambia la magnitud.
+- La vista amplia da 30 esta vez (25 y 28 en las dos anteriores): en dos de
+  tres sesiones puntúa por encima de la clásica. Sigue siendo la palanca
+  medida mayor, y sigue siendo decisión de Rubén tras sus sondas.
+- **El «×4» no se alcanza** (×2,2 en clásica, ×3,0 en amplia, esta sesión).
+  Etiqueta: ninguna, como hasta ahora.
+- Las puertas que no pasaban siguen sin pasar: las horas del día (mañana y
+  tarde se confunden) y las familias en el CCTV. El lado del sol, que la tanda
+  no toca, sale 6 de 7: es la medida la que se mueve, no el build.
+
+## 9. Lo que queda declarado y lo que solo puede hacer una persona
+
+Declarado, no arreglado:
+
+- De lo publicado, sin cambios: el 畑 junto a la terminal de Tokio y la mancha
+  lila del arrozal de Kiyomizu al atardecer (los corregía `lots`, apagado);
+  las casas de la franja sin ventanas encendidas de noche (`rownight`,
+  apagado); la torre roja de Kamakura tapada por la fila; las horas del día.
+- De la tanda: el «se ve» por paquete no lo pasó ninguno; los coches no entran
+  en cuadro; tres condiciones del acta quedan sin efecto para las paredes
+  claras del barrio (§5); el ALU compilado de fachada y terreno no se midió
+  con un compilador fuera de línea (`WEBGL_debug_shaders` devuelve vacío en
+  este equipo) — la medida de GPU en parejas ocupa su lugar; la clásica sigue
+  tapando 戸締 y ATS con el botón de puertas a 667, 800, 844 y 852 px (previo a
+  la tanda: el arreglo va en `framing.ts`); a 800×370 la vista amplia deja un
+  4,5 % de la franja de leyendas bajo las fichas.
+- El HUD de la vista amplia se midió en Chrome sin muesca; en un iPhone la
+  zona segura inferior sube la fila y eso no está medido.
+
+Comprobado sin teléfono: el build de producción arranca y juega en Chrome sin
+interfaz (service worker `tokyo-loop-<generación>`, claves `yamanote-`, sin
+errores) y en **Safari de un simulador de iPhone 17 con iOS 26.5**
+(`simulador-ios/`): WebKit compila todos los sombreadores, también lo
+publicado (`ed1fc43`). Un simulador no mide rendimiento de teléfono.
+
+Solo puede hacerlo una persona:
+
+- Las dos sondas en el iPhone (nocturna y de mediodía, en las dos vistas de
+  cabina, con sonido): `certificacion-movil-0.2.4.md`. Son lo único que dice
+  si un teléfono aguanta la 0.2.4, y lo que abre o cierra todo lo que esta
+  tanda deja apagado por coste.
+- Oír el rumor de calle con la imagen delante (Diego no puede).
+- Decidir la vista de cabina por defecto, y si un ciclo 0.3 de arte de autor
+  (edificios modelados y texturizados, luz nocturna que toque el suelo,
+  tráfico) merece abrirse: es lo que el equipo dijo, por unanimidad, que hace
+  falta para acercarse a un ×4.
