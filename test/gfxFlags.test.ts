@@ -247,7 +247,8 @@ test('los fusibles de la cuarta reunión: cinco nacen encendidos y la vista de c
     assert.equal(parseGfxFlags('', false)[key], true, key)
     assert.equal(parseGfxFlags(query, false)[key], false, query)
     assert.equal(parseGfxFlags(`?canon&capture&${query.slice(1)}`, true)[key], false, query)
-    assert.deepEqual(activeGfxFlags(parseGfxFlags(query, false)), [`${key}=false`], query)
+    // `?parcels=off` also takes the declared ground with it (the fifth meeting's `lots5` is painted by the parcels): the header says both.
+    assert.deepEqual(activeGfxFlags(parseGfxFlags(query, false)).filter((f) => f !== 'lots5=false'), [`${key}=false`], query)
     assert.equal(parseGfxFlags(query.replace(/=.*/, '=1'), true)[key], true, query)
   }
   // The cab view: 'auto' means the URL said nothing and the player's own choice decides.
@@ -261,32 +262,40 @@ test('los fusibles de la cuarta reunión: cinco nacen encendidos y la vista de c
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabview=wide', false)), ['cabView=wide'])
 })
 
-test('los fusibles de la quinta reunión: diez, todos encendidos por defecto, cada uno con su parámetro', () => {
-  const cases: [string, keyof typeof GFX_DEFAULTS][] = [
-    ['?rowlife=off', 'rowLife'],
-    ['?rowcars=off', 'rowCars'],
-    ['?rownight=off', 'rowNightLit'],
-    ['?facstatic=legacy', 'facadeStatic'],
-    ['?facdepth=off', 'facadeDepth'],
-    ['?kanbantext=off', 'kanbanText'],
-    ['?parcelfast=legacy', 'parcelFast'],
-    ['?lots=legacy', 'lots5'],
-    ['?sode=off', 'sodeKanban'],
-    ['?street=off', 'streetLife'],
+test('los fusibles de la quinta reunión: diez, cada uno con su parámetro y leídos en sus dos posiciones', () => {
+  const cases: [string, string, keyof typeof GFX_DEFAULTS][] = [
+    ['rowlife', 'off', 'rowLife'],
+    ['rowcars', 'off', 'rowCars'],
+    ['rownight', 'off', 'rowNightLit'],
+    ['facstatic', 'legacy', 'facadeStatic'],
+    ['facdepth', 'off', 'facadeDepth'],
+    ['kanbantext', 'off', 'kanbanText'],
+    ['parcelfast', 'legacy', 'parcelFast'],
+    ['lots', 'legacy', 'lots5'],
+    ['sode', 'off', 'sodeKanban'],
+    ['street', 'off', 'streetLife'],
   ]
-  for (const [query, key] of cases) {
-    assert.equal(GFX_DEFAULTS[key], true, key)
-    assert.equal(parseGfxFlags('', false)[key], true, key)
-    assert.equal(parseGfxFlags(query, false)[key], false, query)
-    assert.equal(parseGfxFlags(`?canon&capture&${query.slice(1)}`, true)[key], false, query)
-    assert.deepEqual(activeGfxFlags(parseGfxFlags(query, false)), [`${key}=false`], query)
+  // What a flag needs to mean anything: the lit windows need the dressed houses, the declared ground the fast parcels.
+  const needs: Partial<Record<keyof typeof GFX_DEFAULTS, string>> = { rowNightLit: 'rowlife=on', lots5: 'parcelfast=on' }
+  for (const [name, off, key] of cases) {
+    const base = needs[key] ? `${needs[key]}&` : ''
+    assert.equal(parseGfxFlags('', false)[key], GFX_DEFAULTS[key], key)
+    assert.equal(parseGfxFlags(`?${base}${name}=${off}`, false)[key], false, name)
+    assert.equal(parseGfxFlags(`?${base}${name}=on`, false)[key], true, name)
+    assert.equal(parseGfxFlags(`?canon&capture&${base}${name}=${off}`, true)[key], false, name)
+    // Anything else is the shipped side: a typo is never a third configuration.
+    assert.equal(parseGfxFlags(`?${name}=1`, false)[key], GFX_DEFAULTS[key], name)
   }
-  // The published name of the strip's night albedo moved: `?rownight` is now the houses' lit windows and nothing else.
+  // The published name of the strip's night albedo moved: `?rownight` is the houses' lit windows and nothing else.
   assert.equal(parseGfxFlags('?rownight=off', false).nearRowNight, true)
-  assert.equal(parseGfxFlags('?nearrownight=off', false).rowNightLit, true)
-  // `lots` is the one whose default may be turned off after the independent look: both explicit values are read.
-  assert.equal(parseGfxFlags('?lots=on', false).lots5, true)
-  assert.equal(parseGfxFlags('?lots=1', false).lots5, GFX_DEFAULTS.lots5)
-  // Nothing of the fifth meeting leaks into another fuse.
-  assert.deepEqual(activeGfxFlags(parseGfxFlags('?rowlife=off&rowcars=off&rownight=off&facstatic=legacy&facdepth=off&kanbantext=off&parcelfast=legacy&lots=legacy&sode=off&street=off', false)).length, 10)
+  assert.equal(parseGfxFlags('?rowlife=on&nearrownight=off', false).rowNightLit, GFX_DEFAULTS.rowNightLit)
+  // A flag says what is DRAWN, so the PerfLog header cannot claim a ground or a window the build does not paint.
+  assert.equal(parseGfxFlags('?lots=on&parcelfast=legacy', false).lots5, false)
+  assert.equal(parseGfxFlags('?lots=on&parcels=off', false).lots5, false)
+  assert.equal(parseGfxFlags('?rownight=on&rowlife=off', false).rowNightLit, false)
+  // Everything of the fifth meeting off at once is exactly the ten, and nothing leaks into another fuse.
+  const allOff = parseGfxFlags('?rowlife=off&rowcars=off&rownight=off&facstatic=legacy&facdepth=off&kanbantext=off&parcelfast=legacy&lots=legacy&sode=off&street=off', false)
+  for (const [, , key] of cases) assert.equal(allOff[key], false, key)
+  const fifth = new Set(cases.map((c) => c[2] as string))
+  assert.deepEqual(activeGfxFlags(allOff).filter((f) => !fifth.has(f.split('=')[0])), [])
 })

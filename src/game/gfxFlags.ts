@@ -562,6 +562,15 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
   const occluder = params.get('occluder') !== 'legacy'
   // `?shadow=` takes a comma-separated list: legacy, trunks, nofences.
   const shadow = new Set((params.get('shadow') ?? '').split(',').map((v) => v.trim().toLowerCase()).filter(Boolean))
+  // The fifth meeting's fuses read BOTH positions (`off`/`legacy` and `on`), so each A/B survives whichever
+  // side ships as the default — the integrated blind look decides that per fuse, not the package that built it.
+  const fuse = (name: string, off: string, shipped: boolean) => {
+    const v = params.get(name)
+    return v === off ? false : v === 'on' ? true : shipped
+  }
+  const parcels = params.get('parcels') !== 'off'
+  const parcelFast = fuse('parcelfast', 'legacy', GFX_DEFAULTS.parcelFast)
+  const rowLife = fuse('rowlife', 'off', GFX_DEFAULTS.rowLife)
   return {
     dpr,
     warmup,
@@ -616,17 +625,20 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     facadeFamilies: params.get('facadefam') !== 'off',
     nearRow: params.get('nearrow') !== 'off',
     nearRowNight: params.get('nearrownight') !== 'off',
-    parcels: params.get('parcels') !== 'off',
-    rowLife: params.get('rowlife') !== 'off',
-    rowCars: params.get('rowcars') !== 'off',
-    rowNightLit: params.get('rownight') !== 'off',
-    facadeStatic: params.get('facstatic') !== 'legacy',
-    facadeDepth: params.get('facdepth') !== 'off',
-    kanbanText: params.get('kanbantext') !== 'off',
-    parcelFast: params.get('parcelfast') !== 'legacy',
-    lots5: params.get('lots') === 'legacy' ? false : params.get('lots') === 'on' ? true : GFX_DEFAULTS.lots5,
-    sodeKanban: params.get('sode') !== 'off',
-    streetLife: params.get('street') !== 'off',
+    parcels,
+    rowLife,
+    rowCars: fuse('rowcars', 'off', GFX_DEFAULTS.rowCars),
+    // The houses' windows only light on the dressed houses: without the dress the flag says what is drawn.
+    rowNightLit: rowLife && fuse('rownight', 'off', GFX_DEFAULTS.rowNightLit),
+    facadeStatic: fuse('facstatic', 'legacy', GFX_DEFAULTS.facadeStatic),
+    facadeDepth: fuse('facdepth', 'off', GFX_DEFAULTS.facadeDepth),
+    kanbanText: fuse('kanbantext', 'off', GFX_DEFAULTS.kanbanText),
+    parcelFast,
+    // The declared ground exists only in the fast parcels' text (terrainMaterial): with the parcels off or on
+    // their legacy path nothing of it is painted, and the flag — and the PerfLog header that reads it — says so.
+    lots5: parcels && parcelFast && fuse('lots', 'legacy', GFX_DEFAULTS.lots5),
+    sodeKanban: fuse('sode', 'off', GFX_DEFAULTS.sodeKanban),
+    streetLife: fuse('street', 'off', GFX_DEFAULTS.streetLife),
   }
 }
 
