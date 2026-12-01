@@ -10,6 +10,7 @@ import {
   type StationKitParams,
   type StationKitRecipe,
 } from '../stationKitRecipe.ts'
+import { GFX } from '../gfxFlags.ts'
 
 // ————————————————————————————————————————————————————————————————
 // TERMINAL family (the business district) — and the template every other
@@ -63,6 +64,8 @@ const FURNITURE = {
   slate: 0x3a3e43,
   fence: 0x5d6368,
   bench: 0x6b4a32,
+  /** The bench as D2-4 repaints it (`GFX.terminalFix`). */
+  benchSeat: 0x5a6670,
   clockFace: 0xf3efe4,
   totem: 0xeceadf,
   granite: 0x6f6b66,
@@ -171,8 +174,17 @@ function trussCanopy(b: KitBuilder, p: StationKitParams, s: CanopyStyle) {
       role: 'roof',
     })
   }
-  sheet(EAVE_IN + 0.2, MONITOR_IN, 1)
-  sheet(MONITOR_OUT, EAVE_OUT - 0.2, -1)
+  // The two sheets run up to the ridge and meet under the monitor, as LOD1
+  // has always drawn them. The release candidate stopped them at the
+  // monitor's glazing, and from the platform camera — which stands under the
+  // outer sheet — the gap showed the monitor's flat, pale underside between
+  // two dark slopes falling AWAY from each other: two roofs, one above the
+  // other (the blind test's "double canopy", D2-4). Same boxes, same
+  // triangles; the monitor still glows from outside and from the cab.
+  // `?terminalfix=legacy` puts the gap back.
+  const ridge = GFX.terminalFix ? ROW_X : null
+  sheet(EAVE_IN + 0.2, ridge ?? MONITOR_IN, 1)
+  sheet(ridge ?? MONITOR_OUT, EAVE_OUT - 0.2, -1)
   b.box([ROW_X, MONITOR_CAP_Y, 0], [2.1, 0.1, ROOF_LEN], s.sheet, { snow: true, role: 'roof' })
   // The monitor's lit inside, seen through its glazing: the same pale band
   // LOD1 draws for the whole monitor, so the ridge glows at night at every
@@ -451,8 +463,19 @@ const PORTAL: Canopy = {
  */
 function platformFurniture(b: KitBuilder, p: StationKitParams, s: CanopyStyle, clock: ClockSpot, opening: readonly [number, number]) {
   const top = p.geom.top
-  addBench(b, p, 10.6, -14, FURNITURE.bench, s.steel)
-  addBench(b, p, 10.6, 13, FURNITURE.bench, s.steel)
+  // The bench was the "orange wedge" of the blind test (D2-4): a warm brown
+  // seat and back on dark legs that vanish into the slab's shadow, so from
+  // the platform camera, 8 u away, it read as a loose orange shape lying on
+  // the platform. Classified before touching it (Haruto): passenger
+  // furniture, no railway function, not a leftover — so it stays where it
+  // is and is repainted the way a terminal's steel bench is: a slate-blue
+  // seat (a step lighter since the revision, so its edge still parts from
+  // the slab under Himeji's butterfly roof and at night) on legs in the
+  // column's light steel, which stand out from the slab. `?terminalfix=legacy` restores the brown on dark legs.
+  const seat = GFX.terminalFix ? FURNITURE.benchSeat : FURNITURE.bench
+  const legs = GFX.terminalFix ? s.column : s.steel
+  addBench(b, p, 10.6, -14, seat, legs)
+  addBench(b, p, 10.6, 13, seat, legs)
   addClock(b, clock[0], clock[1], clock[2], clock[3], FURNITURE.clockFace, s.steel)
   // Wayfinding totem, behind the platform camera.
   b.box([11.6, top + 1.0, -30], [0.12, 2.0, 1.4], FURNITURE.totem, { rest: 'slab' })

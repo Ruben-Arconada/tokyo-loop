@@ -28,7 +28,7 @@ import {
   noonProbeSegment,
   probeLegPlan,
 } from './probePlan'
-import { AmbienceTrack } from './zoneAmbience'
+import { AmbienceTrack, GROUND_NIGHT_LOOKAHEAD, GroundToneSwap, darkGroundSoak, groundToneSet, nightGroundTint } from './zoneAmbience'
 import { ATMO_UNIFORMS, HAZE_GROUND_EXTRA, HAZE_SCALE_HEIGHT, MORNING_MIST_GROUND, SUN_HAZE_TINT, atmosphereStrengths, findUnhazed, installAtmosphere, type AtmosphereInput } from './atmosphere'
 import { GlowCards } from './glowCards'
 import { ArtPass021, type ArtPass021Report } from './ArtPass021'
@@ -336,6 +336,8 @@ export class Game {
   private waitingRefresh = 0
   /** Ground + embankment vertex-color pools, retinted per season alongside the vegetation. */
   private terrainPools: SeasonalPool[] = []
+  /** Nara and Nishiki's green ground in spring and summer, the release candidate's in autumn and winter (D2-4; empty under `?greentone=legacy`). */
+  private groundToneSwaps: { swap: GroundToneSwap; attr: THREE.BufferAttribute }[] = []
   private groundMat!: THREE.MeshStandardMaterial
   private embMat!: THREE.MeshStandardMaterial
   private ballastMat!: THREE.MeshStandardMaterial
@@ -1183,6 +1185,12 @@ export class Game {
   }
 
   /** Renders exactly one frame without advancing simulation — the start screen backdrop and the frame shown right when pausing/resizing. */
+  /** Keeps a ground's autumn/winter organic set where it differs from the green one (D2-4); nothing under `?greentone=legacy`. */
+  private addGroundToneSwap(attr: THREE.BufferAttribute, dry: Float32Array) {
+    const swap = new GroundToneSwap(attr.array as Float32Array, dry)
+    if (swap.size > 0) this.groundToneSwaps.push({ swap, attr })
+  }
+
   private renderOnce() {
     this.updateSleeperArcs()
     this.renderer.render(this.scene, this.camera)
@@ -1203,6 +1211,7 @@ export class Game {
     this.trackside?.setSeason(this.season)
     this.stationKit.setSeason(this.season)
     for (const pool of this.terrainPools) applySeasonToPool(pool, this.season)
+    for (const { swap, attr } of this.groundToneSwaps) if (swap.apply(groundToneSet(this.season))) attr.needsUpdate = true
     // The rail corridor joins the winter: the open-air bed moves onto the
     // atlas's snow tile and the beaten-earth band fades under snow. This used
     // to be `ballastMat.color × 1.65`, tuned while the bed was still facing
@@ -1303,6 +1312,9 @@ export class Game {
   /** The wetness last written into the material colours; −1 forces a rewrite. */
   private wetShown = -1
   private nightShown = -1
+  /** The district's night ground (zoneAmbience `groundNight`), sampled with the air; and the value last written. */
+  private zoneGroundNight = 1
+  private groundNightShown = -1
   private sleeperMat!: THREE.MeshStandardMaterial
   /** The sleepers, as 48 contiguous arcs of track, and each arc's bounding sphere (x, y, z, radius). */
   private sleeperArcs: THREE.InstancedMesh[] = []
@@ -1361,9 +1373,11 @@ export class Game {
     // with the train's factor Otaru's platform stood dry under a downpour.
     const shown = this.wetness * (1 - this.viewTunnelF)
     const night = this.dayNight.nightFactor
-    if (shown === this.wetShown && night === this.nightShown) return
+    const zoneNight = this.zoneGroundNight
+    if (shown === this.wetShown && night === this.nightShown && zoneNight === this.groundNightShown) return
     this.wetShown = shown
     this.nightShown = night
+    this.groundNightShown = zoneNight
     this.ballastMat.color.setScalar(wetMultiplier(shown, WET.ballast))
     this.sleeperMat.color.setScalar(wetMultiplier(shown, WET.sleepers))
     if (!winter) {
@@ -1372,11 +1386,12 @@ export class Game {
       // 21:30, lighter than the sky above it. The same colour multiplier that
       // wets it also takes it down and towards blue as the night comes (moonlit
       // grass is grey to the eye), back to where the 0.2.3 night sat.
-      const g = wetMultiplier(shown, WET.ground)
-      const e = wetMultiplier(shown, WET.embankment)
-      const r = 1 + (NIGHT_GROUND[0] - 1) * night
-      const gr = 1 + (NIGHT_GROUND[1] - 1) * night
-      const b = 1 + (NIGHT_GROUND[2] - 1) * night
+      // A district whose ground is lighter than its night (business and
+      // downtown, D2-4) goes further down, on the same night curve — and the
+      // rain keeps taking away what it took before (darkGroundSoak).
+      const { r, g: gr, b, share } = nightGroundTint(NIGHT_GROUND, night, zoneNight)
+      const g = wetMultiplier(shown, darkGroundSoak(WET.ground, share))
+      const e = wetMultiplier(shown, darkGroundSoak(WET.embankment, share))
       this.groundMat.color.setRGB(g * r, g * gr, g * b)
       this.embMat.color.setRGB(e * r, e * gr, e * b)
     }
@@ -1937,6 +1952,8 @@ export class Game {
     // patchwork of whichever station happens to be closest.
     const gOrg = new Float32Array(gPos.count * 4)
     const gMin = new Float32Array(gPos.count * 4)
+    // Autumn and winter's organic pull (zoneAmbience.groundToneSet), written alongside: the same mineral.
+    const gOrgDry = new Float32Array(gPos.count * 4)
     const toneOn = GFX.groundTone
     for (let i = 0; i < gPos.count; i++) {
       // Plane is later rotated -90° around X, so local (x, y) is world (x, -z).
@@ -1979,9 +1996,11 @@ export class Game {
       const zone = this.ambience.sample(nearT)
       const kTone = toneOn ? 1 - THREE.MathUtils.smoothstep(dist, GROUND_TONE_FADE_NEAR, GROUND_TONE_FADE_FAR) : 0
       writeGroundTone(gOrg, gMin, i, zone.groundOrganic, zone.groundMineral, kTone)
+      writeGroundTone(gOrgDry, gMin, i, zone.groundOrganicDry, zone.groundMineral, kTone)
     }
     groundGeo.setAttribute('color', new THREE.BufferAttribute(gColors, 3))
     groundGeo.setAttribute('aTerrOrg', new THREE.BufferAttribute(gOrg, 4))
+    this.addGroundToneSwap(groundGeo.getAttribute('aTerrOrg') as THREE.BufferAttribute, gOrgDry)
     groundGeo.setAttribute('aTerrMin', new THREE.BufferAttribute(gMin, 4))
     groundGeo.computeVertexNormals() // the displaced hills need real normals to shade
     this.terrainPools.push(registerPool('terrain', groundGeo.getAttribute('color') as THREE.BufferAttribute))
@@ -2049,6 +2068,7 @@ export class Game {
     // The district's ground, per ring (WP-32); the trench rings keep none.
     const embOrg = new Float32Array((segments + 1) * 16)
     const embMin = new Float32Array((segments + 1) * 16)
+    const embOrgDry = new Float32Array((segments + 1) * 16)
     // The ribbon IS the visible ground beside the rails. Its vertex colour is
     // the same corridor grass as the plain it tucks under at the skirt foot
     // (so the two can never show a seam), deepening as the land rises; the
@@ -2086,6 +2106,7 @@ export class Game {
       const kTone = inTrench || !GFX.groundTone ? 0 : 1
       for (let k = 0; k < 4; k++) {
         writeGroundTone(embOrg, embMin, i * 4 + k, zone.groundOrganic, zone.groundMineral, kTone)
+        writeGroundTone(embOrgDry, embMin, i * 4 + k, zone.groundOrganicDry, zone.groundMineral, kTone)
         const crown = k === 1 || k === 2
         const y = embankmentSurface(p.y, embLateral[k])
         const pos = p.clone().addScaledVector(normal, embLateral[k])
@@ -2116,6 +2137,7 @@ export class Game {
     embGeo.setAttribute('color', new THREE.Float32BufferAttribute(embColors, 3))
     embGeo.setAttribute('uv', new THREE.Float32BufferAttribute(embUvs, 2))
     embGeo.setAttribute('aTerrOrg', new THREE.BufferAttribute(embOrg, 4))
+    this.addGroundToneSwap(embGeo.getAttribute('aTerrOrg') as THREE.BufferAttribute, embOrgDry)
     embGeo.setAttribute('aTerrMin', new THREE.BufferAttribute(embMin, 4))
     embGeo.setIndex(embIndices)
     embGeo.computeVertexNormals()
@@ -3298,6 +3320,10 @@ export class Game {
     perfPhase('f:ambience', () => {
       const zone = this.ambience.sample(viewT)
       this.zoneUrbanity = zone.urbanity
+      // The night ground follows what the eye looks at: from the cab, the
+      // stretch ahead (zoneAmbience.groundNightAt); the orbit and the
+      // platform look at the ground around the train, so they take its own.
+      this.zoneGroundNight = this.cameraMode === 'cab' ? this.ambience.groundNightAt(viewT + GROUND_NIGHT_LOOKAHEAD / trackLen) : zone.groundNight
       const night = this.dayNight.nightFactor
       const zw = 1 - 0.55 * this.dayNight.overcast
       ZONE_TINT.setRGB(

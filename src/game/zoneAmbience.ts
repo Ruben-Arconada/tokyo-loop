@@ -47,6 +47,14 @@ export interface ZoneProfile {
   sunW: number
   /** What the ground looks like here (SUE-3, tonal): see GroundTone. */
   groundTone: GroundTone
+  /**
+   * The ground's albedo at full night, as a multiple of the ring's own night
+   * ground (Game's NIGHT_GROUND, which every district shares). 1 everywhere
+   * but where a district's ground is lighter than the night it lies under —
+   * see `NIGHT_GROUND_CITY`. A material colour, like the wet look: no
+   * shader line, no read, and the rain's multiplier still lands on top.
+   */
+  groundNight: number
 }
 
 /**
@@ -68,6 +76,18 @@ export interface GroundTone {
   albedo: RGB
   weight: number
   mineral: number
+  /**
+   * A colour change with NO weight (D2-4): the organic ratio moves from the
+   * corridor grass to `grass` — the corridor grass recoloured — while the
+   * ground's weight, i.e. what kind of ground it is, stays as declared. The
+   * shader's sum is linear in the attributes, so a ratio carried at weight 0
+   * lands exactly where the same albedo at weight 1 would (factor
+   * 1 + Δ/corridor = grass/corridor), and the cross-fades are unchanged. Kept
+   * weightless because the weight is also an answer to "is this grass or
+   * paving?" (Scenery's scrub filter): recolouring a verge must not move a
+   * bush. Only on a district whose own pull is the plain grass (weight 0).
+   */
+  grass?: { from: RGB; to: RGB }
 }
 
 /** A station on the ring: where it sits and whose air it breathes. */
@@ -99,6 +119,74 @@ export function rgb(hex: number): RGB {
 }
 
 /**
+ * The night ground of the business and downtown districts (D2-4). Their
+ * mineral pulls (0x7b756c at 0.8, 0x736d65 at 0.9) are the lightest grounds
+ * on the ring, and under the ring's common night multiplier they stayed
+ * light grey against the sky — at Nagoya the ground lit like the city around
+ * it, and the "night intact" gate failed by +13 % on the windscreen against
+ * 0.2.3. The acta asked for business; Nagoya's district is downtown
+ * (stations.ts), so both carry it. Youth keeps 1 on purpose: it is
+ * Dōtonbori's district, whose night already sat on its 0.2.3 value (+5 %)
+ * and must not move (±3 %). Only the night value moves: by day the
+ * multiplier is 1 whatever this says. `?nightground=legacy` hands out 1.
+ */
+export const NIGHT_GROUND_CITY = 0.4
+
+/** How far ahead of the eye (u, along the line) the night ground is sampled from the cab (only): see `groundNightAt`. */
+export const GROUND_NIGHT_LOOKAHEAD = 300
+
+/** The darkest a soaked ground may go as a multiple of its dry albedo (see `darkGroundSoak`). */
+const SOAK_FLOOR = 0.2
+
+/**
+ * The rain's soaked multiplier (trackBed WET.ground / WET.embankment) for a
+ * ground the district has darkened to `share` of its ring night value
+ * (1 = untouched). Rain must still read on it (SUE-4, Diego): a plain
+ * product kept the ratio in albedo, but at night the fog lays a constant over
+ * the ground, and on the darker ground the drop the eye sees when the rain
+ * starts halved (Nagoya, 21:30: 6.0 → 2.8 of luma). So the soaked multiplier
+ * goes deeper by the same factor the dry one did — the ALBEDO the rain takes
+ * away stays what it was, and wet asphalt under a city night goes nearly
+ * black, as it does. Continuous in both arguments: no jump when the rain
+ * stops, the night falls or the train crosses into the next district.
+ */
+export function darkGroundSoak(soaked: number, share: number): number {
+  if (share >= 1) return soaked
+  return Math.max(SOAK_FLOOR, 1 - (1 - soaked) / Math.max(share, 1e-3))
+}
+
+/** What `nightGroundTint` hands back (one scratch, reused: copy before the next call). */
+export interface NightGroundTint {
+  r: number
+  g: number
+  b: number
+  /** How far the district took the dry ground below the ring's own night at this hour (1 = not at all): `darkGroundSoak`'s argument. */
+  share: number
+}
+const NIGHT_TINT: NightGroundTint = { r: 1, g: 1, b: 1, share: 1 }
+
+/**
+ * The ground's night colour multiplier at `night` (DayNight.nightFactor,
+ * 0..1) for a district whose night ground is `zoneNight` × the ring's
+ * `ring` (Game's NIGHT_GROUND, per channel): the curve Game.updateTrackView
+ * writes into the ground and embankment materials, with the rain on top.
+ * `share` is the EXACT ratio between this ground and the ring's at the same
+ * hour (taken on green, the channel the eye reads value from), so the soak
+ * keeps its albedo drop at dusk too, not only at full night. With
+ * zoneNight = 1 (`?nightground=legacy`, or any district but business and
+ * downtown) it is the ring's own curve, bit for bit, and share is exactly 1.
+ */
+export function nightGroundTint(ring: readonly [number, number, number], night: number, zoneNight: number): NightGroundTint {
+  const t = NIGHT_TINT
+  t.r = 1 + (ring[0] * zoneNight - 1) * night
+  t.g = 1 + (ring[1] * zoneNight - 1) * night
+  t.b = 1 + (ring[2] * zoneNight - 1) * night
+  const ringG = 1 + (ring[1] - 1) * night
+  t.share = zoneNight === 1 ? 1 : t.g / ringG
+  return t
+}
+
+/**
  * One profile per district in src/data/stations.ts. Ranges are deliberately
  * timid (tints ≤0.3, density ±15%): the zone should colour the mood, not
  * fight the hour, the season or the storm.
@@ -119,6 +207,7 @@ export const DISTRICT_AMBIENCE: Record<string, ZoneProfile> = {
     // The as-built corridor grass IS the shitamachi ground (tuned live on
     // Takayama and Kanazawa): no pull.
     groundTone: { albedo: rgb(0x4d8034), weight: 0, mineral: 0 },
+    groundNight: 1,
   },
   // Parks and hills — a fresh green mist that sits a little closer.
   green: {
@@ -134,6 +223,7 @@ export const DISTRICT_AMBIENCE: Record<string, ZoneProfile> = {
     sunW: 0.1,
     // Forest floor: moss, needles and shade — darker and browner than a lawn.
     groundTone: { albedo: rgb(0x46542c), weight: 0.75, mineral: 0 },
+    groundNight: 1,
   },
   // Office steel — clean, cool, slightly farther horizon.
   business: {
@@ -149,6 +239,7 @@ export const DISTRICT_AMBIENCE: Record<string, ZoneProfile> = {
     sunW: 0.1,
     // Mid-rise: much of the ground is paved, the rest is verge and lots.
     groundTone: { albedo: rgb(0x7b756c), weight: 0.8, mineral: 1 },
+    groundNight: GFX.nightGround ? NIGHT_GROUND_CITY : 1,
   },
   // Open water — marine light, the clearest air on the ring.
   bay: {
@@ -164,6 +255,7 @@ export const DISTRICT_AMBIENCE: Record<string, ZoneProfile> = {
     sunW: 0.1,
     // Sandy, salt-bleached verges toward the water.
     groundTone: { albedo: rgb(0x8a8068), weight: 0.55, mineral: 1 },
+    groundNight: 1,
   },
   // Dense downtown — warm smog by day, magenta-amber neon air after dark.
   // (Round 1: Yui and Aiko found downtown and youth nights near-twins; the
@@ -181,6 +273,7 @@ export const DISTRICT_AMBIENCE: Record<string, ZoneProfile> = {
     sunW: 0.12,
     // Asphalt and dust: grey-brown, no green left to speak of.
     groundTone: { albedo: rgb(0x736d65), weight: 0.9, mineral: 1 },
+    groundNight: GFX.nightGround ? NIGHT_GROUND_CITY : 1,
   },
   // Youth quarter — violet haze by day (a point more lilac since round 3,
   // Yui: the daytime tower pair needed one more step apart), blue-violet
@@ -197,10 +290,51 @@ export const DISTRICT_AMBIENCE: Record<string, ZoneProfile> = {
     sunTint: rgb(0xffe8d8),
     sunW: 0.1,
     groundTone: { albedo: rgb(0x736d65), weight: 0.9, mineral: 1 },
+    groundNight: 1,
   },
 }
 
 const FALLBACK: ZoneProfile = DISTRICT_AMBIENCE.business
+
+/**
+ * `hex` with its chroma scaled by `keep` around its own luminance, in linear
+ * light — so the value (Rec. 709 Y) is exactly the colour's own and only the
+ * colourfulness moves. Returns sRGB 0..1 like `rgb()`.
+ */
+export function chromaScaled(hex: number, keep: number): RGB {
+  const c = rgb(hex)
+  const lin = [toLinear(c.r), toLinear(c.g), toLinear(c.b)]
+  const y = lin[0] * 0.2126 + lin[1] * 0.7152 + lin[2] * 0.0722
+  const out = lin.map((v) => toSrgb(Math.min(1, Math.max(0, y + (v - y) * keep))))
+  return { r: out[0], g: out[1], b: out[2] }
+}
+
+function toSrgb(v: number) {
+  return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055
+}
+
+/**
+ * The lime of nara-cab-day (D2-4, par-11-x). That pose stands 300 u before
+ * Nara — behind Nishiki, whose ground is the shitamachi corridor grass
+ * (0x4d8034, the colour the acta names) — and looks across Nishiki's verges
+ * at Nara's park. Spring's fresh grade (seasonLook FRESH_GAIN) yellows that
+ * grass, and on the bright park beyond it read as lime. Both grounds keep
+ * their value and lose part of their chroma: the pull is a RATIO on the
+ * seasonal colour, so summer's deeper green and spring's fresh one move
+ * together and stay apart. Only these two stations: the rest of the
+ * shitamachi ring (Takayama, Kanazawa…) is the as-built grass the seasons
+ * were tuned on. `?greentone=legacy` restores the release candidate.
+ */
+export const GREEN_CHROMA_KEEP = 0.75
+/**
+ * Nara's own meadow goes further: its pull is only 0.55 of the ground, so the
+ * same keep there moved the park half as much as Nishiki's verges, and from
+ * the orbit at Nara the foreground still read as lime.
+ */
+export const NARA_CHROMA_KEEP = 0.5
+/** terrainArt TERRAIN_ALBEDO.corridor, the grass every organic ratio is taken against (a test holds them equal). */
+export const CORRIDOR_GRASS = 0x4d8034
+const NARA_MEADOW_RC = 0x66903a
 
 /**
  * The stations whose ground is NOT their district's (WP-32). Kept to the few
@@ -209,10 +343,73 @@ const FALLBACK: ZoneProfile = DISTRICT_AMBIENCE.business
  * ground is forest floor). Karuizawa and Yoshino are the green district's
  * forest floor as they stand.
  */
-export const STATION_GROUND_TONE: Record<string, GroundTone> = {
+export const STATION_GROUND_TONE_RC: Record<string, GroundTone> = {
   uji: { albedo: rgb(0x24501f), weight: 0.85, mineral: 0 },
   koyasan: { albedo: rgb(0x4e4a2e), weight: 0.82, mineral: 0 },
-  nara: { albedo: rgb(0x66903a), weight: 0.55, mineral: 0 },
+  nara: { albedo: rgb(NARA_MEADOW_RC), weight: 0.55, mineral: 0 },
+}
+
+/**
+ * The same table with D2-4's green: what the ground wears in spring and
+ * summer (see `groundToneSet`). Autumn and winter keep the release
+ * candidate's (`STATION_GROUND_TONE_RC`): the pull is a per-channel RATIO
+ * on the season's colour, and the ratio that takes the lime out of a green
+ * (R and B up, G down) turns autumn's straw salmon — measured on Nara's
+ * meadow and Nishiki's verges, revision of D2-4. So the attribute is swapped
+ * with the season (`GroundToneSwap`), never the shader.
+ */
+export const STATION_GROUND_TONE: Record<string, GroundTone> = GFX.greenTone
+  ? {
+      ...STATION_GROUND_TONE_RC,
+      nara: { albedo: chromaScaled(NARA_MEADOW_RC, NARA_CHROMA_KEEP), weight: 0.55, mineral: 0 },
+      // Nishiki is the shitamachi grass (weight 0), recoloured without weight: see GroundTone.grass.
+      nishiki: { albedo: rgb(CORRIDOR_GRASS), weight: 0, mineral: 0, grass: { from: rgb(CORRIDOR_GRASS), to: chromaScaled(CORRIDOR_GRASS, GREEN_CHROMA_KEEP) } },
+    }
+  : STATION_GROUND_TONE_RC
+
+/** Which organic ground a season wears: the green one in spring and summer, the release candidate's in autumn and winter (whose snow takes every pull away anyway). */
+export function groundToneSet(season: 'spring' | 'summer' | 'autumn' | 'winter'): 'green' | 'dry' {
+  return season === 'spring' || season === 'summer' ? 'green' : 'dry'
+}
+
+/**
+ * The organic ground attribute (aTerrOrg) in its two seasonal sets, stored
+ * as the few vertices where they differ (Nara and Nishiki: a few hundred of
+ * the plane's 9 409 and the ribbon's ring). Built once; `apply` copies one
+ * set into the live array on a season change and says whether anything moved
+ * (the caller then flags the attribute for upload). Empty, and free, under
+ * `?greentone=legacy`: the two sets are the same numbers.
+ */
+export class GroundToneSwap {
+  private readonly idx: number[] = []
+  private readonly green: number[] = []
+  private readonly dry: number[] = []
+  private shown: 'green' | 'dry' = 'green'
+  private readonly live: Float32Array
+
+  /** `live` holds the green set (as written at build), `dry` the release candidate's, same layout. */
+  constructor(live: Float32Array, dry: Float32Array) {
+    this.live = live
+    for (let k = 0; k < live.length; k++) {
+      if (live[k] !== dry[k]) {
+        this.idx.push(k)
+        this.green.push(live[k])
+        this.dry.push(dry[k])
+      }
+    }
+  }
+
+  get size() {
+    return this.idx.length
+  }
+
+  apply(set: 'green' | 'dry'): boolean {
+    if (set === this.shown || this.idx.length === 0) return false
+    const src = set === 'green' ? this.green : this.dry
+    for (let n = 0; n < this.idx.length; n++) this.live[this.idx[n]] = src[n]
+    this.shown = set
+    return true
+  }
 }
 
 /** sRGB 0..1 → linear, the shader's space (the ground is mixed in linear). */
@@ -237,8 +434,14 @@ export function groundPulls(tone: GroundTone): { organic: GroundPull; mineral: G
   const wM = tone.weight * tone.mineral
   const wO = tone.weight - wM
   const lin = [toLinear(tone.albedo.r), toLinear(tone.albedo.g), toLinear(tone.albedo.b)]
+  // The weightless recolour (GroundTone.grass), added to the organic ratio's
+  // premultiplied colour: writeGroundTone divides it by the corridor grass.
+  const g = tone.grass
+  const d = g
+    ? [toLinear(g.to.r) - toLinear(g.from.r), toLinear(g.to.g) - toLinear(g.from.g), toLinear(g.to.b) - toLinear(g.from.b)]
+    : [0, 0, 0]
   return {
-    organic: { r: lin[0] * wO, g: lin[1] * wO, b: lin[2] * wO, w: wO },
+    organic: { r: lin[0] * wO + d[0], g: lin[1] * wO + d[1], b: lin[2] * wO + d[2], w: wO },
     mineral: { r: lin[0] * wM, g: lin[1] * wM, b: lin[2] * wM, w: wM },
   }
 }
@@ -279,6 +482,10 @@ export interface BlendedAmbience {
   groundOrganic: GroundPull
   /** The ground's mineral pull (season-blind), premultiplied linear. */
   groundMineral: GroundPull
+  /** The ground's night multiplier on top of the ring's (ZoneProfile.groundNight). */
+  groundNight: number
+  /** The organic pull of autumn and winter (STATION_GROUND_TONE_RC): see `groundToneSet`. */
+  groundOrganicDry: GroundPull
 }
 
 function makeBlended(): BlendedAmbience {
@@ -296,6 +503,8 @@ function makeBlended(): BlendedAmbience {
     urbanity: 0,
     groundOrganic: { r: 0, g: 0, b: 0, w: 0 },
     groundMineral: { r: 0, g: 0, b: 0, w: 0 },
+    groundNight: 1,
+    groundOrganicDry: { r: 0, g: 0, b: 0, w: 0 },
   }
 }
 
@@ -335,21 +544,24 @@ export class AmbienceTrack {
   private readonly stops: AmbienceStop[]
   private readonly profiles: ZoneProfile[]
   private readonly out = makeBlended()
+  private readonly seg = { i: 0, j: 0, u: 0 }
 
   private readonly urbanities: number[]
   private readonly grounds: { organic: GroundPull; mineral: GroundPull }[]
+  private readonly groundsDry: GroundPull[]
 
   constructor(stops: AmbienceStop[]) {
     this.stops = stops
     this.profiles = stops.map((s) => DISTRICT_AMBIENCE[s.district] ?? FALLBACK)
     this.urbanities = stops.map((s) => DISTRICT_URBANITY[s.district] ?? 0.5)
     this.grounds = stops.map((s, i) => groundPulls((s.id && STATION_GROUND_TONE[s.id]) || this.profiles[i].groundTone))
+    this.groundsDry = stops.map((s, i) => groundPulls((s.id && STATION_GROUND_TONE_RC[s.id]) || this.profiles[i].groundTone).organic)
   }
 
-  sample(t: number): BlendedAmbience {
+  /** Segment [i, j) of the ring that holds t, and the cross-fade weight within it. Reuses one scratch. */
+  private locate(t: number): { i: number; j: number; u: number } {
     const n = this.stops.length
-    const out = this.out
-    if (n === 0) return out
+    const seg = this.seg
     const tt = ((t % 1) + 1) % 1
     // Find the segment [i, i+1) that contains tt, wrapping at the seam.
     let i = n - 1
@@ -370,7 +582,32 @@ export class AmbienceTrack {
       if (x < ti) x += 1
     }
     const span = tj - ti
-    const u = span > 1e-9 ? crossfade((x - ti) / span) : 0
+    seg.i = i
+    seg.j = j
+    seg.u = span > 1e-9 ? crossfade((x - ti) / span) : 0
+    return seg
+  }
+
+  /**
+   * The district's night ground (ZoneProfile.groundNight) at t, alone. Game
+   * samples it AHEAD of the eye (GROUND_NIGHT_LOOKAHEAD): the ground that
+   * fills a windscreen is the stretch in front of the train, and 300 u out of
+   * Nagoya the eye is still in Chukagai's air while all it sees is Nagoya's.
+   * From the CAB only: the orbit and the platform camera look at the ground
+   * around the train, and a lookahead there darkened the next district's
+   * night under Enoshima, Chukagai or Dōtonbori's orbit (revision of D2-4).
+   */
+  groundNightAt(t: number): number {
+    if (this.stops.length === 0) return 1
+    const { i, j, u } = this.locate(t)
+    return lerp(this.profiles[i].groundNight, this.profiles[j].groundNight, u)
+  }
+
+  sample(t: number): BlendedAmbience {
+    const n = this.stops.length
+    const out = this.out
+    if (n === 0) return out
+    const { i, j, u } = this.locate(t)
     const a = this.profiles[i]
     const b = this.profiles[j]
     lerpRgb(out.fogTintDay, a.fogTintDay, b.fogTintDay, u)
@@ -386,6 +623,8 @@ export class AmbienceTrack {
     out.urbanity = lerp(this.urbanities[i], this.urbanities[j], u)
     lerpPull(out.groundOrganic, this.grounds[i].organic, this.grounds[j].organic, u)
     lerpPull(out.groundMineral, this.grounds[i].mineral, this.grounds[j].mineral, u)
+    lerpPull(out.groundOrganicDry, this.groundsDry[i], this.groundsDry[j], u)
+    out.groundNight = lerp(a.groundNight, b.groundNight, u)
     return out
   }
 }

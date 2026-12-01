@@ -289,19 +289,27 @@ export interface GfxFlags {
   readonly crowns: boolean
   /**
    * `?terminalfix=legacy` builds the terminal family as the release candidate
-   * did, with the stray orange wedge and the double canopy the blind test
-   * saw on Tokyo's platform camera (D2-4).
+   * did (D2-4): the passengers' bench in its warm brown, which eight units
+   * from the platform camera read as a stray orange wedge, and the skylight's
+   * two slopes stopping short of the ridge, which read as a second canopy
+   * (Tokyo and Otaru). Same boxes and triangles either way.
    */
   readonly terminalFix: boolean
   /**
-   * `?nightground=legacy` — the business districts' ground at night as the
-   * release candidate left it: light grey against the sky at Nagoya (the
-   * "night untouched" gate failed there by +13 %). Default: darker (D2-4).
+   * `?nightground=legacy` — the ground at night as the release candidate left
+   * it in the business and downtown districts (12 of the 30 stations; Nagoya
+   * is downtown): light grey against the sky, where the "night untouched" gate
+   * failed by +13 %. Default: darker (D2-4). From the cab the ground 300 u
+   * ahead decides; from the orbit and the platform camera, the ground around
+   * the train — so an orbit outside those districts does not change.
    */
   readonly nightGround: boolean
   /**
-   * `?greentone=legacy` — the green districts' ground tone at its release
-   * candidate chroma, which read as lime at Nara in spring and summer (D2-4).
+   * `?greentone=legacy` — the ground tone at its release-candidate chroma
+   * around Nara and Nishiki, which read as lime in spring and summer (D2-4).
+   * Those two stations and those two seasons only: in autumn and winter the
+   * attribute is the candidate's either way (the same pull turned the straw
+   * salmon), and the rest of the shitamachi ring keeps its green.
    */
   readonly greenTone: boolean
   /**

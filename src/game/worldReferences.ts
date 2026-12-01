@@ -147,12 +147,16 @@ export interface SeasonReference {
  *   `pine-trunks` (13 pines that would have stood inside a block are not
  *   planted — every die still rolled). Taken on the integrated tree, where
  *   D2-3 is already in: `?fabric=off&towergrid=legacy` gives the D2-3 capture.
+ * · D2-4 — `stationkit-terminal` (the bench repainted, the skylight's slopes
+ *   reaching the ridge: same boxes, same triangles). The night ground and the
+ *   green tone are a material colour and a terrain attribute: no hash.
+ *   `?terminalfix=legacy` gives the D2-2 capture. Two clean loads agreed.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: 'f43df0bc', structural: '3f95310f' },
-  summer: { semantic: '55bd1beb', structural: 'ad00937f' },
-  autumn: { semantic: 'c6612a69', structural: '6c52c5d4' },
-  winter: { semantic: '00072998', structural: '22213235' },
+  spring: { semantic: 'f166f013', structural: 'b9d8f1da' },
+  summer: { semantic: '8410788c', structural: '4b46586a' },
+  autumn: { semantic: 'c609feee', structural: 'c1f73979' },
+  winter: { semantic: '45000997', structural: 'e4f4c740' },
 }
 
 // ————————————————————————————————————————————————————————————————
