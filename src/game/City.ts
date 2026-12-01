@@ -18,6 +18,37 @@ import { GFX } from './gfxFlags'
 import { makeFacadeMaterial, bakeFacadeAttributes, setFacadeSeason } from './facadeShader'
 import { FACADE_PALETTES, LANDMARK_PALETTES, TOKYO_FLOOR_H } from './facadeLayout.ts'
 
+/**
+ * One shadow for several casters. A landmark built of separate meshes is a
+ * separate draw each in the sun's pass whenever it stands inside the shadow
+ * box: Nagoya's six towers alone took the platform camera there over the
+ * agreed twenty, and Fushimi's gate and pines, seen from Dōtonbori, were
+ * eight more. Their shadows merge into one invisible proxy (colour and depth
+ * writes off, positions only) in the same group and the same local frame;
+ * the meshes themselves stop casting. `?shadow=legacy` keeps each one casting.
+ */
+const SHADOW_PROXY_MATERIAL = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+function castAsOne(group: THREE.Group, casters: readonly THREE.Mesh[]) {
+  if (GFX.shadowLegacy || casters.length < 2) {
+    for (const mesh of casters) mesh.castShadow = true
+    return
+  }
+  const parts = casters.map((mesh) => {
+    mesh.updateMatrix()
+    const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry
+    const part = new THREE.BufferGeometry()
+    part.setAttribute('position', source.getAttribute('position').clone())
+    part.applyMatrix4(mesh.matrix)
+    if (source !== mesh.geometry) source.dispose()
+    return part
+  })
+  const proxy = new THREE.Mesh(mergeGeometries(parts), SHADOW_PROXY_MATERIAL)
+  for (const part of parts) part.dispose()
+  proxy.name = 'shadow-proxy'
+  proxy.castShadow = true
+  group.add(proxy)
+}
+
 const THEME_GROUPS = ['business', 'downtown', 'shitamachi', 'green', 'youth', 'bay'] as const
 
 /**
@@ -942,6 +973,7 @@ export class City {
         // runs along local x≈0. The old spread (-60 + i*22) parked one
         // skyscraper straight across the tracks.
         const towerXs = [-88, -60, -34, 34, 62, 90]
+        const nagoyaTowers: THREE.Mesh[] = []
         // Glass towers on one shared material (EDI-02); the six meshes and
         // their three city-stream draws each stay exactly as they were.
         const glassTowers = GFX.facadeLegacy
@@ -960,9 +992,10 @@ export class City {
           }
           const tower = new THREE.Mesh(towerGeo, towerMat)
           tower.position.set(towerXs[i], h / 2, -60 - (i % 2) * 25)
-          tower.castShadow = true
+          nagoyaTowers.push(tower)
           group.add(tower)
         }
+        castAsOne(group, nagoyaTowers)
         break
       }
       case 'fushimi-inari': {
@@ -997,7 +1030,7 @@ export class City {
         legL.position.set(TORII_X - 7, 6.5, TORII_Z)
         const legR = new THREE.Mesh(legGeo, vermilion)
         legR.position.set(TORII_X + 7, 6.5, TORII_Z)
-        kasagi.castShadow = shimaki.castShadow = legL.castShadow = legR.castShadow = true
+        const gateCasters: THREE.Mesh[] = [kasagi, shimaki, legL, legR]
         group.add(kasagi, shimaki, nuki, legL, legR)
         const pineTrunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3527 })
         const pineMat = new THREE.MeshStandardMaterial({ color: 0x2e4a2e, roughness: 1 })
@@ -1009,9 +1042,10 @@ export class City {
           const foliage = new THREE.Mesh(new THREE.ConeGeometry(2.4, 6.4, 8), pineMat)
           foliage.position.set(px, 6.4, pz)
           // The crown's shadow swallows the trunk's (the rule the scenery pines follow).
-          foliage.castShadow = true
+          gateCasters.push(foliage)
           group.add(trunk, foliage)
         }
+        castAsOne(group, gateCasters)
         // Takeshita-dori color, flanking the approach — never centered on
         // x=0, where the rails run.
         const shopXs = [-60, -38, -18, 20, 42]

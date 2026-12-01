@@ -48,8 +48,8 @@ const SEA = {
   concrete: 0xaaa79f,
   slateBlue: 0x56636c,
   glass: 0xbcd5d9,
-  /** Translucent roofing panel, drawn solid. */
-  panel: 0xd6e0dd,
+  /** Translucent roofing panel, drawn solid. Close in value to the sheet: at 0xd6e0dd the panels read as a zebra crossing painted on the roof from the exterior orbit. */
+  panel: 0xaab4b2,
   window: 0xffd6a0,
   coolWindow: 0xe6f0f2,
   bench: 0x8d7a60,

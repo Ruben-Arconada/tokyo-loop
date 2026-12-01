@@ -305,7 +305,10 @@ export class Schedule {
    * language's own unit («12s», «12秒»); m:ss reads the same everywhere.
    */
   static format(seconds: number): string {
-    const sign = seconds < -1 ? '−' : seconds > 1 ? '+' : ''
+    // Inside a second either way the train is ON TIME, and it has to say so:
+    // a bare «1s» with no sign read as a second of delay.
+    if (Math.abs(seconds) <= 1) return `±${t('unit.seconds', { s: 0 })}`
+    const sign = seconds < 0 ? '−' : '+'
     const abs = Math.abs(Math.round(seconds))
     const m = Math.floor(abs / 60)
     const s = abs % 60

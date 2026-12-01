@@ -30,7 +30,7 @@
      value = numbers you check often but don't stare at (notch/score/clock);
      body = names/sentences; label = tags for other data; micro = satellite
      captions that never carry a decision on their own. */
-  --text-micro: 10px;
+  --text-micro: 11px;
   --text-label: 12px;
   --text-body: 14px;
   --text-value: 20px;
@@ -1309,6 +1309,9 @@ body.cctv-look .game-canvas {
   font: inherit;
   font-size: var(--text-label);
   cursor: pointer;
+  /* A real touch target: these are the quality, PA, language and timetable
+     choices, and at 8 px of padding around 12 px of text they were 34 px tall. */
+  min-height: 44px;
 }
 .pa-lang-row button.active { background: rgba(255, 206, 74, 0.22); border-color: rgba(255, 206, 74, 0.65); font-weight: 600; }
 .perf-title {
@@ -1619,7 +1622,7 @@ body.cctv-look .game-canvas {
     /* How far the accessories step back while running. Below ~0.6 their text
        no longer holds 4.5:1 over a white sky — by design: a dimmed chip is
        not being read, and one tap brings it back for 3 s (hudCruise.ts). */
-    --hud-dim-opacity: 0.4;
+    --hud-dim-opacity: 0.6;
   }
   /* Glass a touch more opaque than 0.2.3's 0.82/0.86 (contrast over a bright
      sky without the blur's help), the floor of the type scale at 11px, and

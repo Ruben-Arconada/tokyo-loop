@@ -237,6 +237,10 @@ const ATMO_SUN_TINT = new THREE.Color()
 const ATMO_INPUT: AtmosphereInput = { lightElevationDeg: 0, overcast: 0, tunnel: 0, legacy: GFX.air === 'legacy' }
 const ATMO_STRENGTHS = { height: 0, sun: 0 }
 /** Dev only: frames between two walks of the scene for fogged materials the haze missed. */
+/** Colour multiplier of the plain and the embankment at full night (linear RGB). Winter keeps its own snow tint. */
+const NIGHT_GROUND: readonly [number, number, number] = [0.56, 0.55, 0.7]
+/** Share of the ground-haze layer the exterior orbit keeps: from 40 u up the layer piles into a smog that erases hills and towers at dusk. */
+const EXTERIOR_GROUND_HAZE = 0.35
 const ATMO_ASSERT_EVERY = 240
 
 export class Game {
@@ -1289,6 +1293,7 @@ export class Game {
   private wetness = 0
   /** The wetness last written into the material colours; −1 forces a rewrite. */
   private wetShown = -1
+  private nightShown = -1
   private sleeperMat!: THREE.MeshStandardMaterial
   /** The sleepers, as 48 contiguous arcs of track, and each arc's bounding sphere (x, y, z, radius). */
   private sleeperArcs: THREE.InstancedMesh[] = []
@@ -1342,14 +1347,29 @@ export class Game {
     const winter = this.season === 'winter'
     const falling = this.weather === 'rain' || this.weather === 'storm'
     this.wetness = winter ? 0 : nextWetness(this.wetness, falling, this.wetLingerSeconds, dt)
-    const shown = this.wetness * (1 - this.tunnelF)
-    if (shown === this.wetShown) return
+    // The EYE's tunnel, not the train's: from the platform camera the slab
+    // and the bed are under the rain even while the train is underground —
+    // with the train's factor Otaru's platform stood dry under a downpour.
+    const shown = this.wetness * (1 - this.viewTunnelF)
+    const night = this.dayNight.nightFactor
+    if (shown === this.wetShown && night === this.nightShown) return
     this.wetShown = shown
+    this.nightShown = night
     this.ballastMat.color.setScalar(wetMultiplier(shown, WET.ballast))
     this.sleeperMat.color.setScalar(wetMultiplier(shown, WET.sleepers))
     if (!winter) {
-      this.groundMat.color.setScalar(wetMultiplier(shown, WET.ground))
-      this.embMat.color.setScalar(wetMultiplier(shown, WET.embankment))
+      // The terrain shader gave the ground a real albedo, and under the same
+      // moon a brighter albedo is a brighter night: the lawn glowed green at
+      // 21:30, lighter than the sky above it. The same colour multiplier that
+      // wets it also takes it down and towards blue as the night comes (moonlit
+      // grass is grey to the eye), back to where the 0.2.3 night sat.
+      const g = wetMultiplier(shown, WET.ground)
+      const e = wetMultiplier(shown, WET.embankment)
+      const r = 1 + (NIGHT_GROUND[0] - 1) * night
+      const gr = 1 + (NIGHT_GROUND[1] - 1) * night
+      const b = 1 + (NIGHT_GROUND[2] - 1) * night
+      this.groundMat.color.setRGB(g * r, g * gr, g * b)
+      this.embMat.color.setRGB(e * r, e * gr, e * b)
     }
   }
 
@@ -3168,7 +3188,7 @@ export class Game {
     u.uAtmo.value.x = 1 / HAZE_SCALE_HEIGHT
     u.uAtmo.value.y = s.height
     u.uAtmo.value.z = s.sun
-    u.uAtmo.value.w = HAZE_GROUND_EXTRA
+    u.uAtmo.value.w = this.cameraMode === 'exterior' ? HAZE_GROUND_EXTRA * EXTERIOR_GROUND_HAZE : HAZE_GROUND_EXTRA
     u.uAtmoSunDir.value.x = dn.sunDirection.x
     u.uAtmoSunDir.value.y = dn.sunDirection.y
     u.uAtmoSunDir.value.z = dn.sunDirection.z

@@ -11,6 +11,7 @@ import { worldStream, mulberry32 } from './Rng'
 import { utilityPoles, enforcePoleClearance, platformStops, poleClearanceReport, POLE_CLEARANCE } from './poleLayout'
 import { tagGroup } from './worldHash'
 import { GFX } from './gfxFlags'
+import { QUALITY } from './quality'
 import { buildHouseWallArrays, HOUSE_STYLE, HOUSE_STYLE_ATTRIBUTE, HOUSE_WALL_CHAMFER, HOUSE_WALL_FLAT_U0, HOUSE_WALL_FLAT_U1, HOUSE_WALL_RECORD } from './houseWall'
 import { HOUSE_SPREAD_ATTRIBUTE, makeHouseWallMaterial } from './houseWallMaterial'
 import { insidePlatformKeepOut, onAuthoredGround } from './tracksideClearance'
@@ -78,6 +79,12 @@ const CLOUD_COUNT = 26
  * two clouds in it. Still one instanced draw.
  */
 const CLOUD_COUNT_VOLUME = 36
+/**
+ * The flat 0.2.3 clouds: the `?sky=lite` fuse, and what the 'low' quality level
+ * takes (quality.ts promises every lite variant; this one was declared there
+ * and read nowhere, so 'low' kept the 36 lit cumulus).
+ */
+const SKY_LITE = GFX.skyLite || QUALITY.skyLite
 const PETALS_PER_CLUSTER = 40
 
 /**
@@ -3053,7 +3060,7 @@ export class Scenery {
     // `?sky=lite` is 0.2.3 to the byte: flat blob, flat shader. Otherwise the
     // cumulus atlas with its own lighting — `sunDir` and `shade` are simply
     // unused by the lite program.
-    const lite = GFX.skyLite
+    const lite = SKY_LITE
     this.cloudMat = new THREE.ShaderMaterial({
       uniforms: {
         map: { value: lite ? makeCloudTexture() : makeCumulusAtlas() },
@@ -3069,7 +3076,7 @@ export class Scenery {
       transparent: true,
       depthWrite: false,
     })
-    this.cloudsMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), this.cloudMat, GFX.skyLite ? CLOUD_COUNT : CLOUD_COUNT_VOLUME)
+    this.cloudsMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), this.cloudMat, SKY_LITE ? CLOUD_COUNT : CLOUD_COUNT_VOLUME)
     this.cloudsMesh.frustumCulled = false
     // NOT part of the static world, however much it looks like scenery: the
     // ring is reseeded on every weather change, and the draws come off the
@@ -3097,7 +3104,7 @@ export class Scenery {
   private seedClouds() {
     const heavy = this.weatherLook === 'rain' || this.weatherLook === 'storm'
     const mid = this.weatherLook === 'cloudy'
-    const vol = !GFX.skyLite
+    const vol = !SKY_LITE
     const dummy = new THREE.Object3D()
     const count = this.cloudsMesh.count
     for (let i = 0; i < count; i++) {
@@ -3227,7 +3234,7 @@ export class Scenery {
     // and grey against it.
     tint.copy(horizon).convertLinearToSRGB().lerp(WHITE, 0.55).multiplyScalar(1 - night * 0.82)
     if (o > 0.001) tint.lerp(overcastTintTarget, (raining && !snowing ? 0.85 : 0.7) * o)
-    this.cloudMat.uniforms.opacity.value = (0.85 - night * 0.55) * (1 + (raining ? 0.3 : 0.18) * o) * (GFX.skyLite ? 1 : 1 - CLOUD_VOLUME_LID_SHEER * o)
+    this.cloudMat.uniforms.opacity.value = (0.85 - night * 0.55) * (1 + (raining ? 0.3 : 0.18) * o) * (SKY_LITE ? 1 : 1 - CLOUD_VOLUME_LID_SHEER * o)
     this.cloudMat.uniforms.uTime.value = this.time
     // Volume shading fades to the flat colour where there is no sun to model
     // it: at night, under a closing lid (diffuse light has no direction), and
@@ -3237,7 +3244,7 @@ export class Scenery {
     // The flat blobs let the flashing sky show through their thin bodies;
     // the solid volumes hide it, so they take the flash on themselves — the
     // lid lit from within, as bright on screen as the see-through blobs were.
-    if (!GFX.skyLite && dayNight.flash > 0.001) tint.lerp(CLOUD_FLASH, Math.min(1, dayNight.flash) * CLOUD_FLASH_LIFT)
+    if (!SKY_LITE && dayNight.flash > 0.001) tint.lerp(CLOUD_FLASH, Math.min(1, dayNight.flash) * CLOUD_FLASH_LIFT)
     this.cloudMat.uniforms.lid.value = o
     this.cloudMat.uniforms.shade.value = (1 - night) * (1 - CLOUD_SHADE_OVERCAST * o) * (1 - Math.min(1, dayNight.flash))
 

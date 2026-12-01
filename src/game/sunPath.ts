@@ -37,8 +37,11 @@ export type SunSeason = 'spring' | 'summer' | 'autumn' | 'winter'
 
 /**
  * Highest elevation the light reaches at noon, per season (degrees). Taken
- * from the acta (Haruto: 35°N): 90 − 35 ± 23.4 rounded to what reads well
- * from the cab. Lower = longer shadows and warmer, more raking light on the
+ * from the acta (Haruto: 35°N): 90 − 35 ± 23.4 gives 55 / 78.4 / 31.6. Spring,
+ * autumn and winter are those, rounded; summer is 72 ON PURPOSE — a reading
+ * decision, not a latitude: at 78° shadows collapse under their objects again,
+ * which is the fault this path exists to fix. (The sunset azimuth is also the
+ * same all year: a declared simplification.) Lower = longer shadows and warmer, more raking light on the
  * façades; the winter value is what makes a 7-unit pole throw ≥ 10 units.
  */
 export const SUN_CULMINATION_DEG: Readonly<Record<SunSeason, number>> = Object.freeze({

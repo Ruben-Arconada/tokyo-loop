@@ -2258,6 +2258,13 @@ export class AudioEngine {
       const rainDuck = 1 - 0.6 * Math.min(1, this.rainLevel)
       this.shoreGain.gain.setTargetAtTime(this.shoreLevel * 0.055 * 0.55 * PAUSE_WEATHER * rainDuck, t, PAUSE_FADE_TC)
     }
+    // The platform stops with the game. Its three beds are only written while
+    // the loop runs, so paused with the doors open they held their last value:
+    // a fixed hiss behind the menu, with no footsteps in it. They recede like
+    // the weather; the first frame after resuming writes them again.
+    for (const bed of [this.crowdGain, this.stationMurmurGain, this.roomToneGain]) {
+      if (bed) bed.gain.setTargetAtTime(bed.gain.value * PAUSE_WEATHER, t, PAUSE_FADE_TC)
+    }
   }
 
   /**

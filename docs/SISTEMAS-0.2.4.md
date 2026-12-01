@@ -1,13 +1,17 @@
-# Sistemas del ciclo 0.2.4 (release candidate «gráficos ×4»)
+# Sistemas del ciclo 0.2.4 (release candidate gráfica — objetivo «×4»)
 
 Qué entró, dónde vive, qué lo prueba y con qué bandera se apaga. El plan que lo
 gobierna es el acta `docs/panel-equipo/acta-diseno-0.2.4.md`; el veredicto del
 panel y el estado honesto, en `docs/panel-equipo/resultado-0.2.4.md`. Quien toque
 uno de estos sistemas lee su sección antes de editar.
 
-«×4» no es un adjetivo: son **cuatro lecturas desde la cabina** con puertas
-numéricas (acta §2) — *¿qué veo?* (materia, valor, encuadre), *¿dónde estoy?*
+«×4» no es un adjetivo ni una etiqueta de esta versión: es el OBJETIVO que el
+equipo definió como **cuatro lecturas desde la cabina** con puertas numéricas
+(acta §2) — *¿qué veo?* (materia, valor, encuadre), *¿dónde estoy?*
 (identidad), *¿qué hora es?* (luz y aire) y *¿a qué velocidad voy?* (ritmo).
+La etiqueta solo se declara con las cuatro lecturas, los vetos limpios, el
+presupuesto y **las dos sondas físicas** (acta §2.5). Mientras las sondas no
+estén corridas, ninguna nota de versión ni pantalla dice «×4».
 
 ## 0. Reglas nuevas que no se pueden olvidar
 
@@ -154,6 +158,8 @@ dispositivo (vetados): la calidad es `high`/`low` a mano (`quality.ts`).
 ## 7. Presupuesto medido (canónico, 33 poses × mediodía y noche, contra 0.2.3)
 
 Medido el 2026-12-01 en el Mac de desarrollo con `__table()` (headless, 800×370).
+Las 66 filas están en `docs/rc/rc-0.2.4/cost-table.json`, junto a la base de
+`docs/rc/base-5fd2cbf/`.
 
 | Puerta del acta §2.4 | Resultado |
 |---|---|
@@ -200,6 +206,10 @@ cierre con dos cargas limpias de `?canon&checkWorld`.
 | `?hud=legacy`, `?hudblur=legacy` | HUD apaisado de 0.2.3 / con desenfoque | `hudLandscape`, `hudBlurLegacy` |
 | `?quality=low|high` | nivel de calidad (no se guarda) | `quality.ts` |
 
-Escalera de fusibles ante una sonda física que no pase: `shadowStride` →
-`terrain=lite` → `sky=lite` → `air=legacy` → `facade=legacy` → `quality=low` →
-`frame=legacy` el último.
+Escalera de fusibles ante una sonda física que no pase (acta C2): se apagan de
+uno en uno, repitiendo la sonda — `?sky=lite` → `?terrain=lite` y
+`?groundtone=off` → `?air=legacy` (la corrección de espacio de color se queda) →
+un tope de DPR fijo más bajo (`?quality=low`; nunca adaptativo) → y solo al
+final `?frame=legacy`, con lo que cae la puerta de encuadre y se declara ×3.
+La cadencia de sombras (`?shadowStride`) existe para medir y **no es un peldaño**:
+está vetada como remedio.

@@ -61,7 +61,7 @@ Indicios de género en Japón:
    - Registro です・ます en toda la interfaz.
 5. **Geografía inventada.** La ficha japonesa debe decir que es una línea ficticia (架空路線). Si no, llegarán reseñas de «geografía incorrecta».
 6. **Marcas.** No usar «電車でGO!» ni nombres de líneas de JR en nombre o palabras clave.
-7. **Glifos chinos en lugar de japoneses (no probado en dispositivo).** `index.html` declara `lang="es"`. Los rótulos de `src/game/signage.ts` piden «Hiragino Sans», «Noto Sans JP» y «Yu Gothic», que no existen con ese nombre en Android. En un móvil no japonés, los kanji pueden salir con formas chinas. Solución: fijar `lang` por idioma o incluir un subconjunto de fuente japonesa.
+7. **Glifos chinos en lugar de japoneses (no probado en dispositivo).** Mitigado en la RC 0.2.4: `index.html` declara `lang="en"` y el idioma elegido fija `<html lang>` en tiempo de ejecución; los rótulos horneados de `src/game/signage.ts` se pintan con `lang=ja` y una pila de fuentes japonesas, para que los kanji salgan con sus formas japonesas aunque el móvil no esté en japonés. «Hiragino Sans», «Noto Sans JP» y «Yu Gothic» siguen sin existir con ese nombre en todos los Android: queda por comprobar en dispositivo, y la solución de fondo sigue siendo incluir un subconjunto de fuente japonesa.
 8. **Terminología en otros idiomas** (de mi conocimiento, a validar):
    - Español: «maquinista» es neutro. Varían «megafonía» / «anuncios» y «billete» / «boleto»; en México, «ustedes».
    - Inglés: «driver», «conductor», «platform», «notch», «coasting».

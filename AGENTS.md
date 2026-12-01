@@ -16,7 +16,8 @@ vertical Susukino→Nishiki, el kit modular, los pasajeros híbridos, sus
 presupuestos y la comparación exacta contra 0.2.0; y
 **`docs/SISTEMAS-0.2.1.2.md`** para el pase de fabricación de cabina, sus
 texturas funcionales y el presupuesto post-merge; y
-**`docs/SISTEMAS-0.2.4.md`** para la release candidate «gráficos ×4»: fusibles
+**`docs/SISTEMAS-0.2.4.md`** para la release candidate gráfica de 0.2.4 (objetivo «×4»,
+etiqueta pendiente de las sondas físicas): fusibles
 de URL, luz y aire, terreno y fachadas, StationKit, corredor, HUD apaisado,
 idiomas y la tabla de coste medida. Quien toque gráficos lee los documentos
 que afecten a su sistema antes de editarlo.
@@ -350,7 +351,7 @@ al frenar); los testigos son aditivos para no tapar su leyenda; y la lluvia de
 (El rótulo sigue siendo 戸締: pasarlo a 戸閉 está pendiente de revisor nativo y
 de la decisión de Rubén; es una sola cadena en `buildScreens`.)
 
-Tres más, de la RC «gráficos ×4»: la cabina se dibuja la PRIMERA de los opacos
+Tres más, de la release candidate gráfica de 0.2.4: la cabina se dibuja la PRIMERA de los opacos
 (`OPAQUE_ORDER.cab` de `gfxFlags.ts`, puesto por `claimDrawOrder()` en cada
 malla OPACA — nunca en el grupo, que arrastraría la luna y los testigos, ni en
 las transparentes) y el cielo el último (`?occluder=legacy` devuelve el orden
@@ -414,7 +415,7 @@ a dispositivos no probados.
 ## 🎛️ 0.2.4: fusibles, aire, estaciones por familias e idiomas
 
 Detalle, tablas y la lista de fusibles en **`docs/SISTEMAS-0.2.4.md`**; el plan
-que firmó el equipo (qué significa «×4», vetos y presupuesto), en
+que firmó el equipo (qué significa el objetivo «×4», vetos y presupuesto), en
 `docs/panel-equipo/acta-diseno-0.2.4.md`. Lo que no se puede olvidar:
 
 1. **Todo cambio visual nace con su fusible de URL** en `src/game/gfxFlags.ts`
@@ -460,6 +461,13 @@ Rubén **`127.0.0.1:5173` puede ser otro proyecto suyo**: usa `localhost`.
 **Las dos sondas físicas** (Pausa → Rendimiento, con `?tester=1`): la nocturna
 «🌿 Prueba gráfica» y «☀️ Prueba de mediodía» (13:00, despejado, con pase de
 sombra). El coste de escritorio no certifica un teléfono.
+
+**«×4» es un objetivo, no una etiqueta.** Solo se declara con las cuatro
+lecturas del acta, los vetos limpios, el presupuesto y las dos sondas pasadas
+(§2.5). Hasta entonces ningún texto de versión ni pantalla lo dice. Si una
+sonda falla, la escalera de fusibles es la del acta C2 (`sky=lite` →
+`terrain=lite` y `groundtone=off` → `air=legacy` → DPR fijo más bajo →
+`frame=legacy` el último); la cadencia de sombras NO es un peldaño.
 
 ## Publicar
 

@@ -108,12 +108,21 @@ export interface SeasonReference {
  * Light, air, sky, terrain, ground tone, facades and houses changed materials
  * and attributes only: none of them moved a hash. Two clean loads — a headless
  * Chrome and the app's browser pane, different viewports — agreed on all eight.
+ *
+ * Re-captured the same day after the team's first review round; against the
+ * capture just above, two groups differ and nothing else:
+ * · `station-landmarks` 91 → 93 — one shadow proxy each for Nagoya's six
+ *   towers and for Fushimi's gate and pines (they cast as one draw, not
+ *   fourteen);
+ * · `stationkit-bay` — the roofing panels of Kamakura and Kobe, a value closer
+ *   to the sheet (vertex colour only).
+ * Two clean loads agreed on all eight.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: 'cb0801fa', structural: '9ad6db48' },
-  summer: { semantic: '981118a9', structural: '33371a9b' },
-  autumn: { semantic: 'c954a8c4', structural: '20f0b055' },
-  winter: { semantic: '8bf8eff0', structural: 'd3cd4ab9' },
+  spring: { semantic: '25164bfc', structural: 'c9260095' },
+  summer: { semantic: 'a054669f', structural: '305cbd32' },
+  autumn: { semantic: '180f1a3e', structural: '781c44dc' },
+  winter: { semantic: 'fb45f0e2', structural: '8ccce188' },
 }
 
 // ————————————————————————————————————————————————————————————————
