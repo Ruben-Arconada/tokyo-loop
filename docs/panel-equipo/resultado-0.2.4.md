@@ -119,8 +119,12 @@ Kobe bajados otra vez — **atenuados, no resueltos**; botón de aplicar calidad
 
 1. Abrir la PWA en el iPhone y comprobar que Inicio y Pausa muestran
    `0.2.4 · <commit>` del despliegue.
-2. Con `?tester=1`: Pausa → Rendimiento → «🌿 Prueba gráfica» (noche) y
-   «☀️ Prueba de mediodía», con sonido, en apaisado. Copiar los dos logs y
+2. Activar las herramientas de tester. En Safari basta abrir la URL con
+   `?tester=1`. En la **PWA instalada** esa URL no llega (en iOS no comparte
+   almacenamiento con Safari): Menú → Acerca de → **siete toques seguidos
+   sobre la línea de versión**; la app se recarga con las herramientas (y
+   otros siete las quitan). Después: Pausa → Rendimiento → «🌿 Prueba gráfica»
+   (noche) y «☀️ Prueba de mediodía», con sonido, en apaisado. Copiar los dos logs y
    anotar la temperatura.
 3. Puertas físicas (acta §2.4): ≥ 59 FPS, p95 ≤ 18,5 ms, ≤ 10 frames > 33 ms,
    programas estables, `texUploads` solo en parada; en la de mediodía,

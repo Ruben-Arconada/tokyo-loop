@@ -50,7 +50,7 @@ estén corridas, ninguna nota de versión ni pantalla dice «×4».
 | Service worker: 3 s de espera con copia, HTML nunca en runtime | `src/sw-template.js` | `test/serviceWorker.test.ts` + los cinco casos navegados (pasados el 2026-12-01) |
 | Build de tienda | `npm run build:store` → `dist-store/` | `test/buildFlavours.test.ts` |
 | Tres idiomas con catálogo tipado (en maestro y fallback, ja, es) | `src/i18n/{index,en,ja,es,tester}.ts` | `test/i18n.test.ts`; clave ausente = error de compilación |
-| Modo tester (`?tester=1`, clave `yamanote-tester`) | `src/tester.ts` | `test/tester.test.ts`; compilado fuera con `VITE_STORE_BUILD=1` |
+| Modo tester (`?tester=1`, o siete toques sobre la versión en «Acerca de» para una PWA instalada; clave `yamanote-tester`) | `src/tester.ts` | `test/tester.test.ts`; compilado fuera con `VITE_STORE_BUILD=1` |
 | Acerca de + privacidad | `UI.ts`, `public/privacy/index.html` | — |
 
 Idiomas: decisión y fuentes en `docs/tiendas/IDIOMAS.md`. La megafonía

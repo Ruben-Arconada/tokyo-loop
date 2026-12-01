@@ -89,3 +89,54 @@ export function isTesterMode(): boolean {
   decided = decision.on
   return decided
 }
+
+// ————————————————————————————————————————————————————————————————
+// The way in for an INSTALLED app.
+//
+// `?tester=1` works in a browser tab. A PWA on a home screen opens its
+// `start_url`, which carries no query — and on iOS it does not share storage
+// with Safari, so a flag remembered in the tab is not there either. The phone
+// the game is certified on could not reach its own probes.
+//
+// So: seven taps on the build stamp of the About screen, inside four seconds,
+// flip the flag and reload. Not discoverable by accident, harmless if found
+// (it shows a workbench), and absent from the store build like everything
+// else here.
+// ————————————————————————————————————————————————————————————————
+
+export const TESTER_TAPS = 7
+export const TESTER_TAP_WINDOW_MS = 4000
+
+/**
+ * One more tap at `now` on top of `taps` (the times kept so far, mutated in
+ * place): true when it completes the gesture. Pure apart from the array, so
+ * the rhythm can be tested without a DOM.
+ */
+export function tapCompletesGesture(taps: number[], now: number): boolean {
+  taps.push(now)
+  while (taps.length > 0 && now - taps[0] > TESTER_TAP_WINDOW_MS) taps.shift()
+  if (taps.length < TESTER_TAPS) return false
+  taps.length = 0
+  return true
+}
+
+/** Arms the gesture on the About screen's build stamp. A no-op in the store build. */
+export function armTesterGesture(target: Element | null): void {
+  if (import.meta.env.VITE_STORE_BUILD === '1' || !target) return
+  const taps: number[] = []
+  target.addEventListener('click', () => {
+    if (!tapCompletesGesture(taps, performance.now())) return
+    try {
+      if (isTesterMode()) localStorage.removeItem(TESTER_KEY)
+      else localStorage.setItem(TESTER_KEY, '1')
+    } catch {
+      // Storage refused: nothing would survive the reload, so do not reload.
+      return
+    }
+    // The tools are wired when the UI is built (and `isTesterMode` is decided
+    // once per load): a reload is the honest way to apply the change. Without
+    // the query, or `?tester=0` in the URL would switch them straight back off.
+    window.location.replace(window.location.pathname)
+  })
+}
+

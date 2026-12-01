@@ -450,6 +450,10 @@ que firmó el equipo (qué significa el objetivo «×4», vetos y presupuesto), 
    diegético: no se traduce.
 10. **Herramientas de tester solo con `?tester=1`** (`src/tester.ts`) y fuera
     del build de tienda. Elegir estación es función de jugador (botón en Pausa).
+    En una **PWA instalada** la URL no llega (abre `start_url`, y en iOS no
+    comparte almacenamiento con Safari): se activan con **siete toques en menos
+    de cuatro segundos sobre la línea de versión de «Acerca de»**; otros siete
+    las apagan.
 
 **Ver sin navegador integrado.** El panel del navegador de la app está oculto
 para la página (`document.hidden`): el juego se pausa solo y con HUD no se

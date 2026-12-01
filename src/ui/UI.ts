@@ -10,7 +10,7 @@ import { DoorTapGuard, doorPhaseActionable, type DoorPhase } from './doorButton'
 import { ToastStack } from './toastStack'
 import { t, tn, getLocale, setLocale, onLocaleChange, isLocale, LOCALES, LANGUAGE_HEADING, type MessageKey } from '../i18n'
 import { tt, type TesterKey } from '../i18n/tester'
-import { isTesterMode } from '../tester'
+import { armTesterGesture, isTesterMode } from '../tester'
 import { GFX } from '../game/gfxFlags'
 import { HUD_WAKE_MS, accessoriesDimmed, nextRunning } from './hudCruise'
 // The MIT licence of three.js, read from the package itself so the copyright
@@ -1269,6 +1269,8 @@ export class UI {
         <button class="btn-close" ${i18n('about.back')}></button>
       </div>
     `
+    // Seven taps on the stamp turn the tester tools on or off — the way in for an installed PWA (tester.ts).
+    if (import.meta.env.VITE_STORE_BUILD !== '1') armTesterGesture(el.querySelector('.build-stamp'))
     localize(el)
     // The real credit, when there is one to give (AUTHOR_CREDIT is empty until
     // the author decides how to sign). As text, like everything else here.
