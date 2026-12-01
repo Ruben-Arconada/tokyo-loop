@@ -1580,3 +1580,219 @@ body.cctv-look .game-canvas {
   padding: 4px 10px;
   font-size: 12px;
 }
+
+/* ================= Landscape phone HUD (WP-2H) =================
+   A phone held sideways has ~375-393px of height, and the 0.2.3 HUD took
+   22 % of it while driving: two rows on top (pills, then the route diagram
+   across the whole width, then the timetable chip), a five-chip column on the
+   left and the printed lever scale. This block folds the top into ONE 44px
+   row, packs the left column, hides the lever scale until a hand is on it,
+   and lets the accessories step back while the train runs.
+
+   Everything below hangs off `html.hud-rc` (set by UI.ts unless
+   `?hud=legacy`) and, but for the first rules, off the landscape query —
+   wider than 3:2, so a 640×480 window is not a phone: portrait and 4:3 must
+   not move a pixel. */
+
+/* The diagram and the timetable chip are children of .hud-top now (so the
+   landscape row can take them in). These two rules put them back exactly
+   where they were, measured from the row's box instead of the screen's:
+   the row starts var(--space-2) below the safe area and its sides are the
+   same safe-area + space-2 the two used themselves. */
+.hud-top > .line-diagram { top: calc(var(--hud-band-top) - var(--space-2)); left: 0; right: 0; }
+.hud-top > .delay-chip { top: calc(var(--hud-band-top) + 24px - var(--space-2)); right: 0; }
+/* Load and score share a wrapper so the landscape column can stack them as
+   ONE block whose two halves are always the same width, however long a
+   translation runs. Everywhere else the wrapper has no box at all and the two
+   chips keep their own absolute places. */
+.hud-left-stack { display: contents; }
+/* The subtitle slot is invisible until something speaks into it. */
+.hud-subtitles:empty { display: none; }
+
+@media (orientation: landscape) and (max-height: 480px) and (min-aspect-ratio: 3/2) {
+  :root.hud-rc {
+    /* Calibration — the numbers the integrator tunes on the phone. */
+    /* Height of the single top row: the 44px touch floor, nothing more. */
+    --hud-row-h: 44px;
+    /* Where everything parked under the row starts. */
+    --hud-under-row: calc(var(--safe-top) + var(--space-2) + var(--hud-row-h) + var(--space-2));
+    /* How far the accessories step back while running. Below ~0.6 their text
+       no longer holds 4.5:1 over a white sky — by design: a dimmed chip is
+       not being read, and one tap brings it back for 3 s (hudCruise.ts). */
+    --hud-dim-opacity: 0.4;
+  }
+  /* Glass a touch more opaque than 0.2.3's 0.82/0.86 (contrast over a bright
+     sky without the blur's help), the floor of the type scale at 11px, and
+     captions lifted from 48 % to 66 % white: at 48 % they fell to ~4:1 on the
+     glass over a noon sky. Scoped to the HUD layers, not the menus. */
+  .hud-rc .hud, .hud-rc .controls-layer {
+    --chip-bg: linear-gradient(180deg, rgba(20, 23, 33, 0.88) 0%, rgba(8, 9, 15, 0.92) 100%);
+    --text-micro: 11px;
+    --text-muted: rgba(255, 255, 255, 0.66);
+  }
+  /* Running (and always on the 'low' level): no backdrop blur. Each blurred
+     chip is a region of the WebGL canvas the compositor re-blurs every frame,
+     the thirteen of them together on top of the game's own GPU work; at this
+     alpha the blur added under a fifth of each pixel. More glass instead. */
+  .hud-rc .hud.hud-moving, .hud-rc .hud.hud-noblur {
+    --chip-blur: none;
+    --chip-bg: linear-gradient(180deg, rgba(20, 23, 33, 0.93) 0%, rgba(8, 9, 15, 0.95) 100%);
+  }
+
+  /* ——— One row on top: menu · clock · route diagram · next stop · timetable ——— */
+  .hud-rc .hud-top { height: var(--hud-row-h); align-items: center; gap: var(--space-2); }
+  .hud-rc .hud-menu-btn { width: 44px; height: 44px; flex: none; }
+  /* The clock keeps one line; the stretch-of-day caption is the one thing on
+     it nobody reads while driving. */
+  .hud-rc .hud-clock { flex: none; height: 44px; min-width: 0; justify-content: center; padding: 0 var(--space-2); }
+  .hud-rc .hud-clock-phase { display: none; }
+  /* The diagram becomes the row's elastic middle. 30 dots need ~120px to
+     stay round; below that the next-stop pill gives way (ellipsis) first. Its
+     tap halo grows to the row's 44px. */
+  .hud-rc .hud-top > .line-diagram { position: relative; top: auto; left: auto; right: auto; order: 1; flex: 1 1 0; min-width: 120px; }
+  .hud-rc .line-diagram::after { inset: -13px 0; }
+  /* 30 stops in as little as ~200px: smaller dots keep the green band
+     visible between them (the current and next dots still scale up). */
+  .hud-rc .line-dot { width: 6px; height: 6px; border-width: 1px; }
+  .hud-rc .hud-stations { order: 2; flex: 0 1 auto; gap: 3px; }
+  /* The station just left: the diagram's yellow dot already says it. */
+  .hud-rc .hud-station-now { display: none; }
+  /* Capped so the diagram keeps its share; a long name ellipsizes. */
+  .hud-rc .hud-station-next { min-width: 0; max-width: 32vw; padding: 3px var(--space-2); }
+  /* The pill opens the station sheet: a 29px chip, a 45px target. */
+  .hud-rc .hud-station-next { position: relative; }
+  .hud-rc .hud-station-next::after { content: ''; position: absolute; inset: -8px 0; }
+  /* Caption over the value, as tall as the row: the timetable in the row
+     itself instead of hanging under it. */
+  .hud-rc .hud-top > .delay-chip {
+    position: static;
+    order: 3;
+    flex: none;
+    height: 44px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 0;
+    padding: 0 var(--space-2);
+    line-height: 1.2;
+  }
+
+  /* ——— Under the row: warnings, then transient lines ——— */
+  .hud-rc .rail-chip { top: var(--hud-under-row); }
+  /* The toast rail and the probe banner start one rail-chip height lower, so
+     a stop verdict never lands on a standing adhesion warning. */
+  .hud-rc .toast, .hud-rc .probe-progress { top: calc(var(--hud-under-row) + 32px); }
+  .hud-rc .probe-progress.show + .toast { top: calc(var(--hud-under-row) + 84px); }
+  .hud-rc .cctv-corner.tl, .hud-rc .cctv-corner.tr { top: var(--hud-under-row); }
+  .hud-rc .cctv-banner { top: var(--hud-under-row); }
+
+  /* ——— Left column: two rows instead of five chips ———
+     Bottom up: E-brake (48px + 11px), score with the load bar fused on top of
+     it, then view and sound side by side. */
+  /* Load bar on top of the score: one block of glass, 74px tall whatever the
+     language (labels never wrap; the block widens instead). */
+  .hud-rc .hud-left-stack {
+    position: absolute;
+    left: calc(var(--safe-left) + var(--space-3));
+    bottom: calc(var(--safe-bottom) + 66px);
+    display: flex;
+    flex-direction: column;
+    min-width: 120px;
+    /* The windscreen's central 70 % starts ~179px in at 667×375: past this a
+       label ellipsizes rather than reach it (only a 6-digit best with a long
+       streak, in a +30 % translation, gets here). */
+    max-width: 166px;
+  }
+  .hud-rc .hud-left-stack > .occupancy-chip, .hud-rc .hud-left-stack > .score-chip { position: static; width: auto; }
+  .hud-rc .score-chip {
+    height: 44px;
+    padding: 2px var(--space-2);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .hud-rc .score-value { line-height: 24px; }
+  .hud-rc .score-best, .hud-rc .occupancy-label { max-width: 100%; line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hud-rc .occupancy-chip {
+    height: 30px;
+    border-bottom: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .hud-rc .cam-chip {
+    bottom: calc(var(--safe-bottom) + 66px + 44px + 30px + var(--space-2));
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  /* The view chip keeps its name for screen readers (aria-label), not on glass. */
+  .hud-rc .cam-label { display: none; }
+  .hud-rc .cam-icon { font-size: 20px; }
+  .hud-rc .mute-chip {
+    left: calc(var(--safe-left) + var(--space-3) + 44px + var(--space-2));
+    bottom: calc(var(--safe-bottom) + 66px + 44px + 30px + var(--space-2));
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
+  }
+  .hud-rc .mute-chip::after { inset: 0; }
+  .hud-rc .perf-chip { bottom: calc(var(--safe-bottom) + 66px + 44px + 30px + 44px + 2 * var(--space-2)); }
+
+  /* ——— Bottom row: door, speed (and the notch, with a mouse) ——— */
+  .hud-rc .hud-bottom { gap: 6px; }
+  .hud-rc .door-btn { min-width: 112px; min-height: 44px; padding: 0 10px; font-size: 11px; letter-spacing: 0.03em; }
+  .hud-rc .speed-gauge { padding: 2px var(--space-3); min-height: 44px; align-items: baseline; }
+  .hud-rc .speed-value { font-size: 32px; line-height: 38px; }
+  .hud-rc .notch-readout { min-height: 44px; padding: 0 10px; display: flex; align-items: center; }
+
+  /* ——— Lever ——— The rail keeps its travel (a notch is as wide under the
+     thumb as ever) and slims to 48px, as on a narrow portrait screen. The
+     printed scale only appears while a hand is on it (Controls.ts sets
+     .lever-held); the handle's own label says the notch the rest of the time.
+     visibility, not display: the lever must not jump sideways when it shows.
+     It gets glass of its own because it sits straight on the world. */
+  .hud-rc .controller-track { width: 48px; }
+  .hud-rc .controller-notches {
+    visibility: hidden;
+    width: 26px;
+    padding-right: 3px;
+    background: var(--chip-bg);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+  }
+  .hud-rc .controls-layer.lever-held .controller-notches { visibility: visible; }
+
+  /* ——— Running: the accessories step back ———
+     Menu, clock, view, sound, score and load. NEVER dimmed: speed, doors,
+     timetable, next stop, route diagram, lever, E-brake, rail warning — and
+     the sound chip while it is muted (a silent game must say why), and the
+     clock while it still pulses for a first-time player. */
+  .hud-rc .hud-menu-btn, .hud-rc .hud-clock, .hud-rc .cam-chip, .hud-rc .mute-chip, .hud-rc .score-chip, .hud-rc .occupancy-chip {
+    transition: opacity 0.5s ease, transform 0.1s ease;
+  }
+  .hud-rc .hud.hud-dim :is(.hud-menu-btn, .hud-clock:not(.pulse), .cam-chip, .mute-chip:not(.muted), .score-chip, .occupancy-chip) {
+    opacity: var(--hud-dim-opacity);
+  }
+
+  /* ——— Subtitles ——— Bottom centre, above the door/speed row, between the
+     left column and the lever: no persistent chip may sit here, and it stays
+     clear of the central 70 % of the windscreen. */
+  .hud-rc .hud-subtitles {
+    position: absolute;
+    left: calc(var(--safe-left) + 148px);
+    right: calc(var(--safe-right) + 96px);
+    bottom: calc(var(--safe-bottom) + 64px);
+    min-height: 44px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    text-align: center;
+    font-size: var(--text-body);
+  }
+}
+/* On touch the notch chip goes: the handle under the thumb prints the same
+   code in the same colour. With a mouse it stays — the lever is not in view
+   of the hand then. */
+@media (orientation: landscape) and (max-height: 480px) and (min-aspect-ratio: 3/2) and (pointer: coarse) {
+  .hud-rc .notch-readout { display: none; }
+}

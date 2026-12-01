@@ -11,6 +11,8 @@ import { ToastStack } from './toastStack'
 import { t, tn, getLocale, setLocale, onLocaleChange, isLocale, LOCALES, LANGUAGE_HEADING, type MessageKey } from '../i18n'
 import { tt, type TesterKey } from '../i18n/tester'
 import { isTesterMode } from '../tester'
+import { GFX } from '../game/gfxFlags'
+import { HUD_WAKE_MS, accessoriesDimmed, nextRunning } from './hudCruise'
 // The MIT licence of three.js, read from the package itself so the copyright
 // line can never fall out of step with the version that is actually bundled.
 // The licence asks for one thing — that the notice travels with every copy —
@@ -295,6 +297,17 @@ export class UI {
   private lastTargetIdx = -1
   private lastSegmentPct = -1
   private lastDoorWidth = ''
+  // ——— Landscape HUD while running (WP-2H, see hudCruise.ts) ———
+  /** Last answer of nextRunning(), as applied to the HUD's `hud-moving` class. */
+  private running = false
+  /** Last answer of accessoriesDimmed(), as applied to `hud-dim`. */
+  private dimmed = false
+  /** performance.now() until which a tap keeps the accessories awake. */
+  private wakeUntil = 0
+  /** Hint cards on screen — the first-run teaching. The HUD does not dim under one. */
+  private hintsUp = 0
+  /** An automated probe is running: its laps must look the same every time. */
+  private probing = false
   private howtoEl!: HTMLUListElement
   private mount: HTMLElement
   private cb: UICallbacks
@@ -304,7 +317,17 @@ export class UI {
     this.cb = cb
     this.hud = document.createElement('div')
     this.hud.className = 'hud'
+    // The landscape phone layout (last block of style.css) hangs off this
+    // class, so `?hud=legacy` brings back the 0.2.3 HUD in one switch.
+    if (GFX.hudLandscape) document.documentElement.classList.add('hud-rc')
+    // 'low' is the lite variant: no backdrop blur at all, moving or not.
+    if (getQuality() === 'low' && !GFX.hudBlurLegacy) this.hud.classList.add('hud-noblur')
     this.buildHud()
+    // Any touch on the HUD brings the dimmed chips back for a moment — they
+    // are still live while dim, and a tap is the player looking for one.
+    this.hud.addEventListener('pointerdown', () => {
+      this.wakeUntil = performance.now() + HUD_WAKE_MS
+    }, { passive: true })
     mount.appendChild(this.hud)
 
     // The probe banner goes in BEFORE the toast rail: both hang at the same
@@ -509,9 +532,12 @@ export class UI {
             <div class="segment-progress-train">🚃</div>
           </div>
         </div>
+        <!-- Children of the row so a phone held sideways can fold them INTO
+             it (style.css, landscape block); everywhere else they keep their
+             old place under it, offset from the row instead of the screen. -->
+        <div class="line-diagram"></div>
+        <div class="delay-chip on-time"><small ${i18n('hud.timetable')}></small><span class="delay-value"></span></div>
       </div>
-      <div class="line-diagram"></div>
-      <div class="delay-chip on-time"><small ${i18n('hud.timetable')}></small><span class="delay-value"></span></div>
       <div class="hud-bottom">
         <button class="door-btn">
           <span class="door-btn-progress"></span>
@@ -537,15 +563,20 @@ export class UI {
       </button>
       <button class="mute-chip" aria-pressed="false"></button>
       <div class="rail-chip hidden"><span class="rail-icon">☔</span><span class="rail-text"></span></div>
+      <!-- Reserved for spoken-announcement subtitles: the landscape layout
+           keeps this slot clear of every persistent chip. Empty = not drawn. -->
+      <div class="hud-subtitles"></div>
       <div class="sr-announcer" role="status" aria-live="polite"></div>
       ${import.meta.env.VITE_STORE_BUILD !== '1' && this.tester ? '<div class="perf-chip hidden"><span class="perf-dot"></span><span class="perf-fps">--</span><small>fps</small></div>' : ''}
-      <div class="occupancy-chip">
-        <div class="occupancy-bar"><div class="occupancy-fill"></div></div>
-        <small class="occupancy-label"></small>
-      </div>
-      <div class="score-chip">
-        <span class="score-value">0</span>
-        <small class="score-best"></small>
+      <div class="hud-left-stack">
+        <div class="occupancy-chip">
+          <div class="occupancy-bar"><div class="occupancy-fill"></div></div>
+          <small class="occupancy-label"></small>
+        </div>
+        <div class="score-chip">
+          <span class="score-value">0</span>
+          <small class="score-best"></small>
+        </div>
       </div>
     `
     this.clockEl = this.hud.querySelector('.hud-clock-time')!
@@ -821,10 +852,12 @@ export class UI {
   showProbeToast(text: string) {
     this.probeProgressEl.textContent = text
     this.probeProgressEl.classList.add('show')
+    this.probing = true
   }
 
   hideProbeProgress() {
     this.probeProgressEl.classList.remove('show')
+    this.probing = false
   }
 
   showTeleportToast(stationIndex: number) {
@@ -1345,7 +1378,15 @@ export class UI {
     el.querySelector('strong')!.textContent = title
     el.querySelector('p')!.textContent = body
     el.querySelector('button')!.textContent = t('hint.ok')
-    const close = () => el.remove()
+    // While a hint is up the HUD it talks about stays at full strength.
+    this.hintsUp++
+    let open = true
+    const close = () => {
+      if (!open) return // the tap and the timeout both land here
+      open = false
+      this.hintsUp--
+      el.remove()
+    }
     // "Tapping it" means the CARD: it appears while the player is driving and
     // sits over the camera and mute chips, so the way out cannot be a 34px
     // strip at its bottom edge. The button's own click bubbles up to here.
@@ -1526,6 +1567,20 @@ export class UI {
     if (doorWidth !== this.lastDoorWidth) {
       this.lastDoorWidth = doorWidth
       this.doorBtnProgress.style.width = doorWidth
+    }
+    // Running / dimmed: two booleans compared every frame, a class written
+    // only on the frame one flips. Outside the landscape layout the classes
+    // match no rule, so portrait and 4:3 never change.
+    const running = nextRunning(this.running, opts.speedKmh, opts.doorPhase === 'idle')
+    if (running !== this.running) {
+      this.running = running
+      // ?hudblur=legacy: the A/B keeps 0.2.3's blur on the move.
+      if (!GFX.hudBlurLegacy) this.hud.classList.toggle('hud-moving', running)
+    }
+    const dimmed = accessoriesDimmed(running, performance.now(), this.wakeUntil, this.hintsUp > 0 || this.probing)
+    if (dimmed !== this.dimmed) {
+      this.dimmed = dimmed
+      this.hud.classList.toggle('hud-dim', dimmed)
     }
   }
 

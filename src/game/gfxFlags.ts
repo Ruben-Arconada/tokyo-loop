@@ -108,6 +108,22 @@ export interface GfxFlags {
    * everyone — it changes materials only, never the world's data.
    */
   readonly facadeLegacy: boolean
+  /**
+   * `?hud=legacy` — the 0.2.3 HUD on a phone held sideways: two rows on top,
+   * the tall left column, the printed lever scale always up, no dimming. The
+   * landscape layout of WP-2H (style.css, last block) only applies while this
+   * is on. A fuse, honoured for everyone; portrait and 4:3 are identical either way.
+   */
+  readonly hudLandscape: boolean
+  /**
+   * `?hudblur=legacy` keeps the chips' backdrop blur while the train runs, as
+   * 0.2.3 did. By default a moving train drops it in the landscape HUD (and
+   * the 'low' quality level drops it always): every blurred chip is a region
+   * of the WebGL canvas the compositor re-blurs each frame. This is the A/B
+   * the panel asked for, measured in PerfLog (`gapMs`), and the setting the
+   * graphics comparison probes run under.
+   */
+  readonly hudBlurLegacy: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -127,6 +143,8 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   poleClearance: true,
   stationKit: true,
   facadeLegacy: false,
+  hudLandscape: true,
+  hudBlurLegacy: false,
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -168,6 +186,8 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     poleClearance: params.get('poles') !== 'legacy',
     stationKit: params.get('stationkit') !== 'legacy',
     facadeLegacy: params.get('facade') === 'legacy',
+    hudLandscape: params.get('hud') !== 'legacy',
+    hudBlurLegacy: params.get('hudblur') === 'legacy',
   }
 }
 

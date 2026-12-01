@@ -136,6 +136,9 @@ export class Controls {
       const offset = leverGrabOffset(e.clientY, grip.top + grip.height / 2, grip.height / 2, GRAB_SLOP_PX)
       grabOffset = offset ?? 0
       this.handle.classList.add('dragging')
+      // The printed scale is only up while a hand is on the lever in the
+      // landscape HUD (style.css): the handle's own label carries the notch.
+      this.root.classList.add('lever-held')
       capturePointer(this.track, e.pointerId)
       // Taking hold of the handle moves nothing; pressing the bare rail sends
       // the lever to the finger and keeps following it.
@@ -149,6 +152,7 @@ export class Controls {
       if (e.pointerId !== pointerId) return
       pointerId = null
       this.handle.classList.remove('dragging')
+      this.root.classList.remove('lever-held')
     }
     this.track.addEventListener('pointerup', release)
     this.track.addEventListener('pointercancel', release)
