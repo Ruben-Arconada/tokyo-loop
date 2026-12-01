@@ -159,10 +159,20 @@ test('los fusibles del ciego de 0.2.4 (cámara de andén y primer fotograma) tie
   }
 })
 
+test('el relleno de la cara en sombra es de opt-in: apagado salvo ?facadefill=on', () => {
+  assert.equal(GFX_DEFAULTS.facadeFill, false)
+  assert.equal(parseGfxFlags('', false).facadeFill, false)
+  assert.equal(parseGfxFlags('?facadefill=on', false).facadeFill, true)
+  assert.equal(parseGfxFlags('?canon&capture&facadefill=on', true).facadeFill, true)
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?facadefill=on', false)), ['facadeFill=true'])
+  // A typo, or the old spelling, is what ships.
+  assert.equal(parseGfxFlags('?facadefill=1', true).facadeFill, false)
+  assert.equal(parseGfxFlags('?facadefill=legacy', true).facadeFill, false)
+})
+
 test('los fusibles de la segunda reunión de diseño nacen encendidos y tienen una sola posición, para cualquiera', () => {
   const cases: [string, keyof typeof GFX_DEFAULTS][] = [
     ['?kanban=off', 'kanban'],
-    ['?facadefill=legacy', 'facadeFill'],
     ['?fabric=off', 'fabric'],
     ['?towergrid=legacy', 'towerGrid'],
     ['?neonatlas=off', 'neonAtlas'],

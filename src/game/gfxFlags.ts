@@ -239,10 +239,12 @@ export interface GfxFlags {
    */
   readonly kanban: boolean
   /**
-   * `?facadefill=legacy` — the facade's shaded side as the release candidate
-   * lit it: allowed to fall to near black against the light. Default: a floor
-   * of indirect light and a minimum bay/wall contrast on faces turned away
-   * from the sun (D2-1). Uniform only.
+   * `?facadefill=on` — a floor of indirect light and a minimum bay/wall
+   * contrast on facade faces turned away from the sun (D2-1). OFF by default:
+   * measured on, it raised `__frameDiff` at 80 km/h over the RC in Nagoya and
+   * Tokyo and flattened the start frame's sun/shade ratio, and the acta's own
+   * rule sends it back to legacy when that happens. Kept as an opt-in A/B.
+   * Uniform only.
    */
   readonly facadeFill: boolean
   /**
@@ -378,7 +380,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   bridgeCableLegacy: false,
   cctvLegacy: false,
   kanban: true,
-  facadeFill: true,
+  facadeFill: false,
   fabric: true,
   towerGrid: true,
   neonAtlas: true,
@@ -451,7 +453,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     bridgeCableLegacy: params.get('bridgecable') === 'legacy',
     cctvLegacy: params.get('cctv') === 'legacy',
     kanban: params.get('kanban') !== 'off',
-    facadeFill: params.get('facadefill') !== 'legacy',
+    facadeFill: params.get('facadefill') === 'on',
     fabric: params.get('fabric') !== 'off',
     towerGrid: params.get('towergrid') !== 'legacy',
     neonAtlas: params.get('neonatlas') !== 'off',
