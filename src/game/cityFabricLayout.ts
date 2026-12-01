@@ -24,13 +24,16 @@
 
 import { STATIONS, type ZoneTier } from '../data/stations.ts'
 import { PLATFORM_GEOM } from './platformGeom.ts'
-import { insidePlatformKeepOut } from './tracksideClearance.ts'
+import { PLATFORM_CLEAR_END, insidePlatformKeepOut } from './tracksideClearance.ts'
 import { CROSSING_GAP_HALF, TRENCH_APPROACH, TRENCH_DEPTH_GAP } from './corridorLayout.ts'
 import { ART021_STATIONS } from './art021Contract.ts'
 import { ART023_STATIONS } from './art023Contract.ts'
 import { FLOOR_H } from './facadeLayout.ts'
 import { UTILITY_POLES, type PolePlacement } from './poleLayout.ts'
-import type { FabricLot } from './cityFabricTypes.ts'
+import { fabricPodiumBox, type FabricLot } from './cityFabricTypes.ts'
+import { placeNeonSigns } from './neonAtlas.ts'
+import { hashString, mulberry32 } from './Rng.ts'
+import type { Track } from './Track.ts'
 
 /** Half-width of the tower grid's spread, radians: ±0.14 rad ≈ ±8° off the tangent. */
 export const TOWER_GRID_SPREAD = 0.28
@@ -150,6 +153,104 @@ export const FABRIC = Object.freeze({
 })
 
 /**
+ * The tall street front (design meeting 4 of 0.2.4, D4-2), behind
+ * `?fabrictall=off`. The integrator's prototype showed where the lever is:
+ * the same blocks ×2.4 taller and ×1.3 wider turned "a plain with boxes at
+ * the back" into a street, and Dōtonbori at night into a lit canyon. This is
+ * that, by rules:
+ *
+ *   · the camera flank (the side the outside view starts on, the driver's
+ *     right): the street front climbs to 7–14 storeys (urban) and 4–8 (mid),
+ *     as far back as `orbitFront` puts it — the orbit holds by construction,
+ *     no height is lowered — and checked against the WHOLE train and the
+ *     starting view's frame (`orbitBlocksTrain`, `orbitForegroundShare`);
+ *   · the other flank (the driver's left, which the starting view never
+ *     looks across): the street front is a WALL of 4–8 storeys at 11.5–12 u
+ *     — its face 10.5 u out at the worst yaw, clear of the utility line's
+ *     crossarm (poleLayout: −9 ± 1.1);
+ *   · row 2 climbs to 8–16 storeys (urban) and 5–9 (mid);
+ *   · storeys lean up each band (√u), two neighbours never share a storey
+ *     count, frontages are ×1.3;
+ *   · in front of each camera-flank tower, a PODIUM: the lot's 商業ビル base,
+ *     1–2 storeys of shopfront at the fence (face 10–11.6 u out, 5–8 deep),
+ *     in the same pool and the same colour as its tower. It is checked as
+ *     every box is (sightlines, platforms, the station, the neon, the
+ *     utility line, houses, ground) and against the whole train from the
+ *     starting view: two storeys where the eye's line to the bogies passes
+ *     over them, one where only one does, none where neither does. Its
+ *     share of the starting frame in front of the train may reach
+ *     `podium.foreground` (a shop roof at the bottom of the frame, the train
+ *     whole above it); the integrator's Enoshima block was a quarter of the
+ *     frame and hid the landscape, and the towers keep ORBIT_FRAME's 5 %;
+ *   · around the stations, the street front reads the station precisely
+ *     instead of the neon's whole window (−60…+130, 10–40 out, both sides):
+ *     the station's own 70 m stays clear on both sides as before (platform,
+ *     CCTV mount and view), each of Scenery's neon pylons keeps its ground
+ *     and the cab's line to it (`fabricNeonSpots`, `neonSightLines`), and
+ *     the rest of the window is street. Every pose of the test stands 300 u
+ *     short of a station with another one 296 u behind: the window was two
+ *     thirds of what the cab sees;
+ *   · Kyoto (FABRIC.historic) and the quiet stretches do not change, except
+ *     the second half of Fushimi → Dōtonbori, which is Osaka.
+ *
+ * Off, the plan is the second meeting's, lot for lot.
+ */
+export const FABRIC_TALL = Object.freeze({
+  rows: {
+    urban: { 1: { inner: 14, outer: 45, floors: [7, 14] }, 2: { inner: 55, outer: 110, floors: [8, 16] } },
+    mid: { 1: { inner: 14, outer: 45, floors: [4, 8] }, 2: { inner: 55, outer: 110, floors: [5, 9] } },
+  } satisfies Record<'urban' | 'mid', Record<1 | 2, FabricRowBand>>,
+  /** The wall flank: storeys, the nearest face (after the yaw's swing) and the most a block's front steps back from it. */
+  wall: { floors: [4, 8] as const, inner: 10.5, setback: 0.5 },
+  /** The side the outside view starts on (Game.EXT_DEFAULT_YAW: behind-right), in `frameAt`'s convention. */
+  cameraSide: 1 as const,
+  /**
+   * Frontage × this (the integrator's prototype: ×1.3 of plan): a street
+   * front reads as a wall of buildings, not a row of boxes. Same die.
+   */
+  frontScale: 1.3,
+  /**
+   * A station landmark's base stays in view from the cab in its arrivals:
+   * the approach pose (basePoses: 300 u short, the harness's default) and
+   * stopped at the marker — the integrator's Kamakura defect, in the 4:3 cab
+   * at 300 and in sheet E's "stopped" cell. Every approach eye would wipe
+   * the street front across Nagoya's four landmark towers (measured: 221
+   * refusals, the near street front from −215 to −34 gone).
+   */
+  landmarkSight: { arrivals: [300, 0] as const, air: 1, iconReach: 1600, iconCone: 0.9 },
+  /**
+   * The stretches whose second half is read as Kyoto by ZONE only (D4-2):
+   * Fushimi → Dōtonbori, so Dōtonbori's own approach is Osaka and climbs.
+   * Every other stretch leaving a Kyoto station stays low end to end, as on
+   * the second meeting's plan ("Kioto no cambia").
+   */
+  historicByZone: ['fushimi-inari'] as readonly string[],
+  /**
+   * A street front stepped back behind a station (to the neon's outer edge)
+   * steps a further 0…`stepBack` with its block's set-back: the blocks of a
+   * station front stand at visibly different depths, not on one line.
+   */
+  stepBack: 3,
+  /**
+   * The acta's podium (D4-2 §2): 1–2 storeys, 5–8 deep, from 9 u — plus the
+   * yaw's air and the block's set-back (the deeper the set-back, the deeper
+   * the podium: no die). `gap` is the least air between its back face and
+   * its tower's front (no z-fight); `foreground` its cap on the starting
+   * frame, below the Enoshima block's quarter.
+   */
+  podium: { floors: [1, 2] as const, depth: [5, 8] as const, inner: 9, gap: 0.3, foreground: 0.22 },
+  /**
+   * The station's surroundings, read precisely (with `FabricWorld.neonSpots`):
+   * the cab's eye on the centre line `neonEyes` units short of each pylon
+   * keeps its line to it (the sign is read on the approach), and the
+   * station's own 70 m — platform, CCTV, the old window's lateral band — keeps
+   * clear on BOTH sides, `stationAir` past the platform's ends.
+   */
+  neonEyes: { from: 10, to: 150, step: 10 },
+  stationAir: PLATFORM_CLEAR_END + 2,
+})
+
+/**
  * The outside view's orbit (Game.ts: EXT_DISTANCE, EXT_FOCUS_Y, the starting
  * `extPitch` and EXT_DEFAULT_YAW; restated because Game is not importable
  * under node — the test pins every number to Game's source). The camera
@@ -253,6 +354,191 @@ export function orbitEye(track: FabricTrack, s: number, yaw: number, pitch: numb
 export const ORBIT_VIEWS: readonly { yaw: number; pitch: number }[] = Object.freeze(
   [-(Math.PI - FABRIC_ORBIT.flank), -FABRIC_ORBIT.flank].flatMap((yaw) => [FABRIC_ORBIT.pitch, FABRIC_ORBIT.pitchMax].map((pitch) => ({ yaw, pitch }))),
 )
+
+/**
+ * The tall front checks the STARTING view only (D4-2): yaw −(π − 0.55) at the
+ * starting pitch and at the top of the range. Its mirror (−0.55) is measured
+ * and declared, as the pitches under 0.42 already were.
+ */
+export const ORBIT_VIEWS_START: readonly { yaw: number; pitch: number }[] = Object.freeze(
+  [FABRIC_ORBIT.pitch, FABRIC_ORBIT.pitchMax].map((pitch) => ({ yaw: -(Math.PI - FABRIC_ORBIT.flank), pitch })),
+)
+
+/**
+ * The whole train, not only the point the orbit aims at (D4-2: "the train is
+ * seen whole"). TrainConsist: three cars of 18.4 with 0.6 gaps, centred on
+ * the train's position (CAR_OFFSETS), sides at ±2.15, floor 1.2, roof 4.35;
+ * points along the near side from the bogies to the roof. Pinned by the test.
+ */
+export const ORBIT_TRAIN = Object.freeze({
+  alongs: [-28, -14, 0, 14, 28],
+  halfW: 2.15,
+  heights: [0.6, 4.35],
+})
+
+/**
+ * The frame of the starting view (D4-2, the integrator's Enoshima defect: a
+ * street-front block beside the orbit camera filled a quarter of the frame).
+ * Game's lens (framing.fovY 68) at the widest window the game is played in
+ * (844×390) and at 4:3. A box standing between the eye and the train may
+ * cover at most `foreground` of that frame, in any train position. Measured
+ * (orbitForegroundShare, 20 u frontage): the second meeting's plan reached
+ * 40 % (Enoshima's block, ~25 % in its pose); a 1–2 storey podium at the
+ * fence 14–21 %; a tall block at 30 u — beside the eye, a sliver at the
+ * frame's edge — 3.9 %; at 34 u 1.25 %; at 40 u nothing.
+ */
+export const ORBIT_FRAME = Object.freeze({
+  fovY: 68,
+  aspects: [844 / 390, 4 / 3],
+  near: 0.1,
+  foreground: 0.05,
+})
+
+/** Does the box hide any point of the train's near side from the orbit camera, for any train position along its reach, in any of `views`? */
+export function orbitBlocksTrain(track: FabricTrack, sCenter: number, box: FabricSolid, views: readonly { yaw: number; pitch: number }[] = ORBIT_VIEWS_START): boolean {
+  const reach = FABRIC_ORBIT.distance + Math.hypot(box.w, box.d) / 2 + FABRIC_ORBIT.step + 30
+  for (let s = sCenter - reach; s <= sCenter + reach; s += FABRIC_ORBIT.step) {
+    for (const v of views) {
+      const { eye } = orbitEye(track, s, v.yaw, v.pitch)
+      // The near side is the one the eye stands on: cos(yaw) < 0 is the driver's right.
+      const near = Math.cos(v.yaw) < 0 ? 1 : -1
+      for (const a of ORBIT_TRAIN.alongs) {
+        const q = worldAt(track, s + a, near * ORBIT_TRAIN.halfW)
+        for (const h of ORBIT_TRAIN.heights) {
+          if (segmentHitsSolid(eye, { x: q.x, y: q.y + h, z: q.z }, box, FABRIC_ORBIT.air)) return true
+        }
+      }
+    }
+  }
+  return false
+}
+
+/**
+ * The largest share of the starting view's frame the box covers while it
+ * stands nearer to the eye than the train (0 when it never does), over every
+ * train position along its reach, both views and both aspects. Exact for a
+ * box: the projection of a convex solid clipped by the near plane is the hull
+ * of its projected vertices, clipped to the screen.
+ */
+export function orbitForegroundShare(track: FabricTrack, sCenter: number, box: FabricSolid, views: readonly { yaw: number; pitch: number }[] = ORBIT_VIEWS_START): number {
+  const reach = FABRIC_ORBIT.distance + Math.hypot(box.w, box.d) / 2 + FABRIC_ORBIT.step + 40
+  const corners = boxCorners(box.x, box.z, box.w, box.d, box.yaw)
+  const pts: [number, number, number][] = []
+  for (const y of [box.y0, box.y1]) for (const [x, z] of corners) pts.push([x, y, z])
+  // The 12 edges of the box, by corner index.
+  const edges: [number, number][] = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]
+  const tanY = Math.tan((ORBIT_FRAME.fovY * Math.PI) / 360)
+  let worst = 0
+  for (let s = sCenter - reach; s <= sCenter + reach; s += FABRIC_ORBIT.step) {
+    for (const v of views) {
+      const { eye, focus } = orbitEye(track, s, v.yaw, v.pitch)
+      let fx = focus.x - eye.x
+      let fy = focus.y - eye.y
+      let fz = focus.z - eye.z
+      const fl = Math.hypot(fx, fy, fz)
+      fx /= fl
+      fy /= fl
+      fz /= fl
+      // right = forward × up, up' = right × forward (three's lookAt).
+      let rx = -fz
+      let rz = fx
+      const rl = Math.hypot(rx, rz) || 1
+      rx /= rl
+      rz /= rl
+      const ux = -rz * fy
+      const uy = rz * fx - rx * fz
+      const uz = rx * fy
+      const cam = pts.map(([x, y, z]) => {
+        const dx = x - eye.x
+        const dy = y - eye.y
+        const dz = z - eye.z
+        return [dx * rx + dz * rz, dx * ux + dy * uy + dz * uz, dx * fx + dy * fy + dz * fz] as [number, number, number]
+      })
+      // Foreground only: on the eye's side of the line and nearer to the eye
+      // than the train, on the ground plan. (The view looks down: a block
+      // across the line has tops nearer along the view axis than the train,
+      // and corners behind it nearer along the ground — it is the background
+      // all the same.)
+      const tg = track.tangentAt(wrap01(s / track.getLength()))
+      const tn = Math.hypot(tg.x, tg.z) || 1
+      const nx = -tg.z / tn
+      const nz = tg.x / tn
+      const eyeSide = Math.sign((eye.x - focus.x) * nx + (eye.z - focus.z) * nz)
+      if (pts.every(([x, , z]) => Math.sign((x - focus.x) * nx + (z - focus.z) * nz) !== eyeSide)) continue
+      const hl = Math.hypot(focus.x - eye.x, focus.z - eye.z) || 1
+      const hx = (focus.x - eye.x) / hl
+      const hz = (focus.z - eye.z) / hl
+      if (Math.min(...pts.map(([x, , z]) => (x - eye.x) * hx + (z - eye.z) * hz)) >= hl) continue
+      if (Math.max(...cam.map((c) => c[2])) <= ORBIT_FRAME.near) continue
+      const front: [number, number, number][] = cam.filter((c) => c[2] > ORBIT_FRAME.near)
+      for (const [i, j] of edges) {
+        const a = cam[i]
+        const b = cam[j]
+        if (a[2] > ORBIT_FRAME.near !== b[2] > ORBIT_FRAME.near) {
+          const k = (ORBIT_FRAME.near - a[2]) / (b[2] - a[2])
+          front.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, ORBIT_FRAME.near])
+        }
+      }
+      for (const aspect of ORBIT_FRAME.aspects) {
+        const tanX = tanY * aspect
+        const ndc = front.map(([x, y, z]) => [x / z / tanX, y / z / tanY] as [number, number])
+        worst = Math.max(worst, polygonArea(clipToSquare(convexHull(ndc))) / 4)
+      }
+    }
+  }
+  return worst
+}
+
+function convexHull(points: [number, number][]): [number, number][] {
+  const p = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  if (p.length < 3) return p
+  const cross = (o: [number, number], a: [number, number], b: [number, number]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+  const lower: [number, number][] = []
+  for (const q of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop()
+    lower.push(q)
+  }
+  const upper: [number, number][] = []
+  for (let i = p.length - 1; i >= 0; i--) {
+    const q = p[i]
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop()
+    upper.push(q)
+  }
+  return lower.slice(0, -1).concat(upper.slice(0, -1))
+}
+
+/** Sutherland–Hodgman against the NDC square [−1, 1]². */
+function clipToSquare(poly: [number, number][]): [number, number][] {
+  let out = poly
+  for (const [axis, sign] of [[0, 1], [0, -1], [1, 1], [1, -1]] as const) {
+    if (!out.length) break
+    const input = out
+    out = []
+    const inside = (q: [number, number]) => q[axis] * sign <= 1
+    for (let i = 0; i < input.length; i++) {
+      const a = input[i]
+      const b = input[(i + 1) % input.length]
+      const ia = inside(a)
+      const ib = inside(b)
+      if (ia) out.push(a)
+      if (ia !== ib) {
+        const k = (sign - a[axis]) / (b[axis] - a[axis])
+        out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k])
+      }
+    }
+  }
+  return out
+}
+
+function polygonArea(poly: [number, number][]): number {
+  let a = 0
+  for (let i = 0; i < poly.length; i++) {
+    const [x0, y0] = poly[i]
+    const [x1, y1] = poly[(i + 1) % poly.length]
+    a += x0 * y1 - x1 * y0
+  }
+  return Math.abs(a) / 2
+}
 
 /** Does the box stand between the orbit camera and the train for any train position along its reach, in any of `views`? */
 export function orbitBlocks(track: FabricTrack, sCenter: number, box: FabricSolid, views: readonly { yaw: number; pitch: number }[] = ORBIT_VIEWS): boolean {
@@ -406,6 +692,15 @@ export interface FabricWorld {
   groundAt(trackY: number, lateral: number, x: number, z: number): number
   /** The utility line as poleLayout lays it (Scenery plants it after the fabric): its displaced runs are kept clear. */
   poles?: readonly Pick<PolePlacement, 't' | 'offset' | 'relocated'>[]
+  /** The tall street front (D4-2, `GFX.fabricTall`). Absent or false: the second meeting's plan, exactly. */
+  tall?: boolean
+  /**
+   * Where Scenery's station neon pylons stand (`fabricNeonSpots`: the
+   * signage stream's own dice, replayed). Given, the tall front keeps clear
+   * of each pylon and of the cab's line to it, and of the station's 70 m,
+   * instead of the neon's whole window; absent, the window holds.
+   */
+  neonSpots?: readonly { x: number; z: number }[]
 }
 
 // ── Small geometry ──────────────────────────────────────────────────────────
@@ -526,12 +821,18 @@ export function onArtGround(track: FabricTrack, t: number): boolean {
 const HISTORIC = new Set(FABRIC.historic.ids.map((id) => STATIONS.findIndex((s) => s.id === id)).filter((i) => i >= 0))
 
 /** The row band a lot at `t` gets, or null where the fabric does not grow (quiet tier). */
-export function rowBand(track: FabricTrack, t: number, row: 1 | 2): (FabricRowBand & { tier: 'urban' | 'mid'; historic: boolean }) | null {
+export function rowBand(track: FabricTrack, t: number, row: 1 | 2, tall = false): (FabricRowBand & { tier: 'urban' | 'mid'; historic: boolean }) | null {
   const seg = segmentAt(track, t)
   const tier: ZoneTier = STATIONS[seg].theme.tier
   if (tier === 'quiet') return null
-  const band = FABRIC.rows[tier][row]
-  const historic = HISTORIC.has(seg) || HISTORIC.has(zoneAt(track, t))
+  const band = (tall ? FABRIC_TALL.rows : FABRIC.rows)[tier][row]
+  // Kyoto is its stations' zones. The second meeting also held low the whole
+  // stretch departing a Kyoto station — which made Dōtonbori's own approach
+  // (the second half of Fushimi → Dōtonbori, Osaka) a Kyoto street; on that
+  // one stretch the tall front reads the zone alone (D4-2: "Dōtonbori se lee
+  // como un cañón"), everywhere else Kyoto stays as it was.
+  const byZone = tall && FABRIC_TALL.historicByZone.includes(STATIONS[seg].id)
+  const historic = byZone ? HISTORIC.has(zoneAt(track, t)) : HISTORIC.has(seg) || HISTORIC.has(zoneAt(track, t))
   // Kyoto's low row 1 is 2–4 whatever the tier (Haruto); row 2 never above its tier's own cap.
   const h = FABRIC.historic.floors[row]
   const floors: readonly [number, number] = historic ? (row === 1 ? [h[0], h[1]] : [h[0], Math.min(h[1], band.floors[1])]) : band.floors
@@ -775,11 +1076,214 @@ export type FabricRefusal =
   | 'sight'
   | 'pole'
   | 'orbit'
+  | 'foreground'
+  | 'landmarkSight'
+  | 'station'
   | 'cap'
 
 export interface FabricPlan {
   lots: FabricLot[]
   refused: Record<FabricRefusal, number>
+  /** The tall front's podiums that could not stand, by reason (absent on the second meeting's plan). */
+  podiumRefused?: Record<FabricRefusal, number>
+  /** The tall front's night die per lot, by index, 0…1 (absent on the second meeting's plan: every lot at its table's energy). */
+  night?: readonly number[]
+}
+
+/** A box the builder draws: a lot, or a lot's podium (which wears its lot's colour). */
+export interface FabricBox {
+  lot: FabricLot
+  /** The lot's podium (D4-2), not the lot itself. */
+  podium: boolean
+  x: number
+  z: number
+  width: number
+  depth: number
+  yaw: number
+  height: number
+  groundY: number
+}
+
+/**
+ * Every box of a plan, in plan order: each lot, then its podium where it
+ * has one (D4-2). The podium stands on the lowest ground of its own
+ * footprint, asked as the layout asked it.
+ */
+export function fabricBoxes(lots: readonly FabricLot[], track: FabricTrack, groundAt: FabricWorld['groundAt']): FabricBox[] {
+  const out: FabricBox[] = []
+  for (const lot of lots) {
+    out.push({ lot, podium: false, x: lot.x, z: lot.z, width: lot.width, depth: lot.depth, yaw: lot.yaw, height: lot.height, groundY: lot.groundY })
+    const pb = fabricPodiumBox(lot)
+    if (!pb) continue
+    const g = podiumGround(track, lot, { x: pb.x, z: pb.z, w: pb.depth, d: pb.width, yaw: pb.yaw }, groundAt)
+    out.push({ lot, podium: true, ...pb, height: lot.podium!.floors * FLOOR_H, groundY: g.min })
+  }
+  return out
+}
+
+/**
+ * The ground under a podium's corners and centre, as the layout asks it
+ * (the builder stands the box on `min`, sunk by FABRIC.sink, like a lot).
+ */
+export function podiumGround(track: FabricTrack, lot: Pick<FabricLot, 't'>, box: FabricObstacle, groundAt: FabricWorld['groundAt']): { min: number; max: number } {
+  const p = track.pointAt(lot.t)
+  const f = track.tangentAt(lot.t)
+  const fn = Math.hypot(f.x, f.z) || 1
+  const nx = -f.z / fn
+  const nz = f.x / fn
+  let min = Infinity
+  let max = -Infinity
+  for (const [cx, cz] of [...boxCorners(box.x, box.z, box.w, box.d, box.yaw), [box.x, box.z] as [number, number]]) {
+    const g = groundAt(p.y, (cx - p.x) * nx + (cz - p.z) * nz, cx, cz)
+    min = Math.min(min, g)
+    max = Math.max(max, g)
+  }
+  return { min, max }
+}
+
+const REFUSALS = ['art', 'tier', 'seaward', 'platform', 'neon', 'house', 'trench', 'crossing', 'road', 'shell', 'tower', 'landmark', 'ground', 'sight', 'pole', 'orbit', 'foreground', 'landmarkSight', 'station', 'cap'] as const
+
+/**
+ * Scenery's red port tower (Scenery.ts: `outwardFrom('kobe', -420)`, four
+ * legs 42 apart leaning 0.16 out from 60 up: feet ≈ 31 u off its centre on
+ * each axis). Restated because City is built before Scenery (the test pins
+ * the numbers to Scenery's source). It is the icon the Kamakura arrival looks
+ * at.
+ */
+export const ICON_TOWER = Object.freeze({ station: 'kobe', outward: -420, feet: 21 + Math.tan(0.16) * 60 })
+
+/** Where the icon tower stands (Scenery.outwardFrom, restated). */
+export function iconTowerBase(track: FabricTrack): { x: number; z: number } {
+  const idx = Math.max(0, STATIONS.findIndex((s) => s.id === ICON_TOWER.station))
+  const p = track.pointAt(track.markerFor(idx).tFraction)
+  const n = Math.hypot(p.x, p.z) || 1
+  return { x: p.x + (p.x / n) * ICON_TOWER.outward, z: p.z + (p.z / n) * ICON_TOWER.outward }
+}
+
+/**
+ * Nagoya's landmark is a cluster of plain office towers either side of the
+ * line (City.addLandmarkProps): the fabric's own kind. Should a caller hand
+ * `landmarkSightLines` the City landmarks, Nagoya's are skipped (holding
+ * their bases clear wiped the Nagoya approach: 221 refusals). The tall
+ * front's plan hands it none (icon only, see fabricLots).
+ */
+export const LANDMARK_SIGHT_SKIP: readonly string[] = ['nagoya']
+
+/**
+ * The lines from the cab to the base of the station landmarks (D4-2: in the
+ * arrival at Kamakura a second-row lot hid the legs of the red tower). The
+ * eye on the centre line at each of `landmarkSight.arrivals` units short of
+ * a station; the targets the four corners and the centre of each City
+ * landmark's footprint (from its own station's arrivals), and the feet and
+ * centre of the icon tower (from every arrival that has it ahead, within
+ * `iconReach` and `iconCone` of the line).
+ */
+export function landmarkSightLines(track: FabricTrack, landmarks: readonly FabricObstacle[], icon = true): SightLine[] {
+  const L = track.getLength()
+  const out: SightLine[] = []
+  const ls = FABRIC_TALL.landmarkSight
+  // The track, sampled once, to put each landmark on it.
+  const samples: { x: number; z: number; s: number }[] = []
+  for (let s = 0; s < L; s += 4) {
+    const p = track.pointAt(s / L)
+    samples.push({ x: p.x, z: p.z, s })
+  }
+  const push = (eyeS: number, targetS: number, points: readonly [number, number][], label: string) => {
+    const eye = worldAt(track, eyeS, 0)
+    for (const [x, z] of points) out.push({ ax: eye.x, az: eye.z, bx: x, bz: z, s0: eyeS, s1: eyeS + Math.max(1, targetS), label })
+  }
+  for (const lm of landmarks) {
+    let best = samples[0]
+    let bestD = Infinity
+    for (const q of samples) {
+      const d = (q.x - lm.x) ** 2 + (q.z - lm.z) ** 2
+      if (d < bestD) {
+        bestD = d
+        best = q
+      }
+    }
+    const zone = zoneAt(track, best.s / L)
+    if (LANDMARK_SIGHT_SKIP.includes(STATIONS[zone].id)) continue
+    const markerS = track.markerFor(zone).tFraction * L
+    const points: [number, number][] = [...boxCorners(lm.x, lm.z, lm.w, lm.d, lm.yaw), [lm.x, lm.z]]
+    for (const d of ls.arrivals) {
+      const eyeS = markerS - d
+      // Only what is still ahead of the eye.
+      let ahead = (best.s - eyeS) % L
+      if (ahead < -L / 2) ahead += L
+      if (ahead > L / 2) ahead -= L
+      if (ahead <= 0) continue
+      push(eyeS, ahead, points, `landmark:${STATIONS[zone].id}`)
+    }
+  }
+  if (icon) {
+    const c = iconTowerBase(track)
+    const f = ICON_TOWER.feet
+    const feet: [number, number][] = [[c.x, c.z], [c.x - f, c.z - f], [c.x + f, c.z - f], [c.x - f, c.z + f], [c.x + f, c.z + f]]
+    for (let i = 0; i < N; i++) {
+      for (const d of ls.arrivals) {
+        const eyeS = track.markerFor(i).tFraction * L - d
+        const e = worldAt(track, eyeS, 0)
+        const tg = track.tangentAt(wrap01(eyeS / L))
+        const dx = c.x - e.x
+        const dz = c.z - e.z
+        const dist = Math.hypot(dx, dz)
+        if (dist > ls.iconReach) continue
+        const cos = (dx * tg.x + dz * tg.z) / (dist * (Math.hypot(tg.x, tg.z) || 1))
+        if (cos < Math.cos(ls.iconCone)) continue
+        // Bucketed over the arc the line runs beside (its projection on the track, ahead).
+        push(eyeS, dist * Math.max(cos, 0.2), feet, `icon:${STATIONS[i].id}`)
+      }
+    }
+  }
+  return out
+}
+
+/**
+ * Where Scenery's station neon pylons will stand. Scenery plants them with
+ * the FIRST draws of its 'signage' stream (Scenery.buildNeonSigns →
+ * neonAtlas.placeNeonSigns, the stream's only consumer — pinned by the
+ * test), so the same sequence, replayed here without claiming the stream,
+ * says where each one goes: no die of the fabric's, and nothing Scenery
+ * draws moves. Every rolled pylon counts, even one a station shell will
+ * turn away (that only removes it), so this is the set or a superset.
+ */
+export function fabricNeonSpots(track: Track, seed: string): { x: number; z: number }[] {
+  const replay = mulberry32(hashString(`${seed}::signage`))
+  const placed = placeNeonSigns(track, { propBlocked: () => false }, replay)
+  return placed.poles.map((m) => ({ x: m.elements[12], z: m.elements[14] }))
+}
+
+/**
+ * The cab's lines to the station neon (D4-2, with `FabricWorld.neonSpots`):
+ * from the centre line `neonEyes` short of each pylon, to the pylon. A box
+ * that meets one stands between the driver and the sign, or on it.
+ */
+export function neonSightLines(track: FabricTrack, spots: readonly { x: number; z: number }[]): SightLine[] {
+  const L = track.getLength()
+  const samples: { x: number; z: number; s: number }[] = []
+  for (let s = 0; s < L; s += 2) {
+    const p = track.pointAt(s / L)
+    samples.push({ x: p.x, z: p.z, s })
+  }
+  const e = FABRIC_TALL.neonEyes
+  const out: SightLine[] = []
+  for (const spot of spots) {
+    let best = samples[0]
+    let bestD = Infinity
+    for (const q of samples) {
+      const d = (q.x - spot.x) ** 2 + (q.z - spot.z) ** 2
+      if (d < bestD) {
+        bestD = d
+        best = q
+      }
+    }
+    for (let d = e.from; d <= e.to; d += e.step) {
+      const eye = worldAt(track, best.s - d, 0)
+      out.push({ ax: eye.x, az: eye.z, bx: spot.x, bz: spot.z, s0: best.s - d, s1: best.s + 2, label: 'neon' })
+    }
+  }
+  return out
 }
 
 interface LotDraft {
@@ -788,6 +1292,8 @@ interface LotDraft {
   depth: number
   front: number
   floors: number
+  /** The tall front's wall (its storeys are the wall's). */
+  wall?: boolean
 }
 
 /**
@@ -798,11 +1304,18 @@ interface LotDraft {
  */
 export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => number): FabricPlan {
   const L = track.getLength()
-  const refused = Object.fromEntries(
-    (['art', 'tier', 'seaward', 'platform', 'neon', 'house', 'trench', 'crossing', 'road', 'shell', 'tower', 'landmark', 'ground', 'sight', 'pole', 'orbit', 'cap'] as const).map((k) => [k, 0]),
-  ) as Record<FabricRefusal, number>
+  const tall = !!world.tall
+  const refused = Object.fromEntries(REFUSALS.map((k) => [k, 0])) as Record<FabricRefusal, number>
   const lots: FabricLot[] = []
   const sight = new SightIndex(fabricSightLines(track, fabricSightTargets(track, world.crossingT)), L)
+  // The red port tower's feet from every arrival that has it ahead — the
+  // integrator's notice (b), the Kamakura arrival — and nothing else: the
+  // City landmarks keep their own footprint and air ('landmark'), as on the
+  // second meeting's plan (holding every landmark's base in view cost the
+  // street front 231 refusals, Dōtonbori's canyon among them; review of D4-2).
+  const landmarkSight = tall ? new SightIndex(landmarkSightLines(track, []), L) : null
+  // The station's surroundings, precisely (D4-2): the pylons and their lines instead of the neon's whole window.
+  const neonSight = tall && world.neonSpots ? new SightIndex(neonSightLines(track, world.neonSpots), L) : null
   const startS = track.markerFor(STATIONS.findIndex((s) => s.id === 'nishiki')).tFraction * L
   const markersS = STATIONS.map((_, i) => track.markerFor(i).tFraction * L)
   const houses = houseSlotKeepOuts(track)
@@ -828,6 +1341,26 @@ export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => n
     return Math.max(0.2, Math.hypot(b.x - a.x, b.z - a.z) / 2)
   }
 
+  /** The storeys a lot may have at a band: the wall's on the tall front's wall flank, the band's otherwise. */
+  const floorsOf = (b: NonNullable<ReturnType<typeof rowBand>>, wall: boolean): readonly [number, number] => (wall && !b.historic ? FABRIC_TALL.wall.floors : b.floors)
+  /**
+   * Is a lot starting at `s` in a station's window (the neon's −60…+130, which
+   * holds the platform's keep-out too), where a street front steps back to
+   * 41? The tall front's wall comes to the fence only outside it; inside, the
+   * flank is an ordinary set-back front with its band's storeys. With the
+   * pylons known (`neonSpots`) there is no window: the wall runs on, and
+   * what it may not cover refuses it lot by lot.
+   */
+  const inStationWindow = (s: number) => {
+    if (neonSight) return false
+    const n = FABRIC.neon
+    for (let i = 0; i < N; i++) {
+      const a = arc(s, markersS[i])
+      if (a + 46 > n.from - 1 && a < n.to + 1) return true
+    }
+    return false
+  }
+
   /** The reason a drafted lot cannot stand, or null. Also returns the built lot. */
   const place = (side: -1 | 1, row: 1 | 2, draft: LotDraft, band: NonNullable<ReturnType<typeof rowBand>>): { lot?: FabricLot; why?: FabricRefusal; stepTo?: number } => {
     const t = wrap01(draft.sCenter / L)
@@ -848,8 +1381,10 @@ export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => n
     // The whole lot in a stretch that grows fabric (the cursor's band was read
     // at the lot's start), and its storeys within the band at its centre and
     // its far end too (Kyoto's low townscape begins mid-stretch).
-    for (const b of [rowBand(track, t, row), rowBand(track, sB / L, row)]) {
-      if (!b || draft.floors < b.floors[0] || draft.floors > b.floors[1]) return { why: 'tier' }
+    for (const b of [rowBand(track, t, row, tall), rowBand(track, sB / L, row, tall)]) {
+      if (!b) return { why: 'tier' }
+      const fl = floorsOf(b, !!draft.wall)
+      if (draft.floors < fl[0] || draft.floors > fl[1]) return { why: 'tier' }
     }
     // The sea side of the bay districts and of the whole coast (City's own seaward rule).
     const seg = segmentAt(track, t)
@@ -866,7 +1401,11 @@ export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => n
       }
       const n = FABRIC.neon
       // A metre of air along (a curve bends the corners off the centre's arc) and the yaw's swing across.
-      if (along + halfAlong > n.from - 1 && along - halfAlong < n.to + 1 && draft.front - FABRIC.yawAir < n.outer && draft.front + draft.depth > n.inner) return { why: 'neon' }
+      if (along + halfAlong > n.from - 1 && along - halfAlong < n.to + 1 && draft.front - FABRIC.yawAir < n.outer && draft.front + draft.depth > n.inner) {
+        if (!neonSight) return { why: 'neon' }
+        // Precisely: the station's own 70 m stays clear on both sides, as the window kept it.
+        if (Math.abs(along) - halfAlong < PLATFORM_GEOM.len / 2 + FABRIC_TALL.stationAir) return { why: 'station' }
+      }
     }
     // Scenery's house rows (their slots, bounded over every seed).
     if (draft.front < HOUSE_ROWS.far && draft.front + draft.depth > HOUSE_ROWS.near) {
@@ -910,10 +1449,21 @@ export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => n
     }
     if (gMax - gMin > FABRIC.maxGroundStep) return { why: 'ground' }
     if (sight.blocked(box, sA - 20, sB + 20)) return { why: 'sight' }
-    // The outside view: never between the orbit camera and the train.
-    if (draft.front - FABRIC.yawAir < orbitFlank().lateral + FABRIC_ORBIT.air + 2) {
-      const solid: FabricSolid = { ...box, y0: gMin - FABRIC.sink, y1: gMin + draft.floors * FLOOR_H }
-      if (orbitBlocks(track, draft.sCenter, solid)) return { why: 'orbit' }
+    if (landmarkSight?.blocked(box, sA - 20, sB + 20)) return { why: 'landmarkSight' }
+    if (neonSight?.blocked(box, sA - 20, sB + 20)) return { why: 'neon' }
+    const solid: FabricSolid = { ...box, y0: gMin - FABRIC.sink, y1: gMin + draft.floors * FLOOR_H }
+    if (!tall) {
+      // The outside view: never between the orbit camera and the train.
+      if (draft.front - FABRIC.yawAir < orbitFlank().lateral + FABRIC_ORBIT.air + 2) {
+        if (orbitBlocks(track, draft.sCenter, solid)) return { why: 'orbit' }
+      }
+    } else {
+      // The tall front: the starting view sees the whole train, and nothing
+      // new stands big in front of it (ORBIT_FRAME).
+      if (draft.front - FABRIC.yawAir < orbitFlank().lateral + FABRIC_ORBIT.air + 2 && orbitBlocksTrain(track, draft.sCenter, solid)) return { why: 'orbit' }
+      if (side === FABRIC_TALL.cameraSide && draft.front - FABRIC.yawAir < orbitFlank().lateral + 40) {
+        if (orbitForegroundShare(track, draft.sCenter, solid) > ORBIT_FRAME.foreground) return { why: 'foreground' }
+      }
     }
     const zone = zoneAt(track, t)
     const lot: FabricLot = {
@@ -939,6 +1489,73 @@ export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => n
     return { lot }
   }
 
+  /**
+   * The podium in front of a camera-flank tower (D4-2), or the reason it
+   * cannot stand. No die: its depth follows the block's set-back, its
+   * storeys are the most the starting view allows (2, then 1).
+   */
+  const podiumRefused = Object.fromEntries(REFUSALS.map((k) => [k, 0])) as Record<FabricRefusal, number>
+  const placePodium = (lot: FabricLot, setback: number): FabricLot['podium'] => {
+    const P = FABRIC_TALL.podium
+    const towerFront = lot.offset - lot.depth / 2
+    const front = P.inner + FABRIC.yawAir + setback
+    const depth = Math.min(P.depth[0] + Math.round((setback / FABRIC.setback) * (P.depth[1] - P.depth[0])), Math.floor(towerFront - P.gap - front))
+    if (depth < P.depth[0]) return undefined
+    const sCenter = lot.t * L
+    const offset = front + depth / 2
+    const k = stretch(sCenter, lot.side * offset)
+    const halfAlong = lot.width / 2 / k
+    const sA = sCenter - halfAlong
+    const sB = sCenter + halfAlong
+    const refuse = (why: FabricRefusal) => {
+      podiumRefused[why]++
+      return undefined
+    }
+    for (let i = 0; i < N; i++) {
+      const along = arc(sCenter, markersS[i])
+      if (Math.abs(along) > 300) continue
+      const platformSide = STATIONS[i].doorSide === 'left' ? -1 : 1
+      for (const a of [along - halfAlong, along, along + halfAlong]) {
+        if (insidePlatformKeepOut(a, lot.side === platformSide, front, PLATFORM_GEOM, ART_STATIONS.has(i))) return refuse('platform')
+      }
+      const n = FABRIC.neon
+      if (along + halfAlong > n.from - 1 && along - halfAlong < n.to + 1 && front - FABRIC.yawAir < n.outer && front + depth > n.inner) {
+        if (!neonSight) return refuse('neon')
+        if (Math.abs(along) - halfAlong < PLATFORM_GEOM.len / 2 + FABRIC_TALL.stationAir) return refuse('station')
+      }
+    }
+    if (front < HOUSE_ROWS.far && front + depth > HOUSE_ROWS.near) {
+      for (const h of houses) if (h.side === lot.side && Math.abs(arc(sCenter, h.s)) < halfAlong + HOUSE_ROWS.along) return refuse('house')
+    }
+    for (let s = sA - TRENCH_APPROACH - 2; s <= sB + TRENCH_APPROACH + 2; s += 1) {
+      if (track.trenchDepthAt(s / L) > TRENCH_DEPTH_GAP) return refuse('trench')
+    }
+    if (Math.abs(arc(sCenter, world.crossingT * L)) < halfAlong + CROSSING_GAP_HALF + FABRIC.crossingApproach) return refuse('crossing')
+    for (const po of poleOuts) if (po.side === lot.side && front < poleReach(po, sA, sB, L)) return refuse('pole')
+    const pb = fabricPodiumBox({ ...lot, podium: { front, depth, floors: 1 } })!
+    const box: FabricObstacle = { x: pb.x, z: pb.z, w: pb.depth, d: pb.width, yaw: pb.yaw }
+    const halfDiag = Math.hypot(pb.width, pb.depth) / 2
+    if (world.road) {
+      const r = FABRIC.roadAir + halfDiag
+      for (const q of world.road) if ((q.x - pb.x) ** 2 + (q.z - pb.z) ** 2 < r * r) return refuse('road')
+    }
+    if (world.shells?.propBlocked(pb.x, pb.z, halfDiag)) return refuse('shell')
+    if (world.towers?.some((o) => obstaclesOverlap(box, o, FABRIC.obstacleAir))) return refuse('tower')
+    if (world.landmarks?.some((o) => obstaclesOverlap(box, o, FABRIC.obstacleAir))) return refuse('landmark')
+    const g = podiumGround(track, lot, box, world.groundAt)
+    if (g.max - g.min > FABRIC.maxGroundStep) return refuse('ground')
+    if (sight.blocked(box, sA - 20, sB + 20)) return refuse('sight')
+    if (landmarkSight?.blocked(box, sA - 20, sB + 20)) return refuse('landmarkSight')
+    if (neonSight?.blocked(box, sA - 20, sB + 20)) return refuse('neon')
+    for (let floors = P.floors[1]; floors >= P.floors[0]; floors--) {
+      const solid: FabricSolid = { ...box, y0: g.min - FABRIC.sink, y1: g.min + floors * FLOOR_H }
+      if (orbitBlocksTrain(track, sCenter, solid)) continue
+      if (orbitForegroundShare(track, sCenter, solid) > P.foreground) continue
+      return { front, depth, floors }
+    }
+    return refuse('orbit')
+  }
+
   let blockId = 0
   for (const row of [1, 2] as const) {
     for (const side of [1, -1] as const) {
@@ -961,7 +1578,7 @@ export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => n
       }
       while (cursor < end && lots.length < FABRIC.maxLots) {
         const t = wrap01(cursor / L)
-        const band = rowBand(track, t, row)
+        const band = rowBand(track, t, row, tall)
         if (!band) {
           cursor += 10
           if (inBlock) newBlock()
@@ -970,12 +1587,20 @@ export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => n
         // Size: frontage and depth grow with the row's distance; whole units, so the rhythm rule can compare them.
         const grow = Math.min(FABRIC.grow.max, 1 + Math.max(0, band.inner - FABRIC.rows.urban[1].inner) * FABRIC.grow.perUnit)
         const recent = mine.slice(-(FABRIC.pairWindow - 1))
+        const wallFlank = tall && row === 1 && !band.historic && side !== FABRIC_TALL.cameraSide && !inStationWindow(cursor)
+        const range = floorsOf(band, wallFlank)
         let width = 0
         let floors = 0
         // Yui: no (frontage, storeys) pair twice within six consecutive lots — re-roll the frontage if it would.
         for (let tries = 0; tries < 12; tries++) {
-          width = Math.round(roll(FABRIC.front.min, FABRIC.front.max) * grow)
-          floors = rollInt(band.floors[0], band.floors[1])
+          width = Math.round(roll(FABRIC.front.min, FABRIC.front.max) * grow * (tall ? FABRIC_TALL.frontScale : 1))
+          // The tall front leans up its band (one die, √u: two thirds of the way up
+          // on average) without piling onto the top storey — a cube put 58 % of
+          // the mid lots on it and the station fronts read as one slab (review).
+          floors = tall ? Math.min(range[1], Math.floor(range[0] + Math.sqrt(rand()) * (range[1] - range[0] + 1))) : rollInt(range[0], range[1])
+          // …and two neighbours never share a storey count (no die: two storeys over, or under at the top).
+          const prev = mine[mine.length - 1]
+          if (tall && inBlock && prev?.floors === floors) floors = floors + 2 <= range[1] ? floors + 2 : Math.max(range[0], floors - 2)
           if (!recent.some((l) => l.width === width && l.floors === floors)) break
         }
         // Aiko: at least three storey counts in every ten consecutive lots of a row.
@@ -985,7 +1610,7 @@ export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => n
           seen.add(floors)
           if (seen.size < FABRIC.heightsPerWindow) {
             const options: number[] = []
-            for (let f = band.floors[0]; f <= band.floors[1]; f++) if (!seen.has(f)) options.push(f)
+            for (let f = range[0]; f <= range[1]; f++) if (!seen.has(f)) options.push(f)
             if (options.length) floors = options[Math.min(options.length - 1, Math.floor(rand() * options.length))]
           }
         }
@@ -994,7 +1619,13 @@ export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => n
         // shops at the fence, the taller ones set back — no die, the draft
         // only moves. Its depth keeps the acta's minimum; past the orbit's
         // reach the back face may run up to 2 u beyond the row's band.
-        const front = Math.max(band.inner + FABRIC.yawAir + setback, row === 1 ? orbitFront(floors * FLOOR_H) + FABRIC.yawAir + setback : 0)
+        //
+        // The tall front's wall flank (D4-2) is the side the starting view
+        // never looks across: its street front comes to the fence's air,
+        // whatever its height.
+        const front = wallFlank
+          ? FABRIC_TALL.wall.inner + FABRIC.yawAir + (setback * FABRIC_TALL.wall.setback) / FABRIC.setback
+          : Math.max(band.inner + FABRIC.yawAir + setback, row === 1 ? orbitFront(floors * FLOOR_H) + FABRIC.yawAir + setback : 0)
         const depth = Math.max(Math.min(FABRIC.depth.min, band.outer + 2 - front), Math.min(band.outer - front, Math.round(roll(FABRIC.depth.min, FABRIC.depth.max) * grow)))
         const k = stretch(cursor, side * (front + depth / 2))
         const along = width / k
@@ -1007,14 +1638,15 @@ export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => n
             continue
           }
         }
-        const draft: LotDraft = { sCenter: cursor + along / 2, width, depth, front, floors }
+        const draft: LotDraft = { sCenter: cursor + along / 2, width, depth, front, floors, wall: wallFlank }
         let res = place(side, row, draft, band)
         // The street front steps back behind the station's neon and its
         // platform (both end 40 out at most) and behind the utility line's
         // strip: the same lot, set back, short of row 2. No die: the draft
         // only moves. At most twice (the strip, then the neon).
         for (let k = 0; k < 2 && !res.lot && row === 1; k++) {
-          const to = res.why === 'neon' || res.why === 'platform' ? FABRIC.neon.outer + 1 : res.why === 'pole' ? res.stepTo! : 0
+          const behindStation = res.why === 'neon' || res.why === 'platform' || res.why === 'station'
+          const to = behindStation ? FABRIC.neon.outer + 1 + (tall ? (setback / FABRIC.setback) * FABRIC_TALL.stepBack : 0) : res.why === 'pole' ? res.stepTo! : 0
           const front2 = Math.max(draft.front, to)
           const depth2 = Math.min(draft.depth, FABRIC.rows.urban[2].inner - 1 - front2)
           if (front2 <= draft.front || depth2 < FABRIC.depth.min - 2) break
@@ -1027,6 +1659,10 @@ export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => n
           continue
         }
         const lot = res.lot
+        if (tall && row === 1 && side === FABRIC_TALL.cameraSide && !band.historic) {
+          const podium = placePodium(lot, setback)
+          if (podium) (lot as { podium?: FabricLot['podium'] }).podium = podium
+        }
         ;(lot as { block: number }).block = blockId
         ;(lot as { gapBefore: number }).gapBefore = inBlock ? 0 : Number.isFinite(lastEnd) ? Math.max(0, cursor - lastEnd) : 0
         lots.push(lot)
@@ -1052,7 +1688,12 @@ export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => n
   }
   // Index in plan order (the published contract), now that every lot is in.
   lots.forEach((l, i) => ((l as { index: number }).index = i))
-  return { lots, refused }
+  if (!tall) return { lots, refused }
+  // The tall front's night (D4-2): one die per lot, drawn after the whole
+  // plan so no lot moves — each block lit a little more or less than its
+  // neighbours (fabricContract.fabricNightEnergy), the podium with its tower.
+  const night = lots.map(() => rand())
+  return { lots, refused, podiumRefused, night }
 }
 
 // ── The rhythm rules, counted ───────────────────────────────────────────────
@@ -1133,7 +1774,7 @@ let memo: { key: string; plan: FabricPlan } | null = null
  * twice (Rng.ts refuses a second consumer anyway).
  */
 export function memoFabricLots(seed: string, track: FabricTrack, world: FabricWorld, rand: () => number): FabricPlan {
-  const key = `${seed}|${track.getLength().toFixed(6)}`
+  const key = `${seed}|${track.getLength().toFixed(6)}|${world.tall ? 'tall' : 'd2'}`
   if (memo && memo.key === key) return memo.plan
   memo = { key, plan: fabricLots(track, world, rand) }
   return memo.plan

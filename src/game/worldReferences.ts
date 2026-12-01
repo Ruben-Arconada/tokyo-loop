@@ -151,12 +151,25 @@ export interface SeasonReference {
  *   reaching the ridge: same boxes, same triangles). The night ground and the
  *   green tone are a material colour and a terrain attribute: no hash.
  *   `?terminalfix=legacy` gives the D2-2 capture. Two clean loads agreed.
+ *
+ * Re-captured 2026-12-01 for the fourth design meeting's train, again one
+ * capture per merge. D4-3 (finish families, signs) is uniforms and a varying
+ * of the facade program and D4-5 (parcels) lines of the terrain shader: no
+ * hash. The acceptance fix of the far range repaints a texture: no hash.
+ * · D4-2 — `city-fabric-business` and `city-fabric-youth`: the street front
+ *   tall and stepped (a one-storey podium from 9 u in front of a tower of 7
+ *   to 14 storeys on the camera's flank, a wall of 4 to 8 on the other, a
+ *   taller second row; the station's neon window is now the posts' own
+ *   ground rather than a blanket 190 × 30 u), and `pine-foliage`/`-trunks`
+ *   (pines that would stand in a podium are not planted; dice still rolled).
+ *   `?fabrictall=off` gives the capture just above. The package's own load
+ *   and the integrator's agreed on all eight.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: 'f166f013', structural: 'b9d8f1da' },
-  summer: { semantic: '8410788c', structural: '4b46586a' },
-  autumn: { semantic: 'c609feee', structural: 'c1f73979' },
-  winter: { semantic: '45000997', structural: 'e4f4c740' },
+  spring: { semantic: '082e37c1', structural: '3b1798d2' },
+  summer: { semantic: 'e07ebf54', structural: '2d11387c' },
+  autumn: { semantic: 'b2e218a3', structural: '3352e007' },
+  winter: { semantic: '3b8abe46', structural: '32a893e1' },
 }
 
 // ————————————————————————————————————————————————————————————————

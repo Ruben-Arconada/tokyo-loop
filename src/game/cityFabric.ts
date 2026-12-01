@@ -1,12 +1,11 @@
 import * as THREE from 'three'
-import type { Track } from './Track'
-import { groundHeightAt, mountainRoadPath, terrainRelief } from './Track'
-import { WORLD_SEED, worldStream } from './Rng'
-import { GFX, OPAQUE_ORDER } from './gfxFlags'
-import { STATIONS } from '../data/stations'
-import { tagGroup } from './worldHash'
-import type { ShellClearance } from './stationShells'
-import { publishFabricLots, type FabricLot } from './cityFabricTypes'
+import type { Track } from './Track.ts'
+import { groundHeightAt, mountainRoadPath, terrainRelief } from './Track.ts'
+import { DEFAULT_WORLD_SEED, WORLD_SEED, worldStream } from './Rng.ts'
+import { GFX, OPAQUE_ORDER } from './gfxFlags.ts'
+import { tagGroup } from './worldHash.ts'
+import type { ShellClearance } from './stationShells.ts'
+import { publishFabricLots, type FabricLot } from './cityFabricTypes.ts'
 import {
   FABRIC,
   fabricSightLines,
@@ -14,14 +13,32 @@ import {
   memoFabricLots,
   FABRIC_POOLS,
   fabricRhythmFaults,
-  segmentAt,
   poolOfZone,
   segmentHitsBox,
+  fabricBoxes,
+  fabricNeonSpots,
   type FabricObstacle,
   type FabricPlan,
+  type FabricWorld,
 } from './cityFabricLayout.ts'
-import { enforceFabricBudget, fabricReportOf, type FabricReport } from './fabricContract.ts'
-import { platformStops, utilityPoles } from './poleLayout'
+import {
+  D2_RING_TRIANGLES,
+  enforceFabricBudget,
+  fabricEnergyFaults,
+  fabricReportOf,
+  fabricInstanceColor,
+  fabricNightEnergy,
+  FABRIC_NIGHT_ENERGY_D2,
+  FABRIC_NIGHT_ENERGY_TALL,
+  FABRIC_NIGHT_SPREAD,
+  FABRIC_ROW_PLANE,
+  FABRIC_ROW_SHADE,
+  type FabricReport,
+} from './fabricContract.ts'
+
+// The energy channel's contract lives in fabricContract.ts (pure, tested in node); re-exported for whoever reads it here.
+export { fabricInstanceColor, fabricNightEnergy, FABRIC_NIGHT_ENERGY_D2, FABRIC_NIGHT_ENERGY_TALL, FABRIC_NIGHT_SPREAD, FABRIC_ROW_PLANE, FABRIC_ROW_SHADE }
+import { platformStops, utilityPoles } from './poleLayout.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The urban fabric, built (design meeting 2 of 0.2.4, D2-2).
@@ -54,6 +71,8 @@ export interface FabricSite {
   crossingT: number
   /** Scenery.COAST_SPAN. */
   coast: { from: number; to: number }
+  /** The tall front (D4-2); defaults to `GFX.fabricTall`. The node test builds both. */
+  tall?: boolean
 }
 
 export interface CityFabric {
@@ -62,51 +81,8 @@ export interface CityFabric {
   report: FabricReport
 }
 
-/**
- * Night energy of the fabric's windows and shopfronts, as a share of the
- * towers' (read by the facade shader from the instance colour's red–blue
- * split, which is 0 on every grey tower tint). The blocks are lower and
- * nearer than the towers and fill a plain that was dark: at full energy
- * Nagoya's windscreen rose +6.8 % at 21:30 — on a gate that already failed
- * (noche intacta, +13 % over 0.2.3) and may not rise at all (acta D2-2,
- * Yui c). Calibrated BY URL against `?fabric=off&towergrid=legacy` (hiding
- * the pools inside one frame gave another number): dotonbori-cab-night
- * 57.35 → 59.19, nagoya-cab-night 66.68 → 66.38.
- */
-export const FABRIC_NIGHT_ENERGY = Object.freeze({
-  /**
-   * Around the youth stations (Hiroshima, Chūkagai, Fushimi, Dōtonbori) the
-   * street is what lights the district: Yui (c) lets the night go down
-   * elsewhere only "without lowering Dōtonbori more than 3 %", measured by
-   * URL against `?fabric=off&towergrid=legacy`.
-   */
-  youth: 0.9,
-  /** Everywhere else — Nagoya's downtown above all — held down so the windscreen does not rise (Yui c). */
-  other: 0.22,
-})
-
-/**
- * A lot's night energy: the youth street only where the lot stands in a youth
- * station's zone AND the line ahead of it runs into a youth station — so the
- * approach to Nagoya (the second half of Chūkagai's zone) is held down with
- * Nagoya, and the run from Fushimi into Dōtonbori is lit.
- */
-export function fabricNightEnergy(lot: Pick<FabricLot, 'zone' | 't'>, track: Parameters<typeof segmentAt>[0]): number {
-  const next = (segmentAt(track, lot.t) + 1) % STATIONS.length
-  const youth = STATIONS[lot.zone].theme.district === 'youth' && STATIONS[next].theme.district === 'youth'
-  return youth ? FABRIC_NIGHT_ENERGY.youth : FABRIC_NIGHT_ENERGY.other
-}
-
-/** Instance shade by row (the facade clamps it to 0.92…1.08 on the wall): the street front a touch lighter, the row behind a touch darker, the towers in between — three planes, not one wall. */
-export const FABRIC_ROW_SHADE = { 1: 1.08, 2: 0.92 } as const
-
-/**
- * …and the value plane past that clamp (facadeShader: green over the
- * red–blue mean, fabric instances only). Measured on tokyo-cab-day-4x3: with
- * the shade alone the row behind read 1.3/255 from the street front — fog
- * lightens what the shade darkens. Yui (b) asks ≥ 8 between the three planes.
- */
-export const FABRIC_ROW_PLANE = { 1: 1, 2: 0.66 } as const
+/** The night energy table in force: the tall front's, or the second meeting's under `?fabrictall=off`. */
+export const FABRIC_NIGHT_ENERGY = GFX.fabricTall ? FABRIC_NIGHT_ENERGY_TALL : FABRIC_NIGHT_ENERGY_D2
 
 /** A unit box without its bottom face: 10 triangles. Shared by every pool. */
 function floorlessBox(): THREE.BufferGeometry {
@@ -149,7 +125,10 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
     return null
   }
   const { track } = site
+  const tall = site.tall ?? GFX.fabricTall
+  const energyTable = tall ? FABRIC_NIGHT_ENERGY_TALL : FABRIC_NIGHT_ENERGY_D2
   const road = mountainRoadPath(track)
+  const groundAt: FabricWorld['groundAt'] = (trackY, lateral, x, z) => groundHeightAt(trackY, lateral) + terrainRelief(x, z, lateral)
   const plan = memoFabricLots(WORLD_SEED, track, {
     shells: site.shells,
     road,
@@ -157,7 +136,10 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
     landmarks: landmarkObstacles(site.scene),
     crossingT: site.crossingT,
     coast: site.coast,
-    groundAt: (trackY, lateral, x, z) => groundHeightAt(trackY, lateral) + terrainRelief(x, z, lateral),
+    tall,
+    // The station neon's pylons, precisely (D4-2): only the tall front reads them.
+    neonSpots: tall ? fabricNeonSpots(track, WORLD_SEED) : undefined,
+    groundAt,
     // The utility line exactly as Scenery will lay it (same stops, same
     // shells, same `?poles=legacy` switch); its displaced runs stay clear.
     poles: utilityPoles(track, GFX.poleClearance ? platformStops(track) : [], undefined, GFX.poleClearance ? site.shells : undefined),
@@ -176,6 +158,7 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
   const shade = new THREE.Color()
   const pools: THREE.InstancedMesh[] = []
   let foreign = 0
+  let boxCount = 0
   for (const pool of FABRIC_POOLS) {
     const lots = byPool.get(pool.name)
     if (!lots?.length) continue
@@ -185,23 +168,23 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
       foreign++
       continue
     }
-    const mesh = new THREE.InstancedMesh(geo, material, lots.length)
-    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(lots.length * 3), 3)
-    lots.forEach((lot, i) => {
-      const tall = lot.height + FABRIC.sink
-      dummy.position.set(lot.x, lot.groundY - FABRIC.sink + tall / 2, lot.z)
-      dummy.rotation.set(0, lot.yaw, 0)
+    // One instance per box: every lot, then its podium where it has one
+    // (D4-2) — the same pool, material, colour and tag as its tower.
+    const boxes = fabricBoxes(lots, track, groundAt)
+    boxCount += boxes.length
+    const mesh = new THREE.InstancedMesh(geo, material, boxes.length)
+    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(boxes.length * 3), 3)
+    boxes.forEach((box, i) => {
+      const h = box.height + FABRIC.sink
+      dummy.position.set(box.x, box.groundY - FABRIC.sink + h / 2, box.z)
+      dummy.rotation.set(0, box.yaw, 0)
       // Local x across the track (depth), local z along it (frontage): the faces that look at the rails are ±x, sized by the frontage.
-      dummy.scale.set(lot.depth, tall, lot.width)
+      dummy.scale.set(box.depth, h, box.width)
       dummy.updateMatrix()
       mesh.setMatrixAt(i, dummy.matrix)
-      // Mean = the row's shade (all the wall reads); red − blue = 1 − night energy.
-      const v = FABRIC_ROW_SHADE[lot.row]
-      const split = (1 - fabricNightEnergy(lot, track)) / 2
-      // Under `?facade=legacy` the colour multiplies the old material's
-      // albedo and there is no night switch to read it: a plain grey there.
-      if (GFX.facadeLegacy) mesh.setColorAt(i, shade.setRGB(v, v, v))
-      else mesh.setColorAt(i, shade.setRGB(v + split, v + (FABRIC_ROW_PLANE[lot.row] - 1) / 2, v - split))
+      // The energy channel's contract (fabricContract.fabricInstanceColor): the podium wears its lot's.
+      const [r, g, b] = fabricInstanceColor(box.lot.row, fabricNightEnergy(box.lot, track, energyTable, plan.night?.[box.lot.index]), GFX.facadeLegacy)
+      mesh.setColorAt(i, shade.setRGB(r, g, b))
     })
     mesh.instanceMatrix.needsUpdate = true
     mesh.instanceColor.needsUpdate = true
@@ -215,15 +198,20 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
     pools.push(mesh)
   }
 
-  const report = fabricReportOf(plan.lots, {
-    pools: pools.length,
-    shadowCasters: pools.filter((p) => p.castShadow).length,
-    textures: 0,
-    foreignMaterials: foreign,
-  })
+  const report: FabricReport = {
+    ...fabricReportOf(new Array<unknown>(boxCount), {
+      pools: pools.length,
+      shadowCasters: pools.filter((p) => p.castShadow).length,
+      textures: 0,
+      foreignMaterials: foreign,
+    }),
+    // The tall front's triangles against the second meeting's ring — known on the default world only.
+    ...(tall && WORLD_SEED === DEFAULT_WORLD_SEED ? { baselineTriangles: D2_RING_TRIANGLES } : {}),
+  }
   // Rule 8: the builder calls the contract; dev throws, production reports.
-  enforceFabricBudget(report, import.meta.env.DEV)
-  if (import.meta.env.DEV) auditFabric(site, plan, report)
+  const dev = !!import.meta.env?.DEV
+  enforceFabricBudget(report, dev)
+  if (dev) auditFabric(site, plan, report, pools)
   return { plan, pools, report }
 }
 
@@ -234,7 +222,7 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
  * condition is that no tower hides a level crossing or a tunnel portal
  * either, with the grid turn. Written to `data-fabric`.
  */
-function auditFabric(site: FabricSite, plan: FabricPlan, report: FabricReport) {
+function auditFabric(site: FabricSite, plan: FabricPlan, report: FabricReport, pools: readonly THREE.InstancedMesh[]) {
   const L = site.track.getLength()
   const lines = fabricSightLines(site.track, fabricSightTargets(site.track, site.crossingT))
   const towerHits: Record<string, number> = {}
@@ -257,8 +245,12 @@ function auditFabric(site: FabricSite, plan: FabricPlan, report: FabricReport) {
   // different plan: the stream is consumed lot by lot, so a refusal moves
   // every lot after it).
   const rhythm = fabricRhythmFaults(plan.lots, L)
-  const summary = { ...report, rows, refused: plan.refused, towerSightHits: towerHits, rhythm, ringLength: Math.round(L) }
+  // The energy channel on the pools as built (Diego, Sam): every instance r − b ≥ 0.01, energy ≤ 0.96.
+  const energyFaults = GFX.facadeLegacy ? 0 : pools.reduce((n, p) => n + fabricEnergyFaults(p.instanceColor!.array), 0)
+  const podiums = plan.lots.filter((l) => l.podium).length
+  const summary = { ...report, rows, podiums, refused: plan.refused, podiumRefused: plan.podiumRefused, energyFaults, towerSightHits: towerHits, rhythm, ringLength: Math.round(L) }
   document.documentElement.dataset.fabric = JSON.stringify(summary)
+  if (energyFaults) throw new Error(`Fabric: ${energyFaults} instancias fuera del contrato de energía (r − b ≥ 0,01, energía ≤ 0,96)`)
   const broken = Object.entries(rhythm).filter(([, n]) => n > 0)
   if (broken.length) throw new Error(`Fabric: ritmo del plan real incumplido: ${broken.map(([k, n]) => `${k} ${n}`).join(', ')}`)
   // Diego (D2-2): a tower that hides the crossing or a portal is a failure; the

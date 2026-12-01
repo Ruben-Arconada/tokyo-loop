@@ -516,7 +516,7 @@ test('tejido: dos pools, material de distrito, y la puerta de presupuesto la eje
   assert.equal(report.drawsInViewMax, 2, 'dos pools: el tope nocturno (+2) es la cota de diseño')
   // The builder calls the contract with the plan it built.
   const builder = readFileSync(join(here, '..', 'src', 'game', 'cityFabric.ts'), 'utf8')
-  assert.match(builder, /enforceFabricBudget\(report, import\.meta\.env\.DEV\)/)
+  assert.match(builder, /const dev = !!import\.meta\.env\?\.DEV\n  enforceFabricBudget\(report, dev\)/)
   assert.match(builder, /mesh\.castShadow = false/)
   assert.match(builder, /site\.districtMaterial\(district\)/)
 })

@@ -61,8 +61,23 @@ export interface FabricLot {
   readonly podium?: { readonly front: number; readonly depth: number; readonly floors: number }
 }
 
+/**
+ * A lot's podium as a box (D4-2): the lot's own frame — same yaw, same
+ * frontage — slid across toward the rails until its face stands `front`
+ * out. three's Y rotation puts the box's local +x at (cos yaw, −sin yaw),
+ * which is the way to the rails on side +1 and away from them on side −1.
+ * The layout checks, the builder draws and `fabricBlocks` keeps clear this
+ * one box. Null when the lot has none.
+ */
+export function fabricPodiumBox(lot: FabricLot): { x: number; z: number; width: number; depth: number; yaw: number } | null {
+  const p = lot.podium
+  if (!p) return null
+  const shift = (lot.offset - (p.front + p.depth / 2)) * lot.side
+  return { x: lot.x + Math.cos(lot.yaw) * shift, z: lot.z - Math.sin(lot.yaw) * shift, width: lot.width, depth: p.depth, yaw: lot.yaw }
+}
+
 let published: readonly FabricLot[] = Object.freeze([])
-let grid: Map<string, FabricLot[]> | null = null
+let grid: Map<string, Pick<FabricLot, 'x' | 'z' | 'width' | 'depth' | 'yaw'>[]> | null = null
 const CELL = 64
 
 /** Called once by the fabric builder with the plan it built (an empty list under `?fabric=off`). */
@@ -81,7 +96,14 @@ export function fabricBlocks(x: number, z: number, radius: number): boolean {
   if (published.length === 0) return false
   if (!grid) {
     grid = new Map()
+    // Every box that stands: each lot, and its podium where it has one (D4-2).
+    const boxes: Pick<FabricLot, 'x' | 'z' | 'width' | 'depth' | 'yaw'>[] = []
     for (const lot of published) {
+      boxes.push(lot)
+      const podium = fabricPodiumBox(lot)
+      if (podium) boxes.push(podium)
+    }
+    for (const lot of boxes) {
       const reach = Math.hypot(lot.width, lot.depth) / 2
       for (let cx = Math.floor((lot.x - reach) / CELL); cx <= Math.floor((lot.x + reach) / CELL); cx++) {
         for (let cz = Math.floor((lot.z - reach) / CELL); cz <= Math.floor((lot.z + reach) / CELL); cz++) {
