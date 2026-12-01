@@ -29,6 +29,7 @@ import {
   probeLegPlan,
 } from './probePlan'
 import { AmbienceTrack } from './zoneAmbience'
+import { ATMO_UNIFORMS, HAZE_GROUND_EXTRA, HAZE_SCALE_HEIGHT, SUN_HAZE_TINT, atmosphereStrengths, findUnhazed, installAtmosphere, type AtmosphereInput } from './atmosphere'
 import { GlowCards } from './glowCards'
 import { ArtPass021, type ArtPass021Report } from './ArtPass021'
 import { ArtPass023, type ArtPass023Report } from './ArtPass023'
@@ -227,6 +228,14 @@ const SKIP_PENALTY_CAP = 120
 const TUNNEL_FOG = new THREE.Color(0x16120d)
 /** Scratch for the district tint — zoneAmbience hands back plain numbers. */
 const ZONE_TINT = new THREE.Color()
+/** The open-air fog colour of this frame, kept before the tunnel overrides it: the haze the sky's band and Fuji's foot dissolve into. */
+const ATMO_HORIZON = new THREE.Color()
+/** Scratch for the haze colour toward a low sun. */
+const ATMO_SUN_TINT = new THREE.Color()
+const ATMO_INPUT: AtmosphereInput = { lightElevationDeg: 0, overcast: 0, tunnel: 0, legacy: GFX.air === 'legacy' }
+const ATMO_STRENGTHS = { height: 0, sun: 0 }
+/** Dev only: frames between two walks of the scene for fogged materials the haze missed. */
+const ATMO_ASSERT_EVERY = 240
 
 export class Game {
   private renderer: THREE.WebGLRenderer
@@ -804,6 +813,11 @@ export class Game {
     this.setCameraMode(this.cameraMode)
     this.onResize()
     this.updateCameraFromTrain()
+    // The haze's uniforms (atmosphere.ts) go to every fogged material NOW:
+    // after the last builder, before the first program is linked. A material
+    // made later must call withAtmosphere() itself — the dev assert in
+    // writeAtmosphere() names it if it does not.
+    installAtmosphere(this.scene)
     // No animation loop yet: the start screen is a single static render, not
     // a spinning render loop burning battery behind the overlay. tick()
     // proper only starts once the player actually taps "start".
@@ -3110,6 +3124,42 @@ export class Game {
   private lastDevRenderReport = 0
 
   /**
+   * The haze's uniforms for this frame (atmosphere.ts), AFTER the tunnel
+   * override, so the same viewTunnelF that pulls the fog to the lining takes
+   * the thinning with height and the glow toward the sun away with it.
+   * Colours go up in OUTPUT space: the fog chunk mixes them after the
+   * colour-space conversion, exactly as three does with fogColor.
+   */
+  private writeAtmosphere() {
+    const dn = this.dayNight
+    ATMO_INPUT.lightElevationDeg = dn.lightElevationDeg
+    ATMO_INPUT.overcast = dn.overcast
+    ATMO_INPUT.tunnel = this.viewTunnelF
+    const s = atmosphereStrengths(ATMO_INPUT, ATMO_STRENGTHS)
+    const u = ATMO_UNIFORMS
+    u.uAtmo.value.x = 1 / HAZE_SCALE_HEIGHT
+    u.uAtmo.value.y = s.height
+    u.uAtmo.value.z = s.sun
+    u.uAtmo.value.w = HAZE_GROUND_EXTRA
+    u.uAtmoSunDir.value.x = dn.sunDirection.x
+    u.uAtmoSunDir.value.y = dn.sunDirection.y
+    u.uAtmoSunDir.value.z = dn.sunDirection.z
+    ATMO_HORIZON.getRGB(u.uAtmoHorizon.value, THREE.SRGBColorSpace)
+    // Toward the sun the AIR glows: the haze's own colour leaning to the
+    // sun's, never the bare sun colour.
+    ATMO_SUN_TINT.copy(ATMO_HORIZON).lerp(dn.sunColor, SUN_HAZE_TINT).getRGB(u.uAtmoSunTint.value, THREE.SRGBColorSpace)
+    if (import.meta.env?.DEV && ++this.atmoAssertFrames >= ATMO_ASSERT_EVERY) {
+      this.atmoAssertFrames = 0
+      // Thrown like the art budgets: a fogged material that missed the haze
+      // draws the flat 0.2.3 fog, and nobody would ever see why.
+      const missed = findUnhazed(this.scene)
+      if (missed.length) throw new Error(`[atmosphere] ${missed.length} material(es) con niebla sin la bruma (llama a withAtmosphere() al crearlos): ${missed.slice(0, 6).join('; ')}`)
+    }
+  }
+
+  private atmoAssertFrames = 0
+
+  /**
    * Presentation layer: runs once per rendered frame with the real frame
    * delta (not the fixed physics step) — camera, ambient visuals, audio and
    * UI only ever READ the train's state here, so nothing here needs to be
@@ -3220,6 +3270,10 @@ export class Game {
     perfPhase('f:drawdist', () => drawDistance.update(this.camera, this.scene.fog instanceof THREE.Fog ? this.scene.fog.far : Infinity))
     if (this.trackside) this.trackside.fogFar = this.scene.fog instanceof THREE.Fog ? this.scene.fog.far : Infinity
 
+    // The open air's haze, before the tunnel takes the fog over: the sky seen
+    // through a portal is still the outside sky (atmosphere.ts).
+    if (this.scene.fog instanceof THREE.Fog) ATMO_HORIZON.copy(this.scene.fog.color)
+
     // The tunnel overrides the sky's word on light and fog: the lining is
     // close, dark and warm-lit, whatever the weather is doing overhead.
     if (this.viewTunnelF > 0.001) {
@@ -3239,6 +3293,7 @@ export class Game {
         this.scene.fog.far = THREE.MathUtils.lerp(this.scene.fog.far, 260, f)
       }
     }
+    this.writeAtmosphere()
     if (Math.abs(this.tunnelF - this.lastTunnelAudioF) > 0.04 || (this.tunnelF === 0) !== (this.lastTunnelAudioF === 0)) {
       this.lastTunnelAudioF = this.tunnelF
       perfPhase('a:setTunnel', () => audio.setTunnel(this.tunnelF))

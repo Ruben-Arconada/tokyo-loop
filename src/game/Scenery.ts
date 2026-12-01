@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Track } from './Track'
+import { applyFootHaze } from './atmosphere'
 import { groundHeightAt, HILL_STATION_ID, mountainRoadPath, trenchPortalOffset, terrainRelief, BASE_GROUND_Y } from './Track'
 import type { DayNightCycle } from './DayNightCycle'
 import { STATIONS, type ZoneTier } from '../data/stations'
@@ -567,6 +568,11 @@ export class Scenery {
       const h = i / 24
       bodyPts.push(new THREE.Vector2(Math.max(0.001, fujiProfile(h)) * FUJI_R, h * FUJI_H))
     }
+    // Fog-free, so the haze cannot thin it: its foot dissolves into the
+    // horizon band by height instead (LUZ-3, atmosphere.ts). Body and both
+    // caps share one key — one program for all three, the lathes share a base.
+    applyFootHaze(this.fujiBodyMat, FUJI_H, 'fuji-foot-haze')
+    applyFootHaze(this.fujiSnowMat, FUJI_H, 'fuji-foot-haze')
     const fuji = new THREE.Mesh(new THREE.LatheGeometry(bodyPts, 48), this.fujiBodyMat)
     const fujiPos = new THREE.Vector3(-3650, -60, 2600) // base sunk under the plain
     fuji.position.copy(fujiPos)

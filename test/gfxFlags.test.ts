@@ -97,3 +97,11 @@ test('?groundtone=off devuelve el suelo sin tono por distrito, para cualquiera',
   assert.equal(parseGfxFlags('?groundtone=off', false).groundTone, false)
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?groundtone=off', false)), ['groundTone=false'])
 })
+
+test('?air=legacy devuelve la niebla plana de 0.2.3, para cualquiera', () => {
+  assert.equal(parseGfxFlags('', false).air, 'on')
+  assert.equal(parseGfxFlags('?air=legacy', false).air, 'legacy')
+  // One position for the fuse: anything else is what ships.
+  assert.equal(parseGfxFlags('?air=off', true).air, 'on')
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?canon&air=legacy', false)), ['air=legacy'])
+})

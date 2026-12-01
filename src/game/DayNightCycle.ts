@@ -4,6 +4,7 @@ import { worldStream } from './Rng'
 import { tagGroup } from './worldHash'
 import { GFX, OPAQUE_ORDER } from './gfxFlags'
 import { QUALITY, screenPixelScale } from './quality'
+import { ATMO_UNIFORMS, HORIZON_BAND, SUN_HAZE_POWER, patchFogChunks } from './atmosphere'
 import type { CameraMode } from './cameraModes'
 import {
   SHADOW_BIAS,
@@ -299,6 +300,13 @@ uniform vec3 bottomColor;
 uniform vec3 sunDir;
 uniform vec3 glowColor;
 uniform float glowStrength;
+// LUZ-3 (atmosphere.ts): the haze the fog paints, so the lowest band of the
+// dome is the very colour a fully fogged hill in front of it comes out as.
+uniform vec4 uAtmo;
+uniform vec3 uAtmoSunDir;
+uniform vec3 uAtmoSunTint;
+uniform vec3 uAtmoHorizon;
+uniform float uHorizonBand;
 varying vec3 vWorldPosition;
 void main() {
   // Sky dome follows the camera, so the view direction is just the vector
@@ -311,8 +319,24 @@ void main() {
   // Warm halo around the sun, hugging the horizon — the "HDR sky" feel.
   float sunAmt = pow(max(dot(dir, sunDir), 0.0), 9.0);
   float horizonBoost = 1.0 - smoothstep(0.0, 0.38, abs(h));
-  col += glowColor * sunAmt * glowStrength * (0.3 + 0.7 * horizonBoost);
+  vec3 halo = glowColor * sunAmt * glowStrength * (0.3 + 0.7 * horizonBoost);
+  // Converted like every other material. Until 0.2.3 the dome wrote its
+  // LINEAR numbers straight to the screen as if they were sRGB — a darker,
+  // more saturated sky than the keyframe hex — while the fog showed the hex,
+  // so everything fully fogged stood out paler than the sky behind it.
   gl_FragColor = vec4(col, 1.0);
+  #include <colorspace_fragment>
+  // The band: below the horizon and just above it the dome IS the haze, in
+  // the fog's own space (output, after the conversion, as three mixes fog)
+  // and with the same glow toward a low sun, so the silhouette of whatever
+  // stands there dissolves instead of being cut out.
+  float band = (1.0 - smoothstep(${HORIZON_BAND[0].toFixed(3)}, ${HORIZON_BAND[1].toFixed(3)}, h)) * uHorizonBand;
+  float atmoSun = pow(max(dot(dir, uAtmoSunDir), 0.0), ${SUN_HAZE_POWER.toFixed(1)}) * uAtmo.z;
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(uAtmoHorizon, uAtmoSunTint, atmoSun), band);
+  // The halo stays on top: it is the sun's own glare, brighter than the air.
+  // Added AFTER the conversion and unconverted, exactly the amount 0.2.3 put
+  // on screen — converting it would have tripled a glow tuned by eye.
+  gl_FragColor.rgb += halo;
 }
 `
 
@@ -386,12 +410,23 @@ export class DayNightCycle {
    * THIS, not castShadow, is what "the shadow pass ran" means for a perf log.
    */
   shadowPassThisFrame = true
+  /** Elevation (deg) of the LIGHT's path this frame — the haze glows toward a low sun (atmosphere.ts). */
+  lightElevationDeg = 0
+  /** Unit world direction toward the sun this frame (sunPath.ts), whatever light is on duty. Do not mutate. */
+  readonly sunDirection = new THREE.Vector3(0, 1, 0)
   /** Keyframe blend for the current frame — computed once per update() so per-frame getters allocate nothing. */
   private currentKf: Keyframe = lerpKeyframes(7.5)
   paused = false
 
   constructor(scene: THREE.Scene) {
     this.scene = scene
+    // The haze (LUZ-3) rewrites three's fog chunks, so it has to land before
+    // ANY program is linked — nothing renders before the sky is built.
+    // Under ?air=legacy the chunks stay 0.2.3's, so the A/B measures the
+    // cost of the patch too, not only its look.
+    if (GFX.air !== 'legacy' && !patchFogChunks(THREE.ShaderChunk) && import.meta.env?.DEV) {
+      console.warn('[atmosphere] three cambió los chunks de niebla: la bruma por altura y hacia el sol no se ha instalado (niebla plana de 0.2.3).')
+    }
 
     this.sunLight = new THREE.DirectionalLight(0xffffff, 1)
     // Not `true`: in 'low' quality the sun never casts, and that has to hold
@@ -458,6 +493,14 @@ export class DayNightCycle {
         sunDir: { value: new THREE.Vector3(0, 1, 0) },
         glowColor: { value: new THREE.Color(0xfff3da) },
         glowStrength: { value: 0 },
+        // Shared with every fogged material (atmosphere.ts): written once per frame by Game.
+        uAtmo: ATMO_UNIFORMS.uAtmo,
+        uAtmoSunDir: ATMO_UNIFORMS.uAtmoSunDir,
+        uAtmoSunTint: ATMO_UNIFORMS.uAtmoSunTint,
+        uAtmoHorizon: ATMO_UNIFORMS.uAtmoHorizon,
+        // 0 under ?air=legacy: the band keeps its own keyframe colour (the
+        // colour-space fix above stays either way).
+        uHorizonBand: { value: GFX.air === 'legacy' ? 0 : 1 },
       },
       vertexShader: SKY_VERTEX,
       fragmentShader: SKY_FRAGMENT,
@@ -550,6 +593,11 @@ export class DayNightCycle {
   /** Current sky color at the horizon — lets scenery (Fuji, clouds) tint itself to sit naturally against the sky. Do not mutate. */
   get horizonColor(): THREE.Color {
     return this.currentKf.skyBottom
+  }
+
+  /** The sun's colour from the keyframes (and the weather) this frame, before any district tint. Do not mutate. */
+  get sunColor(): THREE.Color {
+    return this.currentKf.sunColor
   }
 
   get phase(): DayPhase {
@@ -659,6 +707,8 @@ export class DayNightCycle {
     if (legacy) legacyLightDirection(this.timeOfDay, sunDir)
     else lightDirection(this.timeOfDay, maxEl, sunDir)
     const lightEl = legacy ? elevationDeg : lightElevationDeg(this.timeOfDay, maxEl)
+    this.lightElevationDeg = lightEl
+    this.sunDirection.copy(sunDir)
     const moonDir = MOON_DIR_SCRATCH.copy(sunDir).negate()
 
     // One directional, sun by day and moon by night. The hand-over passes

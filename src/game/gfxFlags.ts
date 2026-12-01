@@ -138,6 +138,15 @@ export interface GfxFlags {
    * hash is the same either way. The A/B for the panel, and a fuse.
    */
   readonly houseArt: boolean
+  /**
+   * `?air=legacy` — the 0.2.3 fog: one flat density, no thinning with
+   * height, no warm haze toward a low sun, and the sky's horizon band left
+   * to its own keyframe instead of the fog's colour (atmosphere.ts). The sky
+   * KEEPS its colour-space fix either way (acta, LUZ-3): that is a bug fix,
+   * not a look, and the fuse ladder drops the haze without bringing back a
+   * sky darker than the fog in front of it. Honoured for everyone.
+   */
+  readonly air: 'on' | 'legacy'
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -161,6 +170,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   hudLandscape: true,
   hudBlurLegacy: false,
   houseArt: true,
+  air: 'on',
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -206,6 +216,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     hudLandscape: params.get('hud') !== 'legacy',
     hudBlurLegacy: params.get('hudblur') === 'legacy',
     houseArt: params.get('houses') !== 'legacy',
+    air: params.get('air') === 'legacy' ? 'legacy' : 'on',
   }
 }
 
