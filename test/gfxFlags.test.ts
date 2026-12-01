@@ -220,6 +220,10 @@ test('los fusibles de la tercera reunión (cabina y techo del tren) devuelven la
   assert.equal(parseGfxFlags('?cabsky=off', true).cabSky, false)
   assert.equal(parseGfxFlags('?cabsky=1', true).cabSky, false)
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabsky=on', false)), ['cabSky=true'])
+  // Both positions of the cab's two fuses can be asked for by name, whichever is the default.
+  assert.equal(parseGfxFlags('?cabbake=on', false).cabBake, 'on')
+  assert.equal(parseGfxFlags('?cabceil=on', false).cabCeil, true)
+  assert.equal(parseGfxFlags('?cabbake=legacy&cabceil=legacy', true).cabCeil, false)
   // The whole cab of the release candidate in one link, as the acta promises Rubén.
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabbake=legacy&cabceil=legacy', false)), ['cabBake=legacy', 'cabCeil=false'])
 })

@@ -475,8 +475,9 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     nightGround: params.get('nightground') !== 'legacy',
     greenTone: params.get('greentone') !== 'legacy',
     streets: params.get('streets') !== 'off',
-    cabBake: params.get('cabbake') === 'legacy' ? 'legacy' : 'on',
-    cabCeil: params.get('cabceil') !== 'legacy',
+    // Both positions are spelled out, so the A/B survives whichever one ships as the default.
+    cabBake: params.get('cabbake') === 'legacy' ? 'legacy' : params.get('cabbake') === 'on' ? 'on' : GFX_DEFAULTS.cabBake,
+    cabCeil: params.get('cabceil') === 'legacy' ? false : params.get('cabceil') === 'on' ? true : GFX_DEFAULTS.cabCeil,
     cabSky: params.get('cabsky') === 'on',
     trainRoof: params.get('trainroof') !== 'off',
   }

@@ -272,6 +272,9 @@ cierre con dos cargas limpias de `?canon&checkWorld`.
 | `?nightground=legacy` | suelo nocturno de business/downtown como en la candidata (D2-4) | `nightGround` |
 | `?greentone=legacy` | verde lima de Nara y Nishiki en primavera y verano (D2-4) | `greenTone` |
 | `?trainroof=off` | el tren de la candidata: techo del color de la caja, sin aire ni pantógrafo (D3-3) | `trainRoof` |
+| `?cabbake=legacy` / `on` | cabina sombreada como en la candidata (un valor por cara) / horneada por posición (D3-1) | `cabBake` |
+| `?cabceil=legacy` / `on` | tercio superior de la cabina sin / con su fabricación (D3-1) | `cabCeil` |
+| `?cabsky=on` | **opt-in**: tinte de hora en el forro de la cabina (D3-2). Apagado por defecto: dos condiciones firmadas son incompatibles | `cabSky` |
 
 Escalera de fusibles ante una sonda física que no pase (acta C2): se apagan de
 uno en uno, repitiendo la sonda — `?sky=lite` → `?terrain=lite` y
@@ -288,6 +291,17 @@ pase de sombra y las variantes lite), así que no atribuye nada.
 **Desde la segunda reunión de diseño (D2-2, Sam 3):** el PRIMER peldaño de esa
 escalera es `?fabric=off` (y `?streets=off`, que cae con él), por delante de
 `?sky=lite`: es geometría nueva que ningún teléfono ha medido todavía.
+
+**Desde la tercera (D3-1, Sam 6):** el segundo peldaño es `?cabceil=legacy` (y,
+con él, `?cabbake=legacy`: la cabina de la candidata en un enlace,
+`?cabbake=legacy&cabceil=legacy`), también por delante de `?sky=lite`. El
+horneado corre una sola vez, al construir la cabina; no es coste por frame,
+pero ningún teléfono ha medido lo que tarda.
+
+**`?kanban=off` NO es un peldaño de rendimiento.** Pone a cero un uniform: el
+programa de fachada conserva todo el código del rótulo, así que no ahorra
+fragmentos ni sirve como A/B de GPU. Es un interruptor de imagen. Tampoco lo es
+`?streets`: mientras D2-5 no esté integrado no hay código que lo lea.
 
 **Sonido y cámara de andén.** Con el tren en el túnel y la cámara de andén
 activa, la imagen muestra lluvia y andén mojado (siguen al ojo, `viewTunnelF`)
@@ -420,6 +434,16 @@ aplica solo al tejido (rojo > azul: las torres son grises y el skyline,
 azulado). Medido: fila 1 / fila 2 / torres en tokyo-cab-day-4x3 91,4 / 81,3 /
 103,6 y en fukuoka-cab-day-4x3 132,7 / 99,7 / 114,8 (≥ 8/255 entre planos).
 
+**Deuda con dueño: la cámara orbital.** En los flancos de salida no queda
+ningún bloque alto delante del tren (0 %), pero con el pitch mínimo el 12,3 % /
+6,5 % del anillo tiene un bloque entre la cámara y el tren, y en
+enoshima-exterior-day un bloque de la fila 1 entra en primer plano y ocupa en
+torno a un cuarto del cuadro (peor que la candidata, donde era pradera). En la
+llegada a Kamakura un lote de la fila 2 tapa las patas del hito rojo. El arreglo
+de fondo es colisión de cámara en `Game.ts`; enoshima-exterior-day queda como
+pose de regresión. Lo anotó el panel de aceptación (punto 4) y viaja a la
+siguiente tanda del tejido.
+
 **Nota de versión (Diego):** la calle llena sigue muda. El sonido por zonas no
 sabe del tejido; es deuda de audio declarada, no un olvido.
 
@@ -550,5 +574,81 @@ test compara una huella exacta de position, normal, uv e index).
   marquesina (+1 sin verse). Si una pose pasara su tope, `PANTOGRAPH_ENTERS =
   false` deja el techo y quita el pantógrafo.
 - No se pliega en la malla de bogies: se instancia ×6 y saldrían seis.
-- Contrato de cabina `data-cab0212` intacto. Pendiente: la firma de Haruto en
-  la hoja de las tres cámaras.
+- Contrato de cabina `data-cab0212` intacto. Haruto firmó la colocación en el
+  panel de aceptación (un solo シングルアーム sobre el bogie trasero del coche M,
+  codo hacia ese extremo; aire 分散式 hacia dentro de los bogies; techo ねずみ).
+- Reptado a tamaño de teléfono (Lena, 667×375, DSF 1,5, `?quality=low`): el
+  brazo mide unos 2 px. En la serie de 600 fotogramas el pantógrafo se parte en
+  170, y las tiras ampliadas muestran que son los postes de catenaria y el hilo
+  cruzando por delante, no reptado. Condición dada por cumplida.
+
+
+## 15. D3-1 · Cabina horneada por posición y techo fabricado; D3-2 · tinte de hora
+
+Código: `cabBake.ts` (puro, sin three ni DOM), `CabInterior.ts`,
+`test/cabBake.test.ts`, `test/cabSky.test.ts`. Fusibles: `?cabbake=legacy|on`,
+`?cabceil=legacy|on`, `?cabsky=on` (opt-in). La cabina de la candidata, en un
+enlace: `?cabbake=legacy&cabceil=legacy` (el digest de la geometría coincide
+con el de `acc8b64`, por test).
+
+**Qué hace el horneado.** La cabina sigue siendo UNLIT, con el sombreado en
+colores de vértice. Antes ese sombreado dependía solo de la normal: un valor
+por cara. `bakeCabLight` lo multiplica por un factor de posición: factores de
+forma hacia la luna (6×2 muestras) y hacia las dos ventanillas (2×2), que salen
+de `WINDSCREEN`, `CAB_SIDE_WINDOW` y `CAB_FRAMING`, más oclusión blanda en las
+esquinas, con el pupitre como oclusor.
+- **Energía por malla, ponderada por ÁREA**, igual que legacy (±2 %, con test;
+  hoy 1,0000 en las cuatro mallas). La primera versión normalizaba por lo que
+  ocupa el cuadro frontal y la revisión la devolvió.
+- **Las caras que nunca entran en el cuadro frontal se quedan en legacy**
+  (paredes al lado y detrás del ojo, mamparo trasero): es lo que permite cumplir
+  a la vez la media por área y la de pantalla. Decisión nueva, firmada en el
+  panel de aceptación.
+- **Banda por vértice [0,75, 1,35]** en toda la sala. Solo la cara de la
+  cabecera que mira al conductor (`BAKE_KIND.open`) usa la banda abierta
+  [0,39, 2,4]; la cabecera se cuadra sobre su propia media en pantalla.
+- **Instrumentos y lo que los rodea, en legacy**: binnacle, marcos, biseles,
+  mandos y sus bases, tablero, mejillas, alféizar, la franja junto al 時刻表 y la
+  pared bajo cada ventanilla. Visera y cabeza de la junta, también.
+- **Fabricación del tercio superior** (`cabceil`): cornisa, juntas con
+  tornillos, carcasa del 室内灯 apagada con su difusor, ラインデリア de cuatro
+  lamas, tapa de registro. 176 triángulos, fusionados en la malla del FORRO
+  (mismo material, textura y tinte), añadidos al final: no se mueve ni un byte
+  del forro (test).
+
+**Medido.** Contrato `data-cab0212`: 20 draws, 3.288 triángulos (legacy 2.992;
+tope 3.500), 10 texturas, 0 luces. Luma de la cabina en pantalla entre −2,4 % y
++0,35 % en todas las poses (puerta ±3 %). Labio de la cabecera frente a su
+techo: de 1,09 a 1,54–1,59 (Aiko pedía 1,6 y enmendó a ≥ 1,5 en el panel de
+aceptación). Horneado: 4,0–4,6 ms en escritorio, una sola vez, al construir
+(6,5 ms con cuatro navegadores en paralelo); sin medir en teléfono.
+
+**Accesibilidad (Lena, 667×375, DSF 1,5, `?quality=low`, con HUD).** La
+luminancia bajo los rectángulos del HUD (reloj, TIMETABLE, ON BOARD, palanca y
+chip de estación) varía ≤ 0,5 % entre horneado y legacy y el texto blanco sigue
+a ≈ 7:1. El contraste de esferas, testigos y NEXT es idéntico. La única zona
+que se aclara (+9–11 %) es la franja de cabecera entre la tira superior y la
+luna, que no lleva texto. La fabricación del techo no centellea: la cabina va
+fija a la cámara.
+
+**Sincronía con el sonido (Diego) — NO «arreglar».** El horneado es estático:
+no sabe de noche, de túnel ni de hora (`test/cabBake.test.ts`). La cabina se
+oscurece con el mismo multiplicador `room` de siempre, que lee el MISMO
+`tunnelF` que recibe `audio.setTunnel`, en el mismo frame. La reverberación va
+0,4–1,2 s detrás **a propósito** (`setTargetAtTime`, τ 0,4 s en `AudioEngine`):
+una sala tarda en sonar a sala. Nadie añade un retardo visual para «casarlos»
+ni toca ese τ. `bakeCabLight` solo se llama al construir `CabInterior`.
+
+**Dónde se ve, y dónde no.** Se lee en 4:3, donde la cabecera es un tercio del
+cuadro; en las poses anchas y a tamaño de teléfono apenas. La mirada
+independiente lo puntuó entre ×1,00 y ×1,04.
+
+**D3-2, el tinte de hora (`?cabsky=on`), no sale encendido.** Teñía el forro
+con el croma cálido del horizonte, sin tocar la luma, a cero en el túnel (con el
+`tunnelF` del audio, sin curva propia) y casi nulo de noche. Dos condiciones
+firmadas resultaron incompatibles sobre el verde uguisu: que el matiz no gire
+más de 10° (Yui) y que el atardecer difiera en ΔE ≥ 3 (Aiko). Con el guard de
+matiz mide ΔE 0,9: nadie lo ve. El panel de aceptación lo dejó de opt-in y
+retiró la puerta de ΔE; si vuelve, trabajará en valor y temperatura sobre la
+cabecera, sin girar el matiz, y antes tendrá que pasar el Δluma por frame en la
+boca del túnel (≤ 1 %; la candidata ya está en 2,6–3,3 % a 30 fps, sin tinte).
