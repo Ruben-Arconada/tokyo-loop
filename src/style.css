@@ -1856,9 +1856,27 @@ html.cctv-legacy body.cctv-look .game-canvas {
     right: calc(var(--safe-right) + var(--space-2) + 48px + var(--space-2) + 26px + var(--space-2));
     flex-direction: row;
     min-width: 0;
-    max-width: none;
+    /* It grows LEFTWARDS (anchored right), so its width is what keeps it off
+       the door / speed row: at 667×375 a real score (8450 · BEST 12450 ·
+       🔥x3) with ON BOARD 132 took 312px and ran 50px into the speed chip.
+       The row ends at safe-left + 64 (E-brake) + 112 (door) + 6 + 98 (speed)
+       = 280px, plus 6 + 48 for the notch chip with a mouse (hidden on touch,
+       below); then 8px of air. Past that the labels ellipsize. */
+    --wide-row-end: calc(var(--safe-left) + 64px + 112px + 6px + 98px + 6px + 48px);
+    max-width: calc(100vw - var(--wide-row-end) - var(--space-2) - (var(--safe-right) + var(--space-2) + 48px + var(--space-2) + 26px + var(--space-2)));
     height: 26px;
   }
+  /* What gives way first is the best/streak line, never the score itself:
+     the load chip keeps its whole label until the score chip is down to its
+     96px floor (a six-digit score and its padding), and only then ellipsizes
+     too. Both labels get back the cut the base column gave them. */
+  :root.hud-rc.cabview-wide .hud-left-stack > .occupancy-chip {
+    flex: none;
+    max-width: calc(100vw - var(--wide-row-end) - var(--space-2) - (var(--safe-right) + var(--space-2) + 48px + var(--space-2) + 26px + var(--space-2)) - 96px);
+  }
+  :root.hud-rc.cabview-wide .hud-left-stack > .score-chip { flex: 0 1 auto; min-width: 0; }
+  :root.hud-rc.cabview-wide .score-value { flex: none; }
+  :root.hud-rc.cabview-wide .occupancy-label, :root.hud-rc.cabview-wide .score-best { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :root.hud-rc.cabview-wide .occupancy-chip {
     height: 26px;
     display: flex;
@@ -1891,15 +1909,29 @@ html.cctv-legacy body.cctv-look .game-canvas {
 @media (orientation: landscape) and (max-height: 480px) and (min-aspect-ratio: 3/2) and (min-width: 800px) {
   :root.hud-rc.cabview-wide .hud-bottom, :root.hud-rc.cabview-wide .controller-eb { bottom: var(--safe-bottom); }
 }
+/* On touch the notch chip is not drawn (above): the row ends at the speed chip. */
+@media (orientation: landscape) and (max-height: 480px) and (min-aspect-ratio: 3/2) and (pointer: coarse) {
+  :root.hud-rc.cabview-wide .hud-left-stack { --wide-row-end: calc(var(--safe-left) + 64px + 112px + 6px + 98px); }
+}
 /* A 4:3-ish window short of height (640×480), wide view only. The chips of
    the left column stood on the platform attendant, the score chip on the
    戸締 lamp, and the lever's printed scale on 次は. Every control here
    becomes a 44px target, which this size never had. The load and score
    chips go up under the route diagram, side by side, over the sky; the rail
-   warning goes to the middle of that band. The wide lens puts 戸締 at the
+   warning goes on the line under them. The wide lens puts 戸締 at the
    left edge and 次は under the lever's column, so the lever rises off the
-   desk (its rail a little shorter) and view and sound take the bottom-right
-   corner it left. */
+   desk (its rail a little shorter) and view and sound go down to the bottom
+   edge, right of the speed row.
+
+   Not into the corner itself: a tap on the view chip takes the camera
+   outside, the class goes, and the classic lever comes back down to its
+   corner (x W-64→W-8, bottom 8→~255). Whatever stood there in the wide view
+   was then the rail's EB end, and Controls.ts sends the handle to a press on
+   the bare rail: a second tap from memory on the sound chip was an emergency
+   brake, and the view chip's right edge already sat 4px on the rail. Both
+   chips now end one classic rail (8 + 56 + 8) short of the right edge, a
+   spot that holds no control in either layout (test/uiCabViewLayout.test.ts
+   checks the boxes against the classic rail's). */
 @media (orientation: landscape) and (max-height: 600px) and (max-aspect-ratio: 1499/1000) {
   :root.hud-rc.cabview-wide .hud-left-stack {
     display: flex;
@@ -1910,13 +1942,29 @@ html.cctv-legacy body.cctv-look .game-canvas {
     align-items: flex-start;
   }
   :root.hud-rc.cabview-wide .hud-left-stack > .occupancy-chip, :root.hud-rc.cabview-wide .hud-left-stack > .score-chip { position: static; }
-  :root.hud-rc.cabview-wide .rail-chip { top: calc(var(--safe-top) + var(--hud-band-top) + 24px); right: auto; left: 50%; transform: translateX(-50%); }
+  /* The line is as tall as the score chip, 52px — declared, so the rail
+     warning can be put under it without measuring. */
+  :root.hud-rc.cabview-wide .hud-left-stack { height: 52px; }
+  :root.hud-rc.cabview-wide .hud-left-stack > .score-chip { height: 52px; justify-content: center; }
+  /* The adhesion warning: centred in the chips' band it covered 60–75px of
+     the score in every language (rain or snow). The next line down, under
+     the load chip, and short of the raised lever; the toast rail (and the
+     probe banner) step down one warning's height so a stop verdict never
+     lands on it — the same order the classic view keeps. */
+  :root.hud-rc.cabview-wide .rail-chip {
+    top: calc(var(--safe-top) + var(--hud-band-top) + 24px + 52px + var(--space-2));
+    right: auto;
+    left: calc(var(--safe-left) + var(--space-3));
+    max-width: calc(100vw - var(--safe-left) - var(--space-3) - (var(--safe-right) + var(--space-2) + 56px + var(--space-2)));
+  }
+  :root.hud-rc.cabview-wide .toast, :root.hud-rc.cabview-wide .probe-progress { top: calc(var(--safe-top) + var(--hud-band-top) + 24px + 52px + var(--space-2) + 24px + var(--space-2)); }
+  :root.hud-rc.cabview-wide .probe-progress.show + .toast { top: calc(var(--safe-top) + var(--hud-band-top) + 24px + 52px + var(--space-2) + 24px + var(--space-2) + 96px); }
   :root.hud-rc.cabview-wide .mute-chip { width: 44px; height: 44px; }
   :root.hud-rc.cabview-wide .cam-chip, :root.hud-rc.cabview-wide .door-btn { min-height: 44px; }
   :root.hud-rc.cabview-wide .hud-menu-btn { width: 44px; height: 44px; }
   :root.hud-rc.cabview-wide .controller { bottom: calc(var(--safe-bottom) + 27vh); }
   :root.hud-rc.cabview-wide .controller-track { height: calc(min(38vh, 297px) + 2 * var(--lever-pad)); }
   :root.hud-rc.cabview-wide .mute-chip, :root.hud-rc.cabview-wide .cam-chip { top: auto; bottom: calc(var(--safe-bottom) + var(--space-2)); left: auto; }
-  :root.hud-rc.cabview-wide .mute-chip { right: calc(var(--safe-right) + var(--space-2)); }
-  :root.hud-rc.cabview-wide .cam-chip { right: calc(var(--safe-right) + var(--space-2) + 44px + var(--space-2)); }
+  :root.hud-rc.cabview-wide .mute-chip { right: calc(var(--safe-right) + var(--space-2) + 56px + var(--space-2) + var(--space-2)); }
+  :root.hud-rc.cabview-wide .cam-chip { right: calc(var(--safe-right) + var(--space-2) + 56px + var(--space-2) + var(--space-2) + 44px + var(--space-2)); }
 }

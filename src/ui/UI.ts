@@ -241,6 +241,8 @@ export class UI {
   private occFill!: HTMLDivElement
   private occLabel!: HTMLElement
   private cameraMode: CameraMode = 'cab'
+  /** The cab view Game last reported as EFFECTIVE (setEffectiveCabView); null = none since the last change of view or camera. */
+  private effectiveCabView: CabView | null = null
   /** Tester tools only, like perfChip. */
   private perfMenuBtn?: HTMLButtonElement
   private perfHeadlineEl?: HTMLParagraphElement
@@ -328,9 +330,12 @@ export class UI {
     // Cab view by the same event the lens listens to — and registered HERE,
     // before Game adds its own listener, so the lens is re-solved against the
     // HUD it will sit under. A change of camera repaints it in
-    // setCameraMode, which Game calls before it re-solves the lens.
+    // setCameraMode, which Game calls before it re-solves the lens. Either
+    // change voids Game's last report of the view in force (a fallback to
+    // the classic lens was about the old view): Game reports afresh after
+    // its re-solve (setEffectiveCabView).
     this.paintWideHud()
-    window.addEventListener(CAB_VIEW_EVENT, () => this.paintWideHud())
+    window.addEventListener(CAB_VIEW_EVENT, () => this.setEffectiveCabView(null))
     // The platform camera's RC filter (style.css, station camera block).
     if (GFX.cctvLegacy) document.documentElement.classList.add('cctv-legacy')
     // 'low' is the lite variant: no backdrop blur at all, moving or not.
@@ -698,8 +703,24 @@ export class UI {
     this.doorBtn.setAttribute('aria-label', doorSpokenLabel(phase))
   }
 
-  private paintWideHud() {
-    paintWideHud(document.documentElement, wideHudActive(getCabView(), this.cameraMode, GFX.frame === 'legacy'))
+  private paintWideHud(): boolean {
+    return paintWideHud(document.documentElement, wideHudActive(getCabView(), this.cameraMode, GFX.frame === 'legacy', this.effectiveCabView))
+  }
+
+  /**
+   * The cab view the lens EFFECTIVELY gives (`Framing.view`), for Game to
+   * report after it solves the framing. When the wide solver finds no lens at
+   * this size Game falls back to the classic one, and the HUD must follow it
+   * — the wide layout around a classic lens moved the chips for nothing.
+   * `null` forgets the report and lays the HUD out for the view asked for
+   * (what Game measures first). Only takes the wide layout away, never grants
+   * it (cabViewHud.ts). Returns true when the layout changed, i.e. the HUD's
+   * rects Game just read are stale. A class toggle, no per-frame work: Game
+   * calls it on a re-solve only.
+   */
+  setEffectiveCabView(view: CabView | null): boolean {
+    this.effectiveCabView = view
+    return this.paintWideHud()
   }
 
   private paintCamera() {
@@ -1457,7 +1478,7 @@ export class UI {
   setCameraMode(mode: CameraMode) {
     this.cameraMode = mode
     this.paintCamera()
-    this.paintWideHud()
+    this.setEffectiveCabView(null)
   }
 
   setPaLang(lang: 'en' | 'es' | 'off') {
