@@ -265,9 +265,10 @@ mundo estático, ~110 grupos sin etiquetar) están **cerrados**. El contrato hoy
 - **`?canon&checkWorld`** ejecuta el mismo chequeo y escribe el resultado en
   `data-world-check`; `data-art021` y `data-render-info` exponen en dev el
   presupuesto real post-merge y el último frame para auditorías automatizadas.
-  Receta independiente literal: servidor en `127.0.0.1:5173`, vaciar
+  Receta independiente literal: servidor de dev en `localhost:5173` (ojo: en
+  el Mac de Rubén `127.0.0.1:5173` puede ser OTRO proyecto), vaciar
   localStorage/sessionStorage, abrir
-  `http://127.0.0.1:5173/?canon&checkWorld` dos veces. Mide el mundo entero en
+  `http://localhost:5173/?canon&checkWorld` dos veces. Mide el mundo entero en
   `spring→summer→autumn→winter`, no «cuatro estaciones» ferroviarias. El
   auto-check se ejecuta directamente tras el constructor: no lo vuelvas a
   meter en `requestAnimationFrame`, que se congela en tabs de automatización.

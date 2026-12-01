@@ -82,12 +82,38 @@ export interface SeasonReference {
  * · `station-landmarks` — Tokyo keeps two domes, not three.
  * The sleepers cut into 48 arcs move only the STRUCTURAL hash: same set of
  * planks, different partition. Two clean loads agreed before this was written.
+ *
+ * Re-captured 2026-12-01 at the close of the 0.2.4 release candidate
+ * («stations and corridor»). The per-group diff against the table above
+ * lists exactly what the packages declared and nothing else:
+ * · NEW `stationkit-terminal/-market/-urban/-green/-bay/-youth/-substrate` —
+ *   the 27 station shells and the three substrates (StationKit);
+ * · GONE the sixteen legacy platform pools the shells replace
+ *   (`platform-roof`, `-fascia`, `-columns`, `-column-bands`, `-struts`,
+ *   `-beams`, `-lamp-housings`, `-sign-frames`, `-sign-rods`, `-benches`,
+ *   `-clock-poles`, `-clock-faces`, `-map-boards`, `-windbreaks`, `-ridges`,
+ *   `-lantern-posts`); the eight live-wired pools stay, and four of them move
+ *   with the shells' anchors (`platform-lamp-bodies`, `-lanterns`,
+ *   `-led-strips`, `-hanging-signs`);
+ * · NEW `veg-corridor` — fences, cable trough and hectometre posts (Trackside);
+ * · `catenary-poles/-arms`, `utility-poles/-arms/-wires` — no post inside a
+ *   platform, no pole or span through a station shell (same counts);
+ * · scenery that stood where a shell now stands is not planted, its dice still
+ *   rolled: `sakura-trunks/-shadow`, `canopy-cards`, `petal-carpet`,
+ *   `pine-trunks/-foliage`, `hill-trunks/-shadow/-walls`, eight `house-*`
+ *   groups (3 houses), `neon-sign-poles` and `neon-signs-0/-1/-3/-4` (6 pylons);
+ * · `station-landmarks` — Fushimi Inari's torii stands 21 u past the
+ *   platform's outer edge instead of 10;
+ * · NEW `neon-sign-shadow` — one shadow proxy for the six banner designs.
+ * Light, air, sky, terrain, ground tone, facades and houses changed materials
+ * and attributes only: none of them moved a hash. Two clean loads — a headless
+ * Chrome and the app's browser pane, different viewports — agreed on all eight.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '85792dbf', structural: 'ef0ef7a9' },
-  summer: { semantic: '3cf796dd', structural: '0d02e055' },
-  autumn: { semantic: 'beac2dba', structural: '57a8fda4' },
-  winter: { semantic: '16a41efb', structural: '523700a4' },
+  spring: { semantic: 'cb0801fa', structural: '9ad6db48' },
+  summer: { semantic: '981118a9', structural: '33371a9b' },
+  autumn: { semantic: 'c954a8c4', structural: '20f0b055' },
+  winter: { semantic: '8bf8eff0', structural: 'd3cd4ab9' },
 }
 
 // ————————————————————————————————————————————————————————————————
@@ -111,8 +137,8 @@ export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
 // ————————————————————————————————————————————————————————————————
 
 export const CAPTURE_RECIPE =
-  'Arranca dev en 127.0.0.1:5173, vacía localStorage/sessionStorage y abre ' +
-  'http://127.0.0.1:5173/?canon&checkWorld. El mundo completo se mide en ' +
+  'Arranca dev (http://localhost:5173 — en el Mac de Rubén 127.0.0.1:5173 puede ser otro proyecto), ' +
+  'vacía localStorage/sessionStorage y abre http://localhost:5173/?canon&checkWorld. El mundo completo se mide en ' +
   'spring→summer→autumn→winter; repite la carga y copia los ocho valores calculados a worldReferences.ts.'
 
 export interface ReferenceResult {
