@@ -45,12 +45,37 @@ export interface ZoneProfile {
   /** Direct sun tint — barely-there warmth or steel. */
   sunTint: RGB
   sunW: number
+  /** What the ground looks like here (SUE-3, tonal): see GroundTone. */
+  groundTone: GroundTone
+}
+
+/**
+ * The ground's tone in a district (SUE-3, tonal only — no plots, no joints:
+ * those were vetoed). A pull of the terrain's albedo toward `albedo`:
+ *
+ * - `mineral` 0 = ORGANIC: the pull is a ratio against the corridor grass, so
+ *   the district's ground still follows the seasons (a tea field goes deeper
+ *   in summer and dulls in autumn like every other green).
+ * - `mineral` 1 = MINERAL: the pull goes to the albedo itself, whatever the
+ *   season — asphalt dust does not turn gold in autumn.
+ *
+ * `weight` is how far the pull goes (0 = the as-built grass). Snow covers
+ * both: the shader fades the pull out under it, so winter stays neutral.
+ * The terrain shader (terrainMaterial.ts) is the consumer; this is data.
+ */
+export interface GroundTone {
+  /** Target albedo, sRGB 0..1. */
+  albedo: RGB
+  weight: number
+  mineral: number
 }
 
 /** A station on the ring: where it sits and whose air it breathes. */
 export interface AmbienceStop {
   tFraction: number
   district: string
+  /** Station id, for the few stations whose ground is not their district's (STATION_GROUND_TONE). */
+  id?: string
 }
 
 /**
@@ -91,6 +116,9 @@ export const DISTRICT_AMBIENCE: Record<string, ZoneProfile> = {
     hemiW: 0.2,
     sunTint: rgb(0xffd9a8),
     sunW: 0.16,
+    // The as-built corridor grass IS the shitamachi ground (tuned live on
+    // Takayama and Kanazawa): no pull.
+    groundTone: { albedo: rgb(0x4d8034), weight: 0, mineral: 0 },
   },
   // Parks and hills — a fresh green mist that sits a little closer.
   green: {
@@ -104,6 +132,8 @@ export const DISTRICT_AMBIENCE: Record<string, ZoneProfile> = {
     hemiW: 0.18,
     sunTint: rgb(0xfff3d9),
     sunW: 0.1,
+    // Forest floor: moss, needles and shade — darker and browner than a lawn.
+    groundTone: { albedo: rgb(0x46542c), weight: 0.75, mineral: 0 },
   },
   // Office steel — clean, cool, slightly farther horizon.
   business: {
@@ -117,6 +147,8 @@ export const DISTRICT_AMBIENCE: Record<string, ZoneProfile> = {
     hemiW: 0.14,
     sunTint: rgb(0xf2f5ff),
     sunW: 0.1,
+    // Mid-rise: much of the ground is paved, the rest is verge and lots.
+    groundTone: { albedo: rgb(0x76706a), weight: 0.62, mineral: 1 },
   },
   // Open water — marine light, the clearest air on the ring.
   bay: {
@@ -130,6 +162,8 @@ export const DISTRICT_AMBIENCE: Record<string, ZoneProfile> = {
     hemiW: 0.2,
     sunTint: rgb(0xfff6e6),
     sunW: 0.1,
+    // Sandy, salt-bleached verges toward the water.
+    groundTone: { albedo: rgb(0x8a8068), weight: 0.55, mineral: 1 },
   },
   // Dense downtown — warm smog by day, magenta-amber neon air after dark.
   // (Round 1: Yui and Aiko found downtown and youth nights near-twins; the
@@ -145,6 +179,8 @@ export const DISTRICT_AMBIENCE: Record<string, ZoneProfile> = {
     hemiW: 0.16,
     sunTint: rgb(0xffe3c8),
     sunW: 0.12,
+    // Asphalt and dust: grey-brown, no green left to speak of.
+    groundTone: { albedo: rgb(0x736d65), weight: 0.9, mineral: 1 },
   },
   // Youth quarter — violet haze by day (a point more lilac since round 3,
   // Yui: the daytime tower pair needed one more step apart), blue-violet
@@ -160,10 +196,52 @@ export const DISTRICT_AMBIENCE: Record<string, ZoneProfile> = {
     hemiW: 0.16,
     sunTint: rgb(0xffe8d8),
     sunW: 0.1,
+    groundTone: { albedo: rgb(0x736d65), weight: 0.9, mineral: 1 },
   },
 }
 
 const FALLBACK: ZoneProfile = DISTRICT_AMBIENCE.business
+
+/**
+ * The stations whose ground is NOT their district's (WP-32). Kept to the few
+ * the acta names: Uji's tea terraces and Kōyasan's cedar forest (both
+ * shitamachi, whose ground is plain grass) and Nara's deer park (green, whose
+ * ground is forest floor). Karuizawa and Yoshino are the green district's
+ * forest floor as they stand.
+ */
+export const STATION_GROUND_TONE: Record<string, GroundTone> = {
+  uji: { albedo: rgb(0x24501f), weight: 0.85, mineral: 0 },
+  koyasan: { albedo: rgb(0x4e4a2e), weight: 0.82, mineral: 0 },
+  nara: { albedo: rgb(0x66903a), weight: 0.55, mineral: 0 },
+}
+
+/** sRGB 0..1 → linear, the shader's space (the ground is mixed in linear). */
+function toLinear(c: number) {
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+}
+
+/**
+ * The ground pull as the sampler hands it out: weight and PREMULTIPLIED
+ * linear albedo (rgb = albedo × weight). Premultiplied so a cross-fade is a
+ * plain lerp of four numbers and mid-gap is exactly the average of the two
+ * districts' grounds — lerping albedo and weight separately would not be.
+ */
+export interface GroundPull {
+  r: number
+  g: number
+  b: number
+  w: number
+}
+
+export function groundPulls(tone: GroundTone): { organic: GroundPull; mineral: GroundPull } {
+  const wM = tone.weight * tone.mineral
+  const wO = tone.weight - wM
+  const lin = [toLinear(tone.albedo.r), toLinear(tone.albedo.g), toLinear(tone.albedo.b)]
+  return {
+    organic: { r: lin[0] * wO, g: lin[1] * wO, b: lin[2] * wO, w: wO },
+    mineral: { r: lin[0] * wM, g: lin[1] * wM, b: lin[2] * wM, w: wM },
+  }
+}
 
 /**
  * How much of each district's `hemiW` the sampler hands out (LUZ-1).
@@ -197,6 +275,10 @@ export interface BlendedAmbience {
   sunW: number
   /** 0 = countryside, 0.5 = mid-rise, 1 = tower canyon — crossfaded like the rest. */
   urbanity: number
+  /** The ground's organic pull (season-following), premultiplied linear. */
+  groundOrganic: GroundPull
+  /** The ground's mineral pull (season-blind), premultiplied linear. */
+  groundMineral: GroundPull
 }
 
 function makeBlended(): BlendedAmbience {
@@ -212,7 +294,16 @@ function makeBlended(): BlendedAmbience {
     sunTint: { r: 0, g: 0, b: 0 },
     sunW: 0,
     urbanity: 0,
+    groundOrganic: { r: 0, g: 0, b: 0, w: 0 },
+    groundMineral: { r: 0, g: 0, b: 0, w: 0 },
   }
+}
+
+function lerpPull(out: GroundPull, a: GroundPull, b: GroundPull, u: number) {
+  out.r = a.r + (b.r - a.r) * u
+  out.g = a.g + (b.g - a.g) * u
+  out.b = a.b + (b.b - a.b) * u
+  out.w = a.w + (b.w - a.w) * u
 }
 
 function lerp(a: number, b: number, u: number) {
@@ -246,11 +337,13 @@ export class AmbienceTrack {
   private readonly out = makeBlended()
 
   private readonly urbanities: number[]
+  private readonly grounds: { organic: GroundPull; mineral: GroundPull }[]
 
   constructor(stops: AmbienceStop[]) {
     this.stops = stops
     this.profiles = stops.map((s) => DISTRICT_AMBIENCE[s.district] ?? FALLBACK)
     this.urbanities = stops.map((s) => DISTRICT_URBANITY[s.district] ?? 0.5)
+    this.grounds = stops.map((s, i) => groundPulls((s.id && STATION_GROUND_TONE[s.id]) || this.profiles[i].groundTone))
   }
 
   sample(t: number): BlendedAmbience {
@@ -291,6 +384,8 @@ export class AmbienceTrack {
     lerpRgb(out.sunTint, a.sunTint, b.sunTint, u)
     out.sunW = lerp(a.sunW, b.sunW, u)
     out.urbanity = lerp(this.urbanities[i], this.urbanities[j], u)
+    lerpPull(out.groundOrganic, this.grounds[i].organic, this.grounds[j].organic, u)
+    lerpPull(out.groundMineral, this.grounds[i].mineral, this.grounds[j].mineral, u)
     return out
   }
 }

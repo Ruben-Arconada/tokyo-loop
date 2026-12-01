@@ -67,6 +67,12 @@ export interface GfxFlags {
    */
   readonly terrainLite: boolean
   /**
+   * `?groundtone=off` — the ground without its per-district tone (WP-32,
+   * zoneAmbience.ts `groundTone`): the same corridor grass on all thirty
+   * stations, as before. The A/B for the zone gate and its own fuse rung.
+   */
+  readonly groundTone: boolean
+  /**
    * `?frame=legacy` — the 0.2.3 lens: a fixed 68° vertical field of view at
    * every aspect and no lens shift. Default 'fit': on screens wider than
    * 16:10 the windscreen is fitted to the gap the HUD leaves (framing.ts).
@@ -145,6 +151,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   shadowStride: 1,
   drawDistance: true,
   terrainLite: false,
+  groundTone: true,
   frame: 'fit',
   lightLegacy: false,
   corridor: true,
@@ -189,6 +196,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     shadowStride: parseShadowStride(params.get('shadowStride')),
     drawDistance: params.get('draw') !== 'legacy',
     terrainLite: params.get('terrain') === 'lite',
+    groundTone: params.get('groundtone') !== 'off',
     frame: params.get('frame') === 'legacy' ? 'legacy' : 'fit',
     lightLegacy: params.get('light') === 'legacy',
     corridor: params.get('corridor') !== 'off',

@@ -91,3 +91,9 @@ test('?houses=legacy devuelve las paredes de casa de 0.2.3, para cualquiera', ()
   assert.equal(parseGfxFlags('?houses=1', true).houseArt, true)
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?houses=legacy', false)), ['houseArt=false'])
 })
+
+test('?groundtone=off devuelve el suelo sin tono por distrito, para cualquiera', () => {
+  assert.equal(parseGfxFlags('', false).groundTone, true)
+  assert.equal(parseGfxFlags('?groundtone=off', false).groundTone, false)
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?groundtone=off', false)), ['groundTone=false'])
+})

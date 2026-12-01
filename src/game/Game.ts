@@ -60,7 +60,7 @@ import { STATIONS, type StationDef } from '../data/stations'
 import { getStationMelody, DOOR_CHIME_OPEN, DOOR_CHIME_CLOSE, BOARDING_DONE_CUE } from '../data/melodies'
 import { makeBallastTexture, makeTracksideWearTexture, WINDOW_DUSK_UNIFORM } from './signage'
 import { createTerrainMaterial, setTerrainSnow, warmTerrain, EMBANKMENT_UV_TILE, NO_WEAR_LATERAL } from './terrainMaterial'
-import { TERRAIN_ALBEDO, TERRAIN_BASE, relAlbedo } from './terrainArt'
+import { GROUND_TONE_FADE_FAR, GROUND_TONE_FADE_NEAR, TERRAIN_ALBEDO, TERRAIN_BASE, relAlbedo, writeGroundTone } from './terrainArt'
 // The shell: safe storage, the error/notice screens and the wake lock. Kept as
 // their own import lines (and the value lists below apart from the type
 // imports above) so they do not collide with edits to the lines above.
@@ -488,7 +488,7 @@ export class Game {
     // The ring's air: each station marker carries its district's atmosphere
     // profile, and step() blends between them as the train moves.
     this.ambience = new AmbienceTrack(
-      this.track.stationMarkers.map((m) => ({ tFraction: m.tFraction, district: STATIONS[m.index].theme.district })),
+      this.track.stationMarkers.map((m) => ({ tFraction: m.tFraction, district: STATIONS[m.index].theme.district, id: STATIONS[m.index].id })),
     )
     this.train = new Train(this.track, {
       onDepartAnnounce: (_cur, next) => {
@@ -1863,6 +1863,13 @@ export class Game {
     const meadow = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.meadow))
     const scorch = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.scorch))
     const vCol = new THREE.Color()
+    // The district's ground (WP-32): sampled from the same AmbienceTrack as
+    // the air, at the nearest point of the line, and faded out with distance
+    // so the plain between far-apart stretches of the ring does not become a
+    // patchwork of whichever station happens to be closest.
+    const gOrg = new Float32Array(gPos.count * 4)
+    const gMin = new Float32Array(gPos.count * 4)
+    const toneOn = GFX.groundTone
     for (let i = 0; i < gPos.count; i++) {
       // Plane is later rotated -90° around X, so local (x, y) is world (x, -z).
       const wx = gPos.getX(i)
@@ -1900,8 +1907,14 @@ export class Game {
       gColors[i * 3] = vCol.r
       gColors[i * 3 + 1] = vCol.g
       gColors[i * 3 + 2] = vCol.b
+      // Written even when off (k = 0): a zeroed buffer would mean "weight 1, black".
+      const zone = this.ambience.sample(nearT)
+      const kTone = toneOn ? 1 - THREE.MathUtils.smoothstep(dist, GROUND_TONE_FADE_NEAR, GROUND_TONE_FADE_FAR) : 0
+      writeGroundTone(gOrg, gMin, i, zone.groundOrganic, zone.groundMineral, kTone)
     }
     groundGeo.setAttribute('color', new THREE.BufferAttribute(gColors, 3))
+    groundGeo.setAttribute('aTerrOrg', new THREE.BufferAttribute(gOrg, 4))
+    groundGeo.setAttribute('aTerrMin', new THREE.BufferAttribute(gMin, 4))
     groundGeo.computeVertexNormals() // the displaced hills need real normals to shade
     this.terrainPools.push(registerPool('terrain', groundGeo.getAttribute('color') as THREE.BufferAttribute))
     // ——— The hole over the Shibuya trench ———
@@ -1965,6 +1978,9 @@ export class Game {
     const embPositions: number[] = []
     const embColors: number[] = []
     const embUvs: number[] = []
+    // The district's ground, per ring (WP-32); the trench rings keep none.
+    const embOrg = new Float32Array((segments + 1) * 16)
+    const embMin = new Float32Array((segments + 1) * 16)
     // The ribbon IS the visible ground beside the rails. Its vertex colour is
     // the same corridor grass as the plain it tucks under at the skirt foot
     // (so the two can never show a seam), deepening as the land rises; the
@@ -1998,7 +2014,10 @@ export class Game {
         if (trenchRingFirst < 0) trenchRingFirst = i
         trenchRingLast = i
       }
+      const zone = this.ambience.sample(t)
+      const kTone = inTrench || !GFX.groundTone ? 0 : 1
       for (let k = 0; k < 4; k++) {
+        writeGroundTone(embOrg, embMin, i * 4 + k, zone.groundOrganic, zone.groundMineral, kTone)
         const crown = k === 1 || k === 2
         const y = embankmentSurface(p.y, embLateral[k])
         const pos = p.clone().addScaledVector(normal, embLateral[k])
@@ -2028,6 +2047,8 @@ export class Game {
     embGeo.setAttribute('position', new THREE.Float32BufferAttribute(embPositions, 3))
     embGeo.setAttribute('color', new THREE.Float32BufferAttribute(embColors, 3))
     embGeo.setAttribute('uv', new THREE.Float32BufferAttribute(embUvs, 2))
+    embGeo.setAttribute('aTerrOrg', new THREE.BufferAttribute(embOrg, 4))
+    embGeo.setAttribute('aTerrMin', new THREE.BufferAttribute(embMin, 4))
     embGeo.setIndex(embIndices)
     embGeo.computeVertexNormals()
     // Two pools bracketing the trench window, so the seasons never repaint

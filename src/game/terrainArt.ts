@@ -205,3 +205,81 @@ export function paintTerrainNoise(size = TERRAIN_NOISE_SIZE, out: Uint8Array = n
   }
   return out
 }
+
+// ── The district's ground (WP-32) ───────────────────────────────────────────
+
+/** A premultiplied pull as zoneAmbience hands it out: linear albedo × weight, and the weight. */
+export interface GroundPullIn {
+  r: number
+  g: number
+  b: number
+  w: number
+}
+
+/** The corridor grass in linear: the organic pull is a ratio against it (spring's as-built colour). */
+const CORRIDOR_LINEAR: Rgb = [
+  srgbToLinear(TERRAIN_ALBEDO.corridor[0]),
+  srgbToLinear(TERRAIN_ALBEDO.corridor[1]),
+  srgbToLinear(TERRAIN_ALBEDO.corridor[2]),
+]
+
+/**
+ * How the plane's tone fades with distance from the line (u): full inside
+ * NEAR, gone by FAR. The plain inside the ring is closest to whichever
+ * stretch of line happens to be nearest, and a full-strength tone there would
+ * tile it into districts nobody drives through. The embankment is always full.
+ */
+export const GROUND_TONE_FADE_NEAR = 600
+export const GROUND_TONE_FADE_FAR = 1500
+
+/**
+ * Writes one vertex of the two ground-tone attributes the terrain shader reads
+ * (`aTerrOrg`, `aTerrMin`, vec4 each, at `i * 4`). `k` scales the whole pull —
+ * the plane fades it out with distance from the line. The colour stays
+ * premultiplied and the 4th component is 1 − weight (affine), so
+ * interpolating between two vertices (or two districts) gives exactly the
+ * average ground, and the default attribute (0,0,0,1) means "no tone":
+ *
+ *   organic: rgb = albedo / corridor × w — a ratio on the vertex colour, so
+ *            a corridor-coloured vertex becomes exactly `albedo` in spring
+ *            and the seasons still move it.
+ *   mineral: rgb = albedo / TERRAIN_BASE × w, the vertex colours' own form.
+ *
+ * The shader takes c·(1 − wO − wM) + c·orgRgb + minRgb: additive in both
+ * pulls, hence linear in the attributes.
+ */
+export function writeGroundTone(
+  org: Float32Array,
+  min: Float32Array,
+  i: number,
+  organic: GroundPullIn,
+  mineral: GroundPullIn,
+  k: number,
+) {
+  const o = i * 4
+  org[o] = (organic.r / CORRIDOR_LINEAR[0]) * k
+  org[o + 1] = (organic.g / CORRIDOR_LINEAR[1]) * k
+  org[o + 2] = (organic.b / CORRIDOR_LINEAR[2]) * k
+  org[o + 3] = 1 - organic.w * k
+  min[o] = (mineral.r / TERRAIN_BASE) * k
+  min[o + 1] = (mineral.g / TERRAIN_BASE) * k
+  min[o + 2] = (mineral.b / TERRAIN_BASE) * k
+  min[o + 3] = 1 - mineral.w * k
+}
+
+/**
+ * What the shader makes of a vertex colour `c` (relative albedo, the colour
+ * buffer's form) under the tone written at `i` — the same two lines, in
+ * numbers, so the tests can hold the shader's arithmetic to the palette.
+ */
+export function applyGroundTone(c: Rgb, org: Float32Array, min: Float32Array, i: number, snow = 0): Rgb {
+  const o = i * 4
+  const pull = 1 - snow
+  const out: number[] = []
+  for (let ch = 0; ch < 3; ch++) {
+    // c·(1 − wO − wM + orgRatio·wO) + mineral·wM, each pull faded by the snow.
+    const factor = org[o + ch] + org[o + 3] + min[o + 3] - 1
+    out.push(c[ch] * (1 + (factor - 1) * pull) + min[o + ch] * pull)
+  }
+  return out as unknown as Rgb
+}

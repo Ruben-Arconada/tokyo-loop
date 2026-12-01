@@ -36,6 +36,22 @@ import { TERRAIN_ALBEDO, TERRAIN_BASE, TERRAIN_NOISE_SIZE, TERRAIN_TONE_VECTOR, 
 // Not in the world fingerprint: material, texture, UVs and vertex colours of
 // these two meshes are all outside both hashes (worldHash.ts). The plane's
 // PlaneGeometry(14000,14000,96,96) and every matrix are untouched.
+//
+// ── The district's ground (WP-32, SUE-3 tonal) ──────────────────────────────
+// Two extra vertex attributes carry the pull of zoneAmbience's `groundTone`
+// (terrainArt.ts `writeGroundTone` fills them): `aTerrOrg` an ORGANIC pull,
+// a ratio against the corridor grass that multiplies the seasonal vertex
+// colour, and `aTerrMin` a MINERAL one that replaces it with a fixed albedo
+// (asphalt dust does not turn gold in autumn). Both are premultiplied by
+// their weight so the cross-fade between districts is a plain interpolation,
+// and both stand down under snow. Their .a is 1 − weight, so a vertex
+// without the attributes (WebGL's default (0,0,0,1)) is the untoned grass.
+// Attributes, not the colour buffer, because the seasons repaint that buffer
+// from a stored copy (Seasons.ts) and would pull an urban ground back to
+// summer green; and attributes of a plain mesh are outside both hashes, so
+// the world fingerprint does not move (only matrixWorld and the geometry
+// type are digested for these two meshes). Still no line and no joint
+// (vetoed): the tone changes over hundreds of units, along the track.
 // ————————————————————————————————————————————————————————————————
 
 // ── Calibration (tune live: Takayama and Shizuoka from the cab, 10:30) ──────
@@ -58,18 +74,29 @@ const TILE_LITE = 120
  * from 84 to 140 between stations, out of the 100–135 band at both ends).
  */
 const AMP_MACRO = 0.3
-const AMP_MID = 0.74
+/**
+ * 0.74 until WP-32: in the exterior orbit and at dusk the ground read as
+ * military camouflage — dark 20–40 u blotches on bright green, the clump
+ * multiplier reaching ×0.15 where the patchiness peaked. Now the clumps are
+ * a variation of the same land, not holes in it. Looked at from the cab and
+ * the exterior at Takayama, Nagoya and Uji, 13:00 and 17:30; 0.4 was calmer
+ * still but left Kōyasan's darker floor nearly flat in frame.
+ */
+const AMP_MID = 0.5
 const AMP_GRAIN = 0.22
 /**
  * The mid tile repeats every 37 u, and from the exterior camera a field of
  * identical clumps lines up into rows. Two things break it, both from the
  * macro read the shader has already paid for: the mid coordinates are warped
  * by up to ± this many tiles, and the clumps' strength is modulated by the
- * macro B channel (×0.45…×1.75 around 1; it scales zero-mean noise, so the mean stays neutral whatever it does) —
- * clumpy here, smooth there.
+ * macro B channel (×MID_W_MIN…×MID_W_MAX around 1; it scales zero-mean noise,
+ * so the mean stays neutral whatever it does) — clumpy here, smooth there.
+ * Was 3.2 over 0.45…1.75: the "clumpy here" end doubled the blotches.
  */
 const MID_WARP = 0.3
-const MID_PATCHINESS = 3.2
+const MID_PATCHINESS = 1.6
+const MID_W_MIN = 0.6
+const MID_W_MAX = 1.4
 /** The lite read stands in for macro + mid. */
 const AMP_LITE = 0.62
 /** Snow is smoother than grass: the value detail is scaled by this under full snow. */
@@ -159,13 +186,19 @@ export function createTerrainMaterial(surface: TerrainSurface, maxAnisotropy: nu
       .replace(
         '#include <common>',
         `#include <common>
+attribute vec4 aTerrOrg;
+attribute vec4 aTerrMin;
 varying vec2 vTerrXZ;
+varying vec4 vTerrOrg;
+varying vec4 vTerrMin;
 ${emb ? 'varying float vTerrLat;' : ''}`,
       )
       .replace(
         '#include <project_vertex>',
         `#include <project_vertex>
 vTerrXZ = (modelMatrix * vec4(transformed, 1.0)).xz;
+vTerrOrg = aTerrOrg;
+vTerrMin = aTerrMin;
 ${emb ? `vTerrLat = uv.x * ${f(EMBANKMENT_UV_TILE)};` : ''}`,
       )
     const read = lite
@@ -177,7 +210,7 @@ float terrClump = tL.b - 0.5;`
 vec4 tN = texture2D(uTerrNoise, vTerrXZ * ${f(1 / TILE_MID)} + (tM.ba - 0.5) * ${f(2 * MID_WARP)});
 vec4 tG = texture2D(uTerrNoise, vTerrXZ * ${f(1 / TILE_GRAIN)});
 float terrGrainW = 1.0 - smoothstep(${f(GRAIN_FADE_NEAR)}, ${f(GRAIN_FADE_FAR)}, length(vViewPosition));
-float terrMidW = clamp(1.0 + (tM.b - 0.5) * ${f(MID_PATCHINESS)}, 0.45, 1.75);
+float terrMidW = clamp(1.0 + (tM.b - 0.5) * ${f(MID_PATCHINESS)}, ${f(MID_W_MIN)}, ${f(MID_W_MAX)});
 float terrV = (tM.r - 0.5) * ${f(2 * AMP_MACRO)} + (tN.b - 0.5) * ${f(2 * AMP_MID)} * terrMidW + (tG.a - 0.5) * ${f(2 * AMP_GRAIN)} * terrGrainW;
 float terrTone = tM.g - 0.5;
 float terrClump = tN.b - 0.5;`
@@ -186,6 +219,9 @@ float terrClump = tN.b - 0.5;`
 // absolute values would interpolate to a constant 24 across the crown.
 float terrWear = 1.0 - smoothstep(${f(WEAR_FULL)}, ${f(WEAR_EDGE)}, abs(vTerrLat) + terrClump * ${f(2 * WEAR_JITTER)});
 terrWear *= 1.0 - ${f(WEAR_SNOW_COVER)} * uTerrSnow;
+// A mineral district's verge is the same dust as its lots: a brown path
+// there would put back the saturation the urban gate takes out (≤ 0.15).
+terrWear *= 1.0 - terrMinW;
 // From the material colour, not from the vertex: it keeps the wet multiplier.
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * ${glslVec3(worn)}, terrWear);`
       : ''
@@ -196,12 +232,26 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * ${glslVec3(worn)}, terrWear);
 uniform sampler2D uTerrNoise;
 uniform float uTerrSnow;
 varying vec2 vTerrXZ;
+varying vec4 vTerrOrg;
+varying vec4 vTerrMin;
 ${emb ? 'varying float vTerrLat;' : ''}`,
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
 {
+// The district's ground. Snow takes the pull away: winter is the neutral
+// snow albedo on every district. (.a is 1 − weight: a mesh without the
+// attributes reads (0,0,0,1), the untoned grass, instead of black.)
+// Both pulls are ADDITIVE on the seasonal colour c — c·(1 − wO − wM) +
+// c·orgRatio·wO + mineral·wM — so the result is linear in the attributes and
+// the middle of a tea-to-city stretch is exactly the average of the two
+// grounds (applying one pull on top of the other left a cross term: +12 on
+// screen between Uji and Nagoya). terrainArt.applyGroundTone is this, in
+// numbers, for the tests.
+float terrPull = 1.0 - uTerrSnow;
+float terrMinW = (1.0 - vTerrMin.a) * terrPull;
+diffuseColor.rgb = diffuseColor.rgb * mix(vec3(1.0), vTerrOrg.rgb + vTerrOrg.a + vTerrMin.a - 1.0, terrPull) + diffuse * vTerrMin.rgb * terrPull;
 ${read}
 ${wear}
 terrV *= mix(1.0, ${f(SNOW_DETAIL)}, uTerrSnow);
