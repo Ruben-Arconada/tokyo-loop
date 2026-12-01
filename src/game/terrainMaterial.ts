@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { GFX } from './gfxFlags'
 import { QUALITY } from './quality'
 import { registerWarmupMaterial } from './warmup'
+import { addBuildMs } from './buildTimes.ts'
 import {
   OCC_WORDS,
   PARCEL,
@@ -515,6 +516,8 @@ function occupancyFor(mat: THREE.Material, emb: boolean): Uint32Array {
     }
     const res = parcelOccupancy(footprintPoints(root, near), emb && rl ? rl.locate : undefined)
     occ = res.occ
+    // In every build: the probe's log has to say what this walk costs a phone at start-up.
+    addBuildMs('parcels', performance.now() - t0)
     if (import.meta.env.DEV) {
       const bits = occ.reduce((n, w) => n + popcount(w), 0)
       // For audits (the capture harness reads it): cells marked, bits set, build time.

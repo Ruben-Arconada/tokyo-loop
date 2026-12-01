@@ -274,6 +274,26 @@ export const NEAR_ROW_PALETTE = Object.freeze({
   balcony: [0xe3dfd4, 0xc8ccd0, 0x8a8e94] as const,
 })
 
+/**
+ * After dark an unlit wall is dark. Every facade already takes its albedo
+ * down with the lamps (facadeShader NIGHT_ALBEDO on uWindowDusk), and the
+ * ground under the strip goes down with the night (Game's NIGHT_GROUND); the
+ * strip's fused pieces did neither, so a pale shed stood at its noon albedo
+ * under the moon — 71 of luma against a ground of 12 at Kiyomizu, 18:45, and
+ * the acceptance panel's eye went straight to it. `albedo` is what a piece
+ * keeps at full lamp, next to the facades' own 0.1: measured on the capture,
+ * the same shed then sits at 14 against that ground of 12, and Takayama's
+ * white 蔵 at 67 where the platform it stands by is at 79. Not in winter:
+ * the snow takes no night multiplier, and Game hands a lamp of 0.
+ */
+export const NEAR_ROW_NIGHT = Object.freeze({ albedo: 0.12 })
+
+/** The colour multiplier of the strip's fused pieces at `lamp` (DayNight.lampFactor, 0…1); `on` is the `rownight` fuse. */
+export function nearRowNightScalar(lamp: number, on: boolean): number {
+  if (!on) return 1
+  return 1 + (NEAR_ROW_NIGHT.albedo - 1) * Math.min(1, Math.max(0, lamp))
+}
+
 /** The shades the mesh derives from a part's colour (nearRow.ts): a box's foot, a slab's underside, a gable's soffit and its far slope. */
 export const NEAR_ROW_SHADES = Object.freeze({ foot: 0.5, under: 0.5, soffit: 0.55, farSlope: 1.1 })
 

@@ -235,10 +235,11 @@ test('los fusibles de la tercera reunión (cabina y techo del tren) devuelven la
 })
 
 test('los fusibles de la cuarta reunión: cuatro nacen encendidos y la vista de cabina no la decide la URL salvo que lo diga', () => {
-  const cases: [string, 'fabricTall' | 'facadeFamilies' | 'nearRow' | 'parcels'][] = [
+  const cases: [string, 'fabricTall' | 'facadeFamilies' | 'nearRow' | 'nearRowNight' | 'parcels'][] = [
     ['?fabrictall=off', 'fabricTall'],
     ['?facadefam=off', 'facadeFamilies'],
     ['?nearrow=off', 'nearRow'],
+    ['?rownight=off', 'nearRowNight'],
     ['?parcels=off', 'parcels'],
   ]
   for (const [query, key] of cases) {

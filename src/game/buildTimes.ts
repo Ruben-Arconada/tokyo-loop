@@ -1,7 +1,9 @@
 // ————————————————————————————————————————————————————————————————
 // How long the expensive one-off builders took on THIS device, in every
 // build (production included): the cab's window bake, the urban fabric, the
-// groves and the far range. The acceptance panel's second batch found that
+// groves, the far range and — since the fourth train — the lineside strip and
+// the parcels' occupancy pass, the two new builders that overran their own
+// budgets on the desktop (73 ms against 40, ~290 ms inside the warm-up). The acceptance panel's second batch found that
 // only the cab bake was timed, and only in DEV (`data-cab0212`), so the
 // iPhone probe would come back without the one number that says whether
 // the release candidate costs a phone more at start-up.
@@ -12,19 +14,24 @@
 // ————————————————————————————————————————————————————————————————
 
 /** The builders the header reports, in this order. */
-export const BUILD_KEYS = ['cabBake', 'fabric', 'groves', 'ridge'] as const
+export const BUILD_KEYS = ['cabBake', 'fabric', 'groves', 'ridge', 'nearRow', 'parcels'] as const
 export type BuildKey = (typeof BUILD_KEYS)[number]
 
 /** Milliseconds per builder; null = not built in this page (yet). */
 export type BuildTimes = Record<BuildKey, number | null>
 
-const times: BuildTimes = { cabBake: null, fabric: null, groves: null, ridge: null }
+const times: BuildTimes = { cabBake: null, fabric: null, groves: null, ridge: null, nearRow: null, parcels: null }
 
 const round = (ms: number) => Math.round(ms * 100) / 100
 
 /** Records a builder's time (ms). Each builder runs once per page; a second record replaces the first (the latest build is the one on screen). */
 export function recordBuildMs(key: BuildKey, ms: number) {
   times[key] = round(ms)
+}
+
+/** Adds to a builder's time: for one that runs in several parts (the parcels' occupancy, once per terrain material). */
+export function addBuildMs(key: BuildKey, ms: number) {
+  times[key] = round((times[key] ?? 0) + ms)
 }
 
 /** Runs `fn` and records how long it took under `key`. */

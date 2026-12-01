@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PerfLog, perfHeader, PERF_HEADER_UNKNOWN } from '../src/game/PerfLog.ts'
-import { recordBuildMs, resetBuildTimes, timeBuild } from '../src/game/buildTimes.ts'
+import { addBuildMs, recordBuildMs, resetBuildTimes, timeBuild } from '../src/game/buildTimes.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The alignment contract.
@@ -256,7 +256,7 @@ test('v6 + buildMs: la cabecera lleva los tiempos de construcción (cabina, teji
   resetBuildTimes()
   const before = JSON.parse(new PerfLog().export())
   // Nothing built yet: every builder says so, none says zero.
-  assert.deepEqual(before.buildMs, { cabBake: null, fabric: null, groves: null, ridge: null })
+  assert.deepEqual(before.buildMs, { cabBake: null, fabric: null, groves: null, ridge: null, nearRow: null, parcels: null })
   recordBuildMs('cabBake', 4.256)
   assert.equal(timeBuild('ridge', () => 42), 42, 'timeBuild devuelve lo que construye')
   recordBuildMs('fabric', 31.4)
@@ -268,6 +268,11 @@ test('v6 + buildMs: la cabecera lleva los tiempos de construcción (cabina, teji
   assert.equal(out.buildMs.fabric, 31.4)
   assert.equal(out.buildMs.groves, null)
   assert.ok(typeof out.buildMs.ridge === 'number' && out.buildMs.ridge >= 0)
+  // The fourth train's two builders: the strip is timed whole, the parcels' occupancy adds up its two terrain materials.
+  assert.equal(out.buildMs.nearRow, null)
+  addBuildMs('parcels', 120.004)
+  addBuildMs('parcels', 170.5)
+  assert.equal(JSON.parse(new PerfLog().export()).buildMs.parcels, 290.5)
   // Beside the conditions, not among them: `head` is what two laps must share.
   assert.deepEqual(out.head, { muted: false, frame: 'wide', cabView: PERF_HEADER_UNKNOWN, cabViewSource: PERF_HEADER_UNKNOWN, quality: 'high', flags: ['fabric=off', 'towergrid=off'] })
   // Same top-level keys as before, plus buildMs, in the same place relative to the others.

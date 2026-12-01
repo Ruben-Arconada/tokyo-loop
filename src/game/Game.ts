@@ -63,6 +63,7 @@ import { UI } from '../ui/UI'
 import { STATIONS, type StationDef } from '../data/stations'
 import { getStationMelody, DOOR_CHIME_OPEN, DOOR_CHIME_CLOSE, BOARDING_DONE_CUE } from '../data/melodies'
 import { makeBallastTexture, makeTracksideWearTexture, WINDOW_DUSK_UNIFORM } from './signage'
+import { setNearRowLamp } from './nearRow.ts'
 import { createTerrainMaterial, setTerrainCctv, setTerrainSeason, setTerrainSnow, warmTerrain, EMBANKMENT_UV_TILE, NO_WEAR_LATERAL } from './terrainMaterial'
 import { GROUND_TONE_FADE_FAR, GROUND_TONE_FADE_NEAR, TERRAIN_ALBEDO, TERRAIN_BASE, relAlbedo, writeGroundTone } from './terrainArt'
 // The shell: safe storage, the error/notice screens and the wake lock. Kept as
@@ -3416,6 +3417,10 @@ export class Game {
     // lampFactor, not nightFactor: lights run a little ahead of the clock in
     // the evening only, so sunset shows the first windows and morning none.
     WINDOW_DUSK_UNIFORM.value = this.dayNight.lampFactor
+    // The lineside strip's unlit pieces go down with the same lamps (a colour write when it moves) —
+    // except under snow, where the ground takes no night multiplier either (updateTrackView) and a
+    // darkened shed would be a black box on a pale field.
+    setNearRowLamp(this.season === 'winter' ? 0 : this.dayNight.lampFactor)
     if (this.train.targetStationIndex !== this.lastMarkedStation) {
       this.lastMarkedStation = this.train.targetStationIndex
       perfMark('station')

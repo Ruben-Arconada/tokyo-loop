@@ -408,6 +408,15 @@ export interface GfxFlags {
    */
   readonly nearRow: boolean
   /**
+   * `?rownight=off` — the lineside strip's sheds, walls and shelters keep
+   * their daytime albedo after dark. On (the default) they go down with the
+   * lamps (DayNight.lampFactor), as every facade wall already does: the
+   * second acceptance round found a pale shed the brightest unlit thing by
+   * the line at dusk (71 against a ground of 12). A material colour, no
+   * program, nothing per piece.
+   */
+  readonly nearRowNight: boolean
+  /**
    * `?parcels=off` — the ground without its parcels (D4-5): no rice paddies
    * mirroring the sky in spring, no field rows, no jointed lots, in the
    * terrain shader. Off is today's ground, pixel for pixel. Lifts the old
@@ -469,6 +478,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   fabricTall: true,
   facadeFamilies: true,
   nearRow: true,
+  nearRowNight: true,
   parcels: true,
 })
 
@@ -548,6 +558,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     fabricTall: params.get('fabrictall') !== 'off',
     facadeFamilies: params.get('facadefam') !== 'off',
     nearRow: params.get('nearrow') !== 'off',
+    nearRowNight: params.get('rownight') !== 'off',
     parcels: params.get('parcels') !== 'off',
   }
 }

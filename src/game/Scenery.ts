@@ -449,7 +449,7 @@ export class Scenery {
     this.buildTunnel()
     this.buildCoast()
     timeBuild('groves', () => this.buildGroves())
-    this.seasonalPools.push(...(buildNearRow({ scene: this.scene, track: this.track, shells: this.shells })?.pools ?? [])) // D4-4: the lineside strip, after everything it must keep clear of
+    this.seasonalPools.push(...(timeBuild('nearRow', () => buildNearRow({ scene: this.scene, track: this.track, shells: this.shells }))?.pools ?? [])) // D4-4: the lineside strip, after everything it must keep clear of
     this.buildClouds()
     // LAST: every tree builder above has fed the card cloud by now — one
     // instanced mesh for all crowns on the ring, pools registered over its

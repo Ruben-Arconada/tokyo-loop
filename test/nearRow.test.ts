@@ -41,7 +41,9 @@ import {
   NEAR_ROW_BUDGET,
   NEAR_ROW_SHORE_MIN,
   NEAR_ROW_SHADES,
+  NEAR_ROW_NIGHT,
   NEAR_ROW_PALETTE,
+  nearRowNightScalar,
   NEAR_ROW_HOUSE_PALETTE,
   NOT_ON_SIGN_SIDE,
   NEAR_ROW_HOUSE_GLASS,
@@ -748,4 +750,14 @@ test('detrás del 駅名標 del maquinista (lado de puertas, pasado el andén) n
   // The stretch is not simply emptied: the row goes on, lower and darker.
   assert.ok(inZone >= 30, `solo ${inZone} piezas en los tramos de fondo del cartel`)
   assert.ok(stationsWithPieces >= 10, `solo ${stationsWithPieces} estaciones con fila detrás del cartel`)
+})
+
+test('de noche las piezas fundidas bajan con los farolillos: 1 de día, NEAR_ROW_NIGHT.albedo a plena lámpara, y el fusible las deja como de día', () => {
+  assert.equal(nearRowNightScalar(0, true), 1)
+  assert.equal(nearRowNightScalar(1, true), NEAR_ROW_NIGHT.albedo)
+  assert.ok(nearRowNightScalar(0.5, true) < 1 && nearRowNightScalar(0.5, true) > NEAR_ROW_NIGHT.albedo)
+  // Monotone and clamped: a lamp factor outside 0…1 never brightens or inverts a piece.
+  assert.equal(nearRowNightScalar(-1, true), 1)
+  assert.equal(nearRowNightScalar(2, true), NEAR_ROW_NIGHT.albedo)
+  assert.equal(nearRowNightScalar(1, false), 1)
 })

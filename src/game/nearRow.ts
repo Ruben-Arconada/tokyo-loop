@@ -24,6 +24,7 @@ import {
   shade,
   enforceNearRowBudget,
   nearRowHouseColour,
+  nearRowNightScalar,
   nearRowPlan,
   nearRowReportOf,
   partTriangles,
@@ -580,6 +581,8 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
     // The kit's tiny baked floor glow off: nothing in the strip emits (a uniform, the same program).
     material.emissive.setRGB(0, 0, 0)
     material.name = 'near-row-opaque'
+    rowNight.material = material
+    rowNight.shown = -1
     withAtmosphere(material as unknown as Parameters<typeof withAtmosphere>[0])
     const mesh = new THREE.Mesh(geo, material)
     mesh.castShadow = false
@@ -639,6 +642,15 @@ export function measureNearRowMeshes(meshes: readonly THREE.Mesh[]): { meshes: n
     if (facade ? (facade.uFacEmis?.value ?? 0) > 0 : !!emissive && emissive.getHex() !== 0 && intensity > 0) emissiveMaterials++
   }
   return { meshes: meshes.length, shadowCasters, textures, emissiveMaterials }
+}
+
+const rowNight: { material: THREE.MeshStandardMaterial | null; shown: number } = { material: null, shown: -1 }
+
+/** Game calls this where it writes the lamps' uniform: one colour write, and only when the lamp has moved (NEAR_ROW_NIGHT). */
+export function setNearRowLamp(lamp: number) {
+  if (!rowNight.material || lamp === rowNight.shown) return
+  rowNight.shown = lamp
+  rowNight.material.color.setScalar(nearRowNightScalar(lamp, GFX.nearRowNight))
 }
 
 const KIND_CODE: Record<NearRowPiece['kind'], number> = { house: 1, wall: 2, hedge: 3, shed: 4, vending: 5, bikes: 6, carport: 7, kura: 8, barn: 9, garden: 10 }
