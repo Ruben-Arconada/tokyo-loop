@@ -2,7 +2,20 @@ import * as THREE from 'three'
 import { GFX } from './gfxFlags'
 import { QUALITY } from './quality'
 import { registerWarmupMaterial } from './warmup'
-import { TERRAIN_ALBEDO, TERRAIN_BASE, TERRAIN_NOISE_SIZE, TERRAIN_TONE_VECTOR, paintTerrainNoise, relAlbedo } from './terrainArt'
+import {
+  OCC_WORDS,
+  PARCEL,
+  RIBBON_EDGE,
+  TERRAIN_ALBEDO,
+  TERRAIN_BASE,
+  TERRAIN_NOISE_SIZE,
+  TERRAIN_TONE_VECTOR,
+  paintTerrainNoise,
+  parcelGlsl,
+  parcelOccupancy,
+  parcelSeason,
+  relAlbedo,
+} from './terrainArt'
 import { FLECK_ALBEDO, FRESH_GAIN, groundGrade, type SeasonId } from './seasonLook'
 import { srgbToLinear } from './trackBed'
 
@@ -227,7 +240,24 @@ const uniforms = {
   uTerrSnow: { value: 0 },
   /** x fleck, y fresh, z contrast, w verge (seasonLook.ts GroundGrade). Spring's, so the first frame before applyAtmosphere is not summer's. */
   uTerrSeason: { value: new THREE.Vector4(0, 0, 1, 0) },
+  /**
+   * The parcels' season (D4-5), linear: [paddy rgb, water] · [field soil rgb,
+   * furrow shade] · [crop rgb, crop cover]. Written by setTerrainSeason only.
+   * Spring's, like uTerrSeason, until the first season write.
+   */
+  uTerrParcel: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
 }
+
+/** Paddy, field and crop for a season, into the parcels' uniform. */
+function writeParcelSeason(season: SeasonId) {
+  const p = parcelSeason(season)
+  const lin = (c: readonly number[]) => c.map(srgbToLinear) as [number, number, number]
+  const [a, b, c] = uniforms.uTerrParcel.value
+  a.set(...lin(p.paddy), p.water)
+  b.set(...lin(p.field), p.furrowShade)
+  c.set(...lin(p.crop), p.cropCover)
+}
+writeParcelSeason('spring')
 
 /** Whether this load runs the one-read variant: the URL flag for an A/B, or the 'low' level. */
 export const TERRAIN_LITE: boolean = GFX.terrainLite || QUALITY.terrainLite
@@ -242,6 +272,7 @@ export function setTerrainSeason(season: SeasonId) {
   const g = groundGrade(season, GFX.seasons === 'legacy')
   seasonFleck = g.fleck
   uniforms.uTerrSeason.value.set(g.fleck * viewFleck, g.fresh, g.contrast, g.verge)
+  writeParcelSeason(season)
 }
 
 /**
@@ -285,6 +316,223 @@ function noiseTexture(maxAnisotropy: number): THREE.DataTexture {
 const glslVec3 = (c: readonly number[]) => `vec3(${c.map((v) => v.toFixed(5)).join(', ')})`
 const f = (v: number) => v.toFixed(6)
 
+// ── Parcels (D4-5) ──────────────────────────────────────────────────────────
+// The GLSL and every number are terrainArt.ts's (`parcelGlsl`, with
+// `parcelAt` its twin, tested under node); this file splices it in and gives
+// it the one thing node cannot: what the builders planted. A paddy never
+// holds a house, a tree or a prop (AGENTS 0.2.4 rule 7), so the first time a
+// terrain program is built the material reads the finished scene once —
+// every static footprint near the line — into a 32 768-bit table baked into
+// the shader text as a constant (no uniform, no texture, no CPU per frame).
+// The first compile is after every builder (Game: renderOnce, then the
+// warm-up); a context restore recompiles from the same memoised text.
+//
+// Out of `?parcels=off` entirely: that build's shader text is today's, byte
+// for byte. The program key does not change (one variant per load).
+
+/** The mesh each terrain material draws, recorded by warmTerrain: the way back to the scene. */
+const terrainHosts = new WeakMap<THREE.Material, THREE.Object3D>()
+/** One occupancy table per material, built at its first compile and kept (same text on every recompile). */
+const terrainOcc = new WeakMap<THREE.Material, Uint32Array>()
+
+/**
+ * Not "something standing in a field" (by semantic group): the ground, the
+ * track and its furniture, the far backdrops — and the thin things a paddy
+ * really does hold (utility and catenary poles, signposts) or that only
+ * bound it (the line's fence strip, D4-4).
+ */
+const NOT_A_FOOTPRINT =
+  /^(ground-plane|embankment|trackside-wear|ballast-bed|rails|sleepers|sleeper-shadows|catenary-|utility-|approach-poles|neon-sign-poles|veg-corridor|platform-|tunnel-|trench-|skyline-towers|horizon-peaks|road-mountains|fuji-|mountain-road|enoshima-island|beach-sand|petal-)/
+/** Past this from the line nothing is ever within the parcels' 250 u of an eye. */
+const OCC_REACH = 330
+/** A footprint wider than this is a merged pool: its vertices are sampled instead of its box. */
+const OCC_BOX_MAX = 60
+
+/** The ribbon's rings, from its own geometry: where a world point sits in (lateral, s). */
+interface RibbonLocator {
+  /** (lateral, s) of a point within ~130 u of the line, else null. */
+  locate(x: number, z: number): readonly [number, number] | null
+  /** Whether a point is within about `OCC_REACH` of the line (64 u buckets). */
+  near(x: number, z: number): boolean
+}
+
+function ribbonLocator(host: THREE.Object3D): RibbonLocator | null {
+  const geo = (host as THREE.Mesh).geometry as THREE.BufferGeometry | undefined
+  const pos = geo?.getAttribute('position')
+  const uv = geo?.getAttribute('uv')
+  if (!pos || !uv || pos.count % 4 !== 0) return null
+  host.updateWorldMatrix(true, false)
+  const m = host.matrixWorld
+  const rings = pos.count / 4
+  const cx = new Float32Array(rings)
+  const cz = new Float32Array(rings)
+  const nx = new Float32Array(rings)
+  const nz = new Float32Array(rings)
+  const ss = new Float32Array(rings)
+  const ok = new Uint8Array(rings)
+  const a = new THREE.Vector3()
+  const b = new THREE.Vector3()
+  for (let i = 0; i < rings; i++) {
+    a.fromBufferAttribute(pos, i * 4 + 1).applyMatrix4(m)
+    b.fromBufferAttribute(pos, i * 4 + 2).applyMatrix4(m)
+    cx[i] = (a.x + b.x) / 2
+    cz[i] = (a.z + b.z) / 2
+    const l = Math.hypot(b.x - a.x, b.z - a.z) || 1
+    nx[i] = (b.x - a.x) / l
+    nz[i] = (b.z - a.z) / l
+    ss[i] = uv.getY(i * 4 + 1) * EMBANKMENT_UV_TILE
+    ok[i] = Math.abs(uv.getX(i * 4 + 1) * EMBANKMENT_UV_TILE) < PARCEL.lateralMax ? 1 : 0
+  }
+  const CELL = 64
+  const grid = new Map<number, number[]>()
+  const keyOf = (gx: number, gz: number) => (gx + 4096) * 8192 + (gz + 4096)
+  for (let i = 0; i < rings; i++) {
+    if (!ok[i]) continue
+    const k = keyOf(Math.floor(cx[i] / CELL), Math.floor(cz[i] / CELL))
+    const list = grid.get(k)
+    if (list) list.push(i)
+    else grid.set(k, [i])
+  }
+  const reach = new Set<number>()
+  const R = Math.ceil(OCC_REACH / CELL)
+  for (const k of grid.keys()) {
+    const gx0 = Math.floor(k / 8192) - 4096
+    const gz0 = (k % 8192) - 4096
+    for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) if (dx * dx + dz * dz <= R * R) reach.add(keyOf(gx0 + dx, gz0 + dz))
+  }
+  const near = (x: number, z: number) => reach.has(keyOf(Math.floor(x / CELL), Math.floor(z / CELL)))
+  const locate = (x: number, z: number) => {
+    const gx = Math.floor(x / CELL)
+    const gz = Math.floor(z / CELL)
+    let best = -1
+    let bd = Infinity
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) {
+        for (const i of grid.get(keyOf(gx + dx, gz + dz)) ?? []) {
+          const d = (cx[i] - x) ** 2 + (cz[i] - z) ** 2
+          if (d < bd) {
+            bd = d
+            best = i
+          }
+        }
+      }
+    }
+    if (best < 0) return null
+    const ox = x - cx[best]
+    const oz = z - cz[best]
+    // Along: the tangent (s grows with the ring index) is the normal turned back a quarter.
+    const along = ox * nz[best] - oz * nx[best]
+    return [ox * nx[best] + oz * nz[best], ss[best] + along] as const
+  }
+  return { locate, near }
+}
+
+/** Every static footprint's sample points (x, z) within reach of the line. */
+function footprintPoints(root: THREE.Object3D, near: (x: number, z: number) => boolean): [number, number][] {
+  const out: [number, number][] = []
+  const box = new THREE.Box3()
+  const m = new THREE.Matrix4()
+  const im = new THREE.Matrix4()
+  const v = new THREE.Vector3()
+  const addBox = (b: THREE.Box3) => {
+    if (b.max.y - b.min.y < 0.8) return // flat: a decal, a carpet, a shadow
+    const w = b.max.x - b.min.x
+    const d = b.max.z - b.min.z
+    if (w > OCC_BOX_MAX || d > OCC_BOX_MAX) return
+    const step = 3.5
+    const nx = Math.max(1, Math.ceil((w + 2) / step))
+    const nz = Math.max(1, Math.ceil((d + 2) / step))
+    for (let i = 0; i <= nx; i++) {
+      for (let j = 0; j <= nz; j++) {
+        const x = b.min.x - 1 + ((w + 2) * i) / nx
+        const z = b.min.z - 1 + ((d + 2) * j) / nz
+        if (near(x, z)) out.push([x, z])
+      }
+    }
+  }
+  const walk = (o: THREE.Object3D) => {
+    if (o.userData.dynamic) return
+    const group = o.userData.semanticGroup as string | undefined
+    if (group && NOT_A_FOOTPRINT.test(group)) return
+    const mesh = o as THREE.Mesh
+    // Visibility is NOT asked: the draw distance toggles it from wherever the first camera
+    // stands, and the table must be the world's, the same on every load.
+    if (mesh.isMesh) {
+      const geo = mesh.geometry as THREE.BufferGeometry
+      const mat = mesh.material as THREE.Material
+      if (geo?.getAttribute('position') && !(mat && (mat as THREE.Material).colorWrite === false)) {
+        if (!geo.boundingBox) geo.computeBoundingBox()
+        o.updateWorldMatrix(true, false)
+        const inst = o as THREE.InstancedMesh
+        if (inst.isInstancedMesh) {
+          for (let i = 0; i < inst.count; i++) {
+            inst.getMatrixAt(i, im)
+            m.multiplyMatrices(o.matrixWorld, im)
+            addBox(box.copy(geo.boundingBox!).applyMatrix4(m))
+          }
+        } else {
+          box.copy(geo.boundingBox!).applyMatrix4(o.matrixWorld)
+          if (box.max.x - box.min.x <= OCC_BOX_MAX && box.max.z - box.min.z <= OCC_BOX_MAX) addBox(box)
+          else if (box.max.y - box.min.y >= 0.8) {
+            // A merged pool (a district's fabric, a station shell): its vertices are its footprints.
+            const pos = geo.getAttribute('position')
+            for (let i = 0; i < pos.count; i++) {
+              v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld)
+              if (near(v.x, v.z)) out.push([v.x, v.z])
+            }
+          }
+        }
+      }
+    }
+    for (const c of o.children) walk(c)
+  }
+  walk(root)
+  return out
+}
+
+/** The occupancy table of one terrain material (built once; empty without a host or a scene). */
+function occupancyFor(mat: THREE.Material, emb: boolean): Uint32Array {
+  const known = terrainOcc.get(mat)
+  if (known) return known
+  const host = terrainHosts.get(mat)
+  let occ: Uint32Array = new Uint32Array(OCC_WORDS)
+  if (host) {
+    let root: THREE.Object3D = host
+    while (root.parent) root = root.parent
+    const t0 = performance.now()
+    // The ribbon locates every point in (lateral, s); the plane needs the ribbon's locator
+    // only to know what is within reach of the line.
+    let ribbon: THREE.Object3D | undefined
+    root.traverse((o) => {
+      if (o.userData.semanticGroup === 'embankment') ribbon = o
+    })
+    const rl = ribbon ? ribbonLocator(ribbon) : null
+    const near = (x: number, z: number) => {
+      if (!rl) return false
+      if (!emb) return rl.near(x, z)
+      const ls = rl.locate(x, z)
+      return !!ls && Math.abs(ls[0]) <= RIBBON_EDGE + 2
+    }
+    const res = parcelOccupancy(footprintPoints(root, near), emb && rl ? rl.locate : undefined)
+    occ = res.occ
+    if (import.meta.env.DEV) {
+      const bits = occ.reduce((n, w) => n + popcount(w), 0)
+      // For audits (the capture harness reads it): cells marked, bits set, build time.
+      const report = JSON.parse(document.documentElement.dataset.parcels ?? '{}')
+      report[emb ? 'embankment' : 'plane'] = { marked: res.marked, bits, of: OCC_WORDS * 32, ms: Math.round(performance.now() - t0) }
+      document.documentElement.dataset.parcels = JSON.stringify(report)
+    }
+  }
+  terrainOcc.set(mat, occ)
+  return occ
+}
+
+function popcount(w: number): number {
+  w = w - ((w >>> 1) & 0x55555555)
+  w = (w & 0x33333333) + ((w >>> 2) & 0x33333333)
+  return (((w + (w >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24
+}
+
 export type TerrainSurface = 'plane' | 'embankment'
 
 /**
@@ -307,6 +555,8 @@ export function createTerrainMaterial(surface: TerrainSurface, maxAnisotropy: nu
     return l.map((v) => v / y)
   }
   mat.onBeforeCompile = (shader) => {
+    const parcels = GFX.parcels ? parcelGlsl(emb, lite, occupancyFor(mat, emb)) : null
+    if (parcels) shader.uniforms.uTerrParcel = uniforms.uTerrParcel
     shader.uniforms.uTerrNoise = uniforms.uTerrNoise
     shader.uniforms.uTerrSnow = uniforms.uTerrSnow
     shader.uniforms.uTerrSeason = uniforms.uTerrSeason
@@ -319,7 +569,7 @@ attribute vec4 aTerrMin;
 varying vec2 vTerrXZ;
 varying vec4 vTerrOrg;
 varying vec4 vTerrMin;
-${emb ? 'varying float vTerrLat;' : ''}`,
+${emb ? 'varying float vTerrLat;' : ''}${parcels && emb ? '\nvarying float vTerrS;' : ''}`,
       )
       .replace(
         '#include <project_vertex>',
@@ -327,7 +577,7 @@ ${emb ? 'varying float vTerrLat;' : ''}`,
 vTerrXZ = (modelMatrix * vec4(transformed, 1.0)).xz;
 vTerrOrg = aTerrOrg;
 vTerrMin = aTerrMin;
-${emb ? `vTerrLat = uv.x * ${f(EMBANKMENT_UV_TILE)};` : ''}`,
+${emb ? `vTerrLat = uv.x * ${f(EMBANKMENT_UV_TILE)};` : ''}${parcels && emb ? `\nvTerrS = uv.y * ${f(EMBANKMENT_UV_TILE)};` : ''}`,
       )
     const read = lite
       ? `vec4 tL = texture2D(uTerrNoise, vTerrXZ * ${f(1 / TILE_LITE)});
@@ -372,7 +622,7 @@ uniform vec4 uTerrSeason;
 varying vec2 vTerrXZ;
 varying vec4 vTerrOrg;
 varying vec4 vTerrMin;
-${emb ? 'varying float vTerrLat;' : ''}`,
+${emb ? 'varying float vTerrLat;' : ''}${parcels ? '\n' + parcels.common : ''}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -408,7 +658,7 @@ terrV *= 1.0 - ${f(MINERAL_CALM)} * terrMinW;
 vec3 terrDetail = vec3(max(0.15, 1.0 + terrV));
 terrDetail *= vec3(1.0) + ${glslVec3(TERRAIN_TONE_VECTOR)} * (terrTone * ${f(2 * TONE_AMP)} * (1.0 - uTerrSnow) * (1.0 - terrMinW));
 diffuseColor.rgb *= terrDetail * ${f(TERRAIN_BASE)};
-${lite ? '' : `// Spring flowers (the lite read has no fine channel to draw them from).
+${parcels ? 'terrPGrass = diffuseColor.rgb;\n' : ''}${lite ? '' : `// Spring flowers (the lite read has no fine channel to draw them from).
 // Mixed over the FINISHED grass albedo so the value mottle does not darken
 // a flower, at a luminance relative to that grass (see FLECK_GAIN).
 {
@@ -426,9 +676,13 @@ vec3 terrFlCol = tN.g < ${f(FLECK_YELLOW_BELOW)} ? ${glslVec3(hueOf(FLECK_ALBEDO
 // diffuseColor already carries the wet multiplier, so the flower does too.
 float terrFlY = min(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * ${f(FLECK_GAIN)}, ${f(FLECK_MAX)});
 diffuseColor.rgb = mix(diffuseColor.rgb, terrFlCol * terrFlY, terrFl);
-}`}
+}`}${parcels ? '\n' + parcels.color : ''}
 }`,
       )
+    if (parcels) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <opaque_fragment>', `${parcels.light}\n#include <opaque_fragment>`)
+    }
   }
   mat.customProgramCacheKey = () => `terrain-${surface}-${lite ? 'lite' : 'full'}${far ? '' : '-nearmid'}`
   return mat
@@ -436,5 +690,6 @@ diffuseColor.rgb = mix(diffuseColor.rgb, terrFlCol * terrFlY, terrFl);
 
 /** Registers a terrain material with the program warm-up (see warmup.ts), with the mesh that draws it. */
 export function warmTerrain(mat: THREE.Material, host: THREE.Object3D) {
+  terrainHosts.set(mat, host)
   registerWarmupMaterial(mat, host)
 }
