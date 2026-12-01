@@ -1810,3 +1810,113 @@ html.cctv-legacy body.cctv-look .game-canvas {
 @media (orientation: landscape) and (max-height: 480px) and (min-aspect-ratio: 3/2) and (pointer: coarse) {
   .hud-rc .notch-readout { display: none; }
 }
+
+
+/* ================= Wide cab view: the HUD around the desk (D5-H) =================
+   The wide view (cabView.ts, D4-1) frames the desk's mandatory instruments —
+   the 戸締 / ATS / 非常 strip on the left, 次は / NEXT on the right — along the
+   bottom of the screen, and the platform at a stop on the left or right edge
+   with its attendant and the stopped driver's 駅名標. The HUD laid out for the
+   classic view sat on all of them: the load and score chips on 戸締 and half
+   of ATS at 640×480, the lever's printed scale on 次は, and the view / sound
+   chips with the load block over the platform attendant at 667×375.
+   Measured with the DOM's own rects against the projected lamps, the
+   attendant and the 駅名標 (Lena's gate): nothing on 戸締, ATS or 次は, the
+   attendant and the board clear at every one of the 30 stops.
+
+   `html.cabview-wide` is set by UI.ts only while the wide lens is the one in
+   force on the CAB camera (Pause → Cab view = Wide, the cab camera, and not
+   `?frame=legacy`). EVERY rule below hangs off `:root.hud-rc.cabview-wide`:
+   the classic view (the default), the outside cameras and `?hud=legacy` keep
+   0.2.4's HUD exactly, at every size — and so does the classic lens, which
+   is fitted to the HUD's rects.
+
+   Landscape phone: the view and sound chips go up under the top row on the
+   left (over the sky — never over the platform); load and score become one
+   26px line at the bottom, left of the lever; the rail warning takes
+   the left slot after the two chips; the door / speed row drops to 2px off
+   the bottom edge, under the strip's lamps instead of on them. */
+@media (orientation: landscape) and (max-height: 480px) and (min-aspect-ratio: 3/2) {
+  :root.hud-rc.cabview-wide .cam-chip, :root.hud-rc.cabview-wide .mute-chip { top: var(--hud-under-row); bottom: auto; }
+  /* Load + score: one 26px line along the bottom edge, between the speed
+     chips and the lever's printed scale, under 次は / NEXT. Its band is
+     inside the door / speed row's, so it adds no HUD rect the wide lens has
+     to dodge: under the top row (in the windscreen core's columns) it pushed
+     the lens from 53.05° to 55–57° at 667×375 (+16 draws at Uji, the desk's
+     lamps back under the door row) and sat on the 駅名標 of the stops with
+     their platform on the right; at the end of the top row it took the
+     next-stop pill's width (19 of 30 names cut at 667). Not a control: it
+     needs no 44px. */
+  :root.hud-rc.cabview-wide .hud-left-stack {
+    top: auto;
+    bottom: calc(var(--safe-bottom) + 2px);
+    left: auto;
+    /* The lever's column: its 48px rail, the 26px printed scale beside it
+       (shown while held) and their gaps. */
+    right: calc(var(--safe-right) + var(--space-2) + 48px + var(--space-2) + 26px + var(--space-2));
+    flex-direction: row;
+    min-width: 0;
+    max-width: none;
+    height: 26px;
+  }
+  :root.hud-rc.cabview-wide .occupancy-chip {
+    height: 26px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 var(--space-2);
+    border-bottom: var(--chip-border);
+    border-right: 0;
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+  }
+  :root.hud-rc.cabview-wide .occupancy-bar { order: 2; flex: none; width: 28px; height: 4px; }
+  :root.hud-rc.cabview-wide .occupancy-label { margin-top: 0; line-height: 26px; }
+  :root.hud-rc.cabview-wide .score-chip {
+    height: 26px;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 0 var(--space-2);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  }
+  :root.hud-rc.cabview-wide .score-value, :root.hud-rc.cabview-wide .score-best { line-height: 26px; }
+  :root.hud-rc.cabview-wide .rail-chip { right: auto; left: calc(var(--safe-left) + var(--space-3) + 2 * (44px + var(--space-2))); }
+  :root.hud-rc.cabview-wide .hud-bottom { bottom: calc(var(--safe-bottom) + 2px); }
+  :root.hud-rc.cabview-wide .controller-eb { bottom: calc(var(--safe-bottom) + 2px); }
+}
+/* From 800 CSS px the wide lens is a shade narrower and the strip's lamps sit
+   2px lower: the door / speed row goes down onto the safe edge itself (on an
+   iPhone that is still the home indicator's 21px above the glass's edge). At
+   844×390 the 2px row still took 4 % of the 戸締 and ATS cells' legends. */
+@media (orientation: landscape) and (max-height: 480px) and (min-aspect-ratio: 3/2) and (min-width: 800px) {
+  :root.hud-rc.cabview-wide .hud-bottom, :root.hud-rc.cabview-wide .controller-eb { bottom: var(--safe-bottom); }
+}
+/* A 4:3-ish window short of height (640×480), wide view only. The chips of
+   the left column stood on the platform attendant, the score chip on the
+   戸締 lamp, and the lever's printed scale on 次は. Every control here
+   becomes a 44px target, which this size never had. The load and score
+   chips go up under the route diagram, side by side, over the sky; the rail
+   warning goes to the middle of that band. The wide lens puts 戸締 at the
+   left edge and 次は under the lever's column, so the lever rises off the
+   desk (its rail a little shorter) and view and sound take the bottom-right
+   corner it left. */
+@media (orientation: landscape) and (max-height: 600px) and (max-aspect-ratio: 1499/1000) {
+  :root.hud-rc.cabview-wide .hud-left-stack {
+    display: flex;
+    position: absolute;
+    left: calc(var(--safe-left) + var(--space-3));
+    top: calc(var(--safe-top) + var(--hud-band-top) + 24px);
+    gap: var(--space-2);
+    align-items: flex-start;
+  }
+  :root.hud-rc.cabview-wide .hud-left-stack > .occupancy-chip, :root.hud-rc.cabview-wide .hud-left-stack > .score-chip { position: static; }
+  :root.hud-rc.cabview-wide .rail-chip { top: calc(var(--safe-top) + var(--hud-band-top) + 24px); right: auto; left: 50%; transform: translateX(-50%); }
+  :root.hud-rc.cabview-wide .mute-chip { width: 44px; height: 44px; }
+  :root.hud-rc.cabview-wide .cam-chip, :root.hud-rc.cabview-wide .door-btn { min-height: 44px; }
+  :root.hud-rc.cabview-wide .hud-menu-btn { width: 44px; height: 44px; }
+  :root.hud-rc.cabview-wide .controller { bottom: calc(var(--safe-bottom) + 27vh); }
+  :root.hud-rc.cabview-wide .controller-track { height: calc(min(38vh, 297px) + 2 * var(--lever-pad)); }
+  :root.hud-rc.cabview-wide .mute-chip, :root.hud-rc.cabview-wide .cam-chip { top: auto; bottom: calc(var(--safe-bottom) + var(--space-2)); left: auto; }
+  :root.hud-rc.cabview-wide .mute-chip { right: calc(var(--safe-right) + var(--space-2)); }
+  :root.hud-rc.cabview-wide .cam-chip { right: calc(var(--safe-right) + var(--space-2) + 44px + var(--space-2)); }
+}

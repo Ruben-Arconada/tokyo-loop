@@ -4,7 +4,7 @@ import { TEAM, AUTHOR_CREDIT } from '../data/team'
 import { SEASONS, WEATHERS, weatherFace, rainPhaseKey, type Season, type Weather } from '../game/Seasons'
 import { CAMERA_MODES, type CameraMode } from '../game/cameraModes'
 import { getQuality, getQualityPreference, setQualityPreference, type QualityLevel } from '../game/quality'
-import { CAB_VIEWS, getCabView, setCabView, type CabView } from '../game/cabView'
+import { CAB_VIEWS, CAB_VIEW_EVENT, getCabView, setCabView, type CabView } from '../game/cabView'
 import { Schedule, SCHEDULE_LEVELS, ON_TIME_TOLERANCE, LATE_TOLERANCE, type ScheduleLevel } from '../game/Schedule'
 import type { DayPhase } from '../game/DayNightCycle'
 import { DoorTapGuard, doorPhaseActionable, type DoorPhase } from './doorButton'
@@ -14,6 +14,8 @@ import { tt, type TesterKey } from '../i18n/tester'
 import { armTesterGesture, isTesterMode } from '../tester'
 import { GFX } from '../game/gfxFlags'
 import { HUD_WAKE_MS, accessoriesDimmed, nextRunning } from './hudCruise'
+import { markPressed, optionGroup } from './optionGroup'
+import { paintWideHud, wideHudActive } from './cabViewHud'
 // The MIT licence of three.js, read from the package itself so the copyright
 // line can never fall out of step with the version that is actually bundled.
 // The licence asks for one thing — that the notice travels with every copy —
@@ -321,6 +323,14 @@ export class UI {
     // The landscape phone layout (last block of style.css) hangs off this
     // class, so `?hud=legacy` brings back the 0.2.3 HUD in one switch.
     if (GFX.hudLandscape) document.documentElement.classList.add('hud-rc')
+    // The wide cab view lays the HUD out around the desk it shows (style.css,
+    // "Wide cab view"; cabViewHud.ts says when). Kept in step with Pause →
+    // Cab view by the same event the lens listens to — and registered HERE,
+    // before Game adds its own listener, so the lens is re-solved against the
+    // HUD it will sit under. A change of camera repaints it in
+    // setCameraMode, which Game calls before it re-solves the lens.
+    this.paintWideHud()
+    window.addEventListener(CAB_VIEW_EVENT, () => this.paintWideHud())
     // The platform camera's RC filter (style.css, station camera block).
     if (GFX.cctvLegacy) document.documentElement.classList.add('cctv-legacy')
     // 'low' is the lite variant: no backdrop blur at all, moving or not.
@@ -688,6 +698,10 @@ export class UI {
     this.doorBtn.setAttribute('aria-label', doorSpokenLabel(phase))
   }
 
+  private paintWideHud() {
+    paintWideHud(document.documentElement, wideHudActive(getCabView(), this.cameraMode, GFX.frame === 'legacy'))
+  }
+
   private paintCamera() {
     const m = CAMERA_MODES.find((x) => x.id === this.cameraMode)!
     const view = t(`camera.${m.id}`)
@@ -738,22 +752,22 @@ export class UI {
         <p class="atmo-hint" ${i18n('atmo.hint')}></p>
         <div class="atmo-sections">
           <section class="atmo-section">
-            <h3 ${i18n('atmo.time')}></h3>
-            <div class="atmo-grid atmo-grid-time">
+            <h3 id="atmo-opt-time" ${i18n('atmo.time')}></h3>
+            <div class="atmo-grid atmo-grid-time" role="group" aria-labelledby="atmo-opt-time">
               ${TIME_PRESETS.map((p) => `<button data-hour="${p.hour}"><span aria-hidden="true">${p.icon}</span><span ${i18n(p.key)}></span></button>`).join('')}
             </div>
           </section>
           <section class="atmo-section">
-            <h3 ${i18n('atmo.season')}></h3>
-            <div class="atmo-grid">
-              ${SEASONS.map((s) => `<button data-season="${s.id}"><span class="atmo-icon">${s.icon}</span><span ${i18n(`season.${s.id}`)}></span></button>`).join('')}
+            <h3 id="atmo-opt-season" ${i18n('atmo.season')}></h3>
+            <div class="atmo-grid" role="group" aria-labelledby="atmo-opt-season">
+              ${SEASONS.map((s) => `<button data-season="${s.id}" aria-pressed="false"><span class="atmo-icon">${s.icon}</span><span ${i18n(`season.${s.id}`)}></span></button>`).join('')}
             </div>
           </section>
           <section class="atmo-section">
-            <h3 ${i18n('atmo.weather')}></h3>
-            <div class="atmo-grid atmo-grid-weather">
-              <button class="atmo-auto" data-weather-auto><span class="atmo-icon">🔄</span><span class="atmo-weather-label" ${i18n('atmo.auto')}></span></button>
-              ${WEATHERS.map((w) => `<button data-weather="${w.id}"><span class="atmo-icon">${w.icon}</span><span class="atmo-weather-label"></span></button>`).join('')}
+            <h3 id="atmo-opt-weather" ${i18n('atmo.weather')}></h3>
+            <div class="atmo-grid atmo-grid-weather" role="group" aria-labelledby="atmo-opt-weather">
+              <button class="atmo-auto" data-weather-auto aria-pressed="false"><span class="atmo-icon">🔄</span><span class="atmo-weather-label" ${i18n('atmo.auto')}></span></button>
+              ${WEATHERS.map((w) => `<button data-weather="${w.id}" aria-pressed="false"><span class="atmo-icon">${w.icon}</span><span class="atmo-weather-label"></span></button>`).join('')}
             </div>
             <p class="atmo-auto-hint hidden" ${i18n('atmo.autoHint')}></p>
             <p class="atmo-phase hidden"></p>
@@ -891,7 +905,7 @@ export class UI {
 
   /** Marks the AUTO weather chip; individual weathers stay tappable (tapping one leaves auto). */
   setWeatherAuto(auto: boolean) {
-    this.atmoOverlay.querySelector('[data-weather-auto]')!.classList.toggle('active', auto)
+    markPressed(this.atmoOverlay.querySelectorAll<HTMLElement>('[data-weather-auto]'), () => auto)
     this.atmoOverlay.querySelector('.atmo-auto-hint')!.classList.toggle('hidden', !auto)
   }
 
@@ -939,8 +953,8 @@ export class UI {
     const face = weatherFace(weather, season)
     this.atmoGlyphEl.textContent = `${s.icon}${face.icon}`
     this.atmoChip.setAttribute('aria-label', t('hud.atmo.now', { season: t(`season.${season}`), weather: t(face.key) }))
-    this.atmoOverlay.querySelectorAll<HTMLButtonElement>('[data-season]').forEach((b) => b.classList.toggle('active', b.dataset.season === season))
-    this.atmoOverlay.querySelectorAll<HTMLButtonElement>('[data-weather]').forEach((b) => b.classList.toggle('active', b.dataset.weather === weather))
+    markPressed(this.atmoOverlay.querySelectorAll<HTMLButtonElement>('[data-season]'), (b) => b.dataset.season === season)
+    markPressed(this.atmoOverlay.querySelectorAll<HTMLButtonElement>('[data-weather]'), (b) => b.dataset.weather === weather)
     this.updateAtmoPhase(season, weather, hour)
   }
 
@@ -1056,48 +1070,50 @@ export class UI {
         <h2 ${i18n('menu.title')}></h2>
         ${this.buildStampHtml()}
         <button class="btn-resume" ${i18n('menu.resume')}></button>
-        <div class="time-scale-row">
-          <span ${i18n('menu.timeScale')}></span>
-          <div class="time-scale-buttons">
-            <button data-scale="0.3" ${i18n('menu.timeScale.slow')}></button>
-            <button data-scale="1" class="active" ${i18n('menu.timeScale.normal')}></button>
-            <button data-scale="4" ${i18n('menu.timeScale.fast')}></button>
-          </div>
-        </div>
+        ${optionGroup({
+          id: 'menu-opt-timescale',
+          block: 'time-scale-row',
+          titleClass: '',
+          titleAttrs: i18n('menu.timeScale'),
+          row: 'time-scale-buttons',
+          buttons: `
+            <button data-scale="0.3" aria-pressed="false" ${i18n('menu.timeScale.slow')}></button>
+            <button data-scale="1" class="active" aria-pressed="true" ${i18n('menu.timeScale.normal')}></button>
+            <button data-scale="4" aria-pressed="false" ${i18n('menu.timeScale.fast')}></button>`,
+        })}
         <button class="btn-atmo" ${i18n('menu.atmo')}></button>
         <button class="btn-teleport" ${i18n('teleport.title')}></button>
-        <div class="perf-block">
-          <span class="perf-title" ${i18n('menu.timetable')}></span>
-          <div class="pa-lang-row sched-row">
-            ${SCHEDULE_LEVELS.map((l) => `<button data-sched="${l.id}" ${i18n(`schedule.${l.id}`)} ${i18nTitle(`schedule.${l.id}.hint`)}></button>`).join('')}
-          </div>
-        </div>
-        <div class="perf-block">
-          <span class="perf-title" ${i18n('menu.quality')}></span>
-          <div class="pa-lang-row quality-row">
-            <button data-quality="high" ${i18n('menu.quality.high')}></button>
-            <button data-quality="low" ${i18n('menu.quality.low')}></button>
-          </div>
-          <p class="quality-hint hidden"><span ${i18n('menu.quality.hint')}></span> <button class="btn-quality-reload" ${i18n('menu.quality.reload')}></button></p>
-        </div>
-        <div class="perf-block">
-          <span class="perf-title" ${i18n('menu.cabView')}></span>
-          <div class="pa-lang-row cabview-row">
-            ${CAB_VIEWS.map((v) => `<button data-cabview="${v}" aria-pressed="false"><span class="cabview-mark" aria-hidden="true" hidden>✓ </span><span ${i18n(`menu.cabView.${v}`)}></span></button>`).join('')}
-          </div>
-        </div>
-        <div class="perf-block">
-          <span class="perf-title" ${i18n('menu.pa')}></span>
-          <div class="pa-lang-row">
-            <button data-pa="es"><span lang="ja">日本語</span> + <span lang="es">Español</span></button>
-            <button data-pa="en"><span lang="ja">日本語</span> + <span lang="en">English</span></button>
-            <button data-pa="off" ${i18n('menu.pa.off')}></button>
-          </div>
-        </div>
-        <div class="perf-block">
-          <span class="perf-title">${LANGUAGE_HEADING}</span>
-          <div class="pa-lang-row lang-switch">${languageButtons()}</div>
-        </div>
+        ${optionGroup({
+          id: 'menu-opt-timetable',
+          titleAttrs: i18n('menu.timetable'),
+          row: 'pa-lang-row sched-row',
+          buttons: SCHEDULE_LEVELS.map((l) => `<button data-sched="${l.id}" aria-pressed="false" ${i18n(`schedule.${l.id}`)} ${i18nTitle(`schedule.${l.id}.hint`)}></button>`).join(''),
+        })}
+        ${optionGroup({
+          id: 'menu-opt-quality',
+          titleAttrs: i18n('menu.quality'),
+          row: 'pa-lang-row quality-row',
+          buttons: `
+            <button data-quality="high" aria-pressed="false" ${i18n('menu.quality.high')}></button>
+            <button data-quality="low" aria-pressed="false" ${i18n('menu.quality.low')}></button>`,
+          after: `<p class="quality-hint hidden"><span ${i18n('menu.quality.hint')}></span> <button class="btn-quality-reload" ${i18n('menu.quality.reload')}></button></p>`,
+        })}
+        ${optionGroup({
+          id: 'menu-opt-cabview',
+          titleAttrs: i18n('menu.cabView'),
+          row: 'pa-lang-row cabview-row',
+          buttons: CAB_VIEWS.map((v) => `<button data-cabview="${v}" aria-pressed="false"><span class="cabview-mark" aria-hidden="true" hidden>✓ </span><span ${i18n(`menu.cabView.${v}`)}></span></button>`).join(''),
+        })}
+        ${optionGroup({
+          id: 'menu-opt-pa',
+          titleAttrs: i18n('menu.pa'),
+          row: 'pa-lang-row',
+          buttons: `
+            <button data-pa="es" aria-pressed="false"><span lang="ja">日本語</span> + <span lang="es">Español</span></button>
+            <button data-pa="en" aria-pressed="false"><span lang="ja">日本語</span> + <span lang="en">English</span></button>
+            <button data-pa="off" aria-pressed="false" ${i18n('menu.pa.off')}></button>`,
+        })}
+        ${optionGroup({ id: 'menu-opt-lang', titleText: LANGUAGE_HEADING, row: 'pa-lang-row lang-switch', buttons: languageButtons() })}
         <div class="perf-block">
           <span class="perf-title" ${i18n('menu.controls')}></span>
           <ul class="controls-help">
@@ -1133,7 +1149,7 @@ export class UI {
     const qualityButtons = el.querySelectorAll<HTMLButtonElement>('[data-quality]')
     const qualityHint = el.querySelector<HTMLElement>('.quality-hint')!
     const paintQuality = (level: QualityLevel, pending: boolean) => {
-      qualityButtons.forEach((b) => b.classList.toggle('active', b.dataset.quality === level))
+      markPressed(qualityButtons, (b) => b.dataset.quality === level)
       qualityHint.classList.toggle('hidden', !pending)
     }
     paintQuality(getQualityPreference(), getQualityPreference() !== getQuality())
@@ -1202,8 +1218,7 @@ export class UI {
     }
     el.querySelectorAll('.time-scale-buttons button').forEach((btn) => {
       btn.addEventListener('click', () => {
-        el.querySelectorAll('.time-scale-buttons button').forEach((b) => b.classList.remove('active'))
-        btn.classList.add('active')
+        markPressed(el.querySelectorAll<HTMLElement>('.time-scale-buttons button'), (b) => b === btn)
         this.cb.onTimeScaleChange(parseFloat((btn as HTMLElement).dataset.scale!))
       })
     })
@@ -1391,7 +1406,7 @@ export class UI {
   }
 
   setScheduleLevel(level: ScheduleLevel) {
-    this.menuOverlay.querySelectorAll<HTMLButtonElement>('[data-sched]').forEach((b) => b.classList.toggle('active', b.dataset.sched === level))
+    markPressed(this.menuOverlay.querySelectorAll<HTMLButtonElement>('[data-sched]'), (b) => b.dataset.sched === level)
   }
 
   /**
@@ -1442,10 +1457,11 @@ export class UI {
   setCameraMode(mode: CameraMode) {
     this.cameraMode = mode
     this.paintCamera()
+    this.paintWideHud()
   }
 
   setPaLang(lang: 'en' | 'es' | 'off') {
-    this.menuOverlay.querySelectorAll<HTMLButtonElement>('[data-pa]').forEach((b) => b.classList.toggle('active', b.dataset.pa === lang))
+    markPressed(this.menuOverlay.querySelectorAll<HTMLButtonElement>('[data-pa]'), (b) => b.dataset.pa === lang)
   }
 
   /** Live frame counter (tester tools). Only touches the DOM when the rounded number changes. */
