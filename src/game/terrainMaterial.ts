@@ -3,10 +3,22 @@ import { GFX } from './gfxFlags'
 import { QUALITY } from './quality'
 import { registerWarmupMaterial } from './warmup'
 import { addBuildMs } from './buildTimes.ts'
+import { Track } from './Track'
+import { STATIONS } from '../data/stations'
 import {
+  OCC_TEX_ROWS,
+  OCC_TEX_W,
   OCC_WORDS,
   PARCEL,
   RIBBON_EDGE,
+  URBAN_SLOTS,
+  occupancyBytes,
+  occTexRow,
+  parcelGlslFast,
+  urbanSlots,
+  urbanUniform,
+  cityParcelStops,
+  type UrbanStop,
   TERRAIN_ALBEDO,
   TERRAIN_BASE,
   TERRAIN_NOISE_SIZE,
@@ -491,6 +503,97 @@ function footprintPoints(root: THREE.Object3D, near: (x: number, z: number) => b
   return out
 }
 
+// ── D5-3: the table as a texture, the city stops as a uniform ───────────────
+// `?parcelfast` (the default): the occupancy tables of both surfaces live in
+// ONE 32×64 RGBA8 texture (the plane's 1 024 words in rows 0–31, the
+// embankment's in 32–63; NearestFilter, no mips, read with texelFetch), so
+// the program text no longer depends on the world. Each material fills its
+// half at its first compile, as before (after every builder), and marks the
+// texture for upload: three sends it before the first draw that binds it,
+// and again from `image.data` after a context restore (the memoised table
+// is never rebuilt). The bytes of each half are the material's
+// `userData.worldBytes`, which both world fingerprints digest (worldHash.ts).
+
+const occTexData = new Uint8Array(OCC_TEX_W * OCC_TEX_ROWS * 2 * 4)
+let occTexture: THREE.DataTexture | null = null
+
+function occupancyTexture(): THREE.DataTexture {
+  if (occTexture) return occTexture
+  const tex = new THREE.DataTexture(occTexData, OCC_TEX_W, OCC_TEX_ROWS * 2, THREE.RGBAFormat, THREE.UnsignedByteType)
+  tex.name = 'terrain-occupancy'
+  tex.magFilter = THREE.NearestFilter
+  tex.minFilter = THREE.NearestFilter
+  tex.generateMipmaps = false
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping
+  // Bits, not colour.
+  tex.colorSpace = THREE.NoColorSpace
+  tex.needsUpdate = true
+  occTexture = tex
+  return tex
+}
+
+/** This material's half of the texture: the exact bytes it uploads (and the fingerprints digest). */
+function occupancyHalf(emb: boolean): Uint8Array {
+  const words = OCC_TEX_W * OCC_TEX_ROWS
+  return occTexData.subarray(occTexRow(emb) * OCC_TEX_W * 4, occTexRow(emb) * OCC_TEX_W * 4 + words * 4)
+}
+
+/** Writes a material's table into its half of the texture, once. */
+const occFilled = new WeakSet<THREE.Material>()
+function fillOccupancy(mat: THREE.Material, emb: boolean): void {
+  if (occFilled.has(mat)) return
+  occupancyBytes(occupancyFor(mat, emb), occupancyHalf(emb))
+  occFilled.add(mat)
+  occupancyTexture().needsUpdate = true
+}
+
+/**
+ * The city stops (`?lots`): the stations of the city districts, where they
+ * stand, how far along the ring and how far they reach (terrainArt.cityParcelStops,
+ * the same stops `parcelAt` is given in the tests). Computed once at build
+ * time, from createTerrainMaterial and under the parcels' own key — never in
+ * a frame. The Track is a temporary: only the stops are kept.
+ */
+let urbanStops: UrbanStop[] | null = null
+function cityStops(): UrbanStop[] {
+  if (urbanStops) return urbanStops
+  const t0 = performance.now()
+  const track = new Track()
+  const L = track.getLength()
+  const p = new THREE.Vector3()
+  urbanStops = cityParcelStops(
+    track.stationMarkers.map((m) => {
+      track.pointAt(m.tFraction, p)
+      return { x: p.x, z: p.z, s: m.tFraction * L, district: STATIONS[m.index].theme.district }
+    }),
+  )
+  addBuildMs('parcels', performance.now() - t0)
+  return urbanStops
+}
+
+/**
+ * The stop slots the shaders read: the stops nearest the eye (terrainArt.urbanSlots),
+ * packed per surface (terrainArt.urbanUniform: the ribbon asks along the ring, the
+ * plane in the plane). Preallocated; re-chosen only when the eye has moved STOPS_STEP.
+ */
+const stopSlots = new Float32Array(URBAN_SLOTS * 4)
+const stopSlotsRibbon = new Float32Array(URBAN_SLOTS * 4)
+const stopSlotsPlane = new Float32Array(URBAN_SLOTS * 4)
+const stopsAt = { x: NaN, z: NaN }
+/** Re-choosing only when the eye has moved this far (u): the slots' reach has this much to spare (terrainLots5 test). */
+const STOPS_STEP = 20
+
+function updateStopSlots(camera: THREE.Camera, stops: readonly UrbanStop[]): void {
+  const x = camera.matrixWorld.elements[12]
+  const z = camera.matrixWorld.elements[14]
+  if (Math.abs(x - stopsAt.x) < STOPS_STEP && Math.abs(z - stopsAt.z) < STOPS_STEP) return
+  stopsAt.x = x
+  stopsAt.z = z
+  urbanSlots(stops, x, z, stopSlots)
+  urbanUniform(stopSlots, true, stopSlotsRibbon)
+  urbanUniform(stopSlots, false, stopSlotsPlane)
+}
+
 /** The occupancy table of one terrain material (built once; empty without a host or a scene). */
 function occupancyFor(mat: THREE.Material, emb: boolean): Uint32Array {
   const known = terrainOcc.get(mat)
@@ -557,8 +660,32 @@ export function createTerrainMaterial(surface: TerrainSurface, maxAnisotropy: nu
     const y = l[0] * 0.2126 + l[1] * 0.7152 + l[2] * 0.0722
     return l.map((v) => v / y)
   }
+  const fast = GFX.parcels && GFX.parcelFast
+  const lots5 = fast && GFX.lots5
+  if (fast) {
+    // The table is world data: published for both fingerprints, built on first ask (the
+    // first compile, or a fingerprint taken before any frame — the same walk either way).
+    Object.defineProperty(mat.userData, 'worldBytes', {
+      enumerable: false,
+      configurable: true,
+      get: () => {
+        fillOccupancy(mat, emb)
+        return occupancyHalf(emb)
+      },
+    })
+  }
+  if (lots5) {
+    const stops = cityStops()
+    mat.onBeforeRender = (_renderer, _scene, camera) => updateStopSlots(camera, stops)
+  }
   mat.onBeforeCompile = (shader) => {
-    const parcels = GFX.parcels ? parcelGlsl(emb, lite, occupancyFor(mat, emb)) : null
+    let parcels: ReturnType<typeof parcelGlsl> | null = null
+    if (fast) {
+      fillOccupancy(mat, emb)
+      parcels = parcelGlslFast(emb, lite, lots5)
+      shader.uniforms.uTerrPOcc = { value: occupancyTexture() }
+      if (lots5) shader.uniforms.uTerrStn = { value: emb ? stopSlotsRibbon : stopSlotsPlane }
+    } else if (GFX.parcels) parcels = parcelGlsl(emb, lite, occupancyFor(mat, emb))
     if (parcels) shader.uniforms.uTerrParcel = uniforms.uTerrParcel
     shader.uniforms.uTerrNoise = uniforms.uTerrNoise
     shader.uniforms.uTerrSnow = uniforms.uTerrSnow

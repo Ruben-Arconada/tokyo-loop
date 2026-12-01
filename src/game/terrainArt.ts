@@ -651,6 +651,52 @@ export interface ParcelOptions {
   occ?: Uint32Array | null
   /** World normal's y: water needs level ground. */
   normalY?: number
+  /**
+   * The city's stops (D5-3, `?lots`): within `PARCEL_LOTS5.urbanRadius` of one
+   * of them a 畑 that is only there because the ground is too mineral for
+   * water becomes a lot (urbanParcelStops). Absent: today's families.
+   */
+  urban?: readonly UrbanStop[] | null
+}
+
+/**
+ * A stop of the city districts as the parcels see it: world (x, z), its length
+ * along the track and its reach `r` (u; `urbanRadius` when absent — the
+ * stops the game uses come from cityParcelStops, which caps it).
+ */
+export interface UrbanStop {
+  x: number
+  z: number
+  s: number
+  r?: number
+}
+
+/** A station as cityParcelStops reads it: where it stands, how far along the ring, and its district. */
+export interface ParcelStation {
+  x: number
+  z: number
+  s: number
+  district: string
+}
+
+/**
+ * The city stops of the `?lots` rule from every station of the ring: those of
+ * the URBAN_DISTRICTS, each reaching `urbanRadius` but never more than
+ * `urbanShare` of the way (in the plane, which is never longer than along the
+ * track) to the nearest station of any other district — so a green or a bay
+ * neighbour keeps its fields, and on the ribbon a cell a stop takes is always
+ * nearer that stop than the other district's.
+ */
+export function cityParcelStops(stations: readonly ParcelStation[]): UrbanStop[] {
+  const L5 = PARCEL_LOTS5
+  const out: UrbanStop[] = []
+  for (const st of stations) {
+    if (!URBAN_DISTRICTS.includes(st.district)) continue
+    let r: number = L5.urbanRadius
+    for (const o of stations) if (!URBAN_DISTRICTS.includes(o.district)) r = Math.min(r, L5.urbanShare * Math.hypot(o.x - st.x, o.z - st.z))
+    out.push({ x: st.x, z: st.z, s: st.s, r })
+  }
+  return out
 }
 
 /**
@@ -721,10 +767,108 @@ export function parcelAt(
   // Too mineral to hold water, under a house, a tree or a prop, or on a slope: a 畑.
   const sloped = (opts.normalY ?? 1) < (P.waterFlat[0] + P.waterFlat[1]) / 2
   if (family === 'meadow' && sloped && mineral < P.waterMineralMax) family = 'field'
-  if (family === 'paddy' && mineral >= P.waterMineralMax) family = 'field'
+  // D5-3: by a city stop the ground that cannot hold water is a gravel lot (a 砂利駐車場), never
+  // a 畑 (the furrows at the foot of Tokyo's platform). Only 畑 move; asphalt never does.
+  const urbanLot = !!opts.urban && urbanCell(opts.urban, near, row, rc, lateral)
+  if (family === 'paddy' && mineral >= P.waterMineralMax) family = urbanLot ? 'gravel' : 'field'
   else if (family === 'paddy' && isOccupied(opts.occ, key)) family = 'field'
   else if (family === 'paddy' && (opts.normalY ?? 1) < P.waterFlat[0]) family = 'field'
+  // A 畑 the dice drew on mineral ground there too, and the kitchen 畑 among the lots.
+  if (!lot && drawn === 'field' && mineral >= P.waterMineralMax && urbanLot) family = 'gravel'
+  if (lot && drawn === 'field' && urbanLot) family = 'gravel'
   return { strength, near, ribbonRow, row, cell, key, family, drawn, tone, edge: Math.min(rc.edge, edgeAcross) }
+}
+
+/**
+ * Whether a cell is a city stop's (D5-3): its reference point — the middle of
+ * its lattice slot, not of its jittered cuts, so one number per cell in both
+ * languages — within `urbanRadius` of a stop. On the ribbon by length along
+ * the track (the ring closes), on the world grid by distance in the plane.
+ */
+function urbanCell(stops: readonly UrbanStop[], near: boolean, row: number, rc: RowCell, lateral: number | undefined): boolean {
+  const R = PARCEL_LOTS5.urbanRadius
+  if (near) {
+    // Both in [0, trackLength): their difference needs no modulo, only the ring's other way round.
+    const sRef = (rc.cell + 0.5) * RIBBON_PITCH - nearAlong(0, lateral ?? 0)
+    for (const st of stops) {
+      const d = Math.abs(sRef - st.s)
+      if (Math.min(d, PARCEL.trackLength - d) < (st.r ?? R)) return true
+    }
+    return false
+  }
+  const [x, z] = urbanCellXZ(row, rc.cell)
+  for (const st of stops) if ((x - st.x) ** 2 + (z - st.z) ** 2 < (st.r ?? R) ** 2) return true
+  return false
+}
+
+/** A world-grid cell's reference point in world (x, z): the middle of its lattice slot and of its row. */
+export function urbanCellXZ(row: number, cell: number): [number, number] {
+  const wp = worldRowParams(row)
+  const a = (cell + 0.5) * wp.pitch + wp.offset
+  const c = (row + 0.5) * PARCEL.rowW
+  const S = Math.sin(PARCEL.angle)
+  const C = Math.cos(PARCEL.angle)
+  return [a * S + c * C, a * C - c * S]
+}
+
+/** The districts whose stops turn a mineral 畑 into a lot: the city's (zoneAmbience mineral grounds, not the bay's). */
+export const URBAN_DISTRICTS: readonly string[] = Object.freeze(['business', 'downtown', 'youth'])
+
+/**
+ * The slots the shader holds: the stops nearest the eye. A cell is drawn
+ * only within `fadeFar` of the eye and a stop counts within `urbanRadius`
+ * of the cell, so every stop that can decide a drawn cell is within
+ * `urbanReach` of the eye; the test proves no point of the ring has more
+ * than `URBAN_SLOTS` of them (the same answer as parcelAt, which asks all).
+ */
+export const URBAN_SLOTS = 4
+
+/**
+ * The `URBAN_SLOTS` stops nearest (x, z), as the shader's uniform wants them:
+ * vec4(x, z, s, r) each, and a slot that never matches (r = 0) when there are
+ * fewer. A selection into fixed slots: no allocation (it runs as the eye moves).
+ */
+const slotD = new Float64Array(URBAN_SLOTS)
+const slotI = new Int32Array(URBAN_SLOTS)
+export function urbanSlots(stops: readonly UrbanStop[], x: number, z: number, out: Float32Array = new Float32Array(URBAN_SLOTS * 4)): Float32Array {
+  slotD.fill(Infinity)
+  slotI.fill(-1)
+  for (let i = 0; i < stops.length; i++) {
+    const d = (stops[i].x - x) ** 2 + (stops[i].z - z) ** 2
+    if (d >= slotD[URBAN_SLOTS - 1]) continue
+    let k = URBAN_SLOTS - 1
+    for (; k > 0 && slotD[k - 1] > d; k--) {
+      slotD[k] = slotD[k - 1]
+      slotI[k] = slotI[k - 1]
+    }
+    slotD[k] = d
+    slotI[k] = i
+  }
+  for (let k = 0; k < URBAN_SLOTS; k++) {
+    const st = slotI[k] >= 0 ? stops[slotI[k]] : null
+    out[k * 4] = st ? st.x : 1e7
+    out[k * 4 + 1] = st ? st.z : 1e7
+    out[k * 4 + 2] = st ? st.s : 1e7
+    out[k * 4 + 3] = st ? (st.r ?? PARCEL_LOTS5.urbanRadius) : 0
+  }
+  return out
+}
+
+/**
+ * The slots as one surface's shader reads them (terrPUrban): on the ribbon
+ * vec4(s, r, ring − r, 0) — a cell's distance along either way round is
+ * below r exactly when it is below r or above ring − r — and on the plane
+ * vec4(x, z, r², 0). An empty slot (r = 0) never matches.
+ */
+export function urbanUniform(slots: Float32Array, emb: boolean, out: Float32Array = new Float32Array(URBAN_SLOTS * 4)): Float32Array {
+  for (let k = 0; k < URBAN_SLOTS; k++) {
+    const r = slots[k * 4 + 3]
+    out[k * 4] = emb ? slots[k * 4 + 2] : slots[k * 4]
+    out[k * 4 + 1] = emb ? r : slots[k * 4 + 1]
+    out[k * 4 + 2] = emb ? (r > 0 ? PARCEL.trackLength - r : 1e7) : r * r
+    out[k * 4 + 3] = 0
+  }
+  return out
 }
 
 /**
@@ -1065,4 +1209,493 @@ if (terrWater > 0.0) {
 }
 #endif`
   return { common, color, light }
+}
+
+// ── D5-3: the parcels that pay (fifth design meeting) ───────────────────────
+// Two things, each behind its own fuse.
+//
+// `?parcelfast=legacy` — THE OPTIMISATION. The legacy text above carries the
+// occupancy table as a `const uint[1024]` written into the shader (so the
+// program text was a function of the world: another seed, another program),
+// resolves the ribbon's row by calling terrPRib twice and hashing twice, and
+// computes every family's colour on every ground pixel before picking one.
+// The fast text reads the table from a 32×64 RGBA8 texture (both surfaces'
+// 1 024 words, one `texelFetch` per paddy candidate), resolves the ribbon row
+// from the lateral with ONE terrPRib (row 0's depth only where it decides
+// something), and branches: nothing past the fade, the fence, the crossing or
+// a footprint as long as the longest cell (where footFade is already zero);
+// the lot or the field, never both; occupancy and water only on a paddy
+// candidate; furrows only where they are wider than half a pixel (their
+// average below that, as before). With `?lots=legacy` it draws the same
+// picture as the legacy text — every branch it skips is one whose result the
+// legacy text multiplied by an exact 0 or replaced by an exact mix(…, 1).
+//
+// `?lots=legacy|on` — THE DECLARED CHANGE (lots5): asphalt below the ballast
+// with a value per lot and a light curb; no 畑 by a city stop where the ground
+// is only too mineral for water (gravel and dirt lots instead); furrows that
+// turn and change pitch per cell; paddies with a grass 畦 and calmer water.
+// `parcelAt(…, { urban })` is its twin for the families.
+
+export const PARCEL_LOTS5 = Object.freeze({
+  /** Asphalt (8-bit sRGB): below the ballast on screen, above a pit (acta: ≥ 70 and < ballast in capture). */
+  asphalt: [66, 67, 69] as Rgb,
+  /** ± this share of value per lot (hash byte 16: free on a lot). */
+  lotSpread: 0.08,
+  /** The curb at an asphalt lot's edge: light concrete, this half-width (u) each side of the cut. */
+  curb: [168, 166, 160] as Rgb,
+  /**
+   * Gravel and earth lots, darker: at Fukuoka and Nishiki the "empty grey plates" the judges named
+   * are gravel lots of the ribbon (its asphalt/gravel decision is frozen for D5-1's cars, so the
+   * gravel changes its look, not its family). A gravel lot is a 砂利駐車場: rope markers off its edges.
+   */
+  gravel: [90, 89, 84] as Rgb,
+  earth: [108, 88, 66] as Rgb,
+  /**
+   * A gravel lot's grain: ± this share of value from the noise's grain channel (1.2–4.6 u), so
+   * it reads as stones and not as a smooth grey plate (the review: "un plano gris liso"). It
+   * folds away with the grain's own distance fade.
+   */
+  gravelGrain: 0.4,
+  /**
+   * Rope markers (トラロープ) of a gravel lot: thin, a dirty white, in only some lots, at their
+   * own pitch. Thin on purpose: beyond a few dozen u they are a faint ruling, not yellow bars.
+   */
+  rope: [196, 190, 170] as Rgb,
+  ropeHalf: 0.05,
+  /** Share of the gravel lots with ropes (the lot's free family byte), and their two pitches (u). */
+  ropeShare: 0.6,
+  ropePitch: [2.5, 3.0] as readonly number[],
+  curbHalf: 0.25,
+  /** Stall paint, whiter: it is the lot's use, and it must read against the darker asphalt. */
+  stall: [214, 212, 204] as Rgb,
+  /**
+   * What makes an empty asphalt lot read as a car park and not a dark plate: the darker wear where
+   * the cars stand, a soft car-sized patch in each stall (its centre's depth from the cut, its
+   * half-sizes across the cut and along, u), this much darker at its middle.
+   */
+  stallWear: 0.3,
+  stallWearAt: 3.0,
+  stallWearHalf: [1.9, 0.75] as readonly number[],
+  /** Stalls and ropes fade out over this many u before the furrows' reach (PARCEL.furrowFar). */
+  markFade: 15,
+  /** And their opacity (paint and rope), under the curb or the joint, which are drawn over them. */
+  markOpacity: 0.85,
+  /** A mineral 畑 within this of a city stop (UrbanStop) is a lot (u)… */
+  urbanRadius: 300,
+  /**
+   * …and never past this share of the way to the nearest stop of any other district: a green or
+   * bay neighbour keeps its own fields (Karuizawa is 296 u from Fukuoka, Kamakura from Kawasaki).
+   */
+  urbanShare: 0.4,
+  /** Furrow periods (u), one per cell by hash; and the orientation turns 90° by another bit, on level ground. */
+  furrowPeriods: [1.1, 1.6, 2.1] as readonly number[],
+  /** A paddy's 畦: half-width (u) each side of the cut, and its grass against the meadow grass (a raised ridge catches light). */
+  paddyBundHalf: 1.05,
+  ridgeGain: [1.12, 1.24, 1.0] as readonly number[],
+  /** The water's darker rim under the 畦, deeper: the bund's own shadow and reflection. */
+  rimDepth: 0.4,
+  /** The water: no extra chroma, and a milder cool tint (less saturated: Nara read as lakes). */
+  chroma: 1.15,
+  tint: [0.92, 1.0, 1.2] as readonly number[],
+  /** Dusk: the band's ceiling against the land, and the chroma left (no lilac plates). */
+  duskHi: 1.5,
+  duskCap: 1.6,
+  duskChroma: 0.8,
+  /** At dusk the mirror shows the horizon (the fog colour: orange at Kiyomizu) this much at least, not the hemisphere's lilac zenith. */
+  duskHorizon: 1.0,
+  /** 早苗: seedling rows across a flooded paddy, their pitch (u), the share of it they cover, and how much of the water they hide. */
+  seedPitch: 0.6,
+  seedShare: 0.35,
+  seedOpacity: 0.8,
+  /** Their rows hand over to their average between these footprints (share of a period: 6 px → 3 px). */
+  seedFade: [0.17, 0.34] as readonly number[],
+  /** The noon mirror's ceiling against the grass (PARCEL_WATER.hi is 0.94): a lighter sky in the paddy. */
+  hi: 1.1,
+  /** Young rice: a fresh yellow-green, lighter than the crop rows of a 畑. */
+  seedling: [104, 156, 52] as Rgb,
+})
+
+/** The ribbon's longest cell along (u) and the world grid's (rowW caps it): footFade is exactly zero past these. */
+const PITCH_MAX_RIBBON = RIBBON_PITCH
+const PITCH_MAX_WORLD = PARCEL.rowW
+
+/** Texel rows of the shared occupancy texture: the plane's table, then the embankment's. */
+export const OCC_TEX_W = 32
+export const OCC_TEX_ROWS = OCC_WORDS / OCC_TEX_W
+export function occTexRow(emb: boolean): number {
+  return emb ? OCC_TEX_ROWS : 0
+}
+
+/**
+ * The bytes the occupancy texture holds for one table: word w at texel
+ * (w mod 32, w / 32), byte k of the word in channel k (bit b of the table is
+ * bit b & 7 of byte (b >> 3) & 3 of word b >> 5). Written explicitly, not as
+ * a view of the Uint32Array, so the GPU gets the same bytes on any host.
+ */
+export function occupancyBytes(occ: Uint32Array, out: Uint8Array = new Uint8Array(occ.length * 4)): Uint8Array {
+  for (let w = 0; w < occ.length; w++) {
+    const v = occ[w]
+    out[w * 4] = v & 255
+    out[w * 4 + 1] = (v >>> 8) & 255
+    out[w * 4 + 2] = (v >>> 16) & 255
+    out[w * 4 + 3] = (v >>> 24) & 255
+  }
+  return out
+}
+
+/** The same lookup as isOccupied, on the bytes: what the shader's terrPOcc reads. */
+export function isOccupiedBytes(bytes: Uint8Array, key: number): boolean {
+  const b = occupancyBit(key)
+  return ((bytes[(b >>> 5) * 4 + ((b >>> 3) & 3)] >>> (b & 7)) & 1) === 1
+}
+
+function waterLight(W: typeof PARCEL_WATER, lots5: boolean): string {
+  const L5 = PARCEL_LOTS5
+  const chroma = lots5 ? `mix(${gf(L5.chroma)}, ${gf(L5.duskChroma)}, pDusk)` : gf(W.chroma)
+  const hi = lots5 ? L5.duskHi : W.duskHi
+  const hiNoon = lots5 ? L5.hi : W.hi
+  const cap = lots5 ? L5.duskCap : W.duskCap
+  return `// The spring paddy's mirror (D4-5): the sky's hue at the land's value.
+#if NUM_HEMI_LIGHTS > 0
+if (terrWater > 0.0) {
+  vec3 pUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+  float pC = clamp(dot(normalize(vViewPosition), pUp), 0.0, 1.0);
+  float pG = 1.0 - pC;
+  float pG2 = pG * pG;
+  float pG4 = pG2 * pG2;
+  float pFr = ${gf(W.f0)} + ${gf(1 - W.f0)} * pG4 * pG;
+  float pDusk = 1.0;
+#if NUM_DIR_LIGHTS > 0
+  pDusk = 1.0 - smoothstep(${gf(W.duskElev[0])}, ${gf(W.duskElev[1])}, dot(directionalLights[0].direction, pUp));
+#endif
+  vec3 pSky = hemisphereLights[0].skyColor;
+#ifdef USE_FOG
+  // Toward grazing the mirror shows the horizon: the fog colour, brought back to linear.
+  pSky = mix(pSky, sRGBTransferEOTF(vec4(fogColor, 1.0)).rgb, ${lots5 ? `max(${gf(W.horizon)} * pG2 * pG, ${PARCEL_LOTS5.duskHorizon === 1 ? '' : `${gf(PARCEL_LOTS5.duskHorizon)} * `}pDusk)` : `${gf(W.horizon)} * pG2 * pG`});
+#endif
+  // The cool tint is for the pale noon 霞; a dusk sky keeps its own orange and lilac.
+  vec3 pW = mix(outgoingLight, pSky * mix(${gv3(lots5 ? L5.tint : W.tint)}, vec3(1.0), pDusk), pFr);
+  pW = max(mix(vec3(dot(pW, vec3(0.2126, 0.7152, 0.0722))), pW, ${chroma}), vec3(0.0));
+  // The grass here, lit: only the diffuse part scales with the albedo (the rest — specular, the
+  // night's emissive lift — would be multiplied with it and the water would glow at 22:00).
+  float pGy = dot(totalDiffuse * terrGrassK + (outgoingLight - totalDiffuse), vec3(0.2126, 0.7152, 0.0722));
+  float pWy = max(dot(pW, vec3(0.2126, 0.7152, 0.0722)), 1e-6);
+  float pT = clamp(pWy / max(pGy, 1e-6), ${gf(W.lo)}, mix(${gf(hiNoon)}, ${gf(hi)}, pDusk));
+  pT *= mix(${gf(W.gradNear)}, ${gf(W.gradFar)}, smoothstep(${gf(W.grad[0])}, ${gf(W.grad[1])}, pG));
+  pT *= terrWaterK * (1.0 + ${gf(W.cloud)} * terrPCloud) * terrPRim;
+  pW *= min(pT, mix(${gf(W.cap)}, ${gf(cap)}, pDusk)) * pGy / pWy;
+  outgoingLight = mix(outgoingLight, pW, terrWater);
+}
+#endif`
+}
+
+/**
+ * The fast parcel GLSL (D5-3). Its text depends on the surface, the lite
+ * read and the `lots` fuse — never on the world: the occupancy table is the
+ * texture `uTerrPOcc` and the city stops are the uniform `uTerrStn`.
+ */
+export function parcelGlslFast(emb: boolean, lite: boolean, lots5: boolean): ParcelGlsl {
+  const P = PARCEL
+  const W = PARCEL_WATER
+  const L5 = PARCEL_LOTS5
+  const S = Math.sin(P.angle)
+  const C = Math.cos(P.angle)
+  const lin = (c: readonly number[]) => gv3(c.map(srgbToLinear))
+  const A = PARCEL_ALBEDO
+  const g = gf(PARCEL_SEQ.gold)
+  const p = RIBBON_PITCH
+  const N = P.ribbonCells
+  const i256 = gf(1 / 256)
+  const common = `uniform vec4 uTerrParcel[3];
+uniform sampler2D uTerrPOcc;
+${lots5 ? `uniform vec4 uTerrStn[${URBAN_SLOTS}];` : ''}
+const float TERR_P_TONES[${PARCEL_TONES.length}] = float[${PARCEL_TONES.length}](${PARCEL_TONES.map(gf).join(', ')});
+float terrWater = 0.0;
+// The grass before the flowers: the water's value is held to it, and a flower must not light a speck on it.
+vec3 terrPGrass = vec3(0.0);
+float terrWaterK = 1.0;
+float terrGrassK = 1.0;
+float terrPCloud = 0.0;
+float terrPRim = 1.0;
+uint terrPHash(uint n) {
+  uint h = (n ^ ${gu(P.seed)}) * 0x9e3779b1u;
+  h ^= h >> 16u;
+  h *= 0x85ebca77u;
+  return h ^ (h >> 13u);
+}
+uint terrPKey(int row, int cell) {
+  return uint(row + ${PARCEL_BIAS}) * 0x632be5abu + uint(cell + ${PARCEL_BIAS});
+}
+float terrPLine(float e, float hw, float fw) {
+  float w = max(fw, 1e-3);
+  return max(0.0, min(e + 0.5 * w, hw) - max(e - 0.5 * w, -hw)) / w;
+}
+// The 畦 / joint of a cell: both cuts' lines, and an exact 0 without evaluating them inside the cell,
+// where neither pixel footprint reaches a line (most of the ground).
+float terrPCov(float ea, float ec, vec2 f, float hw) {
+  vec2 w = max(f, vec2(1e-3));
+  if (min(ea - 0.5 * w.x, ec - 0.5 * w.y) >= hw) return 0.0;
+  else return max(terrPLine(ea, hw, f.x), terrPLine(ec, hw, f.y));
+}
+// What the builders planted (parcelOccupancy), as a texture: this surface's 1 024 words from texel row ${occTexRow(emb)}.
+bool terrPOcc(uint key) {
+  uint b = terrPHash(key ^ ${gu(OCC_SALT)}) & ${gu(OCC_WORDS * 32 - 1)};
+  vec4 t = texelFetch(uTerrPOcc, ivec2(int((b >> 5u) & ${gu(OCC_TEX_W - 1)}), ${occTexRow(emb)} + int(b >> 10u)), 0);
+  uint v = uint(t[int((b >> 3u) & 3u)] * 255.0 + 0.5);
+  return ((v >> (b & 7u)) & 1u) != 0u;
+}
+${
+  lots5
+    ? emb
+      ? `// A city stop within reach of this cell (terrainArt.urbanCell): by length along the ring, either
+// way round (uTerrStn: s, reach, ring − reach; urbanUniform). Unrolled: four slots, no loop.
+bool terrPUrban(float s) {
+${Array.from({ length: URBAN_SLOTS }, (_, i) => `  float d${i} = abs(s - uTerrStn[${i}].x);`).join('\n')}
+  return ${Array.from({ length: URBAN_SLOTS }, (_, i) => `d${i} < uTerrStn[${i}].y || d${i} > uTerrStn[${i}].z`).join(' || ')};
+}`
+      : `// A city stop within reach of this cell (terrainArt.urbanCell): by distance in the plane
+// (uTerrStn: x, z, reach²; urbanUniform). Unrolled: four slots, no loop.
+bool terrPUrban(vec2 q) {
+${Array.from({ length: URBAN_SLOTS }, (_, i) => `  vec2 d${i} = q - uTerrStn[${i}].xy;`).join('\n')}
+  return ${Array.from({ length: URBAN_SLOTS }, (_, i) => `dot(d${i}, d${i}) < uTerrStn[${i}].z`).join(' || ')};
+}`
+    : ''
+}
+${emb ? `varying float vTerrS;
+// The ribbon's joints across (u): the fence, then the rows' outer edges (row 0's is its own depth).
+const float TERR_P_EDGE[5] = float[5](${gf(P.lateralMin)}, 0.0, ${P.ribbonEdges.map(gf).join(', ')});
+float terrPJit(float n, float k) {
+  return ${gf(P.ribbonJitter)} * fract(mod(n, ${gf(N)}) * ${g} + k * ${gf(PARCEL_SEQ.offset)});
+}
+// A ribbon row's cell along the track (terrainArt.ribbonCell): index and distance to the nearest cut.
+void terrPRib(float s, float k, out float cell, out float edge) {
+  float u = s * ${gf(1 / p)};
+  float n = floor(u);
+  float fr = u - n;
+  float jk = terrPJit(n, k);
+  if (fr < jk) {
+    cell = mod(n - 1.0, ${gf(N)});
+    edge = (jk - fr) * ${gf(p)};
+  } else {
+    cell = mod(n, ${gf(N)});
+    edge = min(fr - jk, 1.0 + terrPJit(n + 1.0, k) - fr) * ${gf(p)};
+  }
+}` : ''}`
+  const crossings = PARCEL_CROSSINGS.map(
+    ([x, z]) => `pK *= smoothstep(${gf(P.crossingClear)}, ${gf(P.crossingClear + P.crossingFade)}, distance(vTerrXZ, vec2(${gf(x)}, ${gf(z)})));`,
+  ).join('\n')
+  const E = P.ribbonEdges
+  const lm = gf(P.lateralMin)
+  const d0Min = P.lateralMin + P.nearDepthMin
+  const d0Max = d0Min + P.nearDepthSpan
+  // Row 1's inner joint is row 0's depth; 7 u past its deepest, every use of pEC (joint, curb,
+  // stall, rim) gives the same answer for any depth in 24–29 u, so it need not be known.
+  const d0Needed = d0Max + 7
+  // And row 1's pitch (≥ 47 − 29 = 18 u) only reaches footFade past half of it.
+  const d0Foot = P.footFade[0] * (E[0] - d0Max)
+  const ribbon = `  {
+    // The ribbon: the row from the lateral, row 0's depth only where it decides something.
+    float sR = vTerrS + (vTerrLat < 0.0 ? ${gf(0.5 * p)} : 0.0);
+    int r0 = vTerrLat < 0.0 ? ${NEAR_ROW_RIGHT} : ${NEAR_ROW_LEFT};
+    float rk = pLat < ${gf(E[0])} ? 1.0 : (pLat < ${gf(E[1])} ? 2.0 : 3.0);
+    float d0 = ${gf(d0Max)};
+    uint h0 = 0u;
+    if (pLat < ${gf(d0Needed)} || (pLat < ${gf(E[0])} && pFm > ${gf(d0Foot)})) {
+      float u0 = sR * ${gf(1 / p)};
+      float n0 = floor(u0);
+      float c0 = mod(u0 - n0 < terrPJit(n0, 0.0) ? n0 - 1.0 : n0, ${gf(N)});
+      h0 = terrPHash(terrPKey(r0, int(c0)));
+      d0 = ${gf(d0Min)} + ${gf(P.nearDepthSpan)} * float((h0 >> 16u) & 255u) * ${i256};
+      if (pLat < d0) rk = 0.0;
+    }
+    terrPRib(sR, rk, pCell, pEA);
+    pRib = int(rk);
+    pRow = r0 - 2 * pRib;
+    if (pRib == 0) pH = h0;
+    else pH = terrPHash(terrPKey(pRow, int(pCell)));
+    float inner = pRib == 1 ? d0 : TERR_P_EDGE[pRib];
+    float outer = pRib == 0 ? d0 : TERR_P_EDGE[pRib + 1];
+    pEC = min(pLat - inner, outer - pLat);
+    pPitch = min(${gf(p)}, outer - inner);
+    pSet = (pRib & 1) == 1 ? 3 : 0;
+    pAlong = vTerrS; pFurrowC = pLat;
+  }`
+  const world = `  {
+    // The world grid (plane only, so from the skirt's foot out).
+    float rf = pAC.y * ${gf(1 / P.rowW)};
+    float row = floor(rf);
+    float fc = rf - row;
+    pWP = ${gf(P.pitchMin)} + ${gf(P.pitchSpan)} * fract(row * ${g});
+    pWO = pWP * fract(row * ${gf(PARCEL_SEQ.offset)});
+    float ph = fract(row * ${gf(PARCEL_SEQ.cutRow)});
+    float u = (pAC.x - pWO) / pWP;
+    float k = floor(u);
+    float fr = u - k;
+    float jk = ${gf(P.jitter)} * fract(k * ${g} + ph);
+    float jk1 = ${gf(P.jitter)} * fract(k * ${g} + ph + ${g});
+    bool lf = fr < jk;
+    pCell = lf ? k - 1.0 : k;
+    pEA = (lf ? jk - fr : min(fr - jk, 1.0 + jk1 - fr)) * pWP;
+    pEC = min(fc, 1.0 - fc) * ${gf(P.rowW)};
+    pPitch = min(pWP, ${gf(P.rowW)}); pFurrowC = pAC.y; pAlong = pAC.x; pRow = int(row);
+    pH = terrPHash(terrPKey(pRow, int(pCell)));
+    pSet = 1 + (pRow & 1);
+  }`
+  // The cell's reference point for the city-stop rule (terrainArt.urbanCell / urbanCellXZ).
+  const urbanAsk = emb
+    ? `terrPUrban((pCell + 0.5) * ${gf(p)} - (vTerrLat < 0.0 ? ${gf(0.5 * p)} : 0.0))`
+    : `terrPUrban(vec2(((pCell + 0.5) * pWP + pWO) * ${gf(S)} + (float(pRow) + 0.5) * ${gf(P.rowW * C)}, ((pCell + 0.5) * pWP + pWO) * ${gf(C)} - (float(pRow) + 0.5) * ${gf(P.rowW * S)}))`
+  const fs = gf(1 - P.furrowShare)
+  const fp = L5.furrowPeriods
+  const furrow = lots5
+    ? `        // Furrows per cell (D5-3): three pitches, and on level ground half the fields turn 90°.
+        // The byte masked before the modulo ON PURPOSE: an unmasked (pH >> 16u) % 3u compiled to pitches
+        // far outside 1.1–2.1 on ANGLE/Metal (seen in capture: every 畑 drew its trough colour).
+        if (pDist < ${gf(P.furrowFar)}) {
+        float pFP = ${gf(fp[0])} + ${gf(fp[1] - fp[0])} * float(((pH >> 16u) & 255u) % 3u);
+        // Across the cell (pFurrowC) or, turned, along it (pAlong): the coordinate and its footprint,
+        // in periods (divided once).
+        vec2 pFv = ((pH & 1u) != 0u && pLevel ? vec2(pAlong, pF.x) : vec2(pFurrowC, pF.y)) / pFP;
+        float fwz = pFv.y;
+        if (fwz < 0.5) {
+          float fz = abs(fract(pFv.x) - 0.5) * 2.0;`
+    : `        float fwz = pF.y * ${gf(1 / P.furrow)};
+        if (pDist < ${gf(P.furrowFar)} && fwz < 0.5) {
+          float fz = abs(fract(pFurrowC * ${gf(1 / P.furrow)}) - 0.5) * 2.0;`
+  // A gravel lot's stones: the noise's grain channel (1.2–4.6 u, with its own distance fade). The
+  // lite read has no fine channel (no flowers either): there a gravel lot keeps its value per lot.
+  const grain = lite ? '' : `      if (pKind == 1) lot *= 1.0 + ${2 * L5.gravelGrain === 1 ? '' : `${gf(2 * L5.gravelGrain)} * `}(tG.a - 0.5) * terrGrainW;`
+  const lotJoint = `cov = terrPCov(pEA, pEC, pF, ${gf(P.bundHalf)});
+        lineCol = pCol * ${gf(P.jointShade)};`
+  const color = `// Parcels (D4-5, the D5-3 fast route): 田んぼ, 畑, meadow; lots with joints on mineral ground.
+{
+// Derivatives first: none may be taken inside the branches below.
+vec2 pAC = vec2(dot(vTerrXZ, vec2(${gf(S)}, ${gf(C)})), dot(vTerrXZ, vec2(${gf(C)}, ${gf(-S)})));
+vec2 pFw = fwidth(pAC);
+${emb ? 'vec2 pFwN = vec2(fwidth(vTerrS), fwidth(vTerrLat));' : ''}
+float pDist = length(vViewPosition);
+float pK = 1.0 - smoothstep(${gf(P.fadeNear)}, ${gf(P.fadeFar)}, pDist);
+${crossings}
+${emb ? `float pLat = abs(vTerrLat);
+// Not inside the fence; and not the trench mouth, whose lateral runs to the 1e4 marker
+// (far faster than the ground under it: hundreds of times the world's own gradient).
+pK *= smoothstep(${lm}, ${gf(P.lateralMin + P.lateralFade)}, pLat) * step(pLat, ${gf(P.lateralMax)}) * step(pFwN.y, 4.0 * (pFw.x + pFw.y) + 0.05);` : ''}
+vec2 pF = ${emb ? 'pFwN' : 'pFw'};
+float pFm = max(pF.x, pF.y);
+// Nothing to draw past the fade, inside the fence, at the crossing — nor where a pixel is as long as
+// the longest cell: there footFade below is exactly zero whatever the cell.
+if (pK > 0.0 && pFm < ${gf(emb ? PITCH_MAX_RIBBON : PITCH_MAX_WORLD)}) {
+  float pCell; float pEA; float pEC; float pPitch; float pFurrowC; float pAlong; int pRow; uint pH; int pSet;
+  int pRib = -1;
+  ${emb ? '' : 'float pWP; float pWO;'}
+${emb ? ribbon : world}
+  // A cell only a few pixels long hands over to the ground (moiré guard).
+  pK *= 1.0 - smoothstep(${gf(P.footFade[0])}, ${gf(P.footFade[1])}, pFm / pPitch);
+  if (pK > 0.0) {
+    float pTone = TERR_P_TONES[pSet * 3 + int(uint(int(pCell) + ${PARCEL_BIAS}) % 3u)];
+    float fo = float(pH & 255u) * ${i256};
+    float fm = float((pH >> 8u) & 255u) * ${i256};
+    float pMin = 1.0 - vTerrMin.a;
+    // Each cell is a lot or a field by its own draw against the mineral weight.
+    bool pLot = float((pH >> 24u) & 255u) * ${i256} < pMin;
+    vec3 pBase = diffuseColor.rgb;
+    vec3 pCol; vec3 lineCol; float cov;
+    // Lot kind: 0 asphalt (never in the first row by the fence), 1 gravel, 2 earth; -1 = a field.
+    int pKind = -1;
+    bool isPaddy = false;
+    if (pLot && fm < ${gf(P.earth)}) pKind = fm < ${gf(P.asphalt)} && pRib != 0 ? 0 : (fm < ${gf(P.gravel)} ? 1 : 2);
+    // A paddy needs water (never on ground too mineral to hold it: a 畑 there), and never holds what the
+    // builders planted (under a house, a tree or a prop it is a 畑 too): the table only for a candidate.
+    else if (!pLot && fo < ${gf(P.paddy)} && pMin < ${gf(P.waterMineralMax)}) isPaddy = !terrPOcc(terrPKey(pRow, int(pCell)));
+${lots5 ? `    // By a city stop a 畑 on ground too mineral for water is a gravel lot, a 砂利駐車場 (terrainArt.urbanCell).
+    else if (pLot || (fo < ${gf(P.field)} && pMin >= ${gf(P.waterMineralMax)})) { if (${urbanAsk}) pKind = 1; }` : ''}
+    if (pKind >= 0) {
+      vec3 lot = pKind == 0 ? ${lin(lots5 ? L5.asphalt : A.asphalt)} : (pKind == 1 ? ${lin(lots5 ? L5.gravel : A.gravel)} : ${lin(lots5 ? L5.earth : A.earth)});
+${lots5 ? `      lot *= ${gf(1 - L5.lotSpread)} + float((pH >> 16u) & 255u) * ${gf((2 * L5.lotSpread) / 256)};` : ''}
+${lots5 ? `${grain}
+      if (pKind <= 1 && pEC < ${gf(P.stallDepth)} && pDist < ${gf(P.furrowFar)}) {
+        // Within the furrows' reach: past it a lot is its plain value.
+        if (pKind == 0) {
+          // The paint fades out before that reach (a rope, far thinner, is already its faint average there).
+          float sf = ${gf(L5.markOpacity)} - ${gf(L5.markOpacity)} * smoothstep(${gf(P.furrowFar - L5.markFade)}, ${gf(P.furrowFar)}, pDist);
+          // Parking stalls off the curb: whiter paint, and the darker wear where the cars stand (soft,
+          // as wide as a car: no edge to alias) — an empty car park, not a dark plate.
+          float st = abs(fract(pAlong * ${gf(1 / P.stall)}) - 0.5) * ${gf(P.stall)};
+          lot *= mix(${gf(1 - L5.stallWear)}, 1.0, smoothstep(0.55, 1.0, max(abs(pEC - ${gf(L5.stallWearAt)}) * ${gf(1 / L5.stallWearHalf[0])}, (${gf(P.stall / 2)} - st) * ${gf(1 / L5.stallWearHalf[1])})));
+          lot = mix(lot, ${lin(L5.stall)}, sf * terrPLine(st, ${gf(P.stallHalf)}, pF.x));
+        } else if (fo < ${gf(L5.ropeShare)}) {
+          // A 砂利駐車場: thin rope markers (トラロープ) in some lots, at one of two pitches.
+          float rp = fo < ${gf(L5.ropeShare / 2)} ? ${gf(L5.ropePitch[0])} : ${gf(L5.ropePitch[1])};
+          float st = abs(fract(pAlong / rp) - 0.5) * rp;
+          lot = mix(lot, ${lin(L5.rope)}, ${gf(L5.markOpacity)} * terrPLine(st, ${gf(L5.ropeHalf)}, pF.x));
+        }
+      }` : `      if (pKind == 0 && pEC < ${gf(P.stallDepth)}) {
+        // Parking stalls off the joint: worn paint, box-filtered like the 畦.
+        float st = abs(fract(pAlong * ${gf(1 / P.stall)}) - 0.5) * ${gf(P.stall)};
+        lot = mix(lot, ${lin(A.stall)}, 0.8 * terrPLine(st, ${gf(P.stallHalf)}, pF.x) * smoothstep(${gf(P.bundHalf)}, ${gf(P.bundHalf + 0.4)}, pEC));
+      }`}
+${lots5 ? `      vec3 pDT = diffuse * terrDetail;
+      pCol = mix(lot * pDT, pBase, uTerrSnow) * pTone;
+      if (pKind == 0) {
+        // A light curb round the asphalt instead of a dark joint: the lot is built, not a hole.
+        cov = terrPCov(pEA, pEC, pF, ${gf(L5.curbHalf)});
+        lineCol = mix(${lin(L5.curb)} * pDT, pBase, uTerrSnow) * pTone;
+      } else {
+        ${lotJoint}
+      }` : `      pCol = mix(lot * diffuse * terrDetail, pBase, uTerrSnow) * pTone;
+      ${lotJoint}`}
+    } else {
+      // Level ground only holds water: the world normal (the talud and the hills keep grass).
+      float pFlat = smoothstep(${gf(P.waterFlat[0])}, ${gf(P.waterFlat[1])}, inverseTransformDirection(normalize(vNormal), viewMatrix).y);
+      // On a slope the organic ground is terraced: no meadow there, and a paddy is a 畑 below. A kitchen
+      // 畑 between the lots is a field like any other.
+${lots5 ? '      bool pLevel = pFlat > 0.5;\n' : ''}      bool isMeadow = !pLot && fo >= ${gf(P.field)} && (${lots5 ? 'pLevel' : 'pFlat > 0.5'} || pMin >= ${gf(P.waterMineralMax)});
+      pCol = pBase * pTone;
+${lots5 ? '      float pSeed = 0.0;\n' : ''}      if (!isMeadow) {
+        if (isPaddy && pFlat >= 1.0) {
+          pCol = uTerrParcel[0].rgb;${lots5 ? `
+          // 早苗 (D5-3): rows of young rice standing in the flooded paddy — what makes it a field and
+          // not a lake (the judges: "falta algún brote que dé escala"). Only on the level water (spring),
+          // box-filtered, and handed to their average while a row is still 3 px or more.
+          float sfw = pF.y * ${gf(1 / L5.seedPitch)};
+          float seed = ${gf(L5.seedShare)};
+          if (pDist < ${gf(P.furrowFar)} && sfw < ${gf(L5.seedFade[1])}) {
+            float sz = abs(fract(pFurrowC * ${gf(1 / L5.seedPitch)}) - 0.5) * 2.0;
+            seed = mix(seed, smoothstep(${gf(1 - L5.seedShare)} - sfw, ${gf(1 - L5.seedShare)} + sfw, sz), 1.0 - smoothstep(${gf(L5.seedFade[0])}, ${gf(L5.seedFade[1])}, sfw));
+          }
+          pSeed = seed * uTerrParcel[0].w * ${gf(L5.seedOpacity)};
+          pCol = mix(pCol, ${lin(L5.seedling)}, pSeed);` : ''}
+        } else {
+        // 畑: furrows along the cell, crop on the ridges; their average beyond reach. On a slope a
+        // paddy is one too (段々畑: on the ribbon's skirt the furrows run along the contour).
+        float ridge = ${fs};
+${furrow}
+          ridge = mix(${fs}, 1.0 - smoothstep(${fs} - fwz, ${fs} + fwz, fz), 1.0 - smoothstep(0.25, 0.5, fwz));
+        }
+${lots5 ? '        }\n' : ''}        pCol = mix(uTerrParcel[1].rgb * uTerrParcel[1].w, mix(uTerrParcel[1].rgb, uTerrParcel[2].rgb, uTerrParcel[2].w), ridge);
+        if (isPaddy) pCol = mix(pCol, uTerrParcel[0].rgb, pFlat);
+        }
+        pCol *= diffuse * terrDetail * pTone;
+      }
+${lots5 ? `      // A paddy's 畦 is a raised strip of grass between two waters, wider and lighter than a field's line.
+      float pBH = isPaddy ? ${gf(L5.paddyBundHalf)} : ${gf(P.bundHalf)};
+      cov = terrPCov(pEA, pEC, pF, pBH) * (isMeadow ? ${gf(P.meadowBund)} : 1.0);
+      lineCol = pBase * (isPaddy ? ${gv3(L5.ridgeGain)} : vec3(${gf(P.bundShade)}));` : `      cov = terrPCov(pEA, pEC, pF, ${gf(P.bundHalf)}) * (isMeadow ? ${gf(P.meadowBund)} : 1.0);
+      lineCol = pBase * ${gf(P.bundShade)};`}
+      terrWater = (isPaddy ? pK * pFlat : 0.0) * uTerrParcel[0].w * (1.0 - smoothstep(${gf(P.waterMineralMax - 0.1)}, ${gf(P.waterMineralMax)}, pMin)) * (1.0 - cov)${lots5 ? ' * (1.0 - pSeed)' : ''};
+    }
+    diffuseColor.rgb = mix(pBase, pCol, pK);
+    diffuseColor.rgb = mix(diffuseColor.rgb, lineCol, cov * pK);
+    if (terrWater > 0.0) {
+      // What the light stage needs: the grass's value here (as a ratio to this albedo), the
+      // cell's own spread, the breeze, and the darker rim under the 畦.
+      terrGrassK = dot(terrPGrass, vec3(0.2126, 0.7152, 0.0722)) / max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+      terrWaterK = ${gf(1 - W.cellSpread / 2)} + ${gf(W.cellSpread)} * float((pH >> 16u) & 255u) * ${i256};
+      terrPCloud = ${lite ? 'tL.b' : 'tN.r'} - 0.5;
+      terrPRim = 1.0 - ${gf(lots5 ? L5.rimDepth : W.rimDepth)} * (1.0 - smoothstep(${gf(lots5 ? L5.paddyBundHalf : W.rim[0])}, ${gf(lots5 ? L5.paddyBundHalf + W.rim[1] - W.rim[0] : W.rim[1])}, min(pEA, pEC))) * (1.0 - smoothstep(0.3, 1.0, pFm));
+    }
+  }
+}
+}`
+  return { common, color, light: waterLight(W, lots5) }
 }

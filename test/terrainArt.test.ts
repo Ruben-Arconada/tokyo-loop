@@ -9,6 +9,7 @@ import {
   PARCEL,
   PARCEL_ALBEDO,
   PARCEL_BIAS,
+  PARCEL_LOTS5,
   PARCEL_CROSSINGS,
   PARCEL_SEQ,
   PARCEL_TONES,
@@ -462,8 +463,10 @@ test('parcelas: el sombreador lleva la misma aritmética que parcelAt (el texto 
   // The occupancy table goes in as written, and only when there is one.
   assert.ok(emb.common.includes(`const uint TERR_P_OCC[${OCC_WORDS}]`) && emb.common.includes(',2147483649u,'))
   assert.ok(!plane.common.includes('TERR_P_OCC') && !plane.color.includes('terrPOcc'))
-  // And the off build never sees a line of it: the material asks for it only behind GFX.parcels.
-  assert.ok(SHADER.includes('const parcels = GFX.parcels ? parcelGlsl(emb, lite, occupancyFor(mat, emb)) : null'))
+  // And the off build never sees a line of it: the material asks for it only behind GFX.parcels
+  // (the fast route behind parcelFast too, the legacy text otherwise: `?parcelfast=legacy`).
+  assert.ok(SHADER.includes('const fast = GFX.parcels && GFX.parcelFast'))
+  assert.ok(SHADER.includes('} else if (GFX.parcels) parcels = parcelGlsl(emb, lite, occupancyFor(mat, emb))'))
   for (const piece of ['parcels.common', 'parcels.color', 'parcels.light']) assert.ok(SHADER.includes(piece), piece)
 })
 
@@ -603,7 +606,9 @@ test('parcelas: ningún tono a menos de ΔE2000 15 del verde ni del amarillo de 
     const p = parcelSeason(s)
     return [p.paddy, p.field, p.crop]
   })
-  const all = [...Object.values(PARCEL_ALBEDO), ...seasonal]
+  // With D5-3's lots (`?lots`): asphalt, curb, stall paint, gravel, earth, rope markers and young rice.
+  const L5 = PARCEL_LOTS5
+  const all = [...Object.values(PARCEL_ALBEDO), ...seasonal, L5.asphalt, L5.curb, L5.stall, L5.gravel, L5.earth, L5.rope, L5.seedling]
   let worst = Infinity
   let worstAt = ''
   for (const c of all) {
