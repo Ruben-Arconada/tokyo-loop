@@ -4,7 +4,7 @@ import { worldStream } from './Rng'
 import { tagGroup } from './worldHash'
 import { GFX, OPAQUE_ORDER } from './gfxFlags'
 import { QUALITY, screenPixelScale } from './quality'
-import { ATMO_UNIFORMS, HORIZON_BAND, SUN_HAZE_POWER, patchFogChunks } from './atmosphere'
+import { ATMO_UNIFORMS, HORIZON_BAND, SUN_HAZE_POWER, morningMist, patchFogChunks } from './atmosphere'
 import type { CameraMode } from './cameraModes'
 import {
   SHADOW_BIAS,
@@ -29,6 +29,7 @@ import {
   clockElevationDeg,
   legacyLightDirection,
   lightDirection,
+  lampFactorAt,
   lightElevationDeg,
   moonWeight,
   nightFactorAt,
@@ -108,7 +109,8 @@ const LEGACY_KEYFRAMES: Keyframe[] = [
   { hour: 24, skyTop: C(0x03040d), skyMid: C(0x070a18), skyBottom: C(0x0c1226), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.16, fogColor: C(0x05060f), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
 ]
 
-// ── LUZ-1 calibration ───────────────────────────────────────────────────────
+// ── LUZ-1 calibration (the 0.2.4 release candidate's day) ──────────────────
+// Kept verbatim for `?hours=legacy`; what ships is KEYFRAMES below.
 // Re-keyed in physical units (three ≥ 0.155: a lit face returns
 // albedo × I × cos / π). The sky, mid and fog stops are 0.2.3's — the air is
 // LUZ-3's job — except at dusk, where the blue hour now exists. Nights (0,
@@ -121,7 +123,7 @@ const LEGACY_KEYFRAMES: Keyframe[] = [
 //   · Bounce (BOUNCE_* below) is now a real fraction of the sun on the ground.
 // Every value is a starting point tuned in the browser against the gates of
 // lectura 3 (acta §2.2); retune here, not in the shader.
-const KEYFRAMES: Keyframe[] = [
+const RC1_KEYFRAMES: Keyframe[] = [
   { hour: 0, skyTop: C(0x03040d), skyMid: C(0x070a18), skyBottom: C(0x0c1226), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.16, hemiSky: C(0x03040d), fogColor: C(0x05060f), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
   { hour: 3.5, skyTop: C(0x050714), skyMid: C(0x0b1024), skyBottom: C(0x121a35), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.17, hemiSky: C(0x050714), fogColor: C(0x070a18), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
   { hour: 5, skyTop: C(0x142042), skyMid: C(0x2b2a58), skyBottom: C(0x3a3560), sunColor: C(0x8a7bb8), sunIntensity: 0.25, ambientIntensity: 0.3, hemiSky: C(0x2d2d4c), fogColor: C(0x241f3d), fogNear: 90, fogFar: 1450, phase: 'firstLight' },
@@ -142,11 +144,60 @@ const KEYFRAMES: Keyframe[] = [
   { hour: 24, skyTop: C(0x03040d), skyMid: C(0x070a18), skyBottom: C(0x0c1226), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.16, hemiSky: C(0x03040d), fogColor: C(0x05060f), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
 ]
 
+// ── The hours that order themselves (blind test, reading 3) ────────────────
+// LUZ-1's intensities, its blue hour and its nights, recoloured so that the
+// TEMPERATURE of the light and of the air runs one way through the day. The
+// RC table above failed the blind order test (2 of 7 and 0 of 7 judges): its
+// 7:30 was warm gold (sun 0xffd4a0 over a 0xffd9a0 horizon) and read as late
+// afternoon, its 17:30 a pastel pink and read as sunrise, and its 10:00 sun
+// was WARMER than its 13:00 one, so most judges put noon before 10:30. Since
+// the dome shows its keyframes as written (colour-space fix), its dusk stops
+// were also a pale veil where 0.2.3 had shown a saturated orange by accident.
+// The rule now, in display colour (R − B of sun, horizon and fog):
+//   · 7:30  cool and pale, low misty air (atmosphere.morningMist), no lamps;
+//   · 10:30 clean, faintly cool; 13:00 neutral white under the deepest blue.
+//     The cab sees the LOW sky (mid and bottom stops), not the zenith: with
+//     only skyTop deeper, 10:30 and 13:00 were still one frame through the
+//     windscreen (review re-shoot), so noon's mid, bottom and fog are bluer
+//     too. The approved 10:30 poses take a sixth of that, and nothing lit
+//     reads these stops (they colour the dome, the fog and the clouds);
+//   · 16:00 warm cream; 17:30 saturated orange with a violet zenith and the
+//     first lamps on (sunPath.lampFactorAt);
+//   · 18:45 the blue hour, every lamp on (unchanged); then the night.
+// Intensities and the noon hemisphere are LUZ-1's, so the lit/shade ratio and
+// the burn gates are where LUZ-1 left them; from the blue hour on, the rows
+// are LUZ-1's verbatim (a trimmed night ambient moved the night windscreen by
+// less than 0.1 of luma: the night is lit by its windows and lamps).
+const KEYFRAMES: Keyframe[] = [
+  { hour: 0, skyTop: C(0x03040d), skyMid: C(0x070a18), skyBottom: C(0x0c1226), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.16, hemiSky: C(0x03040d), fogColor: C(0x05060f), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
+  { hour: 3.5, skyTop: C(0x050714), skyMid: C(0x0b1024), skyBottom: C(0x121a35), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.17, hemiSky: C(0x050714), fogColor: C(0x070a18), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
+  { hour: 5, skyTop: C(0x142042), skyMid: C(0x2b2a58), skyBottom: C(0x3a3560), sunColor: C(0x8a7bb8), sunIntensity: 0.25, ambientIntensity: 0.3, hemiSky: C(0x2d2d4c), fogColor: C(0x241f3d), fogNear: 90, fogFar: 1450, phase: 'firstLight' },
+  // Sunrise is rose and lilac, never the orange of the evening: the colour of
+  // the two ends of the day is what tells them apart without a compass.
+  { hour: 6, skyTop: C(0x34467a), skyMid: C(0x8c88aa), skyBottom: C(0xe4b4a4), sunColor: C(0xffc4a0), sunIntensity: 1.3, ambientIntensity: 0.75, hemiSky: C(0x9a94aa), fogColor: C(0xc8b8be), fogNear: 70, fogFar: 1000, phase: 'sunrise' },
+  { hour: 7.5, skyTop: C(0x86a8d4), skyMid: C(0xbccde2), skyBottom: C(0xc4d2ec), sunColor: C(0xe4ecfc), sunIntensity: 2.0, ambientIntensity: 1.1, hemiSky: C(0xaabfe2), fogColor: C(0xb4c6ea), fogNear: 60, fogFar: 1050, phase: 'morning' },
+  { hour: 10, skyTop: C(0x4482dc), skyMid: C(0x88b8ee), skyBottom: C(0xc6e0f6), sunColor: C(0xf6f7ff), sunIntensity: 2.6, ambientIntensity: 1.0, hemiSky: C(0x9cb9e4), fogColor: C(0xc8def6), fogNear: 200, fogFar: 1500, phase: 'midMorning' },
+  { hour: 13, skyTop: C(0x1d5cd6), skyMid: C(0x4890ec), skyBottom: C(0x9cc8f6), sunColor: C(0xfffcf6), sunIntensity: 2.75, ambientIntensity: 1.05, hemiSky: C(0xa2bbe6), fogColor: C(0xc4dcf6), fogNear: 220, fogFar: 1600, phase: 'midday' },
+  { hour: 16, skyTop: C(0x4a7cc8), skyMid: C(0xa0b6d6), skyBottom: C(0xecd8bc), sunColor: C(0xffd4a0), sunIntensity: 2.45, ambientIntensity: 0.98, hemiSky: C(0xb0b8cc), fogColor: C(0xe4d6c4), fogNear: 170, fogFar: 1350, phase: 'afternoon' },
+  { hour: 17.5, skyTop: C(0x2c3484), skyMid: C(0x6a64b0), skyBottom: C(0xff6c1c), sunColor: C(0xff7a2c), sunIntensity: 2.2, ambientIntensity: 1.2, hemiSky: C(0x7090e4), fogColor: C(0xf07c34), fogNear: 110, fogFar: 1100, phase: 'sunset' },
+  { hour: 18.3, skyTop: C(0x1e2458), skyMid: C(0x7a3058), skyBottom: C(0xd8401c), sunColor: C(0xff5a2a), sunIntensity: 0.9, ambientIntensity: 0.72, hemiSky: C(0x6a5c94), fogColor: C(0x8a3038), fogNear: 90, fogFar: 1000, phase: 'twilight' },
+  { hour: 18.75, skyTop: C(0x0f1f5c), skyMid: C(0x2b4a9e), skyBottom: C(0x6d7fc2), sunColor: C(0x6d7fc2), sunIntensity: 0.1, ambientIntensity: 0.5, hemiSky: C(0x5a74c8), fogColor: C(0x3a4f8a), fogNear: 85, fogFar: 1200, phase: 'twilight' },
+  { hour: 19.1, skyTop: C(0x0c1850), skyMid: C(0x243f8c), skyBottom: C(0x5a6cb0), sunColor: C(0x6d7fc2), sunIntensity: 0.1, ambientIntensity: 0.45, hemiSky: C(0x4f68b8), fogColor: C(0x33467c), fogNear: 85, fogFar: 1250, phase: 'twilight' },
+  { hour: 19.6, skyTop: C(0x141235), skyMid: C(0x35264e), skyBottom: C(0x5a3a5e), sunColor: C(0x9a5aa0), sunIntensity: 0.3, ambientIntensity: 0.28, hemiSky: C(0x1e1d48), fogColor: C(0x281f3d), fogNear: 80, fogFar: 1450, phase: 'night' },
+  { hour: 21, skyTop: C(0x05071a), skyMid: C(0x0d112a), skyBottom: C(0x161c3a), sunColor: C(0x33447a), sunIntensity: 0.08, ambientIntensity: 0.2, hemiSky: C(0x05071a), fogColor: C(0x0a0d1e), fogNear: 70, fogFar: 1500, phase: 'deepNight' },
+  { hour: 24, skyTop: C(0x03040d), skyMid: C(0x070a18), skyBottom: C(0x0c1226), sunColor: C(0x33447a), sunIntensity: 0.05, ambientIntensity: 0.16, hemiSky: C(0x03040d), fogColor: C(0x05060f), fogNear: 70, fogFar: 1500, phase: 'smallHours' },
+]
+
+/** Clock hours over which the sunset takes the air from the districts' tints (see `sunsetAir`). */
+const SUNSET_AIR_HOURS: readonly [number, number, number, number] = [16.6, 17.4, 18.6, 19]
+
 /** Noon sun of each table — what "full daylight" means to the overcast lid and the sky halo, which keep 0.2.3's look. */
 const SUN_NOON_LEGACY = 1.85
 const SUN_NOON = GFX.lightLegacy ? SUN_NOON_LEGACY : 2.75
+/** `?hours=legacy` — or the whole 0.2.3 light, which has no hours of its own to order. Read once. */
+const HOURS_LEGACY = GFX.lightLegacy || GFX.hours === 'legacy'
 /** The table this session runs on. Read once, like every GFX flag. */
-const ACTIVE_KEYFRAMES = GFX.lightLegacy ? LEGACY_KEYFRAMES : KEYFRAMES
+const ACTIVE_KEYFRAMES = GFX.lightLegacy ? LEGACY_KEYFRAMES : GFX.hours === 'legacy' ? RC1_KEYFRAMES : KEYFRAMES
 
 /**
  * Ground bounce: what the hemisphere's lower half sends back up. albedo of
@@ -216,7 +267,8 @@ function cardLight(sunColor: THREE.Color, sunI: number, sunY: number, sky: THREE
 }
 
 const DAY_TINT_NOON = (() => {
-  const noon = KEYFRAMES.find((k) => k.hour === 13)!
+  // The noon of the table that runs (the legacy one has no hemiSky and never tints).
+  const noon = (GFX.hours === 'legacy' ? RC1_KEYFRAMES : KEYFRAMES).find((k) => k.hour === 13)!
   const sunY = Math.sin((lightElevationDeg(13, SUN_CULMINATION_DEG.spring) * Math.PI) / 180)
   const c = cardLight(noon.sunColor, noon.sunIntensity, sunY, noon.hemiSky!, noon.ambientIntensity, { r: 0, g: 0, b: 0 })
   const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
@@ -580,6 +632,33 @@ export class DayNightCycle {
     scene.add(tagGroup(this.stars, 'stars-faint'), tagGroup(this.starsBright, 'stars-bright'))
 
     scene.fog = new THREE.Fog(0xcfe8ff, 200, 1500)
+  }
+
+  /**
+   * 0..1 — how far on the lamps, the windows and the kit glow are. Ahead of
+   * nightFactor in the evening only (sunPath.lampFactorAt), so a sunset
+   * frame shows the first lights and a morning one none. Equal to
+   * nightFactor under ?hours=legacy and ?light=legacy.
+   */
+  get lampFactor(): number {
+    return HOURS_LEGACY ? nightFactorAt(this.timeOfDay) : lampFactorAt(this.timeOfDay)
+  }
+
+  /** 0..1 — morning ground mist at this hour (atmosphere.morningMist); 0 under ?hours=legacy and ?light=legacy. */
+  get morningMist(): number {
+    return HOURS_LEGACY ? 0 : morningMist(this.timeOfDay)
+  }
+
+  /**
+   * 0..1 — how much the sunset owns the colour of the air: in from 16:36,
+   * whole from 17:24 to 18:36, out by 19:00 as the blue hour takes over.
+   * Game lets the districts' daytime fog and sun tints give way to it.
+   * 0 under ?hours=legacy and ?light=legacy.
+   */
+  get sunsetAir(): number {
+    if (HOURS_LEGACY) return 0
+    const h = this.timeOfDay
+    return THREE.MathUtils.smoothstep(h, SUNSET_AIR_HOURS[0], SUNSET_AIR_HOURS[1]) * (1 - THREE.MathUtils.smoothstep(h, SUNSET_AIR_HOURS[2], SUNSET_AIR_HOURS[3]))
   }
 
   get nightFactor(): number {

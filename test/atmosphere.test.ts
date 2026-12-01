@@ -11,6 +11,7 @@ import {
   hazeDepthScaleTotal,
   hazeFogFactor,
   installAtmosphere,
+  morningMist,
   patchFogChunks,
   withAtmosphere,
   type AtmoMaterial,
@@ -80,6 +81,13 @@ test('el brillo hacia el sol es de hora dorada: nada a mediodía, nada de noche,
   assert.ok(at(10) > 0.8 * SUN_HAZE_MAX, `17:30 de Kiyomizu (≈11°): ${at(10)}`)
   assert.equal(at(10, 1), 0)
   assert.equal(at(10, 1.4), 0, 'una tormenta pide más que un cielo cerrado: el factor no puede volverse negativo')
+})
+
+test('la bruma de la mañana: entre las 5:30 y las 9:00, entera a las 7:30, nada por la tarde', () => {
+  assert.equal(morningMist(7.5), 1)
+  for (const h of [0, 3, 5.5, 9, 10.5, 13, 16, 17.5, 18.75, 21.5]) assert.equal(morningMist(h), 0, `hora ${h}`)
+  // Rises and burns off smoothly: no step a moving camera would see.
+  for (let t = 0; t < 24; t += 0.01) assert.ok(Math.abs(morningMist(t + 0.01) - morningMist(t)) < 0.03, `salto en ${t}`)
 })
 
 test('?air=legacy es la niebla de 0.2.3 exacta', () => {

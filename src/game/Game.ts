@@ -29,7 +29,7 @@ import {
   probeLegPlan,
 } from './probePlan'
 import { AmbienceTrack } from './zoneAmbience'
-import { ATMO_UNIFORMS, HAZE_GROUND_EXTRA, HAZE_SCALE_HEIGHT, SUN_HAZE_TINT, atmosphereStrengths, findUnhazed, installAtmosphere, type AtmosphereInput } from './atmosphere'
+import { ATMO_UNIFORMS, HAZE_GROUND_EXTRA, HAZE_SCALE_HEIGHT, MORNING_MIST_GROUND, SUN_HAZE_TINT, atmosphereStrengths, findUnhazed, installAtmosphere, type AtmosphereInput } from './atmosphere'
 import { GlowCards } from './glowCards'
 import { ArtPass021, type ArtPass021Report } from './ArtPass021'
 import { ArtPass023, type ArtPass023Report } from './ArtPass023'
@@ -244,6 +244,8 @@ const NIGHT_GROUND: readonly [number, number, number] = [0.56, 0.55, 0.7]
  * horizon band, not this layer. Kept because from 40 u up it only ever adds.
  */
 const EXTERIOR_GROUND_HAZE = 0.35
+/** How much of a district's fog and sun tint gives way to the sunset (DayNightCycle.sunsetAir). */
+const SUNSET_DISTRICT_YIELD = 0.85
 /** Dev only: frames between two walks of the scene for fogged materials the haze missed. */
 const ATMO_ASSERT_EVERY = 240
 
@@ -3192,7 +3194,9 @@ export class Game {
     u.uAtmo.value.x = 1 / HAZE_SCALE_HEIGHT
     u.uAtmo.value.y = s.height
     u.uAtmo.value.z = s.sun
-    u.uAtmo.value.w = this.cameraMode === 'exterior' ? HAZE_GROUND_EXTRA * EXTERIOR_GROUND_HAZE : HAZE_GROUND_EXTRA
+    // The morning mist thickens only the thin ground layer (atmosphere.ts):
+    // it sits inside the height term, so the tunnel still cancels it.
+    u.uAtmo.value.w = (this.cameraMode === 'exterior' ? HAZE_GROUND_EXTRA * EXTERIOR_GROUND_HAZE : HAZE_GROUND_EXTRA) * (1 + MORNING_MIST_GROUND * dn.morningMist)
     u.uAtmoSunDir.value.x = dn.sunDirection.x
     u.uAtmoSunDir.value.y = dn.sunDirection.y
     u.uAtmoSunDir.value.z = dn.sunDirection.z
@@ -3296,7 +3300,11 @@ export class Game {
         THREE.MathUtils.lerp(zone.fogTintDay.g, zone.fogTintNight.g, night),
         THREE.MathUtils.lerp(zone.fogTintDay.b, zone.fogTintNight.b, night),
       )
-      const tintW = THREE.MathUtils.lerp(zone.fogTintW, zone.fogTintWNight, night)
+      // At sunset the hour owns the air: a district's daytime tint (pink at
+      // Nagoya, lilac at Kiyomizu) turned the orange dusk into a pastel veil,
+      // the one pose of the blind pairs where the new build lost a reading.
+      const hourOwns = 1 - SUNSET_DISTRICT_YIELD * this.dayNight.sunsetAir
+      const tintW = THREE.MathUtils.lerp(zone.fogTintW, zone.fogTintWNight, night) * hourOwns
       if (this.scene.fog instanceof THREE.Fog) {
         this.scene.fog.color.lerp(ZONE_TINT, tintW * zw)
         this.scene.fog.near *= THREE.MathUtils.lerp(1, zone.fogNearMul, zw)
@@ -3311,8 +3319,9 @@ export class Game {
       // must not keep its daylight saturation (Yui, round 3).
       this.dayNight.ambient.color.lerp(ZONE_TINT, zone.hemiW * zw * (1 - 0.3 * night))
       ZONE_TINT.setRGB(zone.sunTint.r, zone.sunTint.g, zone.sunTint.b)
-      this.dayNight.sunLight.color.lerp(ZONE_TINT, zone.sunW * zw)
-      this.glowCards.update(night)
+      this.dayNight.sunLight.color.lerp(ZONE_TINT, zone.sunW * zw * hourOwns)
+      // The lamp halos follow the lamps, not the sky.
+      this.glowCards.update(this.dayNight.lampFactor)
     })
 
     // Draw distance = fog (drawDistance.ts), decided HERE: after the sky and
@@ -3353,7 +3362,9 @@ export class Game {
     // Every window-lit material shares this: windows pop on one by one
     // through dusk as it rises from 0 to 1. (The halos ride the same dusk,
     // updated inside f:ambience above.)
-    WINDOW_DUSK_UNIFORM.value = this.dayNight.nightFactor
+    // lampFactor, not nightFactor: lights run a little ahead of the clock in
+    // the evening only, so sunset shows the first windows and morning none.
+    WINDOW_DUSK_UNIFORM.value = this.dayNight.lampFactor
     if (this.train.targetStationIndex !== this.lastMarkedStation) {
       this.lastMarkedStation = this.train.targetStationIndex
       perfMark('station')
@@ -3367,10 +3378,11 @@ export class Game {
         (arc + 1) % arcs,
       ])
     }
-    perfPhase('f:city', () => this.city.update(dt, this.dayNight.nightFactor, this.train.targetStationIndex))
-    perfPhase('f:art021', () => this.artPass021.update(this.dayNight.nightFactor))
-    perfPhase('f:art023', () => this.artPass023.update(this.dayNight.nightFactor))
-    perfPhase('f:stationkit', () => this.stationKit.update(this.dayNight.nightFactor))
+    const lamps = this.dayNight.lampFactor
+    perfPhase('f:city', () => this.city.update(dt, lamps, this.train.targetStationIndex))
+    perfPhase('f:art021', () => this.artPass021.update(lamps))
+    perfPhase('f:art023', () => this.artPass023.update(lamps))
+    perfPhase('f:stationkit', () => this.stationKit.update(lamps))
     // Real seconds, not clock-scaled: the train runs in real time, so if
     // arrivals followed the accelerated day the platform would win by default.
     perfPhase('f:flow', () => this.flow.update(dt, this.dayNight.timeOfDay))

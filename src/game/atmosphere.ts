@@ -165,6 +165,31 @@ export function atmosphereStrengths(i: AtmosphereInput, out: AtmosphereStrengths
   return out
 }
 
+// ── Morning ground mist ────────────────────────────────────────────────────
+
+/**
+ * Clock hours of the morning mist: it rises with the first light, holds
+ * through sunrise and burns off as the sun climbs. The blind hour test read
+ * the 7:30 frame as late afternoon; low, cool air lying on the fields is the
+ * one cue the evening never has (dusk air is warm and clear by comparison).
+ */
+export const MORNING_MIST_HOURS: readonly [number, number, number, number] = [5.5, 6.5, 8, 9]
+/**
+ * How much the mist multiplies the ground layer's density at its peak
+ * (uAtmo.w × (1 + this)). Only the THIN ground layer: tower tops and
+ * ridges stay clear above it, which is what reads as mist and not as a
+ * dirtier noon. It rides inside the height term, so the tunnel (height 0)
+ * cancels it with the rest of the haze.
+ */
+export const MORNING_MIST_GROUND = 1.6
+
+/** 0..1 — how much morning mist lies on the ground at this clock hour. */
+export function morningMist(hour: number): number {
+  const h = hour >= 0 && hour < 24 ? hour : ((hour % 24) + 24) % 24
+  const [a, b, c, d] = MORNING_MIST_HOURS
+  return smoothstep(a, b, h) * (1 - smoothstep(c, d, h))
+}
+
 // ── The formula, mirrored ──────────────────────────────────────────────────
 // The GLSL below and these two functions are the same maths; the tests pin
 // the look (the tower gate of the acta) on these.

@@ -8,6 +8,7 @@ import {
   lightAzimuthDeg,
   lightDirection,
   lightElevationDeg,
+  lampFactorAt,
   moonWeight,
   nightFactorAt,
   shadowLength,
@@ -34,6 +35,19 @@ test('nightFactor es idéntico al de 0.2.3 en las 24 horas (y entre ellas)', () 
   // Spot values a dusk-keyed module would notice.
   assert.equal(nightFactorAt(13), 0)
   assert.equal(nightFactorAt(22), 1)
+})
+
+test('las luces: apagadas a las 7:30, encendiéndose a las 17:30, todas en la hora azul, sin saltos', () => {
+  // The blind hour test read 7:30 for 17:30: both had every lamp off.
+  assert.equal(lampFactorAt(7.5), 0)
+  assert.ok(lampFactorAt(17.5) > 0.2 && lampFactorAt(17.5) < 0.6, `17:30 → ${lampFactorAt(17.5)}`)
+  assert.equal(lampFactorAt(18.75), 1)
+  assert.equal(lampFactorAt(21.5), 1)
+  // Morning is nightFactor itself: off shortly after sunrise, as before.
+  for (let t = 0; t < 12; t += 0.05) assert.equal(lampFactorAt(t), nightFactorAt(t), `t ${t}`)
+  // Never later than the clock's dusk, and continuous all the way round.
+  for (let t = 12; t < 24; t += 0.05) assert.ok(lampFactorAt(t) >= nightFactorAt(t), `t ${t}`)
+  for (let t = 0; t < 24; t += 0.01) assert.ok(Math.abs(lampFactorAt(t + 0.01) - lampFactorAt(t)) < 0.05, `salto en ${t}`)
 })
 
 test('la luz culmina a la altura de la estación del año', () => {

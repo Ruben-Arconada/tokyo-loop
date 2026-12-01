@@ -122,6 +122,21 @@ Japan Loop se abre en `http://localhost:5173`.
   `?sky=lite`.
 - **Precalentamiento** (`warmup.ts`): enlaza todos los programas bajo las
   cuatro firmas de luz antes del primer frame jugable. `?warmup=off`.
+- **Horas que se ordenan solas** (sesión ciega 1: 2/7 y 0/7 jueces ordenaron
+  la serie). La TEMPERATURA de la luz y del aire va en un solo sentido:
+  7:30 fría, pálida y con bruma baja (`atmosphere.morningMist`, 5:30–9:00,
+  solo la capa de suelo, el túnel la anula) → 10:30 limpia y algo fría →
+  13:00 sol neutro bajo el azul más hondo, también en el cielo BAJO, que es el
+  que se ve desde la cabina (con solo el cénit más hondo, 10:30 y 13:00 seguían
+  siendo un fotograma en la revisión) → 16:00 crema cálida → 17:30
+  naranja saturado con cénit violeta → hora azul → noche. Tabla `KEYFRAMES`
+  de `DayNightCycle.ts` (la de la candidata vive como `RC1_KEYFRAMES`). Las
+  luces (ventanas, faroles, brillo del kit, halos) leen `lampFactor`
+  (`sunPath.lampFactorAt`): igual que `nightFactor` por la mañana, 0,3 h por
+  delante por la tarde — a las 7:30 todo apagado, a las 17:30 las primeras
+  encendidas. Al atardecer la hora manda en el aire (`sunsetAir`): el tinte
+  diurno del distrito cede un 85 % en niebla y sol, que convertía el naranja
+  en velo pastel. `nightFactor` no cambia. `?hours=legacy`.
 
 No se cambió el tone mapper (vetado). No hay DPR adaptativo ni detección de
 dispositivo (vetados): la calidad es `high`/`low` a mano (`quality.ts`).
@@ -199,6 +214,7 @@ cierre con dos cargas limpias de `?canon&checkWorld`.
 | `?light=legacy` | la luz de 0.2.3 | `lightLegacy` |
 | `?shadow=legacy` / `trunks` / `nofences`, `?shadowStride=N` | sombras de 0.2.3 / troncos / sin vallas / cadencia | `shadow*` |
 | `?air=legacy` | niebla plana (la corrección de espacio de color se queda) | `air` |
+| `?hours=legacy` | el día de la candidata 0.2.4 (tabla, sin bruma matinal, luces simétricas) | `hours` |
 | `?sky=lite` | nubes planas | `skyLite` |
 | `?terrain=lite` | suelo de una lectura | `terrainLite` |
 | `?groundtone=off` | sin tono por distrito | `groundTone` |

@@ -73,6 +73,29 @@ export function nightFactorAt(hour: number): number {
   return Math.min(1, Math.max(0, 1 - (elevation + 6) / 16))
 }
 
+/**
+ * Hours the LAMPS run ahead of the clock in the evening. nightFactor is
+ * symmetric around noon: lamps off at 6:25, on again at 17:35, so a 7:30
+ * and a 17:30 frame were lit identically and the blind hour test read one
+ * for the other. Real cities switch on before sunset and off soon after
+ * sunrise, so the evening alone moves forward: at 17:30 the first windows
+ * and lamps are on, at 7:30 every one is off.
+ */
+export const LAMP_EVENING_LEAD_H = 0.3
+
+/**
+ * 0 = every lamp, window and kit glow off, 1 = all on. nightFactor in the
+ * morning; in the afternoon, nightFactor LAMP_EVENING_LEAD_H later. Both
+ * halves are 0 at noon and 1 at midnight, so the curve has no step. Only the
+ * lights read this — sky, stars, passengers and the cab keep nightFactor.
+ */
+export function lampFactorAt(hour: number): number {
+  // Normalised only when out of range: the round trip costs an ulp, and in the
+  // morning this must be nightFactorAt(hour) to the bit.
+  const h = hour >= 0 && hour < 24 ? hour : ((hour % 24) + 24) % 24
+  return h >= 12 ? nightFactorAt(h + LAMP_EVENING_LEAD_H) : nightFactorAt(h)
+}
+
 // ── The light ───────────────────────────────────────────────────────────────
 
 /**

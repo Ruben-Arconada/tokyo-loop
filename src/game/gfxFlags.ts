@@ -163,6 +163,18 @@ export interface GfxFlags {
    * driver's name board stay either way.
    */
   readonly boardingMarks: boolean
+  /**
+   * `?hours=legacy` — the day of the 0.2.4 release candidate: its keyframe
+   * table, no morning ground mist, and every lamp and window switching on
+   * symmetrically around noon with `nightFactor`. Default: the hours that
+   * order themselves (DayNightCycle `KEYFRAMES`, atmosphere `morningMist`,
+   * sunPath `lampFactorAt`) — a cool, pale, misty morning, a neutral noon
+   * under the deepest blue, a warm afternoon, a saturated orange sunset and
+   * the lamps coming on a little before it. Light and air only: the world
+   * hash is the same either way. The A/B for the blind hour test, and a fuse
+   * honoured for everyone. `?light=legacy` still wins over it (0.2.3 whole).
+   */
+  readonly hours: 'on' | 'legacy'
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -189,6 +201,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   air: 'on',
   skyLite: false,
   boardingMarks: true,
+  hours: 'on',
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -237,6 +250,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     air: params.get('air') === 'legacy' ? 'legacy' : 'on',
     skyLite: params.get('sky') === 'lite',
     boardingMarks: params.get('boarding') !== 'off',
+    hours: params.get('hours') === 'legacy' ? 'legacy' : 'on',
   }
 }
 

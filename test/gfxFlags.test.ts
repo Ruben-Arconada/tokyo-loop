@@ -115,3 +115,12 @@ test('?sky=lite devuelve las nubes planas de 0.2.3, para cualquiera', () => {
   assert.equal(parseGfxFlags('?sky=', true).skyLite, false)
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?sky=lite', false)), ['skyLite=true'])
 })
+
+test('?hours=legacy devuelve el día de la candidata 0.2.4, para cualquiera', () => {
+  assert.equal(parseGfxFlags('', false).hours, 'on')
+  assert.equal(parseGfxFlags('?hours=legacy', false).hours, 'legacy')
+  assert.equal(parseGfxFlags('?canon&hours=legacy&capture', true).hours, 'legacy')
+  // One position for the fuse: anything else is what ships.
+  assert.equal(parseGfxFlags('?hours=off', true).hours, 'on')
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?hours=legacy', false)), ['hours=legacy'])
+})
