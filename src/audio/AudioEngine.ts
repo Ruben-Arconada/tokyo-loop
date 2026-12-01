@@ -2344,6 +2344,10 @@ export class AudioEngine {
     this.crowdGain?.gain.setTargetAtTime(this.crowdTarget * PAUSE_WEATHER, t, PAUSE_FADE_TC)
     this.stationMurmurGain?.gain.setTargetAtTime(this.stationMurmurTarget * PAUSE_WEATHER, t, PAUSE_FADE_TC)
     this.roomToneGain?.gain.setTargetAtTime(this.roomToneTarget * PAUSE_WEATHER, t, PAUSE_FADE_TC)
+    // The street's layer (D5-4) is a background like the others: written only
+    // while the loop runs, so it too held its last level behind the menu.
+    // Absent under `?street=off` (the node is never made).
+    this.streetGain?.gain.setTargetAtTime(this.streetTarget * PAUSE_WEATHER, t, PAUSE_FADE_TC)
   }
 
   /**

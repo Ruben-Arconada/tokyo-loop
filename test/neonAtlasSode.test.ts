@@ -5,8 +5,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 import * as THREE from 'three'
 import { WORLD_SEED, worldStream } from '../src/game/Rng.ts'
-import { FABRIC_COAST, fabricCrossingT, fabricLots, fabricNeonSpots, type FabricWorld } from '../src/game/cityFabricLayout.ts'
-import { platformStops, utilityPoles } from '../src/game/poleLayout.ts'
+import { FABRIC_COAST, fabricBalconies, fabricCrossingT, fabricLots, fabricNeonSpots, fabricSightLines, fabricSightTargets, type FabricWorld } from '../src/game/cityFabricLayout.ts'
+import { UTILITY_POLES, platformStops, poleFootXZ, utilityPoles } from '../src/game/poleLayout.ts'
 import { SIGNAL_COLOURS } from '../src/game/facadeLayout.ts'
 import { PLATFORM_GEOM } from '../src/game/platformGeom.ts'
 import { Track, groundHeightAt, mountainRoadPath, terrainRelief } from '../src/game/Track.ts'
@@ -427,4 +427,292 @@ test('D5-4 un solo draw: los 袖看板 se funden en la malla del neón y solo ca
   assert.match(GAME, /const sode = GFX\.sodeKanban\s*\?\s*hangSodeSigns\(/)
   assert.ok(GAME.indexOf('this.buildStreetNight()') < GAME.indexOf('auditShellClearance(this.scene'), 'antes de la auditoría de carcasas')
   assert.ok(GAME.indexOf('this.buildStreetNight()') < GAME.indexOf('new GlowCards('), 'antes de los halos')
+})
+
+// ——— A5-N: the wires, the balconies and the eaves the signs hang among ———
+
+/** A sign's plane: its centre, its normal, the unit across it (out from the wall) and its half extents. */
+function signPlane(s: (typeof signs)[number]) {
+  return { cx: s.x, cy: s.y, cz: s.z, nx: s.nx, nz: s.nz, dx: -s.nz, dz: s.nx, hw: s.w / 2, hh: s.h / 2 }
+}
+
+/**
+ * The utility line as Scenery.buildUtilityPoles draws it, from poleLayout's placements and its constants: a
+ * pole of 8.4 over a foot sunk 0.58 (its top 7.85 over the track's height), crossarms at 7.9 and 7.2 reaching
+ * 1.1 either side across the line, two wires from top to top (0.05 and 0.7 under it) sagging 0.9 at mid-span.
+ */
+function utilityLine(poles: readonly { t: number; offset: number }[]) {
+  const tops: THREE.Vector3[] = []
+  const arms: [THREE.Vector3, THREE.Vector3][] = []
+  const shafts: { x: number; z: number; y0: number; y1: number }[] = []
+  for (const pole of poles) {
+    const f = poleFootXZ(track, pole as Parameters<typeof poleFootXZ>[1])
+    const p = track.pointAt(pole.t)
+    const tg = track.tangentAt(pole.t)
+    tg.y = 0
+    tg.normalize()
+    const y = Math.max(p.y, -0.02)
+    tops.push(new THREE.Vector3(f.x, y + 8.4 - 0.55, f.z))
+    shafts.push({ x: f.x, z: f.z, y0: y - 0.58, y1: y + 8.4 - 0.58 })
+    for (const ay of [7.9, 7.2]) arms.push([new THREE.Vector3(f.x + tg.z * 1.1, y + ay, f.z - tg.x * 1.1), new THREE.Vector3(f.x - tg.z * 1.1, y + ay, f.z + tg.x * 1.1)])
+  }
+  const wires: [THREE.Vector3, THREE.Vector3][] = []
+  for (let i = 0; i < tops.length; i++) {
+    const a = tops[i]
+    const b = tops[(i + 1) % tops.length]
+    for (const dy of [-0.05, -0.7]) {
+      for (let k = 0; k < 5; k++) {
+        const at = (f: number) => new THREE.Vector3().lerpVectors(a, b, f).setY(a.y + (b.y - a.y) * f - Math.sin(f * Math.PI) * 0.9 + dy)
+        wires.push([at(k / 5), at((k + 1) / 5)])
+      }
+    }
+  }
+  return { wires: [...wires, ...arms], shafts }
+}
+
+/** Does a segment cross a sign's plane inside its rectangle grown by `air`? */
+function segmentThroughSign(a: THREE.Vector3, b: THREE.Vector3, s: (typeof signs)[number], air: number): boolean {
+  const q = signPlane(s)
+  const da = (a.x - q.cx) * q.nx + (a.z - q.cz) * q.nz
+  const db = (b.x - q.cx) * q.nx + (b.z - q.cz) * q.nz
+  if (Math.sign(da) === Math.sign(db) && Math.min(Math.abs(da), Math.abs(db)) > SODE.thickness / 2) return false
+  const inRect = (x: number, y: number, z: number) => Math.abs((x - q.cx) * q.dx + (z - q.cz) * q.dz) <= q.hw + air && Math.abs(y - q.cy) <= q.hh + air
+  // A segment lying in the sign's own slab (a crossarm beside a pole runs across the line, as the sign does): any of
+  // its points inside the rectangle is a clash — the crossing point of the plane is not defined there.
+  if (Math.abs(da) <= SODE.thickness / 2 && Math.abs(db) <= SODE.thickness / 2) {
+    for (let k = 0; k <= 32; k++) {
+      const f = k / 32
+      if (inRect(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f)) return true
+    }
+    return false
+  }
+  const f = Math.abs(da - db) < 1e-9 ? 0 : da / (da - db)
+  const x = a.x + (b.x - a.x) * f
+  const y = a.y + (b.y - a.y) * f
+  const z = a.z + (b.z - a.z) * f
+  return Math.abs((x - q.cx) * q.dx + (z - q.cz) * q.dz) <= q.hw + air && Math.abs(y - q.cy) <= q.hh + air
+}
+
+function wireClashes(list: readonly (typeof signs)[number][], line: ReturnType<typeof utilityLine>): number {
+  let n = 0
+  for (const s of list) {
+    if (s.side !== Math.sign(UTILITY_POLES.offset)) continue
+    let hit = false
+    for (const [a, b] of line.wires) {
+      // Only the spans near the sign (the ring is long).
+      if (Math.min(Math.hypot(a.x - s.x, a.z - s.z), Math.hypot(b.x - s.x, b.z - s.z)) > 40) continue
+      if (segmentThroughSign(a, b, s, 0.05)) hit = true
+    }
+    for (const sh of line.shafts) {
+      if (Math.hypot(sh.x - s.x, sh.z - s.z) > 3) continue
+      if (segmentThroughSign(new THREE.Vector3(sh.x, sh.y0, sh.z), new THREE.Vector3(sh.x, sh.y1, sh.z), s, 0.15)) hit = true
+    }
+    if (hit) n++
+  }
+  return n
+}
+
+/**
+ * The strip's two-storey houses on the wires' side as close to the line as nearRowLayout lets them stand
+ * (|offset| + wireReach + 0.05 + the 0.45 eave: 9.9) and a little further (10.3): the faces the review measured
+ * between ~9.5 and ~10.6, where a sign's width covers the wire.
+ */
+function wireSideFronts(): ReturnType<typeof sodeFacadeFronts> {
+  const list: THREE.Matrix4[] = []
+  const p = new THREE.Vector3()
+  const tg = new THREE.Vector3()
+  for (const id of SODE_ZONES) {
+    const s = STATIONS.findIndex((st) => st.id === id)
+    const m = track.markerFor(s).tFraction
+    for (let d = 420; d >= 120; d -= 14) {
+      const t = m - d / L
+      track.pointAt(t, p)
+      track.tangentAt(t, tg)
+      tg.y = 0
+      tg.normalize()
+      const face = Math.round(d / 14) % 2 ? 9.9 : 10.3
+      const lat = face + 4
+      const side = -1
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(tg.x, tg.z))
+      const g = groundHeightAt(p.y, lat)
+      list.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x - tg.z * side * lat, g - 3.5 + 4.5, p.z + tg.x * side * lat), q, new THREE.Vector3(8, 9, 9)))
+    }
+  }
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), list.length)
+  list.forEach((m, i) => mesh.setMatrixAt(i, m))
+  return sodeFacadeFronts([mesh], track)
+}
+
+test('A5-N ningún 袖看板 atravesado por el tendido: ni cable, ni cruceta, ni poste (las constantes de poleLayout)', () => {
+  const poles = utilityPoles(track, platformStops(track), undefined, shells)
+  const line = utilityLine(poles)
+  const tightFronts = wireSideFronts()
+  assert.ok(tightFronts.length > 20 && tightFronts.every((f) => f.side < 0 && f.face < 10.6), `${tightFronts.length} frentes junto al tendido`)
+  const tight = placeSodeSigns(track, lots, worldStream('neon-sode'), { stops, boards, poles }, tightFronts)
+  assert.equal(wireClashes(tight.signs, line), 0)
+  assert.ok(tight.refused.wire > 0, JSON.stringify(tight.refused))
+  const tightBlind = placeSodeSigns(track, lots, worldStream('neon-sode'), { stops, boards, poles: [] }, tightFronts)
+  assert.ok(wireClashes(tightBlind.signs, line) > 0, 'sin el tendido, los letreros de esas fachadas lo atravesaban')
+  // The constants the placement reads are the line's own.
+  assert.equal(UTILITY_POLES.offset, -9)
+  assert.equal(UTILITY_POLES.wireLow, 6.0)
+  assert.equal(UTILITY_POLES.wireReach, 0.4)
+  const r = placeSodeSigns(track, lots, worldStream('neon-sode'), { stops, boards, poles }, fronts)
+  assert.equal(wireClashes(r.signs, line), 0)
+  // Both sides of Dōtonbori keep theirs.
+  const doto = STATIONS.findIndex((s) => s.id === 'dotonbori')
+  const near = r.signs.filter((s) => {
+    let d = s.t - track.markerFor(doto).tFraction
+    d -= Math.round(d)
+    return Math.abs(d * L) < 600
+  })
+  assert.ok(near.some((s) => s.side > 0) && near.some((s) => s.side < 0), 'Dōtonbori por los dos lados')
+  // The default line (none passed) is utilityPoles' own.
+  assert.equal(wireClashes(signs, utilityLine(utilityPoles(track))), 0)
+})
+
+/**
+ * Fronts on the wires' side centred on each pole of the line inside the 袖看板 streets, their face at `face` u: a
+ * sign there hangs right beside the pole, under its head (revision: faces at 10.6–11.4 u crossed the crossarms,
+ * which the shaft's 0.35 did not see).
+ */
+function poleSideFronts(poles: readonly { t: number; offset: number }[], face: number): ReturnType<typeof sodeFacadeFronts> {
+  const list: THREE.Matrix4[] = []
+  const p = new THREE.Vector3()
+  const tg = new THREE.Vector3()
+  const ms = SODE_ZONES.map((id) => track.markerFor(STATIONS.findIndex((st) => st.id === id)).tFraction)
+  for (const pole of poles) {
+    if (Math.sign(pole.offset) !== -1) continue
+    if (!ms.some((m) => {
+      let d = m - pole.t
+      d -= Math.round(d)
+      return d * L > 120 && d * L < 420
+    })) continue
+    track.pointAt(pole.t, p)
+    track.tangentAt(pole.t, tg)
+    tg.y = 0
+    tg.normalize()
+    const lat = face + 4.5
+    const side = -1
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(tg.x, tg.z))
+    const g = groundHeightAt(p.y, lat)
+    list.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x - tg.z * side * lat, g - 3.5 + 4.5, p.z + tg.x * side * lat), q, new THREE.Vector3(9, 9, SODE.frontMin + 0.1)))
+  }
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), list.length)
+  list.forEach((m, i) => mesh.setMatrixAt(i, m))
+  return sodeFacadeFronts([mesh], track)
+}
+
+/** A plain mulberry32 die for the many tries of the crossarm test. */
+function armDice(seed: number): () => number {
+  let a = (seed * 0x9e3779b1) >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+test('A5-N ningún 袖看板 por las crucetas: un frente a 10,4–11,6 u justo en el poste cuelga bajo la cruceta baja, o nada', () => {
+  const poles = utilityPoles(track, platformStops(track), undefined, shells)
+  const line = utilityLine(poles)
+  assert.equal(UTILITY_POLES.armReach, 1.3)
+  assert.equal(UTILITY_POLES.armLow, 6.8)
+  let hung = 0
+  let underArm = 0
+  for (const face of [10.4, 10.7, 11.0, 11.3, 11.6]) {
+    const fr = poleSideFronts(poles, face)
+    assert.ok(fr.length > 10, `${fr.length} frentes junto a los postes a ${face} u`)
+    // Only these fronts (no lots), under many dice: a front as narrow as SODE.frontMin lets one be, its sign within ±0.5 u of the pole.
+    for (let k = 0; k < 160; k++) {
+      const r = placeSodeSigns(track, [], armDice(k), { stops, boards, poles }, fr)
+      assert.equal(wireClashes(r.signs, line), 0, `a ${face} u, dados ${k}`)
+      hung += r.signs.length
+      underArm += r.signs.filter((sg) => sg.y + sg.h / 2 <= track.pointAt(sg.t).y + UTILITY_POLES.armLow + 1e-6).length
+    }
+  }
+  assert.ok(hung > 100, `${hung} letreros colgados junto a los postes`)
+  assert.ok(underArm > 0, `${underArm} de ellos recortados bajo la cruceta`)
+})
+
+/** Points of a sign's plane (a 5 × 5 grid, edges included) inside a balcony's box. */
+function signInBalcony(s: (typeof signs)[number], b: { x: number; z: number; yaw: number; depth: number; width: number; height: number; y0: number }): boolean {
+  const q = signPlane(s)
+  const ax = Math.cos(b.yaw)
+  const az = -Math.sin(b.yaw)
+  const fx = Math.sin(b.yaw)
+  const fz = Math.cos(b.yaw)
+  for (let i = -2; i <= 2; i++) {
+    for (let j = -2; j <= 2; j++) {
+      const x = q.cx + q.dx * q.hw * (i / 2)
+      const z = q.cz + q.dz * q.hw * (i / 2)
+      const y = q.cy + q.hh * (j / 2)
+      const lx = (x - b.x) * ax + (z - b.z) * az
+      const lz = (x - b.x) * fx + (z - b.z) * fz
+      if (Math.abs(lx) < b.depth / 2 && Math.abs(lz) < b.width / 2 && y > b.y0 && y < b.y0 + b.height) return true
+    }
+  }
+  return false
+}
+
+test('A5-N ningún 袖看板 dentro de un balcón de su lote: el plan real, con ?facadefam encendido y apagado', () => {
+  const lines = fabricSightLines(track, fabricSightTargets(track, fabricCrossingT(track)))
+  let bitten = 0
+  for (const familiesOn of [true, false]) {
+    const balconies = fabricBalconies(lots, track, lines, familiesOn)
+    assert.ok(balconies.length > 0)
+    const inside = (list: readonly (typeof signs)[number][]) => list.filter((s) => s.kind === 'lot' && balconies.some((b) => signInBalcony(s, b))).length
+    const r = placeSodeSigns(track, lots, worldStream('neon-sode'), { stops, boards, balconies }, fronts)
+    assert.equal(inside(r.signs), 0, `facadefam ${familiesOn ? 'on' : 'off'}`)
+    // The same plan without the balconies: the review found signs inside them (Shinsekai; every loud lot with the families off).
+    const blind = placeSodeSigns(track, lots, worldStream('neon-sode'), { stops, boards }, fronts)
+    bitten += inside(blind.signs)
+    if (inside(blind.signs) > 0) assert.ok(r.refused.balcony > 0)
+  }
+  assert.ok(bitten > 0, 'sin los balcones, algún letrero quedaba dentro de uno')
+  // Game hands it the balconies cityFabric built (the same fuses), asked without the sight lines for the sign lots
+  // only: the sight lines only ever take a balcony away, so that is a superset of the built ones — here, the same set.
+  const GAME = readFileSync(join(here, '..', 'src', 'game', 'Game.ts'), 'utf8')
+  assert.match(GAME, /balconies: GFX\.facadeDepth && !GFX\.facadeLegacy \? fabricBalconies\(getFabricLots\(\)\.filter\(sodeLot\), this\.track, \[\], GFX\.facadeFamilies\) : \[\]/)
+  for (const familiesOn of [true, false]) {
+    const built = fabricBalconies(lots, track, lines, familiesOn).filter((b) => sodeLot(b.lot))
+    const asked = fabricBalconies(lots.filter(sodeLot), track, [], familiesOn)
+    assert.ok(built.every((b) => asked.some((a) => a.lot === b.lot && a.x === b.x && a.z === b.z && a.y0 === b.y0 && a.height === b.height)), 'cada balcón construido está en lo que se pregunta')
+  }
+  const FABRIC = readFileSync(join(here, '..', 'src', 'game', 'cityFabric.ts'), 'utf8')
+  assert.match(FABRIC, /GFX\.facadeDepth && !GFX\.facadeLegacy\s*\?\s*fabricBalconies\(plan\.lots, track, fabricSightLines\(track, fabricSightTargets\(track, site\.crossingT\)\), GFX\.facadeFamilies\)/)
+  assert.match(GAME, /poles: utilityPoles\(this\.track, GFX\.poleClearance \? platformStops\(this\.track\) : \[\], undefined, GFX\.poleClearance \? this\.shells : undefined\)/)
+})
+
+test('A5-N un 袖看板 que sube por encima de la pared cuelga bajo el alero: separado lo que vuela (0,45) + 0,05', () => {
+  assert.equal(SODE.eaveGap, 0.45 + 0.05)
+  assert.ok(SODE.eaveGap <= 0.6, 'dentro de los 0,6 u del acta')
+  let above = 0
+  let below = 0
+  for (const s of signs) {
+    if (s.kind !== 'facade') continue
+    // Its front: the nearest of the same side.
+    let best = fronts[0]
+    let bd = Infinity
+    for (const f of fronts) {
+      if (f.side !== s.side) continue
+      let d = (f.t - s.t) * L
+      d -= Math.round(d / L) * L
+      if (Math.abs(d) < bd) {
+        bd = Math.abs(d)
+        best = f
+      }
+    }
+    const gap = s.face - (s.lateral + s.w / 2)
+    if (s.y + s.h / 2 > best.wallTop + 1e-6) {
+      above++
+      assert.ok(gap >= SODE.eaveGap - 1e-6, `sobre el alero a ${gap.toFixed(3)} u de la pared`)
+    } else {
+      below++
+      assert.ok(Math.abs(gap - SODE.wallGap) < 1e-6)
+    }
+  }
+  assert.ok(above > 0, `${above} sobre la pared, ${below} bajo ella`)
 })

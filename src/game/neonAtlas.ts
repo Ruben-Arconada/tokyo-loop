@@ -9,6 +9,8 @@ import { ART021_STATIONS } from './art021Contract.ts'
 import { ART023_STATIONS } from './art023Contract.ts'
 import { FLOOR_H, KANBAN_APPROACH_BOX, KANBAN_BOARD_WEDGE, kanbanNightMultiplier } from './facadeLayout.ts'
 import type { FabricLot } from './cityFabricTypes.ts'
+import type { FabricBalcony } from './cityFabricLayout.ts'
+import { UTILITY_POLES, poleFootXZ, utilityPoles, type PolePlacement } from './poleLayout.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The station neon in ONE draw (D2-3, first commit).
@@ -372,6 +374,15 @@ export const SODE = Object.freeze({
   minScale: 0.58,
   /** Air between the facade and the sign's inner edge (acta: ≤ 0.6). */
   wallGap: 0.15,
+  /**
+   * …and when the sign rises past the wall of a street front, the air
+   * under its eave: the strip's roofs fly 0.45 toward the line from the
+   * wall's top (nearRowLayout's `eave`), so a sign hung 0.15 off the wall
+   * cut through its own house's roof. 0.45 + 0.05, still within the acta's 0.6.
+   */
+  eaveGap: 0.5,
+  /** Air kept between a sign and a balcony of its lot along the frontage (cityFabricLayout.fabricBalconies). */
+  balconyAir: 0.3,
   /** Distance between the two faces (acta: ≥ 0.02): a thin box, two pictures, never one mirrored. */
   thickness: 0.06,
   /** Nothing closer than this to the lot's corners along its frontage. */
@@ -447,7 +458,7 @@ export interface SodeSign {
   poolR: number
 }
 
-export type SodeRefusal = 'share' | 'height' | 'station' | 'wedge' | 'sight' | 'board' | 'trench' | 'cap'
+export type SodeRefusal = 'share' | 'height' | 'station' | 'wedge' | 'sight' | 'board' | 'trench' | 'wire' | 'balcony' | 'cap'
 
 /** facadeShader's uniforms as they are held: stops (x, z of the stopped eye; zw = travel direction × 1 for a board on the left, × 2 on the right) and boards (x, z, tx, tz). */
 export interface Vec4Like {
@@ -468,6 +479,18 @@ export interface SodeWorld {
    * a pool of light never lies through a wall. Omitted: nothing does.
    */
   solid?(x: number, z: number, y: number, r: number): boolean
+  /**
+   * The street utility line as it is laid (poleLayout.utilityPoles, with the
+   * platform and shell clearance Scenery uses): its wires and poles cross
+   * the band of the signs on the driver's left. Omitted: the line as
+   * utilityPoles lays it with nothing to clear (−9 all round, −32 by the cut).
+   */
+  poles?: readonly PolePlacement[]
+  /**
+   * The fabric's balconies (cityFabricLayout.fabricBalconies, as cityFabric
+   * built them): a lot's sign never hangs inside one. Omitted: none.
+   */
+  balconies?: readonly FabricBalcony[]
 }
 
 /** Is a disc of radius r at (x, z) inside a stopped driver's 駅名標 wedge? Twin of facadeShader's vertex test. */
@@ -618,6 +641,10 @@ export interface SodeFront {
   /** Highest the sign's top may reach (absolute y), and the lowest its bottom may start above the ground. */
   top: number
   minBottom: number
+  /** Top of the front's vertical wall (absolute y): a sign that rises past it hangs SODE.eaveGap off it, under the eave. */
+  wallTop: number
+  /** The fabric lot a 'lot' front is (its balcony, if it has one). */
+  lot?: FabricLot
   /** Margin from the face's ends along the frontage. */
   edge: number
   /** A strip or an edge front stands between this face and the line: the cab never sees it. */
@@ -679,6 +706,9 @@ export function lotFronts(lots: readonly FabricLot[]): SodeFront[] {
       groundY: lot.groundY,
       top: lot.groundY + faceTop - 0.3,
       minBottom,
+      // A block of the fabric has a flat roof and no eave: its sign never rises past it (top is under the roof).
+      wallTop: lot.groundY + faceTop,
+      lot,
       edge: SODE.edgeMargin,
       hidden: false,
     })
@@ -840,11 +870,64 @@ export function sodeFacadeFronts(meshes: readonly THREE.Mesh[], track: Track): S
       groundY: ground,
       top: Math.min(ground + SODE.top, y1 + SODE.aboveEave),
       minBottom: SODE.bottom,
+      wallTop: y1,
       edge: SODE.frontEdge,
       hidden: false,
     })
   }
   return out
+}
+
+/** The utility line as the signs see it: each pole's t and its foot, in t order. */
+interface SodeWireLine {
+  t: Float64Array
+  x: Float64Array
+  z: Float64Array
+}
+
+function sodeWireLine(track: Track, poles: readonly PolePlacement[]): SodeWireLine {
+  const order = poles.map((_, i) => i).sort((a, b) => poles[a].t - poles[b].t)
+  const n = order.length
+  const line: SodeWireLine = { t: new Float64Array(n), x: new Float64Array(n), z: new Float64Array(n) }
+  order.forEach((i, k) => {
+    const f = poleFootXZ(track, poles[i])
+    line.t[k] = poles[i].t
+    line.x[k] = f.x
+    line.z[k] = f.z
+  })
+  return line
+}
+
+/**
+ * Where the utility line runs abreast of track fraction t, on `side` of the
+ * line: its lateral distance from the centreline there (the straight span
+ * between the two poles round t — the wires hang top to top — measured
+ * across the frame at t), and how far along the line the nearest of those
+ * two poles stands from t (signed, u). Null when the line is on the other
+ * side there, or there is no line.
+ */
+export function sodeWireAt(line: { t: ArrayLike<number>; x: ArrayLike<number>; z: ArrayLike<number> }, t: number, side: -1 | 1, p: { x: number; z: number }, tg: { x: number; z: number }): { lateral: number; along: number } | null {
+  const n = line.t.length
+  if (n < 2) return null
+  // The span holding t (the ring closes: the last pole's span runs to the first).
+  let hi = 0
+  while (hi < n && line.t[hi] <= t) hi++
+  const a = (hi - 1 + n) % n
+  const b = hi % n
+  const ta = line.t[a]
+  let tb = line.t[b]
+  let tt = t
+  if (tb <= ta) tb += 1
+  if (tt < ta) tt += 1
+  const f = tb > ta ? (tt - ta) / (tb - ta) : 0
+  const cx = line.x[a] + (line.x[b] - line.x[a]) * f
+  const cz = line.z[a] + (line.z[b] - line.z[a]) * f
+  // frameAt's convention: +1 is the normal (−tz, tx), the driver's right.
+  const lat = (cx - p.x) * -tg.z + (cz - p.z) * tg.x
+  if (Math.sign(lat) !== side) return null
+  const alongA = (line.x[a] - p.x) * tg.x + (line.z[a] - p.z) * tg.z
+  const alongB = (line.x[b] - p.x) * tg.x + (line.z[b] - p.z) * tg.z
+  return { lateral: Math.abs(lat), along: Math.abs(alongA) < Math.abs(alongB) ? alongA : alongB }
 }
 
 /**
@@ -865,8 +948,11 @@ export function placeSodeSigns(
   const prio: number[] = []
   const rank: number[] = []
   const zoneOf: number[] = []
-  const refused: Record<SodeRefusal, number> = { share: 0, height: 0, station: 0, wedge: 0, sight: 0, board: 0, trench: 0, cap: 0 }
+  const refused: Record<SodeRefusal, number> = { share: 0, height: 0, station: 0, wedge: 0, sight: 0, board: 0, trench: 0, wire: 0, balcony: 0, cap: 0 }
   const L = track.getLength()
+  const line = sodeWireLine(track, world.poles ?? utilityPoles(track))
+  const balconyOf = new Map<FabricLot, FabricBalcony>()
+  for (const b of world.balconies ?? []) balconyOf.set(b.lot, b)
   const tg = new THREE.Vector3()
   const p = new THREE.Vector3()
   const markers = STATIONS.map((_, s) => track.markerFor(s).tFraction)
@@ -917,14 +1003,59 @@ export function placeSodeSigns(
       const base = Math.max(groundHeightAt(p.y, face - SODE.wallGap - wMax), front.groundY)
       const bottom = base + front.minBottom
       const top = Math.min(base + SODE.top, front.top)
-      const h = Math.min(NEON_BANNER_H * (SODE.scale[0] + scaleRoll * (SODE.scale[1] - SODE.scale[0])), top - bottom)
-      const scale = h / NEON_BANNER_H
+      let h = Math.min(NEON_BANNER_H * (SODE.scale[0] + scaleRoll * (SODE.scale[1] - SODE.scale[0])), top - bottom)
+      let scale = h / NEON_BANNER_H
       if (scale < SODE.minScale) {
         refused.height++
         continue
       }
-      const w = NEON_BANNER_W * scale
-      const out = SODE.wallGap + w / 2
+      // A balcony of its own lot (D5-2, from the first storey on a quiet pool, on every pool under ?facadefam=off):
+      // a sign whose band meets it along the frontage would hang inside the box. No room under it (the band starts
+      // at 3 m, the balcony at 3.4) nor over it (it reaches the roof): that try hangs nothing.
+      const balcony = front.lot ? balconyOf.get(front.lot) : undefined
+      if (balcony && bottom < balcony.y0 + balcony.height && bottom + h > balcony.y0 && Math.abs(u) < balcony.width / 2 + SODE.balconyAir) {
+        refused.balcony++
+        continue
+      }
+      // Past the wall's top, under the eave: hung the eave's flight off the wall, not through its roof.
+      let gap = front.kind === 'facade' && bottom + h > front.wallTop + 1e-6 ? SODE.eaveGap : SODE.wallGap
+      let w = NEON_BANNER_W * scale
+      // The utility line on its side (the driver's left): where the sign's width crosses the wires' line, its top
+      // stays under the lowest wire, or it hangs nothing; and never round a pole's shaft.
+      const wire = sodeWireAt(line, t, front.side, p, tg)
+      if (wire) {
+        const lo = face - gap - w
+        const hi = face - gap
+        const nearPole = Math.abs(wire.along) < UTILITY_POLES.shaftReach + SODE.thickness / 2
+        if (nearPole && lo < wire.lateral + UTILITY_POLES.shaftReach && hi > wire.lateral - UTILITY_POLES.shaftReach) {
+          refused.wire++
+          continue
+        }
+        // …nor through a pole's crossarms (at 7.2 and 7.9, ±1.1 across the line): beside a pole whose head reaches
+        // over the sign's width, its top stays under the lower arm (revision: a face at 10.6–11.4 u crossed them).
+        if (nearPole && lo < wire.lateral + UTILITY_POLES.armReach && hi > wire.lateral - UTILITY_POLES.armReach && bottom + h > p.y + UTILITY_POLES.armLow) {
+          h = Math.min(h, p.y + UTILITY_POLES.armLow - bottom)
+          scale = h / NEON_BANNER_H
+          if (scale < SODE.minScale) {
+            refused.wire++
+            continue
+          }
+          w = NEON_BANNER_W * scale
+          gap = front.kind === 'facade' && bottom + h > front.wallTop + 1e-6 ? SODE.eaveGap : SODE.wallGap
+        }
+        const wireBottom = p.y + UTILITY_POLES.wireLow
+        if (lo < wire.lateral + UTILITY_POLES.wireReach && hi > wire.lateral - UTILITY_POLES.wireReach && bottom + h > wireBottom) {
+          h = Math.min(h, wireBottom - bottom)
+          scale = h / NEON_BANNER_H
+          if (scale < SODE.minScale) {
+            refused.wire++
+            continue
+          }
+          w = NEON_BANNER_W * scale
+          gap = front.kind === 'facade' && bottom + h > front.wallTop + 1e-6 ? SODE.eaveGap : SODE.wallGap
+        }
+      }
+      const out = gap + w / 2
       const x = front.x + front.ax * out + front.fx * u
       const z = front.z + front.az * out + front.fz * u
       const y = bottom + h / 2

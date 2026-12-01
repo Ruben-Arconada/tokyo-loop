@@ -703,7 +703,7 @@ export class Passengers {
   private readonly projScreen = new THREE.Matrix4()
   private readonly eye = new THREE.Vector3()
   /** The street's per-frame inputs and its one update range, made once (0 allocations per frame). */
-  private readonly streetFrame: StreetFrame = { dt: 0, eye: this.eye, eyeT: 0, urbanity: 0, frustum: this.frustum, rightX: 1, rightZ: 0 }
+  private readonly streetFrame: StreetFrame = { dt: 0, eye: this.eye, eyeT: 0, urbanity: 0, frustum: this.frustum, rightX: 1, rightZ: 0, night: 0 }
   private readonly streetRange = { start: 0, count: 0 }
 
   constructor(scene: THREE.Scene, track: Track, camera: THREE.Camera, street = GFX.streetLife) {
@@ -973,7 +973,7 @@ export class Passengers {
     return this.street
   }
 
-  private updateStreet(dt: number, ctx: PassengerContext) {
+  private updateStreet(dt: number, night: number, ctx: PassengerContext) {
     const street = this.street
     if (!street) return
     const cam = this.camera as THREE.PerspectiveCamera
@@ -987,6 +987,7 @@ export class Passengers {
     f.dt = dt
     f.eyeT = ctx.eyeT ?? 0
     f.urbanity = ctx.urbanity ?? 0
+    f.night = night
     f.rightX = this.tmpDir.x
     f.rightZ = this.tmpDir.z
     const w: StreetWrites = street.update(f)
@@ -1280,7 +1281,7 @@ export class Passengers {
       this.refreshAmbient()
     }
 
-    this.updateStreet(dt, ctx)
+    this.updateStreet(dt, nightFactor, ctx)
 
     if (this.walkers.length === 0) {
       this.updateHybrid(dt)

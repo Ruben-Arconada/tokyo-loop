@@ -911,6 +911,35 @@ test('pause: the platform recedes with the game — crowd, murmur and room tone 
   assert.deepEqual([crowdGain.gain.heading, stationMurmurGain.gain.heading, roomToneGain.gain.heading], before)
 })
 
+test('pause: the street (D5-4) recedes with the other backgrounds, from the level it was asked for, and comes back on the first frame', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  for (const key of Object.keys(listeners)) delete listeners[key]
+  g.document.hidden = false
+  const engine = new AudioEngine({ streetLayer: true })
+  engine.unlock()
+  // Stopped downtown: the street's bed at its full level.
+  engine.setStreet(1)
+  engine.updateAmbient(0, 0, 12)
+  const { streetGain, crowdGain } = priv(engine)
+  const before = streetGain.gain.heading
+  assert.ok(before > 0 && before === engine.streetLevel)
+  engine.setGamePaused(true)
+  // The same constant and the same ramp as the rain, the wind and the platform's beds.
+  const last = streetGain.gain.events[streetGain.gain.events.length - 1]
+  const crowdLast = crowdGain.gain.events[crowdGain.gain.events.length - 1]
+  assert.ok(Math.abs(streetGain.gain.heading - before * 0.5) < 1e-12, `${before} → ${streetGain.gain.heading}`)
+  assert.equal(last.tc, crowdLast.tc)
+  engine.setGamePaused(false)
+  engine.updateAmbient(0, 0, 12)
+  assert.equal(streetGain.gain.heading, before)
+  // `?street=off`: nothing to pause, nothing thrown.
+  const off = new AudioEngine({ streetLayer: false })
+  off.unlock()
+  off.updateAmbient(0, 0, 12)
+  off.setGamePaused(true)
+  assert.equal(priv(off).streetGain, null)
+})
+
 test('pause: the station melody stops repeating and picks up when the menu closes', (t) => {
   const { engine, ctx } = boot(t)
   const before = oscillators(ctx).length

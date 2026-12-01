@@ -32,8 +32,8 @@ import {
 import { AmbienceTrack, GROUND_NIGHT_LOOKAHEAD, GroundToneSwap, darkGroundSoak, groundToneSet, nightGroundTint } from './zoneAmbience'
 import { ATMO_UNIFORMS, HAZE_GROUND_EXTRA, HAZE_SCALE_HEIGHT, MORNING_MIST_GROUND, SUN_HAZE_TINT, atmosphereStrengths, findUnhazed, installAtmosphere, type AtmosphereInput } from './atmosphere'
 import { GlowCards, wetShownOf } from './glowCards'
-import { SODE_FRONT_GROUPS, hangSodeSigns, sodeFacadeFronts, type SodeFront } from './neonAtlas'
-import { ObstacleGrid, POOL_WALL_FROM, STREET_OBSTACLE_GROUPS, STREET_SOFT_GROUPS, planStreetSpots, streetGroundWalkable, streetCorridorMask } from './streetLife'
+import { SODE_FRONT_GROUPS, hangSodeSigns, sodeFacadeFronts, sodeLot, type SodeFront } from './neonAtlas'
+import { ObstacleGrid, POOL_WALL_FROM, STREET_OBSTACLE_GROUPS, STREET_SOFT_GROUPS, planStreetSpots, streetCorridorMask, streetGroundSampler } from './streetLife'
 import { fabricBlocks, getFabricLots } from './cityFabricTypes'
 import { FACADE_STOPS_UNIFORM } from './facadeShader'
 import { ArtPass021, type ArtPass021Report } from './ArtPass021'
@@ -54,7 +54,8 @@ import { WORLD_SEED, worldStream } from './Rng'
 import { CANONICAL_SCENARIO, FORCE_CANONICAL, tagGroup, type WorldScenario } from './worldHash'
 import { GFX, activeGfxFlags } from './gfxFlags'
 import { CAB_VIEW_EVENT, getCabView, getCabViewSource } from './cabView'
-import { catenaryMasts, enforcePoleClearance, platformStops, poleClearanceReport, POLE_CLEARANCE } from './poleLayout'
+import { catenaryMasts, enforcePoleClearance, platformStops, poleClearanceReport, utilityPoles, POLE_CLEARANCE } from './poleLayout'
+import { fabricBalconies } from './cityFabricLayout'
 import { writeRenderInfo } from '../dev/renderInfo'
 import { TextureUploadWatch } from './textureWatch'
 import { startWarmup } from './warmup'
@@ -70,7 +71,7 @@ import { getStationMelody, DOOR_CHIME_OPEN, DOOR_CHIME_CLOSE, BOARDING_DONE_CUE 
 import { makeBallastTexture, makeTracksideWearTexture, WINDOW_DUSK_UNIFORM } from './signage'
 import { setNearRowLamp } from './nearRow.ts'
 import { createTerrainMaterial, setTerrainCctv, setTerrainSeason, setTerrainSnow, warmTerrain, EMBANKMENT_UV_TILE, NO_WEAR_LATERAL } from './terrainMaterial'
-import { GROUND_TONE_FADE_FAR, GROUND_TONE_FADE_NEAR, PARCEL_CROSSINGS, TERRAIN_ALBEDO, parcelAt, TERRAIN_BASE, relAlbedo, writeGroundTone } from './terrainArt'
+import { GROUND_TONE_FADE_FAR, GROUND_TONE_FADE_NEAR, PARCEL_CROSSINGS, TERRAIN_ALBEDO, TERRAIN_BASE, relAlbedo, writeGroundTone } from './terrainArt'
 // The shell: safe storage, the error/notice screens and the wake lock. Kept as
 // their own import lines (and the value lists below apart from the type
 // imports above) so they do not collide with edits to the lines above.
@@ -1436,12 +1437,29 @@ export class Game {
     // A pool of light lies under a hedge's leaves and across a garden fence's foot, never through a wall (what stands above 1.6).
     const wall = (x: number, z: number, y: number, r: number) => grid!.blocked(x, z, y, r, true, POOL_WALL_FROM) || fabricBlocks(x, z, r) || this.shells.propBlocked(x, z, r)
     const sode = GFX.sodeKanban
-      ? hangSodeSigns(this.scene, this.track, getFabricLots(), worldStream('neon-sode'), { stops: FACADE_STOPS_UNIFORM.value, boards, solid: wall }, sodeFronts)
+      ? hangSodeSigns(
+          this.scene,
+          this.track,
+          getFabricLots(),
+          worldStream('neon-sode'),
+          {
+            stops: FACADE_STOPS_UNIFORM.value,
+            boards,
+            solid: wall,
+            // The utility line exactly as Scenery lays it (the same stops and shells, the same `?poles=legacy`
+            // switch, as cityFabric asks it): its wires cross the band of the signs on the driver's left.
+            poles: utilityPoles(this.track, GFX.poleClearance ? platformStops(this.track) : [], undefined, GFX.poleClearance ? this.shells : undefined),
+            // The balconies cityFabric built (its own call, read-only; none under ?facdepth=off or the legacy facade),
+            // asked only for the lots that hang signs and without the driver's sight lines, which only ever take a
+            // balcony away: a superset (the same 82 / 108 boxes on today's plan), for a few ms instead of ~130.
+            balconies: GFX.facadeDepth && !GFX.facadeLegacy ? fabricBalconies(getFabricLots().filter(sodeLot), this.track, [], GFX.facadeFamilies) : [],
+          },
+          sodeFronts,
+        )
       : null
     const t1 = performance.now()
     let street: Record<string, unknown> | null = null
     if (GFX.streetLife && grid) {
-      const trackLength = this.track.getLength()
       const spots = planStreetSpots(
         this.track,
         {
@@ -1449,7 +1467,9 @@ export class Game {
           crossings: PARCEL_CROSSINGS,
           boards,
           // The ground the terrain paints there (terrainArt.parcelAt, read-only, the shader's twin): never a 畑 or a paddy.
-          paved: (x, z, t, lateral) => streetGroundWalkable(x, z, lateral, (qx, qz, ql) => parcelAt(qx, qz, this.ambience.sample(t).groundMineral.w, ql, t * trackLength)),
+          // As nearRow.ts asks it for its cars: no mineral under ?groundtone=off or in a trench, nothing under ?parcels=off.
+          ground: streetGroundSampler(this.track, (t) => this.ambience.sample(t).groundMineral.w, GFX),
+          lotMarks: GFX.lots5,
         },
         worldStream('street-life'),
       )

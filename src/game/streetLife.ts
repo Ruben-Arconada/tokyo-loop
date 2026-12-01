@@ -5,6 +5,7 @@ import { groundHeightAt } from './Track.ts'
 import { PLATFORM_GEOM } from './platformGeom.ts'
 import { ART021_STATIONS } from './art021Contract.ts'
 import { KANBAN_APPROACH_BOX } from './facadeLayout.ts'
+import { PARCEL_LOTS5, cityParcelStops, parcelAt, parcelHash, type UrbanStop } from './terrainArt.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The street that is lived in (design meeting 5, D5-4, `?street=off`).
@@ -75,6 +76,8 @@ export const STREET = Object.freeze({
   bikeShare: 0.07,
   /** Share of the people that stand (talking, waiting) instead of walking. */
   standShare: 0.15,
+  /** A walkway shorter than this many spots holds people standing, never walking (one spot: a walk on the spot). */
+  minWalkRun: 3,
   /**
    * The walk cycle the sprite sheet draws: 4 frames at 7.5 frames/s
    * (Passengers.ts' vertex shader), two steps of 0.4 u. A walker moves at
@@ -97,6 +100,27 @@ export const STREET = Object.freeze({
   seedNearDistance: 60,
   /** Non-roof triangles whose lowest point is above this are not stored (no body on the walked ground reaches them). */
   wallSkipAbove: 4,
+  /**
+   * The ground round a spot that must be walked ground too (the four
+   * neighbours at this distance, along the line and across it): a person
+   * at the very edge of a paddy or a 畑 reads as standing in it (the blind
+   * look: «de pie sobre los arrozales inundados» at Nara, figures on the
+   * furrows at Enoshima).
+   */
+  groundAround: 2,
+  /**
+   * In a car park with painted stalls or rope markers (lotMarked), further
+   * than this from an OUTER joint (one with something that is not a marked
+   * lot on its other side) is the middle of the lot: nobody stands there and
+   * no bicycle is left there, people only walk through it (the blind look:
+   * «gente de pie en medio de las plazas de un aparcamiento vacío»; the
+   * brief: «en el borde/acera del solar o caminando por él»).
+   */
+  lotEdge: 1.2,
+  /** A walker arrives in the middle of a marked car park only with at most this many walkers within phaseRadius. */
+  lotWalkersNear: 2,
+  /** At night (the day cycle's nightFactor over this) no bicycle is parked out: one in a dark street read as clutter. */
+  bikeNight: 0.5,
   /** Two people never closer than this when one appears. */
   personal: 1.4,
   /** …and no more than `clusterMax` within `clusterRadius` of a newcomer: a street, not a gathering on one lot (revision: Nishiki). */
@@ -143,8 +167,94 @@ export const STREET_UNWALKABLE: readonly string[] = Object.freeze(['paddy', 'fie
  * the spot's own t (Game supplies it).
  */
 export function streetGroundWalkable(x: number, z: number, lateral: number, parcel: (x: number, z: number, lateral: number) => { strength: number; family: string }): boolean {
-  const p = parcel(x, z, lateral)
+  return groundWalkable(parcel(x, z, lateral))
+}
+
+/** The parcel the terrain paints at a point, as far as the street needs it (terrainArt.ParcelSample). */
+export interface StreetGround {
+  strength: number
+  family: string
+  /** Distance to the nearest 畦 / joint (u). */
+  edge: number
+  /** parcelKey(row, cell): the cell's own hash, which decides its markings. */
+  key: number
+}
+
+/** A parcel a person walks on: faint (the fence's verge, a crossing) or not a 畑 or a paddy. */
+export function groundWalkable(p: { strength: number; family: string }): boolean {
   return p.strength < 0.5 || !STREET_UNWALKABLE.includes(p.family)
+}
+
+/**
+ * A car park the terrain marks out: asphalt (stalls) or, with D5-3's lots
+ * (`lots5`), the gravel lots whose cell die is under ropeShare (トラロープ)
+ * — the shader's own test (terrainArt's lot branch: fo = the hash's low
+ * byte). Parcels the terrain paints at less than half weight are not.
+ */
+export function lotMarked(p: StreetGround, lots5: boolean): boolean {
+  if (p.strength < 0.5) return false
+  if (p.family === 'asphalt') return true
+  return lots5 && p.family === 'gravel' && (parcelHash(p.key) & 255) / 256 < PARCEL_LOTS5.ropeShare
+}
+
+/** The graphics fuses the street's ground answers to (gfxFlags' names; Game hands GFX itself). */
+export interface StreetGroundFlags {
+  readonly parcels: boolean
+  readonly groundTone: boolean
+  readonly lots5: boolean
+}
+
+/**
+ * The parcel the terrain PAINTS at a street spot (D5-4), asked of
+ * terrainArt.parcelAt exactly as nearRow.ts' nearRowLife asks it for its
+ * cars — TWIN of its `mineralAt`: the same three conditions, changed
+ * together.
+ *   · `?groundtone=off`: the mineral weight is 0 (writeGroundTone writes k = 0).
+ *   · a trench (trenchDepthAt > 0.4): 0 (the ribbon writes 0 there).
+ *   · `?parcels=off`: no parcel is painted, so there is no ground to ask —
+ *     undefined, and every spot is walked ground.
+ * Otherwise the AmbienceTrack's mineral (`mineralOf`, Game's
+ * ambience.sample(t).groundMineral.w), in 4 u bins like nearRow's. With
+ * D5-3's lots (`?lots`, GFX.lots5) the city stops go in too, the ones
+ * createTerrainMaterial hands the shader (cityParcelStops from the station
+ * markers): a 畑 by a city station is painted as a gravel lot there.
+ */
+export function streetGroundSampler(
+  track: StreetTrack,
+  mineralOf: (t: number) => number,
+  flags: StreetGroundFlags,
+): ((x: number, z: number, t: number, lateral: number) => StreetGround) | undefined {
+  if (!flags.parcels) return undefined
+  const L = track.getLength()
+  const mineralCache = new Map<number, number>()
+  const mineralAt = (s: number) => {
+    if (!flags.groundTone) return 0
+    const bin = Math.floor(s / 4)
+    let m = mineralCache.get(bin)
+    if (m === undefined) {
+      const t = ((((bin + 0.5) * 4) / L) % 1 + 1) % 1
+      if (track.trenchDepthAt(t) > 0.4) m = 0
+      else m = mineralOf(t)
+      mineralCache.set(bin, m)
+    }
+    return m
+  }
+  let urban: UrbanStop[] | null = null
+  if (flags.lots5) {
+    const p = new THREE.Vector3()
+    urban = cityParcelStops(
+      STATIONS.map((st, i) => {
+        const t = track.markerFor(i).tFraction
+        track.pointAt(t, p)
+        return { x: p.x, z: p.z, s: t * L, district: st.theme.district }
+      }),
+    )
+  }
+  const opts = { urban }
+  return (x, z, t, lateral) => {
+    const s = (((t * L) % L) + L) % L
+    return parcelAt(x, z, mineralAt(s), lateral, s, 0, opts)
+  }
 }
 
 /** The walk speed whose cycle matches the drawn stride. */
@@ -174,11 +284,16 @@ export interface StreetWorld {
   /** Every approach board: (x, y) the track point abreast of it, (z, w) the direction of travel (facadeShader's layout). */
   boards: readonly { x: number; y: number; z: number; w: number }[]
   /**
-   * Is the ground at (x, z) ground a person walks on — not a 畑 or a paddy?
-   * Game asks terrainArt.parcelAt, the same numbers that paint the fields.
-   * Omitted: everything is (the node tests of the other conditions).
+   * The parcel the terrain paints at (x, z), track fraction t, signed
+   * lateral `lateral`: Game asks terrainArt.parcelAt with the mineral the
+   * ground is painted with, the same numbers that paint the fields.
+   * A spot needs walked ground under it AND around it (STREET.groundAround).
+   * Omitted (or `?parcels=off`, where no parcel is painted): everything is
+   * walked ground and no lot is marked.
    */
-  paved?(x: number, z: number, t: number, lateral: number): boolean
+  ground?(x: number, z: number, t: number, lateral: number): StreetGround
+  /** D5-3's lots are drawn (GFX.lots5): the gravel lots carry rope markers. */
+  lotMarks?: boolean
 }
 
 /** The spots, as flat arrays (one entry per spot), and the runs over them. */
@@ -207,9 +322,15 @@ export interface StreetSpots {
   buckets: number
   /** Where each kind of refusal fell (the dev report). */
   refused: Record<StreetRefusal, number>
+  /**
+   * 1 where the spot is the middle of a marked car park (refused.lot counts
+   * them): somebody may walk through it, nobody stands in it and no bicycle
+   * is left there.
+   */
+  walkOnly: Uint8Array
 }
 
-export type StreetRefusal = 'zone' | 'trench' | 'station' | 'crossing' | 'board' | 'surface' | 'solid'
+export type StreetRefusal = 'zone' | 'trench' | 'station' | 'crossing' | 'board' | 'surface' | 'lot' | 'solid'
 
 /** Arc length of a spot bucket. */
 export const BUCKET_U = 20
@@ -306,7 +427,7 @@ export function planStreetSpots(track: StreetTrack, world: StreetWorld, rng: () 
   const markers = Array.from({ length: n }, (_, s) => track.markerFor(s).tFraction)
   const eligible = Array.from({ length: n }, (_, s) => streetZone(s))
   const perLane = Math.floor(L / STREET.pitch)
-  const refused: Record<StreetRefusal, number> = { zone: 0, trench: 0, station: 0, crossing: 0, board: 0, surface: 0, solid: 0 }
+  const refused: Record<StreetRefusal, number> = { zone: 0, trench: 0, station: 0, crossing: 0, board: 0, surface: 0, lot: 0, solid: 0 }
   const xs: number[] = []
   const ys: number[] = []
   const zs: number[] = []
@@ -317,6 +438,7 @@ export function planStreetSpots(track: StreetTrack, world: StreetWorld, rng: () 
   const bikes: number[] = []
   const runStart: number[] = []
   const runLength: number[] = []
+  const walkOnly: number[] = []
   // What does not depend on the lane, once per step along the line.
   const why = new Int8Array(perLane) // 0 open, else the refusal's index + 1
   const REASON: StreetRefusal[] = ['zone', 'trench', 'station']
@@ -354,6 +476,39 @@ export function planStreetSpots(track: StreetTrack, world: StreetWorld, rng: () 
     tz[k] = tg.z
   }
 
+  /** Why a body may not stand at lateral `lat` of step k (null: it may). The dice are rolled before, never here. */
+  const refusal = (k: number, t: number, side: number, lat: number): StreetRefusal | null => {
+    const x = px[k] - tz[k] * side * lat
+    const z = pz[k] + tx[k] * side * lat
+    for (const [cx, cz] of world.crossings) if (Math.hypot(x - cx, z - cz) < STREET.crossingClear) return 'crossing'
+    if (inBoardSightline(world.boards, x, z, STREET.bodyR)) return 'board'
+    if (world.blocked(x, z, groundHeightAt(py[k], lat), STREET.bodyR)) return 'solid'
+    // (After the cheaper grid: five parcel lookups a candidate.)
+    // A pavement or a street, never a field, nor its very edge: the reviewers found people walking on 畑 furrows and
+    // standing on a flooded paddy. The spot and its four neighbours (along the line and across it) are walked ground.
+    if (!world.ground) return null
+    const marks = !!world.lotMarks
+    const c = world.ground(x, z, t, side * lat)
+    if (!groundWalkable(c)) return 'surface'
+    const d = STREET.groundAround
+    // …and never in the middle of a marked car park: on its edge, its curb. An edge is a joint with something that
+    // is not a marked lot on its other side (a neighbour that is not one): the joint between two stall cells, or two
+    // rows of one car park, is the middle of the car park (revision: the aisle at Enoshima).
+    let outerEdge = false
+    for (let q = 0; q < 4; q++) {
+      const along = q === 0 ? d : q === 1 ? -d : 0
+      const across = q === 2 ? d : q === 3 ? -d : 0
+      const nx = x + tx[k] * along - tz[k] * side * across
+      const nz = z + tz[k] * along + tx[k] * side * across
+      const nt = (((t + along / L) % 1) + 1) % 1
+      const n = world.ground(nx, nz, nt, side * (lat + across))
+      if (!groundWalkable(n)) return 'surface'
+      if (!lotMarked(n, marks)) outerEdge = true
+    }
+    if (lotMarked(c, marks) && (c.edge > STREET.lotEdge || !outerEdge)) return 'lot'
+    return null
+  }
+
   for (const side of [1, -1] as const) {
     for (const lane of STREET.lanes) {
       let open = -1
@@ -377,33 +532,22 @@ export function planStreetSpots(track: StreetTrack, world: StreetWorld, rng: () 
         // A run takes its lane offset once, at its first spot: a walker does not weave.
         if (open < 0) jitter = (jRoll - 0.5) * 2 * STREET.laneJitter
         const lat = Math.max(STREET.innerMin, lane + jitter)
+        const no = refusal(k, t, side, lat)
+        if (no === 'solid' || no === 'crossing' || no === 'board' || no === 'surface') {
+          refused[no]++
+          close()
+          continue
+        }
+        // The middle of a marked car park is a place to walk THROUGH, never to stand or leave a bicycle in (the
+        // brief: «en el borde/acera del solar o caminando por él»). Refusing it emptied the lot nearest the cab at
+        // Nishiki (revision: 14 figures of ≥ 12 px down to 3); its walkway goes on through it instead.
+        const lotMiddle = no === 'lot'
+        if (lotMiddle) refused.lot++
         const x = px[k] - tz[k] * side * lat
         const z = pz[k] + tx[k] * side * lat
-        let nearCrossing = false
-        for (const [cx, cz] of world.crossings) if (Math.hypot(x - cx, z - cz) < STREET.crossingClear) nearCrossing = true
-        if (nearCrossing) {
-          refused.crossing++
-          close()
-          continue
-        }
-        if (inBoardSightline(world.boards, x, z, STREET.bodyR)) {
-          refused.board++
-          close()
-          continue
-        }
-        // A pavement or a street, never a field: the reviewers found people walking on 畑 furrows and on a flooded paddy.
-        if (world.paved && !world.paved(x, z, t, side * lat)) {
-          refused.surface++
-          close()
-          continue
-        }
         const y = groundHeightAt(py[k], lat)
-        if (world.blocked(x, z, y, STREET.bodyR)) {
-          refused.solid++
-          close()
-          continue
-        }
-        if (kindRoll < STREET.bikeShare) {
+        walkOnly.push(lotMiddle ? 1 : 0)
+        if (kindRoll < STREET.bikeShare && !lotMiddle) {
           // A parked bicycle stands where it is and ends the walkway there.
           close()
           bikes.push(xs.length)
@@ -453,6 +597,7 @@ export function planStreetSpots(track: StreetTrack, world: StreetWorld, rng: () 
     bucketSpots,
     buckets,
     refused,
+    walkOnly: Uint8Array.from(walkOnly),
   }
 }
 
@@ -757,6 +902,8 @@ export interface StreetFrame {
   /** Camera right on the ground plane, for which way a walker's profile faces. */
   rightX: number
   rightZ: number
+  /** The day cycle's nightFactor (0 day … 1 night): no bicycle is parked out after dark (STREET.bikeNight). Omitted: day. */
+  night?: number
 }
 
 export class StreetLife {
@@ -872,11 +1019,19 @@ export class StreetLife {
     d[o + 1] = STREET_MODE.hidden
   }
 
+  /**
+   * Is a body standing on (x, y, z) — its middle, 0.9 over its feet — in the
+   * frustum and nearer than the sprite cut? The cut is padded like the
+   * frustum (the frame read is the previous one, and the eye closes in at
+   * speed): a body just past 108 u does not come or go in front of a cab
+   * that will be within 108 of it next frame.
+   */
   private inView(f: StreetFrame, x: number, y: number, z: number): boolean {
     const dx = x - f.eye.x
     const dz = z - f.eye.z
-    const dy = y - f.eye.y
-    if (dx * dx + dy * dy + dz * dz >= STREET.lodDistance * STREET.lodDistance) return false
+    const dy = y + 0.9 - f.eye.y
+    const reach = STREET.lodDistance + STREET.frustumPad
+    if (dx * dx + dy * dy + dz * dz >= reach * reach) return false
     if (!f.frustum) return false
     this.sphere.center.set(x, y + 0.9, z)
     return f.frustum.intersectsSphere(this.sphere)
@@ -920,6 +1075,19 @@ export class StreetLife {
     this.wx[i] = s.x[spot]
     this.wz[i] = s.z[spot]
     this.wroteOffset(i)
+  }
+
+  /** Walkers within phaseRadius of (x, z), other than i. */
+  private walkersNear(i: number, x: number, z: number): number {
+    let n = 0
+    const r2 = STREET.phaseRadius * STREET.phaseRadius
+    for (let j = 0; j < STREET.maxActive; j++) {
+      if (j === i || this.kind[j] !== WALK) continue
+      const dx = this.wx[j] - x
+      const dz = this.wz[j] - z
+      if (dx * dx + dz * dz < r2) n++
+    }
+    return n
   }
 
   /** A phase no walker within phaseRadius holds, or −1. */
@@ -969,7 +1137,19 @@ export class StreetLife {
     }
     const row = Math.floor(r() * this.sink.peopleRows)
     const scale = 0.92 + r() * 0.14
-    if (r() >= STREET.standShare) {
+    // The die is always rolled (every arrival draws the same count up to here), but a walkway too short to walk
+    // along keeps its person standing: on a run of one spot a walker stepped on the spot, on two it paced 2.5 u.
+    // A walker that cannot walk here still rolls its way and its pace (two dice): every arrival on a walkway draws
+    // the same count whatever the run's length (revision: the short-run branch used to skip them).
+    const walks = r() >= STREET.standShare
+    // Through the middle of a car park, only where the walkers round it leave phases to spare: there a walker that
+    // later finds every phase taken cannot stop and stand (resolvePhases), so it should rarely have to. (Asked at the
+    // spot, before anything is written.)
+    const crowdedLot = s.walkOnly[spot] === 1 && this.walkersNear(i, s.x[spot], s.z[spot]) > STREET.lotWalkersNear
+    if (walks && (s.runLength[s.run[spot]] < STREET.minWalkRun || crowdedLot)) {
+      r()
+      r()
+    } else if (walks) {
       this.kind[i] = WALK
       this.run[i] = s.run[spot]
       this.pos[i] = spot - s.runStart[s.run[spot]]
@@ -986,7 +1166,8 @@ export class StreetLife {
       }
       // Every walking phase is taken here: this one waits instead.
     }
-    if (this.held[spot]) {
+    // Nobody stands in the middle of a marked car park: there one only walks through.
+    if (this.held[spot] || s.walkOnly[spot]) {
       this.kind[i] = -1
       return false
     }
@@ -1056,6 +1237,8 @@ export class StreetLife {
       const n = s.bucketStart[b + 1] - s.bucketStart[b]
       if (n === 0) continue
       const spot = s.bucketSpots[s.bucketStart[b] + Math.floor(this.rng() * n)]
+      // After dark no bicycle comes out: a parked one in an unlit street read as clutter (the blind look, Dōtonbori).
+      if (s.run[spot] < 0 && (f.night ?? 0) > STREET.bikeNight) continue
       const dx = s.x[spot] - f.eye.x
       const dz = s.z[spot] - f.eye.z
       if (dx * dx + dz * dz > r2) continue
@@ -1115,16 +1298,20 @@ export class StreetLife {
       }
       const dx = this.wx[i] - f.eye.x
       const dz = this.wz[i] - f.eye.z
-      const far = dx * dx + dz * dz > r2
-      if ((far || this.active > target) && !this.inView(f, this.wx[i], f.eye.y, this.wz[i])) {
-        this.logEvent(this.wx[i], this.sink.offsets[(this.sink.base + i) * 3 + 1], this.wz[i])
+      // A walker stopped in the middle of a marked car park (resolvePhases) is not one more stander: it goes too.
+      const far = dx * dx + dz * dz > r2 || (k === STAND && this.spot[i] < 0 && this.inWalkOnly(i))
+      // At the person's own feet, as every arrival is tested: at the EYE's height the outside view (up to 34 u up,
+      // looking down) counted the figures on screen as out of view, and they left in front of the player.
+      const y = this.sink.offsets[(this.sink.base + i) * 3 + 1]
+      if ((far || this.active > target) && !this.inView(f, this.wx[i], y, this.wz[i])) {
+        this.logEvent(this.wx[i], y, this.wz[i])
         this.release(i)
         this.active--
         this.writes.left++
       }
     }
     // Phases: two walkers that came within reach of each other in step get apart.
-    this.resolvePhases()
+    this.resolvePhases(f)
     // New arrivals, only where nobody sees them appear.
     let budget = 4
     for (let i = 0; i < STREET.maxActive && this.active < target && budget > 0; i++) {
@@ -1140,7 +1327,21 @@ export class StreetLife {
     }
   }
 
-  private resolvePhases() {
+  /** Is walker i between two spots of which one is the middle of a marked car park (STREET.lotEdge)? */
+  private inWalkOnly(i: number): boolean {
+    const s = this.spots
+    const start = s.runStart[this.run[i]]
+    const len = s.runLength[this.run[i]]
+    const k = Math.min(len - 1, Math.max(0, Math.floor(this.pos[i])))
+    return s.walkOnly[start + k] === 1 || s.walkOnly[start + Math.min(len - 1, k + 1)] === 1
+  }
+
+  /**
+   * Two walkers in step within phaseRadius: the second takes a free phase,
+   * or with none free it stops and stands — but in the middle of a marked
+   * car park, where nobody stands, it leaves instead when nobody sees it go.
+   */
+  private resolvePhases(f: StreetFrame) {
     const n = STREET.maxActive
     const r2 = STREET.phaseRadius * STREET.phaseRadius
     for (let i = 0; i < n; i++) {
@@ -1154,6 +1355,16 @@ export class StreetLife {
         if (ph >= 0) {
           this.phase[j] = ph
           this.sink.data[(this.sink.base + j) * 3 + 2] = ph / 7
+        } else if (this.inWalkOnly(j) && !this.inView(f, this.wx[j], this.sink.offsets[(this.sink.base + j) * 3 + 1], this.wz[j])) {
+          // In the middle of a marked car park nobody stands: out of view it leaves instead (an arrival elsewhere
+          // takes the slot). In view it may not leave, so it stands as anywhere else, and leaves (step) the first
+          // frame nobody sees it: walking on in step instead put thousands of pairs in step in the test drive.
+          const y = this.sink.offsets[(this.sink.base + j) * 3 + 1]
+          this.logEvent(this.wx[j], y, this.wz[j])
+          this.release(j)
+          this.active--
+          this.writes.left++
+          continue
         } else {
           // Nowhere to go in step: this one stops and stands (its idle cycle, not a walk frame).
           this.kind[j] = STAND
