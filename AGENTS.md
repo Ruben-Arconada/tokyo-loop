@@ -454,6 +454,23 @@ que firmó el equipo (qué significa el objetivo «×4», vetos y presupuesto), 
     comparte almacenamiento con Safari): se activan con **siete toques en menos
     de cuatro segundos sobre la línea de versión de «Acerca de»**; otros siete
     las apagan.
+11. **Un `if` sobre un uniform NO apaga el coste de un fragmento** (quinta
+    tanda, `SISTEMAS-0.2.4.md` §22). La GPU aplana la rama y ejecuta los dos
+    lados: el «hueco de ventana» de la fachada, dentro de `if (depthK > 0.0)`,
+    costaba ≈ +9 % del frame en una parada de ciudad con su fusible apagado.
+    Lo que tenga que salir del frame sale del programa (un `#define`, como
+    `FACADE_REVEAL`) o de la escena. Un fusible que promete «apagado no
+    cuesta» se mide apagado.
+12. **El coste se mide contra el árbol PUBLICADO servido al lado**, en parejas
+    alternando el orden (worktree en otro puerto, misma sesión), no contra el
+    propio árbol con los fusibles apagados; y se mide también donde el sistema
+    llena el cuadro (fachadas: paradas de ciudad de noche), no solo en las
+    poses de la regla. Nada más usando la GPU mientras tanto: un simulador de
+    iPhone con el juego abierto falseó una serie entera.
+13. **Qué novedad queda encendida lo decide el build INTEGRADO**: mirada a
+    ciegas por grupo de fusibles (todo encendido contra el mismo build con un
+    grupo apagado) más su coste. La paleta oscura del barrio pasó la revisión
+    de su paquete y los jueces sin contexto la juzgaron PEOR que lo publicado.
 
 **Ver sin navegador integrado.** El panel del navegador de la app está oculto
 para la página (`document.hidden`): el juego se pausa solo y con HUD no se

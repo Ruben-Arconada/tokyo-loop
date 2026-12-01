@@ -1,0 +1,1183 @@
+{
+ "que": "GPU de escritorio (M2 Pro, Chrome headless, 800x370 DPR 2), suma de gpuMs sobre las poses, la muestra más rápida de cada pose; parejas publicado (ed1fc43, worktree servido en la misma sesión) / tanda, una detrás de otra alternando el orden. diferenciaPct = (tanda − publicado) / publicado por pareja.",
+ "protocolo": {
+  "mediodia": "cabina, 13:00, 11 estaciones (tokyo, takayama, fukuoka, kamakura, kiyomizu, dotonbori, nagoya, nara, nishiki, susukino, enoshima), 9 muestras por pose",
+  "noche": "cabina, 22:00, 6 paradas de ciudad (dotonbori, nagoya, susukino, tokyo, hiroshima, kawasaki), 15 muestras por pose"
+ },
+ "aviso": "El Mac no estaba en silencio en las series de mediodía (otros programas del usuario): la suma de lo publicado varió hasta un 30 % entre pasadas. Las series de noche se tomaron con la máquina tranquila (dispersión 3–7 %). La primera serie de «todo encendido» y «solares legacy» (carpeta gpu-*) se tomó con un simulador de iPhone ejecutando el juego: se conserva como contaminada.",
+ "arbolFinal": {
+  "commit": "0ee8284",
+  "mediodia": {
+   "parejas": 14,
+   "publicado": [
+    13.498,
+    16.344,
+    13.12,
+    13.863,
+    13.571,
+    13.909,
+    13.106,
+    17.948,
+    13.183,
+    13.633,
+    13.73,
+    13.471,
+    15.667,
+    15.528
+   ],
+   "tanda": [
+    16.07,
+    14.935,
+    13.373,
+    15.031,
+    13.594,
+    13.448,
+    14.218,
+    13.493,
+    14.923,
+    13.873,
+    12.743,
+    13.752,
+    15.581,
+    15.231
+   ],
+   "diferenciaPct": [
+    19.05,
+    -8.62,
+    1.93,
+    8.43,
+    0.17,
+    -3.31,
+    8.48,
+    -24.82,
+    13.2,
+    1.76,
+    -7.19,
+    2.09,
+    -0.55,
+    -1.91
+   ],
+   "medianaPct": 0.96,
+   "mediaPct": 0.62,
+   "parejasEnQueCuestaMas": 8
+  },
+  "noche": {
+   "parejas": 12,
+   "publicado": [
+    6.459,
+    6.287,
+    6.302,
+    6.352,
+    6.369,
+    6.317,
+    6.348,
+    6.306,
+    6.39,
+    6.316,
+    6.322,
+    6.325
+   ],
+   "tanda": [
+    6.261,
+    6.248,
+    6.478,
+    6.294,
+    6.23,
+    6.26,
+    6.239,
+    6.271,
+    6.254,
+    6.897,
+    6.248,
+    6.241
+   ],
+   "diferenciaPct": [
+    -3.07,
+    -0.62,
+    2.79,
+    -0.91,
+    -2.18,
+    -0.9,
+    -1.72,
+    -0.56,
+    -2.13,
+    9.2,
+    -1.17,
+    -1.33
+   ],
+   "medianaPct": -1.04,
+   "mediaPct": -0.22,
+   "parejasEnQueCuestaMas": 2
+  }
+ },
+ "antesDeDecidir (árbol 2d251ed, fusibles en la URL)": {
+  "mediodia": {
+   "diezFusiblesApagados": {
+    "parejas": 10,
+    "publicado": [
+     13.371,
+     15.777,
+     16.484,
+     15.554,
+     15.276,
+     14.698,
+     16.069,
+     14.722,
+     14.172,
+     13.672
+    ],
+    "tanda": [
+     16.792,
+     15.207,
+     13.934,
+     14.052,
+     15.038,
+     15.526,
+     14.006,
+     16.126,
+     17.872,
+     14.187
+    ],
+    "diferenciaPct": [
+     25.59,
+     -3.61,
+     -15.47,
+     -9.66,
+     -1.56,
+     5.63,
+     -12.84,
+     9.54,
+     26.11,
+     3.77
+    ],
+    "medianaPct": 1.1,
+    "mediaPct": 2.75,
+    "parejasEnQueCuestaMas": 5
+   },
+   "todoEncendido": {
+    "parejas": 12,
+    "publicado": [
+     15.099,
+     15.753,
+     14.539,
+     14.509,
+     13.733,
+     14.52,
+     15.424,
+     13.846,
+     13.103,
+     15.825,
+     14.199,
+     14.741
+    ],
+    "tanda": [
+     18.463,
+     16.741,
+     14.004,
+     16.876,
+     16.358,
+     15.587,
+     14.161,
+     16.989,
+     17.346,
+     13.905,
+     15.512,
+     14.652
+    ],
+    "diferenciaPct": [
+     22.28,
+     6.27,
+     -3.68,
+     16.31,
+     19.11,
+     7.35,
+     -8.19,
+     22.7,
+     32.38,
+     -12.13,
+     9.25,
+     -0.6
+    ],
+    "medianaPct": 8.3,
+    "mediaPct": 9.25,
+    "parejasEnQueCuestaMas": 8
+   },
+   "todoMenosSolares": {
+    "parejas": 12,
+    "publicado": [
+     12.962,
+     14.272,
+     14.227,
+     13.134,
+     15.882,
+     17.24,
+     14.061,
+     16.215,
+     13.292,
+     13.092,
+     15.107,
+     14.711
+    ],
+    "tanda": [
+     13.799,
+     14.499,
+     14.175,
+     13.928,
+     15.865,
+     15.917,
+     15.959,
+     15.726,
+     15.772,
+     13.79,
+     14.725,
+     16.346
+    ],
+    "diferenciaPct": [
+     6.46,
+     1.59,
+     -0.37,
+     6.05,
+     -0.11,
+     -7.67,
+     13.5,
+     -3.02,
+     18.66,
+     5.33,
+     -2.53,
+     11.11
+    ],
+    "medianaPct": 3.46,
+    "mediaPct": 4.08,
+    "parejasEnQueCuestaMas": 7
+   },
+   "sinSolaresNiCoches": {
+    "parejas": 12,
+    "publicado": [
+     14.349,
+     13.093,
+     14.177,
+     14.98,
+     15.319,
+     14.436,
+     15.346,
+     14.026,
+     12.975,
+     14.859,
+     13.64,
+     13.023
+    ],
+    "tanda": [
+     15.02,
+     14.073,
+     13.899,
+     13.959,
+     16.049,
+     14.105,
+     13.754,
+     14.632,
+     13.738,
+     13.669,
+     15.082,
+     14.2
+    ],
+    "diferenciaPct": [
+     4.68,
+     7.48,
+     -1.96,
+     -6.82,
+     4.77,
+     -2.29,
+     -10.37,
+     4.32,
+     5.88,
+     -8.01,
+     10.57,
+     9.04
+    ],
+    "medianaPct": 4.5,
+    "mediaPct": 1.44,
+    "parejasEnQueCuestaMas": 7
+   },
+   "sinSolaresCochesNiBarrio": {
+    "parejas": 12,
+    "publicado": [
+     13.012,
+     14.326,
+     14.803,
+     17.025,
+     12.985,
+     14.978,
+     15.568,
+     13.847,
+     15.801,
+     13.542,
+     15.747,
+     14.758
+    ],
+    "tanda": [
+     13.329,
+     15.24,
+     14.867,
+     12.871,
+     13.365,
+     15.592,
+     14.033,
+     13.62,
+     14.272,
+     15.703,
+     14.509,
+     14.725
+    ],
+    "diferenciaPct": [
+     2.44,
+     6.38,
+     0.43,
+     -24.4,
+     2.93,
+     4.1,
+     -9.86,
+     -1.64,
+     -9.68,
+     15.96,
+     -7.86,
+     -0.22
+    ],
+    "medianaPct": 0.1,
+    "mediaPct": -1.78,
+    "parejasEnQueCuestaMas": 6
+   },
+   "contaminadaPorElSimulador": {
+    "todoEncendido": {
+     "parejas": 12,
+     "publicado": [
+      14.47,
+      14.1,
+      14.39,
+      13.765,
+      14.436,
+      13.847,
+      14.841,
+      13.447,
+      15.045,
+      14.426,
+      15.239,
+      14.69
+     ],
+     "tanda": [
+      15.657,
+      14.159,
+      16.376,
+      15.741,
+      15.546,
+      15.74,
+      16.14,
+      15.596,
+      16.278,
+      15.211,
+      17.005,
+      18.357
+     ],
+     "diferenciaPct": [
+      8.2,
+      0.42,
+      13.8,
+      14.36,
+      7.69,
+      13.67,
+      8.75,
+      15.98,
+      8.2,
+      5.44,
+      11.59,
+      24.96
+     ],
+     "medianaPct": 10.17,
+     "mediaPct": 11.09,
+     "parejasEnQueCuestaMas": 12
+    },
+    "todoMenosSolares": {
+     "parejas": 12,
+     "publicado": [
+      14.586,
+      16.371,
+      14.905,
+      15.966,
+      13.83,
+      13.591,
+      13.9,
+      13.44,
+      13.659,
+      15.286,
+      15.713,
+      15.531
+     ],
+     "tanda": [
+      14.571,
+      14.965,
+      16.825,
+      15.555,
+      14.744,
+      17.24,
+      16.051,
+      16.924,
+      14.989,
+      14.84,
+      15.422,
+      14.602
+     ],
+     "diferenciaPct": [
+      -0.1,
+      -8.59,
+      12.88,
+      -2.57,
+      6.61,
+      26.85,
+      15.47,
+      25.92,
+      9.74,
+      -2.92,
+      -1.85,
+      -5.98
+     ],
+     "medianaPct": 3.26,
+     "mediaPct": 6.29,
+     "parejasEnQueCuestaMas": 6
+    },
+    "diezFusiblesApagados": {
+     "parejas": 8,
+     "publicado": [
+      14.862,
+      14.101,
+      15.434,
+      14.876,
+      14.534,
+      14.084,
+      14.134,
+      14.003
+     ],
+     "tanda": [
+      16.511,
+      16.503,
+      15.569,
+      16.366,
+      16.31,
+      15.031,
+      13.829,
+      15.53
+     ],
+     "diferenciaPct": [
+      11.1,
+      17.03,
+      0.87,
+      10.02,
+      12.22,
+      6.72,
+      -2.16,
+      10.9
+     ],
+     "medianaPct": 10.46,
+     "mediaPct": 8.34,
+     "parejasEnQueCuestaMas": 7
+    }
+   }
+  },
+  "noche": {
+   "sinSolaresCochesNiBarrio": {
+    "parejas": 12,
+    "publicado": [
+     6.503,
+     6.621,
+     6.768,
+     6.581,
+     6.533,
+     6.345,
+     6.415,
+     6.395,
+     6.357,
+     6.333,
+     6.343,
+     6.345
+    ],
+    "tanda": [
+     6.956,
+     7.035,
+     7.079,
+     6.948,
+     6.975,
+     6.932,
+     6.955,
+     6.966,
+     6.953,
+     6.898,
+     6.921,
+     7.055
+    ],
+    "diferenciaPct": [
+     6.97,
+     6.25,
+     4.6,
+     5.58,
+     6.77,
+     9.25,
+     8.42,
+     8.93,
+     9.38,
+     8.92,
+     9.11,
+     11.19
+    ],
+    "medianaPct": 8.67,
+    "mediaPct": 7.95,
+    "parejasEnQueCuestaMas": 12
+   },
+   "todoMenosSolares": {
+    "parejas": 12,
+    "publicado": [
+     6.545,
+     6.381,
+     6.499,
+     6.383,
+     6.34,
+     6.54,
+     6.356,
+     6.427,
+     6.379,
+     6.33,
+     6.511,
+     6.396
+    ],
+    "tanda": [
+     7.033,
+     7.006,
+     7.303,
+     7.074,
+     7.008,
+     7.062,
+     7.044,
+     7.08,
+     7.057,
+     7.053,
+     7.237,
+     7.029
+    ],
+    "diferenciaPct": [
+     7.46,
+     9.79,
+     12.37,
+     10.83,
+     10.54,
+     7.98,
+     10.82,
+     10.16,
+     10.63,
+     11.42,
+     11.15,
+     9.9
+    ],
+    "medianaPct": 10.59,
+    "mediaPct": 10.25,
+    "parejasEnQueCuestaMas": 12
+   },
+   "todoEncendido": {
+    "parejas": 10,
+    "publicado": [
+     6.395,
+     6.48,
+     6.268,
+     6.354,
+     6.561,
+     6.36,
+     6.383,
+     6.374,
+     6.363,
+     6.252
+    ],
+    "tanda": [
+     7.131,
+     7.061,
+     7.033,
+     7.066,
+     7.064,
+     6.918,
+     7.04,
+     7.066,
+     6.947,
+     7.134
+    ],
+    "diferenciaPct": [
+     11.51,
+     8.97,
+     12.2,
+     11.21,
+     7.67,
+     8.77,
+     10.29,
+     10.86,
+     9.18,
+     14.11
+    ],
+    "medianaPct": 10.57,
+    "mediaPct": 10.48,
+    "parejasEnQueCuestaMas": 10
+   },
+   "diezFusiblesApagados": {
+    "parejas": 8,
+    "publicado": [
+     6.373,
+     6.371,
+     6.39,
+     6.398,
+     6.372,
+     6.37,
+     6.363,
+     6.145
+    ],
+    "tanda": [
+     7.035,
+     7.199,
+     6.976,
+     6.871,
+     6.972,
+     7.024,
+     6.959,
+     7.006
+    ],
+    "diferenciaPct": [
+     10.39,
+     13.0,
+     9.17,
+     7.39,
+     9.42,
+     10.27,
+     9.37,
+     14.01
+    ],
+    "medianaPct": 9.84,
+    "mediaPct": 10.38,
+    "parejasEnQueCuestaMas": 8
+   },
+   "soloOptimizaciones": {
+    "parejas": 8,
+    "publicado": [
+     6.351,
+     6.427,
+     6.586,
+     6.36,
+     6.425,
+     6.512,
+     6.375,
+     6.367
+    ],
+    "tanda": [
+     6.819,
+     6.763,
+     6.825,
+     6.942,
+     6.805,
+     6.804,
+     6.842,
+     6.828
+    ],
+    "diferenciaPct": [
+     7.37,
+     5.23,
+     3.63,
+     9.15,
+     5.91,
+     4.48,
+     7.33,
+     7.24
+    ],
+    "medianaPct": 6.58,
+    "mediaPct": 6.29,
+    "parejasEnQueCuestaMas": 8
+   },
+   "c3SinRotulos": {
+    "parejas": 8,
+    "publicado": [
+     6.738,
+     6.348,
+     6.553,
+     6.456,
+     6.357,
+     7.378,
+     6.391,
+     6.366
+    ],
+    "tanda": [
+     6.86,
+     6.906,
+     7.018,
+     6.978,
+     6.87,
+     7.243,
+     6.923,
+     6.931
+    ],
+    "diferenciaPct": [
+     1.81,
+     8.79,
+     7.1,
+     8.09,
+     8.07,
+     -1.83,
+     8.32,
+     8.88
+    ],
+    "medianaPct": 8.08,
+    "mediaPct": 6.15,
+    "parejasEnQueCuestaMas": 7
+   },
+   "c3SinCalle": {
+    "parejas": 8,
+    "publicado": [
+     6.418,
+     6.522,
+     6.402,
+     6.351,
+     6.485,
+     6.309,
+     6.387,
+     6.658
+    ],
+    "tanda": [
+     6.946,
+     7.213,
+     7.103,
+     6.906,
+     6.689,
+     6.949,
+     6.903,
+     7.003
+    ],
+    "diferenciaPct": [
+     8.23,
+     10.59,
+     10.95,
+     8.74,
+     3.15,
+     10.14,
+     8.08,
+     5.18
+    ],
+    "medianaPct": 8.48,
+    "mediaPct": 8.13,
+    "parejasEnQueCuestaMas": 8
+   },
+   "c3SinFacdepth(uniform)": {
+    "parejas": 8,
+    "publicado": [
+     6.436,
+     6.511,
+     6.462,
+     6.783,
+     6.396,
+     6.491,
+     6.422,
+     6.35
+    ],
+    "tanda": [
+     6.59,
+     6.9,
+     6.59,
+     6.989,
+     6.812,
+     6.921,
+     6.823,
+     7.011
+    ],
+    "diferenciaPct": [
+     2.39,
+     5.97,
+     1.98,
+     3.04,
+     6.5,
+     6.62,
+     6.24,
+     10.41
+    ],
+    "medianaPct": 6.11,
+    "mediaPct": 5.39,
+    "parejasEnQueCuestaMas": 8
+   },
+   "c3SinTexto": {
+    "parejas": 8,
+    "publicado": [
+     6.373,
+     6.346,
+     6.369,
+     6.435,
+     6.6,
+     6.409,
+     6.351,
+     6.412
+    ],
+    "tanda": [
+     7.016,
+     7.016,
+     6.873,
+     6.92,
+     7.199,
+     6.948,
+     6.955,
+     6.955
+    ],
+    "diferenciaPct": [
+     10.09,
+     10.56,
+     7.91,
+     7.54,
+     9.08,
+     8.41,
+     9.51,
+     8.47
+    ],
+    "medianaPct": 8.78,
+    "mediaPct": 8.95,
+    "parejasEnQueCuestaMas": 8
+   }
+  }
+ },
+ "biseccionDelSobrecosteNocturno (diez fusibles apagados, noche)": {
+  "f6a1cf3": {
+   "parejas": 6,
+   "publicado": [
+    6.665,
+    6.376,
+    6.674,
+    6.393,
+    6.345,
+    6.35
+   ],
+   "tanda": [
+    6.513,
+    6.329,
+    6.356,
+    6.395,
+    6.429,
+    6.331
+   ],
+   "diferenciaPct": [
+    -2.28,
+    -0.74,
+    -4.76,
+    0.03,
+    1.32,
+    -0.3
+   ],
+   "medianaPct": -0.52,
+   "mediaPct": -1.12,
+   "parejasEnQueCuestaMas": 2
+  },
+  "ac1fadc": {
+   "parejas": 6,
+   "publicado": [
+    6.305,
+    6.354,
+    6.348,
+    6.414,
+    6.366,
+    6.364
+   ],
+   "tanda": [
+    6.346,
+    6.474,
+    6.406,
+    6.355,
+    6.394,
+    6.444
+   ],
+   "diferenciaPct": [
+    0.65,
+    1.89,
+    0.91,
+    -0.92,
+    0.44,
+    1.26
+   ],
+   "medianaPct": 0.78,
+   "mediaPct": 0.7,
+   "parejasEnQueCuestaMas": 5
+  },
+  "a923e55": {
+   "parejas": 6,
+   "publicado": [
+    6.392,
+    6.327,
+    6.375,
+    6.418,
+    6.209,
+    6.377
+   ],
+   "tanda": [
+    7.04,
+    7.018,
+    7.046,
+    7.08,
+    6.942,
+    6.976
+   ],
+   "diferenciaPct": [
+    10.14,
+    10.92,
+    10.53,
+    10.31,
+    11.81,
+    9.39
+   ],
+   "medianaPct": 10.42,
+   "mediaPct": 10.52,
+   "parejasEnQueCuestaMas": 6
+  },
+  "d7242aa": {
+   "parejas": 6,
+   "publicado": [
+    6.543,
+    6.355,
+    6.377,
+    6.384,
+    6.389,
+    6.347
+   ],
+   "tanda": [
+    6.848,
+    6.957,
+    7.021,
+    6.997,
+    6.963,
+    7.068
+   ],
+   "diferenciaPct": [
+    4.66,
+    9.47,
+    10.1,
+    9.6,
+    8.98,
+    11.36
+   ],
+   "medianaPct": 9.54,
+   "mediaPct": 9.03,
+   "parejasEnQueCuestaMas": 6
+  }
+ },
+ "experimentosSobre2d251ed (diez fusibles apagados, noche)": {
+  "sinBloqueDeTexto": {
+   "parejas": 6,
+   "publicado": [
+    6.39,
+    6.348,
+    6.478,
+    6.335,
+    6.439,
+    6.357
+   ],
+   "tanda": [
+    7.021,
+    7.118,
+    6.917,
+    7.011,
+    6.935,
+    6.944
+   ],
+   "diferenciaPct": [
+    9.87,
+    12.13,
+    6.78,
+    10.67,
+    7.7,
+    9.23
+   ],
+   "medianaPct": 9.55,
+   "mediaPct": 9.4,
+   "parejasEnQueCuestaMas": 6
+  },
+  "sinTextoNiProfundidad": {
+   "parejas": 6,
+   "publicado": [
+    6.543,
+    6.527,
+    6.338,
+    6.421,
+    6.673,
+    6.577
+   ],
+   "tanda": [
+    6.426,
+    6.451,
+    6.536,
+    6.463,
+    6.453,
+    6.639
+   ],
+   "diferenciaPct": [
+    -1.79,
+    -1.16,
+    3.12,
+    0.65,
+    -3.3,
+    0.94
+   ],
+   "medianaPct": -0.25,
+   "mediaPct": -0.26,
+   "parejasEnQueCuestaMas": 3
+  },
+  "sinBloqueDeVertice": {
+   "parejas": 6,
+   "publicado": [
+    6.38,
+    6.334,
+    6.371,
+    6.388,
+    6.313,
+    6.398
+   ],
+   "tanda": [
+    7.093,
+    6.976,
+    6.99,
+    7.043,
+    6.882,
+    7.014
+   ],
+   "diferenciaPct": [
+    11.18,
+    10.14,
+    9.72,
+    10.25,
+    9.01,
+    9.63
+   ],
+   "medianaPct": 9.93,
+   "mediaPct": 9.99,
+   "parejasEnQueCuestaMas": 6
+  },
+  "sinProfundidadEnElFragmento": {
+   "parejas": 6,
+   "publicado": [
+    6.455,
+    6.23,
+    6.334,
+    6.394,
+    6.335,
+    6.406
+   ],
+   "tanda": [
+    6.459,
+    6.478,
+    6.442,
+    6.465,
+    6.466,
+    6.466
+   ],
+   "diferenciaPct": [
+    0.06,
+    3.98,
+    1.71,
+    1.11,
+    2.07,
+    0.94
+   ],
+   "medianaPct": 1.41,
+   "mediaPct": 1.65,
+   "parejasEnQueCuestaMas": 6
+  }
+ },
+ "trasCompilarFueraElHueco (árbol 6f43612, noche)": {
+  "diezFusiblesApagados": {
+   "parejas": 6,
+   "publicado": [
+    6.382,
+    6.299,
+    6.453,
+    6.477,
+    6.324,
+    6.557
+   ],
+   "tanda": [
+    6.609,
+    6.448,
+    6.469,
+    7.556,
+    6.64,
+    6.435
+   ],
+   "diferenciaPct": [
+    3.56,
+    2.37,
+    0.25,
+    16.66,
+    5.0,
+    -1.86
+   ],
+   "medianaPct": 2.96,
+   "mediaPct": 4.33,
+   "parejasEnQueCuestaMas": 5
+  },
+  "defectoPropuesto": {
+   "parejas": 8,
+   "publicado": [
+    6.451,
+    6.408,
+    6.527,
+    6.397,
+    6.66,
+    6.424,
+    6.269,
+    6.418
+   ],
+   "tanda": [
+    6.378,
+    6.333,
+    6.39,
+    6.402,
+    6.495,
+    6.96,
+    6.437,
+    6.373
+   ],
+   "diferenciaPct": [
+    -1.13,
+    -1.17,
+    -2.1,
+    0.08,
+    -2.48,
+    8.34,
+    2.68,
+    -0.7
+   ],
+   "medianaPct": -0.91,
+   "mediaPct": 0.44,
+   "parejasEnQueCuestaMas": 3
+  },
+  "conFacreveal=on": {
+   "parejas": 6,
+   "publicado": [
+    6.658,
+    6.422,
+    6.672,
+    6.473,
+    6.156,
+    6.535
+   ],
+   "tanda": [
+    6.967,
+    6.946,
+    6.969,
+    6.803,
+    6.803,
+    7.012
+   ],
+   "diferenciaPct": [
+    4.64,
+    8.16,
+    4.45,
+    5.1,
+    10.51,
+    7.3
+   ],
+   "medianaPct": 6.2,
+   "mediaPct": 6.69,
+   "parejasEnQueCuestaMas": 6
+  }
+ }
+}

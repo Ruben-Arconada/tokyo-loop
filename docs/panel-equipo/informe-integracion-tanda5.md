@@ -173,38 +173,110 @@ Lo que NO consigue: los coches. Hay 324 en el anillo (el tope de 46.000
 triángulos de la franja recorta los demás) y en las poses de la prueba casi
 no entran en cuadro; solo se ven en el CCTV de Tokio.
 
-## 6. GPU: la regla 6
+## 6. GPU: la regla 6, y un defecto de rendimiento que nadie había visto
 
 **La regla:** la tanda no puede costar más GPU de escritorio que `ed1fc43`.
-**Cómo se midió:** cabina a mediodía, 11 poses, 9 muestras por pose (se toma
-la más rápida), el árbol publicado servido desde un worktree en la misma
-sesión, **parejas** publicado/tanda una detrás de otra alternando el orden, 12
-pasadas por configuración. El Mac no estaba en silencio (otros programas
-abiertos): la suma de lo publicado se movió entre 13,1 y 17,2 ms de una pasada
-a otra, así que lo que se compara es la diferencia dentro de cada pareja.
-Sumas en `docs/rc/rc-0.2.4/gpu-tanda5.json`.
+**Cómo se midió:** el árbol publicado servido desde un worktree en la misma
+sesión; **parejas** publicado/tanda una detrás de otra alternando el orden; la
+muestra más rápida de cada pose; lo que se compara es la diferencia dentro de
+cada pareja. Dos escenas: cabina a mediodía en 11 estaciones (la de la regla)
+y cabina a las 22:00 en seis paradas de ciudad, donde las fachadas llenan el
+cuadro. Todas las series, también las descartadas, en
+`docs/rc/rc-0.2.4/gpu-tanda5.json`.
 
-| Configuración | Diferencia con lo publicado (mediana de las parejas) | Parejas en que cuesta más |
+Aviso sobre el instrumento: a mediodía el Mac no estaba en silencio y la suma
+de lo publicado varió hasta un 30 % entre pasadas; de noche se midió con la
+máquina tranquila (3–7 %). Con la puerta tal como la escribió el acta (mediana
+de la tanda ≤ mediana de lo publicado + su dispersión) pasan todas las
+configuraciones, porque esa dispersión es grande: esa lectura aprobaría el
+ruido y no se usa.
+
+### 6.1 Antes de decidir (árbol con los arreglos, fusibles en la URL)
+
+| Configuración | Mediodía | Noche, ciudad |
 |---|---|---|
-| Los diez fusibles apagados | +1,1 % | 5 de 10 |
-| Todo encendido | **+8,3 %** (y +10,2 % en otra serie) | 8 de 12 (12 de 12) |
-| Todo menos los solares (`lots=legacy`) | +3,5 % (y +3,3 % en otra serie) | 7 de 12 (6 de 12) |
-| Sin solares ni coches | +4,5 % (media +1,4 %) | 7 de 12 |
-| **Sin solares, coches ni barrio** (fachada, rótulos, calle y las dos optimizaciones) | **+0,1 %** (media −1,8 %) | 6 de 12 |
+| Los diez fusibles apagados | +1,1 % (5 de 10 parejas cuestan más) | **+9,8 % (8 de 8)** |
+| Todo encendido | +8,3 % (8 de 12) | +10,6 % (10 de 10) |
+| Todo menos los solares | +3,5 % (7 de 12) | +10,6 % (12 de 12) |
+| Sin solares, coches ni barrio | +0,1 % (6 de 12) | +8,7 % (12 de 12) |
 
-Leído sin adornos:
+La columna de la noche no cuadraba: **con todo apagado la tanda costaba un
+10 % más que lo publicado**, con los mismos draws y los mismos triángulos.
+No era ninguna novedad visible; era algo que corría siempre.
 
-- Con la puerta tal como la escribió el acta (mediana de la tanda ≤ mediana de
-  lo publicado + su dispersión) pasan todas, porque la dispersión de hoy es
-  grande. Esa lectura no vale: aprobaría el ruido.
-- Lo que sí dicen las parejas: **todo encendido cuesta más** (≈ +8–10 %). Los
-  solares nuevos son la mayor parte (≈ +5 %): el paquete que tenía que pagar
-  la tanda la encarece cuando enciende su cambio declarado. El barrio v2
-  cuesta ≈ +3–4 %, en el límite de lo que este instrumento distingue.
-- Fachada con fondo, rótulos con letra, 袖看板 y gente en las aceras, juntos y
-  con las dos optimizaciones, **no se distinguen de lo publicado**.
-- Las dos optimizaciones no ahorran nada medible en este escritorio (el
-  autor de D5-2 midió −5,7 % para `facstatic` sola; en parejas contra lo
-  publicado no aparece). Se quedan porque quitan del vértice tres bucles de
-  64, 30 y 24 vueltas y de la compilación una tabla que cambiaba con el
-  mundo; su beneficio, si lo hay, está en el teléfono y sin medir.
+### 6.2 El defecto: una rama sobre un uniform no es gratis
+
+Se bisecó commit a commit (noche, todo apagado): andamiaje −0,5 %, D5-3
++0,8 %, **D5-2 +10,4 % (6 de 6)**. Y dentro del sombreador de fachada, con
+experimentos que quitaban un bloque en compilación: sin el texto del rótulo
++9,6 %; sin el bloque del vértice +9,9 %; **sin la «profundidad» del fragmento
++1,4 %**.
+
+El hueco de ventana con su carpintería, el alféizar, el escaparate de planta
+baja y los toldos pintados estaban dentro de `if (depthK > 0.0 …)`, y `depthK`
+se apagaba con un uniform, como todos los fusibles de la fachada («un solo
+programa en las dos posiciones»). La GPU aplana esas ramas y ejecuta los dos
+lados: cada píxel de fachada pagaba el hueco con el fusible apagado, y también
+encendido en las fachadas lejanas donde el hueco no se dibuja. A mediodía no
+se veía porque en las once poses de la regla hay campo y pueblo; en una parada
+de ciudad es una décima parte del frame. El recuento a mano del autor («≈ 15
+operaciones en muro lejano») y la medida por paquete, que comparaba el árbol
+consigo mismo, no podían verlo.
+
+**Arreglo** (`6f43612`): el hueco pintado es un fusible propio,
+`?facreveal=on`, que entra en el programa por un `#define` o no entra. Apagado
+por defecto: es exactamente el primer recorte que el acta preveía («el hueco
+de ventana»). Lo que la mirada a ciegas premió en Susukino es geometría
+(`facdepth`: borde terminado, toldos y escaparates modelados, balcones) y se
+queda. Medido después, de noche: diez fusibles apagados +3,0 % (5 de 6, una
+pareja a +16,7 %); con los valores por defecto −0,9 % (3 de 8); con
+`?facreveal=on` **+6,2 % (6 de 6)**, que es lo que de verdad cuesta el hueco.
+
+### 6.3 El árbol final (`0ee8284`, valores por defecto)
+
+| | Diferencia con lo publicado | Parejas en que cuesta más |
+|---|---|---|
+| Cabina a mediodía, 11 estaciones | +1,0 % (media +0,6 %) | 8 de 14 |
+| Cabina a las 22:00, seis paradas de ciudad | **−1,0 %** (media −0,2 %) | **2 de 12** |
+
+En las 66 poses de `__table()`, misma sesión que lo publicado
+(`cost-table-tanda5.json`): **draws +0 en las 66**, pase de sombra idéntico,
+texturas +0,00 MiB, triángulos entre −3.686 y +1.596 por pose, 155 programas
+en los dos árboles (ocho claves distintas: los de fachada, renombrados).
+
+La tanda, con lo que se publica encendido, **no cuesta más GPU de escritorio
+que lo publicado**. Lo que cuesta se queda apagado: los solares ≈ +5 % a
+mediodía, el barrio ≈ +3 %, el hueco pintado ≈ +6 % en ciudad. Ningún teléfono
+ha medido nada de esto.
+
+Las dos optimizaciones (`facstatic`, `parcelfast`) no ahorran nada que este
+escritorio distinga; se quedan porque quitan del vértice de fachada tres
+bucles de 64, 30 y 24 vueltas y de la compilación del terreno una tabla que
+cambiaba con el mundo.
+
+## 7. Con qué valores por defecto se propone publicar
+
+| Fusible | Por defecto | Por qué |
+|---|---|---|
+| `facstatic`, `parcelfast` | encendidos | optimizaciones: la imagen no cambia |
+| `facdepth` (lo construido) | encendido | Susukino 14 → 16–17 en la mirada; nunca peor; GPU igual |
+| `kanbantext` | encendido | rótulos con letra; nunca peor |
+| `sode` | encendido | Dōtonbori de noche 14–15; nunca peor |
+| `street` | encendido | 30 a 0 y 24 a 0 en las dos miradas; nunca peor |
+| `facreveal` (lo pintado) | **apagado, fuera del programa** | +6 % de GPU en ciudad; aportaba 10,5–11 fuera de Susukino |
+| `rowlife`, `rownight` | **apagados** | la segunda versión es neutra de día (9 a 5, 22 «igual») y cuesta ≈ +3 %; lo que gusta es la noche (11,5–13 en Nagoya) y va con el aderezo |
+| `rowcars` | **apagado** | se ven en una pose de trece; sobre los solares legacy nadie los ha juzgado |
+| `lots` | **apagado (legacy)** | regla del acta: ≥ 13 en cuatro de cinco poses y no llega en ninguna (mejor 12); es además lo más caro |
+
+«Las parcelas no pasaron la puerta, entra solo la optimización», como mandaba
+el acta que se escribiera. Lo mismo vale para el barrio: entra su código, sus
+arreglos y sus tests, apagado. Se quedan como estaban dos defectos declarados
+de lo publicado que esos paquetes corregían: el 畑 junto a la terminal de
+Tokio y la mancha lila del arrozal de Kiyomizu al atardecer; y las casas de la
+franja siguen sin ventanas encendidas de noche.
+
+`worldReferences.ts` se re-capturó una vez, sobre este árbol (`0ee8284`): se
+mueven la tabla de ocupación del terreno (publicada ahora a la huella en sus
+dos rutas), los balcones del tejido y el borde de Susukino, y los 袖看板. Con
+`?parcels=off&facdepth=off&sode=off` el mundo da la captura anterior, ocho de
+ocho, igual que el árbol publicado con `?parcels=off`.

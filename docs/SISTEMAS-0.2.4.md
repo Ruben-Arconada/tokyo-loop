@@ -281,6 +281,17 @@ cierre con dos cargas limpias de `?canon&checkWorld`.
 | `?nearrow=off` | sin la franja junto a la valla (D4-4) | `nearRow` |
 | `?nearrownight=off` (hasta `ed1fc43` se llamaba `?rownight`) | las piezas fundidas de la franja (cobertizos, muros, tejadillos, 蔵) conservan de noche su albedo de día. Encendido, bajan con los farolillos como las fachadas (ronda 2 de aceptación) | `nearRowNight` |
 | `?parcels=off` | suelo sin parcelas ni arrozales (D4-5) | `parcels` |
+| `?facstatic=legacy` | el vértice de fachada vuelve a recorrer 64 puntos de vía, 30 paradas y 24 carteles por vértice (D5-2, optimización; la imagen no cambia) | `facadeStatic` |
+| `?facdepth=off` | sin balcones en la fila 1 del tejido ni borde terminado en Susukino (D5-2, lo CONSTRUIDO) | `facadeDepth` |
+| `?facreveal=on` | **opt-in, compilado fuera por defecto**: hueco de ventana con carpintería, alféizar, escaparate de planta baja y toldos PINTADOS en el fragmento de fachada (D5-2). Cuesta ≈ +6 % de GPU en paradas de ciudad | `facadeReveal` |
+| `?kanbantext=off` | rótulos de comercio como paneles lisos, sin letra (D5-2; también la ruta automática sin fuente CJK) | `kanbanText` |
+| `?parcelfast=legacy` | la tabla de ocupación de las parcelas, de vuelta en el texto del sombreador (D5-3, optimización; la imagen y la huella del mundo no cambian) | `parcelFast` |
+| `?lots=on` | **opt-in**: solares con uso, ningún 畑 junto a una parada de ciudad, surcos variados, arrozal con 畦 (D5-3). Apagado: no pasó su puerta de mirada y cuesta ≈ +5 % | `lots5` |
+| `?sode=off` | sin 袖看板, sus halos ni sus charcos de luz (D5-4) | `sodeKanban` |
+| `?street=off` | sin peatones ni bicis en las aceras y sin rumor de calle (D5-4) | `streetLife` |
+| `?rowlife=on` | **opt-in**: casas de la franja vestidas — tres familias de tejado, canalón, 室外機, ropa tendida, 下屋 (D5-1 v2). Apagado: neutro de día en la mirada a ciegas y ≈ +3 % de GPU | `rowLife` |
+| `?rownight=on` (pide `rowlife`) | **opt-in**: de noche las paredes de las casas vestidas caen y sus ventanas se encienden (D5-1) | `rowNightLit` |
+| `?rowcars=on` | **opt-in**: coches aparcados en los solares de asfalto junto a la vía (D5-1) | `rowCars` |
 
 Escalera de fusibles ante una sonda física que no pase (acta C2): se apagan de
 uno en uno, repitiendo la sonda — `?sky=lite` → `?terrain=lite` y
@@ -312,6 +323,16 @@ por delante de `?fabric=off`, que quita además el tejido de D2. `?cabview` no e
 un peldaño: es la decisión de Rubén. En la vista amplia, antes que cualquier
 fusible, se vuelve a la clásica. `?nearrownight` tampoco es peldaño (una escritura
 de color cuando cambia la lámpara).
+
+**Desde la quinta (D5):** lo que se publica encendido no cuesta más GPU de
+escritorio que `ed1fc43` (§22), así que sus fusibles van DETRÁS de los de la
+cuarta: de noche `?sode=off` (halos y charcos son sobredibujo aditivo) y luego
+`?street=off`; de día `?street=off` y luego `?facdepth=off`. `?kanbantext=off`
+NO es peldaño (es un uniform: el programa conserva el código, como
+`?kanban=off`). Las dos optimizaciones tampoco. Y una advertencia que vale para
+todo fusible futuro: **un `if` sobre un uniform no apaga el coste** — la GPU
+aplana la rama y ejecuta los dos lados (§22). Lo que tenga que salir del
+frame sale del programa (un `#define`) o de la escena.
 
 **Lo que el PerfLog del teléfono decide por sí solo** (ronda 2 de aceptación,
 Sam y Marco): la cabecera `buildMs` trae ahora `nearRow` y `parcels`. Si la
@@ -938,3 +959,98 @@ Código: `cabView.ts` (estado), `framing.ts` (puro), un export en
   次は/NEXT en la amplia (54 % libre; en la clásica el tapado es el testigo
   戸締); queda un salto de lente en ventanas de 480 px de alto entre 645 y
   646 px de ancho; y ningún teléfono la ha medido.
+
+## 22. La quinta tanda (D5): qué entró, qué quedó apagado y por qué
+
+Acta: `docs/panel-equipo/acta-diseno-0.2.4-ronda5.md`. Informe con todas las
+medidas: `docs/panel-equipo/informe-integracion-tanda5.md`. Dos reglas la
+gobernaron: la primera puerta de un paquete es que se vea, y la tanda no puede
+costar más GPU de escritorio que lo publicado (regla 6).
+
+**Cómo se decidió cada valor por defecto.** No por paquete sino sobre el build
+INTEGRADO: una mirada a ciegas por grupo de fusibles (jueces sin contexto,
+todo encendido contra el mismo build con un grupo apagado;
+`docs/panel-equipo/mirada-tanda5/`) y parejas de GPU contra el árbol publicado
+servido en la misma sesión (`docs/rc/rc-0.2.4/gpu-tanda5.json`). Encendido lo
+que se prefiere y no cuesta; apagado, con su fusible, lo que no se ve o cuesta.
+
+**D5-2 · fachada** (`facadeShader.ts`, `facadeLayout.ts`, `kanbanGlyphs.ts`,
+`cityFabric*.ts`, `ArtPass021.ts`).
+- `aFacStatic`: lo que una fachada sabe una vez (familia de acabado, si está
+  detrás de un cartel o de un 駅名標) se calcula en CPU una vez por pool y
+  viaja en un atributo instanciado, marcado `derived` (fuera de la huella).
+  `prepareFacadeStatic(scene, renderer)` lo contesta para TODOS los pools antes
+  del primer render (Game, justo antes de `setCameraMode`): contestado dentro
+  del primer dibujo, el pool cambia de geometría con el frame ya proyectado y
+  ese dibujo se retiene — el primer render salía sin edificios. Un pool que
+  llega tarde (un trozo de `?sectors`) adopta el atributo que ya trae.
+- Lo CONSTRUIDO (`facdepth`): balcones de la fila 1 como cajas del mismo pool
+  (78 en el plan alto; pasan el mismo control de órbita que su lote) y el
+  borde terminado de Susukino en la malla fusionada art021 (toldos bajo la
+  cota de los 袖看板, escaparates enmarcados).
+- Lo PINTADO (`facreveal`, apagado y fuera del programa): ver «la lección».
+- Rótulos con letra (`kanbantext`): atlas R8 de glifos (~85 KiB), dieciséis
+  palabras de comercio genéricas, ninguna marca; por debajo de 8 px de celda
+  (12 para kanji densos) el rótulo es el panel liso de antes.
+
+**D5-4 · noche y calle** (`neonAtlas.ts`, `glowCards.ts`, `streetLife.ts`,
+`Passengers.ts`, `AudioEngine.ts`, `Game.buildStreetNight`).
+- 袖看板 fusionados en la malla de neón (flujo `neon-sode`), con halo y, en
+  suelo libre, un charco de luz. No se cuelgan detrás de un 駅名標 ni de un
+  cartel de aproximación, ni atravesando el tendido eléctrico o sus crucetas,
+  ni dentro de un balcón (Game les da un superconjunto de los balcones que se
+  pueden construir), y bajo un alero se separan lo que vuela el tejado.
+- Peatones y bicis (hasta 105 activos; dinámicos, fuera de la huella; las
+  plazas, sembradas en `street-life`). Una plaza exige suelo pisable en ella y
+  en sus cuatro vecinas a 2 u: nadie en un arrozal, un 畑 ni sus bordes. En un
+  solar con plazas pintadas se cruza andando y nadie se queda de pie. El
+  muestreador de suelo es gemelo del de la franja (`nearRow.ts`): 0 con
+  `?groundtone=off` y en trinchera, sin suelo con `?parcels=off` — por eso el
+  peldaño `?groundtone=off` deja la calle casi vacía (1.053 plazas de 8.522):
+  en una sonda bajada a ese peldaño, la falta de gente no es una regresión.
+- Rumor de calle: una capa más de fondo, que baja detrás del menú de pausa
+  como las demás.
+- `buildMs.street` en la cabecera del PerfLog (rejilla de obstáculos, rótulos
+  y plan de plazas; ≈ 100 ms en el escritorio, `null` con los dos fusibles
+  apagados).
+
+**D5-3 · suelo** (`terrainArt.ts`, `terrainMaterial.ts`). La tabla de ocupación
+de las parcelas es una DataTexture de 32×64 leída con `texelFetch`
+(`parcelfast`); sus bytes se publican a la huella del mundo en las DOS rutas
+(`userData.worldBytes`), así que el fusible no cambia el hash. El cambio
+declarado (`lots`) queda apagado. Trampa encontrada y comentada en el código:
+ANGLE/Metal compiló mal `(h >> 16u) % 3u` sin enmascarar el byte.
+
+**D5-1 · barrio** (`nearRowLayout.ts`, `nearRow.ts`). Entra apagado
+(`rowlife`, `rownight`, `rowcars`). La primera versión oscurecía las casas —
+la condición de accesibilidad aplicada a las paredes solo dejaba madera
+tostada y pizarra — y la mirada a ciegas la juzgó PEOR de día en cinco poses.
+La segunda vuelve a las paredes claras publicadas y varía por tejado; es
+neutra de día y suma de noche. Con ella quedan sin efecto, para las paredes
+claras, tres condiciones del acta (jerarquía cara ≤ balasto + 40, ΔE ≥ 8 entre
+revestimientos, ΔE al pie de la fachada): al pie da 8,65–8,67, lo mismo que la
+paleta publicada, y el test lo fija como suelo.
+
+**D5-H · HUD de la vista amplia** (`style.css`, `UI.ts`, `cabViewHud.ts`,
+`optionGroup.ts`). Todas sus reglas cuelgan de `:root.hud-rc.cabview-wide`: la
+vista clásica no cambia. La clase la pone la vista EFECTIVA: si el solver
+amplio no encuentra lente y cae a la clásica, Game se lo dice al HUD
+(`setEffectiveCabView`) y resuelve una segunda vez contra el HUD clásico —
+solo en un re-encaje, nunca por frame. Filas de opciones de Pausa y Atmósfera:
+`role=group` con nombre y `aria-pressed`.
+
+**La lección de la tanda.** El coste de un fragmento no se apaga con un
+uniform. El hueco de ventana estaba entero dentro de `if (depthK > 0.0)` y
+costaba ≈ +9 % del frame en una parada de ciudad con su fusible apagado; no lo
+vio el recuento a mano de operaciones ni la medida del paquete contra sí
+mismo, y a mediodía en las once poses de la regla tampoco se notaba. Lo
+encontró la pareja contra el árbol publicado, de noche y en ciudad, y una
+bisección. Tres cosas quedan como método: la referencia de una medida de coste
+es el árbol PUBLICADO servido al lado, no el propio árbol con fusibles; se
+mide también donde el sistema llena el cuadro; y un fusible que promete «no
+cuesta apagado» se comprueba apagado.
+
+**Lo que no se hizo o no se consiguió.** El «se ve» por paquete no lo pasó
+ninguno (§2 del informe). Los coches no entran en cuadro. Las ventanas
+encendidas de las casas, el 畑 de la terminal de Tokio y el lila de Kiyomizu
+siguen como en lo publicado. Ningún teléfono ha medido la tanda.
