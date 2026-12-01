@@ -262,6 +262,16 @@ cierre con dos cargas limpias de `?canon&checkWorld`.
 | `?quality=low|high` | nivel de calidad (no se guarda) | `quality.ts` |
 | `?fabric=off` | sin tejido urbano (D2-2; ni se construye ni tira dados) | `fabric` |
 | `?towergrid=legacy` | torres con el giro libre de la candidata (con el tejido encendido también lo baraja: para el A/B del giro, `fabric=off` en las dos ramas) | `towerGrid` |
+| `?kanban=off` | fachadas sin rótulos de comercio (D2-1; uniform, mismo programa) | `kanban` |
+| `?facadefill=on` | **opt-in**: relleno de la cara en sombra (D2-1). Apagado por defecto: no pasó sus puertas | `facadeFill` |
+| `?neonatlas=off` | el neón de estación en sus seis pools de la candidata (D2-3) | `neonAtlas` |
+| `?groves=off` | sin bosquetes en los tramos quiet/green (D2-3) | `groves` |
+| `?ridge=legacy` | los picos sueltos de la candidata, sin cordillera continua (D2-3) | `ridge` |
+| `?crowns=legacy` | copas como las construía la candidata (D2-3) | `crowns` |
+| `?terminalfix=legacy` | familia terminal con el banco marrón y los faldones cortos (D2-4) | `terminalFix` |
+| `?nightground=legacy` | suelo nocturno de business/downtown como en la candidata (D2-4) | `nightGround` |
+| `?greentone=legacy` | verde lima de Nara y Nishiki en primavera y verano (D2-4) | `greenTone` |
+| `?trainroof=off` | el tren de la candidata: techo del color de la caja, sin aire ni pantógrafo (D3-3) | `trainRoof` |
 
 Escalera de fusibles ante una sonda física que no pase (acta C2): se apagan de
 uno en uno, repitiendo la sonda — `?sky=lite` → `?terrain=lite` y
@@ -417,3 +427,128 @@ sabe del tejido; es deuda de audio declarada, no un olvido.
 (commit 0, fuera de este paquete). La condición de Lena es que no salga así a
 `main` hasta que las dos sondas del iPhone hayan corrido; lo decide el
 integrador.
+
+
+## 11. D2-1 · Rótulos de comercio en la fachada (segunda reunión de diseño)
+
+Código: `facadeLayout.ts` (reglas puras y paleta), `facadeShader.ts` (la capa),
+`test/facadeKanban.test.ts`. Fusibles: `?kanban=off`, `?facadefill=on`.
+
+- **Es una capa del MISMO programa de fachada**, encendida por uniform
+  (`uFacKanbanOn`): 0 draws, 0 texturas, 0 programas, hash del mundo intacto.
+  Medido: las 66 poses de `__table()` idénticas a la candidata.
+- **Quién lleva qué**: youth, columna tategaki en una arista de cada edificio y
+  banda de paneles sobre los bajos (una de cada dos fachadas, 1–2 filas);
+  downtown (Nagoya, Susukino, Fukuoka), solo columnas y en paleta fría —
+  Nagoya tiene que seguir fría al lado de Dōtonbori—; business, casi nada. Los
+  landmarks horneados (cristalera de Nagoya, piel de Fukuoka, ladrillo de Tokio,
+  tiendas del torii) no llevan rótulo, a propósito. «urban» es un tier, no un
+  distrito: no existe como arquetipo de rótulo.
+- **De día el rótulo iguala el VALOR de la fachada que tapa** y se distingue
+  por color (regla de Yui y puerta `__frameDiff`): refleja el cielo en la
+  proporción de vidrio que tenía esa fachada. Un panel mate en sombra perdía
+  ese reflejo y abría un agujero oscuro (Nagoya, la esquina cercana).
+- **De noche** la energía lejana del rótulo es la de las ventanas plegadas
+  (`KANBAN_NIGHT_TRIM.far = BAND_TRIM`, con test de la desigualdad) y la energía
+  por lote del tejido (`fNight`, §10) también atenúa sus rótulos.
+- **El glifo** es un rectángulo macizo o dos barras (condición de Haruto):
+  renglones de 2 a 6 caracteres centrados en el panel, nunca un carácter
+  suelto. Nada parpadea: no hay reloj en la fachada.
+- **La regla de columna se escribe UNA vez**: `kanbanColumnGlsl()` emite el
+  GLSL y el test evalúa ese mismo texto contra `kanbanColumn()` en TypeScript
+  para todas las alturas, anchos y plantas. Así apareció un desacuerdo de
+  redondeo en float32 (`KANBAN_CHAR_EPS`).
+- **`facadefill` es de opt-in.** El relleno de la cara en sombra subía
+  `__frameDiff` a 80 km/h sobre la candidata (Nagoya +2,8 %, Tokio +1,3 %), la
+  GPU de Nagoya +6,7 % y aplanaba el fotograma de arranque (sol/sombra 1,65 →
+  1,58). Regla del acta: vuelve a legacy. El fusible se llama igual pero su
+  posición por defecto es apagado; el shader no lee la URL por su cuenta.
+- Medido: `__frameDiff` Nagoya 7,064 (RC 7,096), Dōtonbori 4,440 (4,468); GPU de
+  cabina a mediodía +0,5 % de media; luma nocturna Dōtonbori −0,6 %, Nagoya
+  −0,05 %.
+- **Lo que no hace**: fuera de Dōtonbori de noche, en las trece poses de la
+  prueba a ciegas rinde ≈ ×1,0. Su sitio son las estaciones youth y el tejido.
+
+## 12. D2-3 · Neón fusionado, cordillera y bosquetes (segunda reunión de diseño)
+
+Código: `neonAtlas.ts`, `ridgeLayout.ts`, `groveLayout.ts`, `groveContract.ts`,
+`Scenery.ts`, `SakuraCanopy.ts` y sus tres tests. Fusibles: `?neonatlas=off`,
+`?ridge=legacy`, `?groves=off`, `?crowns=legacy`.
+
+- **El neón paga la noche.** Los seis pools de carteles son una sola malla
+  fusionada sobre un atlas de seis celdas: −5 draws en 51 de las 66 poses y −4
+  en las quince quiet (donde un bosquete devuelve uno). `placeNeonSigns` tira
+  los dados de `rngSignage` exactamente como antes; `neon-sign-shadow` y
+  `neon-sign-poles` no cambian. Texturas +0,42 MiB (el atlas).
+- **Cordillera**: tres capas en el MISMO pool `horizon-peaks` (1 draw, +2.616
+  tri). Ya no se ilumina ni recibe niebla: cada cresta toma una fracción, según
+  su capa, del cielo más oscuro que puede tener encima (`skyFloor`, que repite
+  el shader de la cúpula con su banda y el lóbulo del sol), y el pie se funde
+  con la banda de bruma. La primera versión era más clara que su cielo al
+  crepúsculo desde Kiyomizu (142 frente a 138); el test la compara ahora contra
+  400 cielos en las cuatro estaciones. Toda esquina de lomo queda detrás del
+  cinturón de torres (`SKYLINE_REACH`, 1404 u). Fuji sigue singular.
+- **Bosquetes**: solo en tiers quiet y green; 261 copas en cuatro tramos
+  (Takayama, Uji, Shirakawa-gō, Arashiyama), 17.226 triángulos en todo el
+  anillo. Nacen del suelo (base hundida: `floating = 0`), ninguna mide menos de
+  3 px a su distancia máxima ni en ancho ni en alto, y ninguna está donde la
+  mire una pose urban o bay (`poseViews`/`inPoseView`: las tres cámaras de cada
+  estación a 300 y 0 u, con el peor caso de alcance, el de `air=legacy`).
+  `beforeRender` repite la prueba cada fotograma y contra el frustum. El
+  builder cuenta oclusiones de líneas de visión (carteles, paso a nivel, barrido
+  de ±8 u) y `enforceGroveBudget` exige cero: es el contrato con el que se
+  levantó el veto VEG-2.
+- **Copas**: el cono del pino se asienta en su tronco y la copa del cerezo se
+  cierra por debajo. No se añade ni se retira ningún árbol (el acta no lo
+  autoriza): el pino junto al andén de Fukuoka sigue ahí.
+- **Lo que no hace**: en las trece poses de la prueba a ciegas rinde ≈ ×1,0; se
+  ve en Nara y Takayama. Su valor es el −5.
+- Avisos: desde cámaras altas la llanura velada tapa el pie de algunos lomos;
+  en invierno el repintado `broadleaf` deja las copas en un gris pardo claro;
+  bajo `?air=legacy` pueden verse copas veladas a más de 1080 u en el centro de
+  nara-cab-day.
+
+## 13. D2-4 · Acabado: andén de Tokio, noche de Nagoya, verde de Nara
+
+Código: `stationkit/terminal.ts`, `zoneAmbience.ts` (`nightGroundTint`, puro y
+con test), `Game.ts`, `test/finishD24.test.ts`. Fusibles: `?terminalfix=legacy`,
+`?nightground=legacy`, `?greentone=legacy`. Coste: 0 en todo, en las 66 poses.
+
+- **La «cuña naranja»** de la cámara de andén de Tokio era el banco de viajeros
+  (asiento marrón cálido sobre patas que se perdían en la sombra de la losa).
+  Se repinta en acero (0x5a6670) y no se mueve. **La «doble cubierta»** eran los
+  dos faldones del lucernario de `trussCanopy` (Tokio y Otaru), que se quedaban
+  a 1,7 u de la cumbrera; ahora llegan, con las mismas cajas.
+- **Las «barras blancas» del parabrisas** son las bases planas de los cúmulos
+  cortadas por la visera. Dueño: el cielo (`Scenery.buildClouds`), siguiente ciclo.
+- **`nightground`**: business y downtown, 12 de las 30 estaciones. Desde la
+  cabina manda el suelo 300 u por delante; desde la órbita y el andén, el que
+  rodea al tren (la primera versión oscurecía órbitas que no estaban en esos
+  distritos). El oscurecimiento por lluvia se aplica encima, sin cambio.
+- **`greentone`**: Nara y Nishiki, primavera y verano. El suelo y el talud
+  escriben dos juegos de `aTerrOrg` y `GroundToneSwap` copia el que toca al
+  cambiar de estación del año: en otoño e invierno vuelve el de la candidata
+  (el mismo tirón volvía salmón la paja). El resto del anillo shitamachi
+  conserva su verde: deuda anotada.
+- **Medido con el build integrado**: nagoya-cab-night 63,41 = +8,6 % sobre
+  0.2.3 (58,4; la puerta es +10 % y la candidata estaba en +14 %).
+
+## 14. D3-3 · Techo del tren (tercera reunión de diseño)
+
+Código: `TrainConsist.ts`, una línea de `Game.ts`, `test/trainRoof.test.ts`.
+Fusible: `?trainroof=off` (el tren de la candidata, idéntico byte a byte: el
+test compara una huella exacta de position, normal, uv e index).
+
+- Techo en gris de techo, dos equipos de aire por coche hacia dentro de los
+  bogies y un pantógrafo de brazo único en el coche central. La pletina va de
+  0 a 0,18 bajo el hilo en todo el anillo, túnel incluido: el hilo y el
+  pantógrafo leen el mismo número, `CONTACT_WIRE_Y`, exportado desde aquí.
+- Coste: +1 draw y +564 tri desde el exterior; +0 draws desde la cámara de
+  andén. El pantógrafo se recorta con su propia esfera, recalculada en la misma
+  pasada que coloca su coche: solo paga su draw cuando está en cuadro. Con el
+  tren parado en un andén queda dentro del frustum aunque lo tape la
+  marquesina (+1 sin verse). Si una pose pasara su tope, `PANTOGRAPH_ENTERS =
+  false` deja el techo y quita el pantógrafo.
+- No se pliega en la malla de bogies: se instancia ×6 y saldrían seis.
+- Contrato de cabina `data-cab0212` intacto. Pendiente: la firma de Haruto en
+  la hoja de las tres cámaras.
