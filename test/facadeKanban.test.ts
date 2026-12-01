@@ -359,7 +359,7 @@ test('estático y en el MISMO programa: fusibles por uniform, sin #define, glifo
   assert.ok(!/location/.test(SHADER), 'el shader no lee la URL por su cuenta: los fusibles viven en gfxFlags')
   assert.ok(!/defines[^\n]*(KANBAN|FILL)/i.test(SHADER))
   assert.ok(!/#if(n?def)?[^\n]*(KANBAN|FILL)/i.test(SHADER))
-  assert.match(SHADER, /customProgramCacheKey = \(\) => \(baked \? 'metric-facade-v1-baked' : 'metric-facade-v1'\)/)
+  assert.match(SHADER, /customProgramCacheKey = \(\) => \(baked \? 'metric-facade-v2-baked' : 'metric-facade-v2'\)/)
   // No clock anywhere in the facade: nothing blinks, sweeps or cycles.
   assert.ok(!/uTime|time\b/i.test(SHADER.slice(SHADER.indexOf('const FRAGMENT_PARS'), SHADER.indexOf('export function makeFacadeMaterial'))))
   // The glyph is evaluated once, inside `if (kanM > 0.0)`.
@@ -539,7 +539,7 @@ test('D4-3 multiplicador nocturno: 1 fuera de youth y downtown con las dos tabla
   const loudLine = /bool loud = ([^;]*);/.exec(SHADER)![1]
   assert.equal(loudLine, 'vKanLoud > 1.0')
   assert.match(SHADER, /emit \+= kanNight \* kanScale \* kanM \* onShare \* uFacEmis \* kanE \* fNight;/)
-  assert.match(SHADER, /fNight = clamp\(1\.0 - \(vColor\.r - vColor\.b\), 0\.0, 1\.0\);/)
+  assert.match(SHADER, /fNight = clamp\(1\.0 - \(iCol\.r - iCol\.b\), 0\.0, 1\.0\);/)
   // City sets the multiplier per district material, with the fuse.
   const city = readFileSync(new URL('../src/game/City.ts', import.meta.url), 'utf8')
   assert.match(city, /kanbanNight: kanbanNightMultiplier\(theme, GFX\.facadeFamilies\)/)
@@ -552,9 +552,12 @@ test('D4-3 lectura ferroviaria: detrás del 駅名標 del maquinista parado ning
   assert.ok(Math.atan(KANBAN_BOARD_WEDGE.tan) >= (41 * Math.PI) / 180, `${KANBAN_BOARD_WEDGE.tan}`)
   assert.ok(KANBAN_BOARD_WEDGE.len > 0 && KANBAN_BOARD_WEDGE.len < 200, 'no alcanza la parada siguiente (Dōtonbori queda a 161 u de la de Fushimi)')
   const vert = SHADER.slice(SHADER.indexOf('// The loud sign rule (D4-3) is per building'), SHADER.indexOf('const FRAGMENT_PARS'))
-  assert.match(vert, /for \(int i = 0; i < \$\{FACADE_STOP_COUNT\}; i\+\+\)/)
-  assert.match(vert, /KANBAN_BOARD_WEDGE\.len/)
-  assert.match(vert, /KANBAN_BOARD_WEDGE\.tan/)
+  // The loops live in facadeLayout.boardRuleGlsl (D5-2: one text for the shader and its twin), pasted here.
+  assert.match(vert, /\$\{boardRuleGlsl\(\)\}/)
+  const rule = boardRuleGlsl()
+  assert.match(rule, new RegExp(`for \\(int i = 0; i < ${FACADE_STOP_COUNT}; i\\+\\+\\)`))
+  assert.ok(rule.includes(`wA - wR < ${KANBAN_BOARD_WEDGE.len.toFixed(5)}`))
+  assert.ok(rule.includes(`wL - wR < ${KANBAN_BOARD_WEDGE.tan.toFixed(5)} * (wA + wR)`))
   // Behind the board: no sign at all, no loud rule (so no shop signs either).
   assert.match(vert, /kEligible && !kBoard &&/)
   assert.match(vert, /if \(kBoard\) kLoud = 1\.0;/)
@@ -568,7 +571,7 @@ test('D4-3 lectura ferroviaria: detrás del 駅名標 del maquinista parado ning
 // Dōtonbori's 250 board from the cab, where there had been none: the wedge
 // that protects the 駅名標 did not know about the boards beside the track.
 
-import { KANBAN_APPROACH_BOX, inApproachBoardBox } from '../src/game/facadeLayout.ts'
+import { KANBAN_APPROACH_BOX, inApproachBoardBox, boardRuleGlsl, FACADE_STOP_COUNT } from '../src/game/facadeLayout.ts'
 
 test('carteles de aproximación: un edificio ruidoso detrás del cartel, en su lado, no lleva rótulos', () => {
   const B = KANBAN_APPROACH_BOX
@@ -594,10 +597,10 @@ test('carteles de aproximación: un edificio ruidoso detrás del cartel, en su l
 test('carteles de aproximación: el sombreador usa la misma caja y Scenery le pasa los carteles que colocó', () => {
   // Same constants, not a copy: the GLSL is built from KANBAN_APPROACH_BOX.
   assert.match(SHADER, /uniform vec4 uFacBoards\[\$\{FACADE_BOARD_COUNT\}\];/)
-  assert.match(SHADER, /KANBAN_APPROACH_BOX\.back/)
-  assert.match(SHADER, /KANBAN_APPROACH_BOX\.ahead/)
-  assert.match(SHADER, /KANBAN_APPROACH_BOX\.inner/)
-  assert.match(SHADER, /KANBAN_APPROACH_BOX\.outer/)
+  const LAYOUT = readFileSync(new URL('../src/game/facadeLayout.ts', import.meta.url), 'utf8')
+  const ruleSrc = LAYOUT.slice(LAYOUT.indexOf('export function boardRuleGlsl'), LAYOUT.indexOf('export function boardRuleAt'))
+  assert.match(ruleSrc, /const B = KANBAN_APPROACH_BOX/)
+  for (const k of ['back', 'ahead', 'inner', 'outer']) assert.match(ruleSrc, new RegExp(`B\\.${k}`))
   // A flagged building carries no sign at all (the same switch as the 駅名標 wedge).
   assert.match(SHADER, /kEligible && !kBoard/)
   // More boards than the shader keeps is a contract failure: it throws in development and, as every budget of this game,
@@ -609,10 +612,60 @@ test('carteles de aproximación: el sombreador usa la misma caja y Scenery le pa
   // The box is on the board's own side: Scenery stands a board at p + 7.5·(tz, −tx), and the shader's `left` axis is
   // that same vector. Mirroring it would move the box to the far flank and no geometry test would notice (they run on
   // the TS twin), so the text of the axis and of the four comparisons is pinned here.
-  assert.match(SHADER, /float bL = dot\(bD, vec2\(bd\.w, -bd\.z\)\);/)
-  assert.match(SHADER, /bA \+ wR > \$\{f5\(-KANBAN_APPROACH_BOX\.back\)\} && bA - wR < \$\{f5\(KANBAN_APPROACH_BOX\.ahead\)\} && bL \+ wR > \$\{f5\(KANBAN_APPROACH_BOX\.inner\)\} && bL - wR < \$\{f5\(KANBAN_APPROACH_BOX\.outer\)\}/)
+  const rule = boardRuleGlsl()
+  assert.match(rule, /float bL = dot\(bD, vec2\(bd\.w, -bd\.z\)\);/)
+  const B5 = (n: number) => n.toFixed(5).replace('.', '\\.')
+  assert.match(rule, new RegExp(`bA \\+ wR > ${B5(-KANBAN_APPROACH_BOX.back)} && bA - wR < ${B5(KANBAN_APPROACH_BOX.ahead)} && bL \\+ wR > ${B5(KANBAN_APPROACH_BOX.inner)} && bL - wR < ${B5(KANBAN_APPROACH_BOX.outer)}`))
   assert.match(scenery, /const normal = new THREE\.Vector3\(-tangent\.z, 0, tangent\.x\)\.normalize\(\)\n\s+const pos = p\.clone\(\)\.addScaledVector\(normal, -7\.5\) \/\/ driver's left/)
   // How many boards the shader has to know is counted on the real track and the real plan in test/cityFabric.test.ts
   // (loudBehindBoard): it has to fit in FACADE_BOARD_COUNT.
   assert.match(scenery, /\.filter\(\(b\) => loudBehindBoard\(this\.track, b\.t\)\)/)
+})
+
+// ————— D5-2: the facade with depth and the signs' words —————
+
+import { AWNING_COLOURS, SASH_COLOUR } from '../src/game/facadeLayout.ts'
+// ArtPass021 cannot load under node (extensionless imports): its glass is read from the source.
+const SUSUKINO_PANE_GLASS = Number(/export const SUSUKINO_PANE_GLASS = (0x[0-9a-f]+)/.exec(readFileSync(new URL('../src/game/ArtPass021.ts', import.meta.url), 'utf8'))![1])
+
+test('D5-2 accesibilidad: toldos, marco del rótulo, carpintería, escaparate y vidrio de Susukino a ΔE2000 ≥ 15 de toda señal, también en deután y protán', () => {
+
+  const colours: [string, number][] = []
+  for (const c of AWNING_COLOURS) {
+    colours.push([`toldo #${c.toString(16)}`, c], [`toldo, faldón #${c.toString(16)}`, hexOf(linOf(c).map((v) => v * 0.72))], [`toldo a la sombra #${c.toString(16)}`, hexOf(linOf(c).map((v) => v * 0.55))])
+  }
+  const EDGE_FRAME = Number(/const EDGE_FRAME = (0x[0-9a-f]+)/.exec(readFileSync(new URL('../src/game/ArtPass021.ts', import.meta.url), 'utf8'))![1])
+  const SKY_GLASS = Number(/export const SUSUKINO_SKY_GLASS = (0x[0-9a-f]+)/.exec(readFileSync(new URL('../src/game/ArtPass021.ts', import.meta.url), 'utf8'))![1])
+  colours.push(['carpintería', SASH_COLOUR], ['carpintería a la sombra', hexOf(linOf(SASH_COLOUR).map((v) => v * 0.6))], ['vidrio de Susukino', SUSUKINO_PANE_GLASS], ['cielo en el vidrio de Susukino', SKY_GLASS], ['marco de Susukino', EDGE_FRAME])
+  // The balconies' slate rail (facadeShader: vec3(0.30, 0.33, 0.37) at its lightest wall).
+  colours.push(['antepecho de pizarra', hexOf([0.3, 0.33, 0.37].map((v) => v * 1.2))])
+  // The word's dark tube frame: each district's ground at 0.22 (with the fuse and without).
+  for (const d of DISTRICTS) for (const on of [false, true]) for (const c of districtPalette(d, on).kanban?.colors ?? []) colours.push([`${d} marco #${c.toString(16)}`, hexOf(linOf(c).map((v) => v * 0.22))])
+  for (const [tag, c] of colours) {
+    for (const sig of [...SIGNAL_COLOURS, SIGNAL_WHITE]) assert.ok(deltaE2000(c, sig) >= KANBAN_SIGNAL_DE, `${tag} a ΔE ${deltaE2000(c, sig).toFixed(1)} de #${sig.toString(16)}`)
+    for (const [kind, m] of Object.entries(CVD)) {
+      for (const sig of SIGNAL_COLOURS) {
+        const de = deltaE2000(simulate(c, m), simulate(sig, m))
+        assert.ok(de >= KANBAN_SIGNAL_DE, `${tag} (${kind}) a ΔE ${de.toFixed(1)} de #${sig.toString(16)}`)
+      }
+    }
+  }
+  // No red awning (the shrine rule of the signs: never vermilion), and the lit display windows are the palettes' lit colours (tested above).
+  for (const c of AWNING_COLOURS) assert.ok(((c >> 16) & 255) - Math.max((c >> 8) & 255, c & 255) < 40, `#${c.toString(16)} tira a rojo`)
+  // Nothing of it blinks: the depth, the awnings and the words read no clock.
+  const frag = SHADER.slice(SHADER.indexOf('const FRAGMENT_MAIN'), SHADER.indexOf('export function makeFacadeMaterial'))
+  assert.ok(!/uTime|time\b|sin\(/.test(frag))
+})
+
+test('D5-2 fusibles: profundidad y letras por uniform compartido, nunca define (un programa); apagados, el texto del sombreador es el de hoy en su rama', () => {
+  assert.match(SHADER, /FACADE_DEPTH_UNIFORM = \{ value: GFX\.facadeDepth \? 1 : 0 \}/)
+  assert.match(SHADER, /const KANBAN_ATLAS_TEXTURE = kanbanAtlasTexture\(GFX\.kanbanText && GFX\.kanban\)/)
+  assert.match(SHADER, /FACADE_KANBAN_TEXT_UNIFORM = \{ value: KANBAN_ATLAS_TEXTURE \? 1 : 0 \}/)
+  assert.ok(!/defines[^\n]*(DEPTH|TEXT)/i.test(SHADER) && !/#if(n?def)?[^\n]*(DEPTH|KANTEXT)/i.test(SHADER))
+  // Everything the depth adds is weighted by depthK, which is 0 with the fuse off (uFacDepthOn) and below 4 px of cell.
+  assert.match(SHADER, /float depthK = uFacDepthOn \* \(1\.0 - isRoof\) \* \(1\.0 - vFacBoard\) \* smoothstep\(/)
+  // The words: weighted by tMix = uFacKanTextOn × the 8 px rule; the line and its centre are mix()es that are today's exactly at 0.
+  assert.match(SHADER, /float tMix = uFacKanTextOn \* smoothstep\(tPx, tPx \+ 2\.0, cellU \/ pxU\);/)
+  assert.match(SHADER, /float lineH = fh \* mix\(\$\{f5\(KANBAN_BAND_LINE\)\}, \$\{f5\(KANBAN_BAND_LINE_TEXT\)\}, uFacKanTextOn\);/)
+  assert.match(SHADER, /customProgramCacheKey = \(\) => \(baked \? 'metric-facade-v2-baked' : 'metric-facade-v2'\)/)
 })

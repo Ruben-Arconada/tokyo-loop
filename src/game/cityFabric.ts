@@ -16,6 +16,7 @@ import {
   poolOfZone,
   segmentHitsBox,
   fabricBoxes,
+  fabricBalconies,
   fabricNeonSpots,
   type FabricObstacle,
   type FabricPlan,
@@ -39,6 +40,7 @@ import {
 // The energy channel's contract lives in fabricContract.ts (pure, tested in node); re-exported for whoever reads it here.
 export { fabricInstanceColor, fabricNightEnergy, FABRIC_NIGHT_ENERGY_D2, FABRIC_NIGHT_ENERGY_TALL, FABRIC_NIGHT_SPREAD, FABRIC_ROW_PLANE, FABRIC_ROW_SHADE }
 import { platformStops, utilityPoles } from './poleLayout.ts'
+import { BALCONY_MARK } from './facadeLayout.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The urban fabric, built (design meeting 2 of 0.2.4, D2-2).
@@ -147,6 +149,12 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
   publishFabricLots(plan.lots)
 
   const geo = floorlessBox()
+  // D5-2 (`?facdepth=off`: none): the street front's balconies, boxes of the
+  // same pool and geometry, kept off every sight line of the driver's.
+  const balconies = GFX.facadeDepth && !GFX.facadeLegacy
+    ? fabricBalconies(plan.lots, track, fabricSightLines(track, fabricSightTargets(track, site.crossingT)), GFX.facadeFamilies)
+    : []
+  const balconiesOf = new Map<FabricLot, (typeof balconies)[number]>(balconies.map((b) => [b.lot, b]))
   const byPool = new Map<string, FabricLot[]>()
   for (const lot of plan.lots) {
     const key = poolOfZone(lot.zone).name
@@ -159,6 +167,7 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
   const pools: THREE.InstancedMesh[] = []
   let foreign = 0
   let boxCount = 0
+  let balconyCount = 0
   for (const pool of FABRIC_POOLS) {
     const lots = byPool.get(pool.name)
     if (!lots?.length) continue
@@ -171,9 +180,12 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
     // One instance per box: every lot, then its podium where it has one
     // (D4-2) — the same pool, material, colour and tag as its tower.
     const boxes = fabricBoxes(lots, track, groundAt)
+    const poolBalconies = lots.map((l) => balconiesOf.get(l)).filter((b) => b !== undefined)
     boxCount += boxes.length
-    const mesh = new THREE.InstancedMesh(geo, material, boxes.length)
-    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(boxes.length * 3), 3)
+    balconyCount += poolBalconies.length
+    const total = boxes.length + poolBalconies.length
+    const mesh = new THREE.InstancedMesh(geo, material, total)
+    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(total * 3), 3)
     boxes.forEach((box, i) => {
       const h = box.height + FABRIC.sink
       dummy.position.set(box.x, box.groundY - FABRIC.sink + h / 2, box.z)
@@ -185,6 +197,16 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
       // The energy channel's contract (fabricContract.fabricInstanceColor): the podium wears its lot's.
       const [r, g, b] = fabricInstanceColor(box.lot.row, fabricNightEnergy(box.lot, track, energyTable, plan.night?.[box.lot.index]), GFX.facadeLegacy)
       mesh.setColorAt(i, shade.setRGB(r, g, b))
+    })
+    // After every box of the pool, so the boxes keep their indices; each in its lot's colour, green marked.
+    poolBalconies.forEach((bal, k) => {
+      dummy.position.set(bal.x, bal.y0 + bal.height / 2, bal.z)
+      dummy.rotation.set(0, bal.yaw, 0)
+      dummy.scale.set(bal.depth, bal.height, bal.width)
+      dummy.updateMatrix()
+      mesh.setMatrixAt(boxes.length + k, dummy.matrix)
+      const [r, g, b] = fabricInstanceColor(bal.lot.row, fabricNightEnergy(bal.lot, track, energyTable, plan.night?.[bal.lot.index]), false)
+      mesh.setColorAt(boxes.length + k, shade.setRGB(r, g - BALCONY_MARK, b))
     })
     mesh.instanceMatrix.needsUpdate = true
     mesh.instanceColor.needsUpdate = true
@@ -200,6 +222,9 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
 
   const report: FabricReport = {
     ...fabricReportOf(new Array<unknown>(boxCount), {
+      // Read from the geometry the pools draw, not assumed (D5-2).
+      trianglesPerBox: (geo.index ? geo.index.count : geo.getAttribute('position').count) / 3,
+      balconies: balconyCount,
       pools: pools.length,
       shadowCasters: pools.filter((p) => p.castShadow).length,
       textures: 0,

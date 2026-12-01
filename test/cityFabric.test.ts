@@ -24,6 +24,10 @@ import {
   fabricCrossingT,
   fabricLots,
   fabricSightTargets,
+  fabricSightLines,
+  fabricBalconies,
+  balconyDie,
+  BALCONY_LOUD_FROM,
   houseSlotKeepOuts,
   lotBox,
   loudBehindBoard,
@@ -40,7 +44,7 @@ import {
 } from '../src/game/cityFabricLayout.ts'
 import { fabricPodiumBox, fabricBlocks, publishFabricLots, getFabricLots, type FabricLot } from '../src/game/cityFabricTypes.ts'
 import { UTILITY_POLES, platformStops, poleFootXZ, utilityPoles, type OccupiedQuery } from '../src/game/poleLayout.ts'
-import { FACADE_BOARD_COUNT, FLOOR_H, inApproachBoardBox, kanbanNightMultiplier } from '../src/game/facadeLayout.ts'
+import { FACADE_BOARD_COUNT, FLOOR_H, boardRuleAt, inApproachBoardBox, kanbanNightMultiplier } from '../src/game/facadeLayout.ts'
 import { FABRIC_BUDGET, assertFabricBudget, enforceFabricBudget, fabricReportOf, type FabricReport } from '../src/game/fabricContract.ts'
 import { PLATFORM_GEOM } from '../src/game/platformGeom.ts'
 import { CORRIDOR, CROSSING_GAP_HALF, TRENCH_APPROACH } from '../src/game/corridorLayout.ts'
@@ -750,4 +754,81 @@ test('carteles de aproximación: detrás de un cartel que el sombreador NO conoc
   assert.ok(known.length <= FACADE_BOARD_COUNT, `${known.length} carteles con material ruidoso detrás y el sombreador guarda ${FACADE_BOARD_COUNT}`)
   // Not everything: a board deep in a quiet stretch stays out (the loop is per vertex of every loud tower).
   assert.ok(known.length < boards.length / 2, `${known.length} de ${boards.length}`)
+})
+
+test('D5-2: aFacStatic da EXACTAMENTE la respuesta de caja de esos bucles en los lotes ruidosos reales, cartel a cartel (boardRuleAt)', () => {
+  // The same crossing as above, on the boards the shader DOES know: for every loud lot box (tower and podium),
+  // the twin the facade writes into aFacStatic, fed that one board as the uniform holds it, answers what the
+  // approach-box test answers. It can fail: a twin that mirrored the box's side, or lost its radius, disagrees here.
+  const boards = fabricSightTargets(track, crossingT).filter((tg) => tg.kind === 'board')
+  const loud = (district: string) => kanbanNightMultiplier(district, true) > 1
+  const NO_STOPS = new Float32Array(0)
+  let inside = 0
+  let checked = 0
+  for (const b of boards) {
+    const t = b.s / L
+    if (!loudBehindBoard(track, t)) continue
+    const p = track.pointAt(t)
+    const tg = track.tangentAt(t)
+    const l = Math.hypot(tg.x, tg.z) || 1
+    const uniform = Float32Array.from([p.x, p.z, tg.x / l, tg.z / l])
+    for (const lot of lots) {
+      if (!loud(poolOfZone(lot.zone).district)) continue
+      for (const box of [lotBox(lot), (() => { const q = fabricPodiumBox(lot); return q ? { x: q.x, z: q.z, w: q.depth, d: q.width } : null })()]) {
+        if (!box) continue
+        const x = Math.fround(box.x)
+        const z = Math.fround(box.z)
+        const r = Math.fround(0.5 * Math.hypot(box.w, box.d))
+        const dx = x - uniform[0]
+        const dz = z - uniform[1]
+        const along = dx * uniform[2] + dz * uniform[3]
+        const left = dx * uniform[3] - dz * uniform[2]
+        const loops = inApproachBoardBox(along, left, r)
+        assert.equal(boardRuleAt(x, z, r, NO_STOPS, uniform), loops, `lote ${lot.index} tras ${b.label}`)
+        if (loops) inside++
+        checked++
+      }
+    }
+  }
+  assert.ok(checked > 1000 && inside > 0, `${inside} de ${checked}: el cruce tiene que ver lotes dentro de alguna caja`)
+})
+
+test('D5-2 balcones: fila 1 residencial, cara a la vía, fuera de toda visual, sin dado de ningún flujo; el contrato cuenta triángulos de la geometría real', async () => {
+  const { BALCONY_DEPTH, BALCONY_MIN_FACE, BALCONY_SHARE, FLOOR_H, kanbanNightMultiplier } = await import('../src/game/facadeLayout.ts')
+  const lines = fabricSightLines(track, fabricSightTargets(track, crossingT))
+  const before = draws
+  const bal = fabricBalconies(lots, track, lines)
+  assert.equal(draws, before, 'ningún flujo sorteado')
+  assert.deepEqual(fabricBalconies(lots, track, lines), bal, 'determinista')
+  assert.ok(bal.length >= 20, `${bal.length} balcones`)
+  for (const b of bal) {
+    const l = b.lot
+    const from = kanbanNightMultiplier(l.district, true) > 1 ? BALCONY_LOUD_FROM : 1
+    assert.equal(l.row, 1)
+    assert.ok(!l.podium)
+    assert.ok(l.floors >= from + 2)
+    assert.ok(!FABRIC.historic.ids.includes(STATIONS[l.zone].id))
+    assert.ok(balconyDie(l.index) < BALCONY_SHARE)
+    assert.ok(Math.abs(b.y0 - (l.groundY + from * FLOOR_H)) < 1e-9 && b.y0 + b.height < l.groundY + l.height)
+    // Stands on the face that looks at the line: nearer the track than the lot, its outer face ≥ BALCONY_MIN_FACE out.
+    const p = track.pointAt(l.t)
+    assert.ok(Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(l.x - p.x, l.z - p.z), `balcón del lote ${l.index} del lado de la vía`)
+    assert.ok(l.offset - l.depth / 2 - BALCONY_DEPTH >= BALCONY_MIN_FACE)
+    for (const ln of lines) assert.ok(!segmentHitsBox(ln.ax, ln.az, ln.bx, ln.bz, { x: b.x, z: b.z, w: b.depth, d: b.width, yaw: b.yaw }, 0), `${ln.label}`)
+  }
+  // The share is the hash's, around BALCONY_SHARE of the eligible lots.
+  const eligible = lots.filter((l) => l.row === 1 && !l.podium)
+  assert.ok(bal.length < eligible.length)
+  // The contract reads the triangles per box from the geometry (index.count / 3): one more and it throws.
+  const ok = fabricReportOf(lots, { pools: 2, shadowCasters: 0, textures: 0, foreignMaterials: 0, trianglesPerBox: 10, balconies: bal.length })
+  assert.doesNotThrow(() => assertFabricBudget(ok))
+  assert.equal(ok.triangles, (lots.length + bal.length) * 10)
+  assert.equal(ok.balconyTriangles, bal.length * 10)
+  assert.throws(() => assertFabricBudget(fabricReportOf(lots, { pools: 2, shadowCasters: 0, textures: 0, foreignMaterials: 0, trianglesPerBox: 12 })), /tri por lote/)
+  assert.throws(() => assertFabricBudget(fabricReportOf(lots, { pools: 2, shadowCasters: 0, textures: 0, foreignMaterials: 0, trianglesPerBox: 10, balconies: 1201 })), /balcón/)
+  const builder = readFileSync(join(here, '..', 'src', 'game', 'cityFabric.ts'), 'utf8')
+  assert.match(builder, /trianglesPerBox: \(geo\.index \? geo\.index\.count : geo\.getAttribute\('position'\)\.count\) \/ 3,/)
+  // Only with the fuse on, never under ?facade=legacy; the marker is the shader's.
+  assert.match(builder, /const balconies = GFX\.facadeDepth && !GFX\.facadeLegacy/)
+  assert.match(builder, /shade\.setRGB\(r, g - BALCONY_MARK, b\)/)
 })

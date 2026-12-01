@@ -161,6 +161,12 @@ export const FABRIC_BUDGET = {
    * when the report carries it (`baselineTriangles`: default seed only).
    */
   tallTrianglesDelta: 6_500,
+  /**
+   * The street front's balconies (design meeting 5, D5-2): at most +12k
+   * triangles over the fabric they stand on, one box of the pool's own
+   * geometry per residential lot. Counted apart from the tall front's delta.
+   */
+  balconyTriangles: 12_000,
 } as const
 
 export interface FabricReport {
@@ -183,14 +189,19 @@ export interface FabricReport {
   matrixBytes: number
   /** The second meeting's ring to measure the tall front against — given only on the default seed, where it is known. */
   baselineTriangles?: number
+  /** Balcony boxes (D5-2) and their triangles, inside `triangles`. */
+  balconies: number
+  balconyTriangles: number
 }
 
 export function assertFabricBudget(report: FabricReport) {
   const b = FABRIC_BUDGET
   if (report.lots > b.lots) throw new Error(`Fabric: ${report.lots} lotes > ${b.lots}`)
-  if (report.baselineTriangles !== undefined && report.triangles - report.baselineTriangles > b.tallTrianglesDelta) {
-    throw new Error(`Fabric: ${report.triangles} triángulos = +${report.triangles - report.baselineTriangles} sobre el tejido de la reunión 2 > +${b.tallTrianglesDelta}`)
+  const blocks = report.triangles - report.balconyTriangles
+  if (report.baselineTriangles !== undefined && blocks - report.baselineTriangles > b.tallTrianglesDelta) {
+    throw new Error(`Fabric: ${blocks} triángulos de bloques = +${blocks - report.baselineTriangles} sobre el tejido de la reunión 2 > +${b.tallTrianglesDelta}`)
   }
+  if (report.balconyTriangles > b.balconyTriangles) throw new Error(`Fabric: ${report.balconyTriangles} triángulos de balcón > ${b.balconyTriangles}`)
   if (report.trianglesPerLot > b.trianglesPerLot) throw new Error(`Fabric: ${report.trianglesPerLot} tri por lote > ${b.trianglesPerLot} (caja sin cara inferior)`)
   if (report.triangles > b.trianglesRing) throw new Error(`Fabric: ${report.triangles} triángulos en el anillo > ${b.trianglesRing}`)
   if (report.trianglesInViewMax > b.trianglesInView) throw new Error(`Fabric: ${report.trianglesInViewMax} triángulos en vista > ${b.trianglesInView}`)
@@ -212,23 +223,33 @@ export function enforceFabricBudget(report: FabricReport, crashOnViolation: bool
   }
 }
 
-/** The report for a plan and the meshes built from it. */
+/**
+ * The report for a plan and the meshes built from it. `trianglesPerBox` is
+ * READ from the geometry the pools draw (index.count / 3: the builder passes
+ * it), so a geometry that grows is caught by the cap and not assumed away;
+ * `balconies` are extra boxes of that same geometry (D5-2).
+ */
 export function fabricReportOf(
   lots: readonly unknown[],
-  meshFacts: { pools: number; shadowCasters: number; textures: number; foreignMaterials: number },
+  meshFacts: { pools: number; shadowCasters: number; textures: number; foreignMaterials: number; trianglesPerBox?: number; balconies?: number },
 ): FabricReport {
-  const triangles = lots.length * FABRIC_BUDGET.trianglesPerLot
+  const perBox = meshFacts.trianglesPerBox ?? FABRIC_BUDGET.trianglesPerLot
+  const balconies = meshFacts.balconies ?? 0
+  const boxes = lots.length + balconies
+  const triangles = boxes * perBox
   return {
     lots: lots.length,
     pools: meshFacts.pools,
-    trianglesPerLot: FABRIC_BUDGET.trianglesPerLot,
+    trianglesPerLot: perBox,
     triangles,
+    balconies,
+    balconyTriangles: balconies * perBox,
     trianglesInViewMax: triangles,
     drawsInViewMax: meshFacts.pools,
     shadowCasters: meshFacts.shadowCasters,
     textures: meshFacts.textures,
     foreignMaterials: meshFacts.foreignMaterials,
     // 16 floats of matrix + 3 of colour, 4 bytes each.
-    matrixBytes: lots.length * (16 + 3) * 4,
+    matrixBytes: boxes * (16 + 3) * 4,
   }
 }

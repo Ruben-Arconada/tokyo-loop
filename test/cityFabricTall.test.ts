@@ -464,7 +464,9 @@ test('alto: contrato del canal de energía — r − b ≥ 0,01, youth ≤ 0,96,
   assert.deepEqual({ ...FABRIC_NIGHT_ENERGY_TALL }, { youth: 0.96, other: 0.6 })
   assert.deepEqual({ ...FABRIC_NIGHT_SPREAD }, { youth: 0.12, other: 0.18 })
   // The shader's reading (facadeShader: fabric iff r > b; fNight = 1 − (r − b)), pinned.
-  assert.match(shaderSource, /vColor\.r > vColor\.b/)
+  assert.match(shaderSource, /iCol\.r > iCol\.b/)
+  // (iCol: the instance colour with a balcony's BALCONY_MARK taken back off its green, D5-2.)
+  assert.match(shaderSource, /vec3 iCol = vColor\.rgb \+ vec3\(0\.0, balc \? \$\{f5\(BALCONY_MARK\)\} : 0\.0, 0\.0\);/)
   // The REAL builder, on and off, on a bare scene: its own pools, read back.
   const materials = new Map<string, THREE.Material>()
   for (const d of ['youth', 'business']) materials.set(d, new THREE.MeshBasicMaterial())
@@ -474,7 +476,8 @@ test('alto: contrato del canal de energía — r − b ≥ 0,01, youth ≤ 0,96,
     assert.deepEqual(getFabricLots(), p, `${name}: el plan publicado es el construido`)
     assert.equal(built.pools.length, 2)
     const n = built.pools.reduce((k, m) => k + m.count, 0)
-    assert.equal(n, p.length + p.filter((l) => l.podium).length, `${name}: una instancia por lote y una por bajo`)
+    // One instance per lot, one per podium, and one per balcony stack (D5-2), after the boxes of its pool.
+    assert.equal(n, p.length + p.filter((l) => l.podium).length + built.report.balconies, `${name}: una instancia por lote, una por bajo y una por balcón`)
     assert.equal(built.report.triangles, n * 10)
     let youth = 0
     let seen = 0
@@ -485,7 +488,14 @@ test('alto: contrato del canal de energía — r − b ≥ 0,01, youth ≤ 0,96,
       // Walk the pool in the builder's order (fabricBoxes over the pool's lots) and check each against its lot.
       const poolLots = p.filter((l) => mesh.name === `city-fabric-${poolOfZone(l.zone).name}`)
       const order = fabricBoxes(poolLots, track, groundAt)
-      assert.equal(order.length, mesh.count)
+      assert.ok(order.length <= mesh.count)
+      // The balconies: the energy of their lot (r − b), the green marked under −1 (the shader takes BALCONY_MARK back).
+      for (let i = order.length; i < mesh.count; i++) {
+        const [r, g, b] = [arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]]
+        assert.ok(r - b >= 0.01 && 1 - (r - b) <= 0.96 + 1e-6, `${name}: balcón ${i}`)
+        assert.ok(g < -1, `${name}: balcón ${i} sin marca`)
+        seen++
+      }
       order.forEach((box, i) => {
         const [r, g, b] = [arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]]
         const lot = box.lot

@@ -318,7 +318,7 @@ test('fusible: apagado, las paletas y el rótulo nocturno son los de hoy; encend
   assert.match(SHADER_SRC, /FACADE_FAMILY_UNIFORM = \{ value: GFX\.facadeFamilies \? 1 : 0 \}/)
   assert.match(SHADER_SRC, /uFacFam: \{ value: new THREE\.Vector2\(GFX\.facadeFamilies && opts\.families \? 1 : 0, opts\.family \?\? -1\) \}/)
   assert.ok(!/defines[^\n]*FAM/i.test(SHADER_SRC) && !/#if(n?def)?[^\n]*FAM/i.test(SHADER_SRC))
-  assert.match(SHADER_SRC, /customProgramCacheKey = \(\) => \(baked \? 'metric-facade-v1-baked' : 'metric-facade-v1'\)/)
+  assert.match(SHADER_SRC, /customProgramCacheKey = \(\) => \(baked \? 'metric-facade-v2-baked' : 'metric-facade-v2'\)/)
 })
 
 test('Nagoya: sus seis torres horneadas enseñan ≥ 2 familias y nunca tres seguidas por flanco', () => {

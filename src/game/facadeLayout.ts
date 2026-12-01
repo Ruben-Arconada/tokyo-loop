@@ -378,6 +378,89 @@ export const ACCENT_STRIP_H = 0.4
 export const ACCENT_STRIP_SHARE = 0.035
 export const ACCENT_MAX_SHARE = 0.04
 
+// ————————————————————————————————————————————————————————————————
+// D5-2 · the facade with depth (`?facdepth=off` takes all of it away).
+//
+// What the blind judges said of today's towers: «prismas con ventanas como
+// parches planos», «planta baja muerta». So, painted in the same program and
+// only where a window cell is several pixels wide (WINDOW_DEPTH_PX):
+//
+// · the window is a HOLE: its glass sits WINDOW_DEPTH behind the wall, seen
+//   with parallax from the eye, so jambs, head and sill show on the side
+//   away from the eye and the head throws the sun's shadow on the glass;
+// · a light sill under each window, with its own thin shadow;
+// · on volumes of 3+ storeys, a shopfront: a dark display window between
+//   mullions, and over most shops a muted awning with its shadow below it.
+// ————————————————————————————————————————————————————————————————
+
+/** How far the glass sits behind the wall, in world units (≈ m): a real reveal is 0.15-0.3. */
+export const WINDOW_DEPTH = 0.42
+/** The aluminium sash in the opening: frame and meeting-stile width (world units) and its linear albedo (a light anodised grey, cool: a neutral grey that light reads as the green aspect to a deuteranope, test/facadeKanban.test.ts). */
+export const SASH_W = 0.07
+export const SASH_COLOUR = 0x9aa0aa
+/** Grazing limit of the parallax: |view·N| is taken at least this (no smear along a wall seen edge-on). */
+export const WINDOW_DEPTH_GRAZE = 0.25
+/**
+ * The depth appears between these window-cell sizes, in device pixels (gone
+ * below the first: no grain, no moiré) — the acta's 4 px. At 300-600 u, where
+ * the acta's __frameDiff gate looks, a bay is under 4 px from the cab: the
+ * depth is not drawn there at all.
+ */
+export const WINDOW_DEPTH_PX: readonly [number, number] = [4, 7]
+/** The sun's shadow of head and jambs on the glass: the glass keeps this share of itself (never the reveal's 0.22: that read as a black hole, Kawasaki). */
+export const WINDOW_SUN_SHADE = 0.58
+/** The reveal faces (jamb, head, sill) are never darker than this share of the sunlit wall: sky light reaches into a 0.4 u reveal. */
+export const REVEAL_FLOOR = 0.5
+/** The sill: its height under the opening, how far it runs past each side, and the thin shadow under it (world units). */
+export const SILL_H = 0.12
+export const SILL_OVERHANG = 0.08
+export const SILL_SHADOW_H = 0.1
+/** Shopfront mullions: one every SHOP_MULLION u, this share of it wide; the display glass at this share of the glass colour. */
+export const SHOP_MULLION = 1.25
+export const SHOP_MULLION_SHARE = 0.07
+export const SHOP_GLASS_DARK = 0.42
+/** The awning over a shop, as fractions of the ground storey (bottom, top), and the band of its shadow on the window below. */
+export const AWNING_Y: readonly [number, number] = [0.68, 0.79]
+export const AWNING_SHADOW_Y = 0.55
+// ————————————————————————————————————————————————————————————————
+// D5-2 · balconies on the fabric's street front (row 1).
+//
+// One more box per residential lot, in the SAME pool and geometry as the lot
+// (a floorless unit box: 10 triangles, no new draw, no new program), standing
+// out from the face that looks at the line, from the second storey to just
+// under the roof. The facade program paints it as balconies, not as a
+// building: per storey the slab's edge, a pale parapet and, behind it, the
+// glass doors of the flat in the shadow of the slab above; its two ends show
+// the parapet and the open dark of the balcony. It is told from a building by
+// its instance colour: the green channel moved down by BALCONY_MARK (no
+// instance of the game has a negative channel), which the shader adds back.
+// ————————————————————————————————————————————————————————————————
+
+/** Added to the green of a balcony's instance colour (the marker), and taken back by the shader. */
+export const BALCONY_MARK = 4
+/** How far the balconies stand out from the face (u), and how much of the frontage they run along. */
+export const BALCONY_DEPTH = 1.15
+export const BALCONY_SPAN = 0.84
+/** The parapet's top and the slab's edge, as fractions of a storey; the band under the next slab in its shadow. */
+export const BALCONY_PARAPET = 0.34
+export const BALCONY_SLAB = 0.06
+export const BALCONY_SOFFIT = 0.12
+/** Share of the street-front lots that are flats with balconies (a fixed hash of the lot's index: no die is drawn). */
+export const BALCONY_SHARE = 0.6
+/** No balcony on a face nearer the line than this (poles, sight lines, the wall flank): world units from the centre line. */
+export const BALCONY_MIN_FACE = 14
+
+/** Share of a quiet street's shops without an awning (the loud ones put it on the shops without a sign over the shutter). */
+export const AWNING_NONE_SHARE = 0.3
+/**
+ * The awnings: muted canvas (toldo apagado), never a signal colour, never red
+ * (test/facadeKanban.test.ts holds them to ΔE2000 ≥ 15 of every signal and
+ * tell-tale, in deutan and protan too). The sage, rust and khaki first chosen
+ * failed exactly there (protan read them as the red aspect, ΔE 10-12): the
+ * canvas is teal, slate, mauve and blue-grey.
+ */
+export const AWNING_COLOURS: readonly [number, number, number, number] = Object.freeze([0x4a6a6a, 0x52667e, 0x7a6a80, 0x5a6470]) as unknown as readonly [number, number, number, number]
+
 /** Height of the accent strip on a face of height `h` (same formula as the shader). */
 export function accentStripHeight(h: number): number {
   return Math.min(ACCENT_STRIP_H, ACCENT_STRIP_SHARE * h)
@@ -749,6 +832,98 @@ export function inApproachBoardBox(along: number, left: number, r: number): bool
 }
 /** How many approach boards the facade shader keeps (those standing in a loud district's zone: 7 loud stations × 3 at most). */
 export const FACADE_BOARD_COUNT = 24
+/** The stops the 駅名標 wedge is checked against (one per station; City.ts fills them). */
+export const FACADE_STOP_COUNT = 30
+
+// ————————————————————————————————————————————————————————————————
+// The quiet-backdrop rule, per building (D4-3), and its twin (D5-2).
+//
+// Until the fifth train every vertex of a loud tower walked the 30 stops and
+// the 24 approach boards to decide something that is the same for the whole
+// building and never changes: «does this footprint stand in a 駅名標 wedge or
+// behind an approach board?». The GLSL below is that test, emitted from the
+// same constants as before (byte for byte the text the shader carried), and
+// `boardRuleAt` is the same test in TypeScript: the facade computes it ONCE
+// per instance into `aFacStatic` and the vertex stage reads the answer
+// (`?facstatic=legacy` keeps the loops). test/facadeStatic.test.ts runs this
+// GLSL as JS against the twin on every instance of the real plan.
+// ————————————————————————————————————————————————————————————————
+
+const g5 = (n: number) => n.toFixed(5)
+
+/**
+ * The wedge and box loops AS GLSL (vertex stage). Inputs: `wP` (vec2, the
+ * instance's xz), `wR` (half the footprint's diagonal), the uniforms
+ * uFacStops and uFacBoards; sets the bool `kBoard` (declared by the caller).
+ */
+export function boardRuleGlsl(): string {
+  const W = KANBAN_BOARD_WEDGE
+  const B = KANBAN_APPROACH_BOX
+  return `for (int i = 0; i < ${FACADE_STOP_COUNT}; i++) {
+      vec4 st = uFacStops[i];
+      float fl = length(st.zw);
+      vec2 wF = st.zw / max(fl, 1e-6);
+      vec2 wG = (fl < 1.5 ? 1.0 : -1.0) * vec2(wF.y, -wF.x);
+      vec2 wD = wP - st.xy;
+      float wA = dot(wD, wF);
+      float wL = dot(wD, wG);
+      if (wA + wR > 0.0 && wA - wR < ${g5(W.len)} && wL + wR > 0.0 && wL - wR < ${g5(W.tan)} * (wA + wR)) kBoard = true;
+    }
+    // …and behind an approach board (500 / 250 / 100) as the cab closes on it.
+    for (int i = 0; i < ${FACADE_BOARD_COUNT}; i++) {
+      vec4 bd = uFacBoards[i];
+      vec2 bD = wP - bd.xy;
+      float bA = dot(bD, bd.zw);
+      float bL = dot(bD, vec2(bd.w, -bd.z));
+      if (bA + wR > ${g5(-B.back)} && bA - wR < ${g5(B.ahead)} && bL + wR > ${g5(B.inner)} && bL - wR < ${g5(B.outer)}) kBoard = true;
+    }`
+}
+
+/**
+ * The same test in TypeScript, in float32 where the GPU has float32 inputs
+ * (the instance matrix and the uniforms). `stops` and `boards`: four floats
+ * per entry, as the uniforms hold them (x, z, then the direction).
+ */
+export function boardRuleAt(x: number, z: number, r: number, stops: ArrayLike<number>, boards: ArrayLike<number>): boolean {
+  const f = Math.fround
+  const W = KANBAN_BOARD_WEDGE
+  const B = KANBAN_APPROACH_BOX
+  for (let i = 0; i + 3 < stops.length; i += 4) {
+    const sx = f(stops[i]), sz = f(stops[i + 1]), dx = f(stops[i + 2]), dz = f(stops[i + 3])
+    const fl = Math.hypot(dx, dz)
+    const fx = dx / Math.max(fl, 1e-6), fz = dz / Math.max(fl, 1e-6)
+    const k = fl < 1.5 ? 1 : -1
+    const gx = k * fz, gz = -k * fx
+    const ox = x - sx, oz = z - sz
+    const a = ox * fx + oz * fz
+    const l = ox * gx + oz * gz
+    if (a + r > 0 && a - r < W.len && l + r > 0 && l - r < W.tan * (a + r)) return true
+  }
+  for (let i = 0; i + 3 < boards.length; i += 4) {
+    const bx = f(boards[i]), bz = f(boards[i + 1]), tx = f(boards[i + 2]), tz = f(boards[i + 3])
+    const ox = x - bx, oz = z - bz
+    const a = ox * tx + oz * tz
+    const l = ox * tz - oz * tx
+    if (a + r > -B.back && a - r < B.ahead && l + r > B.inner && l - r < B.outer) return true
+  }
+  return false
+}
+
+/** What `aFacStatic.x` holds when the material deals no family. */
+export const FAC_STATIC_NO_FAMILY = 5
+
+/**
+ * The per-building answer the vertex stage reads with `?facstatic` on: the
+ * finish family (0-4, or FAC_STATIC_NO_FAMILY) and the quiet-backdrop flag,
+ * for one instance standing at (x, z) with footprint half-diagonal `r`.
+ * `site` null = the material takes no family; `loud` false = the material's
+ * signs are not loud, so the shader never asks (the flag stays 0).
+ */
+export function facStaticOf(x: number, z: number, r: number, site: FamilySite | null, loud: boolean, stops: ArrayLike<number>, boards: ArrayLike<number>): [number, number] {
+  const fx = Math.fround(x)
+  const fz = Math.fround(z)
+  return [site ? familyAt(fx, fz, site) : FAC_STATIC_NO_FAMILY, loud && boardRuleAt(fx, fz, Math.fround(r), stops, boards) ? 1 : 0]
+}
 /** By day, with the fuse on, a sign takes its own value: this range of its own colour, per sign. */
 export const KANBAN_OWN_VALUE: readonly [number, number] = [0.8, 1.0]
 

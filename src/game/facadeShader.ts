@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import { WINDOW_DUSK_UNIFORM } from './signage'
-import { GFX } from './gfxFlags'
+import { WINDOW_DUSK_UNIFORM } from './signage.ts'
+import { GFX } from './gfxFlags.ts'
 import {
   ARCHETYPES,
   ACCENT_STRIP_H,
@@ -32,18 +32,43 @@ import {
   KANBAN_LOUD_FAR,
   KANBAN_LOUD_INK,
   KANBAN_OWN_VALUE,
-  KANBAN_BOARD_WEDGE,
-  KANBAN_APPROACH_BOX,
   FACADE_BOARD_COUNT,
   FAMILY_TRACK_POINTS,
   FAMILY_ALL,
+  FACADE_STOP_COUNT,
+  AWNING_COLOURS,
+  AWNING_NONE_SHARE,
+  AWNING_SHADOW_Y,
+  AWNING_Y,
+  SHOP_GLASS_DARK,
+  SHOP_MULLION,
+  SHOP_MULLION_SHARE,
+  SILL_H,
+  SILL_OVERHANG,
+  SILL_SHADOW_H,
+  SASH_W,
+  SASH_COLOUR,
+  WINDOW_DEPTH,
+  WINDOW_DEPTH_GRAZE,
+  WINDOW_DEPTH_PX,
+  WINDOW_SUN_SHADE,
+  REVEAL_FLOOR,
+  BALCONY_MARK,
+  BALCONY_PARAPET,
+  BALCONY_SLAB,
+  BALCONY_SOFFIT,
+  boardRuleGlsl,
+  facStaticOf,
   familyGlsl,
   glyphCoverage,
   glyphFeature,
   kanbanColumnGlsl,
   windowFraction,
   type FacadePalette,
+  type FamilySite,
 } from './facadeLayout.ts'
+import { addBuildMs } from './buildTimes.ts'
+import { KANBAN_ATLAS, KANBAN_BAND_LINE_TEXT, KANBAN_WORD_MAX, kanbanAtlasTexture, kanbanTextGlsl } from './kanbanGlyphs.ts'
 
 // ————————————————————————————————————————————————————————————————
 // Metric facade (EDI-01 / EDI-02, WP-23 of the release plan).
@@ -70,8 +95,10 @@ import {
 //
 // Why everything comes from instanceMatrix: `?sectors=N` re-packs the pools
 // into pieces that inherit ONLY instanceMatrix, instanceColor, geometry and
-// material (sectorize.ts). A per-building attribute would be indexed wrongly
-// there; a hash of where the building stands is the same in every piece.
+// material (sectorize.ts). A per-building attribute added AFTER sectorising
+// needs a geometry of its own per piece, or the pieces would read each
+// other's values (D5-2's aFacStatic takes one: writeFacStatic); a hash of
+// where the building stands is the same in every piece.
 // The landmarks are not instanced, so they carry the same numbers as a
 // per-vertex attribute (`bakeFacadeAttributes`) and compile the BAKED variant.
 //
@@ -110,6 +137,11 @@ const BAND_FADE_END = 0.75
 // BAND_TRIM (0.2) lives in facadeLayout.ts: the signs' far trim is held to it.
 /** Fukuoka's night illumination: the district accent washed over the skin (0.2.3 lit the whole drum at 0.9). */
 const SKIN_NIGHT_WASH = 0.1
+/** D5-2: a loud street's lit display windows, over SHOP_GLOW, where the shopfront is drawn (depthK). */
+const LOUD_SHOP_BOOST = 1.6
+/** D5-2: after dark, where a word shows, its ground at this share and its letters at this multiple of the sign's light. */
+const KANBAN_NIGHT_GROUND = 0.4
+const KANBAN_NIGHT_LETTER = 1.7
 /** Shopfront glow after dark, as a share of a lit window's radiance. */
 const SHOP_GLOW = 0.22
 /** Night: a global knob over every facade's window energy. 1 = the 0.2.3 mean by arithmetic (near windows); the far bands have BAND_TRIM on top. */
@@ -225,8 +257,8 @@ const FASCIA_NIGHT = 0.7
 const SHOP_DARK_SHARE = 0.35
 /** Share of a loud street's shops without a sign over the shutter. */
 const FASCIA_NONE_SHARE = 0.3
-/** The stops the 駅名標 wedge is checked against (one per station; City.ts fills them). */
-export const FACADE_STOP_COUNT = 30
+/** The stops the 駅名標 wedge is checked against (one per station; City.ts fills them). Lives in facadeLayout.ts with the rule. */
+export { FACADE_STOP_COUNT }
 /**
  * Shared by every facade material (City.ts fills them once, before the first
  * frame; nothing per frame): the closed track polyline the families measure
@@ -246,6 +278,50 @@ export const FACADE_STOPS_UNIFORM = { value: Array.from({ length: FACADE_STOP_CO
  */
 export const FACADE_BOARDS_UNIFORM = { value: Array.from({ length: FACADE_BOARD_COUNT }, () => new THREE.Vector4(1e6, 1e6, 0, 1)) }
 /**
+ * EVERY approach board placed on the line (D5-2), not only the loud ones the
+ * uniform keeps: an awning or a lit display window stands behind none of
+ * them, in any district (the acta: «ningún rótulo, toldo ni escaparate
+ * encendido … dentro de la caja de aproximación»). Only aFacStatic reads it —
+ * the CPU, once per pool — so it has no cap. Who places the boards calls it
+ * next to setFacadeBoards; until then the first frame finds them in the
+ * scene itself (`approach-boards-*`, harvestBoards).
+ */
+let allBoards: Float32Array | null = null
+export function setFacadeAllBoards(boards: readonly { x: number; z: number; tx: number; tz: number }[]): void {
+  allBoards = new Float32Array(boards.length * 4)
+  boards.forEach((b, i) => allBoards!.set([b.x, b.z, b.tx, b.tz], i * 4))
+  facStaticVersion++
+}
+
+/**
+ * The approach boards as Scenery placed them, read back from the scene: each
+ * instance of an `approach-boards-*` pool is a plane standing BOARD_LEFT to the
+ * driver's left of its track point, turned so its +z looks back down the
+ * line (Scenery.buildApproachBoards). So the line's direction is −z of the
+ * instance, and its track point BOARD_LEFT to the right of the board.
+ * test/facadeStatic.test.ts pins both numbers to Scenery's source.
+ */
+export const BOARD_LEFT = 7.5
+export function harvestBoards(scene: THREE.Object3D): Float32Array {
+  const out: number[] = []
+  const m = new THREE.Matrix4()
+  scene.traverse((o) => {
+    const im = o as THREE.InstancedMesh
+    if (!im.isInstancedMesh || !String(o.userData.semanticGroup ?? '').startsWith('approach-boards-')) return
+    for (let i = 0; i < im.count; i++) {
+      im.getMatrixAt(i, m)
+      const e = m.elements
+      const l = Math.hypot(e[8], e[10]) || 1
+      const tx = -e[8] / l
+      const tz = -e[10] / l
+      // The driver's left is (tz, −tx) (Scenery: normal = (−tz, tx), board at −7.5 along it).
+      out.push(e[12] - BOARD_LEFT * tz, e[14] + BOARD_LEFT * tx, tx, tz)
+    }
+  })
+  return new Float32Array(out)
+}
+
+/**
  * Called once by whoever places the approach boards. More than the shader
  * keeps is a contract failure: it throws in development and, as every budget
  * of this game (AGENTS rule 8), production says so and goes on with the first
@@ -262,6 +338,249 @@ export function setFacadeBoards(boards: readonly { x: number; z: number; tx: num
     if (b) v.set(b.x, b.z, b.tx, b.tz)
     else v.set(1e6, 1e6, 0, 1)
   })
+  // aFacStatic carries the answer per building (D5-2): every pool works it out again before its next draw.
+  facStaticVersion++
+}
+
+// ————————————————————————————————————————————————————————————————
+// D5-2 · the per-building answer, computed once (`?facstatic=legacy` keeps
+// the loops). The vertex stage used to walk 64 track points, 30 stops and 24
+// boards on EVERY vertex of every tower to learn three things that are the
+// same for the whole building and never change: its finish family and
+// whether it stands in a 駅名標 wedge or behind an approach board. Now each
+// instanced pool carries them in `aFacStatic` (vec2: family 0-4 or 5 = none,
+// and the quiet-backdrop flag), written by facStaticOf — the TypeScript twin
+// of the GLSL, test/facadeStatic.test.ts — and the loops sit behind a uniform
+// branch.
+//
+// WHEN: the material's onBeforeRender, the first time a pool is drawn. The
+// first call sweeps the whole scene, so every pool attached by then (the
+// whole canonical world) is answered on the first frame. A pool attached
+// later — a sector piece, or the whole pool again after `setSectorsEnabled`
+// — is answered on its own first draw, and counted as LATE in
+// `data-facstatic` (Sam's condition: 0 late in a canonical lap; ≤ 2 ms each).
+//
+// WHOSE GEOMETRY: an attribute is written on the GEOMETRY, and geometry can be
+// shared — the two fabric pools share one box, and `?sectors=N` hands the
+// SAME geometry to every piece of a tower pool (sectorize.ts geometryForPiece,
+// which only copies geometry that already carries instanced columns, and
+// aFacStatic is written after it ran: «un atributo añadido DESPUÉS de
+// sectorizar exige geometría propia por trozo»). So every pool moves to a
+// geometry of its OWN (`geometry.userData.facStaticOwner === mesh.id`), a shallow copy — the
+// same index and vertex buffers, its own aFacStatic — with the source's type
+// and parameters, which is what the hashes key on (writeFacStatic says why it
+// is a copy even when nobody else shares the source).
+// Declared in `userData.derived`: neither fingerprint digests it.
+// ————————————————————————————————————————————————————————————————
+
+/**
+ * D5-2, `?kanbantext=off`: the signs' words (kanbanGlyphs.ts). The atlas is
+ * made once; with no Japanese face it is null and the switch stays 0 — the
+ * plain panels of today, the same program either way.
+ */
+const KANBAN_ATLAS_TEXTURE = kanbanAtlasTexture(GFX.kanbanText && GFX.kanban)
+export const FACADE_KANBAN_TEXT_UNIFORM = { value: KANBAN_ATLAS_TEXTURE ? 1 : 0 }
+const FACADE_KANBAN_ATLAS_UNIFORM = { value: KANBAN_ATLAS_TEXTURE }
+
+/** D5-2, `?facdepth=off`: window reveals, sills, shopfronts and awnings (a uniform: one program either way). */
+export const FACADE_DEPTH_UNIFORM = { value: GFX.facadeDepth ? 1 : 0 }
+
+/** The D5-2 switch, shared by every facade: 1 = read aFacStatic, 0 = walk the loops (`?facstatic=legacy`). Never a define. */
+export const FACADE_STATIC_UNIFORM = { value: GFX.facadeStatic ? 1 : 0 }
+
+/** Bumped when an input of aFacStatic changes (the approach boards): every pool recomputes before its next draw. */
+let facStaticVersion = 0
+/** What `data-facstatic` reports (dev): pools answered, how many after the first frame, the worst and total ms. */
+const facStatic = { pools: 0, late: 0, geometries: 0, worstMs: 0, totalMs: 0, firstFrame: -1, held: 0, loudMismatch: 0 }
+let facStaticSwept = false
+
+type FacadeUniforms = Record<string, { value: unknown }>
+
+function flat4(list: readonly THREE.Vector4[]): Float32Array {
+  const out = new Float32Array(list.length * 4)
+  list.forEach((v, i) => out.set([v.x, v.y, v.z, v.w], i * 4))
+  return out
+}
+
+/** The family site a material's uniforms describe (null: the material deals no family). */
+function facStaticSite(u: FacadeUniforms): FamilySite | null {
+  const fam = u.uFacFam.value as THREE.Vector2
+  if (!(fam.x > 0.5)) return null
+  const mask = u.uFacFamMask.value as THREE.Vector2
+  const track = new Float32Array((FACADE_TRACK_UNIFORM.value.length * 4))
+  FACADE_TRACK_UNIFORM.value.forEach((v, i) => track.set([v.x, v.y, v.z, v.w], i * 4))
+  return { far: mask.x, near: mask.y, track, tokyo: { x: Math.fround(FACADE_TOKYO_UNIFORM.value.x), z: Math.fround(FACADE_TOKYO_UNIFORM.value.y) } }
+}
+
+/** A geometry of this pool's own: the same index and vertex buffers, the same type and parameters (the hashes key on them). */
+function ownGeometry(src: THREE.BufferGeometry): THREE.BufferGeometry {
+  const out = new THREE.BufferGeometry()
+  // `type` is typed read-only; it is still just the string the hashes read (sectorize.ts does the same).
+  const identity = out as unknown as { type: string; parameters?: unknown }
+  identity.type = src.type
+  const params = (src as THREE.BufferGeometry & { parameters?: unknown }).parameters
+  if (params) identity.parameters = params
+  out.setIndex(src.index)
+  for (const name of Object.keys(src.attributes)) if (name !== 'aFacStatic') out.setAttribute(name, src.attributes[name])
+  for (const g of src.groups) out.addGroup(g.start, g.count, g.materialIndex)
+  out.setDrawRange(src.drawRange.start, src.drawRange.count)
+  out.boundingBox = src.boundingBox ? src.boundingBox.clone() : null
+  out.boundingSphere = src.boundingSphere ? src.boundingSphere.clone() : null
+  out.userData = { ...src.userData }
+  return out
+}
+
+/**
+ * Writes (or refreshes) one pool's aFacStatic. Returns false when there was nothing to do.
+ *
+ * The attribute is NEVER added to a geometry three may already have bound:
+ * three's binding cache (WebGLBindingStates) records the attributes of a
+ * geometry the first time it draws it with a program, and an attribute added
+ * after the frame's projection — this runs in onBeforeRender — is recorded
+ * as present but never uploaded, so the vertex array would read the default
+ * (0, 0) for ever (found on the first capture: a whole tower pool fell to
+ * family 0). So the pool always moves to a geometry of its own, a shallow
+ * copy that already carries the attribute; three uploads and binds it from
+ * the next frame on, and the draw of THIS frame keeps the old geometry —
+ * the attribute's default, for one frame, the very first the pool is drawn
+ * (behind the start screen in a normal session). Values are refreshed in
+ * place afterwards (needsUpdate), which three handles.
+ */
+function writeFacStatic(mesh: THREE.InstancedMesh, u: FacadeUniforms, frame: number, scene: THREE.Object3D | null = null): boolean {
+  const cap = mesh.instanceMatrix.count
+  const own = mesh.geometry.userData.facStaticOwner === mesh.id
+  let attr = own ? (mesh.geometry.getAttribute('aFacStatic') as THREE.InstancedBufferAttribute | undefined) : undefined
+  if (attr && attr.count >= cap && mesh.userData.facStaticVersion === facStaticVersion && (mesh.userData.facStaticCount ?? -1) >= mesh.count) return false
+  const t0 = performance.now()
+  if (!attr || attr.count < cap) {
+    const geo = ownGeometry(mesh.geometry)
+    attr = new THREE.InstancedBufferAttribute(new Float32Array(cap * 2), 2)
+    geo.setAttribute('aFacStatic', attr)
+    const derived = new Set<string>(Array.isArray(geo.userData.derived) ? geo.userData.derived : [])
+    derived.add('aFacStatic')
+    geo.userData.derived = [...derived]
+    // (The old geometry is NOT disposed: its vertex buffers are the copy's too.)
+    mesh.geometry = geo
+    geo.userData.facStaticOwner = mesh.id
+    // This frame's draw (if any) still holds the OLD geometry: it is skipped (holdDraw).
+    mesh.userData.facStaticSkipFrame = frame
+    facStatic.geometries++
+  }
+  const site = facStaticSite(u)
+  // The flag for every district (D5-2's awnings ask it too), not only the
+  // loud ones the signs ask — and against EVERY approach board placed, not
+  // only the loud ones the uniform keeps (a quiet district's awning stands
+  // behind a quiet board as much as a loud sign behind a loud one).
+  const loudMaterial = (u.uFacKanbanNight.value as number) > 1
+  const stops = flat4(FACADE_STOPS_UNIFORM.value)
+  const uniformBoards = flat4(FACADE_BOARDS_UNIFORM.value)
+  const every = allBoards ?? (allBoards = scene ? harvestBoards(scene) : new Float32Array(0))
+  const boards = new Float32Array(uniformBoards.length + every.length)
+  boards.set(uniformBoards)
+  boards.set(every, uniformBoards.length)
+  const m = mesh.instanceMatrix.array as Float32Array
+  const out = attr.array as Float32Array
+  for (let i = 0; i < mesh.count; i++) {
+    const o = i * 16
+    const r = 0.5 * Math.hypot(Math.hypot(m[o], m[o + 1], m[o + 2]), Math.hypot(m[o + 8], m[o + 9], m[o + 10]))
+    const [family, board] = facStaticOf(m[o + 12], m[o + 14], r, site, true, stops, boards)
+    out[2 * i] = family
+    out[2 * i + 1] = board
+    // Marco's equivalence, live: a loud building's answer must be the one the
+    // GLSL of today gives with the uniform's boards (loudBehindBoard keeps
+    // every loud footprint off the boards the uniform leaves out).
+    if (loudMaterial && board !== facStaticOf(m[o + 12], m[o + 14], r, null, true, stops, uniformBoards)[1]) facStatic.loudMismatch++
+  }
+  attr.needsUpdate = true
+  mesh.userData.facStaticVersion = facStaticVersion
+  mesh.userData.facStaticCount = mesh.count
+  const ms = performance.now() - t0
+  // Every millisecond counts in the production header (PerfLog buildMs), the late ones too.
+  addBuildMs('facStatic', ms)
+  if (facStatic.firstFrame < 0) facStatic.firstFrame = frame
+  facStatic.pools++
+  if (frame > facStatic.firstFrame) facStatic.late++
+  facStatic.worstMs = Math.max(facStatic.worstMs, Math.round(ms * 100) / 100)
+  facStatic.totalMs = Math.round((facStatic.totalMs + ms) * 100) / 100
+  return true
+}
+
+/**
+ * A pool whose geometry was swapped THIS frame is drawn with the old one —
+ * three captured it when it projected the scene — and the old one has no
+ * aFacStatic: family 0 and no quiet-backdrop flag for one frame (a flash of
+ * tower colour; in a loud district a sign behind a 駅名標). So that one draw
+ * is skipped: count 0 until three has drawn it, the count back right after
+ * (the object's own onAfterRender, put back as it was). A pool not drawn this
+ * frame is never touched. Its next frame draws the new geometry, complete.
+ */
+function holdDraw(mesh: THREE.InstancedMesh, frame: number) {
+  if (mesh.userData.facStaticSkipFrame !== frame || mesh.userData.facStaticHeld !== undefined) return
+  const count = mesh.count
+  const after = mesh.onAfterRender
+  mesh.userData.facStaticHeld = count
+  mesh.count = 0
+  mesh.onAfterRender = function (this: THREE.InstancedMesh, ...args: Parameters<THREE.Object3D['onAfterRender']>) {
+    mesh.count = mesh.userData.facStaticHeld as number
+    delete mesh.userData.facStaticHeld
+    mesh.onAfterRender = after
+    after.apply(this, args)
+  }
+  facStatic.held++
+}
+
+/** The material hook: answer this pool (and, the first time, every instanced facade pool in the scene) before it is drawn. */
+function facStaticBeforeRender(renderer: THREE.WebGLRenderer, scene: THREE.Scene, object: THREE.Object3D, u: FacadeUniforms) {
+  if (FACADE_STATIC_UNIFORM.value < 0.5) return
+  const mesh = object as THREE.InstancedMesh
+  if (!mesh.isInstancedMesh) return
+  const frame = renderer.info.render.frame
+  let wrote = false
+  if (!facStaticSwept) {
+    facStaticSwept = true
+    scene.traverse((o) => {
+      const im = o as THREE.InstancedMesh
+      const fu = im.isInstancedMesh ? ((im.material as THREE.Material).userData?.facadeUniforms as FacadeUniforms | undefined) : undefined
+      if (fu && (im.material as THREE.Material).name === 'facade') wrote = writeFacStatic(im, fu, frame, scene) || wrote
+    })
+  }
+  wrote = writeFacStatic(mesh, u, frame, scene) || wrote
+  holdDraw(mesh, frame)
+  if (wrote && import.meta.env?.DEV && typeof document !== 'undefined') document.documentElement.dataset.facstatic = JSON.stringify(facStatic)
+}
+
+/** Every facade material made (dev only): setFacadeDebug recompiles them with FACADE_DEBUG. */
+const debugMaterials: THREE.MeshStandardMaterial[] = []
+/**
+ * Dev: 0 = the game; 1 = mask of visible glass; 2 = mask of wall pixels
+ * 300-600 u away; 3 / 4 = every facade white / black. A define, so a shipped
+ * program never carries it; the harness measures with it (luma of the glass,
+ * __frameDiff on far facades) and puts it back to 0.
+ */
+export function setFacadeDebug(mode: 0 | 1 | 2 | 3 | 4) {
+  for (const m of debugMaterials) {
+    const d = { ...(m.defines ?? {}) }
+    if (mode) d.FACADE_DEBUG = String(mode)
+    else delete d.FACADE_DEBUG
+    m.defines = d
+    m.fog = !mode
+    m.needsUpdate = true
+  }
+}
+
+// The harness reaches it from the page (a module import from the console can be another instance under Vite's ?t=).
+if (import.meta.env?.DEV && typeof window !== 'undefined') (window as unknown as { __facadeDebug: typeof setFacadeDebug }).__facadeDebug = setFacadeDebug
+
+/** What `data-facstatic` says, as a copy (dev, and the tests). */
+export function facStaticReport() {
+  return { ...facStatic }
+}
+
+/** Tests only: forget every sweep and every count (the pools keep what they were given). */
+export function resetFacStaticForTests() {
+  facStaticSwept = false
+  Object.assign(facStatic, { pools: 0, late: 0, geometries: 0, worstMs: 0, totalMs: 0, firstFrame: -1, held: 0, loudMismatch: 0 })
+  allBoards = null
 }
 
 /** Winter dusts every facade roof (a uniform, never a pool: nothing seasonal moves the fingerprint). */
@@ -322,6 +641,11 @@ export function fasciaNight(ground: number, lit: readonly number[]): THREE.Color
 }
 /** A number as a GLSL float literal. */
 const f5 = (n: number) => n.toFixed(5)
+/** An sRGB hex as a GLSL vec3 literal in linear light. */
+const v3lin = (hex: number) => {
+  const c = lin(hex)
+  return `vec3(${f5(c.r)}, ${f5(c.g)}, ${f5(c.b)})`
+}
 /** A district's column widths, held inside the acta's 1.2-2 u whatever the palette says. */
 const clampWidth = (w?: readonly [number, number]): [number, number] => {
   const c = (x: number) => Math.min(KANBAN_COL_W_MAX, Math.max(KANBAN_COL_W_MIN, x))
@@ -387,6 +711,10 @@ float kanbanGlyph(vec2 q, vec2 dq, uint h, float detail) {
 
 const VERTEX_PARS = /* glsl */ `
 varying vec2 vFacadeUv;
+varying vec3 vFacView;
+flat varying float vFacMirror;
+flat varying float vFacBoard;
+flat varying float vFacBalc;
 flat varying vec3 vFacadeDim;
 flat varying uint vFacadeSeed;
 flat varying uint vFacadeFace;
@@ -415,6 +743,12 @@ uniform float uFacMode;
 uniform float uFacFloorH;
 uniform vec2 uFacFam;
 uniform float uFacKanbanNight;
+uniform float uFacStaticOn;
+uniform float uFacDepthOn;
+uniform float uFacKanTextOn;
+#ifndef FACADE_BAKED
+attribute vec2 aFacStatic;
+#endif
 #ifdef FACADE_BAKED
 attribute vec4 aFacade;
 attribute vec3 aFacadeTint;
@@ -426,6 +760,11 @@ const VERTEX_MAIN = /* glsl */ `
 {
   // Which face: +x -x +z -z, top, bottom (a drum's sides go by their dominant axis).
   vFacadeFace = normal.y > 0.5 ? 4u : normal.y < -0.5 ? 5u : abs(normal.x) >= abs(normal.z) ? (normal.x > 0.0 ? 0u : 1u) : (normal.z > 0.0 ? 2u : 3u);
+  // D5-2: a balcony box of the fabric (BALCONY_MARK on its instance colour's green).
+  vFacBalc = 0.0;
+#if defined( USE_INSTANCING_COLOR ) && !defined( FACADE_BAKED )
+  if (instanceColor.g < ${f5(-0.5 * BALCONY_MARK)}) vFacBalc = 1.0;
+#endif
 #ifdef FACADE_BAKED
   vFacadeDim = aFacade.xyz;
   vFacadeSeed = facadeHash(uint(aFacade.w) * 0x9e3779b1u + 0x632be5abu);
@@ -452,6 +791,7 @@ const VERTEX_MAIN = /* glsl */ `
   // w: the window archetype, resolved here for every building (the
   // material's, or a die per building); a family adds 8 to it.
   vFamCfg = vec4(0.92, 1.08, uFacReflect, uFacArch >= 0.0 ? uFacArch : min(2.0, floor(facadeRand(vFacadeSeed ^ 0x68e31da4u) * 3.0)));
+  if (vFacBalc > 0.5) vFamCfg.w = 0.0;
   // The district wall, per building (moved here from the fragment: one hash fewer per pixel).
   vFamWall = mix(uFacWallA, uFacWallB, facadeRand(vFacadeSeed));
   vFamGlass = uFacGlass;
@@ -459,16 +799,26 @@ const VERTEX_MAIN = /* glsl */ `
 #ifdef FACADE_BAKED
     float famH = aFacade.z > 0.5 ? 1e4 : aFacade.y;
     ${familyGlsl(true)}
+    uint famPickS = famPick;
 #else
     float famH = length(instanceMatrix[1].xyz);
-    vec2 famP = instanceMatrix[3].xz;
-    ${familyGlsl(false)}
+    uint famPickS = 0u;
+    // D5-2: the pick is per building and never changes, so with the fuse on
+    // it rides aFacStatic (written once per pool, facStaticOf) and the
+    // polyline walk below is behind a UNIFORM branch: no vertex runs it.
+    if (uFacStaticOn > 0.5) {
+      famPickS = uint(min(aFacStatic.x, 4.0) + 0.5);
+    } else {
+      vec2 famP = instanceMatrix[3].xz;
+      ${familyGlsl(false)}
+      famPickS = famPick;
+    }
 #endif
     float famStoreys = floor(famH / uFacFloorH + 0.5);
     if (famStoreys >= ${f5(FAMILY_MIN_STOREYS)}) {
       // Everything a family decides is per building: worked out here, so the
       // fragment pays a select and nothing else (≤ 8 ALU, acta D4-3).
-      int fi = uFacFam.y >= 0.0 ? int(uFacFam.y) : int(famPick);
+      int fi = uFacFam.y >= 0.0 ? int(uFacFam.y) : int(famPickS);
       float famR = facadeRand(vFacadeSeed);
       // The towers stand darker than the street (the three value planes:
       // street wall, dark towers against a light sky, veiled distance).
@@ -477,6 +827,8 @@ const VERTEX_MAIN = /* glsl */ `
       vFamGlass = FAM_GLASS[fi];
       // (A family's mirror REPLACES the material's: Nagoya's 0.45 silvered every tower whatever its finish.)
       vFamCfg = FAM_CFG[fi] + vec4(0.0, 0.0, 0.0, 8.0);
+      // A balcony's doors are a ribbon whatever the finish (its family mark kept).
+      if (vFacBalc > 0.5) vFamCfg.w = 8.0;
     }
   }
 }
@@ -489,30 +841,26 @@ const VERTEX_MAIN = /* glsl */ `
   bool kBoard = false;
 #ifndef FACADE_BAKED
   if (kLoud > 1.0) {
-    vec2 wP = instanceMatrix[3].xz;
-    float wR = 0.5 * length(vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[2].xyz)));
-    for (int i = 0; i < ${FACADE_STOP_COUNT}; i++) {
-      vec4 st = uFacStops[i];
-      float fl = length(st.zw);
-      vec2 wF = st.zw / max(fl, 1e-6);
-      vec2 wG = (fl < 1.5 ? 1.0 : -1.0) * vec2(wF.y, -wF.x);
-      vec2 wD = wP - st.xy;
-      float wA = dot(wD, wF);
-      float wL = dot(wD, wG);
-      if (wA + wR > 0.0 && wA - wR < ${f5(KANBAN_BOARD_WEDGE.len)} && wL + wR > 0.0 && wL - wR < ${f5(KANBAN_BOARD_WEDGE.tan)} * (wA + wR)) kBoard = true;
-    }
-    // …and behind an approach board (500 / 250 / 100) as the cab closes on it.
-    for (int i = 0; i < ${FACADE_BOARD_COUNT}; i++) {
-      vec4 bd = uFacBoards[i];
-      vec2 bD = wP - bd.xy;
-      float bA = dot(bD, bd.zw);
-      float bL = dot(bD, vec2(bd.w, -bd.z));
-      if (bA + wR > ${f5(-KANBAN_APPROACH_BOX.back)} && bA - wR < ${f5(KANBAN_APPROACH_BOX.ahead)} && bL + wR > ${f5(KANBAN_APPROACH_BOX.inner)} && bL - wR < ${f5(KANBAN_APPROACH_BOX.outer)}) kBoard = true;
+    if (uFacStaticOn > 0.5) {
+      // D5-2: the same answer, worked out once per instance (boardRuleAt).
+      kBoard = aFacStatic.y > 0.5;
+    } else {
+      vec2 wP = instanceMatrix[3].xz;
+      float wR = 0.5 * length(vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[2].xyz)));
+      ${boardRuleGlsl()}
     }
     if (kBoard) kLoud = 1.0;
   }
 #endif
   vKanLoud = kLoud;
+  // D5-2: behind a 駅名標 or an approach board no awning and no lit display
+  // window either, in EVERY district: aFacStatic carries the flag for all of
+  // them (the loops above only ever ran for the loud ones).
+#ifndef FACADE_BAKED
+  vFacBoard = uFacStaticOn > 0.5 ? aFacStatic.y : (kBoard ? 1.0 : 0.0);
+#else
+  vFacBoard = 0.0;
+#endif
   bool kLoudB = kLoud > 1.0;
   // Signs (D2-1), decided once per building and per face, here rather than
   // per fragment: whether it carries one (share, storeys), its seed, the
@@ -526,7 +874,7 @@ const VERTEX_MAIN = /* glsl */ `
   float cw = mix(uFacKanbanW.x, uFacKanbanW.y, facadeRand(kSeed ^ 0x1b873593u));
   // The column and eligibility rules, emitted by facadeLayout.ts (kanbanColumnGlsl).
   ${kanbanColumnGlsl()}
-  if (uFacKanbanOn > 0.5 && kEligible && !kBoard && uFacMode < 0.5 && vFacadeDim.z < 0.5
+  if (uFacKanbanOn > 0.5 && kEligible && !kBoard && uFacMode < 0.5 && vFacadeDim.z < 0.5 && vFacBalc < 0.5
       && facadeRand(vFacadeSeed ^ 0x3c6ef372u) < uFacKanbanCfg.x) {
     // Corners in order around the box: face +x runs from corner 0 (u=0) to 1,
     // -z from 1 to 2, -x from 2 to 3, +z from 3 to 0 (BoxGeometry's UVs).
@@ -564,6 +912,40 @@ const VERTEX_MAIN = /* glsl */ `
 }
 `
 
+/**
+ * D5-2, after three's project_vertex (mvPosition is the vertex in VIEW space):
+ * the eye in the face's own frame — T along the face's u (BoxGeometry: +x
+ * runs toward -z, -x toward +z, +z toward +x, -z toward -x), B up, N out.
+ * Dot products do not care which frame they are taken in, so the view frame
+ * costs no transform of the position: two columns of the instance matrix
+ * turned by modelView, and three dots. Camera-to-vertex is linear over a
+ * flat face, so the interpolated vector is exact; the fragment turns it into
+ * the parallax of the reveal. Behind a uniform branch: `?facdepth=off` pays
+ * nothing here. vFacMirror (−1 where the instance mirrors its face, the sign
+ * of its determinant) is the words' too, so `?kanbantext` asks for it.
+ */
+const VERTEX_VIEW = /* glsl */ `
+vFacView = vec3(0.0, 0.0, -1.0);
+vFacMirror = 1.0;
+if (uFacDepthOn > 0.5 || uFacKanTextOn > 0.5) {
+#ifdef USE_INSTANCING
+  mat3 fvI = mat3(instanceMatrix);
+#else
+  mat3 fvI = mat3(1.0);
+#endif
+  vFacMirror = dot(cross(fvI[0], fvI[1]), fvI[2]) * determinant(mat3(modelMatrix)) < 0.0 ? -1.0 : 1.0;
+  if (uFacDepthOn > 0.5 && vFacadeFace < 4u) {
+    // N and T as signed columns of the instance's rotation-and-scale.
+    bool fvX = vFacadeFace < 2u;
+    float fvS = (vFacadeFace == 0u || vFacadeFace == 2u) ? 1.0 : -1.0;
+    vec3 fvN = mat3(modelViewMatrix) * (fvS * (fvX ? fvI[0] : fvI[2]));
+    vec3 fvT = mat3(modelViewMatrix) * ((fvX ? -fvS : fvS) * (fvX ? fvI[2] : fvI[0]));
+    vec3 fvE = mvPosition.xyz;
+    vFacView = vec3(dot(fvE, normalize(fvT)), dot(fvE, viewMatrix[1].xyz), dot(fvE, normalize(fvN)));
+  }
+}
+`
+
 /** The finish families as GLSL constants (linear colours), straight from facadeLayout.ts. */
 function familyTableGlsl(): string {
   const v3 = (hex: number, k = 1) => {
@@ -596,6 +978,10 @@ const float FACADE_EGAIN[3] = float[3](${gains.join(', ')});
 
 const FRAGMENT_PARS = /* glsl */ `
 varying vec2 vFacadeUv;
+varying vec3 vFacView;
+flat varying float vFacMirror;
+flat varying float vFacBoard;
+flat varying float vFacBalc;
 flat varying vec3 vFacadeDim;
 flat varying uint vFacadeSeed;
 flat varying uint vFacadeFace;
@@ -633,6 +1019,11 @@ uniform float uFacFillOn;
 uniform float uFacFamOn;
 uniform vec3 uFacKanbanInkN[4];
 uniform vec3 uFacFasN[4];
+uniform float uFacDepthOn;
+uniform vec3 uFacAwning[4];
+uniform float uFacKanTextOn;
+uniform sampler2D uFacKanAtlas;
+${kanbanTextGlsl()}
 ${archGlsl()}
 ${glyphGlsl()}
 `
@@ -665,12 +1056,19 @@ const FRAGMENT_MAIN = /* glsl */ `
   float bw = fW / nB;
   vec2 cell = vec2(fp.x / bw, fp.y / fh);
   vec2 cd = vec2(px / bw, py / fh);
+  // D5-2: depth only where a window cell is several device pixels wide (cd is
+  // in cells per FILTER_PX pixels); below that, today's flat facade exactly.
+  // Behind a 駅名標 or an approach board (vFacBoard) the facade is today's:
+  // the board's silhouette keeps the backdrop it was measured against.
+  float depthK = uFacDepthOn * (1.0 - isRoof) * (1.0 - vFacBoard) * smoothstep(${f5(WINDOW_DEPTH_PX[0])}, ${f5(WINDOW_DEPTH_PX[1])}, ${f5(FILTER_PX)} / max(max(cd.x, cd.y), 1e-4));
 
   // Zones up the face.
-  float upper = brick ? 1.0 : facadeStep(fh, fp.y, py);
+  bool balc = vFacBalc > 0.5;
+  float upper = brick || balc ? 1.0 : facadeStep(fh, fp.y, py);
   float belowPar = 1.0 - facadeStep(fH - ${f5(PARAPET_H)}, fp.y, py);
   float winX = facadePulse(cell.x, win.x, win.y, cd.x);
-  float glassM = winX * facadePulse(cell.y, win.z, win.w, cd.y) * upper * belowPar;
+  // A balcony's ends are its open sides: no window there.
+  float glassM = winX * facadePulse(cell.y, win.z, win.w, cd.y) * upper * belowPar * (balc && fW < 1.6 ? 0.0 : 1.0);
   // The reveal: windows sit back in the wall, so the top of each one is in
   // the lintel's shadow. It is what makes a sunlit window read as a hole
   // even when its glass mirrors a sky as bright as the wall.
@@ -712,6 +1110,9 @@ const FRAGMENT_MAIN = /* glsl */ `
   // A loud district's sign (D4-3: youth and downtown, fuse on): its fold, near → far.
   bool loud = vKanLoud > 1.0;
   float kanNear = 0.0;
+  // D5-2: how much this pixel shows a word (0 = today's pseudo-glyphs), and its ink.
+  float kanTextK = 0.0;
+  float kanInk = 0.0;
   // The per-building decisions were taken once per vertex (vKanA, flat).
   if (vKanA.x > 0.0) {
     uint kSeed = vKanSeed;
@@ -772,6 +1173,13 @@ const FRAGMENT_MAIN = /* glsl */ `
         // Share of the sign's area the ink can reach (1 on a column; on a panel, its line).
         float lineCov = 1.0;
         float lineM = 1.0;
+        // D5-2: the word — its atlas cell for this character slot (−1: none),
+        // where in the cell this pixel is, and how much of the panel is inside its dark tube frame.
+        int tCell = -1;
+        // The cell size this word needs to show (KAN_PX: dense kanji wait for more).
+        float tPx = 1e4;
+        vec2 tq = vec2(0.0);
+        float tIn = 1.0;
         if (onCol) {
           float yy = (fp.y - cy0) / cw;
           q = vec2(s / cw, fract(yy));
@@ -779,16 +1187,26 @@ const FRAGMENT_MAIN = /* glsl */ `
           cId = facadeHash(kSeed ^ (uint(max(0.0, floor(yy))) * 0x632be5abu));
           bgI = int((kSeed >> 4u) & 3u);
           cellU = cw;
+          // 縦書き, top to bottom, centred in the column; u in the face's own direction (mirror-proof).
+          float tc0 = vKanA.z < 0.5 ? 0.0 : fW - cw;
+          int tw = kanWord(kSeed >> 9u, cChars, 0u);
+          tPx = KAN_PX[tw];
+          float tj = cChars - 1.0 - floor(yy) - floor(0.5 * (cChars - KAN_LEN[tw]));
+          tCell = yy >= 0.0 && tj >= 0.0 && tj < KAN_LEN[tw] ? KAN_V[tw * ${KANBAN_WORD_MAX} + int(tj)] : -1;
+          tq = vec2((fp.x - tc0) / cw, fract(yy));
+          if (vFacMirror < 0.0) tq.x = 1.0 - tq.x;
+          tIn = facadePulse(tq.x, 0.07, 0.93, dq.x) * facadePulse(yy / cChars, 0.07 / cChars, 1.0 - 0.07 / cChars, dq.y / cChars);
         } else {
           // Yokogaki on the panel: a line of small square characters, centred
           // in the panel with clear background at both ends — a line of text,
           // never one character framed by the panel's edge.
-          float lineH = fh * ${f5(KANBAN_BAND_LINE)};
+          // D5-2: a line of WORDS is set larger than the pseudo-glyphs (KANBAN_BAND_LINE_TEXT): a word reaches its 8 px further down the street.
+          float lineH = fh * mix(${f5(KANBAN_BAND_LINE)}, ${f5(KANBAN_BAND_LINE_TEXT)}, uFacKanTextOn);
           float pW = pb * bw * ${f5(1 - 2 * KANBAN_PANEL_GAP)};
           float nChars = max(0.0, floor(pW / lineH - ${f5(2 * KANBAN_BAND_END_CLEAR)}));
           float x0 = floor(cell.x / pb) * pb * bw + ${f5(KANBAN_PANEL_GAP)} * pb * bw + 0.5 * (pW - nChars * lineH);
           float xx = (fp.x - x0) / lineH;
-          float yy = (fp.y - (floor(cell.y) + ${f5(0.5 - 0.5 * KANBAN_BAND_LINE)}) * fh) / lineH;
+          float yy = (fp.y - (floor(cell.y) + mix(${f5(0.5 - 0.5 * KANBAN_BAND_LINE)}, ${f5(0.5 - 0.5 * KANBAN_BAND_LINE_TEXT)}, uFacKanTextOn)) * fh) / lineH;
           q = vec2(fract(xx), fract(yy));
           dq = vec2(px, py) / lineH;
           cId = xx >= 0.0 && floor(xx) < nChars ? facadeHash(pSeed ^ (uint(floor(xx)) * 0x632be5abu)) : 0xffffffffu;
@@ -796,12 +1214,37 @@ const FRAGMENT_MAIN = /* glsl */ `
           lineCov = nChars * lineH * lineH / max(pW * fh * ${f5(KANBAN_BAND_Y1 - KANBAN_BAND_Y0)}, 1e-3);
           bgI = int((pSeed >> 4u) & 3u);
           cellU = lineH;
+          // 横書き, left to right as seen from outside (a mirrored instance counts its slots from the other end).
+          // Per panel, stepped along the row (never the same word twice side by side).
+          int tw = kanWord(facadeHash(kSeed ^ (uint(row) * 0x9e3779b1u) ^ (vFacadeFace * 0xc2b2ae35u)), nChars, uint(max(0.0, floor(cell.x / pb))));
+          tPx = KAN_PX[tw];
+          float xi = floor(xx);
+          float tj = (vFacMirror < 0.0 ? nChars - 1.0 - xi : xi) - floor(0.5 * (nChars - KAN_LEN[tw]));
+          tCell = xx >= 0.0 && xi < nChars && tj >= 0.0 && tj < KAN_LEN[tw] ? KAN_H[tw * ${KANBAN_WORD_MAX} + int(tj)] : -1;
+          tq = vec2(vFacMirror < 0.0 ? 1.0 - fract(xx) : fract(xx), fract(yy));
+          float pXt = cell.x / pb;
+          tIn = facadePulse(pXt, ${f5(KANBAN_PANEL_GAP + 0.03)}, ${f5(1 - KANBAN_PANEL_GAP - 0.03)}, cd.x / pb) * facadePulse(cell.y, ${f5(KANBAN_BAND_Y0 + 0.06)}, ${f5(KANBAN_BAND_Y1 - 0.06)}, cd.y);
         }
         bg = uFacKanban[bgI];
         // Detail only while the smallest feature is ≥ 2 px; below, the exact mean.
         float pxU = max(px, py) / ${f5(FILTER_PX)};
         float detail = smoothstep(${f5(KANBAN_GLYPH_PX0)}, ${f5(KANBAN_GLYPH_PX1)}, ${f5(glyphFeature())} * cellU / pxU);
         float ink = cId == 0xffffffffu ? 0.0 : kanbanGlyph(q, dq, cId, detail) * lineM;
+        // D5-2: where a character cell is ≥ KAN_PX of its word (KANBAN_TEXT_PX, 12 for dense kanji) device pixels the
+        // word replaces the pseudo-glyphs; smaller, today's ink and its fold.
+        float tMix = uFacKanTextOn * smoothstep(tPx, tPx + 2.0, cellU / pxU);
+        if (tMix > 0.0) {
+          float tInk = 0.0;
+          if (tCell >= 0) {
+            vec2 tuv = (vec2(float(tCell % ${KANBAN_ATLAS.cols}), float(${KANBAN_ATLAS.rows - 1} - tCell / ${KANBAN_ATLAS.cols})) + clamp(tq, 0.0, 1.0)) / vec2(${KANBAN_ATLAS.cols}.0, ${KANBAN_ATLAS.rows}.0);
+            vec2 tg = 1.0 / (cellU * vec2(${KANBAN_ATLAS.cols}.0, ${KANBAN_ATLAS.rows}.0));
+            // The footprint along the face's own axes (fwidth, taken before any branch): no derivative of its own.
+            tInk = textureGrad(uFacKanAtlas, tuv, vec2(fd.x * ${f5(1 / FILTER_PX)}, 0.0) * tg, vec2(0.0, fd.y * ${f5(1 / FILTER_PX)}) * tg).r;
+          }
+          ink = mix(ink, tInk * lineM, tMix);
+          kanTextK = tMix;
+          kanInk = ink;
+        }
         // By day the ink differs from its panel little in value (it is read by
         // hue and shape, and a dark ink was most of what the signs added to the
         // frame-to-frame difference in motion); after dark it is the LIGHT ink
@@ -815,6 +1258,8 @@ const FRAGMENT_MAIN = /* glsl */ `
         // With the fuse on the day ink is full: the sign has its own voice (D4-3).
         float inkK = mix(uFacFamOn > 0.5 ? 1.0 : ${f5(KANBAN_DAY_INK)}, 1.0, uWindowDusk);
         kanAlb = mix(bg, inkCol, ink * inkK);
+        // The lit box's dark tube frame, only where the word shows.
+        kanAlb = mix(kanAlb, bg * 0.22, (1.0 - tIn) * tMix);
         kanMean = mix(bg, inkCol, inkK * lineCov * ${f5(0.5 * (glyphCoverage('solid') + glyphCoverage('vpair')) * KANBAN_GLYPH.hpair)});
       }
     }
@@ -832,13 +1277,15 @@ const FRAGMENT_MAIN = /* glsl */ `
   // The per-instance shade the city dealt (0.85-1.15), now a gentle variation
   // of a real wall — in a family's own range (D4-3: it never reads vColor to
   // pick the family, only this shade, as before).
-  wall *= clamp(dot(vColor.rgb, vec3(0.3333)) * uFacTintGain, vFamCfg.x, vFamCfg.y);
+  // (A balcony carries its lot's colour with the green moved by BALCONY_MARK: taken back here.)
+  vec3 iCol = vColor.rgb + vec3(0.0, balc ? ${f5(BALCONY_MARK)} : 0.0, 0.0);
+  wall *= clamp(dot(iCol, vec3(0.3333)) * uFacTintGain, vFamCfg.x, vFamCfg.y);
   // Night energy of this instance (D2-2, cityFabric.ts): red minus blue, 0 for every grey tower tint.
-  fNight = clamp(1.0 - (vColor.r - vColor.b), 0.0, 1.0);
+  fNight = clamp(1.0 - (iCol.r - iCol.b), 0.0, 1.0);
   // The fabric row's value plane (D2-2, Yui b): green over the red–blue mean,
   // past the ±8 % the clamp above allows. Fabric only — red above blue; the
   // towers are grey and the skyline's tint is blue.
-  if (vColor.r > vColor.b) wall *= clamp(1.0 + 2.0 * (vColor.g - 0.5 * (vColor.r + vColor.b)), 0.6, 1.4);
+  if (iCol.r > iCol.b) wall *= clamp(1.0 + 2.0 * (iCol.g - 0.5 * (iCol.r + iCol.b)), 0.6, 1.4);
 #endif
   // A hint of slab-to-slab variation, gone before it could alias.
   wall *= 1.0 + 0.06 * (facadeRand(rowId ^ 0x2545f491u) - 0.5) * nearY;
@@ -911,7 +1358,27 @@ const FRAGMENT_MAIN = /* glsl */ `
     recM = 0.0;
   } else {
     alb = mix(alb, uFacPlinth, 1.0 - upper);
-    alb = mix(alb, glass, shopM);
+    vec3 shopGlass = glass;
+    float awnM = 0.0;
+    vec3 awnCol = vec3(0.0);
+    if (depthK > 0.0 && nF >= 3.0 && upper < 1.0) {
+      // D5-2: a shopfront that reads as one — a dark display window between
+      // mullions and, over most shops, a muted awning with its shadow below.
+      // No hash of its own: the bay's dice (k0..k3) are free on this floor.
+      float mull = facadePulse(fp.x / ${f5(SHOP_MULLION)}, 0.0, ${f5(SHOP_MULLION_SHARE)}, px / ${f5(SHOP_MULLION)});
+      shopGlass = mix(glass * ${f5(SHOP_GLASS_DARK)}, uFacPlinth, mull);
+      // A loud street keeps its sign over the shutter; the awning goes on the shops without one.
+      if ((loud ? k1 < ${f5(FASCIA_NONE_SHARE)} : k1 >= ${f5(AWNING_NONE_SHARE)}) && vFacBoard < 0.5) {
+        awnM = shopX * facadeStep(fh * ${f5(AWNING_Y[0])}, fp.y, py) * (1.0 - facadeStep(fh * ${f5(AWNING_Y[1])}, fp.y, py));
+        // The valance (its lower edge) a shade darker, the top in the light.
+        awnCol = uFacAwning[int(min(3.0, floor(k3 * 4.0)))] * mix(1.0, 0.72, 1.0 - facadeStep(fh * ${f5(AWNING_Y[0] + 0.025)}, fp.y, py));
+        float awnSh = shopX * facadeStep(fh * ${f5(AWNING_SHADOW_Y)}, fp.y, py) * (1.0 - facadeStep(fh * ${f5(AWNING_Y[0])}, fp.y, py));
+        shopGlass *= mix(1.0, 0.55, awnSh * (1.0 - uWindowDusk));
+      }
+      shopGlass = mix(glass, shopGlass, depthK);
+      awnM *= depthK * (1.0 - upper);
+    }
+    alb = mix(alb, shopGlass, shopM);
     alb = mix(alb, accent, stripM * (1.0 - upper));
     if (loud) {
       // D4-3, loud districts: a sign over most shops (看板 over the shutter),
@@ -921,8 +1388,98 @@ const FRAGMENT_MAIN = /* glsl */ `
       fasM = shopX * facadeStep(fh * 0.7, fp.y, py) * topM * (1.0 - upper) * step(${f5(FASCIA_NONE_SHARE)}, k1);
       alb = mix(alb, uFacKanban[fasI] * (0.55 + 0.45 * k3), fasM);
     }
-    alb = mix(alb, glass, glassM);
-    alb = mix(alb, glass * ${f5(REVEAL_DARK)}, recM);
+    // D5-2: the window is a hole. The glass sits WINDOW_DEPTH behind the
+    // wall: the eye ray through this pixel meets the glass plane o further
+    // on (in the face's own metres); if that lands outside the opening, the
+    // pixel sees a reveal — a jamb, the head's soffit or the sill — lit by
+    // the sun by its own normal; and where the ray from the glass toward the
+    // sun leaves through the head or a jamb, the glass is in their shadow.
+    // EVERYTHING of it is inside depthK > 0 (depthK itself is taken outside
+    // any branch): a wall whose window cells are under 4 px pays one
+    // smoothstep and today's two mixes.
+    if (depthK > 0.0 && glassM > 0.0) {
+      vec3 vv = normalize(vFacView);
+      vec2 half2 = 0.5 * vec2((win.y - win.x) * bw, (win.w - win.z) * fh);
+      vec2 o = clamp(vv.xy / max(-vv.z, ${f5(WINDOW_DEPTH_GRAZE)}) * ${f5(WINDOW_DEPTH)}, -half2, half2);
+      vec2 gc = cell + o / vec2(bw, fh);
+      float hx = facadePulse(gc.x, win.x, win.y, cd.x);
+      float hy = facadePulse(gc.y, win.z, win.w, cd.y);
+      float gHit = mix(1.0, hx * hy, depthK);
+      // The sash in the glass plane (it moves with the glass): a thin frame
+      // round the opening and the meeting stile of two sliding panes — or,
+      // on the tall fins, a transom a third of the way up.
+      vec2 sw = vec2(${f5(SASH_W)} / bw, ${f5(SASH_W)} / fh);
+      float inner = facadePulse(gc.x, win.x + sw.x, win.y - sw.x, cd.x) * facadePulse(gc.y, win.z + sw.y, win.w - sw.y, cd.y);
+      float midX = 0.5 * (win.x + win.y);
+      float stile = arch == 2 ? facadePulse(gc.y, mix(win.z, win.w, 0.33) - 0.5 * sw.y, mix(win.z, win.w, 0.33) + 0.5 * sw.y, cd.y)
+                              : facadePulse(gc.x, midX - 0.5 * sw.x, midX + 0.5 * sw.x, cd.x);
+      float sashM = gHit * clamp(1.0 - inner + stile, 0.0, 1.0) * depthK;
+#if NUM_DIR_LIGHTS > 0
+      vec3 sL = directionalLights[0].direction;
+#else
+      vec3 sL = vec3(0.0, 1.0, 0.0);
+#endif
+      vec3 sB = normalize(mat3(viewMatrix) * vec3(0.0, 1.0, 0.0));
+      vec3 sT = cross(sB, normal) * vFacMirror;
+      vec3 sF = vec3(dot(sL, sT), dot(sL, sB), dot(sL, normal));
+      // The reveal's light against the face's (three lights this pixel with
+      // the face's normal). Never under REVEAL_FLOOR of the wall: the sky
+      // reaches into a reveal 0.4 u deep (Aiko: a hole, never a black one).
+      float faceLit = 0.45 + max(sF.z, 0.0);
+      float jamb = 0.45 + max(-sign(o.x) * sF.x, 0.0);
+      float head = 0.45 + max(-sF.y, 0.0);
+      float sill = 0.45 + max(sF.y, 0.0);
+      float hor = (1.0 - hx) / max((1.0 - hx) + (1.0 - hy) * hx, 1e-3);
+      float revLit = mix(o.y > 0.0 ? head : sill * 1.25, jamb, hor) / faceLit;
+      vec3 revCol = wall * clamp(mix(1.0, revLit, 1.0 - uWindowDusk), ${f5(REVEAL_FLOOR)}, 1.6);
+      // The sun's shadow on the glass, from where the eye meets it toward the
+      // sun, held to half the opening: it shades the glass, it does not black it out.
+      float sunSh = 0.0;
+      if (sF.z > 0.02) {
+        vec2 sc = gc + clamp((sF.xy / sF.z) * ${f5(WINDOW_DEPTH)}, -half2, half2) / vec2(bw, fh);
+        sunSh = (1.0 - facadePulse(sc.x, win.x, win.y, cd.x) * facadePulse(sc.y, win.z, win.w, cd.y)) * (1.0 - uWindowDusk) * depthK;
+      }
+      alb = mix(alb, glass, glassM * gHit);
+      alb = mix(alb, revCol, glassM * (1.0 - gHit));
+      // Today's band of shade under the lintel, on the glass the eye still sees…
+      recM = mix(recM, recM * gHit, depthK);
+      alb = mix(alb, glass * ${f5(REVEAL_DARK)}, recM);
+      // …and the sun's own shadow of head and jambs, lighter (the sky still
+      // lights a shaded pane, and it still mirrors the sky: reflE ignores it).
+      alb = mix(alb, glass * ${f5(WINDOW_SUN_SHADE)}, max(glassM * gHit * sunSh - recM, 0.0));
+      alb = mix(alb, ${v3lin(SASH_COLOUR)} * mix(1.0, 0.6, recM / max(glassM, 1e-3)), glassM * sashM);
+      glassM *= gHit * (1.0 - sashM);
+    } else {
+      alb = mix(alb, glass, glassM);
+      alb = mix(alb, glass * ${f5(REVEAL_DARK)}, recM);
+    }
+    if (depthK > 0.0) {
+      // The sill: a light ledge under each window, and its thin shadow on the wall.
+      float sx = facadePulse(cell.x, win.x - ${f5(SILL_OVERHANG)} / bw, win.y + ${f5(SILL_OVERHANG)} / bw, cd.x) * upper * belowPar * (balc ? 0.0 : 1.0);
+      float sillM = sx * facadePulse(cell.y, win.z - ${f5(SILL_H)} / fh, win.z, cd.y);
+      float sillSh = sx * facadePulse(cell.y, win.z - ${f5(SILL_H + SILL_SHADOW_H)} / fh, win.z - ${f5(SILL_H)} / fh, cd.y) * (1.0 - uWindowDusk);
+      alb = mix(alb, wall * 1.28 + 0.02, sillM * depthK * (1.0 - kanKill));
+      alb *= 1.0 - 0.3 * sillSh * depthK * (1.0 - kanKill);
+      alb = mix(alb, awnCol, awnM);
+    }
+    if (balc) {
+      // D5-2, the fabric's balconies: per storey the slab's edge, a pale
+      // parapet in front of the doors and the shade of the next slab over
+      // them. Painted at every distance (filtered pulses, folding into their
+      // mean as a storey shrinks): it is a volume, the eye sees it far away.
+      float parM = facadePulse(cell.y, 0.0, ${f5(BALCONY_PARAPET)}, cd.y);
+      float slabM = facadePulse(cell.y, 0.0, ${f5(BALCONY_SLAB)}, cd.y);
+      float softM = facadePulse(cell.y, ${f5(1 - BALCONY_SOFFIT)}, 1.0, cd.y);
+      // Two kinds of parapet per building: pale concrete, or a slate rail with a frosted panel.
+      vec3 parCol = facadeRand(bSeed ^ 0x2c1b3c6du) < 0.55 ? wall * 1.32 + 0.03 : vec3(0.30, 0.33, 0.37) * (0.8 + 0.4 * wall);
+      // The ends are open: behind the parapet, the dark of the balcony.
+      if (fW < 1.6) alb = mix(alb, wall * 0.3, 1.0 - parM);
+      alb = mix(alb, alb * 0.55, softM * (1.0 - uWindowDusk));
+      alb = mix(alb, parCol, parM);
+      alb = mix(alb, wall * 0.62, slabM);
+      glassM *= 1.0 - max(parM, softM * 0.5);
+      recM *= 1.0 - parM;
+    }
     glassAll = glassM + shopM;
   }
   // The sign sits on the wall (and over the windows it replaces).
@@ -983,7 +1540,9 @@ const FRAGMENT_MAIN = /* glsl */ `
   emit += winE * gain * glassM * fNight;
   // Shopfronts: most of a street's ground floor stays lit after dark —
   // dimly, and folded like the windows once it is a sliver of a pixel.
-  emit += shopCol * shopM * onShare * ${f5(SHOP_GLOW)} * uFacEmis * mix(${f5(BAND_TRIM)}, 1.0, nearX * nearY) * fNight * shopVar;
+  emit += shopCol * shopM * onShare * ${f5(SHOP_GLOW)} * uFacEmis * mix(${f5(BAND_TRIM)}, 1.0, nearX * nearY) * fNight * shopVar
+    // D5-2: in the loud districts the display windows are lit after dark, where the shopfront is drawn.
+    * (1.0 + ${f5(LOUD_SHOP_BOOST)} * depthK * (loud ? 1.0 : 0.0) * (1.0 - vFacBoard));
   if (fasM > 0.0) {
     // The shop signs after dark: their own colour, deepened like the column
     // signs and scaled to the lit windows' radiant sum (uFacFasN, made in JS),
@@ -1000,6 +1559,10 @@ const FRAGMENT_MAIN = /* glsl */ `
     // A loud sign deepens further (D4-3): neon reads as colour, not as one more window.
     float kanDeep = loud ? ${f5(KANBAN_LOUD_DEEPEN)} : ${f5(KANBAN_NIGHT_DEEPEN)};
     vec3 kanNight = pow(kanAlb, vec3(kanDeep));
+    // D5-2: a word must read after dark too — a lit box with its letters
+    // brighter than its ground, not one blown pane: the ground gives, the ink
+    // takes (about the same light over a cell), only where a word shows.
+    kanNight *= mix(1.0, mix(${f5(KANBAN_NIGHT_GROUND)}, ${f5(KANBAN_NIGHT_LETTER)}, kanInk), kanTextK);
     float kanL = max(dot(pow(kanMean, vec3(kanDeep)), vec3(1.0)), 1e-3);
     float kanScale = min(dot(meanLit, vec3(1.0)) / kanL, ${f5(KANBAN_NIGHT_SCALE_MAX)});
     // D4-3: in a loud district the sign outshines the windows — a multiple of
@@ -1035,6 +1598,18 @@ const FRAGMENT_MAIN = /* glsl */ `
   if (skin) emit += vFacadeTint * ${f5(SKIN_NIGHT_WASH)} * dusk * (1.0 - isRoof) * (1.0 - glassM);
 #endif
   totalEmissiveRadiance = emit;
+#ifdef FACADE_DEBUG
+  // Dev masks for the acta's measures (setFacadeDebug; never defined in a
+  // shipped program), black or white — the tone mapper keeps those two apart
+  // whatever it does to a hue (fog is off while a mask is drawn): 1 = the
+  // glass the eye sees, 2 = a wall fragment 300-600 u from the eye, 3 = every
+  // facade pixel, 4 = none (a pixel that flips between 3 and 4 is a facade's).
+  float dbgD = length(vViewPosition);
+  float dbgV = FACADE_DEBUG == 1 ? step(0.5, glassM) : FACADE_DEBUG == 2 ? step(300.0, dbgD) * step(dbgD, 600.0) * (1.0 - isRoof) : FACADE_DEBUG == 3 ? 1.0 : 0.0;
+  diffuseColor.rgb = vec3(0.0);
+  roughnessFactor = 1.0;
+  totalEmissiveRadiance = vec3(40.0 * dbgV);
+#endif
 }
 `
 
@@ -1088,23 +1663,33 @@ export function makeFacadeMaterial(opts: FacadeMaterialOptions): THREE.MeshStand
     uFacTokyo: FACADE_TOKYO_UNIFORM,
     uFacStops: FACADE_STOPS_UNIFORM,
     uFacBoards: FACADE_BOARDS_UNIFORM,
+    uFacStaticOn: FACADE_STATIC_UNIFORM,
+    uFacDepthOn: FACADE_DEPTH_UNIFORM,
+    uFacKanTextOn: FACADE_KANBAN_TEXT_UNIFORM,
+    uFacKanAtlas: FACADE_KANBAN_ATLAS_UNIFORM,
+    uFacAwning: { value: AWNING_COLOURS.map(lin) },
   }
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: ROUGH_WALL, metalness: 0, emissive: 0xffffff })
   const baked = !!opts.baked
   mat.name = baked ? 'facade-baked' : 'facade'
   mat.userData.facadeUniforms = uniforms
   if (baked) mat.defines = { FACADE_BAKED: '' }
+  // D5-2: the instanced variant answers each pool's per-building questions once, before its first draw.
+  else mat.onBeforeRender = (renderer, scene, _camera, _geometry, object) => facStaticBeforeRender(renderer, scene as THREE.Scene, object, uniforms)
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${COMMON_GLSL}\n${VERTEX_PARS}`)
       .replace('#include <uv_vertex>', `#include <uv_vertex>\n${VERTEX_MAIN}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\n${VERTEX_VIEW}`)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${COMMON_GLSL}\n${FRAGMENT_PARS}`)
       .replace('#include <emissivemap_fragment>', FRAGMENT_MAIN)
   }
-  // One key per variant: the program differs only by the define.
-  mat.customProgramCacheKey = () => (baked ? 'metric-facade-v1-baked' : 'metric-facade-v1')
+  // One key per variant: the program differs only by the define. v2 since D5-2
+  // (the same two programs as v1, renamed: the count stays 155).
+  if (import.meta.env?.DEV) debugMaterials.push(mat)
+  mat.customProgramCacheKey = () => (baked ? 'metric-facade-v2-baked' : 'metric-facade-v2')
   return mat
 }
 

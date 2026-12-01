@@ -28,7 +28,7 @@ import { PLATFORM_CLEAR_END, insidePlatformKeepOut } from './tracksideClearance.
 import { CROSSING_GAP_HALF, TRENCH_APPROACH, TRENCH_DEPTH_GAP } from './corridorLayout.ts'
 import { ART021_STATIONS } from './art021Contract.ts'
 import { ART023_STATIONS } from './art023Contract.ts'
-import { FLOOR_H, KANBAN_APPROACH_BOX, kanbanNightMultiplier } from './facadeLayout.ts'
+import { BALCONY_DEPTH, BALCONY_MIN_FACE, BALCONY_SHARE, BALCONY_SPAN, FLOOR_H, KANBAN_APPROACH_BOX, kanbanNightMultiplier } from './facadeLayout.ts'
 import { UTILITY_POLES, type PolePlacement } from './poleLayout.ts'
 import { fabricPodiumBox, type FabricLot } from './cityFabricTypes.ts'
 import { placeNeonSigns } from './neonAtlas.ts'
@@ -1145,6 +1145,80 @@ export function fabricBoxes(lots: readonly FabricLot[], track: FabricTrack, grou
     if (!pb) continue
     const g = podiumGround(track, lot, { x: pb.x, z: pb.z, w: pb.depth, d: pb.width, yaw: pb.yaw }, groundAt)
     out.push({ lot, podium: true, ...pb, height: lot.podium!.floors * FLOOR_H, groundY: g.min })
+  }
+  return out
+}
+
+/**
+ * The street front's balconies (design meeting 5, D5-2): one box per
+ * residential lot of row 1, standing out BALCONY_DEPTH from the face that
+ * looks at the line, from the second storey to just under the roof, along
+ * BALCONY_SPAN of the frontage. The builder draws it in the lot's own pool,
+ * with the lot's geometry and colour (green moved by BALCONY_MARK, the
+ * shader's marker).
+ *
+ * Which lots: the street front (row 1), two storeys of flats or more, no podium in
+ * front (it would cut through it), not on a historic street, the face at
+ * least BALCONY_MIN_FACE + the depth from the centre line (no pole, no wall
+ * flank, no sight line of the driver's: the lines are checked too), and a
+ * fixed hash of the lot's index under BALCONY_SHARE — no die of any stream
+ * is drawn, so nothing else of the world moves.
+ */
+export interface FabricBalcony {
+  lot: FabricLot
+  x: number
+  z: number
+  yaw: number
+  /** Across the face (local x), along it (local z), and the box's height. */
+  depth: number
+  width: number
+  height: number
+  /** Bottom of the box (world y). */
+  y0: number
+}
+
+/** The lot's fixed die for balconies (integer hash of its index; Rng's streams are never asked). */
+export function balconyDie(index: number): number {
+  let x = (index * 0x9e3779b1 + 0x632be5ab) >>> 0
+  x = Math.imul(x ^ (x >>> 16), 0x7feb352d) >>> 0
+  x = Math.imul(x ^ (x >>> 15), 0x846ca68b) >>> 0
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296
+}
+
+/**
+ * On a loud street (D4-3's youth and downtown) the lower storeys are the
+ * signs' — a column reaches ~4.5 storeys, a band of panels up to the
+ * seventh — so the balconies start above them: the 下駄履きマンション, shops
+ * and signs below, flats above. Elsewhere from the second storey.
+ */
+export const BALCONY_LOUD_FROM = 7
+export function fabricBalconies(lots: readonly FabricLot[], track: FabricTrack, lines: readonly SightLine[] = [], familiesOn = true): FabricBalcony[] {
+  const out: FabricBalcony[] = []
+  for (const lot of lots) {
+    const from = kanbanNightMultiplier(lot.district, familiesOn) > 1 ? BALCONY_LOUD_FROM : 1
+    if (lot.row !== 1 || lot.podium || lot.floors < from + 2) continue
+    if (FABRIC.historic.ids.includes(STATIONS[lot.zone]?.id)) continue
+    if (lot.offset - lot.depth / 2 - BALCONY_DEPTH < BALCONY_MIN_FACE) continue
+    if (balconyDie(lot.index) >= BALCONY_SHARE) continue
+    // Local x of the box (rotation.y = yaw) and the side the line is on.
+    const ax = Math.cos(lot.yaw)
+    const az = -Math.sin(lot.yaw)
+    const p = track.pointAt(lot.t)
+    const toward = (p.x - lot.x) * ax + (p.z - lot.z) * az >= 0 ? 1 : -1
+    // 0.05 u into the wall: no seam between the two boxes.
+    const k = toward * (lot.depth / 2 + BALCONY_DEPTH / 2 - 0.05)
+    const b: FabricBalcony = {
+      lot,
+      x: lot.x + ax * k,
+      z: lot.z + az * k,
+      yaw: lot.yaw,
+      depth: BALCONY_DEPTH + 0.05,
+      width: lot.width * BALCONY_SPAN,
+      height: lot.height - from * FLOOR_H - 0.2,
+      y0: lot.groundY + from * FLOOR_H,
+    }
+    if (lines.some((l) => segmentHitsBox(l.ax, l.az, l.bx, l.bz, { x: b.x, z: b.z, w: b.depth, d: b.width, yaw: b.yaw }, 0))) continue
+    out.push(b)
   }
   return out
 }
