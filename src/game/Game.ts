@@ -30,7 +30,11 @@ import {
 } from './probePlan'
 import { AmbienceTrack, GROUND_NIGHT_LOOKAHEAD, GroundToneSwap, darkGroundSoak, groundToneSet, nightGroundTint } from './zoneAmbience'
 import { ATMO_UNIFORMS, HAZE_GROUND_EXTRA, HAZE_SCALE_HEIGHT, MORNING_MIST_GROUND, SUN_HAZE_TINT, atmosphereStrengths, findUnhazed, installAtmosphere, type AtmosphereInput } from './atmosphere'
-import { GlowCards } from './glowCards'
+import { GlowCards, wetShownOf } from './glowCards'
+import { SODE_FRONT_GROUPS, hangSodeSigns, sodeFacadeFronts, type SodeFront } from './neonAtlas'
+import { ObstacleGrid, POOL_WALL_FROM, STREET_OBSTACLE_GROUPS, STREET_SOFT_GROUPS, planStreetSpots, streetGroundWalkable, streetCorridorMask } from './streetLife'
+import { fabricBlocks, getFabricLots } from './cityFabricTypes'
+import { FACADE_STOPS_UNIFORM } from './facadeShader'
 import { ArtPass021, type ArtPass021Report } from './ArtPass021'
 import { ArtPass023, type ArtPass023Report } from './ArtPass023'
 import { hybridModelLodDistance, setHybridModelFocal, type HybridPassengerReport } from './HybridPassengers021'
@@ -65,7 +69,7 @@ import { getStationMelody, DOOR_CHIME_OPEN, DOOR_CHIME_CLOSE, BOARDING_DONE_CUE 
 import { makeBallastTexture, makeTracksideWearTexture, WINDOW_DUSK_UNIFORM } from './signage'
 import { setNearRowLamp } from './nearRow.ts'
 import { createTerrainMaterial, setTerrainCctv, setTerrainSeason, setTerrainSnow, warmTerrain, EMBANKMENT_UV_TILE, NO_WEAR_LATERAL } from './terrainMaterial'
-import { GROUND_TONE_FADE_FAR, GROUND_TONE_FADE_NEAR, TERRAIN_ALBEDO, TERRAIN_BASE, relAlbedo, writeGroundTone } from './terrainArt'
+import { GROUND_TONE_FADE_FAR, GROUND_TONE_FADE_NEAR, PARCEL_CROSSINGS, TERRAIN_ALBEDO, parcelAt, TERRAIN_BASE, relAlbedo, writeGroundTone } from './terrainArt'
 // The shell: safe storage, the error/notice screens and the wake lock. Kept as
 // their own import lines (and the value lists below apart from the type
 // imports above) so they do not collide with edits to the lines above.
@@ -644,6 +648,10 @@ export class Game {
     // cab and the headlight): appended at the end of the traversal, it keeps
     // every existing key of the structural fingerprint where it was.
     this.trackside = GFX.corridor ? new Trackside(this.scene, this.track, this.shells) : null
+    // D5-4: the 袖看板 of the loud streets, fused into the neon mesh Scenery
+    // built (same draw), BEFORE the shell audit checks the world and the
+    // halos read it back; and the street's spots, asked of the world as built.
+    this.buildStreetNight()
     // The static world is complete: does any of it stand inside a station
     // shell? Each builder asked before planting; this checks what they built
     // (the catenary, the utility line, the scatter, the landmark props), so a
@@ -660,7 +668,7 @@ export class Game {
     // instance positions back from the tagged pools (a post-pass, no new dice),
     // and the sectorizer cuts the ring. Order between the two is free — the
     // halos are dynamic and the sectorizer skips them.
-    this.glowCards = new GlowCards(this.scene, NEON_SIGNS.map((d) => d.fg))
+    this.glowCards = new GlowCards(this.scene, NEON_SIGNS.map((d) => d.fg), { pools: GFX.sodeKanban })
     // Only when asked for with `?sectors=N`. Cutting the ring's pools into
     // angular sectors is the experiment that buys the graphics budget for what
     // comes next; leaving it behind a flag is what makes it measurable against
@@ -1369,6 +1377,92 @@ export class Game {
   }
 
   /**
+   * D5-4, once, after every builder: the 袖看板 (`?sode`) hung on the loud
+   * lots and fused into the neon mesh, and the street's spots (`?street`)
+   * found in the world as built. Each has its own stream ('neon-sode',
+   * 'street-life'); with both fuses off nothing here runs and nothing rolls.
+   */
+  private buildStreetNight() {
+    const t0 = performance.now()
+    // Every approach board as placed (Scenery dropped some and nudged others):
+    // the track point abreast of it and the direction of travel, the layout
+    // of facadeShader's own board uniform — which holds only the loud ones.
+    const boards: THREE.Vector4[] = []
+    if (GFX.sodeKanban || GFX.streetLife) {
+      const m = new THREE.Matrix4()
+      const p = new THREE.Vector3()
+      const f = new THREE.Vector3()
+      this.scene.traverse((o) => {
+        const inst = o as THREE.InstancedMesh
+        if (!inst.isInstancedMesh || !/^approach-boards-/.test((o.userData.semanticGroup as string) ?? '')) return
+        for (let i = 0; i < inst.count; i++) {
+          inst.getMatrixAt(i, m)
+          p.setFromMatrixPosition(m)
+          // The board's face looks back down the line: its +Z is −tangent; it stands 7.5 to the driver's left.
+          f.setFromMatrixColumn(m, 2).setY(0).normalize().negate()
+          boards.push(new THREE.Vector4(p.x - f.z * 7.5, p.z + f.x * 7.5, f.x, f.z))
+        }
+      })
+    }
+    // The street fronts the cab sees (the strip's houses, the authored edges), read back from the built world.
+    let sodeFronts: SodeFront[] = []
+    if (GFX.sodeKanban) {
+      const walls: THREE.Mesh[] = []
+      this.scene.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh && !o.userData.dynamic && SODE_FRONT_GROUPS.test((o.userData.semanticGroup as string) ?? '')) walls.push(o as THREE.Mesh)
+      })
+      sodeFronts = sodeFacadeFronts(walls, this.track)
+    }
+    const tFronts = performance.now()
+    // What stands on the ground near the streets, once for both: the pools keep out of it, and so do the people.
+    let grid: ObstacleGrid | null = null
+    if (GFX.sodeKanban || GFX.streetLife) {
+      const meshes: THREE.Mesh[] = []
+      const soft = new Set<THREE.Mesh>()
+      this.scene.traverse((o) => {
+        if (!(o as THREE.Mesh).isMesh || o.userData.dynamic) return
+        // A mesh takes its group from the nearest ancestor that declares one (a landmark's props are children of their group).
+        let group: unknown = undefined
+        for (let a: THREE.Object3D | null = o; a && group === undefined; a = a.parent) group = a.userData.semanticGroup
+        if (!STREET_OBSTACLE_GROUPS.test((group as string) ?? '')) return
+        meshes.push(o as THREE.Mesh)
+        if (STREET_SOFT_GROUPS.test(group as string)) soft.add(o as THREE.Mesh)
+      })
+      grid = new ObstacleGrid(meshes, streetCorridorMask(this.track), (m) => soft.has(m))
+    }
+    const tGrid = performance.now()
+    const solid = (x: number, z: number, y: number, r: number) => grid!.blocked(x, z, y, r) || fabricBlocks(x, z, r) || this.shells.propBlocked(x, z, r)
+    // A pool of light lies under a hedge's leaves and across a garden fence's foot, never through a wall (what stands above 1.6).
+    const wall = (x: number, z: number, y: number, r: number) => grid!.blocked(x, z, y, r, true, POOL_WALL_FROM) || fabricBlocks(x, z, r) || this.shells.propBlocked(x, z, r)
+    const sode = GFX.sodeKanban
+      ? hangSodeSigns(this.scene, this.track, getFabricLots(), worldStream('neon-sode'), { stops: FACADE_STOPS_UNIFORM.value, boards, solid: wall }, sodeFronts)
+      : null
+    const t1 = performance.now()
+    let street: Record<string, unknown> | null = null
+    if (GFX.streetLife && grid) {
+      const trackLength = this.track.getLength()
+      const spots = planStreetSpots(
+        this.track,
+        {
+          blocked: solid,
+          crossings: PARCEL_CROSSINGS,
+          boards,
+          // The ground the terrain paints there (terrainArt.parcelAt, read-only, the shader's twin): never a 畑 or a paddy.
+          paved: (x, z, t, lateral) => streetGroundWalkable(x, z, lateral, (qx, qz, ql) => parcelAt(qx, qz, this.ambience.sample(t).groundMineral.w, ql, t * trackLength)),
+        },
+        worldStream('street-life'),
+      )
+      this.passengers.enableStreet(spots)
+      street = { spots: spots.count, runs: spots.runCount, bikes: spots.bikes.length, boxes: grid.boxCount, refused: spots.refused }
+    }
+    if (import.meta.env.DEV) {
+      // Milliseconds: the fronts and the boards read back, the obstacle grid, the 袖看板, the street's plan.
+      const ms = { fronts: +(tFronts - t0).toFixed(1), grid: +(tGrid - tFronts).toFixed(1), sode: +(t1 - tGrid).toFixed(1), street: +(performance.now() - t1).toFixed(1), total: +(performance.now() - t0).toFixed(1) }
+      document.documentElement.dataset.streetNight = JSON.stringify({ sode, street, ms })
+    }
+  }
+
+  /**
    * What the track needs once per frame: the sleeper cut above, and the wet
    * look. Rain darkens the bed, the boards, the plain and the embankment
    * through their material colours (trackBed.ts, WET) — no shader, no
@@ -1389,7 +1483,7 @@ export class Game {
     // The EYE's tunnel, not the train's: from the platform camera the slab
     // and the bed are under the rain even while the train is underground —
     // with the train's factor Otaru's platform stood dry under a downpour.
-    const shown = this.wetness * (1 - this.viewTunnelF)
+    const shown = wetShownOf(this.wetness, this.viewTunnelF)
     const night = this.dayNight.nightFactor
     const zoneNight = this.zoneGroundNight
     if (shown === this.wetShown && night === this.nightShown && zoneNight === this.groundNightShown) return
@@ -3373,7 +3467,7 @@ export class Game {
       ZONE_TINT.setRGB(zone.sunTint.r, zone.sunTint.g, zone.sunTint.b)
       this.dayNight.sunLight.color.lerp(ZONE_TINT, zone.sunW * zw * hourOwns)
       // The lamp halos follow the lamps, not the sky.
-      this.glowCards.update(this.dayNight.lampFactor)
+      this.glowCards.update(this.dayNight.lampFactor, Math.max(0, this.wetShown))
     })
 
     // Draw distance = fog (drawDistance.ts), decided HERE: after the sky and
@@ -3462,6 +3556,8 @@ export class Game {
       doorsOpen: this.train.doorsOpenAmount,
       doorsClosing: this.train.state === 'doors_closing',
       speed01: this.train.speed01,
+      eyeT: viewT,
+      urbanity: this.zoneUrbanity,
     }))
     perfPhase('f:scenery', () => this.scenery.update(dt, this.dayNight, this.train.progressFraction))
     // Kan-kan: one bell strike per blink flip while the crossing is active.
@@ -3582,6 +3678,7 @@ export class Game {
       murmurLevel = levelBehind
       murmurPan = behind.doorSide === 'left' ? -0.55 : 0.55
     }
+    audio.setStreet(this.zoneUrbanity)
     perfPhase('f:audio', () => audio.updateAmbient(this.train.speed01, this.train.brakeAmount01, this.dayNight.timeOfDay, this.train.doorsOpenAmount, murmurLevel, murmurPan))
     this.controls.syncNotch(this.train.notch)
     perfPhase('f:camera', () => this.updateCameraFromTrain())

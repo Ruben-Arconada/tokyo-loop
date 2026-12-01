@@ -8,6 +8,8 @@ import { HybridPassengers021, type HybridPassengerReport } from './HybridPasseng
 import { PASSENGER_UMBRELLAS } from './passengerWardrobe'
 import { RestockLedger } from './platformRestock'
 import { DAY_TINT_UNIFORM } from './DayNightCycle'
+import { GFX } from './gfxFlags'
+import { STREET, StreetLife, type StreetFrame, type StreetSpots, type StreetWrites } from './streetLife'
 
 // ————————————————————————————————————————————————————————————————
 // Sprite passengers: little hand-drawn commuters generated entirely in
@@ -39,6 +41,13 @@ const STAFF_BASE = N * WAITING_PER_STATION + ALIGHT_POOL
 const TOTAL = STAFF_BASE + N
 /** Sprite-sheet row holding the attendant's poses. */
 const STAFF_ROW = 8
+/**
+ * The parked bicycles of the street (D5-4) live in the two cells of the
+ * attendant's row his poses never use (STAFF_POSE: 0, 2, 3, 4): no new row,
+ * no new byte of texture. Drawn only with `?street` on, so the sheet of
+ * `?street=off` is today's to the pixel.
+ */
+const BIKE_FRAMES = [1, 5] as const
 /** Fixed frames within that row (staffRitual.ts owns the numbers; the sheet below draws them). */
 const POSE_STAND = STAFF_POSE.stand
 const POSE_POINT = STAFF_POSE.point
@@ -110,6 +119,10 @@ export interface PassengerContext {
   /** The doors are on their way shut: the attendant's all-clear starts here, while he can still be seen. */
   doorsClosing: boolean
   speed01: number
+  /** Track fraction of the EYE (Game's viewT) — where the street's people gather (D5-4). */
+  eyeT?: number
+  /** The district's urbanity at the eye (AmbienceTrack.sample(viewT), Game.zoneUrbanity): how busy the street is. */
+  urbanity?: number
 }
 
 interface StationFrame {
@@ -549,7 +562,72 @@ function drawAttendant(ctx: CanvasRenderingContext2D, pose: number) {
   rr(ctx, hx - 2.5, hy - headR * 0.95, 5, 3.5, 1)
 }
 
-function makePassengerSheet(wet = false): THREE.CanvasTexture {
+/**
+ * A parked bicycle, side on, filling a cell's width (the sprite is scaled
+ * ×1.35 for it: about 1.5 u long and 0.85 u tall). Frame colours are the
+ * street's own — navy, silver, a cream mamachari — never a signal's.
+ */
+function drawBike(ctx: CanvasRenderingContext2D, variant: number) {
+  const frame = variant === 0 ? '#2c3a52' : '#c9c4b4'
+  const ground = 186
+  const r = 25
+  const rear = { x: 30, y: ground - r }
+  const front = { x: 98, y: ground - r }
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  // Tyres and rims.
+  for (const w of [rear, front]) {
+    ctx.strokeStyle = '#1b1c1f'
+    ctx.lineWidth = 5
+    ctx.beginPath()
+    ctx.arc(w.x, w.y, r, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.strokeStyle = '#8d9096'
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.arc(w.x, w.y, r - 6, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  const crank = { x: 58, y: ground - r + 2 }
+  const seat = { x: 48, y: ground - 62 }
+  const head = { x: 90, y: ground - 66 }
+  ctx.strokeStyle = frame
+  ctx.lineWidth = 4.5
+  ctx.beginPath()
+  // Step-through frame: down tube low, seat tube up, chain stays back, fork forward.
+  ctx.moveTo(head.x, head.y)
+  ctx.lineTo(crank.x, crank.y)
+  ctx.lineTo(seat.x, seat.y)
+  ctx.moveTo(crank.x, crank.y)
+  ctx.lineTo(rear.x, rear.y)
+  ctx.lineTo(seat.x + 2, seat.y + 6)
+  ctx.moveTo(head.x, head.y)
+  ctx.lineTo(front.x, front.y)
+  ctx.stroke()
+  // Saddle, handlebar, basket on the cream one.
+  ctx.fillStyle = '#1e1d1c'
+  rr(ctx, seat.x - 9, seat.y - 5, 18, 5, 2)
+  ctx.strokeStyle = '#3a3c40'
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(head.x, head.y)
+  ctx.lineTo(head.x - 4, head.y - 12)
+  ctx.lineTo(head.x - 14, head.y - 13)
+  ctx.stroke()
+  if (variant === 1) {
+    ctx.fillStyle = '#5a5d62'
+    rr(ctx, head.x + 1, head.y - 14, 22, 15, 2)
+  }
+  // Kickstand.
+  ctx.strokeStyle = '#3a3c40'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(crank.x - 4, crank.y)
+  ctx.lineTo(crank.x - 12, ground)
+  ctx.stroke()
+}
+
+function makePassengerSheet(wet = false, bikes = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = SPRITE_COLS * CELL_W
   canvas.height = SPRITE_ROWS * CELL_H
@@ -558,7 +636,9 @@ function makePassengerSheet(wet = false): THREE.CanvasTexture {
     for (let col = 0; col < SPRITE_COLS; col++) {
       ctx.save()
       ctx.translate(col * CELL_W, row * CELL_H)
-      if (row === STAFF_ROW) {
+      if (row === STAFF_ROW && bikes && (BIKE_FRAMES as readonly number[]).includes(col)) {
+        drawBike(ctx, BIKE_FRAMES.indexOf(col as 1 | 5))
+      } else if (row === STAFF_ROW) {
         drawAttendant(ctx, col)
       } else {
         const v = VARIANTS[row]
@@ -613,10 +693,24 @@ export class Passengers {
   private sheetDry: THREE.CanvasTexture
   private sheetWet: THREE.CanvasTexture | null = null
   private wet = false
+  /** Instances drawn: the platforms' TOTAL, plus the street's block when `?street` is on (D5-4). */
+  private readonly total: number
+  private readonly streetOn: boolean
+  private street: StreetLife | null = null
+  /** aOffset was written outside the street's range since the last upload: the next upload is whole. */
+  private offsetFull = true
+  private readonly frustum = new THREE.Frustum()
+  private readonly projScreen = new THREE.Matrix4()
+  private readonly eye = new THREE.Vector3()
+  /** The street's per-frame inputs and its one update range, made once (0 allocations per frame). */
+  private readonly streetFrame: StreetFrame = { dt: 0, eye: this.eye, eyeT: 0, urbanity: 0, frustum: this.frustum, rightX: 1, rightZ: 0 }
+  private readonly streetRange = { start: 0, count: 0 }
 
-  constructor(scene: THREE.Scene, track: Track, camera: THREE.Camera) {
+  constructor(scene: THREE.Scene, track: Track, camera: THREE.Camera, street = GFX.streetLife) {
     this.camera = camera
-    this.sheetDry = makePassengerSheet()
+    this.streetOn = street
+    this.total = TOTAL + (street ? STREET.maxActive : 0)
+    this.sheetDry = makePassengerSheet(false, street)
     this.uniforms.uMap.value = this.sheetDry
 
     for (let s = 0; s < N; s++) {
@@ -638,9 +732,9 @@ export class Passengers {
       })
     }
 
-    const offsets = new Float32Array(TOTAL * 3)
-    const data = new Float32Array(TOTAL * 3)
-    const misc = new Float32Array(TOTAL * 2)
+    const offsets = new Float32Array(this.total * 3)
+    const data = new Float32Array(this.total * 3)
+    const misc = new Float32Array(this.total * 2)
     this.aOffset = new THREE.InstancedBufferAttribute(offsets, 3)
     this.aData = new THREE.InstancedBufferAttribute(data, 3)
     this.aMisc = new THREE.InstancedBufferAttribute(misc, 2)
@@ -690,11 +784,22 @@ export class Passengers {
       misc[i * 2 + 0] = 0.94 + Math.random() * 0.1
       misc[i * 2 + 1] = 1
     }
+    // The street's block (D5-4): hidden until the world is built and
+    // enableStreet() hands it its spots.
+    for (let i = TOTAL; i < this.total; i++) {
+      data[i * 3 + 1] = MODE_HIDDEN
+      misc[i * 2 + 0] = 1
+      misc[i * 2 + 1] = 1
+    }
 
+    // The street's slots are in `representation` too (it is the aModel
+    // attribute, one entry per instance) but never one of the hybrid's
+    // figures: their entry stays 0 for ever, so no pedestrian of the street
+    // is ever promoted to the 3D kit (acta D5-4, Sam).
     this.hybrid = new HybridPassengers021(
       scene,
       camera,
-      TOTAL,
+      this.total,
       WAITING_PER_STATION,
       STAFF_BASE,
       this.aOffset,
@@ -713,7 +818,7 @@ export class Passengers {
       geo.setAttribute('aData', this.aData)
       geo.setAttribute('aMisc', this.aMisc)
       geo.setAttribute('aModel', this.aModel)
-      geo.instanceCount = TOTAL
+      geo.instanceCount = this.total
       return geo
     }
 
@@ -784,6 +889,12 @@ export class Passengers {
     // Dynamic: passengers are placed by live flow, not by the world seed —
     // tagged so the determinism fingerprint reports them apart (see worldHash).
     sprites.userData.dynamic = true
+    // aOffset's upload has happened by the time an object is drawn (three
+    // updates the geometry while it builds the render list): whatever was
+    // written whole before this frame is on the GPU now.
+    sprites.onBeforeRender = () => {
+      this.offsetFull = false
+    }
     scene.add(sprites)
 
     // Contact-shadow blobs: billboards cast no real shadows, and without a
@@ -838,6 +949,66 @@ export class Passengers {
     this.refreshAmbient()
   }
 
+  /**
+   * The street's people (D5-4, `?street`): called once the world is built,
+   * with the spots streetLife.planStreetSpots found in it. A no-op under
+   * `?street=off`, where the street's block does not exist.
+   */
+  enableStreet(spots: StreetSpots, rng: () => number = Math.random): StreetLife | null {
+    if (!this.streetOn) return null
+    this.street = new StreetLife(spots, {
+      offsets: this.aOffset.array as Float32Array,
+      data: this.aData.array as Float32Array,
+      misc: this.aMisc.array as Float32Array,
+      base: TOTAL,
+      peopleRows: STAFF_ROW,
+      bikeRow: STAFF_ROW,
+      bikeFrames: BIKE_FRAMES,
+    }, rng)
+    return this.street
+  }
+
+  /** The street's last frame, for the dev report and the tests. */
+  get streetLife(): StreetLife | null {
+    return this.street
+  }
+
+  private updateStreet(dt: number, ctx: PassengerContext) {
+    const street = this.street
+    if (!street) return
+    const cam = this.camera as THREE.PerspectiveCamera
+    cam.updateMatrixWorld()
+    this.projScreen.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
+    this.frustum.setFromProjectionMatrix(this.projScreen)
+    this.eye.setFromMatrixPosition(cam.matrixWorld)
+    this.tmpDir.setFromMatrixColumn(cam.matrixWorld, 0)
+    // One frame object and one range object, mutated: nothing is allocated per frame.
+    const f = this.streetFrame
+    f.dt = dt
+    f.eyeT = ctx.eyeT ?? 0
+    f.urbanity = ctx.urbanity ?? 0
+    f.rightX = this.tmpDir.x
+    f.rightZ = this.tmpDir.z
+    const w: StreetWrites = street.update(f)
+    if (w.offsetCount > 0) {
+      // Only the live walkers' positions go up, unless something else wrote
+      // the attribute since the last upload (then the whole of it does).
+      // three empties updateRanges after each upload; ours is the only range
+      // the street ever adds, so the same object goes back in.
+      if (!this.offsetFull) {
+        const ranges = this.aOffset.updateRanges
+        if (ranges.length === 0) ranges.push(this.streetRange)
+        if (ranges[ranges.length - 1] === this.streetRange) {
+          this.streetRange.start = (TOTAL + w.offsetFrom) * 3
+          this.streetRange.count = w.offsetCount * 3
+        }
+      }
+      this.aOffset.needsUpdate = true
+    }
+    if (w.dataDirty) this.aData.needsUpdate = true
+    if (w.miscDirty) this.aMisc.needsUpdate = true
+  }
+
   get hybridReport(): HybridPassengerReport {
     return this.hybrid.report
   }
@@ -856,7 +1027,7 @@ export class Passengers {
     if (wet === this.wet) return
     this.wet = wet
     this.hybrid.setWet(wet)
-    if (wet && !this.sheetWet) this.sheetWet = makePassengerSheet(true)
+    if (wet && !this.sheetWet) this.sheetWet = makePassengerSheet(true, this.streetOn)
     this.uniforms.uMap.value = wet ? this.sheetWet! : this.sheetDry
   }
 
@@ -867,7 +1038,7 @@ export class Passengers {
    * front should pay for neither.
    */
   prebakeWet(): THREE.CanvasTexture {
-    if (!this.sheetWet) this.sheetWet = makePassengerSheet(true)
+    if (!this.sheetWet) this.sheetWet = makePassengerSheet(true, this.streetOn)
     return this.sheetWet
   }
 
@@ -884,6 +1055,10 @@ export class Passengers {
   private writeLocal(index: number, station: number, lx: number, lz: number) {
     this.tmpV3.set(lx, PLATFORM_GEOM.top + 0.02, lz).applyMatrix4(this.frames[station].matrix)
     this.aOffset.setXYZ(index, this.tmpV3.x, this.tmpV3.y, this.tmpV3.z)
+    // A platform write anywhere in the buffer: the next upload is whole,
+    // whatever range the street asked for this frame (D5-4).
+    this.aOffset.clearUpdateRanges()
+    this.offsetFull = true
     this.aOffset.needsUpdate = true
   }
 
@@ -1104,6 +1279,8 @@ export class Passengers {
       this.restock.settle(targetStationIndex, this.restockStation)
       this.refreshAmbient()
     }
+
+    this.updateStreet(dt, ctx)
 
     if (this.walkers.length === 0) {
       this.updateHybrid(dt)

@@ -5,8 +5,8 @@ import {
   art021ModelMask,
   enforceHybridArtBudget,
   type Art021HybridReport,
-} from './art021Contract'
-import { PASSENGER_UMBRELLAS, passengerUmbrellaColor } from './passengerWardrobe'
+} from './art021Contract.ts'
+import { PASSENGER_UMBRELLAS, passengerUmbrellaColor } from './passengerWardrobe.ts'
 
 /**
  * The close-range half of the 0.2.1 crowd.
@@ -201,7 +201,7 @@ export class HybridPassengers021 {
     }
     enforceHybridArtBudget(
       this.report,
-      import.meta.env.DEV,
+      import.meta.env?.DEV === true,
       (message) => console.error(`[HybridPassengers021] PRESUPUESTO EXCEDIDO; producción continúa: ${message}`),
     )
     if (import.meta.env?.DEV) console.info(`[HybridPassengers021] ${JSON.stringify(this.report)}`)

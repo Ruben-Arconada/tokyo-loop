@@ -4,6 +4,7 @@ import type { PlayableNote } from '../data/melodies.ts'
 import { ATTENTION_CHIME, RETRO_FANFARE } from '../data/melodies.ts'
 import { perfMark, perfTime, perfTimeout } from '../game/PerfLog.ts'
 import { PA_CLIPS, type PaLang } from '../data/paClips.ts'
+import { GFX } from '../game/gfxFlags.ts'
 
 export type Timbre = 'bell' | 'chime' | 'attention' | 'retro'
 export type AnnounceLang = 'ja' | 'en' | 'es'
@@ -276,6 +277,20 @@ export class AudioEngine {
   private crowdTarget = 0
   private stationMurmurTarget = 0
   private roomToneTarget = 0
+  /**
+   * The street's layer (D5-4): whether it exists at all (`?street=off`: the
+   * node is never created), the urbanity the game last handed over (the
+   * EYE's, the one number that also decides how many people walk the
+   * pavements) and the gain it was last driven to.
+   */
+  private readonly streetLayer: boolean
+  private streetUrbanity = 0
+  private streetGain: GainNode | null = null
+  private streetTarget = 0
+
+  constructor(options: { streetLayer?: boolean } = {}) {
+    this.streetLayer = options.streetLayer ?? GFX.streetLife
+  }
 
   get ready() {
     return this.ctx !== null
@@ -782,6 +797,7 @@ export class AudioEngine {
     this.updateTimeAmbience(t, hour, speed01, duckMul)
     this.updateCrowd(t, hour, crowd, duckMul)
     this.updateStationMurmur(t, hour, stationMurmur, stationPan, duckMul)
+    this.updateStreet(t, speed01, duckMul)
   }
 
   /**
@@ -864,6 +880,58 @@ export class AudioEngine {
     this.stationMurmurTarget = level * (0.35 + 0.65 * rush) * 0.05 * duckMul
     this.stationMurmurGain!.gain.setTargetAtTime(this.stationMurmurTarget, t, 0.35)
     this.stationMurmurPanner!.pan.setTargetAtTime(pan, t, 0.3)
+  }
+
+  /**
+   * How busy the street around the eye is (Game.zoneUrbanity: AmbienceTrack
+   * at the eye's t — never the ground's lookahead, or the street would be
+   * heard 300 u before it is seen). Only stored: updateAmbient applies it.
+   */
+  setStreet(urbanity01: number) {
+    this.streetUrbanity = urbanity01
+  }
+
+  /** The street bed's last target gain (0 while silent or under `?street=off`). */
+  get streetLevel(): number {
+    return this.streetTarget
+  }
+
+  /**
+   * The street's bed: traffic and voices under a low band, one looped source
+   * started once and never stopped (a BufferSource start on the hot path is
+   * what froze iOS before), its gain following streetGainFor. Nothing is
+   * built under `?street=off`, nor while the street is silent.
+   */
+  private updateStreet(t: number, speed01: number, duckMul: number) {
+    if (!this.streetLayer) return
+    const target = streetGainFor(this.streetUrbanity, speed01, this.tunnelFactor, duckMul)
+    if (!this.streetGain) {
+      if (target <= 0) return
+      const ctx = this.ctx!
+      perfTime('a:src-street', () => {
+        const src = ctx.createBufferSource()
+        src.buffer = this.noiseBuffer
+        src.loop = true
+        const lp = ctx.createBiquadFilter()
+        lp.type = 'lowpass'
+        lp.frequency.value = STREET_SOUND.lowpassHz
+        lp.Q.value = 0.5
+        const bp = ctx.createBiquadFilter()
+        bp.type = 'peaking'
+        bp.frequency.value = STREET_SOUND.voicesHz
+        bp.Q.value = 0.9
+        bp.gain.value = 4
+        this.streetGain = ctx.createGain()
+        this.streetGain.gain.value = 0
+        src.connect(lp)
+        lp.connect(bp)
+        bp.connect(this.streetGain)
+        this.streetGain.connect(this.dryGain!)
+        src.start()
+      })
+    }
+    this.streetTarget = target
+    this.streetGain!.gain.setTargetAtTime(target, t, STREET_SOUND.timeConstant)
   }
 
   setSeason(season: 'spring' | 'summer' | 'autumn' | 'winter') {
@@ -2300,6 +2368,20 @@ export class AudioEngine {
     osc.start(t)
     osc.stop(t + 0.2)
   }
+}
+
+/**
+ * The street's bed (D5-4). Silent below STREET_SOUND.from of urbanity (the
+ * countryside), full downtown; a running train hears it through the glass
+ * at half, a tunnel not at all, and an announcement ducks it like the rest.
+ */
+export const STREET_SOUND = Object.freeze({ peak: 0.022, from: 0.2, runningMul: 0.5, lowpassHz: 900, voicesHz: 520, timeConstant: 0.9 })
+
+export function streetGainFor(urbanity: number, speed01: number, tunnel: number, duckMul = 1): number {
+  const u = Math.min(1, Math.max(0, (urbanity - STREET_SOUND.from) / (1 - STREET_SOUND.from)))
+  const shaped = u * u * (3 - 2 * u)
+  const running = 1 - (1 - STREET_SOUND.runningMul) * Math.min(1, Math.max(0, speed01))
+  return STREET_SOUND.peak * shaped * running * (1 - Math.min(1, Math.max(0, tunnel))) * duckMul
 }
 
 export const audio = new AudioEngine()

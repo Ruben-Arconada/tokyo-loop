@@ -1,6 +1,9 @@
 import test, { type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
-import { AudioEngine, PA_VOICE_GAIN } from '../src/audio/AudioEngine.ts'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+import { AudioEngine, PA_VOICE_GAIN, STREET_SOUND, streetGainFor } from '../src/audio/AudioEngine.ts'
 import { ATTENTION_CHIME, RETRO_FANFARE, getStationMelody, type PlayableNote } from '../src/data/melodies.ts'
 import { PA_CLIPS } from '../src/data/paClips.ts'
 
@@ -989,4 +992,73 @@ test('the clips the tests rely on exist', () => {
     assert.ok(PA_CLIPS[lang].frag.closing.dur > 1)
     assert.ok(PA_CLIPS[lang].frag.next.dur > 0)
   }
+})
+
+// ————————————————————————————————————————————————————————————————
+// D5-4 — the street's layer. One number drives it (Game.zoneUrbanity, the
+// ambience at the EYE's t — the same that decides how many people walk the
+// pavements), and `?street=off` never builds it. Nobody here can hear it:
+// Diego and Rubén record its sync on the phone.
+// ————————————————————————————————————————————————————————————————
+
+test('D5-4 la curva de la calle: muda en el campo, plena en el centro, a la mitad en marcha, nada en el túnel', () => {
+  assert.equal(streetGainFor(0, 0, 0), 0)
+  assert.equal(streetGainFor(STREET_SOUND.from, 0, 0), 0)
+  assert.equal(streetGainFor(1, 0, 0), STREET_SOUND.peak)
+  assert.ok(Math.abs(streetGainFor(1, 1, 0) - STREET_SOUND.peak * STREET_SOUND.runningMul) < 1e-12)
+  assert.equal(streetGainFor(1, 0, 1), 0)
+  assert.ok(Math.abs(streetGainFor(1, 0, 0, 0.5) - STREET_SOUND.peak * 0.5) < 1e-12, 'el anuncio la agacha como al resto')
+  let prev = -1
+  for (let u = 0; u <= 1.0001; u += 0.05) {
+    const g = streetGainFor(u, 0, 0)
+    assert.ok(g >= prev - 1e-12, 'crece con la urbanidad')
+    prev = g
+  }
+  // Out-of-range inputs are clamped, never amplified.
+  assert.equal(streetGainFor(3, -1, -1), STREET_SOUND.peak)
+})
+
+test('D5-4 con ?street=off el nodo de calle no existe (grafo); con la calle, uno, arrancado una vez y al seco', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const off = new AudioEngine({ streetLayer: false })
+  off.unlock()
+  const ctxOff = FakeContext.last
+  const on = new AudioEngine({ streetLayer: true })
+  on.unlock()
+  const ctxOn = FakeContext.last
+  for (const engine of [off, on]) {
+    engine.setStreet(1)
+    for (let k = 0; k < 20; k++) engine.updateAmbient(0, 0, 12)
+  }
+  assert.equal(priv(off).streetGain, null)
+  assert.equal(off.streetLevel, 0)
+  const peaking = (ctx: FakeContext) => ctx.nodes.filter((n) => n.type === 'peaking' && n.frequency.value === STREET_SOUND.voicesHz).length
+  assert.equal(peaking(ctxOff), 0, 'sin la calle, ni su filtro')
+  assert.equal(peaking(ctxOn), 1, 'con ella, uno')
+  const gain = priv(on).streetGain as FakeNode
+  assert.ok(gain)
+  assert.ok(gain.outputs.includes(priv(on).dryGain), 'al seco, como el murmullo del andén')
+  const loops = (ctx: FakeContext) => ctx.nodes.filter((n) => n.kind === 'source' && n.loop && n.started).length
+  assert.equal(loops(ctxOn) - loops(ctxOff), 1, 'una sola fuente en bucle, arrancada una vez')
+  assert.equal(on.streetLevel, streetGainFor(1, 0, 0))
+  // The countryside: the level goes to 0 and nothing new is built.
+  const before = ctxOn.nodes.length
+  const beforeOff = ctxOff.nodes.length
+  on.setStreet(0)
+  off.setStreet(0)
+  for (let k = 0; k < 5; k++) {
+    on.updateAmbient(0, 0, 12)
+    off.updateAmbient(0, 0, 12)
+  }
+  assert.equal(on.streetLevel, 0)
+  assert.equal(peaking(ctxOn), 1, 'y no se construye otra vez')
+  void before
+  void beforeOff
+})
+
+test('D5-4 la calle y su sonido no leen la mirada adelantada del suelo (GROUND_NIGHT_LOOKAHEAD, groundNightAt)', () => {
+  const here = dirname(fileURLToPath(import.meta.url))
+  const AUDIO = readFileSync(join(here, '..', 'src', 'audio', 'AudioEngine.ts'), 'utf8')
+  const STREET_SRC = readFileSync(join(here, '..', 'src', 'game', 'streetLife.ts'), 'utf8')
+  for (const src of [AUDIO, STREET_SRC]) assert.ok(!/GROUND_NIGHT_LOOKAHEAD|groundNightAt/.test(src))
 })
