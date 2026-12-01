@@ -15,8 +15,11 @@ las condiciones firmadas por el panel; y **`docs/SISTEMAS-0.2.1.md`** para la
 vertical Susukino→Nishiki, el kit modular, los pasajeros híbridos, sus
 presupuestos y la comparación exacta contra 0.2.0; y
 **`docs/SISTEMAS-0.2.1.2.md`** para el pase de fabricación de cabina, sus
-texturas funcionales y el presupuesto post-merge. Quien toque gráficos lee
-los documentos que afecten a su sistema antes de editarlo.
+texturas funcionales y el presupuesto post-merge; y
+**`docs/SISTEMAS-0.2.4.md`** para la release candidate «gráficos ×4»: fusibles
+de URL, luz y aire, terreno y fachadas, StationKit, corredor, HUD apaisado,
+idiomas y la tabla de coste medida. Quien toque gráficos lee los documentos
+que afecten a su sistema antes de editarlo.
 
 Dos reglas de ese ciclo que NO se pueden olvidar:
 
@@ -406,6 +409,56 @@ mejora visual confirmada y reapertura correcta en modo avión. El alcance exacto
 y los cuatro segmentos están en
 `docs/panel-equipo/certificacion-movil-0.2.3.md`; no extrapoles este certificado
 a dispositivos no probados.
+
+## 🎛️ 0.2.4: fusibles, aire, estaciones por familias e idiomas
+
+Detalle, tablas y la lista de fusibles en **`docs/SISTEMAS-0.2.4.md`**; el plan
+que firmó el equipo (qué significa «×4», vetos y presupuesto), en
+`docs/panel-equipo/acta-diseno-0.2.4.md`. Lo que no se puede olvidar:
+
+1. **Todo cambio visual nace con su fusible de URL** en `src/game/gfxFlags.ts`
+   (interfaz + `GFX_DEFAULTS` + `parseGfxFlags` + test). Es un A/B y un freno:
+   vale para cualquiera, se lee una vez y viaja en la cabecera del PerfLog.
+2. **Vetado por el equipo, no lo reintroduzcas**: cambiar el tone mapper, DPR
+   adaptativo, detección de dispositivo, cadencia de sombras por defecto, capa
+   alta de nubes, señales encendidas, reescribir la catenaria.
+3. **Cielo y niebla comparten espacio de color.** La cúpula convierte a la
+   salida y su banda baja ES la niebla (`atmosphere.ts`). Las nubes NO
+   convierten: lo que tiñan con `horizonColor` pasa antes por
+   `convertLinearToSRGB()`, o flotan grises contra su cielo.
+4. **Material con niebla creado tarde = `withAtmosphere(material)`** antes de
+   su primer dibujo. En dev `findUnhazed()` lanza con su nombre.
+5. **Las estrellas siguen la oscuridad del cielo, no `nightFactor`**, que ya
+   vale 1 en la hora azul.
+6. **Una familia de estación es un fichero** en `src/game/stationkit/` y nada
+   más (`docs/STATIONKIT.md`). El test carga todas las recetas y las pasa por
+   el contrato en su estación real. La capa común (línea de borde, marcas de
+   embarque, vallas, 駅名標 del maquinista) la pone el núcleo; Susukino, Nishiki
+   y Nara solo reciben sustrato, nunca otra cubierta. Alegoría en el edificio
+   y la viñeta, jamás en la marquesina; ningún símbolo religioso a menos de
+   20 u del borde del andén; ninguna marca real; ninguna señal encendida.
+7. **Lo que se construye antes que el kit pregunta por su huella**: postes,
+   cables, árboles, casas y atrezzo no pueden pisar un edificio de estación.
+8. **Suelo mineral ≠ hierba**: el moteado de valor sobre gris se lee como moho
+   (`MINERAL_CALM`). El tono por distrito viaja en `aTerrOrg`/`aTerrMin`, no en
+   el búfer de color, que las estaciones del año repintan.
+9. **Idiomas**: inglés maestro y fallback, japonés y español
+   (`src/i18n/`, `docs/tiendas/IDIOMAS.md`). Una clave que falte en un idioma
+   es un error de compilación. El texto horneado en rótulos y cabina es
+   diegético: no se traduce.
+10. **Herramientas de tester solo con `?tester=1`** (`src/tester.ts`) y fuera
+    del build de tienda. Elegir estación es función de jugador (botón en Pausa).
+
+**Ver sin navegador integrado.** El panel del navegador de la app está oculto
+para la página (`document.hidden`): el juego se pausa solo y con HUD no se
+puede capturar nada. `scripts/capture/shoot.mjs` (una PNG por pose) y
+`scripts/capture/sheet.mjs` (hoja de contactos) conducen un Chrome headless por
+CDP contra el dev (`http://localhost:5173/?canon&capture`). ⚠️ En el Mac de
+Rubén **`127.0.0.1:5173` puede ser otro proyecto suyo**: usa `localhost`.
+
+**Las dos sondas físicas** (Pausa → Rendimiento, con `?tester=1`): la nocturna
+«🌿 Prueba gráfica» y «☀️ Prueba de mediodía» (13:00, despejado, con pase de
+sombra). El coste de escritorio no certifica un teléfono.
 
 ## Publicar
 
