@@ -303,6 +303,13 @@ con él, `?cabbake=legacy`: la cabina de la candidata en un enlace,
 horneado corre una sola vez, al construir la cabina; no es coste por frame,
 pero ningún teléfono ha medido lo que tarda.
 
+**Desde la cuarta (D4):** si suspende la sonda NOCTURNA, el primer peldaño es
+`?fabrictall=off` (devuelve el tejido bajo y su noche apagada) y, si no basta,
+`?facadefam=off`; si suspende la de MEDIODÍA, `?parcels=off` (el sombreador del
+terreno es lo que más fragmentos gana) y después `?nearrow=off`. Los cuatro van
+por delante de `?fabric=off`, que quita además el tejido de D2. `?cabview` no es
+un peldaño: es la decisión de Rubén.
+
 **`?kanban=off` NO es un peldaño de rendimiento.** Pone a cero un uniform: el
 programa de fachada conserva todo el código del rótulo, así que no ahorra
 fragmentos ni sirve como A/B de GPU. Es un interruptor de imagen. Tampoco lo es
@@ -712,3 +719,184 @@ matiz mide ΔE 0,9: nadie lo ve. El panel de aceptación lo dejó de opt-in y
 retiró la puerta de ΔE; si vuelve, trabajará en valor y temperatura sobre la
 cabecera, sin girar el matiz, y antes tendrá que pasar el Δluma por frame en la
 boca del túnel (≤ 1 %; la candidata ya está en 2,6–3,3 % a 30 fps, sin tinte).
+
+
+## 16. La cuarta tanda (D4): por qué tiene otras reglas
+
+Acta: `docs/panel-equipo/acta-diseno-0.2.4-ronda4.md`. La tanda anterior (D2 y
+D3) midió ×1,2 sola: ocho paquetes correctos que no se veían, porque cada
+perfil añadió una condición de neutralidad y la suma los dejó invisibles. La
+cuarta reunión cambió la regla, y conviene no olvidarla al tocar estos
+sistemas:
+
+- **La primera puerta de un paquete es que se vea**: ≥ 13 (con el build
+  anterior en 10) a la primera mirada de alguien independiente, en las poses
+  que reclama.
+- **Una condición solo se admite si protege un daño con nombre** (lectura
+  ferroviaria —como suelo para la vía, el andén, el 駅名標 y los carteles, no
+  como techo para lo demás—, accesibilidad, presupuesto, determinismo, acabado)
+  y dice cómo se mide. «Igualar el valor», «energía neutra» o «±3 % de luma» no
+  son condiciones.
+- Ninguna puerta de A/B se reescribe después de medir (regla de producción,
+  nacida de la A/B de cabina, §15).
+
+Medido sobre el build integrado (los cinco paquetes), 66 poses, contra la
+candidata publicada: draws **−2 a 0 en todas** (sigue sin dibujar más que
+ella), triángulos +38k a +53k, las mismas 155 claves de programa, pase de
+sombra con los mismos draws, texturas +0,42–0,44 MiB.
+
+## 17. D4-2 · Frente de calle alto
+
+Código: `cityFabricLayout.ts`, `cityFabric.ts`, `fabricContract.ts`,
+`test/cityFabricTall.test.ts`. Fusible: `?fabrictall=off` (el tejido de D2-2,
+exacto en plan, energía y hashes). `?fabric=off` sigue quitándolo todo.
+
+- **Bajo y torre.** En el flanco de la cámara exterior, cada lote de la fila 1
+  es un bajo de UNA planta con la cara a 9–11,6 u y una torre de 7 a 14 plantas
+  detrás (4 a 8 en mid). En el flanco contrario, una pared de 4 a 8 plantas
+  desde 9 u. La fila 2 sube a 8–16 (5–9 en mid). Kioto sigue bajo.
+- **Por qué solo un flanco tiene pared**: la cámara exterior tiene que ver el
+  tren entero (`orbitBlocks` contra `ORBIT_VIEWS_START`, el rumbo con el que
+  arranca). El flanco espejo queda «medido y declarado»: 38 de 262 lotes de la
+  fila 1. Los bajos de dos plantas nunca dejan libre la línea a los bogies: no
+  hay ninguno.
+- **La ventana del neón de D2 ya no existe.** Eran 190 × 30 u vacíos a los dos
+  lados de cada estación, dos tercios de lo que miran las poses. Ahora se
+  protegen los 70 m propios de la estación, el suelo de cada poste de neón y su
+  línea desde la cabina. Las posiciones de los postes salen de REPETIR los
+  dados del flujo `signage` (mismo `mulberry32`, misma semilla, sin reclamar el
+  flujo): si alguien añade un dado de signage antes de `placeNeonSigns`, la
+  repetición se desfasa. Un test fija que Scenery lo usa una sola vez.
+- **El canal de energía es un CONTRATO** (cabecera de `cityFabric.ts`): en el
+  color de instancia, la media es el sombreado de fila, `r − b = 1 − energía`
+  (siempre ≥ 0,01 en el tejido; por eso youth vale 0,96 y no 1: con 0 el
+  sombreador lo leería como una torre gris), y `g` frente a `(r+b)/2` es el
+  plano de fila. D4-3 y D4-4 lo leen. Lo audita el builder (`data-fabric`,
+  `energyFaults`) y un test sobre los pools que construye de verdad.
+- De noche la calle queda encendida: 0,6 fuera de youth (era 0,22) y 0,96 en
+  youth.
+- Medido: 0 draws, triángulos −800 a −1.200, pase de sombra +28 triángulos
+  (dos pinos; declarado), p95 de escritorio +1,7 % de día y +1,0 % de noche.
+- **Su ingeniero no da por pasada la puerta de «se ve»**: 12, 12, 12, 12, 12 y
+  11. Lo que la limita: la regla de la órbita, las filas de casas de Scenery
+  (4 a 46 u) en los tramos mid y el mar en Kamakura.
+
+## 18. D4-3 · Familias de acabado y rótulos con voz propia
+
+Código: `facadeShader.ts`, `facadeLayout.ts`, `City.ts`,
+`test/facadeLayout.test.ts`, `test/facadeKanban.test.ts`. Fusible:
+`?facadefam=off` (colores, clamp y rótulos de antes; `?facade=legacy` sigue
+existiendo y gana).
+
+- **Cinco familias por edificio** (hormigón blanco, azulejo ocre, prefabricado
+  carbón, muro cortina oscuro, cristal con retícula), elegidas con un hash de
+  semilla FIJA sobre la semilla que cada fachada ya llevaba, y resueltas en el
+  VÉRTICE: ningún hash nuevo por fragmento, ningún define, los mismos dos
+  programas. Solo en volúmenes de más de 2 plantas: los bajos y las casas
+  conservan el muro de distrito. Cerca de la vía no sale blanco (el blanco es
+  el plano lejano); los distritos quiet no llevan muro cortina; junto a la
+  estación de Tokio no hay azulejo.
+- **Rótulos**: se quitó «el rótulo iguala el valor de su fachada». De día
+  tienen valor propio; de noche, energía propia en youth y downtown por un
+  uniform por material de distrito (`uFacKanbanNight`, 2,2), que pone `City` y
+  NUNCA se decide con un umbral sobre la energía del lote. Downtown gana una
+  banda de paneles que sube por la pared alta.
+- **La cuña del 駅名標.** Ningún edificio dentro de una cuña delante de cada uno
+  de los 30 puntos de parada, del lado del tablero (hasta 42° y 165 u), lleva
+  rótulo ni letrero de tienda. Es estática en el mundo: esos edificios pierden
+  los rótulos también desde fuera. Medido, píxeles de rótulo dentro del rect
+  ampliado del tablero: Nagoya 761 → 0, Dōtonbori 603 → 0, Hiroshima 1.095 → 9
+  (un edificio más allá de las 165 u; alargar la cuña dejaría sin neón la pose
+  de Dōtonbori, que está a 161 u de la parada de Fushimi).
+- Accesibilidad, con test: todo color de rótulo y las dos tintas a ΔE2000 ≥ 15
+  de los colores de señal, también en deutan y protan; nada parpadea; ≤ 0,3 %
+  de la luna en blanco quemado con D4-2 integrado.
+- Coste: 0 en todo en las 66 poses. p95 de escritorio en Dōtonbori de noche
+  +3,9 %. Los bucles por vértice (64 puntos de vía, 30 paradas) no están
+  medidos en teléfono; el recuento de ALU es a mano.
+- No entregado: las ventanas del borde de autor de Susukino (`ArtPass021`).
+
+## 19. D4-4 · La franja junto a la valla
+
+Código: `nearRowLayout.ts` (plan puro), `nearRow.ts` (mallas), una llamada en
+`Scenery.ts`, `test/nearRow.test.ts`. Fusible: `?nearrow=off`. Flujo propio:
+`near-row`.
+
+- 1.633 piezas entre 8,5 y 14 u del eje (18 u en quiet): casas y 物置 con
+  tejado, 蔵, graneros, muros, setos, huertos, cocheras, 自販機 sin librea y
+  aparcabicis. Dos mallas fusionadas (`near-row-houses`, `near-row-pieces`),
+  sin sombra, sin emisión, 32.412 triángulos que se dibujan SIEMPRE (abarcan el
+  anillo: el frustum no las recorta).
+- Se construye después del tejido y lee su plan (`getFabricLots()` con
+  `podium`): se retira de donde hay bajo, casa de Scenery, poste, bosquete, los
+  70 m de estación con su cámara, trinchera, paso a nivel y carretera. Líneas
+  de visión con las piezas como sólidos: 0 cortes.
+- Los carteles de aproximación conservan su contraste porque las piezas se
+  DESPLAZAN fuera de la ventana de detrás (cambiar de tipo fallaba a una de las
+  dos horas). En el lado de los postes hectométricos, lo que queda bajo el rayo
+  del poste se mantiene en el valor del suelo.
+- **No cumplido, declarado**: construirla tarda ≈ 73 ms en escritorio (el tope
+  del acta eran 40); 4 de 114 lecturas de postes hectométricos (de 1 a 2 px de
+  ancho) quedan bajo su contraste de hoy; y a ojo de su ingeniero llega a 13 en
+  Tokio y Kamakura pero no en Fukuoka (11) ni en la cámara de andén (11,5).
+
+## 20. D4-5 · Parcelas en el sombreador del terreno
+
+Código: `terrainMaterial.ts`, `terrainArt.ts` (paleta, hash y `parcelAt`, la
+gemela pura del sombreador), `test/terrainArt.test.ts`. Fusible:
+`?parcels=off` (el suelo de antes, píxel a píxel). Levanta, por voto de los
+siete, el veto de «nada pintado en el suelo»; no toca `MINERAL_CALM` ni el
+búfer de color que repintan las estaciones.
+
+- Celdas de 15 a 40 u en coordenadas de mundo, con filas en aparejo. En
+  orgánico: 田んぼ inundados en primavera que toman el color del cielo (arroz en
+  verano, dorado en otoño, rastrojo o nieve en invierno, por un uniform que ya
+  mueve `setTerrainSeason`), 畑 con surcos y 段々畑 en ladera. En mineral:
+  solares de grava, tierra y asfalto con plazas.
+- **Agua solo en llano** (normal del mundo con y ≥ 0,98): en un talud el
+  arrozal pasa a 畑.
+- **Nada inundado bajo una casa o un árbol**: la primera vez que se construye
+  el programa de terreno, el material recorre la escena terminada UNA vez y
+  marca cada huella estática cercana a la vía en una tabla de 32.768 bits que
+  viaja como constante dentro del texto del sombreador (ni uniform, ni
+  textura, ni CPU por frame; ≈ 290 ms una vez en escritorio). Es un filtro de
+  Bloom: ≈ 7 % de los arrozales libres pasan a 畑 por colisión. Si un builder
+  añadiera objetos estáticos después del primer render, no los vería.
+- Protege la vía: nada a menos de 9 u del eje; ninguna línea de un lado
+  enfrentada con otra del otro (≥ 6 u de desfase, anillo entero); nada a menos
+  de 30 u del 踏切; ningún tono a ΔE < 15 de los verdes y amarillos de señal; a
+  las 22:00 el agua es más oscura que el suelo de al lado; moiré a 80 km/h no
+  peor que una referencia con supermuestreo 4×.
+- Coste: 0 draws, triángulos y texturas; mismas claves de programa. p95 de
+  escritorio en Nara +2,5 %.
+- **No cumplido, declarado**: el tope de 30 ALU por píxel (a mano, 150–200 en la
+  cinta del terraplén; decide el teléfono y `?parcels=off` es el peldaño); el
+  agua lejana no converge a la banda de niebla con ΔE ≤ 3 (tirar de ella hacia
+  la niebla era lo que la hacía leerse como nieve); y a ojo de su ingeniero
+  solo Nara pasa de 13.
+
+## 21. D4-1 · Vista de cabina amplia
+
+Código: `cabView.ts` (estado), `framing.ts` (puro), un export en
+`CabInterior.ts`, `UI.ts` (fila de Pausa), i18n, `PerfLog.ts`, dos puntos de
+`Game.ts`; tests `cabView`, `framing`, `perfLog`. Fusible:
+`?cabview=classic|wide`.
+
+- **El defecto es la clásica, exacta, y lo decide Rubén.** La amplia es una
+  opción del jugador en Pausa («Vista de cabina: clásica / amplia»; en japonés
+  標準／ワイド), también en el build de tienda, guardada en `yamanote-cab-view`.
+  Orden: URL > `?canon` (clásica) > preferencia > defecto. La URL no se guarda.
+  `?frame=legacy` gana a todo.
+- Es un RECORTE: lente más cerrada y desplazamiento de vista. El ojo, la luna,
+  las ventanillas y el tren por fuera no se mueven.
+- La lente no es un número escrito: sale, en tangentes desde el ojo, del labio
+  del parasol y del bisel más bajo (`CAB_INSTRUMENT_EXTENT`, derivado de las
+  cotas del pupitre). A 640×480: 57,3° y desplazamiento 0,28; la luna pasa del
+  40 % al 56 % del cuadro. En teléfonos apaisados el solver ya cierra la lente
+  alrededor del HUD y cambia poco; exterior y cámara de andén, nada.
+- La vista EFECTIVA y su origen (url, pref, default, canon) viajan en
+  `data-frame` y en la cabecera de cada PerfLog.
+- Declarado: en 4:3 con HUD, la columna de la palanca tapa media pantalla de
+  次は/NEXT en la amplia (54 % libre; en la clásica el tapado es el testigo
+  戸締); queda un salto de lente en ventanas de 480 px de alto entre 645 y
+  646 px de ancho; y ningún teléfono la ha medido.
