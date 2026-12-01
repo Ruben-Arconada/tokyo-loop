@@ -405,6 +405,329 @@ export function kanbanBandChars(panelW: number, fh = FLOOR_H, gap = KANBAN_PANEL
 /** Smallest generic building the city deals (TIER_PARAMS.quiet.minH in City.ts). */
 export const MIN_BUILDING_H = 8
 
+// ————————————————————————————————————————————————————————————————
+// Finish families (design meeting 4, package D4-3, `?facadefam=off`).
+//
+// Up to here every tower and every tall block of a district wore the same
+// lilac-grey wall with the same grid: ±8 % of shade was all that told two
+// buildings apart. A family is a FINISH — curtain-wall glass, white concrete,
+// brown tile, dark precast, a muted colour panel — with its own wall, glass,
+// mirror, shade range and window archetype, so neighbours differ by value
+// and by chroma, not by a few percent.
+//
+// Who gets one: volumes of MORE than two storeys (the shader's own storey
+// rounding). The two-storey shop floors, the houses and the near-row pieces
+// keep their district wall: a 商業ビル reads as a commercial base under a
+// finished body.
+//
+// Which finishes a district may deal (FAMILY_MASKS), and where:
+// · near the line (FAMILY_NEAR_LAT from the track's centre line, measured on
+//   the FAMILY_TRACK_POINTS polyline the shader also gets) a district never
+//   deals white concrete: from the cab it is the volume nearest the glass, and
+//   white concrete with punched windows reads as the district wall it
+//   replaced (review of D4-3: Kamakura's two near blocks «siguen pareciendo
+//   off»). Far away it is the light value plane against the dark towers.
+// · the quiet districts (shitamachi, green) deal only white concrete, tile and
+//   precast: a dark curtain wall in a mountain village is not their town.
+// · around Tokyo's station (FAMILY_TOKYO_RADIUS) no tile: the brick station
+//   is the only warm masonry there.
+//
+// How it is picked — artwork, never a world die (no rngCity, no stream):
+//
+// · instanced: from where the building stands (instanceMatrix[3].xz, the
+//   same source as vFacadeSeed), in the VERTEX stage, as a flat varying —
+//   no hash per fragment. The ring is cut into FAMILY_CELLS angular cells
+//   around its centre and FAMILY_BAND-wide radial bands; K consecutive cells
+//   (K = the finishes the mask allows there) form a group whose picks are an
+//   affine permutation of 0..K-1 (f = pos·m + o mod K, m coprime to K),
+//   dealt by a hash of (group, band); the pick is the f-th finish of the
+//   mask. Two neighbouring cells of a group can never match, and the band
+//   (narrower than the corridor between the two rows) gives the two flanks of
+//   the line their own permutations, so the street is not a mirror.
+// · baked (the landmarks): from the per-building seed in aFacade.w.
+//
+// FAMILY_SALT was searched on the default world's plan for the anti-pattern
+// rules of the acta (no fabric row with the same family six lots running,
+// at most two adjacent towers on one side); test/facadeLayout.test.ts holds
+// the fabric plan to it and City.ts audits the towers it built (data-facade-families).
+// ————————————————————————————————————————————————————————————————
+
+export interface FacadeFamily {
+  readonly name: string
+  /** sRGB hex: the two ends of the wall (or the two panel colours, when `step`). */
+  readonly wallA: number
+  readonly wallB: number
+  /** sRGB hex: the glass of this finish (the district glass is not used by a family). */
+  readonly glass: number
+  /** Horizon mirror on the glass, added to the shared REFLECT_* values (it REPLACES a material's reflectBoost; < 0 darkens a punched window). */
+  readonly reflect: number
+  /** The range the instance shade (0.85-1.15 on towers) is clamped to on this finish (replaces 0.92-1.08). */
+  readonly shade: readonly [number, number]
+  /** Window archetype this finish always uses (index into ARCHETYPES). */
+  readonly archetype: number
+  /** Multiplies the glass colour (GLASS_GAIN on top): how much the glass weighs against the wall. */
+  readonly glassGain: number
+  /** true: each building takes wallA OR wallB (two panel colours), not a point between. */
+  readonly step: boolean
+}
+
+export const FACADE_FAMILIES: readonly FacadeFamily[] = Object.freeze([
+  // 0 · Curtain wall: dark glass between slate mullions. Its mirror is the
+  //     shared one only: with Fukuoka's +0.1 the drum read light against a
+  //     light sky, the opposite of a dark tower (review).
+  Object.freeze({ name: 'curtain-glass', wallA: 0x3e4a58, wallB: 0x364456, glass: 0x08101e, reflect: 0, shade: [0.85, 1.15] as const, archetype: 2, glassGain: 1, step: false }),
+  // 1 · White concrete, punched windows that read as holes (no extra mirror, a little less of the shared one).
+  Object.freeze({ name: 'white-concrete', wallA: 0xf2f0ea, wallB: 0xe6e2d8, glass: 0x1a1e24, reflect: -0.04, shade: [0.94, 1.04] as const, archetype: 1, glassGain: 1, step: false }),
+  // 2 · Tile: the brown-ochre 磁器タイル of the 1970s-80s マンション and office
+  //     block — not the red brick of a European street (Haruto, review).
+  Object.freeze({ name: 'warm-tile', wallA: 0x8a7058, wallB: 0xa48868, glass: 0x22262c, reflect: 0, shade: [0.85, 1.12] as const, archetype: 1, glassGain: 1, step: false }),
+  // 3 · Dark precast: ribbon windows in a charcoal-grey frame, a value plane
+  //     of its own (the mid grey of the first pass read as the district wall in sun).
+  Object.freeze({ name: 'grey-precast', wallA: 0x4c5054, wallB: 0x5a5e62, glass: 0x14181e, reflect: 0, shade: [0.82, 1.18] as const, archetype: 0, glassGain: 1, step: false }),
+  // 4 · Muted colour panel: a dusty teal or a dusty slate blue, one or the other.
+  Object.freeze({ name: 'muted-panel', wallA: 0x467d76, wallB: 0x5a6c8a, glass: 0x1e242a, reflect: 0.04, shade: [0.85, 1.15] as const, archetype: 2, glassGain: 1, step: true }),
+])
+
+/** A volume takes a family only above this many storeys (storeysFor, the shader's rounding). */
+export const FAMILY_MIN_STOREYS = 3
+/** From this many storeys a family's wall is taken down to FAMILY_TALL_VALUE: towers read dark against the sky, the street lighter in front. */
+export const FAMILY_TALL_STOREYS = 12
+export const FAMILY_TALL_VALUE = 0.42
+/** Angular cells around the ring's centre (≈ 30 u of track each) and the radial band width. */
+export const FAMILY_CELLS = 420
+export const FAMILY_BAND = 60
+/** Fixed artwork salt (searched on the default plan; see the header). */
+export const FAMILY_SALT = 16161
+/** Key xor-ed into a landmark's seed before its family is hashed (so it is not the archetype's die). */
+export const FAMILY_SEED_KEY = 0x2f6b1c3d
+/** Curtain glass: the family Fukuoka's drum is built in (acta: «el cilindro gana retícula»). */
+export const FAMILY_GLASS = 0
+/** Seed base of Nagoya's six baked glass towers (City.ts bakes FAMILY_NAGOYA_SEED + i; the test reads the same constant). */
+export const NAGOYA_TOWER_SEED = 301
+
+/** Bit of each finish in a mask. */
+export const FAMILY_ALL = 0b11111
+const bit = (f: number) => 1 << f
+/** Finishes a district may deal far from the line and near it (bits of FACADE_FAMILIES). */
+export const FAMILY_MASKS: Readonly<Record<'urban' | 'mid' | 'quiet', { far: number; near: number }>> = Object.freeze({
+  urban: { far: FAMILY_ALL, near: FAMILY_ALL & ~bit(1) },
+  mid: { far: FAMILY_ALL, near: FAMILY_ALL & ~bit(1) },
+  quiet: { far: bit(1) | bit(2) | bit(3), near: bit(1) | bit(2) | bit(3) },
+})
+/** Distance from the track's centre line under which a volume is «near the line». */
+export const FAMILY_NEAR_LAT = 75
+/** No tile within this distance of Tokyo's station (its brick is the landmark). */
+export const FAMILY_TOKYO_RADIUS = 520
+/** Points of the closed polyline the shader measures «near the line» on (two per vec4 uniform). */
+export const FAMILY_TRACK_POINTS = 64
+
+/** The closed track polyline the vertex stage measures distance to the line on: FAMILY_TRACK_POINTS × (x, z). */
+export function familyTrackPolyline(track: { pointAt(t: number): { x: number; z: number } }): Float32Array {
+  const out = new Float32Array(FAMILY_TRACK_POINTS * 2)
+  for (let i = 0; i < FAMILY_TRACK_POINTS; i++) {
+    const p = track.pointAt(i / FAMILY_TRACK_POINTS)
+    out[2 * i] = p.x
+    out[2 * i + 1] = p.z
+  }
+  return out
+}
+
+/** Where a family is picked: the district's mask pair, the line, and Tokyo's station. */
+export interface FamilySite {
+  readonly far: number
+  readonly near: number
+  readonly track: Float32Array
+  readonly tokyo: { x: number; z: number }
+}
+
+const imul = Math.imul
+/** The facade shader's integer hash (facadeShader.ts COMMON_GLSL), in JS. */
+export function facadeHashJs(x: number): number {
+  x >>>= 0
+  x ^= x >>> 16
+  x = imul(x, 0x7feb352d) >>> 0
+  x ^= x >>> 15
+  x = imul(x, 0x846ca68b) >>> 0
+  x ^= x >>> 16
+  return x >>> 0
+}
+
+/** Squared distance from (x, z) to the closed polyline, the way the shader takes it (nearest vertex, then its two segments). */
+export function lineDistance(track: Float32Array, x: number, z: number): number {
+  const n = track.length / 2
+  let best = Infinity
+  let bi = 0
+  for (let i = 0; i < n; i++) {
+    const dx = x - track[2 * i]
+    const dz = z - track[2 * i + 1]
+    const d = dx * dx + dz * dz
+    if (d < best) {
+      best = d
+      bi = i
+    }
+  }
+  const seg = (a: number, b: number) => {
+    const ax = track[2 * a], az = track[2 * a + 1]
+    const ex = track[2 * b] - ax, ez = track[2 * b + 1] - az
+    const u = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / Math.max(ex * ex + ez * ez, 1e-6)))
+    const dx = x - (ax + ex * u), dz = z - (az + ez * u)
+    return dx * dx + dz * dz
+  }
+  return Math.sqrt(Math.min(seg(bi, (bi + 1) % n), seg((bi + n - 1) % n, bi)))
+}
+
+/** The mask that applies at (x, z): near or far, and no tile around Tokyo. */
+export function familyMaskAt(site: FamilySite, x: number, z: number): number {
+  let mask = lineDistance(site.track, x, z) < FAMILY_NEAR_LAT ? site.near : site.far
+  if ((x - site.tokyo.x) ** 2 + (z - site.tokyo.z) ** 2 < FAMILY_TOKYO_RADIUS ** 2) mask &= ~bit(2)
+  return mask
+}
+
+/** The k-th set bit of a 5-bit mask. */
+function nthFamily(mask: number, k: number): number {
+  for (let f = 0; f < 5; f++) {
+    if (mask & bit(f)) {
+      if (k === 0) return f
+      k--
+    }
+  }
+  return 0
+}
+
+/** Family of an instanced building standing at world (x, z) in a district: the shader's rule (familyGlsl), in JS. */
+export function familyAt(x: number, z: number, site: FamilySite): number {
+  const mask = familyMaskAt(site, x, z)
+  let K = 0
+  for (let f = 0; f < 5; f++) if (mask & bit(f)) K++
+  if (K <= 1) return nthFamily(mask, 0)
+  const a = Math.atan2(z, x) * (0.5 / Math.PI) + 0.5
+  const c = Math.min(FAMILY_CELLS - 1, Math.floor(a * FAMILY_CELLS))
+  const g = Math.floor(c / K)
+  const pos = c - g * K
+  const b = Math.floor(Math.hypot(x, z) / FAMILY_BAND)
+  const h = facadeHashJs((imul(g, 0x9e3779b1) ^ imul(b, 0x85ebca6b) ^ FAMILY_SALT) >>> 0)
+  // m coprime to K: K=5 → 1..4, K=4 → 1|3, K=3 → 1|2, K=2 → 1.
+  const m = K === 5 ? 1 + (h & 3) : K === 4 ? 1 + 2 * (h & 1) : K === 3 ? 1 + (h & 1) : 1
+  return nthFamily(mask, (pos * m + ((h >>> 2) % K)) % K)
+}
+
+/** Family of a baked landmark from its `aFacade.w` seed (vFacadeSeed is hashed from it first, as the shader does). */
+export function familyOfSeed(seed: number): number {
+  const vSeed = facadeHashJs((imul(seed >>> 0, 0x9e3779b1) + 0x632be5ab) >>> 0)
+  return facadeHashJs((vSeed ^ FAMILY_SEED_KEY ^ FAMILY_SALT) >>> 0) % 5
+}
+
+/** Does a volume of height `h` take a family? */
+export function takesFamily(h: number, floorH = FLOOR_H): boolean {
+  return storeysFor(h, floorH) >= FAMILY_MIN_STOREYS
+}
+
+/**
+ * The family rule AS GLSL for the vertex stage, from the same constants as
+ * familyAt / familyOfSeed (test/facadeLayout.test.ts evaluates it). Inputs:
+ * `famP` (vec2 world xz) for the instanced variant, `vFacadeSeed` for the
+ * baked one; the uniforms uFacFamMask (far, near), uFacTrack (the polyline,
+ * two points per vec4) and uFacTokyo. Declares `uint famPick`.
+ */
+export function familyGlsl(baked: boolean): string {
+  if (baked) return `uint famPick = facadeHash(vFacadeSeed ^ ${FAMILY_SEED_KEY >>> 0}u ^ ${FAMILY_SALT >>> 0}u) % 5u;`
+  const n = FAMILY_TRACK_POINTS
+  // Written component by component (no vector maths) so the test can run it as JS.
+  return [
+    // Distance to the line: the nearest polyline vertex, then its two segments.
+    'float famBest = 1e20;',
+    'int famI = 0;',
+    `for (int i = 0; i < ${n}; i++) {`,
+    '  vec4 tp = uFacTrack[i >> 1];',
+    '  float tdx = famP.x - ((i & 1) == 0 ? tp.x : tp.z);',
+    '  float tdz = famP.y - ((i & 1) == 0 ? tp.y : tp.w);',
+    '  float tdd = tdx * tdx + tdz * tdz;',
+    '  if (tdd < famBest) { famBest = tdd; famI = i; }',
+    '}',
+    'float famLat = 1e20;',
+    'for (int j = -1; j <= 0; j++) {',
+    `  int ia = (famI + j + ${n}) % ${n};`,
+    `  int ib = (ia + 1) % ${n};`,
+    '  vec4 qa = uFacTrack[ia >> 1];',
+    '  vec4 qb = uFacTrack[ib >> 1];',
+    '  float pax = (ia & 1) == 0 ? qa.x : qa.z;',
+    '  float paz = (ia & 1) == 0 ? qa.y : qa.w;',
+    '  float pex = ((ib & 1) == 0 ? qb.x : qb.z) - pax;',
+    '  float pez = ((ib & 1) == 0 ? qb.y : qb.w) - paz;',
+    '  float su = clamp(((famP.x - pax) * pex + (famP.y - paz) * pez) / max(pex * pex + pez * pez, 1e-6), 0.0, 1.0);',
+    '  float sdx = famP.x - (pax + pex * su);',
+    '  float sdz = famP.y - (paz + pez * su);',
+    '  famLat = min(famLat, sdx * sdx + sdz * sdz);',
+    '}',
+    `uint famMask = uint(sqrt(famLat) < ${FAMILY_NEAR_LAT.toFixed(1)} ? uFacFamMask.y : uFacFamMask.x);`,
+    `float famTx = famP.x - uFacTokyo.x;`,
+    `float famTz = famP.y - uFacTokyo.y;`,
+    `if (famTx * famTx + famTz * famTz < ${(FAMILY_TOKYO_RADIUS * FAMILY_TOKYO_RADIUS).toFixed(1)}) famMask &= ~4u;`,
+    'uint famK5 = 0u;',
+    'for (uint f = 0u; f < 5u; f++) famK5 += (famMask >> f) & 1u;',
+    'uint famPick = 0u;',
+    'uint famSel = 0u;',
+    'if (famK5 > 1u) {',
+    `  float famA = atan(famP.y, famP.x) * ${(0.5 / Math.PI).toPrecision(9)} + 0.5;`,
+    `  uint famC = uint(min(${FAMILY_CELLS - 1}.0, floor(famA * ${FAMILY_CELLS}.0)));`,
+    '  uint famG = famC / famK5;',
+    '  uint famPos = famC - famG * famK5;',
+    `  uint famB = uint(floor(sqrt(famP.x * famP.x + famP.y * famP.y) / ${FAMILY_BAND.toFixed(1)}));`,
+    `  uint famH = facadeHash((famG * 0x9e3779b1u) ^ (famB * 0x85ebca6bu) ^ ${FAMILY_SALT >>> 0}u);`,
+    '  uint famM = famK5 == 5u ? 1u + (famH & 3u) : famK5 == 4u ? 1u + 2u * (famH & 1u) : famK5 == 3u ? 1u + (famH & 1u) : 1u;',
+    '  famSel = (famPos * famM + ((famH >> 2u) % famK5)) % famK5;',
+    '}',
+    'for (uint f = 0u; f < 5u; f++) {',
+    '  if (((famMask >> f) & 1u) == 1u) {',
+    '    if (famSel == 0u) { famPick = f; break; }',
+    '    famSel--;',
+    '  }',
+    '}',
+  ].join('\n')
+}
+
+/**
+ * Night multiplier of the signs, per district material (City.ts sets it):
+ * > 1 only in the loud districts, where a lit 看板 outshines the windows it
+ * sits among — a multiple of a LIT window's radiance there, not of the facade
+ * mean. Everywhere else 1, which keeps the 0.2.4 rule (the sign at most the
+ * folded windows' energy). Decided per material, never from fNight (which is
+ * 1 on every grey tower of every district).
+ */
+export const KANBAN_NIGHT_BOOST: Readonly<Record<string, number>> = Object.freeze({ youth: 2.2, downtown: 2.2 })
+/** The multiplier a district's material carries, with the fuse on or off. */
+export function kanbanNightMultiplier(district: string, familiesOn: boolean): number {
+  return familiesOn ? (KANBAN_NIGHT_BOOST[district] ?? 1) : 1
+}
+/** A loud sign's colour after dark is raised to this power (KANBAN_NIGHT_DEEPEN elsewhere): saturated neon, not a pastel window. */
+export const KANBAN_LOUD_DEEPEN = 2.6
+/** …and its glyphs to this one: a lighter tint of the same hue, never white (the white of a signal, and burnt pixels). */
+export const KANBAN_LOUD_INK = 0.8
+/** Share of a loud district's signed buildings that also carry the band of panels (youth's own share is 0.5). */
+export const KANBAN_LOUD_BAND_SHARE = 0.9
+/** …with this share of the usual blank panels (KANBAN_PANEL_BLANK). */
+export const KANBAN_LOUD_BLANK = 0.5
+/**
+ * Far, a loud sign folds to this share of its near radiance (the windows fold
+ * to BAND_TRIM of their mean). Not an energy rule: the far neon IS the loud
+ * street seen down the line; it only keeps a sub-pixel panel from out-shining
+ * the near one it stands for.
+ */
+export const KANBAN_LOUD_FAR = 0.75
+/**
+ * The stopped driver's 駅名標 (acta D4-3, [lectura ferroviaria]): no loud sign
+ * inside the board's rectangle grown by its own size on every side. From the
+ * stopped eye (STOPPED_EYE, on the axis) the driver's board spans 23°-32° to
+ * its side of the line; grown, 14°-41°. A building whose footprint enters the
+ * wedge from the line out to WEDGE_TAN (≈ 42°) on the board's side, from
+ * the eye to WEDGE_LEN ahead, keeps the 0.2.4 sign rule (×1, no shop signs):
+ * it is what stands behind the board when the driver reads it. Checked in the
+ * vertex stage against the 30 stops (City.ts fills the stops uniform).
+ */
+export const KANBAN_BOARD_WEDGE = Object.freeze({ tan: 0.9, len: 165 })
+/** By day, with the fuse on, a sign takes its own value: this range of its own colour, per sign. */
+export const KANBAN_OWN_VALUE: readonly [number, number] = [0.8, 1.0]
+
 /**
  * The box landmarks (EDI-02), on the same shader with their own palettes.
  * Nagoya: glass towers (fins, mirror-heavy glass). Fukuoka: a smooth skin
@@ -434,3 +757,54 @@ export const SKYLINE_PALETTE: FacadePalette = Object.freeze({
   lit: [0xfff6da, 0xfff6da, 0xfff6da, 0xffe9b0] as const,
   litChance: 0.45,
 })
+
+/**
+ * Colours a district's palette changes while the fuse is on (D4-3), so every
+ * sign ground, and every window of the two loud districts, keeps ΔE2000 ≥ 15
+ * from the red, green, yellow AND white of a signal and a tell-tale — also
+ * under deutan and protan simulation (test/facadeKanban.test.ts). The 0.2.4
+ * palettes had near-white signs (business, downtown, shitamachi) and a warm
+ * white and a pale yellow window that a deuteranope reads as the ATS amber;
+ * now that a loud sign outshines the windows they had to move. Downtown stays
+ * cold (blues, periwinkle, lavender), youth stays pink and cyan.
+ */
+export interface FamilyOnPalette {
+  kanbanColors?: readonly [number, number, number, number]
+  /** The light glyph ink (by day on a dark ground): a pale tint, never the near-white of 0.2.4 (ΔE ≥ 15 from a signal's white). */
+  inkLight?: number
+  lit?: readonly [number, number, number, number]
+  /** Downtown's wall of signs: more signed buildings, and a band of panels (fuse on only). */
+  share?: number
+  bandRows?: number
+  bandShare?: number
+}
+export const FAMILY_ON_PALETTES: Readonly<Partial<Record<keyof typeof FACADE_PALETTES, FamilyOnPalette>>> = Object.freeze({
+  business: { kanbanColors: [0xa9c1df, 0x9fb9d6, 0xb3c3e6, 0x9bb3cf], inkLight: 0xc0d4ff },
+  // Downtown gains a lavender among its blues and a band of panels up the wall (Nagoya by night, review).
+  downtown: { kanbanColors: [0x88aee0, 0x80bccc, 0xc4a0f0, 0x98a6d4], inkLight: 0xc0d4ff, lit: [0xb8d8ff, 0xe8d8ff, 0xffd2f0, 0xb0e8ff], share: 0.5, bandRows: 2, bandShare: 0.6 },
+  shitamachi: { kanbanColors: [0x8a96b8, 0x9a8cb0, 0xb4a8cc, 0x88a0b8], inkLight: 0xd8ccf4 },
+  // Youth's pink moves to a magenta (hue 300°): deepened for the loud night, 0xdc78bc sat 5° from the red band.
+  youth: { kanbanColors: [0xd078d0, 0x7090e2, 0xa07ede, 0x64b4dc], inkLight: 0xffd2ee, lit: [0xffd0e0, 0xffb8e2, 0xa5e8ff, 0xe8d8ff] },
+})
+
+/** A district's facade palette with the fuse on or off (off: exactly FACADE_PALETTES). */
+export function districtPalette(district: keyof typeof FACADE_PALETTES, familiesOn: boolean): FacadePalette {
+  const base = FACADE_PALETTES[district]
+  const over = familiesOn ? FAMILY_ON_PALETTES[district] : undefined
+  if (!over) return base
+  const k = base.kanban
+  return {
+    ...base,
+    lit: over.lit ?? base.lit,
+    kanban: k
+      ? {
+          ...k,
+          colors: over.kanbanColors ?? k.colors,
+          inkLight: over.inkLight ?? k.inkLight,
+          share: over.share ?? k.share,
+          bandRows: over.bandRows ?? k.bandRows,
+          bandShare: over.bandShare ?? k.bandShare,
+        }
+      : k,
+  }
+}

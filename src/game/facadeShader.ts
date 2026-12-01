@@ -22,6 +22,20 @@ import {
   KANBAN_PANEL_MIN_W,
   LEGACY_EMISSIVE,
   LEGACY_WINDOW_FRACTION,
+  FACADE_FAMILIES,
+  FAMILY_MIN_STOREYS,
+  FAMILY_TALL_STOREYS,
+  FAMILY_TALL_VALUE,
+  KANBAN_LOUD_BAND_SHARE,
+  KANBAN_LOUD_BLANK,
+  KANBAN_LOUD_DEEPEN,
+  KANBAN_LOUD_FAR,
+  KANBAN_LOUD_INK,
+  KANBAN_OWN_VALUE,
+  KANBAN_BOARD_WEDGE,
+  FAMILY_TRACK_POINTS,
+  FAMILY_ALL,
+  familyGlsl,
   glyphCoverage,
   glyphFeature,
   kanbanColumnGlsl,
@@ -195,6 +209,34 @@ export const FACADE_KANBAN_UNIFORM = { value: GFX.kanban ? 1 : 0 }
  */
 export const FACADE_FILL_UNIFORM = { value: GFX.facadeFill ? 1 : 0 }
 
+/**
+ * Finish families and the signs' own voice (D4-3, `?facadefam=off`), as a
+ * uniform shared by every facade: never a define, one program either way.
+ * Each material carries its own switch too (uFacFam: does it take families
+ * at all, and is one forced), and its own sign multiplier (uFacKanbanNight),
+ * which City.ts raises in youth and downtown only while this fuse is on.
+ */
+export const FACADE_FAMILY_UNIFORM = { value: GFX.facadeFamilies ? 1 : 0 }
+/** The ground-storey sign over each shop (看板 over the shutter) in the loud districts: its night radiance against a lit window's. */
+const FASCIA_NIGHT = 0.7
+/** Share of a loud street's shops whose shutter is down after dark (the band of shop floors stops being one white stripe). */
+const SHOP_DARK_SHARE = 0.35
+/** Share of a loud street's shops without a sign over the shutter. */
+const FASCIA_NONE_SHARE = 0.3
+/** The stops the 駅名標 wedge is checked against (one per station; City.ts fills them). */
+export const FACADE_STOP_COUNT = 30
+/**
+ * Shared by every facade material (City.ts fills them once, before the first
+ * frame; nothing per frame): the closed track polyline the families measure
+ * «near the line» on, two points per vec4; Tokyo station's centre (no tile
+ * around it); and per station the stopped driver's eye and the line's
+ * direction there, |direction| = 1 when the doors (and the board) are on the
+ * driver's left, 2 on the right.
+ */
+export const FACADE_TRACK_UNIFORM = { value: Array.from({ length: FAMILY_TRACK_POINTS / 2 }, () => new THREE.Vector4()) }
+export const FACADE_TOKYO_UNIFORM = { value: new THREE.Vector2(1e6, 1e6) }
+export const FACADE_STOPS_UNIFORM = { value: Array.from({ length: FACADE_STOP_COUNT }, () => new THREE.Vector4(1e6, 1e6, 0, 1)) }
+
 /** Winter dusts every facade roof (a uniform, never a pool: nothing seasonal moves the fingerprint). */
 export function setFacadeSeason(season: string) {
   FACADE_SNOW_UNIFORM.value = season === 'winter' ? 1 : 0
@@ -225,9 +267,32 @@ export interface FacadeMaterialOptions {
   nightTrim?: number
   /** Extra mirror on the glass (Nagoya's towers). Added to the shared REFLECT_* values. */
   reflectBoost?: number
+  /** D4-3: this material's volumes of more than two storeys take a finish family (only while `?facadefam` is on). */
+  families?: boolean
+  /** D4-3: force one family (index into FACADE_FAMILIES) instead of the per-building pick. */
+  family?: number
+  /** D4-3: night multiplier of the signs (KANBAN_NIGHT_BOOST; 1 = the 0.2.4 rule). City passes 1 under `?facadefam=off`. */
+  kanbanNight?: number
+  /** D4-3: the finishes this material may deal, far from the line and near it (FAMILY_MASKS bits). */
+  familyMask?: readonly [number, number]
 }
 
 const lin = (hex: number) => new THREE.Color().setHex(hex)
+/** A colour raised to `p` in linear light, its largest channel brought to 1. */
+const deepenLin = (hex: number, p: number) => {
+  const c = lin(hex)
+  c.setRGB(c.r ** p, c.g ** p, c.b ** p)
+  return c.multiplyScalar(1 / Math.max(c.r, c.g, c.b, 1e-6))
+}
+/** D4-3: a sign's night ink with the fuse on — a pale tint of its own ground (KANBAN_LOUD_INK), never white. */
+export const kanbanNightInk = (ground: number) => deepenLin(ground, KANBAN_LOUD_INK)
+/** D4-3: a loud shop sign's night colour — deepened, scaled to the lit windows' radiant sum (capped like the column signs). */
+export function fasciaNight(ground: number, lit: readonly number[]): THREE.Color {
+  const n = lin(ground)
+  n.setRGB(n.r ** KANBAN_LOUD_DEEPEN, n.g ** KANBAN_LOUD_DEEPEN, n.b ** KANBAN_LOUD_DEEPEN)
+  const mean = lit.map(lin).reduce((a, c) => a.add(c), new THREE.Color(0, 0, 0)).multiplyScalar(1 / lit.length)
+  return n.multiplyScalar(Math.min((mean.r + mean.g + mean.b) / Math.max(n.r + n.g + n.b, 1e-3), KANBAN_NIGHT_SCALE_MAX))
+}
 /** A number as a GLSL float literal. */
 const f5 = (n: number) => n.toFixed(5)
 /** A district's column widths, held inside the acta's 1.2-2 u whatever the palette says. */
@@ -301,11 +366,27 @@ flat varying uint vFacadeFace;
 flat varying vec4 vKanA;
 flat varying vec4 vKanB;
 flat varying uint vKanSeed;
+flat varying float vKanLoud;
+flat varying vec4 vFamCfg;
+flat varying vec3 vFamWall;
+flat varying vec3 vFamGlass;
+uniform vec3 uFacGlass;
+uniform vec3 uFacWallA;
+uniform vec3 uFacWallB;
+uniform float uFacArch;
+uniform float uFacReflect;
+uniform vec4 uFacTrack[${FAMILY_TRACK_POINTS / 2}];
+uniform vec2 uFacTokyo;
+uniform vec4 uFacStops[${FACADE_STOP_COUNT}];
+uniform vec2 uFacFamMask;
+${familyTableGlsl()}
 uniform vec4 uFacKanbanCfg;
 uniform vec2 uFacKanbanW;
 uniform float uFacKanbanOn;
 uniform float uFacMode;
 uniform float uFacFloorH;
+uniform vec2 uFacFam;
+uniform float uFacKanbanNight;
 #ifdef FACADE_BAKED
 attribute vec4 aFacade;
 attribute vec3 aFacadeTint;
@@ -335,6 +416,68 @@ const VERTEX_MAIN = /* glsl */ `
 #endif
 }
 {
+  // Finish family (D4-3), once per building in this stage: 5 = none. Only
+  // volumes of more than two storeys; a roof face of a landmark (whose
+  // aFacade.y is its depth) counts as tall — they all are.
+  // Without one, the fragment's own numbers, passed through exactly: the
+  // 0.92-1.08 shade clamp, the material's mirror and glass, its archetype.
+  // w: the window archetype, resolved here for every building (the
+  // material's, or a die per building); a family adds 8 to it.
+  vFamCfg = vec4(0.92, 1.08, uFacReflect, uFacArch >= 0.0 ? uFacArch : min(2.0, floor(facadeRand(vFacadeSeed ^ 0x68e31da4u) * 3.0)));
+  // The district wall, per building (moved here from the fragment: one hash fewer per pixel).
+  vFamWall = mix(uFacWallA, uFacWallB, facadeRand(vFacadeSeed));
+  vFamGlass = uFacGlass;
+  if (uFacFam.x > 0.5) {
+#ifdef FACADE_BAKED
+    float famH = aFacade.z > 0.5 ? 1e4 : aFacade.y;
+    ${familyGlsl(true)}
+#else
+    float famH = length(instanceMatrix[1].xyz);
+    vec2 famP = instanceMatrix[3].xz;
+    ${familyGlsl(false)}
+#endif
+    float famStoreys = floor(famH / uFacFloorH + 0.5);
+    if (famStoreys >= ${f5(FAMILY_MIN_STOREYS)}) {
+      // Everything a family decides is per building: worked out here, so the
+      // fragment pays a select and nothing else (≤ 8 ALU, acta D4-3).
+      int fi = uFacFam.y >= 0.0 ? int(uFacFam.y) : int(famPick);
+      float famR = facadeRand(vFacadeSeed);
+      // The towers stand darker than the street (the three value planes:
+      // street wall, dark towers against a light sky, veiled distance).
+      vFamWall = mix(FAM_WALL_A[fi], FAM_WALL_B[fi], FAM_STEP[fi] > 0.5 ? step(0.5, famR) : famR)
+        * (famStoreys >= ${f5(FAMILY_TALL_STOREYS)} ? ${f5(FAMILY_TALL_VALUE)} : 1.0);
+      vFamGlass = FAM_GLASS[fi];
+      // (A family's mirror REPLACES the material's: Nagoya's 0.45 silvered every tower whatever its finish.)
+      vFamCfg = FAM_CFG[fi] + vec4(0.0, 0.0, 0.0, 8.0);
+    }
+  }
+}
+{
+  // The loud sign rule (D4-3) is per building: a loud-district building
+  // standing behind a stopped driver's 駅名標 (KANBAN_BOARD_WEDGE) carries no
+  // sign at all and no shop signs — nothing of the signs lights inside the
+  // board's grown rectangle.
+  float kLoud = uFacKanbanNight;
+  bool kBoard = false;
+#ifndef FACADE_BAKED
+  if (kLoud > 1.0) {
+    vec2 wP = instanceMatrix[3].xz;
+    float wR = 0.5 * length(vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[2].xyz)));
+    for (int i = 0; i < ${FACADE_STOP_COUNT}; i++) {
+      vec4 st = uFacStops[i];
+      float fl = length(st.zw);
+      vec2 wF = st.zw / max(fl, 1e-6);
+      vec2 wG = (fl < 1.5 ? 1.0 : -1.0) * vec2(wF.y, -wF.x);
+      vec2 wD = wP - st.xy;
+      float wA = dot(wD, wF);
+      float wL = dot(wD, wG);
+      if (wA + wR > 0.0 && wA - wR < ${f5(KANBAN_BOARD_WEDGE.len)} && wL + wR > 0.0 && wL - wR < ${f5(KANBAN_BOARD_WEDGE.tan)} * (wA + wR)) kBoard = true;
+    }
+    if (kBoard) kLoud = 1.0;
+  }
+#endif
+  vKanLoud = kLoud;
+  bool kLoudB = kLoud > 1.0;
   // Signs (D2-1), decided once per building and per face, here rather than
   // per fragment: whether it carries one (share, storeys), its seed, the
   // column's width and characters, which edge of THIS face it wraps, and the
@@ -347,7 +490,7 @@ const VERTEX_MAIN = /* glsl */ `
   float cw = mix(uFacKanbanW.x, uFacKanbanW.y, facadeRand(kSeed ^ 0x1b873593u));
   // The column and eligibility rules, emitted by facadeLayout.ts (kanbanColumnGlsl).
   ${kanbanColumnGlsl()}
-  if (uFacKanbanOn > 0.5 && kEligible && uFacMode < 0.5 && vFacadeDim.z < 0.5
+  if (uFacKanbanOn > 0.5 && kEligible && !kBoard && uFacMode < 0.5 && vFacadeDim.z < 0.5
       && facadeRand(vFacadeSeed ^ 0x3c6ef372u) < uFacKanbanCfg.x) {
     // Corners in order around the box: face +x runs from corner 0 (u=0) to 1,
     // -z from 1 to 2, -x from 2 to 3, +z from 3 to 0 (BoxGeometry's UVs).
@@ -358,18 +501,48 @@ const VERTEX_MAIN = /* glsl */ `
     // and the share of blank panels, per building (Yui: no repeated stripe).
     float bRows = 0.0;
     float bLift = 0.0;
-    if (uFacKanbanCfg.z > 0.0 && facadeRand(kSeed ^ 0x68e31da4u) < uFacKanbanCfg.w) {
+    // A loud street (D4-3) bands more of its signed buildings.
+    float bShare = kLoudB ? max(uFacKanbanCfg.w, ${f5(KANBAN_LOUD_BAND_SHARE)}) : uFacKanbanCfg.w;
+    if (uFacKanbanCfg.z > 0.0 && facadeRand(kSeed ^ 0x68e31da4u) < bShare) {
       bRows = 1.0 + min(floor(facadeRand(kSeed ^ 0xb5297a4du) * uFacKanbanCfg.z), uFacKanbanCfg.z - 1.0);
-      bLift = min(floor(facadeRand(kSeed ^ 0x1b56c4e9u) * ${f5(KANBAN_BAND_MAX_LIFT + 1)}), ${f5(KANBAN_BAND_MAX_LIFT)});
+      float bLiftR = facadeRand(kSeed ^ 0x1b56c4e9u);
+      bLift = min(floor(bLiftR * ${f5(KANBAN_BAND_MAX_LIFT + 1)}), ${f5(KANBAN_BAND_MAX_LIFT)});
+      // A loud district (D4-3) fits its band to the low street blocks instead
+      // of dropping it (one row on the second storey of a three-storey
+      // block), and on a tall one climbs the wall: up to the fifth storey,
+      // with a third row — the wall of signs over the street, not a stripe.
+      if (kLoudB) {
+        bLift = min(floor(bLiftR * 4.0), max(0.0, kNF - 3.0));
+        bRows = min(bRows + step(5.0, kNF - bLift), max(1.0, kNF - 2.0 - bLift));
+      }
     }
     float bBlank = mix(${f5(KANBAN_PANEL_BLANK[0])}, ${f5(KANBAN_PANEL_BLANK[1])}, facadeRand(kSeed ^ 0x7feb352du));
+    // A loud street leaves fewer of its panels blank (D4-3).
+    if (kLoudB) bBlank *= ${f5(KANBAN_LOUD_BLANK)};
     float kTop = max(kFh + cChars * cw, bRows > 0.0 ? kFh * (bRows + bLift + 1.0) : 0.0);
     vKanA = vec4(cw, cChars, side, kTop);
-    vKanB = vec4(bRows, bLift, bBlank, 0.0);
+    // w: the sign's own day value (D4-3), dealt here so the fragment adds no hash.
+    vKanB = vec4(bRows, bLift, bBlank, mix(${f5(KANBAN_OWN_VALUE[0])}, ${f5(KANBAN_OWN_VALUE[1])}, facadeRand(kSeed ^ 0x9b05688cu)));
     vKanSeed = kSeed;
   }
 }
 `
+
+/** The finish families as GLSL constants (linear colours), straight from facadeLayout.ts. */
+function familyTableGlsl(): string {
+  const v3 = (hex: number, k = 1) => {
+    const c = lin(hex).multiplyScalar(k)
+    return `vec3(${f5(c.r)}, ${f5(c.g)}, ${f5(c.b)})`
+  }
+  const F = FACADE_FAMILIES
+  return `
+const vec3 FAM_WALL_A[5] = vec3[5](${F.map((f) => v3(f.wallA)).join(', ')});
+const vec3 FAM_WALL_B[5] = vec3[5](${F.map((f) => v3(f.wallB)).join(', ')});
+const vec3 FAM_GLASS[5] = vec3[5](${F.map((f) => v3(f.glass, f.glassGain)).join(', ')});
+const vec4 FAM_CFG[5] = vec4[5](${F.map((f) => `vec4(${f5(f.shade[0])}, ${f5(f.shade[1])}, ${f5(f.reflect)}, ${f5(f.archetype)})`).join(', ')});
+const float FAM_STEP[5] = float[5](${F.map((f) => (f.step ? '1.0' : '0.0')).join(', ')});
+`
+}
 
 function archGlsl(): string {
   // Archetype table as GLSL constants, straight from facadeLayout.ts.
@@ -393,6 +566,10 @@ flat varying uint vFacadeFace;
 flat varying vec4 vKanA;
 flat varying vec4 vKanB;
 flat varying uint vKanSeed;
+flat varying float vKanLoud;
+flat varying vec4 vFamCfg;
+flat varying vec3 vFamWall;
+flat varying vec3 vFamGlass;
 #ifdef FACADE_BAKED
 flat varying vec3 vFacadeTint;
 #endif
@@ -404,7 +581,6 @@ uniform vec3 uFacAccent;
 uniform vec3 uFacLit[4];
 uniform float uFacLitChance;
 uniform float uFacEmis;
-uniform float uFacArch;
 uniform float uFacContrast;
 uniform float uFacTintGain;
 uniform float uFacMode;
@@ -418,6 +594,9 @@ uniform vec4 uFacKanbanCfg;
 uniform vec2 uFacKanbanW;
 uniform float uFacKanbanOn;
 uniform float uFacFillOn;
+uniform float uFacFamOn;
+uniform vec3 uFacKanbanInkN[4];
+uniform vec3 uFacFasN[4];
 ${archGlsl()}
 ${glyphGlsl()}
 `
@@ -434,10 +613,11 @@ const FRAGMENT_MAIN = /* glsl */ `
   float px = max(fd.x, 1e-3);
 
   uint bSeed = vFacadeSeed;
-  float r0 = facadeRand(bSeed);
-  float r1 = facadeRand(bSeed ^ 0x68e31da4u);
   float r2 = facadeRand(bSeed ^ 0xb5297a4du);
-  int arch = uFacArch >= 0.0 ? int(uFacArch) : int(min(2.0, floor(r1 * 3.0)));
+  // The archetype is resolved per building in the vertex stage (a finish
+  // family, D4-3, brings its own and marks itself with +8).
+  bool fam = vFamCfg.w >= 8.0;
+  int arch = int(vFamCfg.w) & 7;
   vec4 win = FACADE_WIN[arch];
   bool brick = uFacMode > 1.5;
   bool skin = uFacMode > 0.5 && !brick;
@@ -459,9 +639,11 @@ const FRAGMENT_MAIN = /* glsl */ `
   // the lintel's shadow. It is what makes a sunlit window read as a hole
   // even when its glass mirrors a sky as bright as the wall.
   float recM = winX * facadePulse(cell.y, win.w - ${f5(REVEAL_SHARE)} * (win.w - win.z), win.w, cd.y) * upper * belowPar;
-  float shopM = facadePulse(cell.x, 0.06, 0.94, cd.x) * facadeStep(0.3, fp.y, py) * (1.0 - facadeStep(fh - fh * 0.3, fp.y, py)) * (1.0 - upper);
+  float shopX = facadePulse(cell.x, 0.06, 0.94, cd.x);
+  float shopM = shopX * facadeStep(0.3, fp.y, py) * (1.0 - facadeStep(fh - fh * 0.3, fp.y, py)) * (1.0 - upper);
   float stripH = min(${f5(ACCENT_STRIP_H)}, ${f5(ACCENT_STRIP_SHARE)} * fH);
-  float stripM = facadeStep(fh - stripH - 0.12, fp.y, py) * (1.0 - facadeStep(fh - 0.12, fp.y, py)) * (brick ? 0.0 : 1.0);
+  float topM = 1.0 - facadeStep(fh - 0.12, fp.y, py);
+  float stripM = facadeStep(fh - stripH - 0.12, fp.y, py) * topM * (brick ? 0.0 : 1.0);
 
   // Per-window and per-storey dice, per face: four faces, four evenings.
   uint faceSeed = bSeed ^ (vFacadeFace * 0x27d4eb2du);
@@ -471,6 +653,7 @@ const FRAGMENT_MAIN = /* glsl */ `
   float k1 = facadeRand(cellId ^ 0x1b873593u);
   float k2 = facadeRand(cellId ^ 0xcc9e2d51u);
   float k3 = facadeRand(cellId ^ 0x85ebca6bu);
+  vec3 meanLitAll = (uFacLit[0] + uFacLit[1] + uFacLit[2] + uFacLit[3]) * 0.25;
   // 1 while single windows are resolved, 0 once they are below a pixel.
   float nearX = 1.0 - smoothstep(${f5(BAND_FADE_START)}, ${f5(BAND_FADE_END)}, cd.x);
   float nearY = 1.0 - smoothstep(${f5(BAND_FADE_START)}, ${f5(BAND_FADE_END)}, cd.y);
@@ -490,6 +673,9 @@ const FRAGMENT_MAIN = /* glsl */ `
   float kanDay = 1.0;
   vec3 kanMean = vec3(0.0);
   float kanTrim = 0.0;
+  // A loud district's sign (D4-3: youth and downtown, fuse on): its fold, near → far.
+  bool loud = vKanLoud > 1.0;
+  float kanNear = 0.0;
   // The per-building decisions were taken once per vertex (vKanA, flat).
   if (vKanA.x > 0.0) {
     uint kSeed = vKanSeed;
@@ -539,11 +725,13 @@ const FRAGMENT_MAIN = /* glsl */ `
         // The column folds by its OWN width on screen (a 2 u column is a
         // sliver long before the bays behind it fold); the band by the windows'.
         float colNear = smoothstep(${f5(KANBAN_COL_FAR_PX)}, ${f5(KANBAN_COL_NEAR_PX)}, cw * ${f5(FILTER_PX)} / max(px, 1e-3));
-        kanTrim = mix(${f5(KANBAN_NIGHT_TRIM.far)}, onCol ? ${f5(KANBAN_NIGHT_TRIM.columnNear)} : ${f5(KANBAN_NIGHT_TRIM.bandNear)}, onCol ? colNear : nearX * nearY);
+        kanNear = onCol ? colNear : nearX * nearY;
+        kanTrim = mix(${f5(KANBAN_NIGHT_TRIM.far)}, onCol ? ${f5(KANBAN_NIGHT_TRIM.columnNear)} : ${f5(KANBAN_NIGHT_TRIM.bandNear)}, kanNear);
         vec2 q;
         vec2 dq;
         uint cId;
         vec3 bg;
+        int bgI;
         float cellU;
         // Share of the sign's area the ink can reach (1 on a column; on a panel, its line).
         float lineCov = 1.0;
@@ -553,7 +741,7 @@ const FRAGMENT_MAIN = /* glsl */ `
           q = vec2(s / cw, fract(yy));
           dq = vec2(px, py) / cw;
           cId = facadeHash(kSeed ^ (uint(max(0.0, floor(yy))) * 0x632be5abu));
-          bg = uFacKanban[int((kSeed >> 4u) & 3u)];
+          bgI = int((kSeed >> 4u) & 3u);
           cellU = cw;
         } else {
           // Yokogaki on the panel: a line of small square characters, centred
@@ -570,9 +758,10 @@ const FRAGMENT_MAIN = /* glsl */ `
           cId = xx >= 0.0 && floor(xx) < nChars ? facadeHash(pSeed ^ (uint(floor(xx)) * 0x632be5abu)) : 0xffffffffu;
           lineM = facadeStep(0.0, yy, dq.y) * (1.0 - facadeStep(1.0, yy, dq.y));
           lineCov = nChars * lineH * lineH / max(pW * fh * ${f5(KANBAN_BAND_Y1 - KANBAN_BAND_Y0)}, 1e-3);
-          bg = uFacKanban[int((pSeed >> 4u) & 3u)];
+          bgI = int((pSeed >> 4u) & 3u);
           cellU = lineH;
         }
+        bg = uFacKanban[bgI];
         // Detail only while the smallest feature is ≥ 2 px; below, the exact mean.
         float pxU = max(px, py) / ${f5(FILTER_PX)};
         float detail = smoothstep(${f5(KANBAN_GLYPH_PX0)}, ${f5(KANBAN_GLYPH_PX1)}, ${f5(glyphFeature())} * cellU / pxU);
@@ -582,8 +771,13 @@ const FRAGMENT_MAIN = /* glsl */ `
         // frame-to-frame difference in motion); after dark it is the LIGHT ink
         // on the saturated ground, never a dark hole that reads as a window.
         vec3 inkDay = dot(bg, vec3(0.2126, 0.7152, 0.0722)) > ${f5(KANBAN_INK_SWITCH)} ? uFacKanbanInk[1] : uFacKanbanInk[0];
-        vec3 inkCol = mix(inkDay, uFacKanbanInk[0], uWindowDusk);
-        float inkK = mix(${f5(KANBAN_DAY_INK)}, 1.0, uWindowDusk);
+        // With the fuse on the night ink is a pale tint of its own ground,
+        // never a white that burns nor a signal's white: the glyph reads by
+        // value inside the colour (a table per ground, made in JS; the fuse
+        // off fills it with today's light ink).
+        vec3 inkCol = mix(inkDay, uFacKanbanInkN[bgI], uWindowDusk);
+        // With the fuse on the day ink is full: the sign has its own voice (D4-3).
+        float inkK = mix(uFacFamOn > 0.5 ? 1.0 : ${f5(KANBAN_DAY_INK)}, 1.0, uWindowDusk);
         kanAlb = mix(bg, inkCol, ink * inkK);
         kanMean = mix(bg, inkCol, inkK * lineCov * ${f5(0.5 * (glyphCoverage('solid') + glyphCoverage('vpair')) * KANBAN_GLYPH.hpair)});
       }
@@ -592,11 +786,17 @@ const FRAGMENT_MAIN = /* glsl */ `
   glassM *= 1.0 - max(kanM, kanKill);
   recM *= 1.0 - max(kanM, kanKill);
 
-  vec3 wall = mix(uFacWallA, uFacWallB, r0);
+  // The wall, per building, from the vertex stage: the family's or the district's.
+  vec3 wall = vFamWall;
+  // The family's glass and mirror replace the district's (D4-3; without a family these are the material's own).
+  vec3 glassBase = vFamGlass;
+  float reflBoost = vFamCfg.z;
   float fNight = 1.0;
 #if !defined( FACADE_BAKED ) && defined( USE_COLOR )
-  // The per-instance shade the city dealt (0.85-1.15), now a gentle variation of a real wall.
-  wall *= clamp(dot(vColor.rgb, vec3(0.3333)) * uFacTintGain, 0.92, 1.08);
+  // The per-instance shade the city dealt (0.85-1.15), now a gentle variation
+  // of a real wall — in a family's own range (D4-3: it never reads vColor to
+  // pick the family, only this shade, as before).
+  wall *= clamp(dot(vColor.rgb, vec3(0.3333)) * uFacTintGain, vFamCfg.x, vFamCfg.y);
   // Night energy of this instance (D2-2, cityFabric.ts): red minus blue, 0 for every grey tower tint.
   fNight = clamp(1.0 - (vColor.r - vColor.b), 0.0, 1.0);
   // The fabric row's value plane (D2-2, Yui b): green over the red–blue mean,
@@ -607,7 +807,7 @@ const FRAGMENT_MAIN = /* glsl */ `
   // A hint of slab-to-slab variation, gone before it could alias.
   wall *= 1.0 + 0.06 * (facadeRand(rowId ^ 0x2545f491u) - 0.5) * nearY;
 
-  vec3 glass = uFacGlass * ${f5(GLASS_GAIN)} * mix(1.0, 0.65 + 0.9 * k3, nearX * nearY);
+  vec3 glass = glassBase * ${f5(GLASS_GAIN)} * mix(1.0, 0.65 + 0.9 * k3, nearX * nearY);
   glass = mix(wall * 0.5, glass, uFacContrast);
   // The share of the facade the sign covers that was glass: the fill below
   // lifts a sign as much as it lifted the wall-and-glass mix it replaced.
@@ -617,9 +817,12 @@ const FRAGMENT_MAIN = /* glsl */ `
     // than the station's own graphics): its albedo takes the luminance of
     // the wall-and-glass it covers, so it neither punches a dark hole nor
     // lights a pale one — and the 駅名標 in front keeps its contrast (Lena).
-    vec3 kanFace = mix(wall, uFacGlass * ${f5(GLASS_GAIN)}, kanGlassShare);
+    vec3 kanFace = mix(wall, glassBase * ${f5(GLASS_GAIN)}, kanGlassShare);
     float kanLum = max(dot(kanMean, vec3(0.2126, 0.7152, 0.0722)), 1e-3);
     kanDay = clamp(${f5(KANBAN_DAY_VALUE)} * dot(kanFace, vec3(0.2126, 0.7152, 0.0722)) / kanLum, ${f5(KANBAN_DAY_MIN)}, 1.0);
+    // D4-3: by day the sign keeps a value of its own, not its wall's (the
+    // veto «el rótulo iguala el valor de su fachada» is lifted by the acta).
+    if (uFacFamOn > 0.5) kanDay = mix(vKanB.w, kanDay, uWindowDusk);
   }
   vec3 accent = uFacAccent;
 #ifdef FACADE_BAKED
@@ -628,6 +831,21 @@ const FRAGMENT_MAIN = /* glsl */ `
 
   vec3 alb = wall;
   float glassAll = 0.0;
+  // The loud districts' shop floor (D4-3): per bay, its sign's colour, whether
+  // it has one, whether its shutter is down after dark, and its lit colour.
+  float fasM = 0.0;
+  int fasI = 0;
+  float shopVar = 1.0;
+  vec3 shopCol = meanLitAll;
+  if (loud) {
+    fasI = int(min(3.0, floor(k2 * 4.0)));
+    // No hash of its own: on the shop floor the per-window dice (k0..k3,
+    // per bay and face) are free — no window is drawn there. A shop is dark
+    // (shutter down), dim or bright; its sign takes one of the palette's
+    // colours at its own value, or there is none.
+    shopVar = k3 < ${f5(SHOP_DARK_SHARE)} ? 0.12 : 0.5 + 0.9 * k0;
+    shopCol = uFacLit[int(min(3.0, floor(k0 * 4.0)))];
+  }
   if (brick) {
     // Red brick in courses (mortar every 0.3 u, filtered away with distance),
     // a stone band at every floor line and a stone base.
@@ -642,14 +860,31 @@ const FRAGMENT_MAIN = /* glsl */ `
   } else if (skin) {
     // Fukuoka: a smooth mirrored skin and ONE observation band — no storeys.
     float bandM = facadeStep(fH * 0.74, fp.y, py) * (1.0 - facadeStep(fH * 0.74 + 4.0, fp.y, py));
-    alb = mix(wall, glass, bandM);
+    if (fam) {
+      // D4-3: the drum becomes a curtain wall — its storeys and bays drawn
+      // as glass on the family's mullions, box-filtered like any facade (no
+      // moire), the observation band kept. Night stays the band's.
+      float gridM = max(winX * facadePulse(cell.y, win.z, win.w, cd.y) * belowPar, bandM);
+      alb = mix(wall, glass, gridM);
+      glassAll = gridM;
+    } else {
+      alb = mix(wall, glass, bandM);
+      glassAll = 0.55 + 0.45 * bandM;
+    }
     glassM = bandM;
-    glassAll = 0.55 + 0.45 * bandM;
     recM = 0.0;
   } else {
     alb = mix(alb, uFacPlinth, 1.0 - upper);
     alb = mix(alb, glass, shopM);
     alb = mix(alb, accent, stripM * (1.0 - upper));
+    if (loud) {
+      // D4-3, loud districts: a sign over most shops (看板 over the shutter),
+      // one colour per bay from the district's sign palette at its own value
+      // (0.55-1), some bays without; it covers the accent strip there. The
+      // bay's edges are the shopfront's (shopX): one new step, no new hash.
+      fasM = shopX * facadeStep(fh * 0.7, fp.y, py) * topM * (1.0 - upper) * step(${f5(FASCIA_NONE_SHARE)}, k1);
+      alb = mix(alb, uFacKanban[fasI] * (0.55 + 0.45 * k3), fasM);
+    }
     alb = mix(alb, glass, glassM);
     alb = mix(alb, glass * ${f5(REVEAL_DARK)}, recM);
     glassAll = glassM + shopM;
@@ -688,7 +923,7 @@ const FRAGMENT_MAIN = /* glsl */ `
   vec3 fSky = vec3(0.55, 0.62, 0.7);
 #endif
   float fres = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
-  vec3 reflE = fSky * (mix(${f5(REFLECT_NORMAL)}, ${f5(REFLECT_GRAZING)}, fres) + uFacReflect) * clamp(glassAll - recM * ${f5(1 - REVEAL_DARK)}, 0.0, 1.0) * mix(1.0, ${f5(NIGHT_REFLECT)}, uWindowDusk);
+  vec3 reflE = fSky * (mix(${f5(REFLECT_NORMAL)}, ${f5(REFLECT_GRAZING)}, fres) + reflBoost) * clamp(glassAll - recM * ${f5(1 - REVEAL_DARK)}, 0.0, 1.0) * mix(1.0, ${f5(NIGHT_REFLECT)}, uWindowDusk);
   vec3 emit = reflE;
   // A sign face is glossy (acrylic over a light box): it mirrors the sky as
   // the glass it covers did, in the share that glass had of the facade — so
@@ -696,13 +931,13 @@ const FRAGMENT_MAIN = /* glsl */ `
   // its facade by hue. Matched on albedo alone, a sign in shade lost the sky
   // the windows mirrored and punched a dark hole (Nagoya, the near corner).
   if (kanM > 0.0) {
-    emit += fSky * (mix(${f5(REFLECT_NORMAL)}, ${f5(REFLECT_GRAZING)}, fres) + uFacReflect) * (kanM * kanGlassShare) * mix(1.0, ${f5(NIGHT_REFLECT)}, uWindowDusk);
+    emit += fSky * (mix(${f5(REFLECT_NORMAL)}, ${f5(REFLECT_GRAZING)}, fres) + reflBoost) * (kanM * kanGlassShare) * mix(1.0, ${f5(NIGHT_REFLECT)}, uWindowDusk);
   }
 
   // Night: the 0.2.3 rule per window, folding into storey bands and then into the mean.
   float dusk = uWindowDusk;
   float onShare = clamp((dusk - 0.02) / 0.9, 0.0, 1.0);
-  vec3 meanLit = (uFacLit[0] + uFacLit[1] + uFacLit[2] + uFacLit[3]) * 0.25;
+  vec3 meanLit = meanLitAll;
   float litOne = step(k0, uFacLitChance) * step(1.0 - dusk, 0.08 + 0.9 * k1);
   vec3 litCol = uFacLit[int(min(3.0, floor(k2 * 4.0)))];
   float rowVar = mix(1.0, 0.3 + 1.4 * facadeRand(rowId ^ 0x5bd1e995u), nearY);
@@ -712,7 +947,13 @@ const FRAGMENT_MAIN = /* glsl */ `
   emit += winE * gain * glassM * fNight;
   // Shopfronts: most of a street's ground floor stays lit after dark —
   // dimly, and folded like the windows once it is a sliver of a pixel.
-  emit += meanLit * shopM * onShare * ${f5(SHOP_GLOW)} * uFacEmis * mix(${f5(BAND_TRIM)}, 1.0, nearX * nearY) * fNight;
+  emit += shopCol * shopM * onShare * ${f5(SHOP_GLOW)} * uFacEmis * mix(${f5(BAND_TRIM)}, 1.0, nearX * nearY) * fNight * shopVar;
+  if (fasM > 0.0) {
+    // The shop signs after dark: their own colour, deepened like the column
+    // signs and scaled to the lit windows' radiant sum (uFacFasN, made in JS),
+    // at FASCIA_NIGHT of a lit window × the building's multiplier.
+    emit += uFacFasN[fasI] * (fasM * onShare * uFacEmis * vKanLoud * ${f5(FASCIA_NIGHT)} * mix(${f5(KANBAN_LOUD_FAR)}, 1.0, nearX * nearY) * fNight);
+  }
   // Signs after dark: the windows' switch-on curve (onShare, no threshold of
   // their own) and the windows' mean energy per unit of facade, so the face
   // keeps its night energy; the colour is normalised to the lit windows'
@@ -720,10 +961,16 @@ const FRAGMENT_MAIN = /* glsl */ `
   if (kanM > 0.0) {
     // Normalised by radiant sum, not luminance: same energy as the windows,
     // and a blue sign stays blue instead of being pushed to a pale white.
-    vec3 kanNight = pow(kanAlb, vec3(${f5(KANBAN_NIGHT_DEEPEN)}));
-    float kanL = max(dot(pow(kanMean, vec3(${f5(KANBAN_NIGHT_DEEPEN)})), vec3(1.0)), 1e-3);
+    // A loud sign deepens further (D4-3): neon reads as colour, not as one more window.
+    float kanDeep = loud ? ${f5(KANBAN_LOUD_DEEPEN)} : ${f5(KANBAN_NIGHT_DEEPEN)};
+    vec3 kanNight = pow(kanAlb, vec3(kanDeep));
+    float kanL = max(dot(pow(kanMean, vec3(kanDeep)), vec3(1.0)), 1e-3);
     float kanScale = min(dot(meanLit, vec3(1.0)) / kanL, ${f5(KANBAN_NIGHT_SCALE_MAX)});
-    emit += kanNight * kanScale * kanM * onShare * uFacEmis * uFacLitChance * kanTrim * ${f5(LEGACY_WINDOW_FRACTION)} * fNight;
+    // D4-3: in a loud district the sign outshines the windows — a multiple of
+    // a LIT window's radiance (uFacKanbanNight), folding to KANBAN_LOUD_FAR of
+    // it far away; elsewhere the 0.2.4 energy rule, untouched.
+    float kanE = loud ? vKanLoud * mix(${f5(KANBAN_LOUD_FAR)}, 1.0, kanNear) : uFacLitChance * kanTrim * ${f5(LEGACY_WINDOW_FRACTION)};
+    emit += kanNight * kanScale * kanM * onShare * uFacEmis * kanE * fNight;
   }
   // Fill of the face turned from the sun (D2-1): a floor of the indirect
   // light already arriving, on faces with N·L ≤ 0; nothing at night.
@@ -788,10 +1035,22 @@ export function makeFacadeMaterial(opts: FacadeMaterialOptions): THREE.MeshStand
     // palette without signs is share 0, and the program is the same.
     uFacKanban: { value: (k?.colors ?? [0, 0, 0, 0]).map(lin) },
     uFacKanbanInk: { value: [lin(k?.inkLight ?? 0xffffff), lin(k?.inkDark ?? 0)] },
+    // A loud district (D4-3, fuse on) bands more of its signed buildings.
     uFacKanbanCfg: { value: new THREE.Vector4(k?.share ?? 0, k?.maxStoreys ?? 0, k?.bandRows ?? 0, k?.bandShare ?? 0) },
+    // D4-3, per ground colour: the night ink (fuse off: today's light ink) and the shop sign's night colour.
+    uFacKanbanInkN: { value: (k?.colors ?? [0, 0, 0, 0]).map((c) => (GFX.facadeFamilies ? kanbanNightInk(c) : lin(k?.inkLight ?? 0xffffff))) },
+    uFacFasN: { value: (k?.colors ?? [0, 0, 0, 0]).map((c) => fasciaNight(c, p.lit)) },
     uFacKanbanW: { value: new THREE.Vector2(...clampWidth(k?.colWidth)) },
     uFacKanbanOn: FACADE_KANBAN_UNIFORM,
     uFacFillOn: FACADE_FILL_UNIFORM,
+    // D4-3: families (on, forced index or -1), the shared fuse, the sign multiplier.
+    uFacFam: { value: new THREE.Vector2(GFX.facadeFamilies && opts.families ? 1 : 0, opts.family ?? -1) },
+    uFacFamMask: { value: new THREE.Vector2(...(opts.familyMask ?? [FAMILY_ALL, FAMILY_ALL])) },
+    uFacFamOn: FACADE_FAMILY_UNIFORM,
+    uFacKanbanNight: { value: opts.kanbanNight ?? 1 },
+    uFacTrack: FACADE_TRACK_UNIFORM,
+    uFacTokyo: FACADE_TOKYO_UNIFORM,
+    uFacStops: FACADE_STOPS_UNIFORM,
   }
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: ROUGH_WALL, metalness: 0, emissive: 0xffffff })
   const baked = !!opts.baked

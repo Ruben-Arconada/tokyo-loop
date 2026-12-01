@@ -1,9 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import {
   ARCHETYPES,
   BAND_TRIM,
+  FACADE_FAMILIES,
+  FAMILY_ON_PALETTES,
+  KANBAN_LOUD_DEEPEN,
+  KANBAN_LOUD_INK,
+  KANBAN_BOARD_WEDGE,
+  KANBAN_NIGHT_BOOST,
+  districtPalette,
+  kanbanNightMultiplier,
   FACADE_PALETTES,
   FLOOR_H,
   KANBAN,
@@ -316,7 +324,16 @@ test('pseudo-glifos: un bloque macizo o dos barras paralelas, y se funden antes 
   assert.ok(px0 >= 2 && px1 > px0, `${px0}..${px1}`)
 })
 
-test('noche: nunca más energía que las ventanas que tapa, y la misma curva de encendido (Diego, acta)', () => {
+test('noche, fuera de los distritos ruidosos (y con ?facadefam=off en todos): nunca más energía que las ventanas que tapa, y la misma curva de encendido (Diego, acta)', () => {
+  // D4-3 lifts this rule ONLY where a material carries uFacKanbanNight > 1
+  // (youth and downtown with the fuse on); everywhere else the formula is the
+  // 0.2.4 one, character for character.
+  assert.match(SHADER, /float kanE = loud \? vKanLoud \* mix\(\$\{f5\(KANBAN_LOUD_FAR\)\}, 1\.0, kanNear\) : uFacLitChance \* kanTrim \* \$\{f5\(LEGACY_WINDOW_FRACTION\)\};/)
+  assert.match(SHADER, /bool loud = vKanLoud > 1\.0;/)
+  // The per-building multiplier is the material's, or 1 behind a 駅名標: never raised in the vertex stage.
+  assert.match(SHADER, /float kLoud = uFacKanbanNight;/)
+  assert.deepEqual([...SHADER.matchAll(/\bkLoud = ([^;]+);/g)].map((m) => m[1]).sort(), ['1.0', 'uFacKanbanNight'])
+  assert.match(SHADER, /vKanLoud = kLoud;/)
   for (const [k, v] of Object.entries(KANBAN_NIGHT_TRIM)) assert.ok(v > 0 && v <= 1, `${k} ${v}`)
   // Far, the windows have folded into storey bands at BAND_TRIM of their mean:
   // a sign there may take that much and no more (Aiko: density, never energy).
@@ -353,4 +370,195 @@ test('estático y en el MISMO programa: fusibles por uniform, sin #define, glifo
   const between = SHADER.slice(guard, calls[0].index)
   const depth = (between.match(/\{/g) ?? []).length - (between.match(/\}/g) ?? []).length
   assert.ok(depth >= 1, 'la llamada al glifo está dentro del bloque de la máscara')
+})
+
+// ————————————————————————————————————————————————————————————————
+// D4-3 (design meeting 4): the signs get their own voice — their own value
+// by day and, in youth and downtown, a night above the windows — and the
+// finish families colour the walls. What the acta's accessibility and
+// attribution conditions ask, on the real palettes and the families' array,
+// emission apart from albedo.
+// ————————————————————————————————————————————————————————————————
+
+/** The white of a lamp or a tell-tale: the fourth signal colour of the D4-3 conditions (none is lit in the world). */
+const SIGNAL_WHITE = 0xffffff
+const toLinear = (c: number) => {
+  const v = c / 255
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+}
+const toSrgb8 = (v: number) => Math.round(255 * Math.min(1, Math.max(0, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)))
+const linOf = (hex: number) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map(toLinear)
+const hexOf = (l: number[]) => l.map(toSrgb8).reduce((a, c) => (a << 8) | c, 0)
+/** A colour raised to `p` in linear light and shown at full brightness: what a deepened sign glows as (the energy scale only multiplies). */
+const deepen = (hex: number, p: number) => {
+  const l = linOf(hex).map((v) => v ** p)
+  const k = 1 / Math.max(...l, 1e-6)
+  return hexOf(l.map((v) => v * k))
+}
+/** A loud sign's night glyph: a pale tint of its ground (KANBAN_LOUD_INK, normalised), then deepened like the ground. */
+const loudInk = (hex: number) => {
+  const l = linOf(hex).map((v) => v ** KANBAN_LOUD_INK)
+  const k = 1 / Math.max(...l, 1e-6)
+  return deepen(hexOf(l.map((v) => v * k)), KANBAN_LOUD_DEEPEN)
+}
+/** Machado, Oliveira & Fernandes 2009, severity 1, in linear RGB. */
+const CVD: Record<'protan' | 'deutan', number[][]> = {
+  protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+  deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+}
+const simulate = (hex: number, m: number[][]) => {
+  const l = linOf(hex)
+  return hexOf(m.map((r) => Math.max(0, Math.min(1, r[0] * l[0] + r[1] * l[1] + r[2] * l[2]))))
+}
+const DISTRICTS = Object.keys(FACADE_PALETTES) as (keyof typeof FACADE_PALETTES)[]
+const LOUD = (d: string) => kanbanNightMultiplier(d, true) > 1
+
+/** With the fuse on every district's night glyph is a pale tint of its ground (facadeShader kanbanNightInk), deepened like it. */
+const tintInk = (hex: number) => {
+  const l = linOf(hex).map((v) => v ** KANBAN_LOUD_INK)
+  const k = 1 / Math.max(...l, 1e-6)
+  return hexOf(l.map((v) => v * k))
+}
+/** Every colour a sign or a loud shop floor EMITS after dark with the fuse on, per district. */
+function nightEmitters(d: keyof typeof FACADE_PALETTES): [string, number][] {
+  const p = districtPalette(d, true)
+  const out: [string, number][] = []
+  for (const c of p.kanban?.colors ?? []) {
+    if (LOUD(d)) {
+      // The column/panel sign and the shop sign over the shutter (the same colour, deepened), and the glyph.
+      out.push([`${d} rótulo #${c.toString(16)}`, deepen(c, KANBAN_LOUD_DEEPEN)])
+      out.push([`${d} glifo #${c.toString(16)}`, loudInk(c)])
+    } else {
+      out.push([`${d} rótulo #${c.toString(16)}`, nightOf(c)])
+      out.push([`${d} glifo #${c.toString(16)}`, nightOf(tintInk(c))])
+    }
+  }
+  // The loud shop floor: the sign over each shop (the kanban colours, deepened) and each shop's own lit colour.
+  if (LOUD(d)) for (const c of p.lit) out.push([`${d} tienda/ventana #${c.toString(16)}`, c])
+  return out
+}
+
+test('D4-3 colores de señal: todo color de rótulo y toda emisión de los distritos ruidosos a ΔE2000 ≥ 15 del rojo, verde, amarillo y blanco', () => {
+  for (const d of DISTRICTS) {
+    const p = districtPalette(d, true)
+    const k = p.kanban
+    // Every colour of a sign by day: its ground at its own value (and a loud shop sign down to 0.55 of it), and both inks.
+    const day: [string, number][] = (k?.colors ?? []).flatMap((c): [string, number][] => [
+      [`${d} rótulo de día #${c.toString(16)}`, c],
+      [`${d} rótulo de día ×0,55 #${c.toString(16)}`, hexOf(linOf(c).map((v) => v * 0.55))],
+    ])
+    if (k) day.push([`${d} tinta clara #${k.inkLight.toString(16)}`, k.inkLight], [`${d} tinta oscura #${k.inkDark.toString(16)}`, k.inkDark])
+    for (const [tag, c] of [...day, ...nightEmitters(d)]) {
+      for (const sig of [...SIGNAL_COLOURS, SIGNAL_WHITE]) {
+        const de = deltaE2000(c, sig)
+        assert.ok(de >= KANBAN_SIGNAL_DE, `${tag} → #${c.toString(16)} a ΔE ${de.toFixed(1)} de #${sig.toString(16)}`)
+      }
+    }
+  }
+  // The fuse-on palettes only move colours; with the fuse off they are today's (facadeLayout.test.ts).
+  for (const [d, o] of Object.entries(FAMILY_ON_PALETTES)) assert.ok(o.kanbanColors || o.lit, d)
+})
+
+test('D4-3 bajo 6 m y a menos de 40 u: los emisores conservan ΔE ≥ 15 de las señales también en deutan y protan (Lena)', () => {
+  for (const d of DISTRICTS) {
+    // Signs from the second storey (3.4 u) and, in the loud districts, the shop floor: all under 6 m somewhere.
+    for (const [tag, c] of nightEmitters(d)) {
+      for (const [kind, m] of Object.entries(CVD)) {
+        for (const sig of SIGNAL_COLOURS) {
+          const de = deltaE2000(simulate(c, m), simulate(sig, m))
+          assert.ok(de >= KANBAN_SIGNAL_DE, `${tag} (${kind}) a ΔE ${de.toFixed(1)} de #${sig.toString(16)}`)
+        }
+      }
+    }
+  }
+})
+
+test('D4-3 ningún emisor rojo o verde saturado (de ellos depende un aspecto de señal) y nada parpadea', () => {
+  const sat = (hex: number) => {
+    const c = hsv(hex)
+    return { red: (c.h >= 330 || c.h <= 30) && c.s >= 0.6, green: c.h >= 90 && c.h <= 165 && c.s >= 0.6 }
+  }
+  for (const d of DISTRICTS) {
+    for (const [tag, c] of nightEmitters(d)) {
+      const s = sat(c)
+      assert.ok(!s.red && !s.green, `${tag} → #${c.toString(16)}`)
+    }
+  }
+  // Static: the loud signs and the shop floor read no clock either.
+  const frag = SHADER.slice(SHADER.indexOf('const FRAGMENT_MAIN'), SHADER.indexOf('export function makeFacadeMaterial'))
+  assert.ok(!/uTime|time\b|sin\(/.test(frag))
+})
+
+test('D4-3 albedo de día de las familias frente a rojo, verde y amarillo: ΔE ≥ 15 en todo su rango de sombra (bajo 6 m y a < 20 u)', () => {
+  for (const f of FACADE_FAMILIES) {
+    for (const wall of [f.wallA, f.wallB]) {
+      for (const k of [f.shade[0], 1, f.shade[1]]) {
+        const c = hexOf(linOf(wall).map((v) => v * k))
+        for (const sig of SIGNAL_COLOURS) {
+          const de = deltaE2000(c, sig)
+          assert.ok(de >= KANBAN_SIGNAL_DE, `${f.name} #${wall.toString(16)} ×${k} a ΔE ${de.toFixed(1)} de #${sig.toString(16)}`)
+        }
+      }
+    }
+  }
+})
+
+test('D4-3 multiplicador nocturno: 1 fuera de youth y downtown con las dos tablas de energía, nunca leído de fNight, y la energía por instancia idéntica con el fusible', () => {
+  // Today's table, read from the fabric's own source (D4-2's file is not imported: it pulls three),
+  // and the one D4-2 integrates (other 0.22 → 0.6, youth 0.9 → 0.96).
+  // (After the merge D4-2 keeps it in fabricContract.ts, as FABRIC_NIGHT_ENERGY_D2: read whichever holds it.)
+  const contract = new URL('../src/game/fabricContract.ts', import.meta.url)
+  const src = readFileSync(new URL('../src/game/cityFabric.ts', import.meta.url), 'utf8') + (existsSync(contract) ? readFileSync(contract, 'utf8') : '')
+  const m = /FABRIC_NIGHT_ENERGY\w* = Object\.freeze\(\{[\s\S]*?youth: ([\d.]+)[\s\S]*?other: ([\d.]+)/.exec(src)!
+  const today = { youth: Number(m[1]), other: Number(m[2]) }
+  const d42 = { youth: 0.96, other: 0.6 }
+  // What cityFabric.ts writes per lot (mean = row shade, red − blue = 1 − energy, green = the row plane) and City.ts per tower (grey shade).
+  const fabricColour = (energy: number, shade: number, plane: number) => {
+    const split = (1 - energy) / 2
+    return [shade + split, shade + (plane - 1) / 2, shade - split]
+  }
+  // The shader's decode (facadeShader.ts), which D4-3 does not touch.
+  const decode = (c: number[]) => ({ fNight: Math.min(1, Math.max(0, 1 - (c[0] - c[2]))), fabric: c[0] > c[2] })
+  for (const t of [today, d42]) {
+    for (const e of [t.youth, t.other]) {
+      for (const [shade, plane] of [[1.08, 1], [0.92, 0.66]]) {
+        const c = decode(fabricColour(e, shade, plane))
+        assert.ok(Math.abs(c.fNight - e) < 1e-9, `energía ${e}`)
+        assert.ok(c.fabric, `con energía ${e} el lote sigue siendo tejido (r > b)`)
+      }
+    }
+    for (let shade = 0.85; shade <= 1.1501; shade += 0.05) assert.equal(decode([shade, shade, shade]).fNight, 1)
+    // The multiplier is the material's, per district: never a function of the instance (nor of the table).
+    for (const d of DISTRICTS) {
+      const k = kanbanNightMultiplier(d, true)
+      assert.equal(k > 1, d === 'youth' || d === 'downtown', d)
+      assert.equal(kanbanNightMultiplier(d, false), 1)
+    }
+  }
+  // In the shader the loud switch is the uniform alone, and fNight still multiplies the signs exactly as before.
+  const loudLine = /bool loud = ([^;]*);/.exec(SHADER)![1]
+  assert.equal(loudLine, 'vKanLoud > 1.0')
+  assert.match(SHADER, /emit \+= kanNight \* kanScale \* kanM \* onShare \* uFacEmis \* kanE \* fNight;/)
+  assert.match(SHADER, /fNight = clamp\(1\.0 - \(vColor\.r - vColor\.b\), 0\.0, 1\.0\);/)
+  // City sets the multiplier per district material, with the fuse.
+  const city = readFileSync(new URL('../src/game/City.ts', import.meta.url), 'utf8')
+  assert.match(city, /kanbanNight: kanbanNightMultiplier\(theme, GFX\.facadeFamilies\)/)
+  assert.deepEqual(Object.keys(KANBAN_NIGHT_BOOST).sort(), ['downtown', 'youth'])
+})
+
+test('D4-3 lectura ferroviaria: detrás del 駅名標 del maquinista parado ningún edificio ruidoso lleva rótulo (la cuña del tablero ampliado)', () => {
+  // The stopped driver's board spans 23°-32° to its side; grown by its own size, 14°-41°.
+  // The wedge reaches from the line out to KANBAN_BOARD_WEDGE.tan on the board's side.
+  assert.ok(Math.atan(KANBAN_BOARD_WEDGE.tan) >= (41 * Math.PI) / 180, `${KANBAN_BOARD_WEDGE.tan}`)
+  assert.ok(KANBAN_BOARD_WEDGE.len > 0 && KANBAN_BOARD_WEDGE.len < 200, 'no alcanza la parada siguiente (Dōtonbori queda a 161 u de la de Fushimi)')
+  const vert = SHADER.slice(SHADER.indexOf('// The loud sign rule (D4-3) is per building'), SHADER.indexOf('const FRAGMENT_PARS'))
+  assert.match(vert, /for \(int i = 0; i < \$\{FACADE_STOP_COUNT\}; i\+\+\)/)
+  assert.match(vert, /KANBAN_BOARD_WEDGE\.len/)
+  assert.match(vert, /KANBAN_BOARD_WEDGE\.tan/)
+  // Behind the board: no sign at all, no loud rule (so no shop signs either).
+  assert.match(vert, /kEligible && !kBoard &&/)
+  assert.match(vert, /if \(kBoard\) kLoud = 1\.0;/)
+  // City fills the stops from the stopped eye and the door side, once.
+  const city = readFileSync(new URL('../src/game/City.ts', import.meta.url), 'utf8')
+  assert.match(city, /FACADE_STOPS_UNIFORM\.value\[s\]\.set\(p\.x \+ tg\.x \* STOPPED_EYE\.z, p\.z \+ tg\.z \* STOPPED_EYE\.z, tg\.x \* k, tg\.z \* k\)/)
 })

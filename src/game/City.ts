@@ -12,14 +12,15 @@ import { tagGroup } from './worldHash'
 import { drawDistance } from './drawDistance'
 import { SignUploadWindow, dwellFillOrder, signWanted, SignCatchUp, catchUpOrder, firstMissing } from './signResidency'
 import { perfMark } from './PerfLog'
-import { DRIVER_BOARD, LEGACY_FIXTURES, LEGACY_LAMP_ZS, NAME_BOARD, RETIRED_LEGACY_POOLS, VENDING, legacyPoolCounts, type StationKitPlanEntry } from './stationKitRecipe'
+import { DRIVER_BOARD, LEGACY_FIXTURES, LEGACY_LAMP_ZS, NAME_BOARD, RETIRED_LEGACY_POOLS, STOPPED_EYE, VENDING, legacyPoolCounts, type StationKitPlanEntry } from './stationKitRecipe'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { GFX } from './gfxFlags'
-import { makeFacadeMaterial, bakeFacadeAttributes, setFacadeSeason } from './facadeShader'
-import { FABRIC_COAST, fabricCrossingT, tangentYaw, towerYaw, type FabricObstacle } from './cityFabricLayout.ts'
+import { FACADE_STOPS_UNIFORM, FACADE_STOP_COUNT, FACADE_TOKYO_UNIFORM, FACADE_TRACK_UNIFORM, makeFacadeMaterial, bakeFacadeAttributes, setFacadeSeason } from './facadeShader'
+import { FABRIC, FABRIC_COAST, fabricCrossingT, tangentYaw, towerYaw, type FabricObstacle } from './cityFabricLayout.ts'
 import { buildCityFabric, type CityFabric } from './cityFabric'
 import { timeBuild } from './buildTimes.ts'
-import { FACADE_PALETTES, LANDMARK_PALETTES, TOKYO_FLOOR_H } from './facadeLayout.ts'
+import { FAMILY_GLASS, FAMILY_MASKS, LANDMARK_PALETTES, NAGOYA_TOWER_SEED, TOKYO_FLOOR_H, districtPalette, familyAt, familyTrackPolyline, kanbanNightMultiplier, takesFamily, type FamilySite } from './facadeLayout.ts'
+import type { FabricLot } from './cityFabricTypes'
 
 /**
  * One shadow for several casters. A landmark built of separate meshes is a
@@ -230,6 +231,10 @@ export class City {
   readonly shellRefusals: Record<string, number> = {}
   /** Every background tower as built — centre, size and turn — for the fabric to keep clear of (D2-2). */
   readonly towerFootprints: FabricObstacle[] = []
+  /** Dev only (D4-3 audit): every tower built, with its station, flank, district and height. */
+  private readonly towerFamilyLog: { station: number; side: number; district: string; x: number; z: number; h: number }[] = []
+  /** Where the finish families are dealt (D4-3): the line, Tokyo's station, and each district's masks. */
+  private readonly familySites = new Map<string, FamilySite>()
   /** The urban fabric (cityFabric.ts); null under `?fabric=off`. */
   readonly fabric: CityFabric | null
 
@@ -238,6 +243,7 @@ export class City {
     this.track = track
     this.kitPlan = kitPlan
     this.shells = shells
+    this.fillFacadeSite()
     this.buildBuildings()
     this.buildPlatforms()
     // The urban fabric (D2-2) after the platforms: it keeps clear of the
@@ -259,6 +265,87 @@ export class City {
     // open on stand-ins. If the game starts elsewhere the first update moves
     // the set like any teleport.
     this.retargetSigns(FIRST_SIGN_TARGET)
+    if (import.meta.env.DEV && GFX.facadeFamilies && !GFX.facadeLegacy) this.auditFamilies()
+  }
+
+  /**
+   * The shared facade uniforms D4-3 reads in the vertex stage, filled once
+   * before anything compiles (nothing per frame): the track polyline the
+   * families measure «near the line» on, Tokyo's station, and per station
+   * the stopped driver's eye and the line's direction there (the 駅名標
+   * wedge; |direction| 2 when the board is on the driver's right).
+   */
+  private fillFacadeSite() {
+    const poly = familyTrackPolyline(this.track)
+    FACADE_TRACK_UNIFORM.value.forEach((v, i) => v.set(poly[4 * i], poly[4 * i + 1], poly[4 * i + 2], poly[4 * i + 3]))
+    if (N > FACADE_STOP_COUNT) throw new Error(`City: ${N} estaciones y el sombreador de fachada guarda ${FACADE_STOP_COUNT}`)
+    const p = new THREE.Vector3()
+    const tg = new THREE.Vector3()
+    for (let s = 0; s < N; s++) {
+      const t = this.track.markerFor(s).tFraction
+      this.track.pointAt(t, p)
+      this.track.tangentAt(t, tg)
+      tg.y = 0
+      tg.normalize()
+      if (s === 0) FACADE_TOKYO_UNIFORM.value.set(p.x, p.z)
+      const k = STATIONS[s].doorSide === 'left' ? 1 : 2
+      FACADE_STOPS_UNIFORM.value[s].set(p.x + tg.x * STOPPED_EYE.z, p.z + tg.z * STOPPED_EYE.z, tg.x * k, tg.z * k)
+    }
+    const tokyo = { x: FACADE_TOKYO_UNIFORM.value.x, z: FACADE_TOKYO_UNIFORM.value.y }
+    for (const d of THEME_GROUPS) {
+      const tier = STATIONS.find((st) => st.theme.district === d)?.theme.tier ?? 'mid'
+      this.familySites.set(d, { ...FAMILY_MASKS[tier], track: poly, tokyo })
+    }
+  }
+
+  /**
+   * Dev, once (D4-3): the finish families on the plan the game BUILT, against
+   * the acta's anti-pattern rules — at most two adjacent towers of one family
+   * per station and flank, no fabric row with one family six lots running.
+   * The towers are only here (City deals them); the fabric rule is also held
+   * by test/facadeLayout.test.ts on the node plan. Written to
+   * `data-facade-families`; a breach warns, it does not stop the game.
+   */
+  private auditFamilies() {
+    const runOf = (fams: number[]) => {
+      let max = 0
+      let cur = 0
+      let prev = -1
+      for (const f of fams) {
+        cur = f >= 0 && f === prev ? cur + 1 : f >= 0 ? 1 : 0
+        prev = f
+        max = Math.max(max, cur)
+      }
+      return max
+    }
+    let towerRun = 0
+    const counts = [0, 0, 0, 0, 0]
+    for (let s = 0; s < N; s++) {
+      for (const side of [-1, 1]) {
+        const fams = this.towerFamilyLog
+          .filter((t) => t.station === s && t.side === side)
+          .map((t) => (takesFamily(t.h) ? familyAt(t.x, t.z, this.familySites.get(t.district)!) : -1))
+        for (const f of fams) if (f >= 0) counts[f]++
+        towerRun = Math.max(towerRun, runOf(fams))
+      }
+    }
+    const rows = new Map<string, FabricLot[]>()
+    for (const lot of this.fabric?.plan.lots ?? []) {
+      const key = `${lot.side}:${lot.row}`
+      let list = rows.get(key)
+      if (!list) rows.set(key, (list = []))
+      list.push(lot)
+    }
+    let fabricRun = 0
+    for (const list of rows.values()) {
+      list.sort((a, b) => a.t - b.t)
+      fabricRun = Math.max(fabricRun, runOf(list.map((l) => (takesFamily(l.height + FABRIC.sink) && this.familySites.has(l.district) ? familyAt(l.x, l.z, this.familySites.get(l.district)!) : -1))))
+    }
+    const report = { towers: this.towerFamilyLog.length, towerRun, fabricRun, counts, ok: towerRun <= 2 && fabricRun <= 5 }
+    if (typeof document !== 'undefined') document.documentElement.dataset.facadeFamilies = JSON.stringify(report)
+    // Like the budget reports: in dev a breach stops the build (it is a plan
+    // the default world deals the same every time, so it cannot pass by luck).
+    if (!report.ok) throw new Error(`City: las familias de acabado rompen la regla anti-patrón ${JSON.stringify(report)}`)
   }
 
   private buildBuildings() {
@@ -300,7 +387,16 @@ export class City {
       } else {
         // The metric facade (facadeShader.ts). The district's old
         // buildingColor is the colour of its glass now; the wall is a wall.
-        material = makeFacadeMaterial({ palette: FACADE_PALETTES[theme], glass: districtGlass(theme) })
+        // D4-3: the towers and the tall fabric blocks of every district take
+        // a finish family, and the loud districts' signs outshine the windows
+        // after dark — both only while `?facadefam` is on.
+        material = makeFacadeMaterial({
+          palette: districtPalette(theme, GFX.facadeFamilies),
+          glass: districtGlass(theme),
+          families: true,
+          kanbanNight: kanbanNightMultiplier(theme, GFX.facadeFamilies),
+          familyMask: [this.familySites.get(theme)!.far, this.familySites.get(theme)!.near],
+        })
       }
       const instanced = new THREE.InstancedMesh(geo, material, perTheme)
       instanced.castShadow = true
@@ -413,6 +509,7 @@ export class City {
         if (globalIdx < perTheme) {
           group.instanced.setMatrixAt(globalIdx, dummy.matrix)
           this.towerFootprints.push({ x: pos.x, z: pos.z, w: width, d: depth, yaw: dummy.rotation.y })
+          if (import.meta.env.DEV) this.towerFamilyLog.push({ station: s, side, district: visualStation.theme.district, x: pos.x, z: pos.z, h: height })
           const shade = 0.85 + this.rngCity() * 0.3
           tintColor.setHex(0xffffff).multiplyScalar(shade)
           group.instanced.setColorAt(globalIdx, tintColor)
@@ -1014,7 +1111,8 @@ export class City {
           // Smooth mirrored skin and ONE observation band, no storeys (acta
           // C9). The district accent still washes it at night, as it did.
           bakeFacadeAttributes(towerGeo, 201, accent)
-          towerMat = makeFacadeMaterial({ palette: LANDMARK_PALETTES.fukuoka, glass: 0x2c3442, mode: 'skin', baked: true, archetype: 2, reflectBoost: 0.1 })
+          // D4-3: in the curtain-glass family, with its storeys drawn (the fuse off: the smooth skin).
+          towerMat = makeFacadeMaterial({ palette: LANDMARK_PALETTES.fukuoka, glass: 0x2c3442, mode: 'skin', baked: true, archetype: 2, reflectBoost: 0.1, families: true, family: FAMILY_GLASS })
         }
         const tower = new THREE.Mesh(towerGeo, towerMat)
         tower.position.set(-70, 55, -40)
@@ -1033,13 +1131,13 @@ export class City {
         // their three city-stream draws each stay exactly as they were.
         const glassTowers = GFX.facadeLegacy
           ? null
-          : makeFacadeMaterial({ palette: LANDMARK_PALETTES.nagoya, glass: 0x3d4658, baked: true, archetype: 2, reflectBoost: 0.45, nightTrim: 0.3 })
+          : makeFacadeMaterial({ palette: LANDMARK_PALETTES.nagoya, glass: 0x3d4658, baked: true, archetype: 2, reflectBoost: 0.45, nightTrim: 0.3, families: true })
         for (let i = 0; i < towerXs.length; i++) {
           const h = 90 + this.rngCity() * 90
           const towerGeo = new THREE.BoxGeometry(14 + this.rngCity() * 10, h, 14 + this.rngCity() * 10)
           let towerMat: THREE.MeshStandardMaterial
           if (glassTowers) {
-            bakeFacadeAttributes(towerGeo, 301 + i)
+            bakeFacadeAttributes(towerGeo, NAGOYA_TOWER_SEED + i)
             towerMat = glassTowers
           } else {
             towerMat = new THREE.MeshStandardMaterial({ color: 0x3d4658, emissive: 0x223355, emissiveIntensity: 0, metalness: 0.4, roughness: 0.35 })
