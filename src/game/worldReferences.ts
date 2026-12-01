@@ -118,12 +118,22 @@ export interface SeasonReference {
  *   to the sheet (vertex colour only; lowered once more after the second
  *   round, which moved this group alone).
  * Two clean loads agreed on all eight.
+ *
+ * Re-captured 2026-12-01 after the team's blind test; three groups differ
+ * from the capture just above and nothing else:
+ * · `scrub` 520 → 310 — no bush on mineral ground (a bush on paving, with no
+ *   contact shadow, was the «spindle floating over the ground» seven judges
+ *   saw from Fukuoka's platform camera); every die still rolled;
+ * · `stationkit-urban`, `stationkit-youth` — the pieces that tell the two
+ *   canopies apart from below, and Dōtonbori's end wall.
+ * The hours, the seasons and the kit's bounce light are uniforms and
+ * keyframes: no hash. Two clean loads agreed on all eight.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '882a24e8', structural: '95c4af08' },
-  summer: { semantic: 'ea78fe73', structural: 'a0c32bc3' },
-  autumn: { semantic: '448974b2', structural: '8895e205' },
-  winter: { semantic: 'f7f3208e', structural: 'd78b3a79' },
+  spring: { semantic: '60517fd6', structural: '66c6fe7d' },
+  summer: { semantic: 'ce9959b6', structural: 'e08e42e9' },
+  autumn: { semantic: '3064eaed', structural: 'f82ce442' },
+  winter: { semantic: '675fa4b2', structural: '3613175c' },
 }
 
 // ————————————————————————————————————————————————————————————————
