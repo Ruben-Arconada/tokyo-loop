@@ -176,7 +176,16 @@ const KEYFRAMES: Keyframe[] = [
   // Sunrise is rose and lilac, never the orange of the evening: the colour of
   // the two ends of the day is what tells them apart without a compass.
   { hour: 6, skyTop: C(0x34467a), skyMid: C(0x8c88aa), skyBottom: C(0xe4b4a4), sunColor: C(0xffc4a0), sunIntensity: 1.3, ambientIntensity: 0.75, hemiSky: C(0x9a94aa), fogColor: C(0xc8b8be), fogNear: 70, fogFar: 1000, phase: 'sunrise' },
-  { hour: 7.5, skyTop: C(0x86a8d4), skyMid: C(0xbccde2), skyBottom: C(0xc4d2ec), sunColor: C(0xe4ecfc), sunIntensity: 2.0, ambientIntensity: 1.1, hemiSky: C(0xaabfe2), fogColor: C(0xb4c6ea), fogNear: 60, fogFar: 1050, phase: 'morning' },
+  // 7:30 is the game's FIRST frame, and this row is the release candidate's own
+  // again — on evidence. In the first blind session seven of seven judges read
+  // the gravel and the sun's side from it and six counted the floors. Three
+  // retunes then tried to make the morning sort before noon by being cooler:
+  // misty (an overcast day: sun side 0 of 7), cool and sunny (noon: 1 of 7),
+  // pink and blue (flat and milky: 2 of 7). A warm low sun is what tells a
+  // player where the light comes from in the first three seconds, and that
+  // matters more than a morning that can be mistaken for an afternoon in an
+  // ordering test. The rest of the day keeps its new, one-way warmth.
+  { hour: 7.5, skyTop: C(0x5f8ad0), skyMid: C(0xa9b6da), skyBottom: C(0xffd9a0), sunColor: C(0xffd4a0), sunIntensity: 2.0, ambientIntensity: 1.1, hemiSky: C(0xa9b4c8), fogColor: C(0xe8d0b8), fogNear: 150, fogFar: 1300, phase: 'morning' },
   { hour: 10, skyTop: C(0x4482dc), skyMid: C(0x88b8ee), skyBottom: C(0xc6e0f6), sunColor: C(0xf6f7ff), sunIntensity: 2.6, ambientIntensity: 1.0, hemiSky: C(0x9cb9e4), fogColor: C(0xc8def6), fogNear: 200, fogFar: 1500, phase: 'midMorning' },
   { hour: 13, skyTop: C(0x1d5cd6), skyMid: C(0x4890ec), skyBottom: C(0x9cc8f6), sunColor: C(0xfffcf6), sunIntensity: 2.75, ambientIntensity: 1.05, hemiSky: C(0xa2bbe6), fogColor: C(0xc4dcf6), fogNear: 220, fogFar: 1600, phase: 'midday' },
   { hour: 16, skyTop: C(0x4a7cc8), skyMid: C(0xa0b6d6), skyBottom: C(0xecd8bc), sunColor: C(0xffd4a0), sunIntensity: 2.45, ambientIntensity: 0.98, hemiSky: C(0xb0b8cc), fogColor: C(0xe4d6c4), fogNear: 170, fogFar: 1350, phase: 'afternoon' },

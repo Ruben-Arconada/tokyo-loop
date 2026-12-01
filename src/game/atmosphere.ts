@@ -168,12 +168,14 @@ export function atmosphereStrengths(i: AtmosphereInput, out: AtmosphereStrengths
 // ── Morning ground mist ────────────────────────────────────────────────────
 
 /**
- * Clock hours of the morning mist: it rises with the first light, holds
- * through sunrise and burns off as the sun climbs. The blind hour test read
- * the 7:30 frame as late afternoon; low, cool air lying on the fields is the
- * one cue the evening never has (dusk air is warm and clear by comparison).
+ * Clock hours of the dawn mist: it rises with the first light, holds through
+ * sunrise and is gone by 7:12 — BEFORE the game's first frame (7:30). It was
+ * tried through to 9:00 so that the morning would never read as an evening;
+ * what it did was turn the opening frame into an overcast day in which no
+ * judge could say where the sun was. Low, cool air on the fields still tells
+ * a dawn from a dusk; it just does not get to sit on the first impression.
  */
-export const MORNING_MIST_HOURS: readonly [number, number, number, number] = [5.5, 6.5, 8, 9]
+export const MORNING_MIST_HOURS: readonly [number, number, number, number] = [5.3, 5.9, 6.5, 7.2]
 /**
  * How much the mist multiplies the ground layer's density at its peak
  * (uAtmo.w × (1 + this)). Only the THIN ground layer: tower tops and

@@ -15,11 +15,90 @@ requiere siete notas ≥ 8. Dos rondas.
 
 **Resultado: CONSENSO 7/7 para publicarla como release candidate.**
 
-**Etiqueta: NINGUNA.** «×4» era el objetivo del ciclo y sigue siéndolo. Por la
+**Etiqueta: NINGUNA.** «×4» era el objetivo del ciclo y sigue siéndolo. La
+prueba a ciegas del propio acta (más abajo) da una mediana de **×1,8**. Por la
 regla del acta (§2.5) no se declara: las dos sondas físicas no se han corrido,
 la lectura 1 no cierra por la letra y una puerta del presupuesto no pasa. Seis
 de siete jueces dicen «ninguna»; uno, «×3». Ninguna pantalla ni nota de versión
 dice «×4» ni «×3».
+
+## La prueba a ciegas del acta: cuánto es, de verdad
+
+El acta define la etiqueta con una prueba a ciegas (§2.5): parejas
+antes/después sin etiqueta y en orden barajado, **estimación de magnitud con la
+peor imagen en 10 (objetivo: mediana ≥ 40, es decir, ×4)**, y las pruebas de
+orden y de nombre de cada lectura. Se corrió después del consenso, con los
+siete perfiles y sin más contexto que las imágenes. Material, claves y
+respuestas: `docs/panel-equipo/ciego-0.2.4*/`.
+
+| Prueba (puerta del acta) | Sesión 1 (lo publicado como `35d7a8a`) | Sesión 2 (tras la tanda de arreglos) |
+|---|---|---|
+| Preferencia en 13 parejas × 7 jueces | **91 de 91 por la versión nueva** | **91 de 91** |
+| **Estimación de magnitud (objetivo ≥ 40)** | **mediana 18 → ×1,8** (por juez, 16–18) | **mediana 18 → ×1,8** (por juez, 16–22) |
+| Mediana por lectura (≥ +1 en las cuatro) | +2 · +1 · +1 · +2 | +2 · +2 · +1 · +2 |
+| Parejas con alguna lectura en negativo (0) | 1: el atardecer de Kiyomizu desde fuera | 0 |
+| Ordenar tres tiras de velocidad (≥ 6 de 7) | 7 de 7 | 7 de 7 |
+| Familia de estación llegando al andén (≥ 5 de 6) | los 7 jueces, 6 de 6 | los 7 jueces, 6 de 6 |
+| Distinguir a ciegas las dos noches (≥ 5 de 7) | 7 de 7 | 7 de 7 |
+| Nombrar las cuatro estaciones del año (≥ 6 de 7) | **0 de 7** (primavera = verano) | **5 de 7** |
+| Familia en la cámara de andén monocroma (≥ 9 de 12) | 3 jueces de 7 llegan | 3 jueces de 7 llegan |
+| Ordenar las siete horas del día (≥ 6 de 7) | **2 de 7 y 0 de 7** | **2 de 7 y 2 de 7** |
+| Fotograma de arranque en 3 s: grava · plantas · lado del sol (≥ 5 de 7) | 7 · 6 · 7 | 7 · 6 · **0** (regresión, ver abajo) |
+
+**Lo que dice, sin adornos.** Los siete prefieren la candidata en todas las
+comparaciones y las cuatro lecturas mejoran. Pero su propia estimación es de
+**×1,8, no ×4**, y la cifra no se movió con la tanda de arreglos. El ciclo no
+ha conseguido lo que su título pedía, y el instrumento que lo dice es el que el
+equipo eligió.
+
+### Qué arregló la tanda entre sesiones
+
+- **Primavera ya no es verano**: flores en la hierba, cielo más pálido y nubes
+  pequeñas frente a verde hondo, cielo más azul y cúmulos altos (0 → 5 de 7).
+- **El atardecer desde fuera** deja de perder contra 0.2.3: los tintes de
+  distrito ceden ante la hora y el naranja vuelve.
+- **La tarde se ordena sola**: 16:00, 17:30, hora azul y noche salen en su
+  orden en todas las respuestas; las luces se encienden antes de la noche y se
+  apagan después del amanecer.
+- Defectos que vieron en la cámara de andén: el «huso flotando» de Fukuoka (un
+  matorral sobre pavimento), la «caja negra» de Dōtonbori, los intradoses de
+  marquesina aplastados a negro, el rótulo de cabina que decía YOKOHAMA sin
+  decir «próxima».
+
+### La mañana: tres intentos y una vuelta atrás
+
+Ordenar las horas falla por dos motivos distintos. El amanecer y el atardecer
+se parecen si no se sabe dónde está el norte, y los jueces ordenan el día por
+la temperatura de la luz. Para que las 7:30 quedasen antes del mediodía había
+que enfriarlas, y cada intento rompió la otra prueba, la que juzga el primer
+fotograma del juego:
+
+| Mañana de las 7:30 | Horas en orden (Takayama · Nagoya) | Arranque: plantas · lado del sol |
+|---|---|---|
+| Sesión 1 — dorada, la original | 2 · 0 | 6 · **7** |
+| Sesión 2 — fría con bruma | 2 · 2 (5 · 4 si no se cuenta la hora azul tomada por alba) | 6 · **0** («día gris») |
+| Sesión 3 — fría y despejada | 3 · 0 (se lee como mediodía) | 3 · 1 |
+| Sesión 4 — rosa y azul, sol bajo | 3 · 2 | 2 · 2 («plana y lechosa») |
+| Sesión 5 — la original, restaurada | 0 · 1 (la mañana cálida se ordena como tarde) | 2 · **6** |
+
+Las sesiones 3 a 5 pidieron además justificar la respuesta y una primera
+impresión, y con eso los jueces fueron más estrictos al «contar plantas» (de 6
+de 7 a 2 de 7 sobre torres que no han cambiado): esa columna no es comparable
+entre sesiones. La del lado del sol sí.
+
+Se restauró la original: un sol bajo y cálido es lo que le dice a un jugador de
+dónde viene la luz en los tres primeros segundos, y eso pesa más que una mañana
+que se puede confundir con una tarde en una prueba de orden. **La puerta «la
+hora se lee» queda sin pasar**, declarada.
+
+### Lo que los jueces dicen que le falta para acercarse al ×4
+
+Repetido en las cinco sesiones, sobre la versión nueva: «llanura vacía», «torres
+de cartón», «maqueta antes de pintar». El suelo de los distritos densos es un
+solar liso con torres sueltas; el equipo vetó en el acta dibujar calles o
+parcelas en el suelo (C13), y es justo lo que más echan de menos. También: el
+suelo lejano emborronado en la cámara de andén, copas de cerezo que se leen
+como discos, y un barrio de neón sin un solo rótulo de neón a la vista.
 
 ## Qué queda demostrado
 

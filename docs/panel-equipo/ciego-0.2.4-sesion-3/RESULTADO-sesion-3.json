@@ -1,0 +1,272 @@
+{
+ "jueces": 7,
+ "horas": {
+  "takayama": [
+   {
+    "juez": "Diego Reyes",
+    "orden": [
+     7.5,
+     10.5,
+     13,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": true
+   },
+   {
+    "juez": "Marco Ferretti",
+    "orden": [
+     7.5,
+     10.5,
+     13,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": true
+   },
+   {
+    "juez": "Lena Vogt",
+    "orden": [
+     10.5,
+     13,
+     7.5,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Aiko Tanabe",
+    "orden": [
+     7.5,
+     10.5,
+     13,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": true
+   },
+   {
+    "juez": "Sam Okafor",
+    "orden": [
+     10.5,
+     13,
+     7.5,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Yui Sakamoto",
+    "orden": [
+     7.5,
+     13,
+     10.5,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Haruto Endo",
+    "orden": [
+     10.5,
+     13,
+     7.5,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   }
+  ],
+  "nagoya": [
+   {
+    "juez": "Diego Reyes",
+    "orden": [
+     13,
+     10.5,
+     7.5,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Marco Ferretti",
+    "orden": [
+     10.5,
+     7.5,
+     13,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Lena Vogt",
+    "orden": [
+     13,
+     10.5,
+     7.5,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Aiko Tanabe",
+    "orden": [
+     10.5,
+     13,
+     7.5,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Sam Okafor",
+    "orden": [
+     10.5,
+     13,
+     7.5,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Yui Sakamoto",
+    "orden": [
+     10.5,
+     13,
+     7.5,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Haruto Endo",
+    "orden": [
+     10.5,
+     13,
+     7.5,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   }
+  ]
+ },
+ "arranque": [
+  {
+   "juez": "Diego Reyes",
+   "bajoLaVia": "Balasto de grava marrón-rojiza entre traviesas, con una franja algo más clara a los lados; se lee como piedra, aunque bastante plana.",
+   "plantasContables": true,
+   "ladoDelSol": "no se lee",
+   "porQue": "No hay sombras proyectadas que se vean con claridad. Las torres tienen caras parecidas a ambos lados y el cielo está igual de pálido de izquierda a derecha, con algo de bruma hacia el fondo. Si acaso, las caras que miran a la vía de las casetas de la derecha están algo más claras, pero no me atrevo a dar un lado.",
+   "impresion": "Una llanura gris verdosa casi vacía bajo un cielo lechoso: limpia y legible, pero apagada; parece una maqueta antes de pintar, no la primera imagen de un Japón con vida.",
+   "grava": true,
+   "solOk": false
+  },
+  {
+   "juez": "Marco Ferretti",
+   "bajoLaVia": "Balasto de grava marrón rojizo con traviesas: se lee como tierra o grava apisonada más que como piedra gris de balasto.",
+   "plantasContables": false,
+   "ladoDelSol": "no se lee",
+   "porQue": "No hay sombras proyectadas claras: las torres son losas gris claro casi uniformes por las dos caras, las casetas tienen el frente algo más claro pero sin un lado claramente en sombra, y el cielo es igual de pálido a los dos lados del horizonte.",
+   "impresion": "Una llanura gris verdosa y vacía bajo un cielo pálido, con rascacielos lisos al fondo; limpia, pero apagada y algo desierta para ser el primer fotograma.",
+   "grava": true,
+   "solOk": false
+  },
+  {
+   "juez": "Lena Vogt",
+   "bajoLaVia": "balasto de grava marrón rojizo bajo las traviesas, con bordes de hormigón gris a los lados",
+   "plantasContables": false,
+   "ladoDelSol": "no se lee",
+   "porQue": "La luz es plana. Ni las casitas ni las torres tienen una cara claramente más clara que otra, apenas hay sombras proyectadas en el suelo y el cielo tiene el mismo brillo blanco-azulado en los dos lados del horizonte.",
+   "impresion": "Una vía limpia que sale hacia una ciudad lejana y neblinosa sobre un llano gris verdoso bastante vacío: se lee bien como tren, pero se siente desierta y un poco sin luz.",
+   "grava": true,
+   "solOk": false
+  },
+  {
+   "juez": "Aiko Tanabe",
+   "bajoLaVia": "Balasto de grava pardo-rojiza, con traviesas a la vista",
+   "plantasContables": true,
+   "ladoDelSol": "no se lee",
+   "porQue": "Luz de día plana: las caras de las torres y de las casetas tienen casi el mismo valor a izquierda y derecha, no se ve ninguna sombra en el suelo y el cielo brilla igual en todo el horizonte, así que no hay una dirección clara.",
+   "impresion": "Una salida de día limpia y tranquila desde una estación de ciudad: se lee bien, pero es algo plana y gris, sin una luz que le dé carácter.",
+   "grava": true,
+   "solOk": false
+  },
+  {
+   "juez": "Sam Okafor",
+   "bajoLaVia": "Balasto de grava marrón rojiza entre traviesas oscuras, con una franja gris clara a cada lado",
+   "plantasContables": false,
+   "ladoDelSol": "no se lee",
+   "porQue": "Las torres tienen caras grises casi uniformes, sin una cara claramente iluminada frente a otra. No veo sombras proyectadas de edificios, árboles ni postes con una dirección clara. El cielo es de un azul pálido parejo, con algo de bruma blanca a ambos lados, y no tiene ningún punto más brillante. Las nubes están iluminadas de forma plana.",
+   "impresion": "Una llanura gris y vacía de mediodía, con rascacielos de cartón lejanos: se lee bien como vía, pero le falta vida y luz.",
+   "grava": true,
+   "solOk": false
+  },
+  {
+   "juez": "Yui Sakamoto",
+   "bajoLaVia": "Balasto de grava pardo-rojizo entre las traviesas; a los lados, un suelo gris liso, como de hormigón o de tierra apisonada.",
+   "plantasContables": false,
+   "ladoDelSol": "no se lee",
+   "porQue": "Las torres son bloques grises casi uniformes. Ni las caras ni las sombras dicen nada claro: la caseta del andén tiene un lado oscuro y la torre de la derecha está un poco más oscura, pero el cielo es un azul pálido parejo, sin un punto brillante, y en el suelo no hay sombras proyectadas que marquen una dirección.",
+   "impresion": "Una llanura gris verdosa, vacía y deslavada a mediodía, con torres de cartón al fondo: limpia pero sin vida ni hora.",
+   "grava": true,
+   "solOk": false
+  },
+  {
+   "juez": "Haruto Endo",
+   "bajoLaVia": "Balasto de grava marrón-rojiza con traviesas claras bien marcadas, rieles plateados; a los lados un borde de grava más clara y luego explanada gris-verdosa.",
+   "plantasContables": true,
+   "ladoDelSol": "izquierda",
+   "porQue": "En las torres altas la cara que mira a la izquierda sale más clara y la derecha más apagada; el frente de la caseta del andén de la izquierda está en sombra. El cielo es bastante uniforme y la señal es débil, así que la seguridad es poca.",
+   "impresion": "Mediodía tranquilo y algo apagado saliendo de Tokio: la vía y el cuadro de mandos se leen bien, pero el paisaje es una llanura gris-verde con torres sueltas y se ve vacío.",
+   "grava": true,
+   "solOk": true
+  }
+ ],
+ "resumen": {
+  "horasTakayamaOk": 3,
+  "horasNagoyaOk": 0,
+  "arranque": {
+   "grava": 7,
+   "plantas": 3,
+   "sol": 1
+  }
+ }
+}

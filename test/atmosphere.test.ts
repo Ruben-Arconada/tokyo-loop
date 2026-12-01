@@ -83,9 +83,11 @@ test('el brillo hacia el sol es de hora dorada: nada a mediodía, nada de noche,
   assert.equal(at(10, 1.4), 0, 'una tormenta pide más que un cielo cerrado: el factor no puede volverse negativo')
 })
 
-test('la bruma de la mañana: entre las 5:30 y las 9:00, entera a las 7:30, nada por la tarde', () => {
-  assert.equal(morningMist(7.5), 1)
-  for (const h of [0, 3, 5.5, 9, 10.5, 13, 16, 17.5, 18.75, 21.5]) assert.equal(morningMist(h), 0, `hora ${h}`)
+test('la bruma del alba: entera al amanecer, NADA a las 7:30 (el primer fotograma del juego) ni después', () => {
+  // The mist belongs to the dawn. At 7:30 it flattened the opening frame into
+  // an overcast day: in three blind sessions nobody could say where the sun was.
+  assert.equal(morningMist(6.2), 1)
+  for (const h of [0, 3, 5.3, 7.2, 7.5, 9, 10.5, 13, 16, 17.5, 18.75, 21.5]) assert.equal(morningMist(h), 0, `hora ${h}`)
   // Rises and burns off smoothly: no step a moving camera would see.
   for (let t = 0; t < 24; t += 0.01) assert.ok(Math.abs(morningMist(t + 0.01) - morningMist(t)) < 0.03, `salto en ${t}`)
 })

@@ -140,10 +140,15 @@ Japan Loop se abre en `http://localhost:5173`.
   `?sky=lite`.
 - **Precalentamiento** (`warmup.ts`): enlaza todos los programas bajo las
   cuatro firmas de luz antes del primer frame jugable. `?warmup=off`.
-- **Horas que se ordenan solas** (sesión ciega 1: 2/7 y 0/7 jueces ordenaron
-  la serie). La TEMPERATURA de la luz y del aire va en un solo sentido:
-  7:30 fría, pálida y con bruma baja (`atmosphere.morningMist`, 5:30–9:00,
-  solo la capa de suelo, el túnel la anula) → 10:30 limpia y algo fría →
+- **Las horas del día** (sesión ciega 1: 2/7 y 0/7 jueces ordenaron la
+  serie). Desde media mañana, la TEMPERATURA de la luz y del aire va en un
+  solo sentido. **Las 7:30 son la excepción, a propósito**: es el primer
+  fotograma del juego y conserva la fila dorada de la candidata, porque las
+  tres mañanas frías que se probaron a ciegas dejaron a los jueces sin poder
+  decir de qué lado venía el sol (0, 1 y 2 de 7, frente a 7 y 6 con la
+  dorada). El precio está medido: una mañana cálida se ordena como tarde y la
+  puerta «la hora se lee» no pasa. La bruma (`atmosphere.morningMist`) es del
+  alba, de 5:20 a 7:12, y ya se ha ido a las 7:30. → 10:30 limpia y algo fría →
   13:00 sol neutro bajo el azul más hondo, también en el cielo BAJO, que es el
   que se ve desde la cabina (con solo el cénit más hondo, 10:30 y 13:00 seguían
   siendo un fotograma en la revisión) → 16:00 crema cálida → 17:30
