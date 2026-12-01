@@ -11,7 +11,7 @@ import { City, PLATFORM_GEOM } from './City'
 import { CCTV_AIM, CCTV_BACK, CCTV_HEIGHT, CCTV_LATERAL, CCTV_PITCH_MAX, CCTV_PITCH_MIN, CCTV_YAW_LIMIT } from './cctvMount'
 import { Passengers } from './Passengers'
 import { Precipitation } from './Precipitation'
-import { TrainConsist, CAB_OFFSET } from './TrainConsist'
+import { TrainConsist, CAB_OFFSET, CONTACT_WIRE_Y } from './TrainConsist'
 import { interpolateLoopProgress, stepAlpha } from './renderInterp'
 import { CabInterior, CAB_FRAMING } from './CabInterior'
 import { measureFraming, readHudRects, solveFraming, type Framing, type FramingInput } from './framing'
@@ -2252,7 +2252,7 @@ export class Game {
     const poleCount = masts.length
     const poleHeight = 7
     const armLength = 4.6
-    const wireHeight = 6.6
+    const wireHeight = CONTACT_WIRE_Y
 
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x3a3f45, metalness: 0.5, roughness: 0.5 })
     // Shafts run longer so their feet sink just below the ground plane
