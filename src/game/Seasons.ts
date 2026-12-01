@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { MessageKey } from '../i18n/index.ts'
 import { TERRAIN_ALBEDO, TERRAIN_SEASON_PULL, relAlbedo } from './terrainArt.ts'
+import { GFX } from './gfxFlags.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The four seasons, selectable from the HUD like the time of day. A season
@@ -106,8 +107,12 @@ export function seasonalColor(kind: FoliageKind, season: Season, i: number, r: n
       // base, terrainArt.ts): the detail texture is neutral, so a season is a
       // plain pull toward its own albedo — no overdrive against a tinted map,
       // and no counter-tint on the material. Spring is the as-built colour.
-      if (season === 'summer') out.lerp(TERRAIN_SUMMER, TERRAIN_SEASON_PULL.summer)
-      else if (season === 'autumn') out.lerp(TERRAIN_AUTUMN, TERRAIN_SEASON_PULL.autumn)
+      // Summer was 8 units from spring on screen and the blind panel swapped
+      // them (seasonLook.ts): the deep summer is the fix, the old one the fuse.
+      if (season === 'summer') {
+        if (SUMMER_LEGACY) out.lerp(TERRAIN_SUMMER, TERRAIN_SEASON_PULL.summer)
+        else out.lerp(TERRAIN_SUMMER_DEEP, TERRAIN_SEASON_PULL.summerDeep)
+      } else if (season === 'autumn') out.lerp(TERRAIN_AUTUMN, TERRAIN_SEASON_PULL.autumn)
       else if (season === 'winter') out.lerp(TERRAIN_SNOW, TERRAIN_SEASON_PULL.winter)
       break
     case 'sand':
@@ -135,6 +140,8 @@ const STRAW = new THREE.Color(0xc9a85c)
 const FROST_SCRUB = new THREE.Color(0x9aa5a3)
 const FROST_GROUND = new THREE.Color(0xdfe6ea)
 const TERRAIN_SUMMER = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.summer))
+const TERRAIN_SUMMER_DEEP = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.summerDeep))
+const SUMMER_LEGACY = GFX.seasons === 'legacy'
 const TERRAIN_AUTUMN = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.autumn))
 const TERRAIN_SNOW = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.snow))
 const SNOW_WHITE = new THREE.Color(0xf2f5f8)

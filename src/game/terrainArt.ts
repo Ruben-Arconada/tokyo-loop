@@ -57,8 +57,16 @@ export const TERRAIN_ALBEDO = {
   scorch: [126, 114, 78] as Rgb,
   /** Beaten earth beside the ballast, painted by the embankment shader. */
   worn: [108, 94, 72] as Rgb,
-  /** Summer: deep saturated green. */
+  /** Summer as the 0.2.4 release candidate shipped it (`?seasons=legacy`): at a 0.6 pull it moved the cab's grass 8 units from spring, and seven of seven blind judges swapped the two. */
   summer: [58, 100, 34] as Rgb,
+  /**
+   * Summer: deep, saturated green — 夏草, the lush grass of July. Bluer-green
+   * and far less red than spring's yellow-green, with blue almost gone, so
+   * the two differ in hue and saturation and not only in value. Its luma is
+   * held at ~80 % of spring's (the high summer sun makes up part of it): a
+   * darker summer is right, a dusk-looking one would break the ground gate.
+   */
+  summerDeep: [38, 112, 14] as Rgb,
   /** Autumn: straw and dry grass. */
   autumn: [146, 116, 64] as Rgb,
   /** Snow, neutral ON SCREEN (the panel's "nieve salvia"): the albedo leans a touch warm because winter light is the blue sky's. Measured (153,155,157) at 13:00 and (95,95,99) in the 22:00 blizzard. */
@@ -68,6 +76,8 @@ export const TERRAIN_ALBEDO = {
 /** How far toward the season's albedo each season pulls a terrain vertex (spring is the as-built colour). */
 export const TERRAIN_SEASON_PULL = {
   summer: 0.6,
+  /** With `summerDeep`. High, so the far dry fields green up too (summer paddies), but not 1: the patchwork keeps a ghost of its value. */
+  summerDeep: 0.85,
   autumn: 0.75,
   // Not 1: the far patchwork keeps a ghost of its value under the snow, so a
   // field and a meadow still read as two things. Low enough that no hue of

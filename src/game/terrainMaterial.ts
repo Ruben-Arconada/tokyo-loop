@@ -3,6 +3,8 @@ import { GFX } from './gfxFlags'
 import { QUALITY } from './quality'
 import { registerWarmupMaterial } from './warmup'
 import { TERRAIN_ALBEDO, TERRAIN_BASE, TERRAIN_NOISE_SIZE, TERRAIN_TONE_VECTOR, paintTerrainNoise, relAlbedo } from './terrainArt'
+import { FLECK_ALBEDO, FRESH_GAIN, groundGrade, type SeasonId } from './seasonLook'
+import { srgbToLinear } from './trackBed'
 
 // ————————————————————————————————————————————————————————————————
 // One material for the ground: the 14 000² plane and the embankment ribbon
@@ -107,6 +109,92 @@ const SNOW_DETAIL = 0.55
 /** Hue drift amplitude: ± this (1 sd ≈ a third of it) along TERRAIN_TONE_VECTOR, i.e. roughly ±10 % R/B at the extremes. */
 const TONE_AMP = 0.3
 
+/**
+ * Where the detail fades because the ground is seen too edge-on to carry it
+ * (`?groundfar=legacy` turns this off). Both thresholds are the footprint of
+ * one screen pixel along its LONG axis, in texels of the MID read (the grain
+ * read's are ×11.6). At a grazing angle the footprint is long in depth and
+ * short across, so the filter averages the noise along the view ray and
+ * keeps it across: isotropic speckle turns into streaks pointing at the
+ * vanishing point. That is what the panel saw on the monochrome platform
+ * camera (95° vertical lens, 4 u up) at Kōyasan, Takayama, Kamakura and
+ * Tokyo — "smeared, stretched, like water". Raising the anisotropy to 16
+ * changed nothing visible in that frame (correctly filtered noise at that
+ * angle IS a streak), so the layers fade out instead, each where its
+ * features (grain 8–32 texels of its own read, clumps 16–128 of the mid)
+ * start being averaged along the ray; the macro patches carry what is left.
+ * From the cab (by the same arithmetic, 68° lens 3.5 u up) the grain drops
+ * to its floor ~15 u ahead and the clumps thin from ~40 u; measured luma sd
+ * of the windscreen's lower third did not fall (Takayama, Nara, Kamakura,
+ * Tokyo, Nagoya, 10:30 and 13:00). Four derivative ops, no read.
+ */
+const GRAIN_FOOT_TEXELS = [0.3, 1.0] as const
+/**
+ * The grain is not taken to zero: with no fine detail at all the far ground
+ * went glassy — smooth bright and dark swells, which in the monochrome
+ * platform camera read as water just as much as the streaks did.
+ */
+const GRAIN_FOOT_FLOOR = 0.4
+const MID_FAR_TEXELS = [4, 16] as const
+
+/**
+ * Spring flower flecks (seasonLook.ts). No extra texture read: every channel
+ * below was already sampled and thrown away.
+ *
+ *   shape  the grain read's CLUMP channel (tG.b — 0.2–1.6 u at the 3.2 u
+ *          tile, mostly 0.4–0.8), plus the mid read's grain channel (tN.a, 1.2–4.6 u) so the
+ *          3.2 u tile never lines up into a lattice, plus a pinch of the fine
+ *          grain (tG.a) to break each edge. Dots of a few tens of cm: from
+ *          the cab, a scatter of short bright dashes, not blotches (shaped
+ *          on tN.a alone they merged into 5 u sheets that read as spilled
+ *          paint; on tG.r, the coarser channel, they were still dabs big
+ *          enough to read as glare from the platform camera).
+ *   drift  the mid read's VALUE channel (tN.r, 4.6–18 u): flowers come in
+ *          drifts, with plain grass between.
+ *   kind   the mid read's HUE channel (tN.g, 7–18 u): a white clover drift,
+ *          a run of dandelions — as they grow, instead of confetti.
+ *
+ * The shape value is ~0.5 ± 0.21; 0.78 keeps its top ~10 %, ~6 % of the grass
+ * once the drift mask takes its share.
+ */
+const FLECK_T = 0.78
+const FLECK_SOFT = 0.06
+/**
+ * A fleck covers at most this much of its pixel: a meadow in bloom is
+ * flowers AMONG leaves. At full opacity a white clover dab was the brightest
+ * thing in the frame, and in the monochrome platform camera a field of them
+ * read as sun glints on water.
+ */
+const FLECK_OPACITY = 0.85
+/**
+ * A flower's luminance as a multiple of the grass it grows in, and the cap
+ * on its linear albedo. Relative, not absolute: the district tone makes the
+ * floor anything from Kōyasan's dark cedar litter to Takayama's bright
+ * meadow, and an absolute white was 10× the grass at Kōyasan — burnt dabs
+ * that read as sun glints on water in the monochrome platform camera.
+ */
+const FLECK_GAIN = 3.0
+const FLECK_MAX = 0.5
+const FLECK_MIX_MID = 0.7
+const FLECK_BREAK = 0.3
+const FLECK_DRIFT = [0.4, 0.54] as const
+/** Hue channel cut-offs: below → yellow, above → pink, between → white. */
+const FLECK_YELLOW_BELOW = 0.41
+const FLECK_PINK_ABOVE = 0.75
+/**
+ * Past this footprint (texels per pixel at the mid scale) a fleck is a pixel
+ * or less tall and would only sparkle at speed, so the shape hands over to
+ * its own average: the drift, tinted by `FLECK_COVER` of the flower colour —
+ * what a meadow in bloom looks like from far off, a paler, warmer patch.
+ */
+const FLECK_FOOT = [1.5, 4] as const
+const FLECK_COVER = 0.2
+/** Where the grain speckle inside a fleck gives up (mid-read texels), and the share of a fleck it leaves on average. */
+const FLECK_SPECK_FOOT = [0.9, 2.6] as const
+const FLECK_SPECK_MEAN = 0.6
+/** And all of it is gone by here (u): past it the haze owns the ground. */
+const FLECK_FAR = [260, 700] as const
+
 /** Grain fades out between these view distances (u): it would only alias past them. */
 const GRAIN_FADE_NEAR = 40
 const GRAIN_FADE_FAR = 220
@@ -137,6 +225,8 @@ export const NO_WEAR_LATERAL = 1.0e4
 const uniforms = {
   uTerrNoise: { value: null as THREE.DataTexture | null },
   uTerrSnow: { value: 0 },
+  /** x fleck, y fresh, z contrast, w verge (seasonLook.ts GroundGrade). Spring's, so the first frame before applyAtmosphere is not summer's. */
+  uTerrSeason: { value: new THREE.Vector4(0, 0, 1, 0) },
 }
 
 /** Whether this load runs the one-read variant: the URL flag for an A/B, or the 'low' level. */
@@ -145,6 +235,34 @@ export const TERRAIN_LITE: boolean = GFX.terrainLite || QUALITY.terrainLite
 /** 0 = no snow … 1 = a winter ground. Written on season change only. */
 export function setTerrainSnow(snow: number) {
   uniforms.uTerrSnow.value = snow
+}
+
+/** Season grade on the ground (seasonLook.ts). Written on season change only; `?seasons=legacy` keeps it neutral. */
+export function setTerrainSeason(season: SeasonId) {
+  const g = groundGrade(season, GFX.seasons === 'legacy')
+  seasonFleck = g.fleck
+  uniforms.uTerrSeason.value.set(g.fleck * viewFleck, g.fresh, g.contrast, g.verge)
+}
+
+/**
+ * How much of the flecks the platform camera keeps. Its picture is
+ * monochrome (a CSS filter), and a flower's whole signal is its HUE: in grey
+ * all that is left is a light dab on darker ground, and a field of them at
+ * that low, wide angle read as sun glints on water — the complaint this
+ * package answers for that camera. The season is judged from the cab and
+ * the exterior view. Review: the 30 % "trace" first shipped here was still
+ * pale broken dabs on Kōyasan's and Takayama's dark grass at 13:00 from the
+ * platform camera — floes on dark water, i.e. the same complaint — so the
+ * CCTV keeps none. Grey has no hue to carry a flower.
+ */
+const CCTV_FLECK = 0
+let seasonFleck = 0
+let viewFleck = 1
+
+/** Called on camera change: `cctv` is the monochrome platform camera. Writes one uniform, nothing per frame. */
+export function setTerrainCctv(cctv: boolean) {
+  viewFleck = cctv ? CCTV_FLECK : 1
+  uniforms.uTerrSeason.value.x = seasonFleck * viewFleck
 }
 
 function noiseTexture(maxAnisotropy: number): THREE.DataTexture {
@@ -181,9 +299,17 @@ export function createTerrainMaterial(surface: TerrainSurface, maxAnisotropy: nu
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true })
   mat.name = `terrain-${surface}`
   const worn = relAlbedo(TERRAIN_ALBEDO.worn)
+  const far = GFX.groundFar
+  /** A fleck colour as a hue of luminance 1 (the shader scales it by the grass). */
+  const hueOf = (c: readonly number[]) => {
+    const l = c.map(srgbToLinear)
+    const y = l[0] * 0.2126 + l[1] * 0.7152 + l[2] * 0.0722
+    return l.map((v) => v / y)
+  }
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTerrNoise = uniforms.uTerrNoise
     shader.uniforms.uTerrSnow = uniforms.uTerrSnow
+    shader.uniforms.uTerrSeason = uniforms.uTerrSeason
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -213,6 +339,12 @@ vec4 tN = texture2D(uTerrNoise, vTerrXZ * ${f(1 / TILE_MID)} + (tM.ba - 0.5) * $
 vec4 tG = texture2D(uTerrNoise, vTerrXZ * ${f(1 / TILE_GRAIN)});
 float terrGrainW = 1.0 - smoothstep(${f(GRAIN_FADE_NEAR)}, ${f(GRAIN_FADE_FAR)}, length(vViewPosition));
 float terrMidW = clamp(1.0 + (tM.b - 0.5) * ${f(MID_PATCHINESS)}, ${f(MID_W_MIN)}, ${f(MID_W_MAX)});
+// Footprint of one pixel in noise texels at the mid scale, long axis. The
+// unwarped coordinate: the warp is ~100 u wide and moves nothing per pixel.
+vec2 terrMidUv = vTerrXZ * ${f(TERRAIN_NOISE_SIZE / TILE_MID)};
+float terrFoot = sqrt(max(dot(dFdx(terrMidUv), dFdx(terrMidUv)), dot(dFdy(terrMidUv), dFdy(terrMidUv))));
+${far ? `terrMidW *= 1.0 - smoothstep(${f(MID_FAR_TEXELS[0])}, ${f(MID_FAR_TEXELS[1])}, terrFoot);
+terrGrainW *= 1.0 - ${f(1 - GRAIN_FOOT_FLOOR)} * smoothstep(${f(GRAIN_FOOT_TEXELS[0])}, ${f(GRAIN_FOOT_TEXELS[1])}, terrFoot);` : ''}
 float terrV = (tM.r - 0.5) * ${f(2 * AMP_MACRO)} + (tN.b - 0.5) * ${f(2 * AMP_MID)} * terrMidW + (tG.a - 0.5) * ${f(2 * AMP_GRAIN)} * terrGrainW;
 float terrTone = tM.g - 0.5;
 float terrClump = tN.b - 0.5;`
@@ -221,6 +353,9 @@ float terrClump = tN.b - 0.5;`
 // absolute values would interpolate to a constant 24 across the crown.
 float terrWear = 1.0 - smoothstep(${f(WEAR_FULL)}, ${f(WEAR_EDGE)}, abs(vTerrLat) + terrClump * ${f(2 * WEAR_JITTER)});
 terrWear *= 1.0 - ${f(WEAR_SNOW_COVER)} * uTerrSnow;
+// Summer grass grows back over the verge (seasonLook.ts): the season shows
+// in the bottom of the windscreen too, not only past the fence.
+terrWear *= 1.0 - uTerrSeason.w;
 // A mineral district's verge is the same dust as its lots: a brown path
 // there would put back the saturation the urban gate takes out (≤ 0.15).
 terrWear *= 1.0 - terrMinW;
@@ -233,6 +368,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * ${glslVec3(worn)}, terrWear);
         `#include <common>
 uniform sampler2D uTerrNoise;
 uniform float uTerrSnow;
+uniform vec4 uTerrSeason;
 varying vec2 vTerrXZ;
 varying vec4 vTerrOrg;
 varying vec4 vTerrMin;
@@ -257,6 +393,12 @@ diffuseColor.rgb = diffuseColor.rgb * mix(vec3(1.0), vTerrOrg.rgb + vTerrOrg.a +
 ${read}
 ${wear}
 terrV *= mix(1.0, ${f(SNOW_DETAIL)}, uTerrSnow);
+// Season grade, organic ground only (a mineral lot neither blooms nor
+// greens up, and snow — uTerrSnow is 1 only in winter, whose grade is
+// neutral anyway — has no grass under it to grade).
+float terrOrgW = 1.0 - terrMinW;
+terrV *= mix(1.0, uTerrSeason.z, terrOrgW);
+diffuseColor.rgb *= mix(vec3(1.0), ${glslVec3(FRESH_GAIN)}, uTerrSeason.y * terrOrgW);
 // Value blotches are what grass looks like and what dust does not: on a
 // mineral ground the same mottle reads as stains — a mouldy lot from the
 // exterior camera at dusk. Mineral districts keep a share of it (a lot is
@@ -266,10 +408,29 @@ terrV *= 1.0 - ${f(MINERAL_CALM)} * terrMinW;
 vec3 terrDetail = vec3(max(0.15, 1.0 + terrV));
 terrDetail *= vec3(1.0) + ${glslVec3(TERRAIN_TONE_VECTOR)} * (terrTone * ${f(2 * TONE_AMP)} * (1.0 - uTerrSnow) * (1.0 - terrMinW));
 diffuseColor.rgb *= terrDetail * ${f(TERRAIN_BASE)};
+${lite ? '' : `// Spring flowers (the lite read has no fine channel to draw them from).
+// Mixed over the FINISHED grass albedo so the value mottle does not darken
+// a flower, at a luminance relative to that grass (see FLECK_GAIN).
+{
+float terrFlNear = 1.0 - smoothstep(${f(FLECK_FOOT[0])}, ${f(FLECK_FOOT[1])}, terrFoot);
+float terrFl = smoothstep(${f(FLECK_T)}, ${f(FLECK_T + FLECK_SOFT)}, tG.b + (tN.a - 0.5) * ${f(FLECK_MIX_MID)} + (tG.a - 0.5) * ${f(FLECK_BREAK)});
+// Up close a drift is a cluster of small flowers, not a solid dab (from the
+// low platform camera solid dabs read as glare on water): the grain cuts it
+// into dots while the grain is resolved, then hands over to its average.
+terrFl *= mix(${f(FLECK_SPECK_MEAN)}, smoothstep(0.5, 0.58, tG.a), 1.0 - smoothstep(${f(FLECK_SPECK_FOOT[0])}, ${f(FLECK_SPECK_FOOT[1])}, terrFoot));
+terrFl = mix(${f(FLECK_COVER)}, terrFl, terrFlNear);
+terrFl *= smoothstep(${f(FLECK_DRIFT[0])}, ${f(FLECK_DRIFT[1])}, tN.r);
+terrFl *= 1.0 - smoothstep(${f(FLECK_FAR[0])}, ${f(FLECK_FAR[1])}, length(vViewPosition));
+terrFl *= ${f(FLECK_OPACITY)} * uTerrSeason.x * terrOrgW${emb ? ' * (1.0 - terrWear)' : ''};
+vec3 terrFlCol = tN.g < ${f(FLECK_YELLOW_BELOW)} ? ${glslVec3(hueOf(FLECK_ALBEDO.yellow))} : (tN.g > ${f(FLECK_PINK_ABOVE)} ? ${glslVec3(hueOf(FLECK_ALBEDO.pink))} : ${glslVec3(hueOf(FLECK_ALBEDO.white))});
+// diffuseColor already carries the wet multiplier, so the flower does too.
+float terrFlY = min(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * ${f(FLECK_GAIN)}, ${f(FLECK_MAX)});
+diffuseColor.rgb = mix(diffuseColor.rgb, terrFlCol * terrFlY, terrFl);
+}`}
 }`,
       )
   }
-  mat.customProgramCacheKey = () => `terrain-${surface}-${lite ? 'lite' : 'full'}`
+  mat.customProgramCacheKey = () => `terrain-${surface}-${lite ? 'lite' : 'full'}${far ? '' : '-nearmid'}`
   return mat
 }
 

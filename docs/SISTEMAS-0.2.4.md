@@ -87,6 +87,24 @@ Japan Loop se abre en `http://localhost:5173`.
   dos atributos de vértice (`aTerrOrg`, `aTerrMin`), aditivos, sin línea ni
   junta; orgánico sigue a la estación, mineral no, la nieve lo anula.
   `?groundtone=off`.
+- **Estaciones del año sin árboles** (`seasonLook.ts`; ciego-0.2.4: los siete
+  jueces cambiaron primavera por verano en Takayama). Primavera: verde fresco
+  (`FRESH_GAIN`, luma neutra) y motas de flor (trébol, diente de león, algo de
+  rosa) cerca de la vía, sacadas de canales que el shader ya leía — sin
+  lectura nueva —, con luminancia RELATIVA al césped del distrito; cielo
+  pálido (霞) y menos nubes. Verano: `summerDeep` con tirón 0,85 (color de
+  vértice, fuera del hash), más contraste en el moteado, la hierba recupera
+  parte del arcén de tierra, cielo más azul y 48 cúmulos más grandes y bajos.
+  Otoño e invierno no cambian. Solo suelo orgánico (mineral sin flores ni
+  saturación). La cámara de andén (CCTV monocroma) no lleva motas: en gris
+  se leían como destellos sobre agua, y el 30 % que dejó la primera versión
+  seguía pintando placas claras en Kōyasan y Takayama (revisión). Tinte de cielo SOBRE la mezcla
+  de keyframes (nunca en la tabla), ponderado por luz de día. `?seasons=legacy`.
+- **Suelo lejano a contraluz rasante** (`terrainMaterial.ts`
+  `GRAIN_FOOT_TEXELS`/`MID_FAR_TEXELS`): el grano y las matas se funden donde
+  la huella del píxel ya las promedia a lo largo del rayo (estrías hacia el
+  punto de fuga: el «agua» de la cámara de andén). Cuatro derivadas, sin
+  lectura; anisotropía 16 no cambiaba nada. `?groundfar=legacy`.
 - **Fachadas** (`facadeShader.ts`, `facadeLayout.ts`): plantas de 3,4 u y vanos
   enteros desde la matriz de instancia, tres arquetipos, zócalo comercial,
   azotea con nieve; de noche, la regla de encendido de 0.2.3 por ventana.
@@ -218,6 +236,8 @@ cierre con dos cargas limpias de `?canon&checkWorld`.
 | `?sky=lite` | nubes planas | `skyLite` |
 | `?terrain=lite` | suelo de una lectura | `terrainLite` |
 | `?groundtone=off` | sin tono por distrito | `groundTone` |
+| `?seasons=legacy` | estaciones de la RC 0.2.4 (sin motas, verano de 0,6, cielo y nubes iguales todo el año) | `seasons` |
+| `?groundfar=legacy` | grano y matas sin fundido rasante | `groundFar` |
 | `?facade=legacy` | fachadas de 0.2.3 | `facadeLegacy` |
 | `?houses=legacy` | casas de 0.2.3 | `houseArt` |
 | `?stationkit=legacy` | andenes de 0.2.3 | `stationKit` |

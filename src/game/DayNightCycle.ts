@@ -3,6 +3,7 @@ import { makeSunTexture, makeMoonTexture } from './signage'
 import { worldStream } from './Rng'
 import { tagGroup } from './worldHash'
 import { GFX, OPAQUE_ORDER } from './gfxFlags'
+import { gradeBand, skyGrade, skyGradeWeight } from './seasonLook'
 import { QUALITY, screenPixelScale } from './quality'
 import { ATMO_UNIFORMS, HORIZON_BAND, SUN_HAZE_POWER, morningMist, patchFogChunks } from './atmosphere'
 import type { CameraMode } from './cameraModes'
@@ -196,6 +197,8 @@ const SUN_NOON_LEGACY = 1.85
 const SUN_NOON = GFX.lightLegacy ? SUN_NOON_LEGACY : 2.75
 /** `?hours=legacy` — or the whole 0.2.3 light, which has no hours of its own to order. Read once. */
 const HOURS_LEGACY = GFX.lightLegacy || GFX.hours === 'legacy'
+/** `?seasons=legacy`: the sky of the 0.2.4 release candidate, the same in every season. */
+const SEASONS_LEGACY = GFX.seasons === 'legacy'
 /** The table this session runs on. Read once, like every GFX flag. */
 const ACTIVE_KEYFRAMES = GFX.lightLegacy ? LEGACY_KEYFRAMES : GFX.hours === 'legacy' ? RC1_KEYFRAMES : KEYFRAMES
 
@@ -728,6 +731,20 @@ export class DayNightCycle {
     // Blend once per frame; getters (horizonColor, phase) serve from this cache.
     const kf = lerpKeyframes(this.timeOfDay)
     this.currentKf = kf
+
+    // The season's sky (seasonLook.ts): spring's haze, summer's deeper blue.
+    // On top of the blend, never in the table — the rows are the hours', and
+    // kf is a fresh per-frame blend, so grading it corrupts nothing. Weighted
+    // by daylight so dawn, dusk and night are the keyframes' own. The horizon
+    // band and the fog take the same grade: the dome's low band IS the fog.
+    const seasonSky = skyGrade(this.season, SEASONS_LEGACY)
+    const skyW = skyGradeWeight(this.sunElevationDeg())
+    if (skyW > 0) {
+      gradeBand(kf.skyTop, seasonSky.top, skyW)
+      gradeBand(kf.skyMid, seasonSky.mid, skyW)
+      gradeBand(kf.skyBottom, seasonSky.low, skyW)
+      gradeBand(kf.fogColor, seasonSky.low, skyW)
+    }
 
     // Weather sits on top of the hour: overcast eases in/out over a couple
     // of seconds and flattens light, sky and fog toward gray. kf is a fresh

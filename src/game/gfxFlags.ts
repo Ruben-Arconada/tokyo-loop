@@ -73,6 +73,21 @@ export interface GfxFlags {
    */
   readonly groundTone: boolean
   /**
+   * `?seasons=legacy` — the seasons of the 0.2.4 release candidate: no spring
+   * flecks or grade on the ground, summer's old 0.6 pull toward a mid green,
+   * no seasonal tint on the sky and the same fair-weather clouds all year.
+   * The blind test (ciego-0.2.4) had all seven judges swap spring and summer
+   * at Takayama; this is the A/B for the fix (seasonLook.ts).
+   */
+  readonly seasons: 'rc' | 'legacy'
+  /**
+   * `?groundfar=legacy` — the ground's mid-scale mottle at full strength at
+   * any distance. Default: it fades where the texture's footprint outgrows
+   * what anisotropic filtering can resolve (terrainMaterial.ts), which is
+   * what read as "water" on the far ground of the wide platform lens.
+   */
+  readonly groundFar: boolean
+  /**
    * `?frame=legacy` — the 0.2.3 lens: a fixed 68° vertical field of view at
    * every aspect and no lens shift. Default 'fit': on screens wider than
    * 16:10 the windscreen is fitted to the gap the HUD leaves (framing.ts).
@@ -189,6 +204,8 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   drawDistance: true,
   terrainLite: false,
   groundTone: true,
+  seasons: 'rc',
+  groundFar: true,
   frame: 'fit',
   lightLegacy: false,
   corridor: true,
@@ -238,6 +255,8 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     drawDistance: params.get('draw') !== 'legacy',
     terrainLite: params.get('terrain') === 'lite',
     groundTone: params.get('groundtone') !== 'off',
+    seasons: params.get('seasons') === 'legacy' ? 'legacy' : 'rc',
+    groundFar: params.get('groundfar') !== 'legacy',
     frame: params.get('frame') === 'legacy' ? 'legacy' : 'fit',
     lightLegacy: params.get('light') === 'legacy',
     corridor: params.get('corridor') !== 'off',

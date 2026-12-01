@@ -62,7 +62,7 @@ import { UI } from '../ui/UI'
 import { STATIONS, type StationDef } from '../data/stations'
 import { getStationMelody, DOOR_CHIME_OPEN, DOOR_CHIME_CLOSE, BOARDING_DONE_CUE } from '../data/melodies'
 import { makeBallastTexture, makeTracksideWearTexture, WINDOW_DUSK_UNIFORM } from './signage'
-import { createTerrainMaterial, setTerrainSnow, warmTerrain, EMBANKMENT_UV_TILE, NO_WEAR_LATERAL } from './terrainMaterial'
+import { createTerrainMaterial, setTerrainCctv, setTerrainSeason, setTerrainSnow, warmTerrain, EMBANKMENT_UV_TILE, NO_WEAR_LATERAL } from './terrainMaterial'
 import { GROUND_TONE_FADE_FAR, GROUND_TONE_FADE_NEAR, TERRAIN_ALBEDO, TERRAIN_BASE, relAlbedo, writeGroundTone } from './terrainArt'
 // The shell: safe storage, the error/notice screens and the wake lock. Kept as
 // their own import lines (and the value lists below apart from the type
@@ -1226,6 +1226,8 @@ export class Game {
     this.groundMat.color.setRGB(1, 1, 1)
     this.embMat.color.setRGB(1, 1, 1)
     setTerrainSnow(winter ? 1 : 0)
+    // Spring's flecks and fresh green, summer's harder mottle (seasonLook.ts).
+    setTerrainSeason(this.season)
     this.dayNight.overcastGoal = overcastTarget(this.weather)
     // Snow bounces the light back up: an overcast winter noon stays BRIGHT
     // (H1's "invierno apagado bajo nublado" fix lives in DayNightCycle).
@@ -2429,6 +2431,8 @@ export class Game {
     // (fitted to the HUD on wide screens — see applyProjection).
     this.applyProjection(true)
     this.ui.setCctv(mode === 'platform')
+    // Spring's flowers are hue; in the CCTV's grey they would read as glare.
+    setTerrainCctv(mode === 'platform')
     // Sealed cab: the weather and the platform are heard through the body.
     audio.setListenerInCab(mode === 'cab')
     this.updateCameraFromTrain()

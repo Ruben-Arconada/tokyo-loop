@@ -124,3 +124,19 @@ test('?hours=legacy devuelve el día de la candidata 0.2.4, para cualquiera', ()
   assert.equal(parseGfxFlags('?hours=off', true).hours, 'on')
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?hours=legacy', false)), ['hours=legacy'])
 })
+
+test('?seasons=legacy devuelve las estaciones de la RC 0.2.4, para cualquiera', () => {
+  assert.equal(parseGfxFlags('', false).seasons, 'rc')
+  assert.equal(parseGfxFlags('?seasons=legacy', false).seasons, 'legacy')
+  assert.equal(parseGfxFlags('?canon&seasons=legacy&capture', true).seasons, 'legacy')
+  // One position only: anything else is what ships.
+  assert.equal(parseGfxFlags('?seasons=off', true).seasons, 'rc')
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?seasons=legacy', false)), ['seasons=legacy'])
+})
+
+test('?groundfar=legacy devuelve el moteado medio sin fundido a lo lejos, para cualquiera', () => {
+  assert.equal(parseGfxFlags('', false).groundFar, true)
+  assert.equal(parseGfxFlags('?groundfar=legacy', false).groundFar, false)
+  assert.equal(parseGfxFlags('?groundfar=off', true).groundFar, true)
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?groundfar=legacy', false)), ['groundFar=false'])
+})

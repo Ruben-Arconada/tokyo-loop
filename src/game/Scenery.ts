@@ -11,6 +11,7 @@ import { worldStream, mulberry32 } from './Rng'
 import { utilityPoles, enforcePoleClearance, platformStops, poleClearanceReport, POLE_CLEARANCE } from './poleLayout'
 import { tagGroup } from './worldHash'
 import { GFX } from './gfxFlags'
+import { CLOUD_COUNT_BASE, CLOUD_COUNT_MAX, cloudLook } from './seasonLook'
 import { QUALITY } from './quality'
 import { buildHouseWallArrays, HOUSE_STYLE, HOUSE_STYLE_ATTRIBUTE, HOUSE_WALL_CHAMFER, HOUSE_WALL_FLAT_U0, HOUSE_WALL_FLAT_U1, HOUSE_WALL_RECORD } from './houseWall'
 import { HOUSE_SPREAD_ATTRIBUTE, makeHouseWallMaterial } from './houseWallMaterial'
@@ -78,13 +79,15 @@ const CLOUD_COUNT = 26
  * there are simply more of them, because 26 left the cab's strip of sky with
  * two clouds in it. Still one instanced draw.
  */
-const CLOUD_COUNT_VOLUME = 36
+const CLOUD_COUNT_VOLUME = CLOUD_COUNT_BASE
 /**
  * The flat 0.2.3 clouds: the `?sky=lite` fuse, and what the 'low' quality level
  * takes (quality.ts promises every lite variant; this one was declared there
  * and read nowhere, so 'low' kept the 36 lit cumulus).
  */
 const SKY_LITE = GFX.skyLite || QUALITY.skyLite
+/** `?seasons=legacy`: the 0.2.4 cloud ring in every season. */
+const SEASONS_LEGACY = GFX.seasons === 'legacy'
 const PETALS_PER_CLUSTER = 40
 
 /**
@@ -3076,7 +3079,9 @@ export class Scenery {
       transparent: true,
       depthWrite: false,
     })
-    this.cloudsMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), this.cloudMat, SKY_LITE ? CLOUD_COUNT : CLOUD_COUNT_VOLUME)
+    // Allocated for the fullest season's ring (summer's, seasonLook.ts); the
+    // live `count` is set by seedClouds. Still one instanced draw.
+    this.cloudsMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), this.cloudMat, SKY_LITE ? CLOUD_COUNT : Math.max(CLOUD_COUNT_VOLUME, CLOUD_COUNT_MAX))
     this.cloudsMesh.frustumCulled = false
     // NOT part of the static world, however much it looks like scenery: the
     // ring is reseeded on every weather change, and the draws come off the
@@ -3105,6 +3110,14 @@ export class Scenery {
     const heavy = this.weatherLook === 'rain' || this.weatherLook === 'storm'
     const mid = this.weatherLook === 'cloudy'
     const vol = !SKY_LITE
+    // Fair-weather volume clouds dress for the season (seasonLook.ts): spring
+    // fewer and smaller under its haze, summer more, bigger and lower in the
+    // cab's window. Autumn, winter, every other weather and `?sky=lite` keep
+    // the 0.2.4 ring: 36 (or 26) billboards, the same draws from the stream.
+    const look = vol && !heavy && !mid ? cloudLook(this.season, SEASONS_LEGACY) : null
+    this.cloudsMesh.count = look ? look.count : vol ? CLOUD_COUNT_VOLUME : CLOUD_COUNT
+    const size = look ? look.size : 1
+    const lift = look ? look.lift : 1
     const dummy = new THREE.Object3D()
     const count = this.cloudsMesh.count
     for (let i = 0; i < count; i++) {
@@ -3112,14 +3125,16 @@ export class Scenery {
       // Kept far out, with width capped relative to distance, so no single
       // transparent quad ever eats a huge slice of mobile fill rate.
       const radius = heavy ? 1100 + this.rngClouds() * 1900 : mid ? 1300 + this.rngClouds() * 2100 : 1500 + this.rngClouds() * 2400
-      const w = Math.min(
-        heavy ? 520 + this.rngClouds() * 520 : mid ? 400 + this.rngClouds() * 500 : 320 + this.rngClouds() * 480,
-        radius * (heavy ? 0.4 : 0.28),
-      )
+      const w =
+        size *
+        Math.min(
+          heavy ? 520 + this.rngClouds() * 520 : mid ? 400 + this.rngClouds() * 500 : 320 + this.rngClouds() * 480,
+          radius * (heavy ? 0.4 : 0.28),
+        )
       // Volume clouds ride lower in fair weather: the cab's window of sky is
       // a strip a dozen degrees tall, and the old 300–680 band parked half
       // the ring above it. Same draws from the stream either way.
-      const y = heavy ? 200 + this.rngClouds() * 220 : mid ? 250 + this.rngClouds() * 300 : vol ? CLEAR_CLOUD_Y[0] + this.rngClouds() * CLEAR_CLOUD_Y[1] : 300 + this.rngClouds() * 380
+      const y = heavy ? 200 + this.rngClouds() * 220 : mid ? 250 + this.rngClouds() * 300 : vol ? (CLEAR_CLOUD_Y[0] + this.rngClouds() * CLEAR_CLOUD_Y[1]) * lift : 300 + this.rngClouds() * 380
       dummy.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius)
       // Storm slabs flatten out; fair-weather puffs stay rounder. A volume
       // cloud keeps its atlas tile's own 2:1, or the spheres turn to eggs.
@@ -3264,7 +3279,11 @@ export class Scenery {
    * every other frame.
    */
   setSeason(season: Season) {
+    const changed = season !== this.season
     this.season = season
+    // A fresh fair-weather ring for the new season; other weathers' rings do
+    // not depend on it (seedClouds), so they are not reshuffled for nothing.
+    if (changed && this.weatherLook === 'clear' && !SKY_LITE && !SEASONS_LEGACY) this.seedClouds()
     for (const pool of this.seasonalPools) applySeasonToPool(pool, season)
     // The card crowns change SHAPE with the season (bloom/leaf/amber/bare),
     // not just tint; the fallen-petal carpet follows the same spring gate
