@@ -82,3 +82,12 @@ test('?facade=legacy devuelve las fachadas de 0.2.3 a cualquiera, y lo dice en e
   assert.equal(parseGfxFlags('?facade=metric', true).facadeLegacy, false)
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?canon&facade=legacy', true)), ['facadeLegacy=true'])
 })
+
+test('?houses=legacy devuelve las paredes de casa de 0.2.3, para cualquiera', () => {
+  assert.equal(parseGfxFlags('', false).houseArt, true)
+  assert.equal(parseGfxFlags('?houses=legacy', false).houseArt, false)
+  assert.equal(parseGfxFlags('?canon&houses=legacy', true).houseArt, false)
+  // One position for the fuse: anything else is what ships.
+  assert.equal(parseGfxFlags('?houses=1', true).houseArt, true)
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?houses=legacy', false)), ['houseArt=false'])
+})

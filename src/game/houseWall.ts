@@ -42,10 +42,10 @@ export const HOUSE_WALL_FLAT_U1 = 0.96
 
 /**
  * Per-instance wall style, by the zone tier the house stands in. Written once
- * at build time into the instanced attribute below; the wall material does
- * not read it yet — it is here so the façade pass can pick a wall variant
- * (timber and plaster in the quiet tier, smooth render and aluminium frames
- * in the mid tier) without moving a single matrix or drawing a single die.
+ * at build time into the instanced attribute below, which the wall shader
+ * (houseArt.ts) reads to pick a wall variant — timber and plaster in the
+ * quiet tier, smooth render and aluminium frames in the mid tier — without
+ * moving a single matrix or drawing a single die.
  * Urban is listed for completeness: no house row is built there today.
  */
 export const HOUSE_STYLE: Record<ZoneTier, number> = { quiet: 0, mid: 1, urban: 2 }

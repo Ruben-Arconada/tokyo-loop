@@ -11,6 +11,7 @@ import { utilityPoles, enforcePoleClearance, platformStops, poleClearanceReport,
 import { tagGroup } from './worldHash'
 import { GFX } from './gfxFlags'
 import { buildHouseWallArrays, HOUSE_STYLE, HOUSE_STYLE_ATTRIBUTE, HOUSE_WALL_CHAMFER, HOUSE_WALL_FLAT_U0, HOUSE_WALL_FLAT_U1, HOUSE_WALL_RECORD } from './houseWall'
+import { HOUSE_SPREAD_ATTRIBUTE, makeHouseWallMaterial } from './houseWallMaterial'
 import { insidePlatformKeepOut, onAuthoredGround } from './tracksideClearance'
 import { PLATFORM_GEOM } from './City'
 import { ART021_STATIONS } from './art021Contract'
@@ -953,6 +954,8 @@ export class Scenery {
     wallGeo.setIndex(new THREE.BufferAttribute(wallArrays.index, 1))
     // One style per wall block, filled in as the houses are placed.
     const wallStyle = new Float32Array(houseCount * 2)
+    // And how far each block reaches below its house's ground (the slope spread).
+    const wallSpread = new Float32Array(houseCount * 2)
 
     // Kirizuma gable prism (unit, scaled per instance), CLOSED underneath —
     // the open soffit let you see straight through the eaves into backfaces.
@@ -1045,15 +1048,24 @@ export class Scenery {
       return { map, emissiveMap }
     })()
 
-    this.houseWindowMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: windowTex.map,
-      emissive: 0xffffff,
-      emissiveMap: windowTex.emissiveMap,
-      emissiveIntensity: 1.1,
-      roughness: 0.9,
-    })
-    applyProgressiveWindows(this.houseWindowMat)
+    // The 0.2.3 tile above is still painted under the EDI-03 walls, on
+    // purpose: it draws three or four `rngHouses` dice (the second only for a
+    // lit window) BEFORE the first house is placed, and dropping them would
+    // reshuffle all ~470 houses. Painting it costs two 64² canvases; unused,
+    // they are never uploaded. `?houses=legacy` wears it again.
+    if (GFX.houseArt) {
+      this.houseWindowMat = makeHouseWallMaterial()
+    } else {
+      this.houseWindowMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: windowTex.map,
+        emissive: 0xffffff,
+        emissiveMap: windowTex.emissiveMap,
+        emissiveIntensity: 1.1,
+        roughness: 0.9,
+      })
+      applyProgressiveWindows(this.houseWindowMat)
+    }
 
     // ——— Instanced pools (capacities cover the worst-case archetype mix) ———
     const mk = (geo: THREE.BufferGeometry, mat: THREE.Material, cap: number, colored = true, shadows = true) => {
@@ -1202,6 +1214,7 @@ export class Scenery {
         put(walls, iWall, 0, h - hEff / 2, 0, mainW, hEff, mainD)
         walls.setColorAt(iWall, tint.setHex(wallTone).multiplyScalar(1.2))
         wallStyle[iWall] = wallStyleHere
+        wallSpread[iWall] = spread
         iWall++
 
         // Roof + ridge for the main volume.
@@ -1243,6 +1256,7 @@ export class Scenery {
           put(walls, iWall, wingX, wingH - wingHEff / 2, wingZ, wingW, wingHEff, wingD)
           walls.setColorAt(iWall, tint.setHex(wallTone).multiplyScalar(1.14))
           wallStyle[iWall] = wallStyleHere
+          wallSpread[iWall] = spread
           iWall++
           put(gables, iGable, wingX, wingH - 0.1, wingZ, wingD, wingH * 0.5, wingW, Math.PI / 2)
           setRoofTint(gables, iGable)
@@ -1389,6 +1403,7 @@ export class Scenery {
     // their whole per-instance record as a seed table: matrix and colour
     // exactly as the instance buffers hold them, plus the style.
     wallGeo.setAttribute(HOUSE_STYLE_ATTRIBUTE, new THREE.InstancedBufferAttribute(wallStyle.slice(0, iWall), 1))
+    wallGeo.setAttribute(HOUSE_SPREAD_ATTRIBUTE, new THREE.InstancedBufferAttribute(wallSpread.slice(0, iWall), 1))
     const wallRecords = new Float32Array(iWall * HOUSE_WALL_RECORD)
     for (let i = 0; i < iWall; i++) {
       const o = i * HOUSE_WALL_RECORD

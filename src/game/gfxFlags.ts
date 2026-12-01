@@ -124,6 +124,14 @@ export interface GfxFlags {
    * graphics comparison probes run under.
    */
   readonly hudBlurLegacy: boolean
+  /**
+   * `?houses=legacy` paints the house walls as 0.2.3 did: one 64² tile of two
+   * dark windows stretched over every face. Default: the EDI-03 walls
+   * (houseArt.ts) — a timber-and-plaster quiet variant and a rendered mid one,
+   * laid out per bay and per storey. Texture and shader only, so the world
+   * hash is the same either way. The A/B for the panel, and a fuse.
+   */
+  readonly houseArt: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -145,6 +153,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   facadeLegacy: false,
   hudLandscape: true,
   hudBlurLegacy: false,
+  houseArt: true,
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -188,6 +197,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     facadeLegacy: params.get('facade') === 'legacy',
     hudLandscape: params.get('hud') !== 'legacy',
     hudBlurLegacy: params.get('hudblur') === 'legacy',
+    houseArt: params.get('houses') !== 'legacy',
   }
 }
 
