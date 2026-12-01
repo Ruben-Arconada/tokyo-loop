@@ -15,6 +15,7 @@ import {
 import { enforceCab0212Budget, type Cab0212Report } from './cab0212Contract'
 import { GFX, OPAQUE_ORDER, type GfxFlags } from './gfxFlags'
 import { BAKE_KIND, apertureSamples, bakeCabLight, cabLightFactors, type CabRoom } from './cabBake'
+import { recordBuildMs } from './buildTimes.ts'
 import { GlassRepaintGate, glassKeyFrost, glassKeyNight } from './glassRepaint'
 import type { CabFraming } from './framing'
 
@@ -631,6 +632,9 @@ export class CabInterior {
     // cannot be thrown off by whichever way the train is pointing.
     this.report = measureCab0212(this.group)
     enforceCab0212Budget(this.report, import.meta.env?.DEV === true)
+    // The bake's time goes to the PerfLog header in every build (buildTimes.ts):
+    // the window bake by default, the per-face legacy shading under ?cabbake=legacy.
+    recordBuildMs('cabBake', this.bakeMs)
     // The bake's own numbers ride along (time, and each mesh's mean luma
     // against legacy), so an audit reads the cost where it is paid.
     if (import.meta.env?.DEV) {
@@ -686,7 +690,9 @@ export class CabInterior {
     }
     if (this.flags.cabBake !== 'on') {
       const geo = merge(parts)
+      const t = performance.now()
       bakeShading(geo, tint)
+      this.bakeMs += performance.now() - t
       applyAlbedo(geo)
       return geo
     }

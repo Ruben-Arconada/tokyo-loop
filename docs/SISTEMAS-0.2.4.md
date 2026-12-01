@@ -512,6 +512,35 @@ Código: `neonAtlas.ts`, `ridgeLayout.ts`, `groveLayout.ts`, `groveContract.ts`,
   crepúsculo desde Kiyomizu (142 frente a 138); el test la compara ahora contra
   400 cielos en las cuatro estaciones. Toda esquina de lomo queda detrás del
   cinturón de torres (`SKYLINE_REACH`, 1404 u). Fuji sigue singular.
+- **Cordillera dentro del aire (panel de aceptación, tanda 2).** El suelo
+  del cielo por canal hasta 0,18 de elevación era un oliva que ningún cielo
+  tenía (al crepúsculo de Kiyomizu, 133/97/51 bajo una banda 230/124/68) y la
+  capa cercana quedaba a 0,56 del cielo a mediodía. Ahora cada lomo se pinta
+  contra el cielo más oscuro hasta la cresta más alta que tiene **vista desde
+  el ojo actual** (vértices de cresta, +0,004 de margen), elevada a la de
+  cualquier lomo de una capa más lejana en el mismo sector de rumbo (24
+  sectores, ±1): así una capa lejana nunca sale más oscura que la de delante.
+  El color de la instancia va `air` hacia el blanco antes de multiplicar
+  (`RIDGE_LAYERS.air`: día / hora dorada y azul / noche, por el `sunDir` de
+  la cúpula); la noche vuelve exactamente a la candidata (aire 0 y suelo hasta
+  0,18). Ganancia 0,97 con el color recortado a 1. Medido (luma de cresta /
+  cielo justo encima): tokyo-cab-day-4x3 0,80 / 0,89 / 0,96, fukuoka-cab-day-4x3
+  0,79 / 0,87 / 0,95 (antes 0,56–0,72); kiyomizu-exterior-dusk capa cercana
+  129,5 frente a la torre velada 135,7 (antes 91), matiz 22° frente a 21° de
+  la banda; ningún píxel de cresta por encima de su cielo; la noche de
+  Takayama idéntica. `?ridge=legacy` no cambia (PNG idénticos byte a byte).
+- **El repintado no trabaja por frame (Marco).** `Scenery.paintRidge` pasa
+  los uniforms tal cual a `RidgePainter.update` (`ridgeLayout.ts`, carga en
+  node). Tres puertas antes de tocar nada: el ojo a menos de 2 u de donde se
+  midieron las crestas, y los floats crudos de la cúpula, la banda y el sol
+  dentro de `RIDGE_RAW_EPS` (sumados, menos de ¼ de escalón de 8 bits en
+  pantalla) → sale sin evaluar la cúpula; si no, una pasada de 37 × 2
+  muestras y solo repinta si el suelo, la banda o el aire se movieron ¼ de
+  escalón desde el último repintado, si cambió la cima de algún lomo o si el
+  repintado estacional subió la versión. Nada asigna en esos caminos (búferes
+  tipados del propio pintor; el test fija además el cuerpo de `paintRidge`).
+  `test/ridgeLayout.test.ts`: mil frames iguales = cero pasadas y cero
+  repintados; bajo el umbral, cero.
 - **Bosquetes**: solo en tiers quiet y green; 261 copas en cuatro tramos
   (Takayama, Uji, Shirakawa-gō, Arashiyama), 17.226 triángulos en todo el
   anillo. Nacen del suelo (base hundida: `floating = 0`), ninguna mide menos de

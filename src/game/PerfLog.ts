@@ -2,6 +2,7 @@
 // node's own runner, which will not guess an extension.
 import { WORLD_SEED } from './Rng.ts'
 import { tt } from '../i18n/tester.ts'
+import { buildTimes } from './buildTimes.ts'
 
 // ————————————————————————————————————————————————————————————————
 // Frame-time recorder for real-device sessions.
@@ -646,6 +647,14 @@ export class PerfLog {
       // and draw counts could not be told apart from layout luck.
       seed: WORLD_SEED,
       head: perfHeader(this.context),
+      // How long the one-off builders took on this device (ms; null = not
+      // built): the cab's bake, the urban fabric, the groves, the far range.
+      // Beside `head`, not in it: `head` lists the CONDITIONS two laps must
+      // share to be compared, and these are measurements that differ from run
+      // to run. Added inside v6 on purpose: every other key means exactly
+      // what it meant, and a log without `buildMs` is simply one from a build
+      // that did not time them — it cannot be misread as "zero".
+      buildMs: buildTimes(),
       ctx: this.context,
       summary: this.summary,
       // [tSec, frames, meanMs, maxMs, draws, kTris, kmh, progress‰]

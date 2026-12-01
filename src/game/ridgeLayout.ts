@@ -117,12 +117,54 @@ export function legacyRangePeaks(track: RangeTrack, rngTerrain: () => number): R
  * snowed in — and the three layers step up toward it in value whatever the
  * hour. Lit, the first cut had a near layer of black facets at noon and
  * grey ridges over a navy sky at night.
+ *
+ * `air` is how much of the way from that colour to the sky itself a layer
+ * has gone (ridgeAir): [by day, at the golden and the blue hour, at night].
+ * Night keeps the candidate's dark silhouettes, which nobody faulted: air 0
+ * and, as the night deepens, the floor taken up to RIDGE_SKY_TOP again
+ * whatever the eye (ridgeNightTop), which is the candidate's crest exactly. The layer colour
+ * alone left the near ridge at 0.56 of the sky above it at noon, as dark in
+ * value as the fabric 100 u from the cab, and olive at dusk under an orange
+ * haze, darker than the veiled towers in front of it (acceptance panel,
+ * second batch). With the air the near layer stays ≥ 0.75 of its sky by day
+ * and sits inside the haze at the golden and the blue hour; the three still
+ * step up toward the sky (test).
  */
 export const RIDGE_LAYERS = Object.freeze([
-  { out: [1720, 1880], height: [150, 210], hue: 0.38, sat: 0.25, light: 0.3, count: 40 },
-  { out: [1960, 2140], height: [190, 260], hue: 0.46, sat: 0.18, light: 0.45, count: 40 },
-  { out: [2200, 2420], height: [230, 320], hue: 0.56, sat: 0.12, light: 0.62, count: 40 },
+  { out: [1720, 1880], height: [150, 210], hue: 0.38, sat: 0.25, light: 0.3, air: [0.5, 0.9, 0], count: 40 },
+  { out: [1960, 2140], height: [190, 260], hue: 0.46, sat: 0.18, light: 0.45, air: [0.64, 0.95, 0], count: 40 },
+  { out: [2200, 2420], height: [230, 320], hue: 0.56, sat: 0.12, light: 0.62, air: [0.78, 1, 0], count: 40 },
 ] as const)
+
+/** Sun height (direction y, the dome's own `sunDir`) over which the air goes from its golden-hour amount to its daytime one… */
+export const RIDGE_LOW_SUN: readonly [number, number] = [0.1, 0.45]
+/** …and, below the horizon, from its night amount to its blue-hour one (18:45 is −0.28, 19:30 is −0.5). */
+export const RIDGE_NIGHT_SUN: readonly [number, number] = [-0.5, -0.25]
+
+/** 1 with the sun low, 0 with it high: how far toward the haze the golden and the blue hour push the range. */
+export function ridgeLowSun(sunY: number): number {
+  return 1 - sstep(RIDGE_LOW_SUN[0], RIDGE_LOW_SUN[1], sunY)
+}
+
+/** 1 in full night, 0 from the blue hour up. */
+export function ridgeNight(sunY: number): number {
+  return 1 - sstep(RIDGE_NIGHT_SUN[0], RIDGE_NIGHT_SUN[1], sunY)
+}
+
+/** A layer's air at this sun height (RIDGE_LAYERS.air). */
+export function ridgeAir(layer: number, sunY: number): number {
+  const a = RIDGE_LAYERS[layer].air
+  const lit = a[0] + (a[1] - a[0]) * ridgeLowSun(sunY)
+  return lit + (a[2] - lit) * ridgeNight(sunY)
+}
+
+/**
+ * The lowest sky top (grid index of skyFloor's elevations) a crest is painted
+ * against at this sun height: 0 by day, RIDGE_SKY_TOP's in full night.
+ */
+export function ridgeNightTop(sunY: number): number {
+  return Math.round(ridgeNight(sunY) * (Math.round(RIDGE_SKY_TOP / RIDGE_SKY_STEP)))
+}
 
 /**
  * The furthest a skyline tower stands from the line (Scenery.buildSkylineRing:
@@ -132,11 +174,13 @@ export const RIDGE_LAYERS = Object.freeze([
 export const SKYLINE_REACH = 1210 + 100 * Math.SQRT2 + 53
 
 /**
- * Below 1 so that even the palest instance after the winter repaint (the
- * 'mountain' pull toward SNOW_RANGE is ×1.2, so up to ≈1.07 per channel)
- * stays at or under the sky floor (skyFloor) it is tinted by.
+ * Below 1 so that every crest stays under the sky floor (skyFloor) it is
+ * tinted by: the instance colour taken toward white by its air is clamped to
+ * 1 first (the winter repaint's pull toward SNOW_RANGE is ×1.2, up to ≈1.07
+ * per channel). It was 0.92 with no clamp; at 0.92 the far layer at dusk
+ * could not reach the value of the near one painted against a paler floor.
  */
-export const RIDGE_SKY_GAIN = 0.92
+export const RIDGE_SKY_GAIN = 0.97
 
 /** The sky's band and gradient, as the dome draws them (DayNightCycle's sky shader, atmosphere.ts). */
 export interface DomeColours {
@@ -151,7 +195,7 @@ export interface DomeColours {
   band: number
 }
 
-/** Highest view elevation (direction y) any crest reaches from the line; the floor is taken up to here (test: crestsUnder). */
+/** Highest view elevation (direction y) any crest reaches from the line; the floor is taken up to here at most (test: crestsUnder). */
 export const RIDGE_SKY_TOP = 0.18
 /** The band's own edges (atmosphere.ts HORIZON_BAND), copied so this file stays loadable without the sky. */
 const BAND: readonly [number, number] = [0.02, 0.2]
@@ -165,42 +209,89 @@ const sstep = (a: number, b: number, x: number) => {
 
 /** The dome's colour (output space, without the sun's additive halo) at view elevation h, as its shader computes it. */
 export function domeAt(d: DomeColours, h: number, towardSun = false): number[] {
+  const out = [0, 0, 0]
+  domeInto(d.bottom, d.mid, d.top, towardSun ? d.sunTint : d.horizon, d.band, h, out)
+  return out
+}
+
+/** Any three channels: an array or a THREE.Color-like {r, g, b} read through `ch`. */
+type Rgb = ArrayLike<number> | { readonly r: number; readonly g: number; readonly b: number }
+const ch = (c: Rgb, i: number): number => {
+  if (typeof (c as { r?: unknown }).r !== 'number') return (c as ArrayLike<number>)[i]
+  const o = c as { r: number; g: number; b: number }
+  return i === 0 ? o.r : i === 1 ? o.g : o.b
+}
+
+/** domeAt without allocating: writes the three channels into `out` from index `o`. */
+function domeInto(bottom: Rgb, mid: Rgb, top: Rgb, haze: Rgb, band01: number, h: number, out: { [i: number]: number }, o = 0) {
   const m = sstep(0, 0.22, h)
   const t = sstep(0.18, 0.62, h)
-  const band = (1 - sstep(BAND[0], BAND[1], h)) * d.band
-  return [0, 1, 2].map((i) => {
-    const grad = enc((d.bottom[i] + (d.mid[i] - d.bottom[i]) * m) * (1 - t) + d.top[i] * t)
-    const haze = towardSun ? d.sunTint[i] : d.horizon[i]
-    return grad + (haze - grad) * band
-  })
+  const band = (1 - sstep(BAND[0], BAND[1], h)) * band01
+  for (let i = 0; i < 3; i++) {
+    const b = ch(bottom, i)
+    const grad = enc((b + (ch(mid, i) - b) * m) * (1 - t) + ch(top, i) * t)
+    out[o + i] = grad + (ch(haze, i) - grad) * band
+  }
+}
+
+/** The elevation grid the floor is sampled on: 0, 0.005 … RIDGE_SKY_TOP. */
+export const RIDGE_SKY_STEP = 0.005
+const SKY_SAMPLES = Math.round(RIDGE_SKY_TOP / RIDGE_SKY_STEP) + 1
+/** The first grid sample at or above elevation `top`: the floor up to `top` is the running minimum up to there. */
+const skyIndex = (top: number) => Math.min(SKY_SAMPLES - 1, Math.max(0, Math.ceil(top / RIDGE_SKY_STEP - 1e-9)))
+
+/**
+ * The running floor, in place: for every grid elevation j, the darkest sky
+ * per channel over 0…j, with or without the sun's lean (output space). Sky
+ * samples j*3..j*3+2 of `out`. One pass, no allocation.
+ */
+function skyProfileInto(bottom: Rgb, mid: Rgb, top: Rgb, horizon: Rgb, sunTint: Rgb, band: number, out: Float64Array, scratch: Float64Array) {
+  for (let j = 0; j < SKY_SAMPLES; j++) {
+    const h = j * RIDGE_SKY_STEP
+    domeInto(bottom, mid, top, horizon, band, h, scratch, 0)
+    domeInto(bottom, mid, top, sunTint, band, h, scratch, 3)
+    for (let i = 0; i < 3; i++) {
+      const v = Math.min(scratch[i], scratch[3 + i])
+      out[j * 3 + i] = j === 0 ? v : Math.min(out[(j - 1) * 3 + i], v)
+    }
+  }
 }
 
 /**
- * The darkest the sky gets, per channel, anywhere a ridge can have sky
- * right above it: over every elevation from the horizon to RIDGE_SKY_TOP,
- * with or without the sun's lean on the band. Output space.
+ * The darkest the sky gets, per channel, anywhere a crest standing at most
+ * `top` high (view elevation, direction y) can have sky right above it: over
+ * every elevation from the horizon to there, with or without the sun's lean
+ * on the band. Output space.
+ *
+ * Each ridge is painted against the floor up to its own highest crest as
+ * the eye sees it now (RidgePainter), not up to RIDGE_SKY_TOP for all: at
+ * dusk the sky darkens fast with height and the purple at 0.18 dragged the
+ * floor of every ridge down to an olive no sky had (kiyomizu-exterior-dusk:
+ * 133/97/51 under a 230/124/68 band).
  */
-export function skyFloor(d: DomeColours): number[] {
-  const out = [Infinity, Infinity, Infinity]
-  for (let h = 0; h <= RIDGE_SKY_TOP + 1e-9; h += 0.005) {
-    for (const sun of [false, true]) domeAt(d, h, sun).forEach((v, i) => (out[i] = Math.min(out[i], v)))
-  }
-  return out
+export function skyFloor(d: DomeColours, top = RIDGE_SKY_TOP): number[] {
+  const profile = new Float64Array(SKY_SAMPLES * 3)
+  skyProfileInto(d.bottom, d.mid, d.top, d.horizon, d.sunTint, d.band, profile, new Float64Array(6))
+  const j = skyIndex(top)
+  return [profile[j * 3], profile[j * 3 + 1], profile[j * 3 + 2]]
 }
+
+/** A crest's linear value in one channel: the instance colour taken `air` of the way to white, × gain × the floor. */
+const crestLinear = (c: number, floor: number, air: number) => Math.min(1, c + (1 - c) * air) * RIDGE_SKY_GAIN * dec(floor)
 
 /**
  * What a ridge's CREST comes out as, per channel, output space. The range is
  * drawn UNLIT and UNFOGGED (MeshBasicMaterial, fog and tone mapping off):
- * its crest is its layer's fraction (the instance colour, after the
- * seasonal repaint) of the darkest sky that can stand above it, so it is
- * never lighter than that sky. Fogged, the far layer tended to the fog
- * colour — which IS the band, paler than the sky a few degrees up at noon
- * and at dusk (kiyomizu-exterior-dusk: crest 142 against 138 above it);
- * lit, the near layer was black facets by day and paler than the navy sky
- * at night.
+ * its crest is a fraction of the darkest sky that can stand above it — the
+ * instance colour (after the seasonal repaint) taken `air` of the way to
+ * white (ridgeAir), × RIDGE_SKY_GAIN — so it is never lighter than that sky.
+ * Fogged, the far layer tended to the fog colour — which IS the band, paler
+ * than the sky a few degrees up at noon and at dusk (kiyomizu-exterior-dusk:
+ * crest 142 against 138 above it); lit, the near layer was black facets by
+ * day and paler than the navy sky at night.
  */
-export function ridgeShade(instance: readonly number[], floor: readonly number[]): number[] {
-  return instance.map((v, i) => enc(Math.min(1, v * RIDGE_SKY_GAIN * dec(floor[i]))))
+export function ridgeShade(instance: readonly number[], floor: readonly number[], air: number): number[] {
+  return instance.map((v, i) => enc(crestLinear(v, floor[i], air)))
 }
 
 /**
@@ -224,12 +315,299 @@ export function ridgeFade(v: number): number {
  * the texel: the material is white, unlit, untoned and unfogged, so the
  * screen shows the texture's own sRGB bytes.
  */
-export function ridgeTexel(instance: readonly number[], floor: readonly number[], horizon: readonly number[], v: number): number[] {
+export function ridgeTexel(instance: readonly number[], floor: readonly number[], horizon: readonly number[], v: number, air: number): number[] {
   const f = ridgeFade(v)
   return instance.map((c, i) => {
-    const crest = Math.min(1, c * RIDGE_SKY_GAIN * dec(floor[i]))
+    const crest = crestLinear(c, floor[i], air)
     return enc(crest + (dec(horizon[i]) - crest) * f)
   })
+}
+
+// ——— Painting the range, frame by frame, without working every frame ————————
+
+/**
+ * How far each raw input may drift (since it was last checked) before the
+ * painter looks at the sky again. Chosen so that, added up, the texels move
+ * by less than RIDGE_REPAINT_STEP: the stops are LINEAR and the output
+ * conversion multiplies a change by at most 12.92 (its linear toe); the band
+ * colours and the band strength are output space, mixed with weights ≤ 1;
+ * the sun's height reaches a texel through the air (ridgeAir: slope ≤ 6 ×
+ * a span ≤ 1, and a crest's output moves less than its air) and through
+ * the night's sky top, which is a grid index and repaints when it steps.
+ */
+export const RIDGE_RAW_EPS = Object.freeze({ stop: 2e-5, band: 2e-4, sunY: 3e-5 })
+/** A repaint is due when a floor, the band or an air has moved by a quarter of an 8-bit step since the last one. */
+export const RIDGE_REPAINT_STEP = 0.25 / 255
+/**
+ * How far the eye may move before the crests' elevations are measured again:
+ * 2 u at the nearest crest (≥ 1,500 u) is under 0.0014 of view elevation,
+ * well inside RIDGE_ELEVATION_MARGIN.
+ */
+export const RIDGE_EYE_MOVE = 2
+/** Added to a crest's measured elevation: the eye's drift between two measures, and the crest line between two of its vertices. */
+export const RIDGE_ELEVATION_MARGIN = 0.004
+
+/** Bearing sectors (from the eye) inside which a nearer layer is never painted against a paler floor than a further one. */
+export const RIDGE_SECTORS = 24
+
+/** Raw inputs, in this order, in the painter's cache. */
+const RAW_N = 3 * 5 + 2
+
+/** The world positions of a ridge's crest vertices under its instance matrix (makeRidgeGeometry's middle vertex of each section). */
+export function crestVertices(matrix: THREE.Matrix4): number[] {
+  const v = new THREE.Vector3()
+  const out: number[] = []
+  for (let i = 0; i < RIDGE_CREST.length; i++) {
+    v.set(-0.5 + i / (RIDGE_CREST.length - 1), RIDGE_CREST[i], Math.sin(i * 1.7) * 0.12).applyMatrix4(matrix)
+    out.push(v.x, v.y, v.z)
+  }
+  return out
+}
+
+/**
+ * The far range's texture, kept in step with the sky and the eye
+ * (Scenery.paintRidge calls `update` every frame with the dome's own
+ * uniforms and the camera's position).
+ *
+ * Each ridge is painted against the darkest sky up to the highest its crest
+ * stands from where the eye IS (skyFloor(d, top)), not from anywhere on the
+ * line: at dusk the sky darkens fast with height, and taking every ridge's
+ * floor up to the steepest view anyone can have of it left the whole range
+ * olive under an orange haze, and the far layer darker than the near one.
+ *
+ * Gates before any work, none of which allocates: (1) the eye within
+ * RIDGE_EYE_MOVE of where the elevations were last measured, and (2) the raw
+ * uniform floats within RIDGE_RAW_EPS of the ones last checked — then it
+ * returns before evaluating a single dome sample. Otherwise (3) the running
+ * floor is recomputed (one pass of the grid × 2 dome evaluations) and
+ * compared, in output space, with the one last painted: under
+ * RIDGE_REPAINT_STEP, and no ridge's sky top changed, and no seasonal
+ * repaint (the colour attribute's version), no rewrite. The rewrite goes
+ * into the caller's texture bytes.
+ */
+export class RidgePainter {
+  /** Counters for the test and the curious: dome passes (skyFloor's work), elevation measures and texture rewrites. */
+  readonly stats = { floorPasses: 0, elevationPasses: 0, repaints: 0 }
+  private readonly raw = new Float64Array(RAW_N)
+  private readonly cur = new Float64Array(RAW_N)
+  private checked = false
+  private colourVersion = -1
+  private readonly eye = new Float64Array(3)
+  private eyeMeasured = false
+  private readonly profile = new Float64Array(SKY_SAMPLES * 3)
+  private readonly painted = new Float64Array(SKY_SAMPLES * 3 + 3 + RIDGE_LAYERS.length)
+  private readonly airNow = new Float64Array(RIDGE_LAYERS.length)
+  private readonly scratch = new Float64Array(6)
+  private readonly crests: Float64Array
+  private readonly elevIndex: Uint16Array
+  private readonly sectorFrom: Int16Array
+  private readonly sectorSpan: Uint8Array
+  private readonly sectorTop = new Uint16Array(RIDGE_SECTORS * RIDGE_LAYERS.length)
+  private readonly topIndex: Uint16Array
+  private nightTop = 0
+  private readonly paintedIndex: Uint16Array
+  private readonly layers: Uint8Array
+  private readonly perRidge: number
+
+  /** One entry per ridge, in texture-column order: its layer and its instance matrix. */
+  constructor(ridges: readonly { layer: number; matrix: THREE.Matrix4 }[]) {
+    const n = ridges.length
+    this.perRidge = RIDGE_CREST.length * 3
+    this.layers = new Uint8Array(n)
+    this.elevIndex = new Uint16Array(n)
+    this.sectorFrom = new Int16Array(n)
+    this.sectorSpan = new Uint8Array(n)
+    this.topIndex = new Uint16Array(n)
+    this.paintedIndex = new Uint16Array(n)
+    this.crests = new Float64Array(n * this.perRidge)
+    ridges.forEach((r, i) => {
+      this.layers[i] = r.layer
+      this.crests.set(crestVertices(r.matrix), i * this.perRidge)
+    })
+  }
+
+  get count(): number {
+    return this.layers.length
+  }
+
+  /** The sky top (view direction y, on the floor's grid) ridge `i` was last painted against. */
+  skyTopOf(i: number): number {
+    return this.paintedIndex[i] * RIDGE_SKY_STEP
+  }
+
+  /**
+   * Bring `texels` (RGBA bytes, a column per ridge, RIDGE_TEX_ROWS rows) in
+   * step with this sky seen from (ex, ey, ez). `colours` is the per-ridge
+   * colour array the seasonal pool repaints and `colourVersion` its
+   * attribute version. Returns whether the bytes were rewritten (the caller
+   * flags the texture for upload).
+   */
+  update(
+    bottom: Rgb,
+    mid: Rgb,
+    top: Rgb,
+    horizon: Rgb,
+    sunTint: Rgb,
+    band: number,
+    sunY: number,
+    ex: number,
+    ey: number,
+    ez: number,
+    colours: ArrayLike<number>,
+    colourVersion: number,
+    texels: Uint8Array,
+  ): boolean {
+    const newColours = colourVersion !== this.colourVersion
+    const e = this.eye
+    const eyeMoved = !this.eyeMeasured || Math.hypot(ex - e[0], ey - e[1], ez - e[2]) > RIDGE_EYE_MOVE
+    const cur = this.cur
+    for (let i = 0; i < 3; i++) {
+      cur[i] = ch(bottom, i)
+      cur[3 + i] = ch(mid, i)
+      cur[6 + i] = ch(top, i)
+      cur[9 + i] = ch(horizon, i)
+      cur[12 + i] = ch(sunTint, i)
+    }
+    cur[15] = band
+    cur[16] = sunY
+    const skyMoved = !this.checked || this.rawMoved()
+    if (!newColours && !eyeMoved && !skyMoved) return false
+
+    if (eyeMoved) {
+      this.stats.elevationPasses++
+      e[0] = ex
+      e[1] = ey
+      e[2] = ez
+      this.eyeMeasured = true
+      this.measureTops(ex, ey, ez)
+    }
+    if (skyMoved) {
+      this.raw.set(cur)
+      this.checked = true
+      this.stats.floorPasses++
+      skyProfileInto(bottom, mid, top, horizon, sunTint, band, this.profile, this.scratch)
+      for (let l = 0; l < this.airNow.length; l++) this.airNow[l] = ridgeAir(l, sunY)
+      this.nightTop = ridgeNightTop(sunY)
+    }
+    // Each ridge's sky top: its crest from the eye, or the night's, whichever is higher.
+    let topsChanged = false
+    for (let r = 0; r < this.topIndex.length; r++) {
+      const idx = Math.max(this.elevIndex[r], this.nightTop)
+      this.topIndex[r] = idx
+      if (idx !== this.paintedIndex[r]) topsChanged = true
+    }
+    if (!newColours && !topsChanged && !(skyMoved && this.paintedMoved())) return false
+
+    this.colourVersion = colourVersion
+    const P = this.painted
+    const k = SKY_SAMPLES * 3
+    P.set(this.profile)
+    for (let i = 0; i < 3; i++) P[k + i] = this.raw[9 + i]
+    for (let l = 0; l < this.airNow.length; l++) P[k + 3 + l] = this.airNow[l]
+    this.paintedIndex.set(this.topIndex)
+    this.stats.repaints++
+    const n = this.layers.length
+    for (let r = 0; r < n; r++) {
+      const j = this.topIndex[r] * 3
+      const air = this.airNow[this.layers[r]]
+      for (let row = 0; row < RIDGE_TEX_ROWS; row++) {
+        const f = ridgeFade(row / (RIDGE_TEX_ROWS - 1))
+        const o = (row * n + r) * 4
+        for (let i = 0; i < 3; i++) {
+          const crest = crestLinear(colours[r * 3 + i], this.profile[j + i], air)
+          const v = enc(crest + (dec(this.raw[9 + i]) - crest) * f)
+          texels[o + i] = Math.round(Math.min(1, Math.max(0, v)) * 255)
+        }
+        texels[o + 3] = 255
+      }
+    }
+    return true
+  }
+
+  /**
+   * Each ridge's sky top from the eye, onto the floor's grid: its highest
+   * crest vertex + margin, then raised to the highest of any FURTHER layer's
+   * ridge sharing a bearing sector with it. A further layer stands taller on
+   * screen, so its floor is darker; without this the far ridge came out
+   * darker than the near one in front of it at dusk (kiyomizu-exterior-dusk:
+   * 125.6 against 130.8), and the layers stepped away from the sky.
+   */
+  private measureTops(ex: number, ey: number, ez: number) {
+    const c = this.crests
+    const m = this.perRidge
+    const S = RIDGE_SECTORS
+    const w = (2 * Math.PI) / S
+    const best = this.sectorTop
+    best.fill(0)
+    for (let r = 0; r < this.layers.length; r++) {
+      let top = -1
+      let a0 = 0
+      let lo = 0
+      let hi = 0
+      for (let k = r * m; k < (r + 1) * m; k += 3) {
+        const dx = c[k] - ex
+        const dz = c[k + 2] - ez
+        const dy = c[k + 1] - ey
+        const s = dy / Math.hypot(dx, dz, dy)
+        if (s > top) top = s
+        // Bearing span, relative to the first vertex so it never wraps.
+        const a = Math.atan2(dz, dx)
+        if (k === r * m) a0 = a
+        else {
+          const d = Math.atan2(Math.sin(a - a0), Math.cos(a - a0))
+          if (d < lo) lo = d
+          if (d > hi) hi = d
+        }
+      }
+      const idx = skyIndex(top + RIDGE_ELEVATION_MARGIN)
+      this.elevIndex[r] = idx
+      // Padded by a sector each side: two ridges a hair apart in bearing never fall in disjoint sets.
+      const s0 = Math.floor((a0 + lo) / w) - 1
+      const s1 = Math.floor((a0 + hi) / w) + 1
+      this.sectorFrom[r] = s0
+      this.sectorSpan[r] = Math.min(S, s1 - s0 + 1)
+    }
+    // Furthest layer first. A ridge's top is raised to the highest top of any
+    // further ridge sharing a sector with it, AFTER that one was raised by the
+    // layers behind it, so a nearer ridge is never painted against a paler
+    // floor than any further one in its sectors.
+    for (let L = RIDGE_LAYERS.length - 1; L >= 0; L--) {
+      for (let r = 0; r < this.layers.length; r++) {
+        if (this.layers[r] !== L || L === RIDGE_LAYERS.length - 1) continue
+        let idx = this.elevIndex[r]
+        for (let s = this.sectorFrom[r]; s < this.sectorFrom[r] + this.sectorSpan[r]; s++) idx = Math.max(idx, best[(L + 1) * S + (((s % S) + S) % S)])
+        this.elevIndex[r] = idx
+      }
+      // This layer's sectors: its own (raised) tops and everything behind.
+      for (let r = 0; r < this.layers.length; r++) {
+        if (this.layers[r] !== L) continue
+        for (let s = this.sectorFrom[r]; s < this.sectorFrom[r] + this.sectorSpan[r]; s++) {
+          const o = L * S + (((s % S) + S) % S)
+          if (this.elevIndex[r] > best[o]) best[o] = this.elevIndex[r]
+        }
+      }
+      if (L < RIDGE_LAYERS.length - 1) for (let s = 0; s < S; s++) best[L * S + s] = Math.max(best[L * S + s], best[(L + 1) * S + s])
+    }
+  }
+
+  /** Gate 2: has any raw float drifted past its RIDGE_RAW_EPS since it was last checked? */
+  private rawMoved(): boolean {
+    const a = this.raw
+    const b = this.cur
+    for (let i = 0; i < 9; i++) if (Math.abs(a[i] - b[i]) > RIDGE_RAW_EPS.stop) return true
+    for (let i = 9; i < 16; i++) if (Math.abs(a[i] - b[i]) > RIDGE_RAW_EPS.band) return true
+    return Math.abs(a[16] - b[16]) > RIDGE_RAW_EPS.sunY
+  }
+
+  /** Gate 3: has the floor, the band or an air moved by RIDGE_REPAINT_STEP since the last repaint? */
+  private paintedMoved(): boolean {
+    const P = this.painted
+    const k = SKY_SAMPLES * 3
+    for (let i = 0; i < k; i++) if (Math.abs(P[i] - this.profile[i]) >= RIDGE_REPAINT_STEP) return true
+    for (let i = 0; i < 3; i++) if (Math.abs(P[k + i] - this.raw[9 + i]) >= RIDGE_REPAINT_STEP) return true
+    for (let l = 0; l < this.airNow.length; l++) if (Math.abs(P[k + 3 + l] - this.airNow[l]) >= RIDGE_REPAINT_STEP) return true
+    return false
+  }
 }
 
 /** A ridge's length, per 1000 u of distance from the line (further out, the anchors are further apart). */

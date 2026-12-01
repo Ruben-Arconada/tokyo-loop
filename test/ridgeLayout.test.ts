@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import * as THREE from 'three'
 import { Track } from '../src/game/Track.ts'
 import { worldStream } from '../src/game/Rng.ts'
@@ -16,7 +17,12 @@ import {
   lineViewpoints,
   makeRidgeGeometry,
   rangeInstances,
-
+  RidgePainter,
+  RIDGE_RAW_EPS,
+  RIDGE_EYE_MOVE,
+  RIDGE_TEX_ROWS,
+  ridgeAir,
+  crestVertices,
   SKYLINE_REACH,
   ridgeCorners,
   ridgeElevation,
@@ -81,6 +87,13 @@ test('tres capas: cada una más lejos, más alta y más clara', () => {
     assert.ok(RIDGE_LAYERS[i].out[0] > RIDGE_LAYERS[i - 1].out[1])
     assert.ok(RIDGE_LAYERS[i].height[1] > RIDGE_LAYERS[i - 1].height[1])
     assert.ok(RIDGE_LAYERS[i].light > RIDGE_LAYERS[i - 1].light)
+    // …and further into the air, by day, at the golden and the blue hour and at night.
+    for (const k of [0, 1, 2]) assert.ok(RIDGE_LAYERS[i].air[k] >= RIDGE_LAYERS[i - 1].air[k])
+  }
+  // The golden and the blue hour take every layer further into the haze than noon; night goes back to the candidate's (no air).
+  for (const L of RIDGE_LAYERS) {
+    assert.ok(L.air[1] > L.air[0])
+    assert.equal(L.air[2], 0)
   }
   // Every planted instance carries its layer's colour band.
   ridge.footprints.forEach((f, i) => {
@@ -92,15 +105,19 @@ test('tres capas: cada una más lejos, más alta y más clara', () => {
 })
 
 test('Yui (c): ninguna capa más clara que el cielo inmediatamente encima, y las tres suben de valor hacia él — a cualquier hora, en las cuatro estaciones', () => {
-  // The range is drawn unlit and unfogged as instance × skyFloor × gain
-  // (ridgeShade). So the claim is checked against ANY sky the dome can draw,
-  // not three hand-copied hours: 400 skies with random stops (linear), band
-  // colours and sun lean (output) — noon, 17:30, 18:30, night and every grey
-  // of the overcast are among them — with the band on and off (air=legacy).
-  // For every season's repaint of every layer, its darkest and palest
-  // instance, the pixel is at or under the dome, channel by channel, at every
-  // elevation a crest can have sky above it, with or without the sun's lean;
-  // and each layer is never darker than the one in front of it.
+  // The range is drawn unlit and unfogged as (instance taken `air` toward
+  // white) × gain × skyFloor (ridgeShade), each ridge against the floor up to
+  // the highest its crest stands from the eye (RidgePainter). So the claim is
+  // checked against ANY sky the dome can draw, not three hand-copied hours:
+  // 400 skies with random stops (linear), band colours and sun lean (output)
+  // — noon, 17:30, 18:30, night and every grey of the overcast are among
+  // them — with the band on and off (air=legacy). For every season's repaint
+  // of every layer, its darkest and palest instance, at the sun heights of
+  // noon, the golden hour, the blue hour and the night, and for crests
+  // standing anywhere from the horizon to RIDGE_SKY_TOP: the pixel is at or
+  // under the dome, channel by channel, at every elevation up to where that
+  // crest stands, with or without the sun's lean; and each layer is never
+  // darker than the one in front of it under the same sky.
   let seed = 0x2c1b3c6d
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32)
   const rgb = () => [rnd(), rnd(), rnd()]
@@ -116,25 +133,32 @@ test('Yui (c): ninguna capa más clara que el cielo inmediatamente encima, y las
       ),
     )
   const bySeason = (['spring', 'summer', 'autumn', 'winter'] as const).map(layers)
+  const suns = [0.8, 0.15, -0.28, -0.8]
+  const tops = [0.02, 0.06, 0.11, RIDGE_SKY_TOP]
   for (let k = 0; k < 400; k++) {
     const dome: DomeColours = { bottom: rgb(), mid: rgb(), top: rgb(), horizon: rgb(), sunTint: rgb(), band: k % 5 === 0 ? 0 : 1 }
-    const floor = skyFloor(dome)
-    const skies: number[][] = []
-    for (let h = 0; h <= RIDGE_SKY_TOP + 1e-9; h += 0.01) skies.push(domeAt(dome, h), domeAt(dome, h, true))
-    for (const ls of bySeason) {
-      let prevMax = -1
-      ls.forEach((variants, li) => {
-        let lo = Infinity
-        let hi = -Infinity
-        for (const v of variants) {
-          const out = ridgeShade(v, floor)
-          for (const sky of skies) out.forEach((ch, i) => assert.ok(ch <= sky[i] + 1e-9, `capa ${li} más clara que el cielo (cielo ${k})`))
-          lo = Math.min(lo, lum(out))
-          hi = Math.max(hi, lum(out))
+    for (const top of tops) {
+      const floor = skyFloor(dome, top)
+      const skies: number[][] = []
+      for (let h = 0; h <= top + 1e-9; h += 0.005) skies.push(domeAt(dome, h), domeAt(dome, h, true))
+      for (const sunY of suns) {
+        for (const ls of bySeason) {
+          let prevMax = -1
+          ls.forEach((variants, li) => {
+            const air = ridgeAir(li, sunY)
+            let lo = Infinity
+            let hi = -Infinity
+            for (const v of variants) {
+              const out = ridgeShade(v, floor, air)
+              for (const sky of skies) out.forEach((ch, i) => assert.ok(ch <= sky[i] + 1e-9, `capa ${li} más clara que el cielo (cielo ${k}, cima ${top}, sol ${sunY})`))
+              lo = Math.min(lo, lum(out))
+              hi = Math.max(hi, lum(out))
+            }
+            assert.ok(lo >= prevMax - 1e-9, `capa ${li} más oscura que la de delante (cielo ${k}, sol ${sunY})`)
+            prevMax = hi
+          })
         }
-        assert.ok(lo >= prevMax - 1e-9, `capa ${li} más oscura que la de delante (cielo ${k})`)
-        prevMax = hi
-      })
+      }
     }
   }
 })
@@ -146,13 +170,131 @@ test('el pie de cada lomo se funde con la banda de bruma (no flota sobre la llan
     const c = [rnd(), rnd(), rnd()]
     const floor = [rnd(), rnd(), rnd()]
     const horizon = floor.map((f) => f + (1 - f) * rnd())
-    const crest = ridgeShade(c, floor)
-    ridgeTexel(c, floor, horizon, 0).forEach((v, i) => assert.ok(Math.abs(v - horizon[i]) < 1e-9, 'el pie es la banda'))
-    for (const v of [RIDGE_FOOT_FADE, 0.7, 1]) ridgeTexel(c, floor, horizon, v).forEach((x, i) => assert.ok(Math.abs(x - crest[i]) < 1e-9, 'la cresta es ridgeShade'))
+    const air = rnd()
+    const crest = ridgeShade(c, floor, air)
+    ridgeTexel(c, floor, horizon, 0, air).forEach((v, i) => assert.ok(Math.abs(v - horizon[i]) < 1e-9, 'el pie es la banda'))
+    for (const v of [RIDGE_FOOT_FADE, 0.7, 1]) ridgeTexel(c, floor, horizon, v, air).forEach((x, i) => assert.ok(Math.abs(x - crest[i]) < 1e-9, 'la cresta es ridgeShade'))
     for (let v = 0; v <= 1; v += 0.05) {
-      ridgeTexel(c, floor, horizon, v).forEach((x, i) => assert.ok(x <= Math.max(crest[i], horizon[i]) + 1e-9 && x >= Math.min(crest[i], horizon[i]) - 1e-9))
+      ridgeTexel(c, floor, horizon, v, air).forEach((x, i) => assert.ok(x <= Math.max(crest[i], horizon[i]) + 1e-9 && x >= Math.min(crest[i], horizon[i]) - 1e-9))
     }
   }
+})
+
+// ——— RidgePainter: the same class Scenery.paintRidge calls every frame ————————
+
+/** A sky as the dome's uniforms hold it ({r,g,b} objects). */
+function uniformSky(seed: number) {
+  let s = seed
+  const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32)
+  const c = () => ({ r: 0.1 + rnd() * 0.8, g: 0.1 + rnd() * 0.8, b: 0.1 + rnd() * 0.8 })
+  return { bottom: c(), mid: c(), top: c(), horizon: c(), sunTint: c(), band: 1, sunY: 0.15 }
+}
+type USky = ReturnType<typeof uniformSky>
+const asDome = (u: USky): DomeColours => {
+  const a = (c: { r: number; g: number; b: number }) => [c.r, c.g, c.b]
+  return { bottom: a(u.bottom), mid: a(u.mid), top: a(u.top), horizon: a(u.horizon), sunTint: a(u.sunTint), band: u.band }
+}
+const ridgesFor = () => ridge.footprints.map((f, i) => ({ layer: f.layer, matrix: ridge.instances[i].matrix }))
+const colourArray = () => {
+  const a = new Float32Array(ridge.instances.length * 3)
+  ridge.instances.forEach((inst, i) => a.set([inst.color.r, inst.color.g, inst.color.b], i * 3))
+  return a
+}
+function paint(p: RidgePainter, u: USky, eye: THREE.Vector3, colours: Float32Array, version: number, texels: Uint8Array) {
+  return p.update(u.bottom, u.mid, u.top, u.horizon, u.sunTint, u.band, u.sunY, eye.x, eye.y, eye.z, colours, version, texels)
+}
+
+test('Marco: con las mismas entradas el pintor no evalúa la cúpula ni repinta; bajo el umbral tampoco repinta', () => {
+  const p = new RidgePainter(ridgesFor())
+  const colours = colourArray()
+  const texels = new Uint8Array(p.count * RIDGE_TEX_ROWS * 4)
+  const u = uniformSky(7)
+  const eye = views[100].clone()
+  assert.equal(paint(p, u, eye, colours, 0, texels), true, 'la primera vez pinta')
+  const s0 = { ...p.stats }
+  // Same floats, same eye, same season: a thousand frames, no dome pass, no measure, no repaint.
+  for (let f = 0; f < 1000; f++) assert.equal(paint(p, u, eye, colours, 0, texels), false)
+  assert.deepEqual(p.stats, s0)
+  // Under the raw thresholds, and the eye inside RIDGE_EYE_MOVE: still no dome pass.
+  const nudged: USky = { ...u, bottom: { ...u.bottom, r: u.bottom.r + RIDGE_RAW_EPS.stop * 0.9 }, horizon: { ...u.horizon, g: u.horizon.g - RIDGE_RAW_EPS.band * 0.9 }, sunY: u.sunY + RIDGE_RAW_EPS.sunY * 0.9 }
+  const eye2 = eye.clone().add(new THREE.Vector3(RIDGE_EYE_MOVE * 0.6, 0, 0))
+  assert.equal(paint(p, nudged, eye2, colours, 0, texels), false)
+  assert.deepEqual(p.stats, s0)
+  // Past the raw threshold but under a quarter of an 8-bit step on screen: the dome is looked at, nothing is repainted.
+  const drift: USky = { ...u, mid: { ...u.mid, g: u.mid.g + RIDGE_RAW_EPS.stop * 3 } }
+  assert.equal(paint(p, drift, eye, colours, 0, texels), false)
+  assert.equal(p.stats.floorPasses, s0.floorPasses + 1)
+  assert.equal(p.stats.repaints, s0.repaints)
+  // …and what it kept is what a full repaint would write now, to the byte.
+  const fresh = new RidgePainter(ridgesFor())
+  const ref = new Uint8Array(texels.length)
+  paint(fresh, drift, eye, colours, 0, ref)
+  let worst = 0
+  for (let i = 0; i < ref.length; i++) worst = Math.max(worst, Math.abs(ref[i] - texels[i]))
+  assert.ok(worst <= 1, `${worst} niveles de diferencia`)
+  // A real change of sky, and a seasonal repaint, do repaint.
+  assert.equal(paint(p, uniformSky(8), eye, colours, 0, texels), true)
+  assert.equal(paint(p, uniformSky(8), eye, colours, 1, texels), true)
+  assert.equal(p.stats.repaints, s0.repaints + 2)
+})
+
+test('Marco: Scenery.paintRidge solo pasa los uniforms al pintor: ni suelo del cielo, ni arrays, ni closures, ni objetos por frame', () => {
+  const src = readFileSync(new URL('../src/game/Scenery.ts', import.meta.url), 'utf8')
+  const start = src.indexOf('  private paintRidge(')
+  assert.ok(start > 0, 'paintRidge existe')
+  const body = src.slice(start, src.indexOf('\n  }\n', start))
+  assert.ok(body.includes('r.painter.update('), 'llama al mismo RidgePainter.update que estos tests')
+  for (const banned of ['skyFloor', 'ridgeTexel', '=>', '.map(', '.forEach(', '.every(', '[...', '{ ', 'new ']) assert.ok(!body.includes(banned), `paintRidge contiene «${banned}»`)
+})
+
+test('el pintor escribe lo que dice ridgeTexel con el suelo del cielo hasta la cima de cada lomo, y ningún vértice de cresta sobresale de esa cima vista desde el ojo', () => {
+  const p = new RidgePainter(ridgesFor())
+  const colours = colourArray()
+  const texels = new Uint8Array(p.count * RIDGE_TEX_ROWS * 4)
+  const eyes = [views[0], views[137], views[311], new THREE.Vector3(views[200].x, views[200].y + 60, views[200].z)]
+  eyes.forEach((eye, k) => {
+    const u = uniformSky(100 + k)
+    u.sunY = [0.8, 0.15, -0.28, -0.8][k]
+    paint(p, u, eye, colours, k, texels)
+    const d = asDome(u)
+    const n = p.count
+    for (let i = 0; i < n; i++) {
+      const top = p.skyTopOf(i)
+      const cv = crestVertices(ridge.instances[i].matrix)
+      for (let v = 0; v < cv.length; v += 3) {
+        const dy = cv[v + 1] - eye.y
+        assert.ok(dy / Math.hypot(cv[v] - eye.x, cv[v + 2] - eye.z, dy) <= top + 1e-9, `lomo ${i} sobresale de su cima`)
+      }
+      const floor = skyFloor(d, top)
+      const c = [colours[i * 3], colours[i * 3 + 1], colours[i * 3 + 2]]
+      for (let row = 0; row < RIDGE_TEX_ROWS; row++) {
+        const want = ridgeTexel(c, floor, d.horizon, row / (RIDGE_TEX_ROWS - 1), ridgeAir(ridge.footprints[i].layer, u.sunY))
+        for (let ch = 0; ch < 3; ch++) assert.equal(texels[(row * n + i) * 4 + ch], Math.round(Math.min(1, Math.max(0, want[ch])) * 255), `texel ${i}/${row}`)
+      }
+    }
+  })
+})
+
+test('una capa más lejana nunca se pinta contra un cielo más claro que la de delante en el mismo rumbo (si no, sale más oscura)', () => {
+  const p = new RidgePainter(ridgesFor())
+  const colours = colourArray()
+  const texels = new Uint8Array(p.count * RIDGE_TEX_ROWS * 4)
+  let checked = 0
+  for (let vi = 0; vi < views.length; vi += 23) {
+    const eye = views[vi]
+    paint(p, uniformSky(vi + 1), eye, colours, vi, texels)
+    const bearing = (i: number) => Math.atan2(ridge.footprints[i].cz - eye.z, ridge.footprints[i].cx - eye.x)
+    for (let i = 0; i < p.count; i++) {
+      for (let j = 0; j < p.count; j++) {
+        if (ridge.footprints[j].layer <= ridge.footprints[i].layer) continue
+        const d = Math.abs(Math.atan2(Math.sin(bearing(i) - bearing(j)), Math.cos(bearing(i) - bearing(j))))
+        if (d > 0.05) continue
+        checked++
+        assert.ok(p.skyTopOf(i) >= p.skyTopOf(j), `capa ${ridge.footprints[i].layer} con cima ${p.skyTopOf(i)} delante de una ${ridge.footprints[j].layer} con ${p.skyTopOf(j)}`)
+      }
+    }
+  }
+  assert.ok(checked > 50, `${checked} pares comprobados`)
 })
 
 test('ninguna cresta pasa de RIDGE_SKY_TOP vista desde la vía: el suelo del cielo se toma hasta ahí', () => {

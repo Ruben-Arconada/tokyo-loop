@@ -283,6 +283,17 @@ hitches[][tSec, ms, renderMs, prevTickMs, gapMs, progress‰, station, draws,
 costs    { tag: [veces, msTotal, msPeor] }                            ← bloqueo SÍNCRONO en el móvil
 ```
 
+**v6** (release candidate 0.2.4) añade `seed` y `head` (`muted`, `frame`,
+`quality` y `flags`: los fusibles gráficos que difieren del defecto, como
+`nombre=valor`) y, dentro de la misma v6, `buildMs`
+(`{ cabBake, fabric, groves, ridge }`, ms, `null` = no construido): lo que
+tardaron en ESTE dispositivo el horneado de la cabina, el tejido urbano, los
+bosquetes y la cordillera, medido una vez con `performance.now()` alrededor de
+cada constructor y en todos los builds (`src/game/buildTimes.ts`). Va al lado
+de `head`, no dentro: `head` son las condiciones que dos vueltas deben
+compartir y estos son medidas. No sube el número porque ninguna otra clave
+cambia de significado y un log sin `buildMs` no se puede leer como «cero».
+
 ### ⚠️ `ms` y `renderMs` NO miden el mismo fotograma (y por eso están los dos)
 
 `ms` es el intervalo, y se toma **al principio** del tick: cubre el trabajo del

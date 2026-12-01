@@ -18,6 +18,7 @@ import { GFX } from './gfxFlags'
 import { makeFacadeMaterial, bakeFacadeAttributes, setFacadeSeason } from './facadeShader'
 import { FABRIC_COAST, fabricCrossingT, tangentYaw, towerYaw, type FabricObstacle } from './cityFabricLayout.ts'
 import { buildCityFabric, type CityFabric } from './cityFabric'
+import { timeBuild } from './buildTimes.ts'
 import { FACADE_PALETTES, LANDMARK_PALETTES, TOKYO_FLOOR_H } from './facadeLayout.ts'
 
 /**
@@ -231,15 +232,18 @@ export class City {
     // The urban fabric (D2-2) after the platforms: it keeps clear of the
     // towers just built AND of the landmark props buildPlatforms planted.
     // Own stream, so where it runs moves no other die; null under ?fabric=off.
-    this.fabric = buildCityFabric({
-      scene,
-      track,
-      shells,
-      districtMaterial: (district) => this.themeGroups.get(district)?.material,
-      towers: this.towerFootprints,
-      crossingT: fabricCrossingT(track),
-      coast: FABRIC_COAST,
-    })
+    // Timed for the PerfLog header (buildTimes.ts), in every build.
+    this.fabric = timeBuild('fabric', () =>
+      buildCityFabric({
+        scene,
+        track,
+        shells,
+        districtMaterial: (district) => this.themeGroups.get(district)?.material,
+        towers: this.towerFootprints,
+        crossingT: fabricCrossingT(track),
+        coast: FABRIC_COAST,
+      }),
+    )
     // The boards around the train's first stop, so the start screen does not
     // open on stand-ins. If the game starts elsewhere the first update moves
     // the set like any teleport.

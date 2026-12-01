@@ -23,7 +23,8 @@ import { drawDistance } from './drawDistance'
 import { PLATFORM_GEOM } from './platformGeom.ts'
 import { makeFacadeMaterial } from './facadeShader'
 import { SKYLINE_PALETTE, LEGACY_SKYLINE_EMISSIVE } from './facadeLayout.ts'
-import { LEGACY_PEAKS_MAX, makeRidgeGeometry, rangeInstances, FUJI, RIDGE_TEX_ROWS, ridgeTexel, skyFloor } from './ridgeLayout.ts'
+import { timeBuild } from './buildTimes.ts'
+import { LEGACY_PEAKS_MAX, makeRidgeGeometry, rangeInstances, FUJI, RIDGE_TEX_ROWS, RidgePainter, type RidgeFootprint } from './ridgeLayout.ts'
 import { CROWN_TOP, GROVE_CROWN_TRIANGLES, GROVE_RULES, crownSize, groveBaseRing, groveCrownArrays, layoutGroves, type GroveHouse, type GroveWorld, type SightTarget } from './groveLayout.ts'
 import { chunkSpheres, enforceGroveBudget, floatingCrowns, inViewBound, sightOcclusions, yashikiOffSide, type GroveReport } from './groveContract.ts'
 import { NEON_BANNER_H, NEON_BANNER_W, NEON_PER_DESIGN, fuseNeonBanners, neonRecords, paintNeonAtlasLevels, placeNeonSigns } from './neonAtlas.ts'
@@ -404,7 +405,7 @@ export class Scenery {
   private readonly groveHouses: GroveHouse[] = []
   private readonly lineBoards: { t: number; x: number; y: number; z: number }[] = []
   /** The far range (D2-3 ridge): its unlit material, tinted by the sky every frame, and its per-ridge colours; null under `?ridge=legacy`. */
-  private ridge: { colours: THREE.BufferAttribute; texels: THREE.DataTexture; version: number; sky: number[] } | null = null
+  private ridge: { colours: THREE.BufferAttribute; texels: THREE.DataTexture; painter: RidgePainter } | null = null
   /** The sky dome's material (DayNightCycle), whose uniforms tint the far range. */
   private dome: THREE.ShaderMaterial | null = null
   /** Scratch for the grove cull (no allocation per frame). */
@@ -432,7 +433,8 @@ export class Scenery {
     this.buildRainbowBridge()
     this.buildMountainRoad() // FIRST among the randomized builders: skyline ring, houses and vegetation all keep off the asphalt
     this.buildSkylineRing()
-    this.buildDistantRanges()
+    // The far range and the groves are timed for the PerfLog header (buildTimes.ts), in every build.
+    timeBuild('ridge', () => this.buildDistantRanges())
     this.buildVegetation()
     this.buildSakuraPetals()
     this.buildHouseRows()
@@ -443,7 +445,7 @@ export class Scenery {
     this.buildCrossings()
     this.buildTunnel()
     this.buildCoast()
-    this.buildGroves()
+    timeBuild('groves', () => this.buildGroves())
     this.buildClouds()
     // LAST: every tree builder above has fed the card cloud by now — one
     // instanced mesh for all crowns on the ring, pools registered over its
@@ -676,7 +678,7 @@ export class Scenery {
     // from 'terrain' after this are the draws they were (ridgeLayout.ts).
     const { placed, ridge } = rangeInstances(this.track, this.rngTerrain, GFX.ridge ? worldStream('ridge') : null)
     if (ridge) {
-      this.buildRidgeMesh(placed, ridge.footprints.map((f) => f.layer))
+      this.buildRidgeMesh(placed, ridge.footprints)
       return
     }
     // `?ridge=legacy`: the candidate's lit, flat-shaded cones, to the byte.
@@ -715,7 +717,7 @@ export class Scenery {
    * follows it (beforeRender). Tone mapping is off because it lifts
    * mid-tones past the sky.
    */
-  private buildRidgeMesh(placed: readonly { matrix: THREE.Matrix4; color: THREE.Color }[], layers: readonly number[]) {
+  private buildRidgeMesh(placed: readonly { matrix: THREE.Matrix4; color: THREE.Color }[], footprints: readonly RidgeFootprint[]) {
     const unit = makeRidgeGeometry()
     const up = unit.getAttribute('position')
     const uidx = unit.getIndex()!
@@ -757,10 +759,10 @@ export class Scenery {
     const mesh = new THREE.Mesh(geo, mat)
     mesh.castShadow = false
     // Ridges per layer, nearest first (planted in that order).
-    mesh.userData.ridgeLayers = [0, 1, 2].map((l) => layers.filter((x) => x === l).length)
+    mesh.userData.ridgeLayers = [0, 1, 2].map((l) => footprints.filter((f) => f.layer === l).length)
     this.scene.add(tagGroup(mesh, 'horizon-peaks'))
     this.seasonalPools.push(registerPool('mountain', colours))
-    this.ridge = { colours, texels, version: -1, sky: [] }
+    this.ridge = { colours, texels, painter: new RidgePainter(footprints.map((f, i) => ({ layer: f.layer, matrix: placed[i].matrix }))) }
   }
 
   /** Loop-center-relative outward placement: from a station's track point, step away from the loop center. */
@@ -3306,7 +3308,7 @@ export class Scenery {
           if (!this.dome && m?.isShaderMaterial && m.uniforms?.uHorizonBand && m.uniforms.bottomColor) this.dome = m
         })
       }
-      if (this.dome) this.paintRidge(this.ridge, this.dome)
+      if (this.dome) this.paintRidge(this.ridge, this.dome, camera)
     }
     if (this.groveCull.length === 0) return
     if (!(fog instanceof THREE.Fog)) {
@@ -3363,39 +3365,34 @@ export class Scenery {
   }
 
   /**
-   * The far range's colours for this frame (ridgeLayout.ts, ridgeTexel),
-   * from the dome's own uniforms and the haze band, read where the sky
-   * shader reads them. Rewritten only when the sky moved by a quarter of a
-   * step of the 8-bit output, or the season repainted the ridges: 120 × 8
-   * texels, 3.8 KB.
+   * The far range's colours for this frame (ridgeLayout.ts, RidgePainter),
+   * from the dome's own uniforms, the haze band and the sun's height, read
+   * where the sky shader reads them, and from where the eye is (each crest
+   * against the sky up to the elevation it stands at from there). The painter returns before any work
+   * when those floats and the eye have not moved, and rewrites the 120 × 8 texels
+   * (3.8 KB) only when the sky moved by a quarter of a step of the 8-bit
+   * output or the season repainted the ridges. Nothing here allocates: the
+   * uniforms go in as they are.
    */
-  private paintRidge(r: NonNullable<Scenery['ridge']>, dome: THREE.ShaderMaterial) {
+  private paintRidge(r: NonNullable<Scenery['ridge']>, dome: THREE.ShaderMaterial, camera: THREE.Camera) {
     const u = dome.uniforms
-    const rgb = (c: { r: number; g: number; b: number }) => [c.r, c.g, c.b]
-    const horizon = rgb(ATMO_UNIFORMS.uAtmoHorizon.value)
-    const floor = skyFloor({
-      bottom: rgb(u.bottomColor.value),
-      mid: rgb(u.midColor.value),
-      top: rgb(u.topColor.value),
-      horizon,
-      sunTint: rgb(ATMO_UNIFORMS.uAtmoSunTint.value),
-      band: u.uHorizonBand.value as number,
-    })
-    const sky = [...floor, ...horizon]
-    if (r.version === r.colours.version && r.sky.length && sky.every((v, i) => Math.abs(v - r.sky[i]) < 0.25 / 255)) return
-    r.version = r.colours.version
-    r.sky = sky
-    const n = r.colours.count
-    const data = r.texels.image.data as Uint8Array
-    for (let i = 0; i < n; i++) {
-      const c = [r.colours.getX(i), r.colours.getY(i), r.colours.getZ(i)]
-      for (let row = 0; row < RIDGE_TEX_ROWS; row++) {
-        const o = (row * n + i) * 4
-        ridgeTexel(c, floor, horizon, row / (RIDGE_TEX_ROWS - 1)).forEach((v, k) => (data[o + k] = Math.round(THREE.MathUtils.clamp(v, 0, 1) * 255)))
-        data[o + 3] = 255
-      }
-    }
-    r.texels.needsUpdate = true
+    const e = camera.matrixWorld.elements
+    const repainted = r.painter.update(
+      u.bottomColor.value,
+      u.midColor.value,
+      u.topColor.value,
+      ATMO_UNIFORMS.uAtmoHorizon.value,
+      ATMO_UNIFORMS.uAtmoSunTint.value,
+      u.uHorizonBand.value as number,
+      (u.sunDir.value as THREE.Vector3).y,
+      e[12],
+      e[13],
+      e[14],
+      r.colours.array as Float32Array,
+      r.colours.version,
+      r.texels.image.data as Uint8Array,
+    )
+    if (repainted) r.texels.needsUpdate = true
   }
 
   private buildClouds() {

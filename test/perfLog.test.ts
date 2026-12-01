@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PerfLog, perfHeader, PERF_HEADER_UNKNOWN } from '../src/game/PerfLog.ts'
+import { recordBuildMs, resetBuildTimes, timeBuild } from '../src/game/buildTimes.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The alignment contract.
@@ -247,6 +248,29 @@ test('v6: una cabecera sin datos dice que no lo sabe, no que todo es lo de siemp
   assert.equal(perfHeader({ frame: 7 }).frame, PERF_HEADER_UNKNOWN)
   assert.equal(perfHeader({ quality: '' }).quality, PERF_HEADER_UNKNOWN)
   assert.deepEqual(perfHeader({ gfx: 'dpr=2' }).flags, [])
+})
+
+test('v6 + buildMs: la cabecera lleva los tiempos de construcción (cabina, tejido, bosquetes, cordillera) y no toca nada más', () => {
+  resetBuildTimes()
+  const before = JSON.parse(new PerfLog().export())
+  // Nothing built yet: every builder says so, none says zero.
+  assert.deepEqual(before.buildMs, { cabBake: null, fabric: null, groves: null, ridge: null })
+  recordBuildMs('cabBake', 4.256)
+  assert.equal(timeBuild('ridge', () => 42), 42, 'timeBuild devuelve lo que construye')
+  recordBuildMs('fabric', 31.4)
+  const log = new PerfLog()
+  log.start({ muted: false, frame: 'wide', quality: 'high', gfx: ['fabric=off', 'towergrid=off'] }, { programs: 0, textures: 0, texUploads: 0 })
+  const out = JSON.parse(log.export())
+  assert.equal(out.v, 6)
+  assert.equal(out.buildMs.cabBake, 4.26)
+  assert.equal(out.buildMs.fabric, 31.4)
+  assert.equal(out.buildMs.groves, null)
+  assert.ok(typeof out.buildMs.ridge === 'number' && out.buildMs.ridge >= 0)
+  // Beside the conditions, not among them: `head` is what two laps must share.
+  assert.deepEqual(out.head, { muted: false, frame: 'wide', quality: 'high', flags: ['fabric=off', 'towergrid=off'] })
+  // Same top-level keys as before, plus buildMs, in the same place relative to the others.
+  assert.deepEqual(Object.keys(out), ['v', 'seed', 'head', 'buildMs', 'ctx', 'summary', 'bins', 'hitches', 'segments', 'costs'])
+  resetBuildTimes()
 })
 
 test('v6: sin banderas la lista va vacía, que es «lo que recibe cualquier jugador»', () => {
