@@ -294,8 +294,8 @@ de mano manual del jugador y apaga varias cosas a la vez (DPR 1,5, sin MSAA, sin
 pase de sombra y las variantes lite), así que no atribuye nada.
 
 **Desde la segunda reunión de diseño (D2-2, Sam 3):** el PRIMER peldaño de esa
-escalera es `?fabric=off` (y `?streets=off`, que cae con él), por delante de
-`?sky=lite`: es geometría nueva que ningún teléfono ha medido todavía.
+escalera es `?fabric=off`, por delante de `?sky=lite`: es geometría nueva que
+ningún teléfono ha medido todavía.
 
 **Desde la tercera (D3-1, Sam 6):** el segundo peldaño es `?cabceil=legacy` (y,
 con él, `?cabbake=legacy`: la cabina de la candidata en un enlace,
@@ -306,7 +306,21 @@ pero ningún teléfono ha medido lo que tarda.
 **`?kanban=off` NO es un peldaño de rendimiento.** Pone a cero un uniform: el
 programa de fachada conserva todo el código del rótulo, así que no ahorra
 fragmentos ni sirve como A/B de GPU. Es un interruptor de imagen. Tampoco lo es
-`?streets`: mientras D2-5 no esté integrado no hay código que lo lea.
+`?streets`: D2-5 no entró (abajo) y no hay código que lo lea.
+
+**D2-5, las calles como geometría, no entró.** Se construyó entero (rama
+`rc/d2-5-calles`: 15 calles tras las reglas de «ninguna raya sobre hierba
+vacía», ≤ +1 draw, 2.936 triángulos en el anillo, 0 programas) y sus dos
+revisores dijeron «no entra», con su ingeniero de acuerdo. Desde la cabina una
+calle transversal es una astilla de uno o dos píxeles: cambiaba entre el 0 % y
+el 0,06 % del fotograma en las poses de cabina, 0 px en el CCTV de Tokio, en
+Fukuoka y en Kamakura, y ninguna pose a la primera mirada. La prueba de acabado
+de Yui no pasaba (saltos de 26–99 px al entrar una calle por el corte en
+`quality=low`), y dos de sus condiciones no se podían cumplir sin el sombreador
+del terreno, entonces vetado. El acta de la ronda 2 preveía exactamente esto:
+cae sin bloquear la tanda. El fusible `streets` queda reservado y apagado. La
+cuarta reunión atacó el mismo suelo por otro lado: parcelas en el sombreador
+(D4-5) y lo vertical junto a la valla (D4-4).
 
 **Sonido y cámara de andén.** Con el tren en el túnel y la cámara de andén
 activa, la imagen muestra lluvia y andén mojado (siguen al ojo, `viewTunnelF`)

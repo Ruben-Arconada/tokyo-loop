@@ -313,11 +313,14 @@ export interface GfxFlags {
    */
   readonly greenTone: boolean
   /**
-   * `?streets=off` builds the ring without the streets of D2-5
-   * (streetLayout.ts): the asphalt ribbons in the gaps the urban fabric
-   * leaves. Geometry only — the terrain shader never learns about them — and
-   * they only exist where the fabric put blocks on both sides, so
-   * `?fabric=off` removes them too. Second rung of the ladder, with `fabric`.
+   * RESERVED — nothing reads it. The streets of D2-5 (asphalt ribbons in the
+   * gaps the urban fabric leaves) were built, reviewed and did not go in:
+   * from the cab a cross street is a sliver one or two pixels tall, they
+   * changed at most 0.2 % of a frame in the blind poses and none of them at
+   * first glance, and their finish gates could not be met without the
+   * terrain shader. The branch `rc/d2-5-calles` keeps the work. The field
+   * stays false so the PerfLog header never claims streets a build has not
+   * got; `?streets=on` does nothing until a package reads it.
    */
   readonly streets: boolean
   /**
@@ -449,7 +452,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   terminalFix: true,
   nightGround: true,
   greenTone: true,
-  streets: true,
+  streets: false,
   cabBake: 'on',
   cabCeil: true,
   cabSky: false,
@@ -527,7 +530,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     terminalFix: params.get('terminalfix') !== 'legacy',
     nightGround: params.get('nightground') !== 'legacy',
     greenTone: params.get('greentone') !== 'legacy',
-    streets: params.get('streets') !== 'off',
+    streets: params.get('streets') === 'on',
     // Both positions are spelled out, so the A/B survives whichever one ships as the default.
     cabBake: params.get('cabbake') === 'legacy' ? 'legacy' : params.get('cabbake') === 'on' ? 'on' : GFX_DEFAULTS.cabBake,
     cabCeil: params.get('cabceil') === 'legacy' ? false : params.get('cabceil') === 'on' ? true : GFX_DEFAULTS.cabCeil,

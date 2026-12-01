@@ -182,7 +182,6 @@ test('los fusibles de la segunda reunión de diseño nacen encendidos y tienen u
     ['?terminalfix=legacy', 'terminalFix'],
     ['?nightground=legacy', 'nightGround'],
     ['?greentone=legacy', 'greenTone'],
-    ['?streets=off', 'streets'],
   ]
   for (const [query, key] of cases) {
     assert.equal(GFX_DEFAULTS[key], true, key)
@@ -193,8 +192,11 @@ test('los fusibles de la segunda reunión de diseño nacen encendidos y tienen u
     // A typo is what ships, not a third configuration.
     assert.equal(parseGfxFlags(query.replace(/=.*/, '=1'), true)[key], true, query)
   }
-  // The two new rungs can be pulled together, and the log says so.
-  assert.deepEqual(activeGfxFlags(parseGfxFlags('?fabric=off&streets=off', false)), ['fabric=false', 'streets=false'])
+  // The streets (D2-5) fell at their own gates: the fuse is reserved, off, and a log
+  // header never claims them. `?streets=off` is what ships anyway.
+  assert.equal(GFX_DEFAULTS.streets, false)
+  assert.equal(parseGfxFlags('?streets=off', false).streets, false)
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?fabric=off&streets=off', false)), ['fabric=false'])
 })
 
 test('los fusibles de la tercera reunión (cabina y techo del tren) devuelven la cabina y el tren de la RC, para cualquiera', () => {

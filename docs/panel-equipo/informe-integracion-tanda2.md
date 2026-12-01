@@ -20,7 +20,7 @@ independiente con capturas propias, y por una ronda de arreglos.
 | D3-3 | `0fa8c54` | Techo del tren: gris, aire acondicionado, pantógrafo | encendido |
 | D3-1 | `3e5c1d9` | Cabina horneada por posición + fabricación del techo | encendido, **pendiente de la A/B a ciegas de Aiko y Yui** |
 | D3-2 | `3e5c1d9` | Tinte de hora en la cabina | **apagado (opt-in `?cabsky=on`)** |
-| D2-5 | — | Calles como geometría | **no ha entrado**: sigue en implementación y revisión |
+| D2-5 | — (`rc/d2-5-calles`) | Calles como geometría | **no entra**: sus dos revisores y su ingeniero coinciden en que desde la cabina no se ve y en que no pasa su prueba de acabado (resolución en el acta de la ronda 2) |
 
 Orden de merge: el del acta (D2-1 → D2-3 → D2-2 → D2-4). `worldReferences.ts`
 se re-capturó en cada merge; con los fusibles de un paquete apagados, el mundo

@@ -421,6 +421,20 @@ Notas que el acta pedía dejar escritas (Haruto, Sam y el punto 4 del encargo):
 
 ## D2-5 · Calles como geometría entre las manzanas: C13/SUE-3 levantado con cuatro condiciones
 
+> **Resolución (2026-12-01): D2-5 NO ENTRA.** Implementado en `rc/d2-5-calles`
+> (`e0509d1`), revisado por un revisor de código y una mirada independiente,
+> con una ronda de arreglos: los dos revisores dijeron «no entra» y su
+> ingeniero lo recomendó también. No cumple su función visual (0 px de calle en
+> tokyo-platform-cctv, fukuoka-cab-day-4x3 y kamakura-cab-day-4x3; entre 0,016 %
+> y 0,06 % del fotograma en las demás poses de cabina; las trece poses, 10 de
+> 10 para la mirada independiente) ni la prueba de acabado de Yui (saltos de
+> 26–99 px en el 60 % central al entrar una calle por el corte, en
+> `quality=low`), y Yui (a) y (c) no se pueden cumplir sin tocar el sombreador
+> del terreno. Sí cumplía coste, determinismo, extremos y exclusiones. Aplicada
+> la cláusula del acta: cae sin bloquear la tanda. El fusible `streets` queda
+> reservado y apagado. Detalle en `docs/SISTEMAS-0.2.4.md` §9.
+
+
 *Propuesto por: Aiko Tanabe, Marco Ferretti, Yui Sakamoto.*
 
 ### Qué se ve
