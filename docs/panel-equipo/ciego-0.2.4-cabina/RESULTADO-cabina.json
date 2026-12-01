@@ -1,0 +1,195 @@
+{
+ "que": "A/B a ciegas de la cabina: horneada + techo fabricado frente a legacy, 11 parejas, lados barajados",
+ "puerta": "las dos juezas eligen la nueva en ≥ 9 de 11",
+ "resultado": "NO pasa: Aiko 6 de 11, Yui 4 de 11 (7 iguales)",
+ "respuestas": [
+  {
+   "nombre": "Aiko Tanabe",
+   "comentario": "En las parejas 4:3 de día (01, 07, 08, 11) la diferencia está clarísima: una versión tiene techo construido, con juntas de panel en diagonal hacia las esquinas, rejilla de ventilación arriba a la derecha, plafón/luz más clara en el centro y un dintel con volumen sobre el parabrisas. La otra es una franja gris oscura y lisa que parece un hueco sin modelar. En los encuadres panorámicos (02-06, 09, 10) apenas se ve el techo y la diferencia se reduce a unas líneas finas en las esquinas superiores, que a esa escala casi no se distinguen. En las nocturnas (03, 06) mi elección es poco más que intuición. Ninguna versión empeora jambas, salpicadero ni instrumentos: lo único que cambia es la franja de arriba.",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "x",
+     "queCambia": "X tiene techo con paneles, juntas diagonales hacia las esquinas, rejilla arriba a la derecha y plafón central más claro; la cabecera sobre el parabrisas tiene volumen. Y es una franja oscura y plana",
+     "magnitud": 13
+    },
+    {
+     "id": "02",
+     "mejor": "x",
+     "queCambia": "Panorámica: en X se intuyen juntas diagonales en las esquinas superiores del techo; Y se ve lisa. Diferencia mínima",
+     "magnitud": 10.5
+    },
+    {
+     "id": "03",
+     "mejor": "x",
+     "queCambia": "Nocturna, casi idénticas; quizá alguna línea de panel arriba a la izquierda en X. Confianza baja",
+     "magnitud": 10.2
+    },
+    {
+     "id": "04",
+     "mejor": "y",
+     "queCambia": "Y tiene líneas diagonales de panel en las esquinas superiores; X tiene el techo plano",
+     "magnitud": 10.5
+    },
+    {
+     "id": "05",
+     "mejor": "x",
+     "queCambia": "X tiene juntas diagonales en las esquinas superiores izquierda y derecha; Y es lisa",
+     "magnitud": 10.5
+    },
+    {
+     "id": "06",
+     "mejor": "x",
+     "queCambia": "Nocturna, prácticamente iguales; un posible rastro de juntas en X. Confianza muy baja",
+     "magnitud": 10.2
+    },
+    {
+     "id": "07",
+     "mejor": "y",
+     "queCambia": "Y tiene techo construido: juntas diagonales, rejilla de ventilación, plafón central y un dintel más legible. X es un bloque oscuro sin detalle",
+     "magnitud": 13
+    },
+    {
+     "id": "08",
+     "mejor": "y",
+     "queCambia": "Igual que en la 07: Y tiene paneles, rejilla y plafón en el techo; X es una franja plana y oscura que lo aplasta",
+     "magnitud": 13
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "queCambia": "Panorámica: en Y se intuyen juntas en las esquinas superiores; X es más lisa",
+     "magnitud": 10.5
+    },
+    {
+     "id": "10",
+     "mejor": "x",
+     "queCambia": "Panorámica, casi iguales; X parece tener líneas de panel tenues arriba. Confianza baja",
+     "magnitud": 10.3
+    },
+    {
+     "id": "11",
+     "mejor": "x",
+     "queCambia": "X tiene techo con juntas diagonales, rejilla arriba a la derecha y plafón; Y es plano y oscuro sobre el parabrisas",
+     "magnitud": 13
+    }
+   ]
+  },
+  {
+   "nombre": "Yui Sakamoto",
+   "pares": [
+    {
+     "id": "par-01",
+     "mejor": "x",
+     "queCambia": "En x el techo sobre la cabecera está construido: costuras de paneles en diagonal hacia las esquinas, rejilla de ventilación arriba a la derecha y una carcasa de luz en el centro. En y es una caja oscura lisa sin ningún detalle. La cabecera y las jambas se ven iguales.",
+     "magnitud": 13
+    },
+    {
+     "id": "par-02",
+     "mejor": "igual",
+     "queCambia": "Encuadre panorámico: del techo solo se ve una franja fina. No encuentro diferencias ni en la cabecera, ni en las esquinas, ni en las jambas.",
+     "magnitud": 10
+    },
+    {
+     "id": "par-03",
+     "mejor": "igual",
+     "queCambia": "Noche en panorámico. La franja superior y las jambas se ven idénticas: no aprecio diferencias.",
+     "magnitud": 10
+    },
+    {
+     "id": "par-04",
+     "mejor": "igual",
+     "queCambia": "Panorámico al atardecer. Cabecera, esquinas y marcos sin ninguna diferencia visible.",
+     "magnitud": 10
+    },
+    {
+     "id": "par-05",
+     "mejor": "igual",
+     "queCambia": "Panorámico. No aprecio cambios en el techo ni en las jambas.",
+     "magnitud": 10
+    },
+    {
+     "id": "par-06",
+     "mejor": "igual",
+     "queCambia": "Noche en panorámico. Las dos se ven iguales, incluida la franja superior.",
+     "magnitud": 10
+    },
+    {
+     "id": "par-07",
+     "mejor": "y",
+     "queCambia": "En y el techo tiene costuras de paneles, rejilla de ventilación en la esquina superior derecha y una luminaria en el centro, así que se lee como un techo fabricado. En x el techo es un plano oscuro plano. La cabecera y las jambas no cambian.",
+     "magnitud": 13
+    },
+    {
+     "id": "par-08",
+     "mejor": "y",
+     "queCambia": "El mismo cambio que en el par 07: y muestra el techo construido (paneles, rejilla, plafón) y x lo deja liso. Así la cabina parece más profunda.",
+     "magnitud": 13
+    },
+    {
+     "id": "par-09",
+     "mejor": "igual",
+     "queCambia": "Panorámico de día. No veo diferencias en la cabecera ni en las jambas.",
+     "magnitud": 10
+    },
+    {
+     "id": "par-10",
+     "mejor": "igual",
+     "queCambia": "Panorámico. Las dos se ven idénticas en el interior visible.",
+     "magnitud": 10
+    },
+    {
+     "id": "par-11",
+     "mejor": "x",
+     "queCambia": "En x el techo tiene paneles en diagonal, rejilla de ventilación y luminaria. En y es una caja lisa. Las jambas y la cabecera se ven iguales.",
+     "magnitud": 13
+    }
+   ],
+   "comentario": "Solo encuentro una diferencia clara: el techo construido (costuras de paneles, rejilla de ventilación arriba a la derecha y plafón central) frente a un techo liso y oscuro. Solo se ve en los encuadres 4:3, que son los pares 01, 07, 08 y 11 (en 01 y 11 es x, en 07 y 08 es y). En los encuadres panorámicos el techo apenas entra en el plano y no consigo ver ninguna diferencia, ni en la cabecera ni en las jambas. No he notado cambios en el sombreado de los marcos de ninguna pareja."
+  }
+ ],
+ "votoPosterior": [
+  {
+   "nombre": "Haruto Endo",
+   "voto": "cabceil encendido y cabbake en legacy, con enmienda",
+   "porque": "Desde el rigor ferroviario la A/B no mide «el paquete»: mide el techo. Cuando las juezas explican por qué eligieron la nueva, todo lo que citan es fabricación del tercio superior, es decir, cabceil: el techo con paneles y juntas, la rejilla de ventilación, el plafón y el dintel con volumen. Lo vi en el par 01 (takayama 4:3) ya sin ciego. La versión legacy enseña una franja gris lisa que en una cabina japonesa real no existe: ningún 運転台 de serie tiene el techo sin forrar. Es un hueco sin modelar, un error de fidelidad y no una cuestión de gusto. En las 4 poses donde la cabecera entra en cuadro, la nueva ganó 4 de 4 con las dos juezas y magnitud 13, y nunca perdió con Yui. En las poses anchas casi no se ve, así que no puede empeorar nada: no hay ni una pose donde las dos prefieran la legacy, el coste está dentro del contrato (20 draws, 3.288 tri) y es estático. El horneado (cabbake) es otro asunto. Su efecto medido es luma ±3 % con contraste idéntico, ninguna jueza menciona la luz como motivo, y la A/B lo mezcló con el techo, así que no tiene ninguna prueba propia a favor. Cuesta 4,0–4,6 ms sin medir en teléfono, a un paso del límite de 5 ms del punto 18. Encenderlo por defecto sería colarlo con la ventaja del techo. La regla de Sam sigue valiendo para él: puerta abierta, legacy.",
+   "condicion": "Enmienda escrita de la puerta 14 solo para cabceil: «La A/B se mide en las poses donde la cabecera ocupa ≥ 20 % del cuadro (hoy las cuatro 4:3 clásicas). Pasa si las dos juezas eligen la nueva en 4 de 4, y en el resto de poses ninguna puede preferir la legacy por mayoría». Así queda cumplida para cabceil. cabbake se queda en legacy por defecto, disponible con ?cabbake=on, hasta que tenga una A/B propia (horneada+techo frente a solo techo, mismas juezas y mismas poses) y su buildMs medido en el iPhone salga ≤ 5 ms en el PerfLog. SISTEMAS §15 y la escalera C2 lo registran así. Además, como la vista amplia aprobada recorta la cabecera, la clásica sigue por defecto y la próxima A/B de cabina incluye poses de la amplia."
+  },
+  {
+   "nombre": "Marco Ferretti",
+   "voto": "cabceil encendido y cabbake en legacy, con enmienda",
+   "porque": "Separo los dos fusibles porque desde el rendimiento no cuestan lo mismo ni tienen la misma prueba a favor. La A/B midió los dos juntos, pero todo lo que dijeron las juezas habla del techo: juntas, rejilla, plafón, dintel con volumen. Ninguna mencionó el horneado. Lena midió la luma dentro de ±3 % y el contraste de instrumentos y HUD idéntico, así que no hay ninguna prueba de que cabbake se vea. Además es el único de los dos con un coste sin medir donde importa: 4,0–4,6 ms en un Mac, una vez al construir, y nunca medido en el teléfono. El punto 18 ya dice que si en el teléfono pasa de 5 ms vuelve a legacy, y con un margen de 0,4–1 ms sobre el umbral medido en escritorio, lo esperable es que un iPhone lo pase. Encender por defecto algo que no se ve y que probablemente dispare su propio freno no es sólido.\n\ncabceil es lo contrario: geometría estática dentro del contrato de cabina (20 draws, 3.288 tri de un tope de 3.500, 10 texturas, cero luces), sin coste por frame ni de construcción que valga la pena. Como la cabina se dibuja la primera de los opacos (OPAQUE_ORDER.cab), un techo con volumen ocupa los mismos píxeles de cielo que tapaba la franja lisa, así que en principio no añade relleno. Y donde se ve, se ve sin discusión: 4 de 4 en las dos juezas, magnitud 13, nunca la legacy. En los formatos anchos el resultado es indistinguible, y lo indistinguible que no cuesta nada no daña a nadie.\n\nReconozco que esto es enmendar la puerta después de ver el resultado, y por eso la enmienda tiene que ser estrecha y quedar escrita como tal.",
+   "condicion": "Enmienda escrita en aceptacion-tanda2 (puntos 14 y 19), marcada expresamente como posterior al resultado:\n\n(a) cabceil se juzga solo en las poses donde la cabecera ocupa al menos el 20 % del cuadro, es decir, las cuatro 4:3 con la vista clásica. Exige que las dos juezas elijan la nueva en las 4 y que ninguna prefiera la legacy en ninguna pose del total. Con eso se cumple: Aiko 4/4 y Yui 4/4, y Yui nunca eligió la legacy. Aun así, Aiko eligió la legacy en 5 de las 7 poses anchas y el arranque, con magnitudes 10,2–10,5, cerca del «igual». Si esas cinco elecciones cuentan como preferir la legacy, esta parte no se cumple y cabceil se queda en legacy. Lo decide el panel al escribir la enmienda, no yo después.\n\n(b) cabbake se queda en legacy por defecto (sigue disponible con ?cabbake=on) hasta que buildMs del PerfLog en el iPhone certificado demuestre menos de 5 ms y una A/B aislada del horneado, techo fabricado contra techo fabricado con y sin horneado, lo distinga.\n\n(c) Antes de publicar, la GPU intercalada ×3 de D3-1 tiene que medirse con cabceil=on frente a legacy y quedar en +0,5 % o menos, como ya pedimos Sam y yo. Si no se cumple, cabceil vuelve a legacy.\n\n(d) cabceil=legacy queda escrito en la escalera C2 y en la tabla de fusibles de SISTEMAS §15, como pidió Sam."
+  },
+  {
+   "nombre": "Yui Sakamoto",
+   "voto": "cabceil encendido y cabbake en legacy, con enmienda",
+   "porque": "Ya sin ciego, he vuelto a mirar la pareja 01 (takayama 4:3) y la 05 (susukino ancha). En 4:3 lo que gana es el techo fabricado. La versión legacy deja arriba una franja gris lisa que pesa como un hueco sin modelar, justo encima del parabrisas. Con cabceil, esa franja pasa a ser paneles con juntas, rejilla, plafón y un dintel con volumen. La jerarquía mejora: el tercio superior sigue oscuro y en segundo plano, enmarca el parabrisas y no compite con los instrumentos ni con el HUD (Lena midió el contraste y es idéntico). Por eso Aiko y yo elegimos la nueva 4 de 4 con magnitud 13 y ninguna eligió legacy en ninguna pose. En las anchas no se distingue, pero tampoco empeora: en los teléfonos no se pierde nada.\n\nEl horneado (cabbake) es otra cosa. Mirando las parejas, no encuentro nada que se le pueda atribuir. La luma de la cabina queda dentro de ±3 % y la paleta de instrumentos y paneles se ve igual en las anchas y en las 4:3. Lo que vimos fue la geometría del techo, no el sombreado. Desde paleta y jerarquía, cabbake no aporta nada visible que justifique un coste: 4,0–4,6 ms al construir, sin medir en teléfono. Encenderlo porque iba en el mismo paquete que lo que sí se ve sería aprobarlo por arrastre. Con la regla de Sam, lo que no ha demostrado nada se queda en legacy.\n\nNo voto la opción 1 porque la puerta mezcló dos poblaciones. En 7 de las 11 poses la cabecera casi no entra en cuadro, así que la prueba no tenía nada que juzgar y salió «igual» o a cara o cruz. Un 6/11 y un 4+7 iguales no dicen que la nueva no guste. Dicen que en esas poses no se ve.",
+   "condicion": "Propongo esta enmienda escrita de la puerta del punto 14/19: «La A/B de un fusible de cabina se puntúa solo en las poses donde la superficie que cambia ocupa al menos el 20 % del cuadro (para cabceil, las cuatro 4:3 en vista clásica). Para salir encendido hace falta que las dos juezas lo elijan en 4 de 4 y que ninguna elija legacy en ninguna pose del total. En el resto de poses, \"igual\" cuenta como neutro, no como fallo. Un fusible sin diferencia visible que se le pueda atribuir (cabbake: luma ±3 %, sin preferencia separable) se queda en legacy». Para que cabceil quede encendido falta una comprobación: capturar cabceil=on con cabbake=legacy en las cuatro poses 4:3 y en el arranque, porque la A/B probó los dos fusibles juntos y no esta combinación. Esas capturas tienen que confirmar que el techo se lee igual sin el horneado (juntas, rejilla y dintel visibles, sin franjas planas ni saltos de tono), que la luma sigue en ±3 % y que el contrato sigue en ≤20 draws y ≤3.500 tri. Si el techo se ve plano o roto sin el horneado, mi voto pasa a la opción 1 hasta que se repare. Además, cabbake sigue disponible con ?cabbake=on, y su buildMs se mide en el iPhone antes de volver a plantear encenderlo. En la vista amplia el techo casi desaparece del cuadro, así que no hay nada que juzgar ahí y queda fuera de esta puerta."
+  },
+  {
+   "nombre": "Sam Okafor",
+   "voto": "legacy por defecto, como dice la regla firmada",
+   "porque": "Voto desde producción y verdad del release. La puerta 14 se escribió y se firmó antes de medir: hacían falta 9 de 11 con las dos juezas. Salió 6 de 11 con Aiko y 4 de 11 con Yui, así que no se cumple. Si reescribimos la puerta después de ver el resultado, el acta deja de valer como acta: cualquier fusible podría salir encendido recortando la muestra hasta que pase. Eso es justo lo que la regla 19 («con puertas abiertas, legacy») tenía que impedir, y es la misma disciplina que nos impide declarar el «×4». Los datos también apuntan a legacy:\n(a) En los formatos anchos, que son los teléfonos y el objetivo real del juego, las dos juezas dicen que la diferencia no se ve. El beneficio para el jugador típico es nulo.\n(b) Las cuatro poses 4:3 que sí ganan son precisamente el encuadre que la vista amplia recién aprobada recorta hasta el labio del parasol. Ese terreno ya se está moviendo.\n(c) La A/B probó los dos fusibles juntos. Lo que las juezas describen (juntas, rejilla, plafón, dintel) es geometría de cabceil; de cabbake no hay ninguna prueba aislada. Luma dentro de ±3 %, ×1,00–1,04 en la mirada independiente, y su coste en teléfono sigue sin medir (punto 18: más de 5 ms lo devuelve a legacy). La opción 3 enciende cabceil sobre una prueba que nunca lo aisló, así que tampoco la firmo.\nLegacy no tira el trabajo: los dos fusibles siguen detrás de ?cabbake=on&cabceil=on, el contrato de cabina queda en verde y la información de las poses 4:3 se conserva para la siguiente tanda.",
+   "condicion": "Que el informe de integración y SISTEMAS §15 digan literalmente: «D3-1 integrado, no encendido: la puerta 14 no pasó (6/11 y 4/11); en las 4:3, 4 de 4 por la nueva; en las anchas, indistinguible». Que el parse acepte de verdad ?cabbake=on y ?cabceil=on, con test. Que cabceil=legacy figure en la escalera C2 y en la tabla de fusibles. Para encenderlo en una tanda futura: una puerta nueva escrita ANTES de medir, con cabceil y cabbake probados por separado. Por ejemplo, poses donde la cabecera ocupe al menos el 20 % del cuadro, tanto en vista clásica como en amplia, y criterio ≥ 4/4 para cabceil. Para cabbake, además, buildMs medido en el iPhone por debajo de 5 ms."
+  },
+  {
+   "nombre": "Aiko Tanabe",
+   "voto": "cabceil encendido y cabbake en legacy, con enmienda",
+   "porque": "Puse la puerta de 9 de 11 y no voy a fingir que se cumplió: no se cumplió. Pero leída por poses, la A/B mide dos cosas distintas, y conviene separarlas en vez de aprobarlas o tumbarlas juntas. Lo que las dos vimos a ciegas, 8 de 8 votos con magnitud 13 y sin un solo voto a legacy, es el TECHO: juntas, rejilla, plafón y un dintel con volumen frente a una franja gris que parece un hueco sin modelar. Con los lados ya destapados lo he vuelto a mirar en par-01 (Takayama 4:3) y es exactamente eso. En inmersión es la diferencia entre estar sentada dentro de una cabina y estar delante de un decorado. Es cabceil, y en la vista clásica 4:3, la que sale por defecto, se ve. En las poses anchas la cabecera casi no entra en cuadro, así que lo único que puede quedar distinto es el horneado por posición. Ahí Yui no ve nada y yo me incliné 5 a 2 hacia LEGACY, aunque con magnitudes casi indiferentes (10,2–10,5). Sumado a que la mirada independiente le da ×1,00–1,04, a que la luma queda dentro de ±3 % y a que su coste en teléfono está sin medir (punto 18: más de 5 ms lo devuelve a legacy), cabbake no tiene una sola prueba visible a favor, y alguna débil en contra. Encenderlo sería aprobar algo que nadie ha visto. Lo honesto es encender lo que pasó la prueba allí donde existe y dejar en legacy lo que no la pasó. Las dos opciones siguen disponibles con ?cabbake=on&cabceil=on para seguir haciendo el A/B. Lo escribo como enmienda y no como reinterpretación: la puerta original mezclaba poses donde el objeto juzgado no sale en cuadro, y eso es un fallo de diseño mío.",
+   "condicion": "Enmienda escrita del punto 14, con mi firma y la lectura original conservada al lado: «La A/B de cabceil se mide solo en las poses donde la cabecera ocupa ≥ 20 % del cuadro en la vista clásica (hoy las cuatro 4:3). Pasa si las dos juezas eligen la nueva en 4 de 4 y ninguna elige legacy en ninguna pose. En las poses donde no entra en cuadro no puede haber preferencia por legacy atribuible al techo». Resultado registrado: pasa 4/4 y 4/4, cero legacy. cabbake queda en legacy por defecto y solo se reabre con una A/B propia, a ciegas, de horneado solo (cabceil igual en los dos lados), en poses anchas y 4:3, con la misma regla de ≥ 9 de 11 y con buildMs medido en el iPhone por debajo de 5 ms. Además: SISTEMAS §15 y la tabla de fusibles reflejan cabceil=on y cabbake=legacy; cabceil=legacy sigue en la escalera C2; y el contrato de cabina (≤ 20 draws, ≤ 3.500 tri, 10 texturas, cero luces) se vuelve a comprobar con esta combinación concreta, porque techo sin horneado no se ha medido como pareja. Si techo sin horneado resulta incoherente a la vista (juntas con luz plana contra un horneado ausente), lo devuelvo yo misma a la opción 1."
+  },
+  {
+   "nombre": "Lena Vogt",
+   "voto": "cabceil encendido y cabbake en legacy, con enmienda",
+   "porque": "Lo miro desde el teléfono, la accesibilidad y la honestidad de la puerta. (a) En formatos anchos, que son los teléfonos donde juega casi todo el mundo, la A/B dice que el paquete es invisible. Yui no ve diferencia y Aiko reparte 2 a 5 con magnitudes de 10,2 a 10,5, que es elegir casi al azar. Ahí ninguno de los dos fusibles aporta nada, pero tampoco quita nada. Medí el contraste de instrumentos y HUD y es idéntico, y la luma de cabina queda dentro de ±3 %. Encender cualquiera de los dos no cuesta legibilidad. (b) La preferencia clara (4 de 4 en 4:3, magnitud 13, con las dos juezas) la explican ellas mismas con palabras del techo: juntas, rejilla, plafón y dintel con volumen, frente a «una franja gris lisa que parece un hueco sin modelar». Eso es cabceil. Nadie nombra nada que venga del horneado por posición. La A/B midió el conjunto, pero lo que se vio es atribuible al techo, no a cabbake. (c) cabbake no ha demostrado nada visible por su cuenta y tiene un coste que nadie ha medido en teléfono: 4,0–4,6 ms al construir, contra el tope de 5 ms del punto 18. En móvil, un coste sin beneficio visible y sin medir no sale encendido. Con las puertas abiertas aplico la regla de Sam: legacy. (d) Para cabceil, legacy significa dejar por defecto en tablets y en la vista clásica 4:3 algo que las dos juezas leen como un error de modelado, un hueco gris. Con coste de contrato dentro del tope (20 draws, 3.288 de 3.500 tri) y sin efecto en el teléfono, eso es peor experiencia para una parte de los jugadores a cambio de nada. (e) Votar la opción 2 sería reescribir la puerta para aprobar también lo que no se vio. Votar la opción 1 sería obedecer una puerta mal planteada, que sumaba poses donde el techo ni siquiera entra en cuadro. La opción 3 encaja en la letra del espíritu de Aiko: se enciende solo lo que las juezas eligieron.",
+   "condicion": "La enmienda escrita a la puerta 14 debe recoger cinco cosas. 1) La puerta de cabceil se mide solo en las poses donde la cabecera ocupa al menos el 20 % del cuadro, con la vista clásica, que es la predeterminada. Pasa si las dos juezas eligen la nueva en 4 de 4, como ya ocurrió. En las poses anchas basta con no regresar: contraste de instrumentos y HUD idéntico y luma de cabina dentro de ±3 %, también cumplido. Se escribe así en aceptacion-tanda2.md y en SISTEMAS §15, con los números de esta A/B y sin presentarlo como un «9 de 11». 2) cabbake queda en legacy por defecto. Solo pasa a on si cumple las dos condiciones siguientes. Primera, una A/B propia a ciegas con cabceil encendido en los dos lados, para aislar el horneado, en la que Aiko y Yui elijan la nueva en las poses 4:3. Segunda, un buildMs medido en un teléfono real en el PerfLog de producción de como mucho 5 ms (punto 18). Sigue disponible con ?cabbake=on. 3) cabceil=legacy figura en la tabla de fusibles y en la escalera C2, como pidió Sam. 4) Si la vista amplia llega a ser la predeterminada en algún formato, la medición de cabceil se repite en ese encuadre: un techo que casi no entra en cuadro no justifica que esté encendido por defecto. 5) Que el informe diga con todas las letras que en el teléfono el cambio no se ve. No se vende como mejora móvil."
+  },
+  {
+   "nombre": "Diego Reyes",
+   "voto": "cabceil encendido y cabbake en legacy, con enmienda",
+   "porque": "Mi aspecto es el sonido y que vaya a la par con lo que se ve, así que miro una cosa: si lo que cambia en pantalla lleva su propio peso o necesita una explicación. La A/B separa bien las dos piezas, aunque se diseñó para medirlas juntas.\n\n1) El techo fabricado (cabceil) gana donde se ve. En las cuatro poses 4:3 las dos juezas lo eligen 4 de 4, con magnitud 13. Y lo que describen es precisamente el techo: juntas, rejilla, plafón y dintel. En las poses anchas nadie dice que sea peor: Yui marca «igual» y los 5 votos de Aiko a legacy están en 10,2–10,5, que es indiferencia. Es una pieza estática sin estado: no se mueve, no se repinta y no depende de nada que también mueva el audio. Su coste cabe en el contrato (3.288 de 3.500 tri, luma ±3 %, HUD idéntico). Apagarlo por defecto le quita la mejora justo al jugador que mantiene la cámara clásica en 4:3.\n\n2) El horneado (cabbake) no tiene ninguna prueba propia a favor. Ningún comentario lo menciona y todo lo que se prefirió se explica por el techo. Como la A/B midió las dos piezas juntas, no sabemos qué aporta el horneado. Además falta la otra pata del punto 18: el tiempo en el teléfono, con el límite de 5 ms, todavía no se ha medido. Mi regla de siempre: algo que cambia la luz de la cabina según la posición tiene que demostrar que no se separa de la otra señal que sigue a esa misma posición, la cadena túnel→cabina→reverb (mismo tunnelF, τ 0,4 s, sin retardo visual). Eso no se ha comprobado en este paquete. Un cambio de luz que parece no casar con la reverb es lo primero que alguien «arreglará».\n\n3) Sobre la enmienda, sin rodeos: es una enmienda escrita después de ver el resultado, y debe constar así en el acta. La justifico solo para cabceil, porque el dato no deja dudas en el único sitio donde la pieza es visible y nunca sale peor en ninguno. Para cabbake no la justifico, y por eso cumple la regla de Sam: legacy.",
+   "condicion": "Enmienda de la puerta 14 para cabceil, que el acta debe declarar como posterior al resultado: «La puerta del techo fabricado se mide en las poses donde la cabecera ocupa ≥ 20 % del cuadro (hoy las cuatro 4:3). Pasa si las dos juezas eligen la nueva en todas (4 de 4) con magnitud ≥ 12 y ninguna jueza prefiere legacy con magnitud > 11 en ninguna de las 11 poses». Se cumple con el resultado actual.\n\ncabbake queda en legacy por defecto (sigue disponible con ?cabbake=on). Para volver a votarlo necesita tres cosas:\n(a) una A/B propia de 11 parejas, cabceil encendido en los dos lados y solo cabbake cambiando, con el umbral original de ≥ 9 de 11;\n(b) buildMs medido en el iPhone, ≤ 5 ms (punto 18);\n(c) si el horneado varía con algo que también mueve el audio (túnel o posición en la vía), comprobar que comparte tunnelF y no adelanta ni retrasa el cambio de luz respecto a la reverb (τ 0,4 s).\n\nSISTEMAS §15 y la tabla de fusibles deben reflejar esta separación (cabceil=on, cabbake=legacy) y mantener cabceil=legacy en la escalera C2."
+  }
+ ]
+}

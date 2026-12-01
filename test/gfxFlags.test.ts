@@ -200,10 +200,14 @@ test('los fusibles de la segunda reunión de diseño nacen encendidos y tienen u
 })
 
 test('los fusibles de la tercera reunión (cabina y techo del tren) devuelven la cabina y el tren de la RC, para cualquiera', () => {
-  assert.equal(parseGfxFlags('', false).cabBake, 'on')
-  assert.equal(parseGfxFlags('?cabbake=legacy', false).cabBake, 'legacy')
-  assert.equal(parseGfxFlags('?cabbake=off', true).cabBake, 'on')
-  assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabbake=legacy', false)), ['cabBake=legacy'])
+  // The bake ships as legacy (its blind A/B did not pass); the built ceiling ships on.
+  assert.equal(GFX_DEFAULTS.cabBake, 'legacy')
+  assert.equal(GFX_DEFAULTS.cabCeil, true)
+  assert.equal(parseGfxFlags('', false).cabBake, 'legacy')
+  assert.equal(parseGfxFlags('?cabbake=on', false).cabBake, 'on')
+  assert.equal(parseGfxFlags('?cabbake=off', true).cabBake, 'legacy')
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabbake=on', false)), ['cabBake=on'])
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabbake=legacy', false)), [])
   const cases: [string, 'cabCeil' | 'trainRoof'][] = [
     ['?cabceil=legacy', 'cabCeil'],
     ['?trainroof=off', 'trainRoof'],
@@ -227,7 +231,7 @@ test('los fusibles de la tercera reunión (cabina y techo del tren) devuelven la
   assert.equal(parseGfxFlags('?cabceil=on', false).cabCeil, true)
   assert.equal(parseGfxFlags('?cabbake=legacy&cabceil=legacy', true).cabCeil, false)
   // The whole cab of the release candidate in one link, as the acta promises Rubén.
-  assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabbake=legacy&cabceil=legacy', false)), ['cabBake=legacy', 'cabCeil=false'])
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabbake=legacy&cabceil=legacy', false)), ['cabCeil=false'])
 })
 
 test('los fusibles de la cuarta reunión: cuatro nacen encendidos y la vista de cabina no la decide la URL salvo que lo diga', () => {

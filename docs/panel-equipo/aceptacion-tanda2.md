@@ -60,12 +60,83 @@ Fecha: 2026-12-01. Los siete perfiles votaron, sobre el build integrado `3e5c1d9
 | 8 | Vale como «mismo pool», pero la cordillera no puede quedar más oscura que lo que tiene delante (crepúsculo de Kiyomizu) ni trabajar por frame | Arreglo encargado (cordillera dentro del aire de su hora; `paintRidge` sale antes de `skyFloor` y no asigna) |
 | 9 | VEG-2 firmado con el contrato real por Aiko, Marco, Yui, Diego, Haruto y Lena; Sam, con la condición de esas firmas | Cumplida |
 | 11 | No aplicable mientras `facadefill` sea de opt-in; si se enciende, repite todas sus puertas | Escrito en SISTEMAS §11 |
-| 14 | Aiko enmienda 1,6 → ≥ 1,5 (medido 1,54–1,59) y exige su A/B a ciegas: 11 poses de cabina, horneada frente a legacy, ella y Yui, ≥ 9 de 11 las dos | A/B en curso; si no pasa, `cabbake` y `cabceil` van a legacy |
+| 14 | Aiko enmienda 1,6 → ≥ 1,5 (medido 1,54–1,59) y exige su A/B a ciegas: 11 poses de cabina, horneada frente a legacy, ella y Yui, ≥ 9 de 11 las dos | **La A/B NO pasó: 6 de 11 y 4 de 11.** `cabbake` va a legacy; `cabceil` sale encendido por la enmienda de abajo, firmada por los siete después del resultado |
 | 16 | Yui retira «el máximo cae en el marco» y la sustituye: ningún rectángulo fuera de la luna sube más de 1/255 y la franja de la cabecera sube (31,8 → 34,2) | Cumple |
 | 18 | El tiempo de horneado y los de construcción del tejido, bosquetes y cordillera van a la cabecera del PerfLog en producción; en el teléfono, > 5 ms devuelve `cabbake` a legacy | Arreglo encargado |
-| 19 | Sam: con puertas abiertas, legacy. Aiko, Yui, Diego y Lena: encendidos si se cierran 14–17 por enmienda, pasa la A/B y SISTEMAS lo documenta | 15, 16 y 17 cerrados por enmienda o firma; 14 depende de la A/B; SISTEMAS §15 escrito; el parse acepta `on` y `legacy` |
+| 19 | Sam: con puertas abiertas, legacy. Aiko, Yui, Diego y Lena: encendidos si se cierran 14–17 por enmienda, pasa la A/B y SISTEMAS lo documenta | `cabbake` en legacy; `cabceil` encendido por la enmienda de abajo; SISTEMAS §15 escrito; el parse acepta `on` y `legacy` |
 | 21 | `cabsky` queda de opt-in. Aiko retira su ΔE ≥ 3 para esta RC; manda el guard de matiz de Yui | Hecho (`?cabsky=on`) |
 | 22, 23 | Haruto firma la colocación y los bogies en gris de techo; Marco pide `__table()` a HEAD | Hecho (informe §2) |
+
+## Enmienda sobre la cabina — posterior al resultado, y declarada como tal
+
+**La puerta 14, tal como se firmó, NO se cumplió.** Era una A/B a ciegas de los
+dos fusibles de D3-1 juntos (`cabbake` + `cabceil`) frente a legacy, 11 parejas,
+Aiko y Yui, y pedía que las dos eligieran la nueva en ≥ 9 de 11.
+
+| Jueza | Nueva | Igual | Legacy | Dónde |
+|---|---:|---:|---:|---|
+| Aiko | **6** | 0 | 5 | las cuatro poses 4:3, nueva con magnitud 13; en las siete anchas y el arranque, 2 a 5, con magnitudes 10,2–10,5 |
+| Yui | **4** | 7 | 0 | las mismas cuatro poses 4:3, magnitud 13; en las anchas «no consigo ver ninguna diferencia» |
+
+Seis de once y cuatro de once. No es un «9 de 11» y no se presenta en ningún
+sitio como una puerta pasada. Las parejas, la clave y las respuestas están en
+`ciego-0.2.4-cabina/` (legacy = `?cabbake=legacy&cabceil=legacy`).
+
+**Qué se hizo después.** Los siete votaron con ese resultado delante. Seis
+(Aiko, Marco, Yui, Diego, Haruto y Lena) propusieron separar los fusibles; Sam
+votó legacy para los dos, porque reescribir una puerta después de medir deja
+al acta sin valor. La regla del equipo es que una puerta firmada solo se
+enmienda con las siete firmas. Sam ratificó este texto, tras cambiar una frase
+suya sobre la GPU cuyo umbral el instrumento no puede resolver:
+
+> **Enmienda posterior al resultado.** Los siete acuerdan separar los dos
+> fusibles.
+> 1. `cabbake` sale en **LEGACY** por defecto (disponible con `?cabbake=on`).
+>    No vuelve a votarse sin una A/B propia a ciegas con el techo igual en los
+>    dos lados, con su puerta escrita ANTES de medir, y con `buildMs` medido en
+>    un iPhone ≤ 5 ms.
+> 2. `cabceil` sale **ENCENDIDO** por defecto, y no porque pase la puerta 14,
+>    sino por fidelidad: el tercio superior en legacy es una superficie sin
+>    modelar que las dos juezas, a ciegas, describieron como «un hueco» en las
+>    cuatro poses donde entra en cuadro (4 de 4 cada una, magnitud 13; Yui no
+>    eligió legacy en ninguna de las once y los cinco votos de Aiko a legacy
+>    están en 10,2–10,5, en poses donde el techo casi no entra). No cuesta
+>    legibilidad (contraste de instrumentos y HUD idéntico, medido) ni
+>    presupuesto: la combinación que se publica, `cabceil=on` con
+>    `cabbake=legacy`, mide 20 draws, 3.168 triángulos, 10 texturas y 0 luces.
+>    Esa combinación no es la que probó la A/B; el integrador la capturó y Sam
+>    la revisó antes de firmar. `cabceil=legacy` sigue en la escalera C2 y en
+>    la tabla de fusibles; el parse acepta `on` y `legacy` para los dos, con
+>    test.
+>    Antes de publicar se mide la GPU de cabina a mediodía intercalada ×3,
+>    `cabceil=on` (con `cabbake=legacy`) frente a los dos en legacy, y se
+>    publica la cifra junto a la dispersión entre pasadas idénticas de la
+>    misma sesión. Si la diferencia a favor de legacy supera esa dispersión
+>    (una regresión detectable), `cabceil` vuelve a legacy sin nueva votación.
+>    El umbral de +0,5 % firmado para D3-1 se declara **NO RESOLUBLE** con el
+>    temporizador de escritorio; lo decide el teléfono: si la sonda de mediodía
+>    del iPhone suspende, `?cabceil=legacy` es el segundo peldaño y, si con él
+>    pasa, el defecto vuelve a legacy sin revertir código.
+> 3. Regla para el futuro, de producción: **ninguna puerta de A/B se reescribe
+>    después de medir.** La siguiente A/B de cabina lleva su puerta escrita
+>    antes, con los fusibles por separado y con poses donde la superficie que
+>    cambia ocupe ≥ 20 % del cuadro, en vista clásica y en amplia.
+
+Un límite que Sam pidió dejar escrito: con la dispersión que tiene el
+temporizador de escritorio, esa comprobación solo detecta una regresión
+grosera, no un coste fino. «No superó la dispersión» no significa «no cuesta
+nada»: la certificación de `cabceil` la da la sonda de mediodía del iPhone.
+
+Votos:
+
+- **Haruto Endo** — cabceil encendido y cabbake en legacy, con enmienda
+- **Marco Ferretti** — cabceil encendido y cabbake en legacy, con enmienda
+- **Yui Sakamoto** — cabceil encendido y cabbake en legacy, con enmienda
+- **Sam Okafor** — legacy por defecto, como dice la regla firmada
+- **Aiko Tanabe** — cabceil encendido y cabbake en legacy, con enmienda
+- **Lena Vogt** — cabceil encendido y cabbake en legacy, con enmienda
+- **Diego Reyes** — cabceil encendido y cabbake en legacy, con enmienda
+- **Sam Okafor** — ratifica la enmienda de arriba, con la frase de la GPU reescrita sobre un umbral medible
 
 ## Defectos que vieron sobre el build integrado
 

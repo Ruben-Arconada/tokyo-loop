@@ -18,7 +18,7 @@ independiente con capturas propias, y por una ronda de arreglos.
 | D2-2 | `ec6de59` | Retícula de torres y tejido urbano (638 bloques bajos en dos filas) | encendido |
 | D2-4 | `1811fbd` | Andén de Tokio, suelo nocturno de Nagoya, verde de Nara | encendido |
 | D3-3 | `0fa8c54` | Techo del tren: gris, aire acondicionado, pantógrafo | encendido |
-| D3-1 | `3e5c1d9` | Cabina horneada por posición + fabricación del techo | encendido, **pendiente de la A/B a ciegas de Aiko y Yui** |
+| D3-1 | `3e5c1d9` | Cabina horneada por posición + fabricación del techo | **integrado; la puerta 14 no pasó (6/11 y 4/11; en las 4:3, 4 de 4 por la nueva; en las anchas, indistinguible)**. Horneado en legacy; techo fabricado encendido por enmienda de los siete posterior al resultado |
 | D3-2 | `3e5c1d9` | Tinte de hora en la cabina | **apagado (opt-in `?cabsky=on`)** |
 | D2-5 | — (`rc/d2-5-calles`) | Calles como geometría | **no entra**: sus dos revisores y su ingeniero coinciden en que desde la cabina no se ve y en que no pasa su prueba de acabado (resolución en el acta de la ronda 2) |
 

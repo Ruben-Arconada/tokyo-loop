@@ -272,8 +272,8 @@ cierre con dos cargas limpias de `?canon&checkWorld`.
 | `?nightground=legacy` | suelo nocturno de business/downtown como en la candidata (D2-4) | `nightGround` |
 | `?greentone=legacy` | verde lima de Nara y Nishiki en primavera y verano (D2-4) | `greenTone` |
 | `?trainroof=off` | el tren de la candidata: techo del color de la caja, sin aire ni pantógrafo (D3-3) | `trainRoof` |
-| `?cabbake=legacy` / `on` | cabina sombreada como en la candidata (un valor por cara) / horneada por posición (D3-1) | `cabBake` |
-| `?cabceil=legacy` / `on` | tercio superior de la cabina sin / con su fabricación (D3-1) | `cabCeil` |
+| `?cabbake=on` / `legacy` | cabina horneada por posición (D3-1) / sombreada como en la candidata. **Por defecto legacy**: su A/B a ciegas no pasó | `cabBake` |
+| `?cabceil=legacy` / `on` | tercio superior de la cabina sin / con su fabricación (D3-1). Por defecto encendido, por enmienda de los siete | `cabCeil` |
 | `?cabsky=on` | **opt-in**: tinte de hora en el forro de la cabina (D3-2). Apagado por defecto: dos condiciones firmadas son incompatibles | `cabSky` |
 | `?cabview=classic` / `wide` | vista de cabina por URL (D4-1): gana a la opción de Pausa y no se guarda. Sin él manda la preferencia del jugador y, si no hay, la clásica. No es peldaño: el defecto lo decide Rubén | `cabView` |
 | `?fabrictall=off` | el tejido bajo de la segunda reunión, sin torres ni pared, y apagado de noche (D4-2) | `fabricTall` |
@@ -635,7 +635,19 @@ test compara una huella exacta de position, normal, uv e index).
 
 Código: `cabBake.ts` (puro, sin three ni DOM), `CabInterior.ts`,
 `test/cabBake.test.ts`, `test/cabSky.test.ts`. Fusibles: `?cabbake=legacy|on`,
-`?cabceil=legacy|on`, `?cabsky=on` (opt-in). La cabina de la candidata, en un
+`?cabceil=legacy|on`, `?cabsky=on` (opt-in).
+
+**Qué sale por defecto: el techo fabricado SÍ, el horneado NO.** D3-1 está
+integrado entero, pero su puerta de entrada no pasó: la A/B a ciegas de los dos
+fusibles juntos pedía ≥ 9 de 11 con Aiko y con Yui y salió **6 de 11 y 4 de
+11**. En las cuatro poses 4:3, 4 de 4 por la nueva con las dos juezas (magnitud
+13), y lo que describieron es el techo; en las anchas, indistinguible. Los
+siete firmaron después una enmienda, declarada como posterior al resultado
+(`docs/panel-equipo/aceptacion-tanda2.md`): `cabceil` encendido por fidelidad
+—el tercio superior en legacy es un hueco sin modelar—, `cabbake` en legacy
+hasta tener una A/B propia con la puerta escrita antes de medir y `buildMs`
+medido en un iPhone ≤ 5 ms. La combinación publicada (`cabceil=on`,
+`cabbake=legacy`) mide 20 draws, 3.168 triángulos, 10 texturas y 0 luces. La cabina de la candidata, en un
 enlace: `?cabbake=legacy&cabceil=legacy` (el digest de la geometría coincide
 con el de `acc8b64`, por test).
 

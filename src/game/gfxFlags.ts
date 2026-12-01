@@ -324,20 +324,28 @@ export interface GfxFlags {
    */
   readonly streets: boolean
   /**
-   * `?cabbake=legacy` — the cab shaded as the release candidate baked it: one
-   * value per face, from the normal alone, so the header is a flat black slab
-   * and the desk a flat grey. Default 'on': the same vertex colours baked by
-   * POSITION too — light from the windscreen and the two side windows, soft
-   * occlusion in the corners — energy-neutral per mesh (design meeting 3,
+   * `?cabbake=on` — the cab's vertex colours baked by POSITION as well as by
+   * the normal: light from the windscreen and the two side windows, soft
+   * occlusion in the corners, energy-neutral per mesh (design meeting 3,
    * D3-1, cabBake.ts). Same material, same program, same draws; the fuse
-   * picks which bake function runs at construction.
+   * picks which bake function runs at construction. Default 'legacy', one
+   * value per face, as the release candidate baked it: the blind A/B it was
+   * signed on did not pass (6 of 11 and 4 of 11, where 9 of 11 was asked),
+   * nothing the two judges saw could be put down to the bake, and its build
+   * time has not been measured on a phone. It needs an A/B of its own, with
+   * the gate written before measuring.
    */
   readonly cabBake: 'on' | 'legacy'
   /**
    * `?cabceil=legacy` leaves out the non-functional fabrication of the cab's
-   * upper third (panel joints, the unlit lamp housing, an air diffuser, an
-   * access cover): the header as the release candidate built it. Its own
-   * fuse because it changes the header's silhouette, not only its shading.
+   * upper third (a cornice, panel joints, the unlit lamp housing, an air
+   * outlet, an access cover): the header as the release candidate built it, a
+   * flat slab. Its own fuse because it changes the header's silhouette, not
+   * only its shading. On by default, by an amendment the seven signed AFTER
+   * the A/B and declared as such: the joint gate failed, but in the four
+   * poses where the header is in frame both judges, blind, chose the built
+   * ceiling four times of four and called the other "a hole nobody
+   * modelled". Second rung of the fuse ladder.
    */
   readonly cabCeil: boolean
   /**
@@ -453,7 +461,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   nightGround: true,
   greenTone: true,
   streets: false,
-  cabBake: 'on',
+  cabBake: 'legacy',
   cabCeil: true,
   cabSky: false,
   trainRoof: true,
