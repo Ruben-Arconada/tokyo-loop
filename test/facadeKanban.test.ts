@@ -600,8 +600,10 @@ test('carteles de aproximación: el sombreador usa la misma caja y Scenery le pa
   assert.match(SHADER, /KANBAN_APPROACH_BOX\.outer/)
   // A flagged building carries no sign at all (the same switch as the 駅名標 wedge).
   assert.match(SHADER, /kEligible && !kBoard/)
-  // More boards than the shader keeps is an error, never a silent truncation.
-  assert.match(SHADER, /boards\.length > FACADE_BOARD_COUNT\) throw/)
+  // More boards than the shader keeps is a contract failure: it throws in development and, as every budget of this game,
+  // production reports it and goes on (never a blank screen for a board's backdrop). The module cannot be imported under
+  // node (extensionless imports), so this reads the source: both halves have to be there, in that order.
+  assert.match(SHADER, /boards\.length > FACADE_BOARD_COUNT\) \{[\s\S]{0,260}import\.meta\.env\?\.DEV\) throw new Error\(message\)[\s\S]{0,40}console\.error\(message\)/)
   const scenery = readFileSync(new URL('../src/game/Scenery.ts', import.meta.url), 'utf8')
   assert.match(scenery, /setFacadeBoards\(\s*this\.lineBoards/)
   // Seven loud stations (four youth, three downtown) with three boards each fit.

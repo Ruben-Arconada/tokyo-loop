@@ -245,9 +245,18 @@ export const FACADE_STOPS_UNIFORM = { value: Array.from({ length: FACADE_STOP_CO
  * boards; an unused slot sits a thousand kilometres away.
  */
 export const FACADE_BOARDS_UNIFORM = { value: Array.from({ length: FACADE_BOARD_COUNT }, () => new THREE.Vector4(1e6, 1e6, 0, 1)) }
-/** Called once by whoever places the approach boards; more than the shader keeps is a contract failure, not a silent truncation. */
+/**
+ * Called once by whoever places the approach boards. More than the shader
+ * keeps is a contract failure: it throws in development and, as every budget
+ * of this game (AGENTS rule 8), production says so and goes on with the first
+ * FACADE_BOARD_COUNT — a board without its quiet backdrop, never a blank screen.
+ */
 export function setFacadeBoards(boards: readonly { x: number; z: number; tx: number; tz: number }[]): void {
-  if (boards.length > FACADE_BOARD_COUNT) throw new Error(`facadeShader: ${boards.length} carteles de aproximación en distritos ruidosos y el sombreador guarda ${FACADE_BOARD_COUNT}`)
+  if (boards.length > FACADE_BOARD_COUNT) {
+    const message = `facadeShader: ${boards.length} carteles de aproximación en distritos ruidosos y el sombreador guarda ${FACADE_BOARD_COUNT}`
+    if (import.meta.env?.DEV) throw new Error(message)
+    console.error(message)
+  }
   FACADE_BOARDS_UNIFORM.value.forEach((v, i) => {
     const b = boards[i]
     if (b) v.set(b.x, b.z, b.tx, b.tz)
