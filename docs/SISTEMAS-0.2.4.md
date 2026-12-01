@@ -143,9 +143,13 @@ dispositivo (vetados): la calidad es `high`/`low` a mano (`quality.ts`).
   fracción de vía. ≤ 3 draws y ≤ 3.082 tri en vista. `?corridor=off`.
 - **Postes fuera de los andenes** (`poleLayout.ts`): 0 mástiles y 0 postes en la
   huella de ningún andén. `?poles=legacy`.
-- **Huella del kit**: postes, cables, árboles, casas y atrezzo no pisan los
-  edificios ni las viñetas de las estaciones nuevas (ver `resultado-0.2.4.md`
-  para el alcance exacto con que se cerró).
+- **Huella del kit** (`stationShells.ts`, `shellAudit.ts`, `landmarkLayout.ts`,
+  `corridorLayout.ts`): cada carcasa se registra una vez y se reduce a 4–16
+  cajas; postes, cables, árboles, casas, pilonos y el hueco del corredor le
+  preguntan antes de plantarse (los dados se tiran igual). Auditoría de dev en
+  `data-shell-clearance`: 0 intrusiones (eran 60). `test/shellClearance.test.ts`.
+- **Halos bajo cubierta** (`glowCards.ts`, atributo `aCeil`) y un solo proxy
+  de sombra para los seis diseños de neón (`neon-sign-shadow`).
 
 ## 7. Presupuesto medido (canónico, 33 poses × mediodía y noche, contra 0.2.3)
 
@@ -153,16 +157,16 @@ Medido el 2026-12-01 en el Mac de desarrollo con `__table()` (headless, 800×370
 
 | Puerta del acta §2.4 | Resultado |
 |---|---|
-| Draws a mediodía ≤ 0,90× por pose | ×0,69…×0,88 (media ×0,77); máximo absoluto 180 |
-| Triángulos ≤ 0,75× y ≤ 520k | ×0,51…×0,55; máximo 398.904 |
-| Draws de noche: diferencia ≤ 0 | ×0,71…×0,97 en las 33 poses |
-| Pase de sombra ≤ 70k tri | 52,8k…67,2k (eran ≈ 185k) |
-| Pase de sombra ≤ 20 draws | ver `resultado-0.2.4.md` |
+| Draws a mediodía ≤ 0,90× por pose | ×0,66…×0,86 (media ×0,74); máximo absoluto 175 |
+| Triángulos ≤ 0,75× y ≤ 520k | ×0,50…×0,55; máximo 394.976 |
+| Draws de noche: diferencia ≤ 0 | ×0,72…×0,97 en las 33 poses |
+| Pase de sombra ≤ 70k tri | 50,4k…64,6k (eran ≈ 185k) |
+| Pase de sombra ≤ 20 draws | 11…23; 31 de 33 poses (fuera: andén de Nagoya 21, exterior de Dōtonbori 23; eran 39 y 47) |
 | Texturas en GPU ≤ base − 30 MiB | 109,6 → 30,0 MiB |
 | Programas ≤ base + 6 (mismo barrido, sin precalentar) | 107 → 104 |
-| Kit por estación | 1.536…2.716 tri, ≤ 2 draws, 0 infracciones en las 30 |
+| Kit por estación | ≤ 2 draws, ≤ 2.800 tri propios + ≤ 300 de capa común; 0 infracciones en las 30 |
 
-Con precalentamiento los programas son 138 al cargar: es su trabajo. El tiempo
+Con precalentamiento los programas son 140 al cargar: es su trabajo. El tiempo
 de GPU del escritorio no es el del teléfono: **el veredicto lo dan las dos
 sondas físicas** (nocturna «🌿 Prueba gráfica» y «☀️ Prueba de mediodía», en
 Pausa → Rendimiento con `?tester=1`).
