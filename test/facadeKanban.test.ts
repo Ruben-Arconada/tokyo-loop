@@ -659,12 +659,15 @@ test('D5-2 accesibilidad: toldos, marco del rótulo, carpintería, escaparate y 
 
 test('D5-2 fusibles: profundidad y letras por uniform compartido, nunca define (un programa); apagados, el texto del sombreador es el de hoy en su rama', () => {
   // A5-F4: no depth without the per-building answer (?facstatic=legacy knows only the loud boards).
-  assert.match(SHADER, /FACADE_DEPTH_UNIFORM = \{ value: GFX\.facadeDepth && GFX\.facadeStatic \? 1 : 0 \}/)
+  assert.match(SHADER, /FACADE_DEPTH_UNIFORM = \{ value: GFX\.facadeReveal \? 1 : 0 \}/)
   assert.match(SHADER, /const KANBAN_ATLAS_TEXTURE = kanbanAtlasTexture\(GFX\.kanbanText && GFX\.kanban\)/)
   assert.match(SHADER, /FACADE_KANBAN_TEXT_UNIFORM = \{ value: KANBAN_ATLAS_TEXTURE \? 1 : 0 \}/)
   assert.ok(!/defines[^\n]*(DEPTH|TEXT)/i.test(SHADER) && !/#if(n?def)?[^\n]*(DEPTH|KANTEXT)/i.test(SHADER))
   // Everything the depth adds is weighted by depthK, which is 0 with the fuse off (uFacDepthOn) and below 4 px of cell.
-  assert.match(SHADER, /float depthK = uFacDepthOn \* \(1\.0 - isRoof\) \* \(1\.0 - vFacBoard\) \* smoothstep\(/)
+  assert.match(SHADER, /#ifdef FACADE_REVEAL\n  float depthK = uFacDepthOn \* \(1\.0 - isRoof\) \* \(1\.0 - vFacBoard\) \* smoothstep\(/)
+  // Without the define the reveal is not in the program at all: a uniform at 0 still ran its three blocks on every facade pixel.
+  assert.match(SHADER, /#else\n  const float depthK = 0\.0;\n#endif/)
+  assert.match(SHADER, /if \(FACADE_REVEAL\) mat\.defines = \{ \.\.\.\(mat\.defines \?\? \{\}\), FACADE_REVEAL: '' \}/)
   // The words: weighted by tMix = uFacKanTextOn × the 8 px rule; the line and its centre are mix()es that are today's exactly at 0.
   assert.match(SHADER, /float tMix = uFacKanTextOn \* smoothstep\(tPx, tPx \+ 2\.0, cellU \/ pxU\);/)
   assert.match(SHADER, /float lineH = fh \* mix\(\$\{f5\(KANBAN_BAND_LINE\)\}, \$\{f5\(KANBAN_BAND_LINE_TEXT\)\}, uFacKanTextOn\);/)

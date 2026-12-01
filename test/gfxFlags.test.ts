@@ -293,6 +293,15 @@ test('los fusibles de la quinta reunión: diez, cada uno con su parámetro y le�
   assert.equal(parseGfxFlags('?lots=on&parcelfast=legacy', false).lots5, false)
   assert.equal(parseGfxFlags('?lots=on&parcels=off', false).lots5, false)
   assert.equal(parseGfxFlags('?rownight=on&rowlife=off', false).rowNightLit, false)
+  // The painted depth of the facade is the one fuse of the train that ships OFF, and compiled out: measured, it costs a
+  // tenth of the frame wherever facades fill it. It needs what it is painted over and the per-building answer.
+  assert.equal(GFX_DEFAULTS.facadeReveal, false)
+  assert.equal(parseGfxFlags('', false).facadeReveal, false)
+  assert.equal(parseGfxFlags('?facreveal=on', false).facadeReveal, true)
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?facreveal=on', false)), ['facadeReveal=true'])
+  assert.equal(parseGfxFlags('?facreveal=on&facdepth=off', false).facadeReveal, false)
+  assert.equal(parseGfxFlags('?facreveal=on&facstatic=legacy', false).facadeReveal, false)
+  assert.equal(parseGfxFlags('?facreveal=1', false).facadeReveal, false)
   // Everything of the fifth meeting off at once is exactly the ten, and nothing leaks into another fuse.
   const allOff = parseGfxFlags('?rowlife=off&rowcars=off&rownight=off&facstatic=legacy&facdepth=off&kanbantext=off&parcelfast=legacy&lots=legacy&sode=off&street=off', false)
   for (const [, , key] of cases) assert.equal(allOff[key], false, key)

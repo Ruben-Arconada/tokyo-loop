@@ -8,6 +8,7 @@ import { STATIONS } from '../src/data/stations.ts'
 import { STOPPED_EYE } from '../src/game/stationKitRecipe.ts'
 import { sectorizeWorld, setSectorsEnabled } from '../src/game/sectorize.ts'
 import { tagGroup } from '../src/game/worldHash.ts'
+import { parseGfxFlags } from '../src/game/gfxFlags.ts'
 import {
   FACADE_BOARD_COUNT,
   FACADE_PALETTES,
@@ -553,9 +554,13 @@ test('A5-F3 · un trozo cortado DESPUÉS de responder su pool (la A/B de sectore
 })
 
 test('A5-F4/F5 · sin respuesta por edificio no hay profundidad (?facstatic=legacy apaga toldo, alféizar y hueco); el diagnóstico de carteles ruidosos es solo de desarrollo', () => {
-  assert.match(SHADER, /export const FACADE_DEPTH_UNIFORM = \{ value: GFX\.facadeDepth && GFX\.facadeStatic \? 1 : 0 \}/)
-  // Every depth effect hangs off that uniform: the vertex view and depthK.
-  assert.match(SHADER, /float depthK = uFacDepthOn \* /)
+  // The painted depth is `facadeReveal`, which gfxFlags only grants with the per-building answer (and with what it is painted over).
+  assert.match(SHADER, /export const FACADE_DEPTH_UNIFORM = \{ value: GFX\.facadeReveal \? 1 : 0 \}/)
+  assert.equal(parseGfxFlags('?facreveal=on&facstatic=legacy', false).facadeReveal, false)
+  assert.equal(parseGfxFlags('?facreveal=on&facdepth=off', false).facadeReveal, false)
+  assert.equal(parseGfxFlags('?facreveal=on', false).facadeReveal, true)
+  // Every depth effect hangs off that: the vertex view by the uniform, depthK by the define (a compile-time zero without it).
+  assert.match(SHADER, /#ifdef FACADE_REVEAL\n  float depthK = uFacDepthOn \* [^\n]+\n#else\n  const float depthK = 0\.0;\n#endif/)
   assert.match(SHADER, /if \(uFacDepthOn > 0\.5 && vFacadeFace < 4u\)/)
   assert.match(SHADER, /if \(import\.meta\.env\?\.DEV && loudMaterial && board !== facStaticOf\(/)
 })

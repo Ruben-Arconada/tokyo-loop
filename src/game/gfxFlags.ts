@@ -427,19 +427,33 @@ export interface GfxFlags {
    */
   readonly parcels: boolean
   // ── Fifth design meeting (acta-diseno-0.2.4-ronda5.md) ──────────────────
+  // What ships ON and what ships OFF was decided on the INTEGRATED build, by a
+  // blind look per fuse group and a paired GPU measurement against the
+  // published tree (docs/panel-equipo/informe-integracion-tanda5.md). Every
+  // one reads both positions (`off`/`legacy` and `on`).
   /**
-   * `?rowlife=off` — D5-1: the lineside strip and Scenery's houses as they
-   * were published (white clones, bare sheds): no claddings, roof families,
-   * balconies, gutters or shed roofs. Off is today's world, byte for byte.
+   * `?rowlife=on` — D5-1, second version: the lineside strip's houses dressed
+   * (three roof families in the published roof colours, gutters, 室外機,
+   * laundry, a 下屋 with its windows; the pale published walls by day). OFF by
+   * default: the blind look found it neutral by day (9 for, 5 against, 22
+   * «the same») and it costs ≈ +3 % of desktop GPU — the team's rule is that
+   * a package nobody sees does not ship on. Scenery's own houses do not
+   * depend on it.
    */
   readonly rowLife: boolean
-  /** `?rowcars=off` — D5-1: no cars parked on the asphalt lots by the line. */
+  /**
+   * `?rowcars=on` — D5-1: cars parked on the asphalt lots by the line. OFF by
+   * default: the judges saw them in one pose of thirteen, and on the legacy
+   * lots (`lots5` off) nobody has judged where they stand.
+   */
   readonly rowCars: boolean
   /**
-   * `?rownight=off` — D5-1: the strip's houses keep their windows dark after
-   * dusk. On lifts the team's own «no piece of the strip emits» for the
-   * houses' window cells only (signed by the seven). Its default goes to off
-   * if the night GPU of the package measures over +3 % (acta, D5-1).
+   * `?rownight=on` (needs `rowlife`) — D5-1: after dusk the dressed houses'
+   * walls go down with the lamps and their windows light. It is what the
+   * blind look liked of the package (Nagoya at night, 11.5 to 13) and it
+   * lifts the team's own «no piece of the strip emits» for the houses'
+   * window cells only (signed by the seven); it ships OFF with the dress it
+   * needs.
    */
   readonly rowNightLit: boolean
   /**
@@ -449,8 +463,25 @@ export interface GfxFlags {
    * No change of image either way.
    */
   readonly facadeStatic: boolean
-  /** `?facdepth=off` — D5-2: no window reveal, sill, shopfront ground floor, first-row balconies or Susukino edge. */
+  /**
+   * `?facdepth=off` — D5-2, what is BUILT: no first-row balconies in the
+   * fabric and no finished edge at Susukino (awnings, framed shopfronts).
+   * Also takes `facadeReveal` with it.
+   */
   readonly facadeDepth: boolean
+  /**
+   * `?facreveal=on` — D5-2, what is PAINTED in the facade's fragment: the
+   * window reveal with its sash, the sill, the shopfront ground floor and the
+   * awnings of the fabric. OFF by default, and compiled out (a define): the
+   * integrated measurement found that this code costs ≈ +9 % of GPU wherever
+   * facades fill the frame (six city stops at 22:00, paired against the
+   * published build, 12 of 12) — and cost it with the fuse OFF too, because
+   * the GPU flattens a branch on a uniform and runs both sides. The team's
+   * own ladder cuts the reveal first; what the blind look liked at Susukino
+   * is geometry (`facadeDepth`) and stays. Needs `facadeDepth` and
+   * `facadeStatic` (no answer per building, no depth).
+   */
+  readonly facadeReveal: boolean
   /** `?kanbantext=off` — D5-2: the plain sign panels of today (also the automatic route without a CJK font). `?kanban=off` still removes every sign. */
   readonly kanbanText: boolean
   /**
@@ -460,15 +491,17 @@ export interface GfxFlags {
    */
   readonly parcelFast: boolean
   /**
-   * `?lots=legacy` — D5-3: pale asphalt, a 畑 in the middle of downtown,
-   * today's furrows and paddies without their 畦. `?lots=on` forces the new
-   * ground. The DEFAULT is decided by the independent look on the integrated
-   * build (on if it scores ≥ 13 in four of its five poses, legacy if not).
+   * `?lots=on` (needs the fast parcels) — D5-3's declared ground: dark asphalt
+   * lots with stalls, gravel lots, no 畑 beside a city stop, varied furrows,
+   * paddies with their 畦. OFF (legacy) by default, by the acta's own rule:
+   * the independent look on the integrated build had to give ≥ 13 in four of
+   * its five poses and gave it in none (best 12); it is also the dearest
+   * fuse of the train (≈ +5 % of desktop GPU at noon).
    */
   readonly lots5: boolean
-  /** `?sode=off` — D5-4: no projecting 袖看板, their halos or their pools of light. */
+  /** `?sode=off` — D5-4: no projecting 袖看板, their halos or their pools of light. On: Dōtonbori at night, 14 to 15 in the blind look. */
   readonly sodeKanban: boolean
-  /** `?street=off` — D5-4: no pedestrians or bicycles on the pavements, and no street layer in the audio. */
+  /** `?street=off` — D5-4: no pedestrians or bicycles on the pavements, and no street layer in the audio. On: preferred 24 to 0. */
   readonly streetLife: boolean
 }
 
@@ -527,14 +560,15 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   nearRow: true,
   nearRowNight: true,
   parcels: true,
-  rowLife: true,
-  rowCars: true,
-  rowNightLit: true,
+  rowLife: false,
+  rowCars: false,
+  rowNightLit: false,
   facadeStatic: true,
   facadeDepth: true,
+  facadeReveal: false,
   kanbanText: true,
   parcelFast: true,
-  lots5: true,
+  lots5: false,
   sodeKanban: true,
   streetLife: true,
 })
@@ -571,6 +605,8 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
   const parcels = params.get('parcels') !== 'off'
   const parcelFast = fuse('parcelfast', 'legacy', GFX_DEFAULTS.parcelFast)
   const rowLife = fuse('rowlife', 'off', GFX_DEFAULTS.rowLife)
+  const facadeStatic = fuse('facstatic', 'legacy', GFX_DEFAULTS.facadeStatic)
+  const facadeDepth = fuse('facdepth', 'off', GFX_DEFAULTS.facadeDepth)
   return {
     dpr,
     warmup,
@@ -630,8 +666,10 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     rowCars: fuse('rowcars', 'off', GFX_DEFAULTS.rowCars),
     // The houses' windows only light on the dressed houses: without the dress the flag says what is drawn.
     rowNightLit: rowLife && fuse('rownight', 'off', GFX_DEFAULTS.rowNightLit),
-    facadeStatic: fuse('facstatic', 'legacy', GFX_DEFAULTS.facadeStatic),
-    facadeDepth: fuse('facdepth', 'off', GFX_DEFAULTS.facadeDepth),
+    facadeStatic,
+    facadeDepth,
+    // Painted depth needs what it is painted over and the per-building answer; the flag says what is drawn.
+    facadeReveal: facadeDepth && facadeStatic && fuse('facreveal', 'off', GFX_DEFAULTS.facadeReveal),
     kanbanText: fuse('kanbantext', 'off', GFX_DEFAULTS.kanbanText),
     parcelFast,
     // The declared ground exists only in the fast parcels' text (terrainMaterial): with the parcels off or on

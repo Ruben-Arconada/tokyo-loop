@@ -389,14 +389,29 @@ export const FACADE_KANBAN_TEXT_UNIFORM = { value: KANBAN_ATLAS_TEXTURE ? 1 : 0 
 const FACADE_KANBAN_ATLAS_UNIFORM = { value: KANBAN_ATLAS_TEXTURE }
 
 /**
- * D5-2, `?facdepth=off`: window reveals, sills, shopfronts and awnings (a uniform: one program either way).
+ * D5-2, `?facreveal=on`: window reveals, sills, shopfronts and awnings, as the vertex stage reads it (the
+ * fragment's side is the FACADE_REVEAL define below).
  * It needs the per-building answer too: under `?facstatic=legacy` the vertex
  * stage only knows the LOUD boards (the uniform's), so a quiet district would
  * put its awnings, sills and reveals back behind a quiet approach board or
  * inside a 駅名標 wedge (the acta's «ningún rótulo, toldo ni escaparate … dentro
  * de la caja de aproximación»). No answer per building, no depth.
  */
-export const FACADE_DEPTH_UNIFORM = { value: GFX.facadeDepth && GFX.facadeStatic ? 1 : 0 }
+export const FACADE_DEPTH_UNIFORM = { value: GFX.facadeReveal ? 1 : 0 }
+
+/**
+ * The painted depth is IN the program or it is not (`?facreveal=on`, a define;
+ * gfxFlags already asks it for `facadeDepth` and `facadeStatic`). It was a
+ * uniform, like every other fuse of the facade, and the integrated GPU
+ * measurement showed why this one cannot be: the three blocks that hang off
+ * depthK sit inside `if (depthK > 0.0 …)`, the GPU flattens those branches,
+ * and every facade pixel paid for the reveal with the fuse off — +9 % of the
+ * frame at six city stops at night, with every fuse of the train off. With
+ * depthK a compile-time zero the compiler removes the blocks. One program
+ * per variant either way: the flags are frozen at load, so the count is the
+ * same and only the key says which one this page compiled.
+ */
+export const FACADE_REVEAL = GFX.facadeReveal
 
 /** The D5-2 switch, shared by every facade: 1 = read aFacStatic, 0 = walk the loops (`?facstatic=legacy`). Never a define. */
 export const FACADE_STATIC_UNIFORM = { value: GFX.facadeStatic ? 1 : 0 }
@@ -1142,7 +1157,11 @@ const FRAGMENT_MAIN = /* glsl */ `
   // in cells per FILTER_PX pixels); below that, today's flat facade exactly.
   // Behind a 駅名標 or an approach board (vFacBoard) the facade is today's:
   // the board's silhouette keeps the backdrop it was measured against.
+#ifdef FACADE_REVEAL
   float depthK = uFacDepthOn * (1.0 - isRoof) * (1.0 - vFacBoard) * smoothstep(${f5(WINDOW_DEPTH_PX[0])}, ${f5(WINDOW_DEPTH_PX[1])}, ${f5(FILTER_PX)} / max(max(cd.x, cd.y), 1e-4));
+#else
+  const float depthK = 0.0;
+#endif
 
   // Zones up the face.
   bool balc = vFacBalc > 0.5;
@@ -1758,6 +1777,8 @@ export function makeFacadeMaterial(opts: FacadeMaterialOptions): THREE.MeshStand
   if (baked) mat.defines = { FACADE_BAKED: '' }
   // D5-2: the instanced variant answers each pool's per-building questions once, before its first draw.
   else mat.onBeforeRender = (renderer, scene, _camera, _geometry, object) => facStaticBeforeRender(renderer, scene as THREE.Scene, object, uniforms)
+  // The painted depth, in the program or not (both variants): see FACADE_REVEAL.
+  if (FACADE_REVEAL) mat.defines = { ...(mat.defines ?? {}), FACADE_REVEAL: '' }
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
@@ -1771,7 +1792,7 @@ export function makeFacadeMaterial(opts: FacadeMaterialOptions): THREE.MeshStand
   // One key per variant: the program differs only by the define. v2 since D5-2
   // (the same two programs as v1, renamed: the count stays 155).
   if (import.meta.env?.DEV) debugMaterials.push(mat)
-  mat.customProgramCacheKey = () => (baked ? 'metric-facade-v2-baked' : 'metric-facade-v2')
+  mat.customProgramCacheKey = () => (baked ? 'metric-facade-v2-baked' : 'metric-facade-v2') + (FACADE_REVEAL ? '-reveal' : '')
   return mat
 }
 

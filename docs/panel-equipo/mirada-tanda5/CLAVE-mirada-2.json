@@ -1,0 +1,440 @@
+{
+ "todo": {
+  "10": {
+   "pose": "tokyo-cab-day-4x3",
+   "x": "on",
+   "y": "off",
+   "movedPct": 4.75
+  },
+  "11": {
+   "pose": "dotonbori-cab-night",
+   "x": "off",
+   "y": "on",
+   "movedPct": 11.38
+  },
+  "12": {
+   "pose": "nishiki-cab-day",
+   "x": "on",
+   "y": "off",
+   "movedPct": 3.62
+  },
+  "13": {
+   "pose": "fukuoka-cab-day-4x3",
+   "x": "off",
+   "y": "on",
+   "movedPct": 3.8
+  },
+  "01": {
+   "pose": "enoshima-exterior-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 25.15
+  },
+  "02": {
+   "pose": "nara-cab-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 4.53
+  },
+  "03": {
+   "pose": "kamakura-cab-day-4x3",
+   "x": "on",
+   "y": "off",
+   "movedPct": 4.58
+  },
+  "04": {
+   "pose": "kiyomizu-exterior-dusk",
+   "x": "on",
+   "y": "off",
+   "movedPct": 6.08
+  },
+  "05": {
+   "pose": "tokyo-platform-cctv",
+   "x": "off",
+   "y": "on",
+   "movedPct": 25.28
+  },
+  "06": {
+   "pose": "susukino-cab-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 9.39
+  },
+  "07": {
+   "pose": "takayama-cab-day-4x3",
+   "x": "off",
+   "y": "on",
+   "movedPct": 1.24
+  },
+  "08": {
+   "pose": "nagoya-cab-night",
+   "x": "on",
+   "y": "off",
+   "movedPct": 6.96
+  },
+  "09": {
+   "pose": "nagoya-cab-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 5.24
+  }
+ },
+ "todoL": {
+  "10": {
+   "pose": "dotonbori-cab-night",
+   "x": "on",
+   "y": "off",
+   "movedPct": 9.58
+  },
+  "11": {
+   "pose": "susukino-cab-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 6.51
+  },
+  "12": {
+   "pose": "nagoya-cab-night",
+   "x": "off",
+   "y": "on",
+   "movedPct": 6.7
+  },
+  "13": {
+   "pose": "kiyomizu-exterior-dusk",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.9
+  },
+  "01": {
+   "pose": "nagoya-cab-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 4
+  },
+  "02": {
+   "pose": "kamakura-cab-day-4x3",
+   "x": "on",
+   "y": "off",
+   "movedPct": 3.03
+  },
+  "03": {
+   "pose": "enoshima-exterior-day",
+   "x": "on",
+   "y": "off",
+   "movedPct": 7.27
+  },
+  "04": {
+   "pose": "tokyo-cab-day-4x3",
+   "x": "on",
+   "y": "off",
+   "movedPct": 3.78
+  },
+  "05": {
+   "pose": "tokyo-platform-cctv",
+   "x": "off",
+   "y": "on",
+   "movedPct": 7.31
+  },
+  "06": {
+   "pose": "nara-cab-day",
+   "x": "on",
+   "y": "off",
+   "movedPct": 0.33
+  },
+  "07": {
+   "pose": "nishiki-cab-day",
+   "x": "on",
+   "y": "off",
+   "movedPct": 0.4
+  },
+  "08": {
+   "pose": "fukuoka-cab-day-4x3",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.39
+  },
+  "09": {
+   "pose": "takayama-cab-day-4x3",
+   "x": "on",
+   "y": "off",
+   "movedPct": 0.99
+  }
+ },
+ "barrio": {
+  "10": {
+   "pose": "kamakura-cab-day-4x3",
+   "x": "on",
+   "y": "off",
+   "movedPct": 2.52
+  },
+  "11": {
+   "pose": "tokyo-cab-day-4x3",
+   "x": "on",
+   "y": "off",
+   "movedPct": 3.42
+  },
+  "12": {
+   "pose": "takayama-cab-day-4x3",
+   "x": "off",
+   "y": "on",
+   "movedPct": 1.01
+  },
+  "01": {
+   "pose": "nagoya-cab-night",
+   "x": "off",
+   "y": "on",
+   "movedPct": 5.38
+  },
+  "02": {
+   "pose": "fukuoka-cab-day-4x3",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.49
+  },
+  "03": {
+   "pose": "kiyomizu-exterior-dusk",
+   "x": "on",
+   "y": "off",
+   "movedPct": 0.85
+  },
+  "04": {
+   "pose": "tokyo-platform-cctv",
+   "x": "on",
+   "y": "off",
+   "movedPct": 2.77
+  },
+  "05": {
+   "pose": "enoshima-exterior-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 6.65
+  },
+  "06": {
+   "pose": "nagoya-cab-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 2.19
+  },
+  "07": {
+   "pose": "dotonbori-cab-night",
+   "x": "on",
+   "y": "off",
+   "movedPct": 5.87
+  },
+  "08": {
+   "pose": "susukino-cab-day",
+   "x": "on",
+   "y": "off",
+   "movedPct": 0.54
+  },
+  "09": {
+   "pose": "nishiki-cab-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.33
+  }
+ },
+ "coches": {
+  "10": {
+   "pose": "tokyo-cab-day-4x3",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.12
+  },
+  "01": {
+   "pose": "nagoya-cab-night",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.2
+  },
+  "02": {
+   "pose": "susukino-cab-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.49
+  },
+  "03": {
+   "pose": "enoshima-exterior-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.39
+  },
+  "04": {
+   "pose": "fukuoka-cab-day-4x3",
+   "x": "on",
+   "y": "off",
+   "movedPct": 0.17
+  },
+  "05": {
+   "pose": "nagoya-cab-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.24
+  },
+  "06": {
+   "pose": "kamakura-cab-day-4x3",
+   "x": "on",
+   "y": "off",
+   "movedPct": 0.2
+  },
+  "07": {
+   "pose": "dotonbori-cab-night",
+   "x": "on",
+   "y": "off",
+   "movedPct": 0.14
+  },
+  "08": {
+   "pose": "tokyo-platform-cctv",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.87
+  },
+  "09": {
+   "pose": "nishiki-cab-day",
+   "x": "on",
+   "y": "off",
+   "movedPct": 0.26
+  }
+ },
+ "solares": {
+  "10": {
+   "pose": "fukuoka-cab-day-4x3",
+   "x": "off",
+   "y": "on",
+   "movedPct": 3.55
+  },
+  "11": {
+   "pose": "tokyo-platform-cctv",
+   "x": "off",
+   "y": "on",
+   "movedPct": 18.12
+  },
+  "12": {
+   "pose": "nagoya-cab-night",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.43
+  },
+  "01": {
+   "pose": "kiyomizu-exterior-dusk",
+   "x": "on",
+   "y": "off",
+   "movedPct": 5.25
+  },
+  "02": {
+   "pose": "nishiki-cab-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 3.45
+  },
+  "03": {
+   "pose": "kamakura-cab-day-4x3",
+   "x": "on",
+   "y": "off",
+   "movedPct": 1.75
+  },
+  "04": {
+   "pose": "dotonbori-cab-night",
+   "x": "on",
+   "y": "off",
+   "movedPct": 1.85
+  },
+  "05": {
+   "pose": "susukino-cab-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 3.16
+  },
+  "06": {
+   "pose": "nagoya-cab-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 1.58
+  },
+  "07": {
+   "pose": "tokyo-cab-day-4x3",
+   "x": "on",
+   "y": "off",
+   "movedPct": 1.18
+  },
+  "08": {
+   "pose": "nara-cab-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 4.21
+  },
+  "09": {
+   "pose": "enoshima-exterior-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 18.35
+  }
+ },
+ "calle": {
+  "10": {
+   "pose": "dotonbori-cab-night",
+   "x": "on",
+   "y": "off",
+   "movedPct": 0.11
+  },
+  "11": {
+   "pose": "enoshima-exterior-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.15
+  },
+  "01": {
+   "pose": "nagoya-cab-night",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.09
+  },
+  "02": {
+   "pose": "fukuoka-cab-day-4x3",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.1
+  },
+  "03": {
+   "pose": "nagoya-cab-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.11
+  },
+  "04": {
+   "pose": "nishiki-cab-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.17
+  },
+  "05": {
+   "pose": "kamakura-cab-day-4x3",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.11
+  },
+  "06": {
+   "pose": "tokyo-platform-cctv",
+   "x": "on",
+   "y": "off",
+   "movedPct": 0.09
+  },
+  "07": {
+   "pose": "tokyo-cab-day-4x3",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.06
+  },
+  "08": {
+   "pose": "takayama-cab-day-4x3",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.07
+  },
+  "09": {
+   "pose": "susukino-cab-day",
+   "x": "off",
+   "y": "on",
+   "movedPct": 0.34
+  }
+ }
+}
