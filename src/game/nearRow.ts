@@ -23,20 +23,16 @@ import {
   NEAR_ROW_HOUSE_GLASS,
   NEAR_ROW_HOUSE_SHADE,
   NEAR_ROW_HOUSE_PALETTE_LIFE,
-  NEAR_ROW_HOUSE_GLASS_LIFE,
   NEAR_ROW_LIFE,
-  NEAR_ROW_SHADES,
   nearRowHouseColourLife,
   nearRowCarAudit,
-  MONO_SHEET,
   boxesOverlap,
-  shade,
   enforceNearRowBudget,
   nearRowHouseColour,
   nearRowNightScalar,
+  nearRowWallNightScalar,
   nearRowPlan,
   nearRowReportOf,
-  partTriangles,
   nearRowAudit,
   nearRowRhythmFaults,
   quietShare,
@@ -46,6 +42,12 @@ import {
   type NearRowPlan,
   type NearRowReport,
   type NearRowWorld,
+  type NearRowSeason,
+  type NearRowSink,
+  NEAR_ROW_SEASONS,
+  emitNearRowPart,
+  floorlessIndex,
+  partSeasonTriangles,
 } from './nearRowLayout.ts'
 
 // ————————————————————————————————————————————————————————————————
@@ -238,23 +240,17 @@ function floorlessBox(): THREE.BufferGeometry {
   const box = new THREE.BoxGeometry(1, 1, 1)
   const geo = new THREE.BufferGeometry()
   for (const name of ['position', 'normal', 'uv']) geo.setAttribute(name, box.getAttribute(name))
-  const src = box.getIndex()!
-  const index: number[] = []
-  box.groups.forEach((g, i) => {
-    if (i === 3) return
-    for (let k = g.start; k < g.start + g.count; k++) index.push(src.getX(k))
-  })
-  geo.setIndex(index)
+  geo.setIndex(floorlessIndex(box.groups, box.getIndex()!))
   Object.assign(geo, { type: 'NearRowHouseGeometry', parameters: { floorless: true } })
   return geo
 }
 
 // ── The fused mesh ──────────────────────────────────────────────────────────
 
-type Season = 'roof' | 'pine' | 'scrub' | 'none'
-const SEASONS: readonly Season[] = ['roof', 'pine', 'scrub', 'none']
+type Season = NearRowSeason
+const SEASONS = NEAR_ROW_SEASONS
 
-class Fused {
+class Fused implements NearRowSink {
   /** One buffer each, every season its own run in the order of SEASONS (sized from the plan's own triangle count). */
   readonly pos: Float32Array
   readonly col: Float32Array
@@ -334,160 +330,6 @@ class Fused {
   }
 }
 
-/**
- * Writes one part. The piece frame maps (out, along, up) to world: `out`
- * away from the track from the near face, `along` with the direction of
- * travel, `up` from the base. Faces are wound counter-clockwise from outside.
- */
-/** Eight scratch corners, reused round-robin: a face asks for at most four at once. */
-const CORNERS = Array.from({ length: 8 }, () => new Float64Array(3))
-let corner = 0
-
-/**
- * The season pool each face of a part writes into: a roof's snow lies only
- * on the faces that look at the sky (its slopes, a crop row's top); its
- * soffit, its gable ends and a box's walls keep their colour all year.
- * Hedges and crops are foliage all round.
- */
-export function partSeasonTriangles(part: NearRowPart): Record<Season, number> {
-  const out: Record<Season, number> = { roof: 0, pine: 0, scrub: 0, none: 0 }
-  const total = partTriangles(part)
-  const s = part.season ?? 'none'
-  if (s !== 'roof') {
-    out[s] += total
-    return out
-  }
-  const up = part.shape === 'box' || part.shape === 'mono' ? 2 : part.shape === 'gable' ? 4 : part.shape === 'hip' ? 6 : 0
-  out.roof += up
-  out.none += total - up
-  return out
-}
-
-/** The piece frame emitPart writes in (module scratch: no closure per part). */
-const FRAME = { ox: 0, oz: 0, outX: 0, outZ: 0, sy: 0, cy: 0, baseY: 0 }
-const HINT = new Float64Array(3)
-let FUSED: Fused
-
-/** A corner of the piece frame (out, along, up) in world space, from the scratch ring. */
-function P(o: number, a: number, y: number) {
-  const v = CORNERS[corner++ & 7]
-  v[0] = FRAME.ox + FRAME.outX * o + FRAME.sy * a
-  v[1] = FRAME.baseY + y
-  v[2] = FRAME.oz + FRAME.outZ * o + FRAME.cy * a
-  return v
-}
-/** The direction a face looks, in the piece frame (out, along, up). */
-function look(dOut: number, dAlong: number, dUp: number) {
-  HINT[0] = FRAME.outX * dOut + FRAME.sy * dAlong
-  HINT[1] = dUp
-  HINT[2] = FRAME.outZ * dOut + FRAME.cy * dAlong
-  return HINT
-}
-/** A quad wound to face its hint (the frame's handedness flips with the side of the track; a face wound by hand once came out culled from above). */
-function Q(season: Season, h: Float64Array, a: Float64Array, b: Float64Array, c: Float64Array, d: Float64Array, ca: number, cb?: number, cc?: number, cd?: number) {
-  const nx = (c[1] - a[1]) * (d[2] - b[2]) - (c[2] - a[2]) * (d[1] - b[1])
-  const ny = (c[2] - a[2]) * (d[0] - b[0]) - (c[0] - a[0]) * (d[2] - b[2])
-  const nz = (c[0] - a[0]) * (d[1] - b[1]) - (c[1] - a[1]) * (d[0] - b[0])
-  if (nx * h[0] + ny * h[1] + nz * h[2] >= 0) FUSED.quad(season, a, b, c, d, ca, cb, cc, cd)
-  else FUSED.quad(season, d, c, b, a, cd ?? ca, cc ?? cb ?? ca, cb ?? ca, ca)
-}
-function T(season: Season, h: Float64Array, a: Float64Array, b: Float64Array, c: Float64Array, ca: number) {
-  const nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1])
-  const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])
-  const nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-  if (nx * h[0] + ny * h[1] + nz * h[2] >= 0) FUSED.tri(season, a, b, c, ca)
-  else FUSED.tri(season, c, b, a, ca)
-}
-
-function emitPart(f: Fused, piece: NearRowPiece, part: NearRowPart) {
-  FUSED = f
-  // The frame is the piece's own yaw (the layout's ± hair included): along = (sin yaw, cos yaw), driver's left = (cos yaw, −sin yaw).
-  const sy = Math.sin(piece.yaw)
-  const cy = Math.cos(piece.yaw)
-  FRAME.sy = sy
-  FRAME.cy = cy
-  FRAME.outX = -piece.side * cy
-  FRAME.outZ = piece.side * sy
-  // Near face's centre line: the footprint centre minus half the depth, outward.
-  FRAME.ox = piece.x - FRAME.outX * (piece.depth / 2)
-  FRAME.oz = piece.z - FRAME.outZ * (piece.depth / 2)
-  FRAME.baseY = piece.baseY
-  const own: Season = part.season ?? 'none'
-  // Snow only on what looks up (partSeasonTriangles counts the same faces).
-  const sky: Season = own
-  const wall: Season = own === 'roof' ? 'none' : own
-  const { out0: o0, out1: o1, along0: a0, along1: a1, y0, y1 } = part
-  const side = part.colour
-  const top = part.top ?? part.colour
-  const foot = part.foot ? shade(side, NEAR_ROW_SHADES.foot) : side
-  if (part.shape === 'box') {
-    // Four sides (foot darker if asked), then the top. Corners listed bottom, bottom, top, top.
-    const open = part.open
-    if (open !== 'sides') {
-      Q(wall, look(-1, 0, 0), P(o0, a1, y0), P(o0, a0, y0), P(o0, a0, y1), P(o0, a1, y1), foot, foot, side, side)
-      if (open !== 'back') Q(wall, look(1, 0, 0), P(o1, a0, y0), P(o1, a1, y0), P(o1, a1, y1), P(o1, a0, y1), foot, foot, side, side)
-      if (open !== 'ends') {
-        Q(wall, look(0, -1, 0), P(o0, a0, y0), P(o1, a0, y0), P(o1, a0, y1), P(o0, a0, y1), foot, foot, side, side)
-        Q(wall, look(0, 1, 0), P(o1, a1, y0), P(o0, a1, y0), P(o0, a1, y1), P(o1, a1, y1), foot, foot, side, side)
-      }
-    }
-    Q(sky, look(0, 0, 1), P(o0, a0, y1), P(o1, a0, y1), P(o1, a1, y1), P(o0, a1, y1), top)
-    if (part.floor) Q(wall, look(0, 0, -1), P(o0, a1, y0), P(o1, a1, y0), P(o1, a0, y0), P(o0, a0, y0), shade(side, NEAR_ROW_SHADES.under))
-    return
-  }
-  if (part.shape === 'face') {
-    Q(wall, look(-1, 0, 0), P(o0, a1, y0), P(o0, a0, y0), P(o0, a0, y1), P(o0, a1, y1), side)
-    return
-  }
-  if (part.shape === 'mono') {
-    // A sloped sheet rising away from the track by `rise`: its top and its underside (its edge is under a pixel from every camera).
-    const r = part.rise ?? 0
-    const k = MONO_SHEET
-    const under = part.top ?? shade(side, NEAR_ROW_SHADES.under)
-    Q(sky, look(0, 0, 1), P(o0, a0, y1 + k), P(o1, a0, y1 + r + k), P(o1, a1, y1 + r + k), P(o0, a1, y1 + k), side)
-    Q(wall, look(0, 0, -1), P(o0, a1, y1), P(o1, a1, y1 + r), P(o1, a0, y1 + r), P(o0, a0, y1), under)
-    if (part.ends !== undefined) {
-      // D5-1: a house's 片流れ closes its two sides down to the flat wall top.
-      T(wall, look(0, -1, 0), P(o0, a0, y1), P(o1, a0, y1), P(o1, a0, y1 + r + k), part.ends)
-      T(wall, look(0, 1, 0), P(o1, a1, y1), P(o0, a1, y1), P(o1, a1, y1 + r + k), part.ends)
-    }
-    return
-  }
-  const r = part.rise ?? 1
-  const soffit = shade(side, NEAR_ROW_SHADES.soffit)
-  const far = shade(side, NEAR_ROW_SHADES.farSlope)
-  if (part.shape === 'hip') {
-    // 寄棟: four slopes to a ridge along the line, 45° hips in plan (a pyramid when the roof is square).
-    const om = (o0 + o1) / 2
-    const hw = (o1 - o0) / 2
-    const am = (a0 + a1) / 2
-    const ra0 = Math.min(a0 + hw, am)
-    const ra1 = Math.max(a1 - hw, am)
-    Q(sky, look(-r, 0, hw), P(o0, a1, y1), P(o0, a0, y1), P(om, ra0, y1 + r), P(om, ra1, y1 + r), side)
-    Q(sky, look(r, 0, hw), P(o1, a0, y1), P(o1, a1, y1), P(om, ra1, y1 + r), P(om, ra0, y1 + r), far)
-    T(sky, look(0, -r, hw), P(o0, a0, y1), P(o1, a0, y1), P(om, ra0, y1 + r), side)
-    T(sky, look(0, r, hw), P(o1, a1, y1), P(o0, a1, y1), P(om, ra1, y1 + r), far)
-    Q(wall, look(0, 0, -1), P(o0, a1, y1), P(o1, a1, y1), P(o1, a0, y1), P(o0, a0, y1), soffit)
-    return
-  }
-  // Gable: two slopes, two end triangles in the walls' own colour (`top`), and the soffit.
-  const end = part.top ?? shade(side, 1.6)
-  if (part.ridge !== 'out') {
-    const om = (o0 + o1) / 2
-    Q(sky, look(-r, 0, (o1 - o0) / 2), P(o0, a1, y1), P(o0, a0, y1), P(om, a0, y1 + r), P(om, a1, y1 + r), side)
-    Q(sky, look(r, 0, (o1 - o0) / 2), P(o1, a0, y1), P(o1, a1, y1), P(om, a1, y1 + r), P(om, a0, y1 + r), far)
-    T(wall, look(0, -1, 0), P(o0, a0, y1), P(o1, a0, y1), P(om, a0, y1 + r), end)
-    T(wall, look(0, 1, 0), P(o1, a1, y1), P(o0, a1, y1), P(om, a1, y1 + r), end)
-  } else {
-    const am = (a0 + a1) / 2
-    Q(sky, look(0, -r, (a1 - a0) / 2), P(o0, a0, y1), P(o1, a0, y1), P(o1, am, y1 + r), P(o0, am, y1 + r), side)
-    Q(sky, look(0, r, (a1 - a0) / 2), P(o1, a1, y1), P(o0, a1, y1), P(o0, am, y1 + r), P(o1, am, y1 + r), far)
-    T(wall, look(-1, 0, 0), P(o0, a1, y1), P(o0, a0, y1), P(o0, am, y1 + r), end)
-    T(wall, look(1, 0, 0), P(o1, a0, y1), P(o1, a1, y1), P(o1, am, y1 + r), end)
-  }
-  Q(wall, look(0, 0, -1), P(o0, a1, y1), P(o1, a1, y1), P(o1, a0, y1), P(o0, a0, y1), soffit)
-}
-
 export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
   if (!GFX.nearRow) return null
   const t0 = performance.now()
@@ -526,10 +368,8 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
   if (houses.length) {
     const material = makeFacadeMaterial({
       palette: GFX.rowLife ? NEAR_ROW_HOUSE_PALETTE_LIFE : NEAR_ROW_HOUSE_PALETTE,
-      // With the dress, a darker pane and less of the sky in it: by day a house's window is darker than its
-      // wall (a pale pane on a dark wall read as a blind panel). Uniforms only: the program is the same.
-      glass: GFX.rowLife ? NEAR_ROW_HOUSE_GLASS_LIFE : NEAR_ROW_HOUSE_GLASS,
-      reflectBoost: GFX.rowLife ? NEAR_ROW_LIFE.glassReflect : 0,
+      // The published pane on the published light walls (A5-B): already darker than every wall it sits in.
+      glass: NEAR_ROW_HOUSE_GLASS,
       // 'punched': a house's windows, not an office's ribbon.
       archetype: 1,
       floorH: NEAR_ROW_FLOOR_H,
@@ -541,6 +381,12 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
     })
     material.name = 'near-row-facade'
     withAtmosphere(material as unknown as Parameters<typeof withAtmosphere>[0])
+    // B2: the dressed walls fall in value with the lamps (setNearRowLamp writes these two uniforms).
+    if (GFX.rowLife && GFX.rowNightLit) {
+      const u = material.userData.facadeUniforms as { uFacWallA: { value: THREE.Color }; uFacWallB: { value: THREE.Color } }
+      rowNight.walls = { a: u.uFacWallA.value, b: u.uFacWallB.value, a0: u.uFacWallA.value.clone(), b0: u.uFacWallB.value.clone() }
+      rowNight.shown = -1
+    }
     const mesh = new THREE.InstancedMesh(floorlessBox(), material, houses.length)
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(houses.length * 3), 3)
     const dummy = new THREE.Object3D()
@@ -561,7 +407,7 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
       mesh.setMatrixAt(i, dummy.matrix)
       const life = piece.house
       const [r, g, b] = life
-        ? nearRowHouseColourLife(life.value, life.lit ? FABRIC_NIGHT_ENERGY.other : 0)
+        ? nearRowHouseColourLife(life.value, life.lit && !part.unlit ? FABRIC_NIGHT_ENERGY.other : 0)
         : // A house the dress could not touch keeps today's colour — and, when the material emits (the dress on),
           // no light: it never passed the lit-sight rules (energy 0: red − blue = 1, the facade's fNight = 0).
           nearRowHouseColour(NEAR_ROW_HOUSE_SHADE[piece.index % NEAR_ROW_HOUSE_SHADE.length], GFX.rowLife ? 0 : FABRIC_NIGHT_ENERGY.other, FABRIC_ROW_PLANE[1])
@@ -587,7 +433,7 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
     for (const k of SEASONS) tris[k] += n[k]
   }
   const fused = new Fused(tris)
-  for (const piece of fusedPieces) for (const part of piece.parts) if (!part.facade) emitPart(fused, piece, part)
+  for (const piece of fusedPieces) for (const part of piece.parts) if (!part.facade) emitNearRowPart(fused, piece, part)
   if (fused.triangles) {
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.BufferAttribute(fused.pos, 3))
@@ -732,13 +578,28 @@ function nearRowLife(track: Track): NearRowLifeInput | undefined {
   }
 }
 
-const rowNight: { material: THREE.MeshStandardMaterial | null; shown: number } = { material: null, shown: -1 }
+/**
+ * What the lamp darkens: the fused pieces' material colour (NEAR_ROW_NIGHT)
+ * and, with the dress and its night fuse, the houses' two wall uniforms
+ * (NEAR_ROW_WALL_NIGHT, from their noon values `a0`/`b0`).
+ */
+const rowNight: {
+  material: THREE.MeshStandardMaterial | null
+  walls: { a: THREE.Color; b: THREE.Color; a0: THREE.Color; b0: THREE.Color } | null
+  shown: number
+} = { material: null, walls: null, shown: -1 }
 
-/** Game calls this where it writes the lamps' uniform: one colour write, and only when the lamp has moved (NEAR_ROW_NIGHT). */
+/** Game calls this where it writes the lamps' uniform: a few colour writes, and only when the lamp has moved. */
 export function setNearRowLamp(lamp: number) {
-  if (!rowNight.material || lamp === rowNight.shown) return
+  if (lamp === rowNight.shown) return
   rowNight.shown = lamp
-  rowNight.material.color.setScalar(nearRowNightScalar(lamp, GFX.nearRowNight))
+  if (rowNight.material) rowNight.material.color.setScalar(nearRowNightScalar(lamp, GFX.nearRowNight))
+  const w = rowNight.walls
+  if (w) {
+    const k = nearRowWallNightScalar(lamp, true)
+    w.a.copy(w.a0).multiplyScalar(k)
+    w.b.copy(w.b0).multiplyScalar(k)
+  }
 }
 
 const KIND_CODE: Record<NearRowPiece['kind'], number> = { house: 1, wall: 2, hedge: 3, shed: 4, vending: 5, bikes: 6, carport: 7, kura: 8, barn: 9, garden: 10, car: 11 }

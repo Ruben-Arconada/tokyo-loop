@@ -361,8 +361,8 @@ export interface NearRowPart {
   open?: 'back' | 'ends' | 'sides'
   /** The house walls: drawn by the facade mesh, not the fused one. */
   facade?: true
-  /** D5-1: a house wall the fused mesh draws (a lean-to): the posts see it only through the block wall, as a facade. */
-  screened?: true
+  /** D5-1 (A5-B): a facade wall whose windows never light — a dressed house's lean-to, one storey off the ground. */
+  unlit?: true
   /** Season pool of its vertices: roofs take snow, hedges and crops follow the season. */
   season?: 'roof' | 'pine' | 'scrub'
   /**
@@ -959,7 +959,7 @@ export function draftSkirtFits(parts: readonly NearRowPart[], skirtTop: number):
   const walled = parts.some((p) => p.shape === 'box' && !p.facade && p.out0 <= 1e-9 && p.y0 <= 0 && p.y1 >= skirtTop && fits(p.colour))
   for (const p of parts) {
     if (p.y0 >= skirtTop) continue
-    if (p.facade || p.screened) {
+    if (p.facade) {
       if (!walled) return false
       continue
     }
@@ -2248,23 +2248,7 @@ export function nearRowPlan(track: FabricTrack, world: NearRowWorld, rand: () =>
         const d = Math.min(1, p.depth)
         return { ...p, kind: 'hedge', sizeKey: `hedge:${Math.round(p.length)}`, height: 1.5, parts: [{ shape: 'box', out0: 0, out1: d, along0: -p.length / 2 + 0.05, along1: p.length / 2 - 0.05, y0: 0, y1: 1.5, colour, top: sign ? colour : shade(colour, 1.35), season: 'pine' }] }
       }
-      // The rhythm rule, asked of the side's pieces round this one (a window reaches 8 either way).
-      const lowShed = (): NearRowPiece => {
-        const colour = sign ? P.shedDark[i % P.shedDark.length] : NEAR_ROW_DRESS_PALETTE.shed[i % NEAR_ROW_DRESS_PALETTE.shed.length]
-        const lid = P.roof[7]
-        const len = Math.min(p.length, 2.6)
-        const d = Math.min(p.depth, 1.5)
-        return {
-          ...p,
-          kind: 'shed',
-          sizeKey: `shed:${len}`,
-          height: 1.9 + 0.3 + MONO_SHEET,
-          parts: [
-            { shape: 'box', out0: 0.25, out1: 0.25 + d - 0.4, along0: -len / 2, along1: len / 2, y0: 0, y1: 1.9, colour, foot: sign ? undefined : true },
-            { shape: 'mono', out0: 0, out1: Math.min(p.depth, d), along0: -len / 2 - 0.15, along1: len / 2 + 0.15, y0: 1.9, y1: 1.9, rise: 0.3, colour: lid, top: shade(lid, 0.7), season: 'roof' },
-          ],
-        }
-      }
+      const lowShed = (): NearRowPiece => iconLowShed(p, sign, i)
       const lowVending = (): NearRowPiece => {
         const parts: NearRowPart[] = []
         let a = -1.01
@@ -2291,6 +2275,7 @@ export function nearRowPlan(track: FabricTrack, world: NearRowWorld, rand: () =>
           ],
         }
       }
+      // The rhythm rule, asked of the side's pieces round this one (a window reaches 8 either way).
       const sideRun = (list: readonly NearRowPiece[]) => {
         const run: NearRowPiece[] = []
         for (let k = Math.max(0, i - 40); k < Math.min(list.length, i + 40); k++) if (list[k].side === p.side) run.push(list[k])
@@ -2406,17 +2391,17 @@ export function nearRowPlan(track: FabricTrack, world: NearRowWorld, rand: () =>
       return solidsRefusal(c.side, c.s, c.x, c.z, c.yaw, c.depth, c.length, c.baseY, c.height, c.front, c.parts)?.why ?? null
     }
     const cars = parkCars(track, world, tab, life, report, { lotBoxes, roadGrid, poleGrid, ring, markersS, wireSide, solids: carSolids })
-    for (const c of cars) {
-      let tri = 0
-      for (const part of c.parts) tri += partTriangles(part)
-      if (triFacade + triFused + tri > NEAR_ROW.maxTriangles) {
-        report.carRefused.cap = (report.carRefused.cap ?? 0) + 1
-        continue
-      }
-      triFused += tri
+    // The strip's cap (≤ 46k) is shared with the dress: when the stalls ask more than is left, the cars the
+    // driver and the platforms see the longest stay — those nearest a station first, then by a hash of the
+    // stall (no die) — never the first ones in ring order, which left the last stations of the loop empty.
+    const keep = nearRowCarKeep(cars, markersS, L, NEAR_ROW.maxTriangles - triFacade - triFused)
+    for (const c of cars) if (!keep.has(c)) report.carRefused.cap = (report.carRefused.cap ?? 0) + 1
+    cars.forEach((c) => {
+      if (!keep.has(c)) return
+      triFused += carTriangles(c)
       c.index = plan.cars.length
       plan.cars.push(c)
-    }
+    })
   }
   report.ms.cars = Math.round((performance.now() - lifeClock) * 10) / 10 - report.ms.icon - report.ms.dress
   plan.triangles = { facade: triFacade, fused: triFused }
@@ -2679,21 +2664,36 @@ export const NEAR_ROW_LIFE = Object.freeze({
   carBelt: 0.82,
   /** Nose this far off the row's edge (the bund's half-width and a hair). */
   carNose: 0.9,
-  /** Share of the stalls a car stands in, and at most this many in one lot. */
-  carShare: 0.45,
-  carsPerLot: 5,
+  /**
+   * Share of the painted stalls a car stands in (every stall is asked: 2.6 u
+   * apart, a 1.72 u car), and at most this many in one lot. Second version
+   * (A5-B): the first asked every other stall at 0.45, five a lot, and only
+   * over a weight of 0.7 — 125 cars on the whole ring, none in a frame of
+   * Enoshima, Nishiki or Kamakura: the blind look read the painted lots as
+   * «un solar muerto».
+   */
+  carShare: 0.42,
+  carsPerLot: 14,
   /** Corner-to-corner ground step a parked car tolerates. */
   carStep: 0.35,
   /**
-   * The ground's mineral weight a column needs before a car parks in it: the
-   * terrain paints a lot over that weight, and under it the asphalt is a
-   * wash over the grass or the field — a car there stood «in the field».
+   * The ground's mineral weight a column needs before a car parks in it.
+   * The shader decides each cell lot-or-field by its own byte against the
+   * weight and paints a lot in full (terrainArt, `pLot`), but the weight is
+   * interpolated between vertices: where it is low or changing, a cell can be
+   * a lot at one corner and a field at the other. 0.5 holds the coast's and
+   * Kamakura's lots (a flat 0.55, painted in full on the captures); a car
+   * there stood on a painted, curbed asphalt lot, not «in the field».
    */
-  carMineral: 0.7,
-  /** The lot is asked at this share of the weight: only a lot the ground paints with room to spare holds a car. */
-  carLotMargin: 0.6,
-  /** The panes' sky, lowered with the dress (a uniform): 0.08–0.4 becomes 0.02–0.34. */
-  glassReflect: -0.06,
+  carMineral: 0.5,
+  /**
+   * The lot is asked at this share of the weight: a cell whose byte sits just
+   * under the weight (the one an interpolated corner could flip) holds no car.
+   */
+  carLotMargin: 0.85,
+  /** When the cap cannot hold every car the stalls ask for: bands of this length from the nearest station, nearest first (the last one holds everything farther). */
+  carStationBand: 150,
+  carStationBands: 4,
   /** A cell joint / bund this near a car's corner: the car would cross it. */
   carEdge: 0.75,
 })
@@ -2704,25 +2704,23 @@ export const DRESS_DICE = 10
 export const CAR_DICE = 3
 
 /**
- * The houses' facade family with the dress on: two walls the facade mixes
- * per building (facadeWallMix), a cool foundation grey for the plinth, and
- * lit colours that keep ΔE2000 ≥ 15 from every signal — normal, deutan and
- * protan — both at full energy and at the energy they show at
- * (× FABRIC_NIGHT_ENERGY.other). Measured, not chosen by eye: under deutan
- * and protan a warm tan, ochre or mid warm grey from L* 35 to 90 IS the
- * signal green's grey-olive or the red's dark olive (the scan is in the
- * test), so the warm wall is a dark toasted brown, the cool one a slate
- * blue-grey, and every mix between them keeps its chroma. The warm white of
- * a lamp (0xffe9c4) is the ATS amber to a deuteranope, and any warm white —
- * the rose-white too — falls under 15 somewhere on its way up at dusk (the
- * window's energy climbs from 0 with onShare): the windows burn the cool
- * white of a Japanese home's fluorescent ceiling light, ≥ 15 at every
- * energy from 0.05 to 1. The acta asked for «cálido»; that cannot pass its
- * own ΔE condition, and the condition wins (declared to the panel).
+ * The houses' facade family with the dress on — SECOND VERSION (fifth train,
+ * A5-B). The first one made the walls dark (toasted brown ↔ slate) to pass
+ * the accessibility test at the facade's foot shading; the blind look on the
+ * integrated build read those houses as «grey-violet, dirty, underexposed at
+ * noon» and preferred the published ones by 15 to 9. So the walls go back to
+ * the published pair — cream 0xf2ede4 ↔ pale blue-grey 0xc8d0d8 — and every
+ * value they are painted at stays light (≥ 0.92 × the mix: the scan in the
+ * test holds ΔE2000 ≥ 15 from every signal colour, normal, deutan and protan,
+ * from 0.9 up; a light wall of high L* passes, a mid one does not). The
+ * variety between neighbours is what did not darken anything: the roof's
+ * shape and its published colours, two light values per hue, and the dress.
+ * The lit windows keep the cool white of a home's fluorescent ceiling light
+ * (≥ 15 at every energy from 0.05 to 1; any warm white falls under it).
  */
 export const NEAR_ROW_HOUSE_PALETTE_LIFE: FacadePalette = Object.freeze({
-  wallA: 0x4a2e22,
-  wallB: 0x9cb0c8,
+  wallA: 0xf2ede4,
+  wallB: 0xc8d0d8,
   plinth: 0x585b60,
   accent: 0x585b60,
   accentAmount: 0,
@@ -2742,57 +2740,87 @@ export interface NearRowCladding {
 }
 
 /**
- * The eight claddings. A house's hue is the facade's own per-building mix
- * (its position hash, which the dress cannot choose); the dress chooses,
- * inside the span that hue falls in, the cladding — by tier and piece
- * index (through a hash: the houses of a street often stand every other
- * piece), no die — and so its value. Four spans, a dark and a light value
- * in each (the pale mortar reaching over the two cool ones): with a hue that
- * has little chroma to spend (the accessibility walk), it is the arrangement
- * whose every pair keeps ΔE2000 ≥ 8 (Lena: the fix must not bring the clones
- * back). Toasted wood only in the old families, the pale tile only in urban
- * stretches; elsewhere the span's other claddings.
+ * The claddings. A house's hue is the facade's own per-building mix (its
+ * position hash, which the dress cannot choose): the cream half and the
+ * blue-grey half of the published pair. Inside its half the dress chooses a
+ * bright and a softer light value (by tier and piece index through a hash,
+ * the neighbour's value pushed away by claddingOrder), so two houses in a
+ * row differ a step in value without either going dark. No dark wood: a
+ * value under 0.9 of these walls is a mid warm grey, the signal's olive to
+ * a deuteranope, and the dark walls were what the blind look rejected.
  */
 export const NEAR_ROW_CLADDINGS: readonly NearRowCladding[] = Object.freeze([
-  { name: 'madera tostada', t: [0, 0.1], value: 0.56, only: 'old' },
-  { name: 'siding avellana', t: [0, 0.1], value: 1.5 },
-  { name: 'mortero oscuro', t: [0.1, 0.34], value: 0.56 },
-  { name: 'gris cálido', t: [0.1, 0.34], value: 1.5 },
-  { name: 'siding oscuro', t: [0.34, 0.58], value: 0.56 },
-  { name: 'mortero pálido', t: [0.34, 1], value: 1.1 },
-  { name: 'siding pizarra', t: [0.58, 1], value: 0.62 },
-  { name: 'azulejo claro', t: [0.58, 1], value: 1.5, only: 'urban' },
+  { name: 'enlucido blanco', t: [0, 0.5], value: 1.1 },
+  { name: 'enlucido crema', t: [0, 0.5], value: 0.94 },
+  { name: 'siding perla', t: [0.5, 1], value: 1.1 },
+  { name: 'siding gris azulado', t: [0.5, 1], value: 0.94 },
 ] as const)
 
-/** Per-house shade with the dress on (the acta opens the cycle to 0.80–1.10), by piece index — no die. */
-export const NEAR_ROW_HOUSE_SHADE_LIFE: readonly number[] = Object.freeze([1.06, 0.86, 0.98, 0.8, 1.1, 0.92])
+/** Per-house shade with the dress on, by piece index — no die: the published cycle's gentleness (0.98–1.04), never darker. */
+export const NEAR_ROW_HOUSE_SHADE_LIFE: readonly number[] = Object.freeze([1.02, 0.98, 1.0, 1.04, 0.99, 1.01])
+
+/** The lightest and the darkest value a dressed wall is painted at (the test walks the whole range). */
+export const NEAR_ROW_WALL_VALUES: readonly [number, number] = (() => {
+  let lo = Infinity
+  let hi = 0
+  for (const c of NEAR_ROW_CLADDINGS) for (const k of NEAR_ROW_HOUSE_SHADE_LIFE) {
+    lo = Math.min(lo, c.value * k)
+    hi = Math.max(hi, c.value * k)
+  }
+  return [lo, hi]
+})()
 
 /** The value range the facade can carry in an instance colour: its 0.92–1.08 shade clamp times its 0.6–1.4 value plane. */
 export const FACADE_VALUE_RANGE: readonly [number, number] = [0.92 * 0.6, 1.08 * 1.4]
 
-/** Roof colours by family (瓦 silver and black, a dark brown sheet, the Sea of Japan's glazed blue). No terracotta: under protan it IS the red aspect. */
+/**
+ * Roof colours. The walk already dealt each house a roof from the published
+ * palette (NEAR_ROW_PALETTE.roof: silver and charcoal 瓦, the Sea of Japan's
+ * glazed blue, a dark brown sheet) — the «tejado azul», «tejado marrón» the
+ * blind look named with pleasure: the dress keeps it. Only the old families
+ * (Takayama, Nishiki, Kamakura: Haruto) never wear the glazed blue; a house
+ * there the walk gave blue takes one of `old` instead. No terracotta: under
+ * protan it IS the red aspect, so the brown sheet is the warmest roof.
+ */
+/** The two glazed blues of the published palette (NEAR_ROW_PALETTE.roof[2] and [3]): the only roofs an old family gives up. */
+export const NEAR_ROW_GLAZED_BLUE: readonly number[] = Object.freeze([0x2f4a6e, 0x3a5578])
+
 export const NEAR_ROW_ROOFS = Object.freeze({
-  /**
-   * In the noon sun a sloped roof catches far more light than the wall under
-   * it: a silver 瓦 (0x6a6e72) over a dark-valued wall came out PALER than
-   * that wall from the exterior camera (126 against 114 at Enoshima) and the
-   * house lost its roof line. So every roof is a dark one — the old families
-   * charcoal and black 瓦 with one dark silver, the rest black 瓦, a dark
-   * brown sheet and a deep glazed blue — and the house reads by its roof.
-   */
-  old: [0x2f3540, 0x262a30, 0x181a1e, 0x3b4350] as const,
-  other: [0x14161a, 0x262a30, 0x2f3540, 0x2a221e, 0x2a3446, 0x33261f, 0x181a1e] as const,
-  /** Over a pale or mid wall: the darkest — black 瓦 and a dark brown sheet. */
-  dark: [0x14161a, 0x181a1e, 0x1e1814, 0x1a1612] as const,
+  other: NEAR_ROW_PALETTE.roof,
+  /** The published palette without its two glazed blues. */
+  old: NEAR_ROW_PALETTE.roof.filter((c) => !NEAR_ROW_GLAZED_BLUE.includes(c)) as readonly number[],
 })
+
+/** A dressed house's roof: the walk's own, unless an old family's house drew one of the two glazed blues (then one of `old`, by `die`). */
+export function nearRowRoofColour(walk: number, old: boolean, die: number): number {
+  if (!old || !NEAR_ROW_GLAZED_BLUE.includes(walk)) return walk
+  return pick(NEAR_ROW_ROOFS.old, die)
+}
+
+/**
+ * After dark a dressed house's wall falls in value with the lamps (B2): the
+ * facade already takes every wall to NIGHT_ALBEDO (0.1) of its noon albedo
+ * on uWindowDusk, but a cream wall at a tenth still read «lit as by day»
+ * next to the dark fabric (the blind look, on the published night), while
+ * the dark walls of the first version read as a credible night street with
+ * its windows on. This is the extra factor the houses' wall uniforms
+ * (uFacWallA/B) take at full lamp — a uniform write when the lamp moves,
+ * never a program. Not in winter (Game hands a lamp of 0: black boxes on
+ * the snow).
+ */
+export const NEAR_ROW_WALL_NIGHT = 0.4
+
+/** The houses' wall multiplier at `lamp` (0…1), with the dress and its night fuse on; 1 otherwise. */
+export function nearRowWallNightScalar(lamp: number, on: boolean): number {
+  if (!on) return 1
+  return 1 + (NEAR_ROW_WALL_NIGHT - 1) * Math.min(1, Math.max(0, lamp))
+}
 
 /** What the dress adds to the walls and the yard, sRGB (all in the accessibility test). */
 export const NEAR_ROW_DRESS_PALETTE = Object.freeze({
   gutter: 0x464b52,
   gate: 0x4a3c34,
   laundry: [0xd6dcea, 0xc8d4e6, 0xe2d4ea] as const,
-  /** Sheds and their kin: a mid, cool body (the pale cubes were the brightest unlit thing at dusk). */
-  shed: [0x7f8894, 0x6f7a86, 0x8a8696, 0x5f6c78] as const,
   shelterSheet: 0x4d535a,
   kuraWindow: 0x3a4048,
   /** Parked cars: white and silver as the streets have them, and the dark ones a white lot needs to read as cars. */
@@ -2954,15 +2982,22 @@ function otherVariant(p: NearRowPiece, dice: readonly number[]): DressVariant {
   const D = NEAR_ROW_DRESS_PALETTE
   const sign = p.side === NEAR_ROW.signSide
   const clone = (parts: readonly NearRowPart[]) => parts.map((q) => ({ ...q }))
+  // The dress reshapes the walk's own parts: a piece of another shape (any pass before it may hand one over)
+  // keeps its own, whole — never a half-read part (B5a: a two-part shed stopped the game at start-up).
+  if (p.kind === 'shed' && (p.parts.length !== 3 || p.parts[0].shape !== 'box' || p.parts[1].shape !== 'face' || p.parts[2].shape !== 'mono')) {
+    return { parts: p.parts, height: p.height, geometry: false, dressKey: p.sizeKey }
+  }
   if (p.kind === 'shed') {
-    // A smaller body (物置 are ~1.5–2.5 wide, under 2.1 tall) of a mid value, under its darker lid.
+    // A smaller body (物置 are ~1.5–2.5 wide, under 2.1 tall) in the walk's own colours: by day the dress
+    // never darkens the yard (A5-B review: a mid-grey shed under a dark lid read «oscuro a pleno sol» in the
+    // foreground at Nagoya). After dark the fused pieces' lamp multiplier (nearRowNightScalar) takes it down.
     const [body, door, lid] = clone(p.parts)
     const k = 0.84
     const depth = body.out1 - body.out0
     const along = (body.along1 - body.along0) * 0.86
     const h = body.y1 * k
-    const colour = sign ? body.colour : pick(D.shed, dice[0])
-    const lidColour = sign ? lid.colour : dice[1] < 0.5 ? P.roof[7] : P.roof[0]
+    const colour = body.colour
+    const lidColour = lid.colour
     body.out1 = body.out0 + depth * 0.82
     body.along0 = -along / 2
     body.along1 = along / 2
@@ -2971,13 +3006,11 @@ function otherVariant(p: NearRowPiece, dice: readonly number[]): DressVariant {
     door.along0 = body.along0 + 0.18
     door.along1 = door.along0 + Math.min(1.2, along * 0.55)
     door.y1 = h - 0.28
-    door.colour = sign ? door.colour : shade(colour, 0.72)
     lid.out1 = body.out1 + 0.15
     lid.along0 = body.along0 - 0.16
     lid.along1 = body.along1 + 0.16
     lid.y0 = lid.y1 = h
     lid.colour = lidColour
-    lid.top = shade(lidColour, 0.7)
     const parts = [body, door, lid]
     return { parts, height: partTop(lid), geometry: false, dressKey: p.sizeKey }
   }
@@ -3070,10 +3103,8 @@ function houseVariants(p: NearRowPiece, dice: readonly number[], old: boolean, n
 
   function version(cladding: number, value: number, roofKind: NearRowHouseLife['roof'], full: boolean, low: boolean): DressVariant {
   const colour = claddingColour(t, value)
-  // A pale or mid wall never wears the glazed blue (the clone's look: the white cube under a blue roof), and
-  // its roof is always one of the dark ones: the house reads by its roof line against its wall.
-  const roofs = old ? NEAR_ROW_ROOFS.old : value >= 0.9 ? NEAR_ROW_ROOFS.dark : NEAR_ROW_ROOFS.other
-  const roofColour = pick(roofs, dice[1])
+  // The walk's own roof colour (the published one), the old families' glazed blue excepted.
+  const roofColour = nearRowRoofColour(hip.colour, old, dice[1])
   {
     const q = parts.map((x) => ({ ...x }))
     const cp = q[core]
@@ -3091,6 +3122,8 @@ function houseVariants(p: NearRowPiece, dice: readonly number[], old: boolean, n
       }
     }
     const roof = q[hipI]
+    // The lean-to's sheet wore the walk's roof colour too: it follows the roof.
+    for (const x of q) if (x.shape === 'mono' && x.colour === roof.colour) x.colour = roofColour
     roof.colour = roofColour
     let kind: NearRowHouseLife['roof'] = 'hip'
     if (full && roofKind === 'gable') {
@@ -3108,26 +3141,14 @@ function houseVariants(p: NearRowPiece, dice: readonly number[], old: boolean, n
       roof.ends = colour
       roof.top = shade(roofColour, NEAR_ROW_SHADES.soffit)
     }
-    // The lean-to's walls: the fused mesh in the core's own colour (a second facade box would hash its own hue).
-    for (const x of q) {
-      if (!x.facade || x === cp) continue
-      delete x.facade
-      x.y0 = 0
-      x.colour = colour
-      x.open = 'back'
-      x.foot = sign ? undefined : true
-      x.screened = true
-    }
-    // The house's block wall in front: concrete block in a cool mid grey, not pale render — at dusk the pale wall
-    // was the brightest unlit thing at Kiyomizu (76 against a ground of 25). The sign side keeps its own.
-    if (!sign) {
-      for (const x of q) {
-        if (x.shape === 'box' && x.out0 === 0 && x.out1 <= 0.2 && x.open === 'ends' && lumaOf(x.colour) > 0.2) {
-          x.colour = pick(NEAR_ROW_PALETTE.blockDark, dice[7])
-          if (x.top !== undefined) x.top = shade(x.colour, 1.2)
-        }
-      }
-    }
+    // The lean-to keeps its facade wall, with its windows, as published (A5-B: moved to the fused mesh as a
+    // plain box, it lost them, and after dark it went to the fused pieces' 0.12 — a flat black block beside
+    // Dōtonbori's platform). Its windows are one storey up from the ground at most: never lit (`unlit`).
+    for (const x of q) if (x.facade && x !== cp) x.unlit = true
+    const leanTo = q.some((x) => x.unlit)
+    // The house's block wall in front keeps the walk's pale render by day (A5-B review: the slate-grey wall the
+    // first dress gave it read darker and heavier than the published one at Tokyo, in full sun). After dark the
+    // fused pieces' lamp multiplier (nearRowNightScalar) is what takes it down, as for every wall of the strip.
     const rows = houseFacadeRows(cp.y0, cp.y1)
     if (full) {
       const bays = baysFor(length, ARCHETYPES[1].bay)
@@ -3141,7 +3162,6 @@ function houseVariants(p: NearRowPiece, dice: readonly number[], old: boolean, n
       q.push({ shape: 'face', out0: coreOut - 0.06, out1: coreOut - 0.06, along0: pipeAt * (length / 2 - 0.42) - 0.06, along1: pipeAt * (length / 2 - 0.42) + 0.06, y0: 0.05, y1: cp.y1 - 0.2, colour: sign ? NEAR_ROW_PALETTE.signDoor : D.gutter })
       // A balcony on the upper floor of a two-storey house that has none (its rail at the storey line, its floor seen from below).
       let balcony = q.find((x) => x.floor)
-      const leanTo = q.some((x) => x.screened)
       if (two && !balcony && !leanTo && dice[8] < 0.55) {
         const deep = Math.min(0.85, coreOut - 0.05)
         if (deep >= 0.5) {
@@ -3249,12 +3269,19 @@ export function litSightZone(
 }
 
 /**
- * The line from the cab to Kamakura's icon tower (Lena: half its height or
- * more in view on the arrival): from the eye on the centre line at each of
- * `arrivals` short of the station, to the tower's axis and its four feet at
- * `heights` over its base. A piece that cuts one leaves the row.
+ * The line from the cab to Kamakura's icon tower: from the eye on the centre
+ * line at each of `arrivals` short of the station, to the tower's AXIS at
+ * `heights` over its base. A piece that cuts one gives way.
+ *
+ * Second version (A5-B): ONE narrow window, not half the frontage. The first
+ * fanned six arrivals × three heights × the axis and four feet (90 lines,
+ * from 30 m up): it took eight houses in a row on Kamakura's approach and
+ * left «una explanada vacía» where the published row stood (the blind look,
+ * 7.1 against 10). The tower's upper half already stands over the row's
+ * roofs from the cab; the window only keeps its shaft clear on the lines the
+ * driver actually looks along as the train comes in.
  */
-export const NEAR_ROW_ICON = Object.freeze({ station: 'kamakura', arrivals: [320, 280, 240, 200, 160, 120] as readonly number[], heights: [30, 70, 120] as readonly number[], feet: 21 + Math.tan(0.16) * 60 })
+export const NEAR_ROW_ICON = Object.freeze({ station: 'kamakura', arrivals: [240] as readonly number[], heights: [90] as readonly number[] })
 
 export function nearRowIconLines(track: FabricTrack, world: Pick<NearRowWorld, 'groundAt'>, tab: TrackTable = new TrackTable(track)): SightLine3[] {
   const out: SightLine3[] = []
@@ -3262,18 +3289,96 @@ export function nearRowIconLines(track: FabricTrack, world: Pick<NearRowWorld, '
   if (i < 0) return out
   const L = tab.L
   const c = iconTowerBase(track)
-  const f = NEAR_ROW_ICON.feet
   const markerS = track.markerFor(i).tFraction * L
   for (const d of NEAR_ROW_ICON.arrivals) {
     const e = tab.frame(markerS - d)
     const baseY = world.groundAt(e.p.y, 420, c.x, c.z) - 1.6
     for (const h of NEAR_ROW_ICON.heights) {
-      for (const [x, z] of [[c.x, c.z], [c.x - f, c.z - f], [c.x + f, c.z - f], [c.x - f, c.z + f], [c.x + f, c.z + f]]) {
-        out.push({ ax: e.p.x, az: e.p.z, bx: x, bz: z, s0: markerS - d, s1: markerS, label: `icon:${NEAR_ROW_ICON.station}`, ay: e.p.y + NEAR_ROW_SIGHT.eye, by: baseY + h })
-      }
+      out.push({ ax: e.p.x, az: e.p.z, bx: c.x, bz: c.z, s0: markerS - d, s1: markerS, label: `icon:${NEAR_ROW_ICON.station}`, ay: e.p.y + NEAR_ROW_SIGHT.eye, by: baseY + h })
     }
   }
   return out
+}
+
+/**
+ * The low 物置 the icon pass may put where a piece cut the line to the tower:
+ * the walk's own three parts — body, sliding door, 片流れ lid — so the dress
+ * that follows (otherVariant, which reshapes exactly those three) finds what
+ * it expects. With two parts (no door) the dress read `undefined` for the
+ * lid and the game did not start (review of the fifth train, B5a).
+ */
+export function iconLowShed(p: NearRowPiece, sign: boolean, i: number): NearRowPiece {
+  const P = NEAR_ROW_PALETTE
+  const colour = sign ? P.shedDark[i % P.shedDark.length] : P.shed[i % P.shed.length]
+  const lid = P.roof[7]
+  const len = Math.min(p.length, 2.6)
+  const d = Math.min(p.depth, 1.5)
+  const out0 = 0.25
+  return {
+    ...p,
+    kind: 'shed',
+    sizeKey: `shed:${len}`,
+    height: 1.9 + 0.3 + MONO_SHEET,
+    parts: [
+      { shape: 'box', out0, out1: out0 + d - 0.4, along0: -len / 2, along1: len / 2, y0: 0, y1: 1.9, colour, foot: sign ? undefined : true },
+      { shape: 'face', out0: out0 - 0.01, out1: out0 - 0.01, along0: -len / 2 + 0.2, along1: -len / 2 + 0.2 + Math.min(1.2, len * 0.55), y0: 0.1, y1: 1.6, colour: sign ? P.signDoor : shade(colour, 0.75) },
+      { shape: 'mono', out0: 0, out1: Math.min(p.depth, d), along0: -len / 2 - 0.15, along1: len / 2 + 0.15, y0: 1.9, y1: 1.9, rise: 0.3, colour: lid, top: shade(lid, 0.7), season: 'roof' },
+    ],
+  }
+}
+
+/**
+ * The dress of one piece that is not a house, as the plan applies it (its
+ * first and only version), for the test: a piece of any shape the passes
+ * before it can hand over must come out of it whole.
+ */
+export function dressOther(p: NearRowPiece, dice: readonly number[]): { parts: NearRowPart[]; height: number } {
+  const v = otherVariant(p, dice)
+  return { parts: v.parts, height: v.height }
+}
+
+/** A car's triangles, as the fused mesh writes them. */
+function carTriangles(c: NearRowPiece): number {
+  let tri = 0
+  for (const part of c.parts) tri += partTriangles(part)
+  return tri
+}
+
+/**
+ * Which of the cars the stalls asked for fit in `room` triangles (the
+ * strip's cap, ≤ 46k, is shared with the dress). Those the driver and the
+ * platforms see the longest stay: bands of NEAR_ROW_LIFE.carStationBand from
+ * the nearest station, nearest first, then a hash of the stall (no die) —
+ * never the first ones in ring order, which left the last stations of the
+ * loop empty. Pure: the same set whatever order the cars come in.
+ */
+export function nearRowCarKeep(cars: readonly NearRowPiece[], markersS: readonly number[], length: number, room: number): Set<NearRowPiece> {
+  const arc = (a: number, b: number) => {
+    let d = (a - b) % length
+    if (d > length / 2) d -= length
+    if (d < -length / 2) d += length
+    return d
+  }
+  const nearestStop = (s: number) => {
+    let best = Infinity
+    for (const m of markersS) best = Math.min(best, Math.abs(arc(s, m)))
+    return best
+  }
+  const rank = cars.map((c) => ({
+    c,
+    band: Math.min(NEAR_ROW_LIFE.carStationBands, Math.floor(nearestStop(c.s) / NEAR_ROW_LIFE.carStationBand)),
+    h: facadeHashJs((Math.round(c.s * 8) * 0x9e3779b1 + (c.side > 0 ? 1 : 0)) >>> 0),
+  }))
+  // Ties past the hash (two cars of one stall column and side) by place, never by their index in the list.
+  rank.sort((a, b) => a.band - b.band || a.h - b.h || a.c.s - b.c.s || a.c.front - b.c.front || a.c.side - b.c.side)
+  const keep = new Set<NearRowPiece>()
+  for (const r of rank) {
+    const tri = carTriangles(r.c)
+    if (tri > room) continue
+    room -= tri
+    keep.add(r.c)
+  }
+  return keep
 }
 
 /** Grids and masks the walk built, lent to the car pass. */
@@ -3343,8 +3448,8 @@ function parkCars(track: FabricTrack, world: NearRowWorld, tab: TrackTable, life
         break
       }
     }
-    // Every other stall of the column: parked cars with room between them, at half the probing.
-    for (let k = 0; k < columns; k += 2) {
+    // Every stall of the column (2.6 u: a car and room for its doors), each asked once.
+    for (let k = 0; k < columns; k++) {
       if (!wanted[k]) continue
       const s = k * pitch
       // The coarse pass marked the columns round a find: each one is asked again (the weight moves along).
@@ -3488,7 +3593,9 @@ function parkCars(track: FabricTrack, world: NearRowWorld, tab: TrackTable, life
     if (Math.abs(arc(s, crossingS)) < half + CROSSING_GAP_HALF + NEAR_ROW.crossingApproach) return 'crossing'
     const t = s / L
     const seaward = (fr.nx * fr.p.x + fr.nz * fr.p.z) * side > 0
-    if (seaward && t >= world.coast.from && t <= world.coast.to) return 'seaward'
+    // The coast's sea side is ordinary ground short of the shore (the strip's own rule): the lots the terrain
+    // paints there hold cars too, as far as the strip itself would build.
+    if (seaward && t >= world.coast.from && t <= world.coast.to && far > NEAR_ROW_SHORE_MIN - 20) return 'seaward'
     const [a, b] = g.ring.nearestStations(s)
     for (const i of [a, b]) {
       const along = arc(s, g.markersS[i])
@@ -3597,8 +3704,6 @@ export const NEAR_ROW_HOUSE_PALETTE: FacadePalette = Object.freeze({
 })
 /** Glass tint of the houses' windows: a dark, slightly cool pane. */
 export const NEAR_ROW_HOUSE_GLASS = 0x46505c
-/** With the dress: a darker pane, so by day a window is darker than its wall, pale or dark. */
-export const NEAR_ROW_HOUSE_GLASS_LIFE = 0x1e242c
 /** Per-house shades (the facade clamps the mean to 0.92…1.08 on the wall), cycled by piece index — no die. */
 export const NEAR_ROW_HOUSE_SHADE: readonly number[] = Object.freeze([1.08, 0.94, 1.02, 0.92, 1.05, 0.97])
 /**
@@ -3612,6 +3717,203 @@ export const NEAR_ROW_HOUSE_SHADE: readonly number[] = Object.freeze([1.08, 0.94
 export function nearRowHouseColour(shadeValue: number, otherEnergy: number, rowPlane: number): [number, number, number] {
   const split = Math.max(0.01, 1 - otherEnergy) / 2
   return [shadeValue + split, shadeValue + (rowPlane - 1) / 2, shadeValue - split]
+}
+
+// ── The fused mesh's faces, written to any sink (nearRow.ts's buffers, or a counter in node) ──
+
+/** The season pools of the fused mesh, in the order its buffers hold them. */
+export type NearRowSeason = 'roof' | 'pine' | 'scrub' | 'none'
+export const NEAR_ROW_SEASONS: readonly NearRowSeason[] = ['roof', 'pine', 'scrub', 'none']
+
+/** Where emitNearRowPart writes: nearRow.ts's Fused buffers in the game, a counter in the test (the same faces). */
+export interface NearRowSink {
+  tri(season: NearRowSeason, a: Float64Array, b: Float64Array, c: Float64Array, ca: number, cb?: number, cc?: number): void
+  quad(season: NearRowSeason, a: Float64Array, b: Float64Array, c: Float64Array, d: Float64Array, ca: number, cb?: number, cc?: number, cd?: number): void
+}
+
+/**
+ * Writes one part. The piece frame maps (out, along, up) to world: `out`
+ * away from the track from the near face, `along` with the direction of
+ * travel, `up` from the base. Faces are wound counter-clockwise from outside.
+ */
+/** Eight scratch corners, reused round-robin: a face asks for at most four at once. */
+const CORNERS = Array.from({ length: 8 }, () => new Float64Array(3))
+let corner = 0
+
+/**
+ * The season pool each face of a part writes into: a roof's snow lies only
+ * on the faces that look at the sky (its slopes, a crop row's top); its
+ * soffit, its gable ends and a box's walls keep their colour all year.
+ * Hedges and crops are foliage all round.
+ */
+export function partSeasonTriangles(part: NearRowPart): Record<NearRowSeason, number> {
+  const out: Record<NearRowSeason, number> = { roof: 0, pine: 0, scrub: 0, none: 0 }
+  const total = partTriangles(part)
+  const s = part.season ?? 'none'
+  if (s !== 'roof') {
+    out[s] += total
+    return out
+  }
+  const up = part.shape === 'box' || part.shape === 'mono' ? 2 : part.shape === 'gable' ? 4 : part.shape === 'hip' ? 6 : 0
+  out.roof += up
+  out.none += total - up
+  return out
+}
+
+/** The piece frame emitPart writes in (module scratch: no closure per part). */
+const FRAME = { ox: 0, oz: 0, outX: 0, outZ: 0, sy: 0, cy: 0, baseY: 0 }
+const HINT = new Float64Array(3)
+let SINK: NearRowSink
+
+/** A corner of the piece frame (out, along, up) in world space, from the scratch ring. */
+function P(o: number, a: number, y: number) {
+  const v = CORNERS[corner++ & 7]
+  v[0] = FRAME.ox + FRAME.outX * o + FRAME.sy * a
+  v[1] = FRAME.baseY + y
+  v[2] = FRAME.oz + FRAME.outZ * o + FRAME.cy * a
+  return v
+}
+/** The direction a face looks, in the piece frame (out, along, up). */
+function look(dOut: number, dAlong: number, dUp: number) {
+  HINT[0] = FRAME.outX * dOut + FRAME.sy * dAlong
+  HINT[1] = dUp
+  HINT[2] = FRAME.outZ * dOut + FRAME.cy * dAlong
+  return HINT
+}
+/** A quad wound to face its hint (the frame's handedness flips with the side of the track; a face wound by hand once came out culled from above). */
+function Q(season: NearRowSeason, h: Float64Array, a: Float64Array, b: Float64Array, c: Float64Array, d: Float64Array, ca: number, cb?: number, cc?: number, cd?: number) {
+  const nx = (c[1] - a[1]) * (d[2] - b[2]) - (c[2] - a[2]) * (d[1] - b[1])
+  const ny = (c[2] - a[2]) * (d[0] - b[0]) - (c[0] - a[0]) * (d[2] - b[2])
+  const nz = (c[0] - a[0]) * (d[1] - b[1]) - (c[1] - a[1]) * (d[0] - b[0])
+  if (nx * h[0] + ny * h[1] + nz * h[2] >= 0) SINK.quad(season, a, b, c, d, ca, cb, cc, cd)
+  else SINK.quad(season, d, c, b, a, cd ?? ca, cc ?? cb ?? ca, cb ?? ca, ca)
+}
+function T(season: NearRowSeason, h: Float64Array, a: Float64Array, b: Float64Array, c: Float64Array, ca: number) {
+  const nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1])
+  const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])
+  const nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+  if (nx * h[0] + ny * h[1] + nz * h[2] >= 0) SINK.tri(season, a, b, c, ca)
+  else SINK.tri(season, c, b, a, ca)
+}
+
+export function emitNearRowPart(sink: NearRowSink, piece: NearRowPiece, part: NearRowPart) {
+  SINK = sink
+  // The frame is the piece's own yaw (the layout's ± hair included): along = (sin yaw, cos yaw), driver's left = (cos yaw, −sin yaw).
+  const sy = Math.sin(piece.yaw)
+  const cy = Math.cos(piece.yaw)
+  FRAME.sy = sy
+  FRAME.cy = cy
+  FRAME.outX = -piece.side * cy
+  FRAME.outZ = piece.side * sy
+  // Near face's centre line: the footprint centre minus half the depth, outward.
+  FRAME.ox = piece.x - FRAME.outX * (piece.depth / 2)
+  FRAME.oz = piece.z - FRAME.outZ * (piece.depth / 2)
+  FRAME.baseY = piece.baseY
+  const own: NearRowSeason = part.season ?? 'none'
+  // Snow only on what looks up (partSeasonTriangles counts the same faces).
+  const sky: NearRowSeason = own
+  const wall: NearRowSeason = own === 'roof' ? 'none' : own
+  const { out0: o0, out1: o1, along0: a0, along1: a1, y0, y1 } = part
+  const side = part.colour
+  const top = part.top ?? part.colour
+  const foot = part.foot ? shade(side, NEAR_ROW_SHADES.foot) : side
+  if (part.shape === 'box') {
+    // Four sides (foot darker if asked), then the top. Corners listed bottom, bottom, top, top.
+    const open = part.open
+    if (open !== 'sides') {
+      Q(wall, look(-1, 0, 0), P(o0, a1, y0), P(o0, a0, y0), P(o0, a0, y1), P(o0, a1, y1), foot, foot, side, side)
+      if (open !== 'back') Q(wall, look(1, 0, 0), P(o1, a0, y0), P(o1, a1, y0), P(o1, a1, y1), P(o1, a0, y1), foot, foot, side, side)
+      if (open !== 'ends') {
+        Q(wall, look(0, -1, 0), P(o0, a0, y0), P(o1, a0, y0), P(o1, a0, y1), P(o0, a0, y1), foot, foot, side, side)
+        Q(wall, look(0, 1, 0), P(o1, a1, y0), P(o0, a1, y0), P(o0, a1, y1), P(o1, a1, y1), foot, foot, side, side)
+      }
+    }
+    Q(sky, look(0, 0, 1), P(o0, a0, y1), P(o1, a0, y1), P(o1, a1, y1), P(o0, a1, y1), top)
+    if (part.floor) Q(wall, look(0, 0, -1), P(o0, a1, y0), P(o1, a1, y0), P(o1, a0, y0), P(o0, a0, y0), shade(side, NEAR_ROW_SHADES.under))
+    return
+  }
+  if (part.shape === 'face') {
+    Q(wall, look(-1, 0, 0), P(o0, a1, y0), P(o0, a0, y0), P(o0, a0, y1), P(o0, a1, y1), side)
+    return
+  }
+  if (part.shape === 'mono') {
+    // A sloped sheet rising away from the track by `rise`: its top and its underside (its edge is under a pixel from every camera).
+    const r = part.rise ?? 0
+    const k = MONO_SHEET
+    const under = part.top ?? shade(side, NEAR_ROW_SHADES.under)
+    Q(sky, look(0, 0, 1), P(o0, a0, y1 + k), P(o1, a0, y1 + r + k), P(o1, a1, y1 + r + k), P(o0, a1, y1 + k), side)
+    Q(wall, look(0, 0, -1), P(o0, a1, y1), P(o1, a1, y1 + r), P(o1, a0, y1 + r), P(o0, a0, y1), under)
+    if (part.ends !== undefined) {
+      // D5-1: a house's 片流れ closes its two sides down to the flat wall top.
+      T(wall, look(0, -1, 0), P(o0, a0, y1), P(o1, a0, y1), P(o1, a0, y1 + r + k), part.ends)
+      T(wall, look(0, 1, 0), P(o1, a1, y1), P(o0, a1, y1), P(o1, a1, y1 + r + k), part.ends)
+    }
+    return
+  }
+  const r = part.rise ?? 1
+  const soffit = shade(side, NEAR_ROW_SHADES.soffit)
+  const far = shade(side, NEAR_ROW_SHADES.farSlope)
+  if (part.shape === 'hip') {
+    // 寄棟: four slopes to a ridge along the line, 45° hips in plan (a pyramid when the roof is square).
+    const om = (o0 + o1) / 2
+    const hw = (o1 - o0) / 2
+    const am = (a0 + a1) / 2
+    const ra0 = Math.min(a0 + hw, am)
+    const ra1 = Math.max(a1 - hw, am)
+    Q(sky, look(-r, 0, hw), P(o0, a1, y1), P(o0, a0, y1), P(om, ra0, y1 + r), P(om, ra1, y1 + r), side)
+    Q(sky, look(r, 0, hw), P(o1, a0, y1), P(o1, a1, y1), P(om, ra1, y1 + r), P(om, ra0, y1 + r), far)
+    T(sky, look(0, -r, hw), P(o0, a0, y1), P(o1, a0, y1), P(om, ra0, y1 + r), side)
+    T(sky, look(0, r, hw), P(o1, a1, y1), P(o0, a1, y1), P(om, ra1, y1 + r), far)
+    Q(wall, look(0, 0, -1), P(o0, a1, y1), P(o1, a1, y1), P(o1, a0, y1), P(o0, a0, y1), soffit)
+    return
+  }
+  // Gable: two slopes, two end triangles in the walls' own colour (`top`), and the soffit.
+  const end = part.top ?? shade(side, 1.6)
+  if (part.ridge !== 'out') {
+    const om = (o0 + o1) / 2
+    Q(sky, look(-r, 0, (o1 - o0) / 2), P(o0, a1, y1), P(o0, a0, y1), P(om, a0, y1 + r), P(om, a1, y1 + r), side)
+    Q(sky, look(r, 0, (o1 - o0) / 2), P(o1, a0, y1), P(o1, a1, y1), P(om, a1, y1 + r), P(om, a0, y1 + r), far)
+    T(wall, look(0, -1, 0), P(o0, a0, y1), P(o1, a0, y1), P(om, a0, y1 + r), end)
+    T(wall, look(0, 1, 0), P(o1, a1, y1), P(o0, a1, y1), P(om, a1, y1 + r), end)
+  } else {
+    const am = (a0 + a1) / 2
+    Q(sky, look(0, -r, (a1 - a0) / 2), P(o0, a0, y1), P(o1, a0, y1), P(o1, am, y1 + r), P(o0, am, y1 + r), side)
+    Q(sky, look(0, r, (a1 - a0) / 2), P(o1, a1, y1), P(o0, a1, y1), P(o0, am, y1 + r), P(o1, am, y1 + r), far)
+    T(wall, look(-1, 0, 0), P(o0, a1, y1), P(o0, a0, y1), P(o0, am, y1 + r), end)
+    T(wall, look(1, 0, 0), P(o1, a0, y1), P(o1, a1, y1), P(o1, am, y1 + r), end)
+  }
+  Q(wall, look(0, 0, -1), P(o0, a1, y1), P(o1, a1, y1), P(o1, a0, y1), P(o0, a0, y1), soffit)
+}
+
+/**
+ * The triangles emitNearRowPart really writes for a part, by season pool:
+ * the same function the builder runs, into a counter (B5b — the budget test
+ * used to sum the plan's own forecast, partTriangles, and called it «from
+ * the meshes»; this is what the fused mesh is handed, counted in node).
+ */
+export function emittedTriangles(piece: NearRowPiece, part: NearRowPart): Record<NearRowSeason, number> {
+  const out: Record<NearRowSeason, number> = { roof: 0, pine: 0, scrub: 0, none: 0 }
+  const counter: NearRowSink = {
+    tri: (season) => void out[season]++,
+    quad: (season) => void (out[season] += 2),
+  }
+  emitNearRowPart(counter, piece, part)
+  return out
+}
+
+/**
+ * The houses' unit box without its floor, as an index list: the box's six
+ * face groups (BoxGeometry order: +x, −x, +y, −y, +z, −z) less the fourth,
+ * its bottom. nearRow.ts builds the instanced geometry with this; the test
+ * counts the same list.
+ */
+export function floorlessIndex(groups: readonly { start: number; count: number }[], index: { getX(i: number): number }): number[] {
+  const out: number[] = []
+  groups.forEach((g, i) => {
+    if (i === 3) return
+    for (let k = g.start; k < g.start + g.count; k++) out.push(index.getX(k))
+  })
+  return out
 }
 
 // ── The budget (rule 8: the builder calls it, the test exercises it) ─────────

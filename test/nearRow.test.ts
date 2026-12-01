@@ -475,9 +475,12 @@ test('accesibilidad: ningún color de pieza a ΔE2000 < 15 de una señal, tambi�
   // Every vertex colour the mesh can write: each part's colour and top as the plan dealt them, and the
   // shades nearRow.ts derives (a box's foot, a slab's underside, a gable's soffit and far slope) — plus the
   // whole palette, and the houses' facade family at the ends of its instance shade.
-  // The mesh derives its shades with the layout's own `shade` (nearRow.ts imports it): the test reads the same function.
-  assert.match(src('game', 'nearRow.ts'), /\bshade,\n/)
+  // The mesh's faces are written by the layout's own emitNearRowPart (A5-B moved it there, so node counts them),
+  // which derives its shades with the layout's `shade`: the test reads the same function.
+  assert.match(src('game', 'nearRow.ts'), /emitNearRowPart\(fused, piece, part\)/)
+  assert.match(src('game', 'nearRowLayout.ts'), /const foot = part\.foot \? shade\(side, NEAR_ROW_SHADES\.foot\) : side/)
   assert.doesNotMatch(src('game', 'nearRow.ts'), /const dim = /)
+  assert.doesNotMatch(src('game', 'nearRowLayout.ts'), /const dim = /)
   const shaded = shade
   const colours = new Set<number>()
   for (const p of pieces) for (const part of p.parts) if (!part.facade) {
@@ -707,9 +710,9 @@ test('carteles de aproximación y postes: la ventana del cartel queda desnuda; e
 })
 
 test('estaciones del año: la nieve solo en lo que mira al cielo; cada cara en su piscina', () => {
-  const nr = src('game', 'nearRow.ts')
+  const nr = src('game', 'nearRowLayout.ts')
   // The soffit, the gable ends and a box's walls are written to 'none' when the part's season is 'roof'.
-  assert.match(nr, /const wall: Season = own === 'roof' \? 'none' : own/)
+  assert.match(nr, /const wall: NearRowSeason = own === 'roof' \? 'none' : own/)
   for (const p of pieces) for (const part of p.parts) if (!part.facade && part.season === 'roof') {
     // The roofs' sky faces only: a hip's four slopes, a gable's two, a sheet's top, a crop row's top.
     assert.ok(['hip', 'gable', 'mono', 'box'].includes(part.shape))
