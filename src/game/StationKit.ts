@@ -67,6 +67,24 @@ import {
 // furniture and the common layer, no roof and no LOD1.
 // ————————————————————————————————————————————————————————————————
 
+/**
+ * The kit's cones and frustums (KitBuilder.cone): unit geometries along Y,
+ * base diameter 1, height 1 — the box/cylinder convention, so
+ * GeometryBatch.add places them like any other primitive. ArtKit owns the
+ * box and cylinder; a cone is only the kit's, so it lives here. One geometry
+ * per (sides, snapped top), made on first use and shared by every station.
+ */
+const UNIT_CONES = new Map<string, THREE.BufferGeometry>()
+function unitCone(sides: 6 | 8, top: number): THREE.BufferGeometry {
+  const key = `${sides}:${top}`
+  let g = UNIT_CONES.get(key)
+  if (!g) {
+    g = top > 0 ? new THREE.CylinderGeometry(0.5 * top, 0.5, 1, sides) : new THREE.ConeGeometry(0.5, 1, sides)
+    UNIT_CONES.set(key, g)
+  }
+  return g
+}
+
 const found = import.meta.glob<{ family: StationKitFamilyModule }>('./stationkit/*.ts', { eager: true })
 
 /** Every family module present, in file order (the order is irrelevant: one family per file). */
@@ -135,13 +153,22 @@ export class StationKit {
 
       const build = (pieces: readonly KitPiece[], glass: boolean) => {
         const batch = new GeometryBatch({ finish: 'baked' })
+        const at = new THREE.Vector3()
+        const scale = new THREE.Vector3()
+        const euler = new THREE.Euler()
         for (const p of pieces) {
           if (p.glass !== glass) continue
           const center: [number, number, number] = [side * p.center[0], p.center[1], p.center[2]]
           const rot: [number, number, number] = [p.rot[0], side * p.rot[1], side * p.rot[2]]
           const fx = { glow: p.glow, snow: p.snow }
           if (p.shape === 'box') batch.box(frame, center, p.size, p.color, rot, fx)
-          else batch.cylinder(frame, center, p.size, p.color, p.sides, rot, fx)
+          else if (p.shape === 'cylinder') batch.cylinder(frame, center, p.size, p.color, p.sides, rot, fx)
+          else {
+            at.set(center[0], center[1], center[2])
+            scale.set(p.size[0], p.size[1], p.size[2])
+            euler.set(rot[0], rot[1], rot[2])
+            batch.add(unitCone(p.sides, p.top), frame, at, scale, p.color, euler, fx)
+          }
         }
         return batch.finish()
       }

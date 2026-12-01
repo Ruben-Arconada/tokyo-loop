@@ -358,10 +358,17 @@ function kobeBuilding(b: KitBuilder, p: StationKitParams) {
   b.box([cx, foot + h - 0.15, cz], [x1 - x0 + 0.2, 0.3, z1 - z0 + 0.2], SEA.white)
   // Steel pilasters on the platform face: the frame of the shed showing through the brick.
   for (const z of [z0 + 0.15, 17.3, 23.7, z1 - 0.15]) b.box([x0 - 0.08, foot + h / 2, z], [0.16, h, 0.3], SEA.steelDark, { rest: 'ground' })
-  // Tall windows with stone heads, lit at night.
+  // Tall windows with stone heads, lit at night. On the platform face the
+  // pair either side of the door is left out: they shared its plane and
+  // overlapped its lit leaf by half a unit each side, so at night the door
+  // and two windows fused into one flickering glow (z-fighting). The door
+  // bay gets a stone surround instead (below); the back face keeps all six.
+  const doorZ = cz
+  const doorHalf = 1.1
   for (const z of [13.0, 15.3, 19.4, 21.6, 25.8, 28.0]) {
-    b.box([x0 - 0.03, foot + 3.05, z], [0.08, 2.2, 1.0], SEA.window, { glow: true })
     b.box([x1 + 0.03, foot + 3.05, z], [0.08, 2.2, 1.0], SEA.window, { glow: true })
+    if (Math.abs(z - doorZ) < doorHalf + 0.5 + 0.3) continue
+    b.box([x0 - 0.03, foot + 3.05, z], [0.08, 2.2, 1.0], SEA.window, { glow: true })
     b.box([x0 - 0.06, foot + 4.3, z], [0.12, 0.22, 1.3], SEA.white)
   }
   // The steel roof: two shallow sheets and the glazed lantern on the ridge, glowing cool at night.
@@ -379,8 +386,12 @@ function kobeBuilding(b: KitBuilder, p: StationKitParams) {
   b.box([cx, ridge + 0.66, cz], [2.3, 0.12, z1 - z0 - 0.6], SEA.steel, { snow: true })
   // A steel canopy over the door to the platform.
   // Its foot a hair above the walking level: off the slab, "at" 1.2 would count as low.
-  b.box([x0 - 0.03, top + 1.17, cz], [0.08, 2.3, 2.2], SEA.window, { glow: true })
-  b.box([x0 - 0.75, top + 2.75, cz], [1.5, 0.12, 3.2], SEA.steel, { snow: true })
+  b.box([x0 - 0.05, top + 1.17, doorZ], [0.08, 2.3, 2 * doorHalf], SEA.window, { glow: true })
+  // Its stone surround (jambs and lintel), set back 2 cm behind the leaf: the
+  // door reads as a framed opening in the brick, never as a fourth window.
+  b.box([x0 - 0.02, top + 1.25, doorZ], [0.06, 2.5, 2 * doorHalf + 0.5], SEA.white)
+  b.box([x0 - 0.06, top + 2.5, doorZ], [0.12, 0.26, 2 * doorHalf + 0.7], SEA.white)
+  b.box([x0 - 0.75, top + 2.75, doorZ], [1.5, 0.12, 3.2], SEA.steel, { snow: true })
 }
 
 function kobeVignette(b: KitBuilder, p: StationKitParams) {

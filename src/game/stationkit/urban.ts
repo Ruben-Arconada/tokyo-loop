@@ -266,6 +266,8 @@ const FUKUOKA = {
   cartRoof: 0x2b3e5c,
   noren: 0x26324a,
   lantern: 0xffc46a,
+  /** The yatai's name board: warm red-orange, lit, so it never reads as a second lantern. */
+  board: 0xff7a4a,
 } as const
 const FUKUOKA_DOOR_Z = 17
 
@@ -300,18 +302,35 @@ function fukuokaVignette(b: KitBuilder, p: StationKitParams) {
   // the street, roof, noren, a warm back wall and a paper lantern. Off the
   // slab anything low must stand on the ground, so the boards reach down to
   // it and the cloth and the lights hang from the roof.
-  const { x, z } = VIGNETTE
-  const g = Math.min(p.ground(x - 1.6), p.ground(x + 1.6))
-  const deck = g + 1.0
-  const roof = deck + 1.26
-  b.box([x, (g + deck) / 2, z + 0.1], [2.8, deck - g, 2.2], FUKUOKA.cart, { rest: 'ground' })
-  for (const dx of [-1.3, 1.3]) b.box([x + dx, (g + roof) / 2, z], [0.08, roof - g, 2.0], FUKUOKA.cart, { rest: 'ground' })
-  b.box([x, roof, z], [3.4, 0.12, 2.6], FUKUOKA.cartRoof, { snow: true })
-  b.box([x, roof - 0.3, z - 1.05], [2.9, 0.48, 0.04], FUKUOKA.noren)
+  //
+  // Scaled up by half from the first cut: at 2.8 u wide, 20 u ahead and 30°
+  // off the axis it was a brown speck in the windscreen corner. A real yatai
+  // is barely bigger than that, but the cab reads it at phone resolution, so
+  // it gets the size of the bigger carts (with their side wings), a lit name
+  // board on the roof edge facing the cab, a lantern at each front corner and
+  // three stools out front — what says "street food" at a glance.
+  // 1.2 u nearer the line than the shared vignette spot: at 11.4 its outer
+  // half fell behind the windscreen's edge (the cone is ~37° off axis).
+  const x = VIGNETTE.x - 1.2
+  const z = VIGNETTE.z
+  const W = 4.2
+  const D = 3.0
+  const g = Math.min(p.ground(x - W / 2 - 0.4), p.ground(x + W / 2 + 0.4))
+  const deck = g + 1.05
+  const roof = deck + 1.7
+  b.box([x, (g + deck) / 2, z + 0.15], [W, deck - g, D], FUKUOKA.cart, { rest: 'ground' })
+  for (const dx of [-W / 2, W / 2]) b.box([x + dx, (g + roof) / 2, z], [0.1, roof - g, D - 0.2], FUKUOKA.cart, { rest: 'ground' })
+  b.box([x, roof, z], [W + 0.7, 0.14, D + 0.6], FUKUOKA.cartRoof, { snow: true })
+  b.box([x, roof - 0.38, z - D / 2 + 0.05], [W - 0.1, 0.62, 0.04], FUKUOKA.noren)
   const lit0 = Math.max(deck, p.geom.top - 0.3)
-  b.box([x, (lit0 + roof - 0.06) / 2, z + 0.95], [2.5, roof - 0.06 - lit0, 0.08], FUKUOKA.lantern, { glow: true })
-  b.cylinder([x - 1.6, roof - 0.4, z - 1.25], [0.5, 0.7, 0.5], FUKUOKA.lantern, { glow: true, sides: 6 })
-  for (const dx of [-0.7, 0.7]) b.box([x + dx, g + 0.25, z - 1.6], [0.35, 0.5, 0.35], FUKUOKA.cart, { rest: 'ground' })
+  b.box([x, (lit0 + roof - 0.07) / 2, z + D / 2 - 0.15], [W - 0.3, roof - 0.07 - lit0, 0.08], FUKUOKA.lantern, { glow: true })
+  // The name board on the roof edge, square to the cab, on two short posts.
+  b.box([x, roof + 0.42, z - D / 2 - 0.15], [W - 0.6, 0.56, 0.08], FUKUOKA.board, { glow: true })
+  for (const dx of [-(W - 0.8) / 2, (W - 0.8) / 2]) b.box([x + dx, roof + 0.12, z - D / 2 - 0.1], [0.08, 0.3, 0.08], FUKUOKA.cart)
+  for (const dx of [-W / 2 - 0.3, W / 2 + 0.3]) {
+    b.cylinder([x + dx, roof - 0.45, z - D / 2 - 0.2], [0.55, 0.75, 0.55], FUKUOKA.lantern, { glow: true, sides: 6 })
+  }
+  for (const dx of [-1.2, 0, 1.2]) b.box([x + dx, g + 0.28, z - D / 2 - 0.55], [0.4, 0.56, 0.4], FUKUOKA.cart, { rest: 'ground' })
 }
 
 // ——— Nagoya ———

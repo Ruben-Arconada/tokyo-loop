@@ -49,8 +49,15 @@ export interface KitPieceOptions {
    * from. The station building's own roof is not a 'roof'.
    */
   role?: 'roof' | 'column'
-  /** Cylinders only: 6 or 8 sides (default 8). */
+  /** Cylinders and cones only: 6 or 8 sides (default 8). */
   sides?: 6 | 8
+  /**
+   * Cones only: the top's diameter as a fraction of the base's, 0–1. 0 (the
+   * default) is a pointed cone; anything above makes a frustum, which costs
+   * as much as a cylinder (it keeps a top cap). Snapped to tenths: each value
+   * is one unit geometry shared by every piece that uses it.
+   */
+  top?: number
 }
 
 export interface KitBuilder {
@@ -58,10 +65,29 @@ export interface KitBuilder {
   box(center: Vec3, size: Vec3, color: number, options?: KitPieceOptions): void
   /** A cylinder along its local Y, `size` = [diameter, height, diameter]. */
   cylinder(center: Vec3, size: Vec3, color: number, options?: KitPieceOptions): void
+  /**
+   * A cone (or, with `top`, a frustum) along its local Y, base down, `size` =
+   * [base diameter, height, base diameter] — the same box as a cylinder, so
+   * every contract check treats it like one (conservatively). What a conifer,
+   * a spire or a tapering post is made of: stacked cylinders read as toys.
+   */
+  cone(center: Vec3, size: Vec3, color: number, options?: KitPieceOptions): void
 }
 
-/** Triangles of each primitive, as three builds them (BoxGeometry 1×1×1; CylinderGeometry with caps). */
-export const PRIMITIVE_TRIANGLES = { box: 12, cylinder6: 24, cylinder8: 32 } as const
+/**
+ * Triangles of each primitive, as three builds them (BoxGeometry 1×1×1;
+ * CylinderGeometry with caps; a pointed ConeGeometry has no top cap and one
+ * triangle per side on its flank, so it is HALF a cylinder; a frustum is a
+ * cylinder with a smaller top). test/stationKitContract.test.ts counts
+ * three's own index buffers against this table.
+ */
+export const PRIMITIVE_TRIANGLES = { box: 12, cylinder6: 24, cylinder8: 32, cone6: 12, cone8: 16, frustum6: 24, frustum8: 32 } as const
+
+/** A cone's `top` as the builder uses it: clamped to 0–0.9 and snapped to tenths (one unit geometry per value). */
+export function coneTop(top: number | undefined): number {
+  if (!top || !(top > 0)) return 0
+  return Math.min(9, Math.max(1, Math.round(top * 10))) / 10
+}
 
 // ————————————————————————————————————————————————————————————————
 // The legacy fixtures the kit KEEPS.

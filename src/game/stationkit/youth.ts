@@ -321,12 +321,68 @@ function platformEnd(b: KitBuilder, p: StationKitParams, stepsX: number) {
   })
 }
 
-/** A relay hut beside the line past the platform end, in the station's own colour. No signal, nothing lit. */
-function relayHut(b: KitBuilder, p: StationKitParams, z: number, color: number, roof: number) {
+/**
+ * How a station's relay hut is built. The four youth stations used to share
+ * one hut, differing only by a grey; seen from the stopped cab (it stands in
+ * the windscreen, end-on, 19 u ahead) they read as one copy-pasted box. Real
+ * relay huts differ by line and decade, so each station gets its own height,
+ * length, roof form and door — all boxes, no new dice.
+ *
+ *   'lean-to-in'  a single pitch falling towards the line (eave over the door)
+ *   'lean-to-out' a single pitch falling away from it, with a deep front eave
+ *   'parapet'     a flat roof behind a tiled parapet band (a newer cabin)
+ *   'vented'      tall and flat-roofed, with a louvred vent box on top
+ */
+type HutForm = 'lean-to-in' | 'lean-to-out' | 'parapet' | 'vented'
+
+interface HutStyle {
+  form: HutForm
+  /** Wall height over its foot, and length along the line. */
+  height: number
+  length: number
+  body: number
+  roof: number
+  door: number
+}
+
+/** A relay hut beside the line past the platform end, in the station's own style. No signal, nothing lit. */
+function relayHut(b: KitBuilder, p: StationKitParams, z: number, h: HutStyle) {
   const hg = Math.min(p.ground(9), p.ground(12.4)) - 0.1
-  b.box([10.7, hg + 1.2, z], [3.4, 2.4, 4.0], color, { rest: 'ground' })
-  b.box([10.7, hg + 2.48, z], [3.8, 0.18, 4.4], roof, { rot: [0, 0, 0.06], snow: true })
-  b.box([8.98, hg + 0.85, z], [0.06, 1.7, 0.9], STEEL.slate, { rest: 'ground' })
+  const top = hg + h.height
+  b.box([10.7, hg + h.height / 2, z], [3.4, h.height, h.length], h.body, { rest: 'ground' })
+  b.box([8.98, hg + 0.85, z], [0.06, 1.7, 0.9], h.door, { rest: 'ground' })
+  switch (h.form) {
+    case 'lean-to-in':
+    case 'lean-to-out': {
+      // Pitch 0.16 rad: the old 0.06 was flat from any distance.
+      const s = h.form === 'lean-to-in' ? 1 : -1
+      const pitch = s * 0.16
+      b.box([10.7, top + 0.2, z], [3.9, 0.18, h.length + 0.4], h.roof, { rot: [0, 0, pitch], snow: true })
+      // The wedge between the flat wall top and the pitched sheet, in the
+      // body's colour: without it the high side of the roof floats 0.38 u
+      // over the wall and the sky shows through the gable (reviewer capture,
+      // end-on from the line). A box with the roof's pitch, hung just under
+      // the sheet and deep enough to bury its low edge in the wall; a hair
+      // shorter than the walls so its gable faces never fight theirs.
+      const drop = 0.09 + 0.25
+      b.box([10.7 + Math.sin(pitch) * drop, top + 0.2 - Math.cos(pitch) * drop, z], [3.3, 0.5, h.length - 0.02], h.body, { rot: [0, 0, pitch] })
+      if (h.form === 'lean-to-out') {
+        // A hood over the door: the low side is away from the line, so the door needs its own.
+        b.box([8.7, hg + 2.0, z], [0.7, 0.1, 1.5], h.roof, { snow: true })
+      }
+      break
+    }
+    case 'parapet':
+      // One solid block: anything inside it (an earlier "roof deck") is never seen.
+      b.box([10.7, top + 0.22, z], [3.6, 0.44, h.length + 0.2], h.roof, { snow: true })
+      break
+    case 'vented':
+      b.box([10.7, top + 0.08, z], [3.6, 0.16, h.length + 0.2], h.roof, { snow: true })
+      b.box([10.9, top + 0.5, z], [1.4, 0.7, 1.4], h.body)
+      b.box([10.9, top + 0.9, z], [1.7, 0.1, 1.7], h.roof, { snow: true })
+      for (const dy of [0.32, 0.5, 0.68]) b.box([10.18, top + dy, z], [0.04, 0.06, 1.3], STEEL.slate)
+      break
+  }
 }
 
 // ——— The four stations ———
@@ -358,7 +414,7 @@ function hiroshimaBuilding(b: KitBuilder, p: StationKitParams) {
 
 function hiroshimaVignette(b: KitBuilder, p: StationKitParams) {
   platformEnd(b, p, 13.0)
-  relayHut(b, p, 46, 0xa7a598, HIROSHIMA.roof)
+  relayHut(b, p, 46, { form: 'lean-to-in', height: 2.8, length: 3.6, body: 0xd4cdb6, roof: HIROSHIMA.roof, door: HIROSHIMA.band })
   // A bicycle shelter beyond the hut, green-roofed: the town's everyday. Far
   // enough down the line (z 59–66) to sit inside the windscreen while the
   // train stands; everything in the vignette closer than that and further
@@ -427,7 +483,7 @@ function fushimiBuilding(b: KitBuilder, p: StationKitParams) {
 
 function fushimiVignette(b: KitBuilder, p: StationKitParams) {
   platformEnd(b, p, 13.0)
-  relayHut(b, p, 46, 0x9a958a, FUSHIMI.tile)
+  relayHut(b, p, 46, { form: 'lean-to-out', height: 2.3, length: 4.4, body: 0x9a958a, roof: FUSHIMI.tile, door: FUSHIMI.trim })
   // A bamboo fence down the line, closing the yard: the hill's green, not
   // its shrine. Its top rail stays above y 1.2: anything lower off the slab
   // would have to stand on the ground itself.
@@ -483,7 +539,7 @@ function chukagaiBuilding(b: KitBuilder, p: StationKitParams) {
 
 function chukagaiVignette(b: KitBuilder, p: StationKitParams) {
   platformEnd(b, p, 13.0)
-  relayHut(b, p, 46, 0xa49c90, CHUKAGAI.cornice)
+  relayHut(b, p, 46, { form: 'parapet', height: 2.1, length: 5.2, body: 0xb7ae9c, roof: CHUKAGAI.jade, door: CHUKAGAI.cornice })
   // A planter wall in the same jade tile down the line, three clipped shrubs
   // on it (the wall tops out above y 1.2, so they stand on it, not on air).
   const g = Math.min(p.ground(12), p.ground(13)) - 0.08
@@ -538,7 +594,7 @@ function dotonboriBuilding(b: KitBuilder, p: StationKitParams) {
 
 function dotonboriVignette(b: KitBuilder, p: StationKitParams) {
   platformEnd(b, p, 13.0)
-  relayHut(b, p, 46, 0x8d8a86, DOTONBORI.cornice)
+  relayHut(b, p, 46, { form: 'vented', height: 3.0, length: 3.4, body: 0x5f5c5a, roof: DOTONBORI.cornice, door: STEEL.slate })
   // The canal's concrete parapet down the line, and its pump house: grey,
   // unlit — past the platform end the driver looks for signals, not neon.
   const g = Math.min(p.ground(12), p.ground(13)) - 0.08

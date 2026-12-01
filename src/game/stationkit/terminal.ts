@@ -117,7 +117,14 @@ const COLUMN_ZS = [-33.5, -22.5, -8.5, 8.5, 22.5, 33.5]
 /** The glazed ridge monitor: from the two sheet edges up to its cap. */
 const MONITOR_IN = 7.55
 const MONITOR_OUT = 9.25
-const MONITOR_CAP_Y = 7.78
+/**
+ * 8.05, not the first cut's 7.78: at 0.27 u tall the glazing was a hairline
+ * and the truss gable could not be told from the butterfly at 300 u (the
+ * family reviewers' note). A deeper monitor is the gable's signature.
+ */
+const MONITOR_CAP_Y = 8.05
+/** The monitor glazing as LOD1 draws it (no glass there): a pale band, lit at night. */
+const MONITOR_FAR = 0xdfe8e6
 
 /** Top of the roof sheet at unsigned x (either slope). */
 function sheetTop(x: number) {
@@ -167,6 +174,14 @@ function trussCanopy(b: KitBuilder, p: StationKitParams, s: CanopyStyle) {
   sheet(EAVE_IN + 0.2, MONITOR_IN, 1)
   sheet(MONITOR_OUT, EAVE_OUT - 0.2, -1)
   b.box([ROW_X, MONITOR_CAP_Y, 0], [2.1, 0.1, ROOF_LEN], s.sheet, { snow: true, role: 'roof' })
+  // The monitor's lit inside, seen through its glazing: the same pale band
+  // LOD1 draws for the whole monitor, so the ridge glows at night at every
+  // distance and nothing lights up at the 300 u swap. From the platform it
+  // is the skylight's luminous ceiling.
+  const glazeBottom = sheetTop(MONITOR_IN) + 0.05
+  b.box([ROW_X, (glazeBottom + MONITOR_CAP_Y - 0.06) / 2, 0], [MONITOR_OUT - MONITOR_IN - 0.06, MONITOR_CAP_Y - 0.06 - glazeBottom, ROOF_LEN - 2], MONITOR_FAR, {
+    glow: true,
+  })
   for (const x of [MONITOR_IN - 0.1, MONITOR_OUT + 0.1]) {
     const y0 = sheetTop(x)
     b.box([x, (y0 + MONITOR_CAP_Y) / 2 + 0.02, 0], [0.05, MONITOR_CAP_Y - y0 - 0.1, ROOF_LEN - 1], FURNITURE.glass, { glass: true })
@@ -188,7 +203,17 @@ function trussFar(b: KitBuilder, p: StationKitParams, s: CanopyStyle) {
   const w = (ROW_X - EAVE_IN) / Math.cos(SLOPE)
   b.box([cxIn, sheetTop(cxIn) - 0.1, 0], [w, 0.2, ROOF_LEN], s.sheet, { rot: [0, 0, SLOPE], snow: true, role: 'roof' })
   b.box([cxOut, sheetTop(cxOut) - 0.1, 0], [w, 0.2, ROOF_LEN], s.sheet, { rot: [0, 0, -SLOPE], snow: true, role: 'roof' })
-  b.box([ROW_X, MONITOR_CAP_Y - 0.1, 0], [2.1, 0.3, ROOF_LEN], s.sheet, { snow: true, role: 'roof' })
+  b.box([ROW_X, MONITOR_CAP_Y + 0.05, 0], [2.3, 0.2, ROOF_LEN], s.sheet, { snow: true, role: 'roof' })
+  // The ridge skylight and the two accent gutters, which LOD1 used to drop:
+  // past 300 u they are what tells this gable from the butterfly's V — a lit
+  // band along the ridge and a coloured line at each eave.
+  const glazeBottom = sheetTop(MONITOR_IN)
+  b.box([ROW_X, (glazeBottom + MONITOR_CAP_Y - 0.05) / 2, 0], [MONITOR_OUT - MONITOR_IN + 0.1, MONITOR_CAP_Y - 0.05 - glazeBottom, ROOF_LEN - 1], MONITOR_FAR, {
+    glow: true,
+    role: 'roof',
+  })
+  b.box([EAVE_IN + 0.17, 6.62, 0], [0.34, 0.24, ROOF_LEN], p.accent, { snow: true, role: 'roof' })
+  b.box([EAVE_OUT - 0.17, 6.62, 0], [0.34, 0.24, ROOF_LEN], p.accent, { snow: true, role: 'roof' })
   for (const z of COLUMN_ZS) b.box([ROW_X, (top + COLUMN_TOP) / 2, z], [0.34, COLUMN_TOP - top, 0.26], s.column, { rest: 'slab', role: 'column' })
 }
 
@@ -240,6 +265,13 @@ const BF_ARM_REACH = 2.3
 const BF_COLUMN_ZS = [-32, -23.5, -11, 10, 21, 32]
 /** The fascia at each eave — the canopy's one accent. */
 const BF_FASCIA_H = 0.36
+/**
+ * How far the fascia stands ABOVE the wing's edge: a raised lip, so the two
+ * high eaves read as bold coloured lines turned up at the sky (the V), not as
+ * a sheet that merely tilts. Its underside — where the name board and the LED
+ * strip hang — does not move.
+ */
+const BF_FASCIA_LIP = 0.26
 
 /** Top of a wing's sheet at unsigned x. */
 function bfSheetTop(x: number) {
@@ -286,7 +318,8 @@ function butterflyCanopy(b: KitBuilder, p: StationKitParams, s: CanopyStyle) {
   wing(BF_ROW_X + BF_GUTTER_HALF, BF_EAVE_OUT, 1)
   // The accent: a deep fascia at each high eave, the line the eye follows.
   for (const x of [BF_FASCIA_X_IN, BF_FASCIA_X_OUT]) {
-    b.box([x, bfFasciaBottom(x) + BF_FASCIA_H / 2, 0], [0.16, BF_FASCIA_H, ROOF_LEN], p.accent, { snow: true, role: 'roof' })
+    const h = BF_FASCIA_H + BF_FASCIA_LIP
+    b.box([x, bfFasciaBottom(x) + h / 2, 0], [0.16, h, ROOF_LEN], p.accent, { snow: true, role: 'roof' })
   }
 
   addLampHousings(b, p, BF_GUTTER_BOTTOM, s.steel)
@@ -302,6 +335,12 @@ function butterflyFar(b: KitBuilder, p: StationKitParams, s: CanopyStyle) {
   const cxOut = (BF_ROW_X + BF_EAVE_OUT) / 2
   b.box([cxIn, bfSheetTop(cxIn) - 0.1, 0], [w, 0.24, ROOF_LEN], s.sheet, { rot: [0, 0, -BF_SLOPE], snow: true, role: 'roof' })
   b.box([cxOut, bfSheetTop(cxOut) - 0.1, 0], [w, 0.24, ROOF_LEN], s.sheet, { rot: [0, 0, BF_SLOPE], snow: true, role: 'roof' })
+  // The raised accent lips at both eaves (LOD1 had none): the V's two high
+  // edges in colour, the butterfly's tell at 300 u.
+  for (const x of [BF_FASCIA_X_IN, BF_FASCIA_X_OUT]) {
+    const h = BF_FASCIA_H + BF_FASCIA_LIP
+    b.box([x, bfFasciaBottom(x) + h / 2, 0], [0.2, h, ROOF_LEN], p.accent, { snow: true, role: 'roof' })
+  }
   for (const z of BF_COLUMN_ZS) {
     b.box([BF_ROW_X, (top + BF_GUTTER_BOTTOM) / 2, z], [0.42, BF_GUTTER_BOTTOM - top, 0.32], s.column, { rest: 'slab', role: 'column' })
   }
@@ -523,11 +562,29 @@ function standing(b: KitBuilder, p: StationKitParams, x: number, z: number, size
   return foot
 }
 
-/** A street tree: trunk and a stack of crowns. `crowns` = [diameter, height, centre height over the foot]. */
-function tree(b: KitBuilder, p: StationKitParams, x: number, z: number, trunk: number, trunkH: number, leaf: number, crowns: readonly (readonly [number, number, number])[]) {
+/**
+ * A street tree: trunk and a stack of crowns. `crowns` = [diameter, height,
+ * centre height over the foot, taper]. Each crown is a frustum: `taper` is its
+ * top's diameter over its base's (KitBuilder.cone); a NEGATIVE taper turns it
+ * upside down — narrow at the bottom, the way a zelkova's crown opens like a
+ * vase. Stacked straight cylinders read as a toy's discs from the cab; the
+ * same triangles as frustums give a crown a silhouette.
+ */
+function tree(
+  b: KitBuilder,
+  p: StationKitParams,
+  x: number,
+  z: number,
+  trunk: number,
+  trunkH: number,
+  leaf: number,
+  crowns: readonly (readonly [number, number, number, number])[],
+) {
   const foot = p.ground(x) - 0.1
   b.cylinder([x, foot + trunkH / 2, z], [0.34, trunkH, 0.34], trunk, { rest: 'ground', sides: 6 })
-  for (const [d, h, y] of crowns) b.cylinder([x, foot + y, z], [d, h, d], leaf, { snow: true })
+  for (const [d, h, y, taper] of crowns) {
+    b.cone([x, foot + y, z], [d, h, d], leaf, { snow: true, top: Math.abs(taper), rot: taper < 0 ? [Math.PI, 0, 0] : undefined })
+  }
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -762,9 +819,10 @@ function sendaiVignette(b: KitBuilder, p: StationKitParams) {
     [15.0, 53],
     [11.8, 60],
   ] as const) {
+    // The lower crown opens upwards (a vase), the upper one closes it in a dome.
     tree(b, p, x, z, SENDAI.trunk, 3.6, SENDAI.leaf, [
-      [4.6, 2.4, 4.6],
-      [3.2, 1.6, 6.3],
+      [4.6, 2.4, 4.6, -0.5],
+      [4.0, 1.6, 6.5, 0.55],
     ])
   }
   // A low hedge along the street.
@@ -939,7 +997,8 @@ function himejiVignette(b: KitBuilder, p: StationKitParams) {
     [0.4, 4.1, 2.4],
     [-0.1, 4.9, 1.6],
   ] as const) {
-    b.cylinder([px + dx, foot + y, pz], [d, 0.6, d * 0.85], HIMEJI.pine, { snow: true })
+    // Cushion pads, wider at the base (a trained pine), not flat discs.
+    b.cone([px + dx, foot + y, pz], [d, 0.6, d * 0.85], HIMEJI.pine, { snow: true, top: 0.6 })
   }
 }
 
@@ -1007,9 +1066,9 @@ function ginzaVignette(b: KitBuilder, p: StationKitParams) {
     standing(b, p, x, z, [1.6, 0.6, 1.6], GINZA.granite)
     // A willow: a slim trunk, and a crown that widens as it falls (three tiers, the skirt lowest).
     tree(b, p, x, z, GINZA.trunk, 3.4, GINZA.willow, [
-      [3.1, 1.8, 3.0],
-      [2.5, 1.6, 4.6],
-      [1.5, 1.2, 5.8],
+      [3.1, 1.8, 3.0, 0.75],
+      [2.5, 1.6, 4.6, 0.7],
+      [1.6, 1.2, 5.8, 0.4],
     ])
   }
   const lx = 14.2

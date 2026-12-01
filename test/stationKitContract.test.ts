@@ -1,4 +1,5 @@
 import test from 'node:test'
+import * as THREE from 'three'
 import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -16,8 +17,10 @@ import {
   DRIVER_BOARD,
   LEGACY_FIXTURES,
   LEGACY_POOL_LAYOUT,
+  PRIMITIVE_TRIANGLES,
   RAIL_LAYER,
   RETIRED_LEGACY_POOLS,
+  coneTop,
   KEPT_LEGACY_POOLS,
   STOPPED_EYE,
   addSlabReading,
@@ -320,6 +323,36 @@ test('presupuesto: LOD0 ≤ 2 draws y 2.800 tri; LOD1 1 draw, sin vidrio, ≤ 20
   assert.equal(checkBudget({ lod0: [...boxes(max0), ...boxes(1, true)], lod1: boxes(max1) }).length, 1)
   assert.equal(checkBudget({ lod0: boxes(10), lod1: boxes(max1 + 1) }).length, 1)
   assert.equal(checkBudget({ lod0: boxes(10), lod1: [...boxes(2), ...boxes(1, true)] }).length, 2)
+})
+
+test('cono: los triángulos que cuenta el contrato son los que three construye', () => {
+  // The budget is only honest if the table matches the geometry StationKit
+  // actually fuses (StationKit.unitCone builds exactly these).
+  const tris = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.getAttribute('position').count) / 3
+  assert.equal(tris(new THREE.BoxGeometry(1, 1, 1)), PRIMITIVE_TRIANGLES.box)
+  assert.equal(tris(new THREE.CylinderGeometry(0.5, 0.5, 1, 8)), PRIMITIVE_TRIANGLES.cylinder8)
+  assert.equal(tris(new THREE.ConeGeometry(0.5, 1, 6)), PRIMITIVE_TRIANGLES.cone6)
+  assert.equal(tris(new THREE.ConeGeometry(0.5, 1, 8)), PRIMITIVE_TRIANGLES.cone8)
+  assert.equal(tris(new THREE.CylinderGeometry(0.2, 0.5, 1, 6)), PRIMITIVE_TRIANGLES.frustum6)
+  assert.equal(tris(new THREE.CylinderGeometry(0.2, 0.5, 1, 8)), PRIMITIVE_TRIANGLES.frustum8)
+
+  const b = rec()
+  b.cone([10, 3, 0], [2, 4, 2], 0x335533, { snow: true, glow: false, rest: 'ground', rot: [0, 0.3, 0] })
+  b.cone([10, 3, 4], [2, 4, 2], 0x335533, { sides: 6, top: 0.43 })
+  b.cone([10, 3, 8], [2, 4, 2], 0x335533, { top: 7 })
+  const [pointed, frustum, clamped] = b.pieces
+  assert.equal(pointed.shape, 'cone')
+  assert.equal(pointed.top, 0)
+  assert.equal(pointed.snow, true)
+  assert.equal(pointed.rest, 'ground')
+  assert.deepEqual(pointed.rot, [0, 0.3, 0])
+  assert.equal(frustum.top, 0.4, 'top se ajusta a décimas: una geometría por valor')
+  assert.equal(clamped.top, 0.9, 'top nunca llega a 1 (eso es un cilindro)')
+  assert.equal(coneTop(undefined), 0)
+  assert.equal(lodCost(b.pieces).triangles, PRIMITIVE_TRIANGLES.cone8 + PRIMITIVE_TRIANGLES.frustum6 + PRIMITIVE_TRIANGLES.frustum8)
+  // A cone occupies its cylinder's box: the clearance checks treat it like one.
+  b.cone([1, 4, 0], [1, 2, 1], 0)
+  assert.equal(checkGalibo(b.pieces.slice(3)).length, 1)
 })
 
 test('LOD0 siempre a ≤ 300 u, nunca a la vez que el anuncio de 260, y más lejos en pantallas grandes', () => {

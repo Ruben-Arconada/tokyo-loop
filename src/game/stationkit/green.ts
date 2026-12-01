@@ -292,13 +292,35 @@ function staffSteps(b: KitBuilder, p: StationKitParams, color: number) {
   })
 }
 
-/** A tiered conifer: trunk and three crowns, the top crown takes snow. */
-function conifer(b: KitBuilder, p: StationKitParams, x: number, z: number, h: number, w: number, dark: number, light: number) {
+/**
+ * A spire conifer (larch, cedar): a tapering trunk and three overlapping
+ * pointed cones, narrowing upwards. These were stacked cylinders — flat tops
+ * and vertical flanks read as a toy's stacked discs from the cab; the cone's
+ * sloped flank and point are what make a conifer at 100 u. Cheaper, too:
+ * 68 triangles a tree where the cylinders cost 112. The flanks are steeper
+ * than the snow threshold, so in winter they stay dark — as a cedar sheds.
+ */
+function spire(b: KitBuilder, p: StationKitParams, x: number, z: number, h: number, w: number, dark: number, light: number) {
   const g = p.ground(x)
-  b.cylinder([x, g + h * 0.3 - 0.1, z], [0.4, h * 0.6, 0.4], P.bark, { rest: 'ground', sides: 6 })
-  b.cylinder([x, g + h * 0.5, z], [w, h * 0.34, w], dark, { sides: 8, snow: true })
-  b.cylinder([x, g + h * 0.72, z], [w * 0.68, h * 0.3, w * 0.68], light, { sides: 8, snow: true })
-  b.cylinder([x, g + h * 0.9, z], [w * 0.36, h * 0.22, w * 0.36], light, { sides: 6, snow: true })
+  b.cone([x, g + h * 0.3 - 0.1, z], [0.4, h * 0.6, 0.4], P.bark, { rest: 'ground', sides: 6, top: 0.5 })
+  b.cone([x, g + h * 0.5, z], [w, h * 0.42, w], dark, { snow: true })
+  b.cone([x, g + h * 0.7, z], [w * 0.72, h * 0.36, w * 0.72], light, { snow: true })
+  b.cone([x, g + h * 0.86, z], [w * 0.44, h * 0.28, w * 0.44], light, { sides: 6, snow: true })
+}
+
+/**
+ * A Japanese black pine (黒松) as the old town trims it: a tapering trunk and
+ * three flat, cushion-shaped pads (frustums, wider at the base), each a
+ * little off the axis the way a trained pine grows sideways. The pads' shallow
+ * flanks take snow. The offsets are fixed, not rolled: no new dice.
+ */
+function pine(b: KitBuilder, p: StationKitParams, x: number, z: number, h: number, w: number, dark: number, light: number) {
+  const g = p.ground(x)
+  // The trunk runs up through all three pads: thin pads with air between them must not float.
+  b.cone([x, g + h * 0.43 - 0.1, z], [0.44, h * 0.86, 0.44], P.bark, { rest: 'ground', sides: 6, top: 0.45 })
+  b.cone([x - 0.6, g + h * 0.52, z + 0.4], [w, h * 0.11, w * 0.85], dark, { snow: true, top: 0.7 })
+  b.cone([x + 0.55, g + h * 0.7, z - 0.35], [w * 0.72, h * 0.1, w * 0.64], light, { snow: true, top: 0.7 })
+  b.cone([x - 0.15, g + h * 0.86, z + 0.15], [w * 0.46, h * 0.1, w * 0.42], light, { sides: 6, snow: true, top: 0.6 })
 }
 
 /** A box whose foot sits on the lower of the ground under its two x edges. */
@@ -345,6 +367,9 @@ const KIYOMIZU = {
   stone: 0x8a8678,
   kawara: 0x343d3f,
   fence: 0xa48a55,
+  /** The shadowed joints between the canes, and the bound battens over them. */
+  fenceJoint: 0x4f3f22,
+  fenceBatten: 0x6f5a32,
   path: 0x9b9586,
 } as const
 
@@ -413,10 +438,29 @@ function kiyomizuVignette(b: KitBuilder, p: StationKitParams) {
   grounded(b, p, fx - 0.05, fx + 0.05, 42.5, 9, g + 1.45, C.fence)
   for (const z of [38, 41, 44, 47]) b.box([fx, g + 0.75, z], [0.16, 1.7, 0.16], KIYOMIZU.timber, { rest: 'ground' })
   b.box([fx, g + 1.5, 42.5], [0.2, 0.1, 9.2], KIYOMIZU.timber)
+  // Its weave, on the face the line sees (建仁寺垣): from the stopped cab the
+  // panel was one flat tan board. Dark joints between the split canes and a
+  // bound bamboo batten (押縁) across them, over a dark kickboard, are what
+  // make it read as bamboo. Everything here is low and off the walking
+  // surface, so (support rule) everything stands on the ground: the batten is
+  // not a floating rail but the visible band of a batten-coloured layer that
+  // a slightly prouder cane-coloured layer covers up to just under it. Each
+  // layer is 12 mm proud of the one behind (enough depth to never fight at
+  // this range); 14 boxes, 168 triangles.
+  const face = fx - 0.05
+  const layer = (dx: number, topY: number, color: number) => grounded(b, p, face - dx - 0.012, face - dx, 42.5, 9, topY, color)
+  layer(0, g + 0.84, C.fenceBatten)
+  layer(0.012, g + 0.74, C.fence)
+  layer(0.024, g + 0.24, C.fenceJoint)
+  for (let i = 1; i < 12; i++) {
+    const z = 38 + i * 0.75
+    const foot = p.ground(face) - 0.1
+    b.box([face - 0.05, (foot + g + 1.42) / 2, z], [0.02, g + 1.42 - foot, 0.05], C.fenceJoint, { rest: 'ground' })
+  }
   // Two black pines, flat-crowned: one at the stair head, one behind the wall.
   const h0 = 6.6 + p.rng() * 1.2
-  conifer(b, p, 10.3, 54.5, h0, 4.6, P.pine, P.pineLight)
-  conifer(b, p, 14.8, 43, h0 + 1.4, 3.8, P.pine, P.pineLight)
+  pine(b, p, 10.3, 54.5, h0, 4.6, P.pine, P.pineLight)
+  pine(b, p, 14.8, 43, h0 + 1.4, 3.8, P.pine, P.pineLight)
 }
 
 // ——— Karuizawa: highland timber chalet, steep snow roof, log pile ———
@@ -502,9 +546,9 @@ function karuizawaVignette(b: KitBuilder, p: StationKitParams) {
   b.box([fx, fg + 1.45, 44.25], [0.14, 0.16, 13.6], C.fence)
   // Larches: taller and lighter than Kiyomizu's pines.
   const h0 = 9 + p.rng() * 2
-  conifer(b, p, 13.0, 40, h0, 3.2, P.larch, P.larchLight)
-  conifer(b, p, 14.6, 51, h0 + 1.6, 3.4, P.larch, P.larchLight)
-  conifer(b, p, 10.0, 56.5, h0 - 1.2, 3.0, P.larch, P.larchLight)
+  spire(b, p, 13.0, 40, h0, 3.2, P.larch, P.larchLight)
+  spire(b, p, 14.6, 51, h0 + 1.6, 3.4, P.larch, P.larchLight)
+  spire(b, p, 10.0, 56.5, h0 - 1.2, 3.0, P.larch, P.larchLight)
 }
 
 // ——— Yoshino: cedar boards, silver gable roof, lean-to porch, woodshed ———
@@ -599,8 +643,8 @@ function yoshinoVignette(b: KitBuilder, p: StationKitParams) {
   for (const z of [37.5, 42, 46.5, 51]) b.box([fx, fg + 0.75, z], [0.16, 1.7, 0.16], C.cedarDark, { rest: 'ground' })
   // Yoshino's own cedars (杉), tall and narrow.
   const h0 = 11 + p.rng() * 2
-  conifer(b, p, 13.4, 40.5, h0, 2.6, P.cedar, P.cedarLight)
-  conifer(b, p, 12.8, 53.5, h0 + 1.5, 2.8, P.cedar, P.cedarLight)
+  spire(b, p, 13.4, 40.5, h0, 2.6, P.cedar, P.cedarLight)
+  spire(b, p, 12.8, 53.5, h0 + 1.5, 2.8, P.cedar, P.cedarLight)
 }
 
 // ——— LOD1: the irimoya silhouette, six posts, the building block ———

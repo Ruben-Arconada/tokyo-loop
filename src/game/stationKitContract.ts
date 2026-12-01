@@ -12,6 +12,7 @@ import {
   STOPPED_EYE,
   WINDSCREEN_CONE,
   addSlabReading,
+  coneTop,
   type KitBuilder,
   type KitPieceOptions,
   type StationKitParams,
@@ -136,8 +137,10 @@ export function stationKitLod0(wasLod0: boolean, distance: number, focalPx: numb
 // ————————————————————————————————————————————————————————————————
 
 export interface KitPiece {
-  shape: 'box' | 'cylinder'
+  shape: 'box' | 'cylinder' | 'cone'
   sides: 6 | 8
+  /** Cones: top diameter / base diameter, snapped (coneTop); 0 elsewhere. */
+  top: number
   center: Vec3
   size: Vec3
   rot: Vec3
@@ -160,12 +163,17 @@ export class KitRecorder implements KitBuilder {
   cylinder(center: Vec3, size: Vec3, color: number, o: KitPieceOptions = {}) {
     this.pieces.push(piece('cylinder', o.sides ?? 8, center, size, color, o))
   }
+
+  cone(center: Vec3, size: Vec3, color: number, o: KitPieceOptions = {}) {
+    this.pieces.push(piece('cone', o.sides ?? 8, center, size, color, o))
+  }
 }
 
 function piece(shape: KitPiece['shape'], sides: 6 | 8, center: Vec3, size: Vec3, color: number, o: KitPieceOptions): KitPiece {
   return {
     shape,
     sides,
+    top: shape === 'cone' ? coneTop(o.top) : 0,
     center,
     size,
     rot: o.rot ?? [0, 0, 0],
@@ -265,6 +273,10 @@ export function endFenceOwned(pieces: readonly KitPiece[], end: -1 | 1): boolean
 
 export function pieceTriangles(p: KitPiece): number {
   if (p.shape === 'box') return PRIMITIVE_TRIANGLES.box
+  if (p.shape === 'cone') {
+    if (p.top > 0) return p.sides === 6 ? PRIMITIVE_TRIANGLES.frustum6 : PRIMITIVE_TRIANGLES.frustum8
+    return p.sides === 6 ? PRIMITIVE_TRIANGLES.cone6 : PRIMITIVE_TRIANGLES.cone8
+  }
   return p.sides === 6 ? PRIMITIVE_TRIANGLES.cylinder6 : PRIMITIVE_TRIANGLES.cylinder8
 }
 
