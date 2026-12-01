@@ -1052,8 +1052,17 @@ canvas.game-canvas {
    on the canvas plus three cheap layers (grain, scanlines, a rolling tracking
    band) — all alive only while this view is up, never while driving.
    V1 was a mild desaturation; Rubén could not tell (2026-07-30), so this is
-   full black-and-white VHS. */
+   full black-and-white VHS.
+   0.2.4 blind test: at contrast 1.18 / brightness 1.05 everything above
+   ~88 % luma clipped (blossom became burnt white balls, the sky a sheet) and
+   everything under ~8 % went to black (canopy soffits). The softer curve
+   keeps the hard monochrome and the scanlines — it is still unmistakably a
+   camera — and leaves both ends of the range something to say.
+   `?cctv=legacy` (html.cctv-legacy) brings back the RC filter. */
 body.cctv-look .game-canvas {
+  filter: grayscale(1) contrast(1.06) brightness(0.97);
+}
+html.cctv-legacy body.cctv-look .game-canvas {
   filter: grayscale(1) contrast(1.18) brightness(1.05);
 }
 .cctv-noise {

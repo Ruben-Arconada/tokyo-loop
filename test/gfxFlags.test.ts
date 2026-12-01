@@ -140,3 +140,21 @@ test('?groundfar=legacy devuelve el moteado medio sin fundido a lo lejos, para c
   assert.equal(parseGfxFlags('?groundfar=off', true).groundFar, true)
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?groundfar=legacy', false)), ['groundFar=false'])
 })
+
+test('los fusibles del ciego de 0.2.4 (cámara de andén y primer fotograma) tienen una sola posición, para cualquiera', () => {
+  const cases: [string, keyof typeof GFX_DEFAULTS, unknown][] = [
+    ['?scrub=legacy', 'scrubOnMineral', true],
+    ['?soffit=legacy', 'soffitBounce', false],
+    ['?kitread=legacy', 'kitReading', false],
+    ['?cabnext=off', 'cabNextLabel', false],
+    ['?bridgecable=legacy', 'bridgeCableLegacy', true],
+    ['?cctv=legacy', 'cctvLegacy', true],
+  ]
+  for (const [query, key, value] of cases) {
+    assert.equal(parseGfxFlags('', false)[key], GFX_DEFAULTS[key], key)
+    assert.equal(parseGfxFlags(query, false)[key], value, query)
+    assert.deepEqual(activeGfxFlags(parseGfxFlags(query, false)), [`${key}=${String(value)}`], query)
+    // Anything else is what ships: a typo must not become a third configuration.
+    assert.equal(parseGfxFlags(query.replace(/=.*/, '=1'), true)[key], GFX_DEFAULTS[key], query)
+  }
+})

@@ -674,7 +674,7 @@ export class CabInterior {
     this.group.add(ann)
     this.disposables.push(ann.geometry, annMat)
 
-    const destMat = new THREE.MeshBasicMaterial({ map: makeDestinationTexture('---'), toneMapped: false })
+    const destMat = new THREE.MeshBasicMaterial({ map: makeDestinationTexture('---', GFX.cabNextLabel), toneMapped: false })
     const dest = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.14), destMat)
     const destMount = this.gaugeMount(0.95, BINNACLE_FACE, 0.02)
     dest.position.copy(destMount.pos)
@@ -1140,7 +1140,9 @@ export class CabInterior {
     // whatever lights were current, and link a duplicate program for each
     // new light signature — one hitch at the first stop of the day, another
     // under the first overcast, another at night.
-    this.destinationMat.map = makeDestinationTexture(text)
+    // 次は / NEXT on the panel itself (signage.ts): the same one texture,
+    // repainted here and only here, when the destination changes.
+    this.destinationMat.map = makeDestinationTexture(text, GFX.cabNextLabel)
     return this.destinationMat.map
   }
 

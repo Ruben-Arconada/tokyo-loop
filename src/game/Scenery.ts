@@ -12,6 +12,7 @@ import { utilityPoles, enforcePoleClearance, platformStops, poleClearanceReport,
 import { tagGroup } from './worldHash'
 import { GFX } from './gfxFlags'
 import { CLOUD_COUNT_BASE, CLOUD_COUNT_MAX, cloudLook } from './seasonLook'
+import { AmbienceTrack } from './zoneAmbience'
 import { QUALITY } from './quality'
 import { buildHouseWallArrays, HOUSE_STYLE, HOUSE_STYLE_ATTRIBUTE, HOUSE_WALL_CHAMFER, HOUSE_WALL_FLAT_U0, HOUSE_WALL_FLAT_U1, HOUSE_WALL_RECORD } from './houseWall'
 import { HOUSE_SPREAD_ATTRIBUTE, makeHouseWallMaterial } from './houseWallMaterial'
@@ -341,6 +342,7 @@ export class Scenery {
   private houseWindowMat!: THREE.MeshStandardMaterial
   private skylineMat!: THREE.MeshStandardMaterial
   private bridgeGlowMat!: THREE.MeshStandardMaterial
+  private bridgeCableMat!: THREE.LineBasicMaterial
   private cloudMat!: THREE.ShaderMaterial
   private crossingLights: CrossingLights[] = []
   private crossingT = -1
@@ -490,7 +492,8 @@ export class Scenery {
     }
     const cableGeo = new THREE.BufferGeometry()
     cableGeo.setAttribute('position', new THREE.Float32BufferAttribute(cablePts, 3))
-    const cables = new THREE.LineSegments(cableGeo, new THREE.LineBasicMaterial({ color: 0xcdd6e0, fog: false }))
+    this.bridgeCableMat = new THREE.LineBasicMaterial({ color: BRIDGE_CABLE, fog: false })
+    const cables = new THREE.LineSegments(cableGeo, this.bridgeCableMat)
     g.add(cables)
     this.scene.add(tagGroup(g, 'rainbow-bridge'))
   }
@@ -707,6 +710,22 @@ export class Scenery {
   private tierAtT(t: number): ZoneTier {
     return zoneTierAt(this.track, t)
   }
+
+  /**
+   * Whether the ground at loop fraction `t` reads as paving: the same
+   * district ground tone the terrain is painted with (the AmbienceTrack Game
+   * builds, sampled the same way), mineral pull stronger than organic. With
+   * `?groundtone=off` the ground is grass everywhere, so nothing is mineral.
+   */
+  private mineralGroundAt(t: number): boolean {
+    if (GFX.scrubOnMineral || !GFX.groundTone) return false
+    this.groundAmbience ??= new AmbienceTrack(
+      this.track.stationMarkers.map((m) => ({ tFraction: m.tFraction, district: STATIONS[m.index].theme.district, id: STATIONS[m.index].id })),
+    )
+    const z = this.groundAmbience.sample(t)
+    return z.groundMineral.w > z.groundOrganic.w
+  }
+  private groundAmbience: AmbienceTrack | null = null
 
   /**
    * Loop-fraction sampler biased toward quiet-tier stretches — vegetation
@@ -1119,8 +1138,10 @@ export class Scenery {
       let side = 1
       let off = 12
       let pos = p.clone()
+      let bushT = 0
       for (let attempt = 0; attempt < 6; attempt++) {
         const t = this.sampleTierWeightedT()
+        bushT = t
         p = this.track.pointAt(t)
         const tangent = this.track.tangentAt(t)
         const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
@@ -1144,6 +1165,13 @@ export class Scenery {
         this.refuse('scrub')
         continue
       }
+      // A bush is a plant: on a mineral district's paving it is no longer
+      // scrub, it is a pale flattened lump with no contact shadow, and the
+      // grey platform camera read it as a spindle floating over the ground
+      // (blind test, Fukuoka; seven judges of seven). Dropped AFTER every die
+      // of this instance is rolled, so the vegetation stream — and every bush
+      // after it — is the same as before.
+      if (this.mineralGroundAt(bushT)) continue
       scrub.setMatrixAt(bushes, dummy.matrix)
       scrub.setColorAt(bushes, tint)
       bushes++
@@ -3186,6 +3214,15 @@ export class Scenery {
     // Rainbow Bridge: soft spectrum sweep along the deck after dark.
     this.bridgeGlowMat.emissiveIntensity = night * 0.55
     this.bridgeGlowMat.emissive.setHSL((this.time * 0.012) % 1, 0.55, 0.6)
+    // The main cables are an unlit line: at a constant pale grey they stayed
+    // full white all night, fog-free, and from across the ring — where the
+    // towers and the deck sink below the skyline — they hung alone in the
+    // sky as a white streak (blind test, Dōtonbori 21:30). They take the
+    // light the towers take instead: toward the horizon by day like every
+    // fog-free landmark, near the night sky after dark.
+    if (!GFX.bridgeCableLegacy) {
+      this.bridgeCableMat.color.copy(BRIDGE_CABLE_COLOR).lerp(horizon, 0.35).multiplyScalar(1 - night * 0.85)
+    }
     for (const mat of this.neonMats) {
       mat.emissiveIntensity = THREE.MathUtils.lerp(0.08, 2.4, night)
     }
@@ -3357,6 +3394,9 @@ const FUJI_TINT = new THREE.Color(0x3d4a63)
 const SNOW_TINT = new THREE.Color(0xeef2f8)
 const TOWER_RED = new THREE.Color(0xd8442a)
 const SKYTREE_STEEL = new THREE.Color(0xb8c4cc)
+/** The Rainbow Bridge's main cables (unlit LineBasicMaterial), and the same as a scratch-free Color for update(). */
+const BRIDGE_CABLE = 0xcdd6e0
+const BRIDGE_CABLE_COLOR = new THREE.Color(BRIDGE_CABLE)
 const SKYTREE_IKI = new THREE.Color(0x9fd8ff)
 const SKYTREE_MIYABI = new THREE.Color(0xc9a0e8)
 const WHITE = new THREE.Color(0xffffff)

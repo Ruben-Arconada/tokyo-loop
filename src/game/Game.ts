@@ -3386,7 +3386,7 @@ export class Game {
     perfPhase('f:city', () => this.city.update(dt, lamps, this.train.targetStationIndex))
     perfPhase('f:art021', () => this.artPass021.update(lamps))
     perfPhase('f:art023', () => this.artPass023.update(lamps))
-    perfPhase('f:stationkit', () => this.stationKit.update(lamps))
+    perfPhase('f:stationkit', () => this.stationKit.update(lamps, this.dayNight.ambient))
     // Real seconds, not clock-scaled: the train runs in real time, so if
     // arrivals followed the accelerated day the platform would win by default.
     perfPhase('f:flow', () => this.flow.update(dt, this.dayNight.timeOfDay))

@@ -263,19 +263,54 @@ export function makeStationSignPlaceholderTexture(): THREE.CanvasTexture {
   return tex
 }
 
-/** LED-style destination roll sign, used on the cab dashboard's "next stop" readout. */
-export function makeDestinationTexture(text: string): THREE.CanvasTexture {
+/**
+ * LED-style destination roll sign, used on the cab dashboard's "next stop" readout.
+ *
+ * `nextLabel` adds the 次は / NEXT the real panels carry at their left edge.
+ * Without it the very first frame of the game showed 東京 on the platform
+ * board and YOKOHAMA on the desk, and five of seven blind judges read the
+ * pair as an incoherence: nothing said the desk names the NEXT stop. Both
+ * languages, like the panels on the line; baked signage is diegetic and is
+ * not translated. Painted once per destination (CabInterior.setDestination),
+ * never per frame.
+ */
+export function makeDestinationTexture(text: string, nextLabel = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = 512
   canvas.height = 128
   const ctx = canvas.getContext('2d')!
   ctx.fillStyle = '#080808'
   ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.fillStyle = '#ffb703'
-  ctx.font = '700 56px Arial, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 4)
+  let nameY = canvas.height / 2 + 4
+  let px = 56
+  if (nextLabel) {
+    // A small centred line over the name, in a dimmer amber so the eye lands
+    // on the station. Centred, not at the panel's left edge as on the line's
+    // own LEDs: from the driver's seat the brake handle covers the left
+    // quarter of this panel, and a label there was half hidden.
+    ctx.fillStyle = '#c98a10'
+    ctx.font = `700 30px ${JA_FONT_STACK}`
+    ctx.textAlign = 'right'
+    ctx.fillText('次は', canvas.width / 2 - 10, 26)
+    ctx.font = '700 26px Arial, sans-serif'
+    ctx.textAlign = 'left'
+    ctx.fillText('NEXT', canvas.width / 2 + 10, 27)
+    ctx.textAlign = 'center'
+    nameY = 84
+    px = 52
+  }
+  ctx.fillStyle = '#ffb703'
+  // Shrink to fit: no name is wider than the panel today, but one must never be clipped.
+  const room = canvas.width - 24
+  ctx.font = `700 ${px}px Arial, sans-serif`
+  const w = ctx.measureText(text).width
+  if (w > room) {
+    px = Math.max(30, Math.floor((px * room) / w))
+    ctx.font = `700 ${px}px Arial, sans-serif`
+  }
+  ctx.fillText(text, canvas.width / 2, nameY)
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
   return tex

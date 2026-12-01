@@ -398,7 +398,36 @@ export const ART_KIT_UNIFORMS = {
   uKitGlow: { value: 0.12 },
   uKitSnow: { value: 0 },
   uKitSnowColor: { value: new THREE.Color(KIT_SNOW_COLOR) },
+  /**
+   * The light a platform throws UP into its own canopy (0.2.4 blind test):
+   * irradiance added to the kit's down-facing faces, and a share of it to
+   * the vertical ones (KIT_BOUNCE_SIDE). The world's hemisphere already
+   * sends the open ground's bounce to every downward face, but it is tuned
+   * for a field, and under the four dark families — timber and near-black
+   * steel at 0.01–0.04 linear albedo — it left rafters, purlins and trusses
+   * as one black sheet in the platform camera. Written per frame by
+   * StationKit.update (sun on the slab by day, the platform lamps by night).
+   * Multiplied by the face's own albedo, so timber stays timber: what
+   * changes is that the structure has light to be read in.
+   */
+  uKitBounce: { value: new THREE.Color(0, 0, 0) },
 }
+
+/** Share of the bounce a vertical face takes (a rafter's flank, a column): it sees the lit slab at a slant. */
+const KIT_BOUNCE_SIDE = 0.4
+/**
+ * How much the bounce adapts to the albedo it lands on: it is scaled by
+ * luma^−ADAPT, so a 0.03 timber gets ~14× what a 0.7 soffit panel gets per
+ * unit of albedo. Plain physics (ADAPT 0) cannot do the job: what lifts a
+ * dark rafter into the readable range washes a pale soffit out first, and
+ * the first try at a flat gain did exactly that. This is the one stylised
+ * step, and it is the eye's (and the camera's) own: under a roof they open
+ * up. Hue is untouched — the term is the face's own colour, scaled — and
+ * the sun and sky terms keep every real ratio, so timber stays timber.
+ */
+const KIT_BOUNCE_ADAPT = 0.75
+/** Floor of the luma that adaptation divides by (≈ 0x101010): a black piece stays black. */
+const KIT_BOUNCE_MIN_LUMA = 0.006
 
 export function makeArtKitSolidMaterial() {
   const material = makeArtMaterialBase('opaque')
@@ -406,13 +435,26 @@ export function makeArtKitSolidMaterial() {
     shader.uniforms.uKitGlow = ART_KIT_UNIFORMS.uKitGlow
     shader.uniforms.uKitSnow = ART_KIT_UNIFORMS.uKitSnow
     shader.uniforms.uKitSnowColor = ART_KIT_UNIFORMS.uKitSnowColor
+    shader.uniforms.uKitBounce = ART_KIT_UNIFORMS.uKitBounce
+    // The kit's meshes are fused in WORLD space under identity matrices, so
+    // objectNormal is the world normal: y < 0 looks down at the slab.
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aFx;\nvarying vec2 vFx;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFx = aFx;')
+      .replace('#include <common>', '#include <common>\nattribute vec2 aFx;\nvarying vec2 vFx;\nvarying float vKitBounce;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n\tvFx = aFx;\n' +
+          `\tvKitBounce = clamp(-objectNormal.y, 0.0, 1.0) + ${KIT_BOUNCE_SIDE.toFixed(3)} * (1.0 - abs(objectNormal.y));`,
+      )
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec2 vFx;\nuniform float uKitGlow;\nuniform float uKitSnow;\nuniform vec3 uKitSnowColor;',
+        '#include <common>\nvarying vec2 vFx;\nvarying float vKitBounce;\nuniform float uKitGlow;\nuniform float uKitSnow;\nuniform vec3 uKitSnowColor;\nuniform vec3 uKitBounce;',
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        '#include <lights_fragment_end>\n' +
+          `\tfloat kitL = max( dot( material.diffuseColor, vec3( 0.2126, 0.7152, 0.0722 ) ), ${KIT_BOUNCE_MIN_LUMA.toFixed(4)} );\n` +
+          `\treflectedLight.indirectDiffuse += vKitBounce * uKitBounce * BRDF_Lambert( material.diffuseColor ) * pow( kitL, ${(-KIT_BOUNCE_ADAPT).toFixed(3)} );`,
       )
       .replace(
         '#include <color_fragment>',
@@ -425,7 +467,7 @@ export function makeArtKitSolidMaterial() {
         '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance = mix(totalEmissiveRadiance, vColor.rgb * uKitGlow, vFx.x);',
       )
   }
-  material.customProgramCacheKey = () => 'artkit-solid-fx-v1'
+  material.customProgramCacheKey = () => 'artkit-solid-fx-v2'
   return material
 }
 

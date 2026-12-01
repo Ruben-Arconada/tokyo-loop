@@ -9,6 +9,7 @@ import {
   type StationKitParams,
   type StationKitRecipe,
 } from '../stationKitRecipe.ts'
+import { GFX } from '../gfxFlags.ts'
 
 // ————————————————————————————————————————————————————————————————
 // YOUTH family (the young, loud districts): Hiroshima, Fushimi Inari,
@@ -55,6 +56,8 @@ const STEEL = {
   frame: 0x8c9196,
   dark: 0x4f555b,
   sheet: 0x9aa1a6,
+  /** Under the sawtooth's sheets (kitReading): dark, so the glazing is the bright band. */
+  lining: 0x3a4046,
   soffit: 0xe8e6df,
   glass: 0xbfd6e0,
   /** The lit strip under each north light: warm, low, a lamp seen through frosted glass. */
@@ -125,15 +128,25 @@ function member(b: KitBuilder, x0: number, y0: number, x1: number, y1: number, z
  */
 const SAW_SHEET_LEN = ROOF_LEN - 0.04
 
-/** One tooth's sheet, from its ridge at x0 down to the gutter at x1, thickness under the line. */
-function sawSheet(b: KitBuilder, x0: number, x1: number, thick: number, color: number) {
+/**
+ * One tooth's sheet, from its ridge at x0 down to the gutter at x1, thickness
+ * under the line. `below` sinks it that much further along the normal: the
+ * lining under a sheet is a second, thinner one hung just beneath it.
+ */
+function sawSheet(b: KitBuilder, x0: number, x1: number, thick: number, color: number, below = 0, trim = 0) {
   const run = x1 - x0
   const fall = SAW_HIGH - SAW_LOW
   const n = Math.hypot(run, fall)
+  // `trim` shortens it from the ridge end along the same line (so a lining
+  // stops short of the glazed riser instead of poking through it).
+  const f0 = trim / run
+  const mx = x0 + run * (f0 + 1) / 2
+  const my = SAW_HIGH - fall * (f0 + 1) / 2
   // Offset the box half its thickness along the sheet's normal, so its top face is the roof line.
-  const cx = (x0 + x1) / 2 - ((thick / 2) * fall) / n
-  const cy = (SAW_HIGH + SAW_LOW) / 2 - ((thick / 2) * run) / n
-  b.box([cx, cy, 0], [n, thick, SAW_SHEET_LEN], color, { rot: [0, 0, -Math.atan2(fall, run)], snow: true, role: 'roof' })
+  const off = below + thick / 2
+  const cx = mx - (off * fall) / n
+  const cy = my - (off * run) / n
+  b.box([cx, cy, 0], [n * (1 - f0), thick, SAW_SHEET_LEN], color, { rot: [0, 0, -Math.atan2(fall, run)], snow: below === 0, role: 'roof' })
 }
 
 function sawtoothCanopy(b: KitBuilder, p: StationKitParams, accent: number) {
@@ -164,6 +177,12 @@ function sawtoothCanopy(b: KitBuilder, p: StationKitParams, accent: number) {
     b.box([xr + 0.12, SAW_LOW + 0.22, 0], [0.12, 0.4, ROOF_LEN - 1], STEEL.glazingGlow, { glow: true })
     b.box([xr, SAW_HIGH - 0.02, 0], [0.2, 0.16, ROOF_LEN], STEEL.dark, { snow: true, role: 'roof' })
     sawSheet(b, x0 + 0.02, x1, 0.12, STEEL.sheet)
+    // A dark lining under each sheet. From below — the platform camera, in
+    // monochrome — the pale sheets and the glazing were one grey, and the
+    // sawtooth read as the blade or the folded plate (blind test). Lined,
+    // the teeth are what a north-light roof is from underneath: dark
+    // slopes, each ending in a bright band of glazing.
+    if (GFX.kitReading) sawSheet(b, x0 + 0.02, x1, 0.05, STEEL.lining, 0.12, 0.3)
     // Riser mullions every 7 u: the glass reads as a glazed wall, not a gap.
     for (let k = 0; k <= 10; k++) {
       const z = ROOF_Z0 + 0.2 + k * ((ROOF_LEN - 0.4) / 10)
@@ -227,6 +246,12 @@ function bladeCanopy(b: KitBuilder, p: StationKitParams, accent: number) {
   const top = p.geom.top
   const span = BLADE_EAVE_OUT - EAVE_IN
   const cx = (EAVE_IN + BLADE_EAVE_OUT) / 2
+  // From below, the blade's arms and spine were pale on a pale soffit: the
+  // plate read as a flat white ceiling on poles, the sawtooth's or the
+  // folded plate's twin in the grey camera (blind test). Dark, they draw
+  // the one thing only the blade has: a single spine with a Y at each column.
+  const arm = GFX.kitReading ? STEEL.dark : STEEL.column
+  const spine = GFX.kitReading ? STEEL.dark : STEEL.frame
 
   for (const z of BLADE_COLUMN_ZS) {
     b.cylinder([BLADE_ROW, (top + BLADE_COLUMN_TOP) / 2, z], [0.42, BLADE_COLUMN_TOP - top, 0.42], STEEL.column, { rest: 'slab', role: 'column' })
@@ -239,11 +264,11 @@ function bladeCanopy(b: KitBuilder, p: StationKitParams, accent: number) {
       const x1 = BLADE_ROW + s * 3.2
       const y1 = BLADE_BOT - 0.08
       const len = Math.hypot(x1 - x0, y1 - y0)
-      b.box([(x0 + x1) / 2, (y0 + y1) / 2, z], [len, 0.16, 0.2], STEEL.column, { rot: [0, 0, Math.atan2(y1 - y0, x1 - x0)] })
+      b.box([(x0 + x1) / 2, (y0 + y1) / 2, z], [len, 0.16, 0.2], arm, { rot: [0, 0, Math.atan2(y1 - y0, x1 - x0)] })
     }
   }
   // Spine along the row (the lamps hang from it), the plate, its two edge bands.
-  b.box([BLADE_ROW, (BLADE_SPINE_BOT + BLADE_BOT) / 2, 0], [0.5, BLADE_BOT - BLADE_SPINE_BOT, ROOF_LEN], STEEL.frame)
+  b.box([BLADE_ROW, (BLADE_SPINE_BOT + BLADE_BOT) / 2, 0], [0.5, BLADE_BOT - BLADE_SPINE_BOT, ROOF_LEN], spine)
   // Two layers so the plate has two faces: a pale soffit the lamps light from
   // below (it is what the CCTV and the waiting passenger see), a grey membrane on top.
   const mid = BLADE_BOT + 0.1
@@ -590,6 +615,19 @@ function dotonboriBuilding(b: KitBuilder, p: StationKitParams) {
   })
   for (const z of [12, 19, 26]) b.box([x0 - 0.03, p.geom.top + 1.4, z], [0.08, 1.4, 3.6], STEEL.window, { glow: true })
   platformEntrance(b, p, x0, 7.5, D.cornice)
+  // The end wall the platform camera looks straight at (and the arriving
+  // driver sees first). Left blank, it was an 8-metre black box at the end
+  // of the platform in the blind test. The block's own language carries
+  // round the corner: the long band, one more tate-kanban, a lit window row.
+  // This is the ARRIVAL end, so none of it is past the platform where the
+  // driver looks for signals (C16).
+  if (GFX.kitReading) {
+    const ez = z0 - 0.1
+    b.box([cx, foot + 4.3, ez], [x1 - x0 - 1.2, 0.7, 0.16], D.signs[0], { glow: true })
+    b.box([x0 + 1.6, foot + 6.5, z0 - 0.35], [0.9, 3.2, 0.5], D.signs[1], { glow: true })
+    b.box([x0 + 1.6, foot + 6.5, z0 - 0.12], [0.2, 3.4, 0.08], D.cornice)
+    b.box([cx + 1.4, p.geom.top + 1.4, z0 - 0.03], [x1 - x0 - 4.2, 1.4, 0.08], STEEL.window, { glow: true })
+  }
 }
 
 function dotonboriVignette(b: KitBuilder, p: StationKitParams) {

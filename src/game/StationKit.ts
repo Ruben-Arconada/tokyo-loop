@@ -85,6 +85,18 @@ function unitCone(sides: 6 | 8, top: number): THREE.BufferGeometry {
   return g
 }
 
+/**
+ * The canopy bounce (see StationKit.update). Day: gain over the hemisphere's
+ * ground term — the open-field bounce the world already gets — for the pale
+ * slab a soffit hangs over. Night: the lamps' warm pool on the slab, as
+ * irradiance. Tuned in the monochrome platform camera and from the cab, day
+ * and 22:00, on the four dark families (Karuizawa, Takayama, Kiyomizu,
+ * Nagoya): enough to read a rafter against its sheet, not enough to make a
+ * soffit brighter than the sunlit slab under it.
+ */
+const KIT_BOUNCE_DAY = 1.2
+const KIT_BOUNCE_LAMP = new THREE.Color(0xffd7a8).multiplyScalar(0.3)
+
 const found = import.meta.glob<{ family: StationKitFamilyModule }>('./stationkit/*.ts', { eager: true })
 
 /** Every family module present, in file order (the order is irrelevant: one family per file). */
@@ -254,8 +266,24 @@ export class StationKit {
   }
 
   /** The night glow of every kit lamp face and window: one uniform, the same curve as ArtPass023. */
-  update(nightFactor: number) {
-    ART_KIT_UNIFORMS.uKitGlow.value = 0.12 + THREE.MathUtils.smoothstep(nightFactor, 0.08, 0.82) * 0.9
+  update(nightFactor: number, hemisphere: THREE.HemisphereLight) {
+    const lamps = THREE.MathUtils.smoothstep(nightFactor, 0.08, 0.82)
+    ART_KIT_UNIFORMS.uKitGlow.value = 0.12 + lamps * 0.9
+    // The platform's bounce into its canopy (ArtKit uKitBounce). By day: what
+    // the sun puts back off flat ground, which the hemisphere's ground colour
+    // already carries (sun × elevation × ground albedo, snow included), times
+    // the slab — pale concrete, under the roof and right beneath it. By
+    // night: the platform lamps on that same slab, warm, on the glow curve.
+    // Two in-place writes, nothing allocated.
+    const bounce = ART_KIT_UNIFORMS.uKitBounce.value
+    if (!GFX.soffitBounce) {
+      bounce.setRGB(0, 0, 0)
+      return
+    }
+    bounce.copy(hemisphere.groundColor).multiplyScalar(hemisphere.intensity * KIT_BOUNCE_DAY)
+    bounce.r += KIT_BOUNCE_LAMP.r * lamps
+    bounce.g += KIT_BOUNCE_LAMP.g * lamps
+    bounce.b += KIT_BOUNCE_LAMP.b * lamps
   }
 
   /**

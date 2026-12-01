@@ -190,6 +190,46 @@ export interface GfxFlags {
    * honoured for everyone. `?light=legacy` still wins over it (0.2.3 whole).
    */
   readonly hours: 'on' | 'legacy'
+  /**
+   * `?scrub=legacy` plants the low scrub on mineral ground again, as the
+   * release candidate did. By default a bush that lands in a mineral
+   * district (zoneAmbience.ts `groundTone.mineral`) is dropped after its dice
+   * are rolled: on paving, in the grey platform camera, a lone flattened lump
+   * with no contact shadow read as a pale spindle floating over the ground
+   * (blind test, Fukuoka). Changes the 'scrub' pool, so the world hash too.
+   */
+  readonly scrubOnMineral: boolean
+  /**
+   * `?soffit=legacy` — kit canopies without the platform's bounce light
+   * (ArtKit.ts `makeArtKitSolidMaterial`, uKitBounce): the RC soffits, which
+   * the monochrome platform camera crushed to black on the four dark
+   * families. Uniform and shader only; the world hash is the same either way.
+   */
+  readonly soffitBounce: boolean
+  /**
+   * `?kitread=legacy` builds the station kit as the release candidate did,
+   * without the blind test's readability fixes: the urban and youth canopies
+   * as they read from under them, and Dōtonbori's blank end wall. Changes
+   * the stationkit-urban and stationkit-youth groups.
+   */
+  readonly kitReading: boolean
+  /**
+   * `?cabnext=off` — the cab's next-stop LED without its 次は / NEXT label,
+   * as in the RC (the start frame then shows 東京 on the board and YOKOHAMA
+   * on the desk with nothing to say which is which).
+   */
+  readonly cabNextLabel: boolean
+  /**
+   * `?bridgecable=legacy` — the Rainbow Bridge's main cables as an unlit line
+   * at full brightness at every hour: at night, past the fog, a loose white
+   * streak in the sky with nothing around it (blind test, Dōtonbori).
+   */
+  readonly bridgeCableLegacy: boolean
+  /**
+   * `?cctv=legacy` — the RC's platform-camera filter, whose harder contrast
+   * burnt blossom and sky to white and soffits to black (style.css).
+   */
+  readonly cctvLegacy: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -219,6 +259,12 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   skyLite: false,
   boardingMarks: true,
   hours: 'on',
+  scrubOnMineral: false,
+  soffitBounce: true,
+  kitReading: true,
+  cabNextLabel: true,
+  bridgeCableLegacy: false,
+  cctvLegacy: false,
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -270,6 +316,12 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     skyLite: params.get('sky') === 'lite',
     boardingMarks: params.get('boarding') !== 'off',
     hours: params.get('hours') === 'legacy' ? 'legacy' : 'on',
+    scrubOnMineral: params.get('scrub') === 'legacy',
+    soffitBounce: params.get('soffit') !== 'legacy',
+    kitReading: params.get('kitread') !== 'legacy',
+    cabNextLabel: params.get('cabnext') !== 'off',
+    bridgeCableLegacy: params.get('bridgecable') === 'legacy',
+    cctvLegacy: params.get('cctv') === 'legacy',
   }
 }
 

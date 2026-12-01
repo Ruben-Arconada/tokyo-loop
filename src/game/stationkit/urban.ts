@@ -9,6 +9,7 @@ import {
   type StationKitParams,
   type StationKitRecipe,
 } from '../stationKitRecipe.ts'
+import { GFX } from '../gfxFlags.ts'
 
 // ————————————————————————————————————————————————————————————————
 // URBAN family (the downtown district): Fukuoka and Nagoya.
@@ -63,6 +64,12 @@ const COLUMN_TOP = 6.32
 const RIDGE_H = 0.4
 /** The track-side fascia: deep, dark, with the accent band at its foot; the LED strip runs under it. */
 const FASCIA_H = 0.5
+/**
+ * The spine's sign boxes: between the lamps (0, ±14, ±28), clear of the
+ * clock (z 4.2) and of the のりば boards' rods (x 7.25 ± 0.6, z ±18).
+ */
+const SPINE_SIGN_ZS = [-31.5, -21, -7, 10, 21, 31.5]
+const SPINE_SIGN = { len: 1.8, h: 0.42, t: 0.2 } as const
 
 const STEEL = {
   structure: 0x1b2026, // ArtPass021 URBAN.structure
@@ -168,6 +175,24 @@ function foldedCanopy(b: KitBuilder, p: StationKitParams, accent: number) {
     const z1 = FRAME_ZS[i + 1] - 0.8
     for (const x of [6.4, 10.6]) {
       b.box([x, sheetTop(x) - SHEET_T - 0.04, (z0 + z1) / 2], [0.3, 0.08, z1 - z0], STEEL.soffitLight, { glow: true })
+    }
+  }
+
+  // A row of lit sign boxes hung straight off the ridge girder, between the
+  // lamps. From under the canopy — the platform camera, in monochrome —
+  // four of seven blind judges took this plate for the youth sawtooth or
+  // blade once the accent colour was gone: three canopies of long parallel
+  // lines. A downtown platform's ceiling is a dark continuous plate carrying
+  // a line of lit boxes down its spine; neither youth canopy carries one.
+  // Abstract and pale, like the exit box: wayfinding, no lettering, no brand.
+  // Hung ACROSS the spine, faces up and down the platform, as real hanging
+  // signs are: run along it, a 0.3 u edge was all the platform camera (and
+  // the cab) ever saw, and only the nearest box registered at all in review.
+  if (GFX.kitReading) {
+    for (const z of SPINE_SIGN_ZS) {
+      const y = ridgeBottom - SPINE_SIGN.h / 2
+      b.box([FOLD_X, y, z], [SPINE_SIGN.len + 0.1, SPINE_SIGN.h + 0.08, SPINE_SIGN.t + 0.06], STEEL.structure)
+      b.box([FOLD_X, y - 0.02, z], [SPINE_SIGN.len - 0.08, SPINE_SIGN.h - 0.06, SPINE_SIGN.t + 0.1], STEEL.signLight, { glow: true })
     }
   }
 

@@ -242,6 +242,12 @@ cierre con dos cargas limpias de `?canon&checkWorld`.
 | `?houses=legacy` | casas de 0.2.3 | `houseArt` |
 | `?stationkit=legacy` | andenes de 0.2.3 | `stationKit` |
 | `?boarding=off` | sin marcas de embarque | `boardingMarks` |
+| `?soffit=legacy` | marquesinas sin el rebote del andén (`uKitBounce`, ArtKit) | `soffitBounce` |
+| `?kitread=legacy` | urban/youth sin la lectura desde abajo (cajas de rótulo en la cumbrera del plegado, forro oscuro del diente de sierra, brazos oscuros de la hoja) y Dōtonbori con la testera ciega | `kitReading` |
+| `?scrub=legacy` | matorral también sobre suelo mineral | `scrubOnMineral` |
+| `?cabnext=off` | LED de cabina sin 次は / NEXT | `cabNextLabel` |
+| `?bridgecable=legacy` | cables del Rainbow Bridge blancos a toda hora | `bridgeCableLegacy` |
+| `?cctv=legacy` | filtro de la cámara de andén de la RC (contraste 1,18) | `cctvLegacy` |
 | `?corridor=off` | sin corredor | `corridor` |
 | `?poles=legacy` | postes de 0.2.3 | `poleClearance` |
 | `?draw=legacy` | sin recorte por niebla | `drawDistance` |

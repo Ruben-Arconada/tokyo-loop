@@ -320,6 +320,8 @@ export class UI {
     // The landscape phone layout (last block of style.css) hangs off this
     // class, so `?hud=legacy` brings back the 0.2.3 HUD in one switch.
     if (GFX.hudLandscape) document.documentElement.classList.add('hud-rc')
+    // The platform camera's RC filter (style.css, station camera block).
+    if (GFX.cctvLegacy) document.documentElement.classList.add('cctv-legacy')
     // 'low' is the lite variant: no backdrop blur at all, moving or not.
     if (getQuality() === 'low' && !GFX.hudBlurLegacy) this.hud.classList.add('hud-noblur')
     this.buildHud()
