@@ -279,7 +279,7 @@ cierre con dos cargas limpias de `?canon&checkWorld`.
 | `?fabrictall=off` | el tejido bajo de la segunda reunión, sin torres ni pared, y apagado de noche (D4-2) | `fabricTall` |
 | `?facadefam=off` | torres con un solo muro por distrito y rótulos igualados a su fachada (D4-3) | `facadeFamilies` |
 | `?nearrow=off` | sin la franja junto a la valla (D4-4) | `nearRow` |
-| `?rownight=off` | las piezas fundidas de la franja (cobertizos, muros, tejadillos, 蔵) conservan de noche su albedo de día. Encendido, bajan con los farolillos como las fachadas (ronda 2 de aceptación) | `nearRowNight` |
+| `?nearrownight=off` (hasta `ed1fc43` se llamaba `?rownight`) | las piezas fundidas de la franja (cobertizos, muros, tejadillos, 蔵) conservan de noche su albedo de día. Encendido, bajan con los farolillos como las fachadas (ronda 2 de aceptación) | `nearRowNight` |
 | `?parcels=off` | suelo sin parcelas ni arrozales (D4-5) | `parcels` |
 
 Escalera de fusibles ante una sonda física que no pase (acta C2): se apagan de
@@ -310,7 +310,7 @@ pero ningún teléfono ha medido lo que tarda.
 terreno es lo que más fragmentos gana) y después `?nearrow=off`. Los cuatro van
 por delante de `?fabric=off`, que quita además el tejido de D2. `?cabview` no es
 un peldaño: es la decisión de Rubén. En la vista amplia, antes que cualquier
-fusible, se vuelve a la clásica. `?rownight` tampoco es peldaño (una escritura
+fusible, se vuelve a la clásica. `?nearrownight` tampoco es peldaño (una escritura
 de color cuando cambia la lámpara).
 
 **Lo que el PerfLog del teléfono decide por sí solo** (ronda 2 de aceptación,
@@ -864,7 +864,7 @@ Código: `nearRowLayout.ts` (plan puro), `nearRow.ts` (mallas), una llamada en
   casa blanca de dos plantas dejaba ese cartel blanco sobre blanco en
   Dōtonbori (2,16 → 1,72, bajo el suelo de 2:1). El plan es un paseo con un
   solo flujo por lado: la regla re-reparte la franja entera aguas abajo.
-- **De noche** (`NEAR_ROW_NIGHT`, `?rownight=off`): las piezas fundidas bajan
+- **De noche** (`NEAR_ROW_NIGHT`, `?nearrownight=off`): las piezas fundidas bajan
   su albedo a 0,12 con `DayNight.lampFactor`, como las fachadas (0,1). Sin
   eso, un cobertizo claro era lo más brillante sin luz propia junto a la vía
   (71–83 sobre un suelo de 12 en Kiyomizu a las 18:45, según el recorte; ahora 14:

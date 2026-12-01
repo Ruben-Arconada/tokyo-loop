@@ -351,7 +351,8 @@ de cosas que arreglar antes de publicar «si era barato». Lo que se hizo
 
 - `buildMs.nearRow` y `buildMs.parcels` en el PerfLog de producción.
 - Las piezas fundidas de la franja de valla bajan su albedo de noche con los
-  farolillos (`?rownight=off`): Kiyomizu 18:45, cobertizo 83 → 14 sobre un
+  farolillos (`?rownight=off` en ese commit; desde la quinta tanda,
+  `?nearrownight=off`): Kiyomizu 18:45, cobertizo 83 → 14 sobre un
   suelo de 12 en el recorte del integrador (Yui había medido 71 en esa pieza;
   fuente: `docs/rc/rc-0.2.4/franja-noche.json`); 蔵 de Takayama a las 21:30, 142 → 67 junto a un andén a 79. En
   invierno no (la nieve no toma multiplicador de noche).

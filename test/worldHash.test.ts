@@ -332,3 +332,61 @@ test('el interruptor A/B restaura el mundo EXACTO en cada vuelta', () => {
     assert.equal(semanticFingerprint(scene, CANONICAL_SCENARIO).total, whole.total, `encendido, vuelta ${i}`)
   }
 })
+
+// ————— The two declarations of the fifth design meeting's scaffolding —————
+
+test('un atributo instanciado DERIVADO no es mundo: declararlo en userData.derived lo saca de los dos hashes', () => {
+  const cards = (withCache: boolean, declare: boolean, cacheValue = 1) => {
+    const geo = new THREE.InstancedBufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3))
+    geo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(new Float32Array([1, 2, 3, 4, 5, 6, 7, 8, 9]), 3))
+    if (withCache) geo.setAttribute('aFacStatic', new THREE.InstancedBufferAttribute(new Float32Array([cacheValue, 0, 2]), 1))
+    geo.instanceCount = 3
+    if (declare) geo.userData.derived = ['aFacStatic']
+    return tagGroup(new THREE.Mesh(geo, MAT), 'towers')
+  }
+  const bare = sceneOf(cards(false, false))
+  // Declared: the cache can be there or not, hold one value or another — the same world either way.
+  for (const value of [1, 7]) {
+    assert.equal(semanticFingerprint(sceneOf(cards(true, true, value))).total, semanticFingerprint(bare).total)
+    assert.equal(worldFingerprint(sceneOf(cards(true, true, value))).total, worldFingerprint(bare).total)
+  }
+  // Not declared, it is world data like any other attribute — the hook is opt-in, never a blanket skip.
+  assert.notEqual(semanticFingerprint(sceneOf(cards(true, false))).total, semanticFingerprint(bare).total)
+  assert.notEqual(worldFingerprint(sceneOf(cards(true, false))).total, worldFingerprint(bare).total)
+  // And declaring one name does not hide another: moving a real offset still shows.
+  const moved = cards(true, true)
+  ;(moved.geometry.getAttribute('aOffset').array as Float32Array)[4] = 5.5
+  assert.notEqual(semanticFingerprint(sceneOf(moved)).total, semanticFingerprint(bare).total)
+})
+
+test('los bytes de mundo que viven en el material (userData.worldBytes) entran en los dos hashes con su malla', () => {
+  const ground = (bytes: Uint8Array | Uint8Array[] | null) => {
+    const material = new THREE.MeshBasicMaterial()
+    if (bytes) material.userData.worldBytes = bytes
+    return tagGroup(new THREE.Mesh(new THREE.PlaneGeometry(10, 10), material), 'terrain')
+  }
+  const table = Uint8Array.from({ length: 64 }, (_, i) => (i * 37) & 255)
+  const flipped = table.slice()
+  flipped[40] ^= 1
+  const none = sceneOf(ground(null))
+  const withTable = sceneOf(ground(table))
+  // The table is world: having it changes both hashes, and one flipped bit changes them again.
+  assert.notEqual(worldFingerprint(withTable).total, worldFingerprint(none).total)
+  assert.notEqual(semanticFingerprint(withTable).total, semanticFingerprint(none).total)
+  assert.notEqual(worldFingerprint(sceneOf(ground(flipped))).total, worldFingerprint(withTable).total)
+  assert.notEqual(semanticFingerprint(sceneOf(ground(flipped))).total, semanticFingerprint(withTable).total)
+  // The same bytes give the same hashes (two loads agree), and the diff names the group that carries them.
+  assert.equal(worldFingerprint(sceneOf(ground(table.slice()))).total, worldFingerprint(withTable).total)
+  assert.equal(semanticFingerprint(sceneOf(ground(table.slice()))).total, semanticFingerprint(withTable).total)
+  assert.deepEqual(semanticDiff(semanticFingerprint(withTable), semanticFingerprint(sceneOf(ground(flipped)))).length > 0, true)
+  assert.ok(semanticDiff(semanticFingerprint(withTable), semanticFingerprint(sceneOf(ground(flipped)))).join(' ').includes('terrain'))
+  // The structural part says the mesh carries bytes, and how many.
+  assert.ok(Object.keys(worldFingerprint(withTable).parts).some((k) => k.endsWith('.bytes.64')))
+  // Several tables on one material: all of them count.
+  assert.notEqual(worldFingerprint(sceneOf(ground([table, flipped]))).total, worldFingerprint(sceneOf(ground([table, table]))).total)
+  // Something that is not bytes is ignored rather than guessed at.
+  const odd = ground(null)
+  ;(odd.material as THREE.Material).userData.worldBytes = 'no'
+  assert.equal(worldFingerprint(sceneOf(odd)).total, worldFingerprint(none).total)
+})

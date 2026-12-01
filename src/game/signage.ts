@@ -170,7 +170,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
  * the wrong way). Android ships "Noto Sans CJK JP"; Apple "Hiragino"; Windows
  * "Yu Gothic". All local: no webfont, so nothing to wait for before painting.
  */
-const JA_FONT_STACK = '"Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif'
+export const JA_FONT_STACK = '"Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif'
 
 export function makeStationSignTexture(opts: StationSignOptions): THREE.CanvasTexture {
   const W = 1024
@@ -943,7 +943,9 @@ export function makeNeonSignTexture(text: string, bg: string, fg: string): THREE
   const canvas = document.createElement('canvas')
   canvas.width = W
   canvas.height = H
+  canvas.lang = 'ja'
   const ctx = canvas.getContext('2d')!
+  if ('lang' in ctx) (ctx as { lang: string }).lang = 'ja'
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, W, H)
   ctx.strokeStyle = fg
@@ -954,7 +956,10 @@ export function makeNeonSignTexture(text: string, bg: string, fg: string): THREE
   ctx.textBaseline = 'middle'
   const chars = [...text]
   const fontPx = Math.min(64, Math.floor((H - 60) / chars.length) - 8)
-  ctx.font = `700 ${fontPx}px "Hiragino Sans", "Noto Sans JP", sans-serif`
+  // The station boards' own stack and shaping language (fifth meeting, Haruto): the old short list had no
+  // Noto Sans CJK JP and no `lang`, so an Android without a Japanese interface could draw these kanji with
+  // the Chinese face.
+  ctx.font = `700 ${fontPx}px ${JA_FONT_STACK}`
   const totalH = chars.length * (fontPx + 8)
   let y = H / 2 - totalH / 2 + (fontPx + 8) / 2
   for (const ch of chars) {

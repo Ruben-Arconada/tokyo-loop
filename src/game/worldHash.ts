@@ -92,6 +92,37 @@ export function describeScenario(s: WorldScenario | null): string {
  * spot on the ring to mean anything, which is exactly the kind of hidden
  * precondition a determinism check must not have.
  */
+/**
+ * Two declarations a builder can make so the fingerprints stay about the
+ * WORLD (fifth design meeting, integrator's scaffolding):
+ *
+ * · `geometry.userData.derived = ['aName', …]` — instanced attributes that
+ *   are computed FROM the world (a per-building answer cached for a shader),
+ *   not part of it. Both fingerprints skip them: turning the cache on or off
+ *   must not look like a different world.
+ * · `material.userData.worldBytes` (a Uint8Array, or an array of them) — data
+ *   that IS the world but lives in a texture or a uniform instead of in an
+ *   instance (the parcels' occupancy table). Both fingerprints digest it with
+ *   the mesh that wears the material: before this hook the table was a
+ *   constant in the shader's text and no hash saw it move.
+ */
+function derivedNames(geo: THREE.BufferGeometry): ReadonlySet<string> {
+  const d = geo.userData?.derived
+  return Array.isArray(d) && d.length ? new Set(d as string[]) : NO_DERIVED
+}
+const NO_DERIVED: ReadonlySet<string> = new Set()
+
+function worldBytesOf(mesh: THREE.Object3D): Uint8Array[] {
+  const material = (mesh as THREE.Mesh).material
+  const out: Uint8Array[] = []
+  for (const m of Array.isArray(material) ? material : material ? [material] : []) {
+    const b = m.userData?.worldBytes
+    if (b instanceof Uint8Array) out.push(b)
+    else if (Array.isArray(b)) for (const x of b) if (x instanceof Uint8Array) out.push(x)
+  }
+  return out
+}
+
 function isDynamic(obj: THREE.Object3D): boolean {
   for (let o: THREE.Object3D | null = obj; o; o = o.parent) {
     if (o.userData?.dynamic) return true
@@ -217,9 +248,11 @@ export function worldFingerprint(scene: THREE.Scene, scenario: WorldScenario | n
       const geo = mesh.geometry as THREE.InstancedBufferGeometry
       const count = geo.instanceCount
       d.push(count)
+      const derived = derivedNames(geo)
       for (const name of Object.keys(geo.attributes).sort()) {
         const attr = geo.attributes[name] as THREE.BufferAttribute
         if (!(attr as THREE.InstancedBufferAttribute).isInstancedBufferAttribute) continue
+        if (derived.has(name)) continue
         d.pushText(name)
         const arr = attr.array as Float32Array
         const used = Math.min(arr.length, count * attr.itemSize)
@@ -234,9 +267,25 @@ export function worldFingerprint(scene: THREE.Scene, scenario: WorldScenario | n
       for (let i = 0; i < 16; i++) d.push(e[i])
       bucket[`${String(index).padStart(2, "0")}.${kind}`] = d.hex
     }
-    // Only the static world folds into the total: a dynamic mesh in there
-    // would make the number change on every load and prove nothing.
-    if (bucket === parts) totalDigest.pushText(d.hex)
+    // World data that lives in the material (see worldBytesOf): digested with the mesh, and its presence
+    // renames the part, so a diff says «this mesh gained world bytes» and not only «this mesh changed».
+    const bytes = worldBytesOf(mesh)
+    if (bytes.length) {
+      const key = Object.keys(bucket).pop()!
+      const wd = new Digest()
+      wd.pushText(bucket[key]).pushText('worldBytes')
+      let n = 0
+      for (const b of bytes) {
+        wd.push(b.length)
+        for (let i = 0; i < b.length; i++) wd.push(b[i])
+        n += b.length
+      }
+      delete bucket[key]
+      bucket[`${key}.bytes.${n}`] = wd.hex
+      if (bucket === parts) totalDigest.pushText(wd.hex)
+    } else if (bucket === parts) totalDigest.pushText(d.hex)
+    // (Only the static world folds into the total: a dynamic mesh in there
+    // would make the number change on every load and prove nothing.)
     index++
   })
 
@@ -335,8 +384,9 @@ export function semanticFingerprint(scene: THREE.Scene, scenario: WorldScenario 
       }
     } else if ((mesh.geometry as THREE.InstancedBufferGeometry).isInstancedBufferGeometry) {
       const geo = mesh.geometry as THREE.InstancedBufferGeometry
+      const derived = derivedNames(geo)
       const names = Object.keys(geo.attributes)
-        .filter((n) => (geo.attributes[n] as THREE.InstancedBufferAttribute).isInstancedBufferAttribute)
+        .filter((n) => (geo.attributes[n] as THREE.InstancedBufferAttribute).isInstancedBufferAttribute && !derived.has(n))
         .sort()
       for (let i = 0; i < geo.instanceCount; i++) {
         const parts: number[] = []
@@ -356,6 +406,16 @@ export function semanticFingerprint(scene: THREE.Scene, scenario: WorldScenario 
     } else {
       mesh.updateWorldMatrix(false, false)
       push(group, Array.from(mesh.matrixWorld.elements), kind)
+    }
+    // World data in the material: one record per table, in the mesh's own group (exact bytes: no quantising).
+    for (const b of worldBytesOf(mesh)) {
+      const wd = new Digest()
+      wd.push(b.length)
+      for (let i = 0; i < b.length; i++) wd.push(b[i])
+      const list = records.get(group)
+      const rec = kind + '{worldBytes}|' + wd.hex
+      if (list) list.push(rec)
+      else records.set(group, [rec])
     }
   })
 

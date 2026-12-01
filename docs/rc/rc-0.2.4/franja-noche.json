@@ -1,5 +1,5 @@
 {
- "que": "Luma (Rec. 709, 0–255) de piezas sin luz propia de la franja de valla frente al suelo de al lado, con ?rownight=off y por defecto (NEAR_ROW_NIGHT.albedo = 0,12). Capturas 800×370 del arnés (?canon&capture); recortes en píxeles x,y,ancho,alto.",
+ "que": "Luma (Rec. 709, 0–255) de piezas sin luz propia de la franja de valla frente al suelo de al lado, con el fusible del albedo nocturno apagado (?rownight=off en d607d05; ?nearrownight=off desde la quinta tanda) y por defecto (NEAR_ROW_NIGHT.albedo = 0,12). Capturas 800×370 del arnés (?canon&capture); recortes en píxeles x,y,ancho,alto.",
  "medido": "2026-12-01, sobre d607d05",
  "lecturas": [
   {

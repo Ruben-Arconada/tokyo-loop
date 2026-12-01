@@ -256,7 +256,7 @@ test('v6 + buildMs: la cabecera lleva los tiempos de construcción (cabina, teji
   resetBuildTimes()
   const before = JSON.parse(new PerfLog().export())
   // Nothing built yet: every builder says so, none says zero.
-  assert.deepEqual(before.buildMs, { cabBake: null, fabric: null, groves: null, ridge: null, nearRow: null, parcels: null })
+  assert.deepEqual(before.buildMs, { cabBake: null, fabric: null, groves: null, ridge: null, nearRow: null, parcels: null, facStatic: null })
   recordBuildMs('cabBake', 4.256)
   assert.equal(timeBuild('ridge', () => 42), 42, 'timeBuild devuelve lo que construye')
   recordBuildMs('fabric', 31.4)

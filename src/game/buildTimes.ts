@@ -3,7 +3,9 @@
 // build (production included): the cab's window bake, the urban fabric, the
 // groves, the far range and — since the fourth train — the lineside strip and
 // the parcels' occupancy pass, the two new builders that overran their own
-// budgets on the desktop (73 ms against 40, ~290 ms inside the warm-up). The acceptance panel's second batch found that
+// budgets on the desktop (73 ms against 40, ~290 ms inside the warm-up).
+// `facStatic` (fifth train) is the facade's per-building answer, computed once
+// per pool — some of it after the first frame — and added up (addBuildMs). The acceptance panel's second batch found that
 // only the cab bake was timed, and only in DEV (`data-cab0212`), so the
 // iPhone probe would come back without the one number that says whether
 // the release candidate costs a phone more at start-up.
@@ -14,13 +16,13 @@
 // ————————————————————————————————————————————————————————————————
 
 /** The builders the header reports, in this order. */
-export const BUILD_KEYS = ['cabBake', 'fabric', 'groves', 'ridge', 'nearRow', 'parcels'] as const
+export const BUILD_KEYS = ['cabBake', 'fabric', 'groves', 'ridge', 'nearRow', 'parcels', 'facStatic'] as const
 export type BuildKey = (typeof BUILD_KEYS)[number]
 
 /** Milliseconds per builder; null = not built in this page (yet). */
 export type BuildTimes = Record<BuildKey, number | null>
 
-const times: BuildTimes = { cabBake: null, fabric: null, groves: null, ridge: null, nearRow: null, parcels: null }
+const times: BuildTimes = { cabBake: null, fabric: null, groves: null, ridge: null, nearRow: null, parcels: null, facStatic: null }
 
 const round = (ms: number) => Math.round(ms * 100) / 100
 

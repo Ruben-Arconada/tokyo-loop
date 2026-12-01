@@ -408,8 +408,11 @@ export interface GfxFlags {
    */
   readonly nearRow: boolean
   /**
-   * `?rownight=off` — the lineside strip's sheds, walls and shelters keep
-   * their daytime albedo after dark. On (the default) they go down with the
+   * `?nearrownight=off` — the lineside strip's sheds, walls and shelters keep
+   * their daytime albedo after dark. (Published for a few hours as
+   * `?rownight`; the fifth meeting's acta gave that name to the houses' lit
+   * windows, `rowNightLit` below, and this one took the name the acta uses
+   * for it.) On (the default) they go down with the
    * lamps (DayNight.lampFactor), as every facade wall already does: the
    * second acceptance round found a pale shed the brightest unlit thing by
    * the line at dusk (71 to 83 against a ground of 12). A material colour, no
@@ -423,6 +426,50 @@ export interface GfxFlags {
    * "nothing painted on the ground" veto by the seven's vote.
    */
   readonly parcels: boolean
+  // ── Fifth design meeting (acta-diseno-0.2.4-ronda5.md) ──────────────────
+  /**
+   * `?rowlife=off` — D5-1: the lineside strip and Scenery's houses as they
+   * were published (white clones, bare sheds): no claddings, roof families,
+   * balconies, gutters or shed roofs. Off is today's world, byte for byte.
+   */
+  readonly rowLife: boolean
+  /** `?rowcars=off` — D5-1: no cars parked on the asphalt lots by the line. */
+  readonly rowCars: boolean
+  /**
+   * `?rownight=off` — D5-1: the strip's houses keep their windows dark after
+   * dusk. On lifts the team's own «no piece of the strip emits» for the
+   * houses' window cells only (signed by the seven). Its default goes to off
+   * if the night GPU of the package measures over +3 % (acta, D5-1).
+   */
+  readonly rowNightLit: boolean
+  /**
+   * `?facstatic=legacy` — D5-2 (optimisation): the facade vertex stage walks
+   * its 64 track points, 30 stops and 24 boards per vertex again. Default:
+   * the per-building answer rides an attribute computed once (`aFacStatic`).
+   * No change of image either way.
+   */
+  readonly facadeStatic: boolean
+  /** `?facdepth=off` — D5-2: no window reveal, sill, shopfront ground floor, first-row balconies or Susukino edge. */
+  readonly facadeDepth: boolean
+  /** `?kanbantext=off` — D5-2: the plain sign panels of today (also the automatic route without a CJK font). `?kanban=off` still removes every sign. */
+  readonly kanbanText: boolean
+  /**
+   * `?parcelfast=legacy` — D5-3 (optimisation): the parcels' occupancy table
+   * back in the shader's text, the double ribbon hash and no early branch.
+   * Default: the optimised route. `?parcels=off` is still the ladder's rung.
+   */
+  readonly parcelFast: boolean
+  /**
+   * `?lots=legacy` — D5-3: pale asphalt, a 畑 in the middle of downtown,
+   * today's furrows and paddies without their 畦. `?lots=on` forces the new
+   * ground. The DEFAULT is decided by the independent look on the integrated
+   * build (on if it scores ≥ 13 in four of its five poses, legacy if not).
+   */
+  readonly lots5: boolean
+  /** `?sode=off` — D5-4: no projecting 袖看板, their halos or their pools of light. */
+  readonly sodeKanban: boolean
+  /** `?street=off` — D5-4: no pedestrians or bicycles on the pavements, and no street layer in the audio. */
+  readonly streetLife: boolean
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -480,6 +527,16 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   nearRow: true,
   nearRowNight: true,
   parcels: true,
+  rowLife: true,
+  rowCars: true,
+  rowNightLit: true,
+  facadeStatic: true,
+  facadeDepth: true,
+  kanbanText: true,
+  parcelFast: true,
+  lots5: true,
+  sodeKanban: true,
+  streetLife: true,
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -558,8 +615,18 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     fabricTall: params.get('fabrictall') !== 'off',
     facadeFamilies: params.get('facadefam') !== 'off',
     nearRow: params.get('nearrow') !== 'off',
-    nearRowNight: params.get('rownight') !== 'off',
+    nearRowNight: params.get('nearrownight') !== 'off',
     parcels: params.get('parcels') !== 'off',
+    rowLife: params.get('rowlife') !== 'off',
+    rowCars: params.get('rowcars') !== 'off',
+    rowNightLit: params.get('rownight') !== 'off',
+    facadeStatic: params.get('facstatic') !== 'legacy',
+    facadeDepth: params.get('facdepth') !== 'off',
+    kanbanText: params.get('kanbantext') !== 'off',
+    parcelFast: params.get('parcelfast') !== 'legacy',
+    lots5: params.get('lots') === 'legacy' ? false : params.get('lots') === 'on' ? true : GFX_DEFAULTS.lots5,
+    sodeKanban: params.get('sode') !== 'off',
+    streetLife: params.get('street') !== 'off',
   }
 }
 

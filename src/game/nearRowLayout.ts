@@ -290,7 +290,7 @@ export const NEAR_ROW_PALETTE = Object.freeze({
  */
 export const NEAR_ROW_NIGHT = Object.freeze({ albedo: 0.12 })
 
-/** The colour multiplier of the strip's fused pieces at `lamp` (DayNight.lampFactor, 0…1); `on` is the `rownight` fuse. */
+/** The colour multiplier of the strip's fused pieces at `lamp` (DayNight.lampFactor, 0…1); `on` is the `nearrownight` fuse (GFX.nearRowNight). */
 export function nearRowNightScalar(lamp: number, on: boolean): number {
   if (!on) return 1
   return 1 + (NEAR_ROW_NIGHT.albedo - 1) * Math.min(1, Math.max(0, lamp))

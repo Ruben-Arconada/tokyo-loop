@@ -239,7 +239,7 @@ test('los fusibles de la cuarta reunión: cinco nacen encendidos y la vista de c
     ['?fabrictall=off', 'fabricTall'],
     ['?facadefam=off', 'facadeFamilies'],
     ['?nearrow=off', 'nearRow'],
-    ['?rownight=off', 'nearRowNight'],
+    ['?nearrownight=off', 'nearRowNight'],
     ['?parcels=off', 'parcels'],
   ]
   for (const [query, key] of cases) {
@@ -259,4 +259,34 @@ test('los fusibles de la cuarta reunión: cinco nacen encendidos y la vista de c
   // Either explicit value travels in the log header: both differ from 'auto'.
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabview=classic', false)), ['cabView=classic'])
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?cabview=wide', false)), ['cabView=wide'])
+})
+
+test('los fusibles de la quinta reunión: diez, todos encendidos por defecto, cada uno con su parámetro', () => {
+  const cases: [string, keyof typeof GFX_DEFAULTS][] = [
+    ['?rowlife=off', 'rowLife'],
+    ['?rowcars=off', 'rowCars'],
+    ['?rownight=off', 'rowNightLit'],
+    ['?facstatic=legacy', 'facadeStatic'],
+    ['?facdepth=off', 'facadeDepth'],
+    ['?kanbantext=off', 'kanbanText'],
+    ['?parcelfast=legacy', 'parcelFast'],
+    ['?lots=legacy', 'lots5'],
+    ['?sode=off', 'sodeKanban'],
+    ['?street=off', 'streetLife'],
+  ]
+  for (const [query, key] of cases) {
+    assert.equal(GFX_DEFAULTS[key], true, key)
+    assert.equal(parseGfxFlags('', false)[key], true, key)
+    assert.equal(parseGfxFlags(query, false)[key], false, query)
+    assert.equal(parseGfxFlags(`?canon&capture&${query.slice(1)}`, true)[key], false, query)
+    assert.deepEqual(activeGfxFlags(parseGfxFlags(query, false)), [`${key}=false`], query)
+  }
+  // The published name of the strip's night albedo moved: `?rownight` is now the houses' lit windows and nothing else.
+  assert.equal(parseGfxFlags('?rownight=off', false).nearRowNight, true)
+  assert.equal(parseGfxFlags('?nearrownight=off', false).rowNightLit, true)
+  // `lots` is the one whose default may be turned off after the independent look: both explicit values are read.
+  assert.equal(parseGfxFlags('?lots=on', false).lots5, true)
+  assert.equal(parseGfxFlags('?lots=1', false).lots5, GFX_DEFAULTS.lots5)
+  // Nothing of the fifth meeting leaks into another fuse.
+  assert.deepEqual(activeGfxFlags(parseGfxFlags('?rowlife=off&rowcars=off&rownight=off&facstatic=legacy&facdepth=off&kanbantext=off&parcelfast=legacy&lots=legacy&sode=off&street=off', false)).length, 10)
 })
