@@ -3077,8 +3077,11 @@ export class Scenery {
     lighthouse.position.set(islandBase.x, 82, islandBase.z)
     this.scene.add(tagGroup(lighthouse, 'enoshima-lighthouse'))
 
-    // ——— Rocks at the waterline: dark, half-drowned.
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0x3d4148, roughness: 1, flatShading: true })
+    // ——— Rocks at the waterline: half-drowned. A weathered grey, not the near-black they were built
+    // with: from the exterior camera a low dark dome on pale sand has no facets to read, and a
+    // blind panel called it, fifteen times over, «a black stain», «a boat's shadow», «a hole in
+    // the beach». The matrices are untouched (the world's fingerprint does not move).
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x73777a, roughness: 1, flatShading: true })
     const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), rockMat, 14)
     const dummy = new THREE.Object3D()
     for (let i = 0; i < 14; i++) {
