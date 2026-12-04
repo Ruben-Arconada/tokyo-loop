@@ -50,7 +50,7 @@ export const MODE_STEPS = {
   minyo: [0, 3, 5, 7, 10],
   /** 都節 — 1 ♭2 4 5 ♭6: the koto and the teahouse. */
   miyakoBushi: [0, 1, 5, 7, 8],
-  /** 陰旋 — 1 ♭2 4 5 ♭7: temples and shrines. */
+  /** 陰旋 — 1 ♭2 4 5 ♭7: the city's koto and shamisen (miyako-bushi going up), and the shakuhachi's honkyoku. Not ritual music: that is ryo and ritsu. */
   inSen: [0, 1, 5, 7, 10],
 } as const satisfies Record<string, readonly number[]>
 
@@ -106,7 +106,7 @@ export const STATION_JINGLE_DEFS: Record<string, JingleDef> = {
       { voice: 'bass', role: 'bass', notes: 'D3:4 | G3:2 A3:2 | E3:2 A3:2 | D3:4' },
     ],
   },
-  // The port where Japanese jazz began: a vibraphone, swung, coming in off the beat on a 6/9 chord — the wheel turning.
+  // One of the ports where Japanese jazz grew up: a vibraphone, swung, coming in off the beat on a 6/9 chord — the wheel turning.
   yokohama: {
     tonic: 'Bb', mode: 'major', chromatic: [6], bpm: 132, meter: '4/4', swing: SWING,
     parts: [
@@ -115,11 +115,11 @@ export const STATION_JINGLE_DEFS: Record<string, JingleDef> = {
       { voice: 'bass', role: 'bass', notes: 'Bb3:1 D4:1 F4:1 G4:1 | G3:1 Bb3:1 C4:1 E4:1 | C4:1 Eb4:1 F4:1 A3:1 | Bb3:4' },
     ],
   },
-  // Neon under northern snow: glass, very high, falling in threes like flakes past a sign. Lydian, so it glitters instead of resolving.
+  // Neon under northern snow: glass, very high — three flakes falling past a sign and settling, again a step lower, a gust back up, and the first flake again. Lydian, so it glitters instead of resolving.
   susukino: {
     tonic: 'A', mode: 'lydian', bpm: 150, meter: '6/8',
     parts: [
-      { voice: 'glass', role: 'lead', notes: 'E6:.5 D#6:.5 B5:.5 C#6:.5 A5:.5 E5:.5 | D#6:.5 B5:.5 F#5:.5 B5:.5 F#5:.5 D#5:.5 | E5:.5 A5:.5 C#6:.5 E6:1.5 | D#6:.5 C#6:.5 B5:.5 G#5:.5 B5:.5 G#5:.5 | A5:3' },
+      { voice: 'glass', role: 'lead', notes: 'E6:.5 D#6:.5 B5:.5 C#6:1.5 | D#6:.5 C#6:.5 A5:.5 B5:1.5 | E5:.5 A5:.5 C#6:.5 E6:1.5 | E6:.5 D#6:.5 B5:.5 G#5:1.5 | A5:3' },
       { voice: 'pad', role: 'second', notes: 'A3+E4:3 | B3+F#4:3 | A3+E4:3 | B3+E4:3 | A3+E4+A4:3' },
     ],
   },
@@ -127,9 +127,11 @@ export const STATION_JINGLE_DEFS: Record<string, JingleDef> = {
   nishiki: {
     tonic: 'G', mode: 'yo', bpm: 138, meter: '4/4',
     parts: [
-      { voice: 'marimba', role: 'lead', notes: 'G5:.75 D6:.25 D6:.75 E6:.25 D6:.75 C6:.25 A5:1 | C6:.75 A5:.25 G5:.75 A5:.25 C6:.75 D6:.25 E6:1 | G6:.75 E6:.25 D6:.75 C6:.25 D6:.75 E6:.25 D6:.5 C6:.5 | A5:.5 C6:.5 G5:3' },
+      // Bar 2 turns D6 C6 round on purpose: in the other order, A5 C6 A5 G5 A5 C6 D6 is seven notes of the national anthem on its own degrees.
+      { voice: 'marimba', role: 'lead', notes: 'G5:.75 D6:.25 D6:.75 E6:.25 D6:.75 C6:.25 A5:1 | C6:.75 A5:.25 G5:.75 A5:.25 D6:.75 C6:.25 E6:1 | G6:.75 E6:.25 D6:.75 C6:.25 D6:.75 E6:.25 D6:.5 C6:.5 | A5:.5 C6:.5 G5:3' },
       { voice: 'clack', role: 'perc', notes: 'E5:.25 E5:.25 E5:.5 r:1 E5:.5 E5:.5 r:1 | r:1 E5:.5 E5:.5 r:1 E5:.5 E5:.5 | E5:.25 E5:.25 E5:.5 r:1 E5:.5 E5:.5 r:1 | E5:.5 E5:.5 E5:1 r:2' },
-      { voice: 'bass', role: 'bass', notes: 'G3:1 D4:1 G3:1 D4:1 | C4:1 G3:1 C4:1 D4:1 | G3:1 D4:1 G3:1 D4:1 | G3:4' },
+      // A marimba note is gone in a quarter of a second: the bass strikes the tonic again WITH the landing, or "home" is a blip.
+      { voice: 'bass', role: 'bass', notes: 'G3:1 D4:1 G3:1 D4:1 | C4:1 G3:1 C4:1 D4:1 | G3:1 D4:1 G3:1 D4:1 | G3:1 G3:3' },
     ],
   },
   // The old capital: the court lute of the Shōsōin under the held cluster of a shō. Slow, low, no third, nothing in a hurry — the deer bow first.
@@ -154,7 +156,7 @@ export const STATION_JINGLE_DEFS: Record<string, JingleDef> = {
     parts: [
       { voice: 'shamisen', role: 'lead', notes: 'A5:.25 Bb5:.25 A5:1 r:.5 G5:.5 A5:.5 D6:1 | Bb5:.5 A5:.5 G5:.5 Eb5:.5 G5:1 r:.5 A5:.5 | G5:.5 Eb5:.5 D5:3' },
       { voice: 'glocken', role: 'colour', notes: 'r:1.5 D7:.25 A6:.25 r:2 | r:3 A6:.25 D7:.25 r:.5 | r:1.5 A6:.5 D7:2', gain: 0.3 },
-      { voice: 'shamisen', role: 'bass', notes: 'D4:2 A4:2 | G4:2 A4:2 | D4:4', gain: 0.45 },
+      { voice: 'shamisen', role: 'bass', notes: 'D4:2 A4:2 | G4:2 A4:2 | D4:1 D4:3', gain: 0.45 },
     ],
   },
   // A mountain town on festival day: the float's flute over drum and hand gong, in the scale of the work songs.
@@ -170,7 +172,8 @@ export const STATION_JINGLE_DEFS: Record<string, JingleDef> = {
   uji: {
     tonic: 'C', mode: 'majorPentatonic', bpm: 108, meter: '4/4',
     parts: [
-      { voice: 'celesta', role: 'lead', notes: 'A5:.5 G5:.5 A5:.5 G5:.5 A5:.5 G5:.5 D5:1 | E5:.5 D5:.5 E5:.5 D5:.5 G5:2 | A5:.5 G5:.5 E5:.5 D5:.5 C5:1 D5:1 | E5:.5 D5:.5 C5:3' },
+      // The last bar leaps to G5 rather than stepping back to E5: mi-re-do-re-mi-re-do is how a Japanese child's pianica plays «Mary Had a Little Lamb».
+      { voice: 'celesta', role: 'lead', notes: 'A5:.5 G5:.5 A5:.5 G5:.5 A5:.5 G5:.5 D5:1 | E5:.5 D5:.5 E5:.5 D5:.5 G5:2 | A5:.5 G5:.5 E5:.5 D5:.5 C5:1 D5:1 | G5:.5 D5:.5 C5:3' },
       { voice: 'harp', role: 'bass', notes: 'C4:2 G3:2 | A3:2 G3:2 | F3:2 G3:2 | C4+G4:4' },
     ],
   },
@@ -196,15 +199,17 @@ export const STATION_JINGLE_DEFS: Record<string, JingleDef> = {
     parts: [
       { voice: 'bamboo', role: 'lead', notes: 'r:2 F#5:.5 D5:1 B4:.5 | A4:.5 B4:1 D5:.5 E5:1 F#5:1 | D5:.5 E5:1 F#5:.5 A5:1 F#5:.5 E5:.5 | D5:.5 E5:1 B4:2.5' },
       { voice: 'clack', role: 'perc', notes: 'A4:.75 A4:.5 A4:.25 A4:.25 A4:.125 A4:.125 r:2 | r:4 | r:4 | r:1.5 A4:2.5', gain: 0.7 },
-      { voice: 'bass', role: 'bass', notes: 'r:2 B3:2 | A3:2 E4:2 | D4:2 F#4:2 | B3+F#4:4' },
+      // Struck again with the landing, softer: at full force the re-strike and the clack together go over the peak ceiling.
+      { voice: 'bass', role: 'bass', notes: 'r:2 B3:2 | A3:2 E4:2 | D4:2 F#4:2 | B3+F#4:1.5 B3+F#4:2.5:.7' },
     ],
   },
-  // Ramen stalls by the beach at midnight: city pop on an electric piano, the tune leaning on a 3-3-2 over major sevenths.
+  // Ramen stalls by the beach at midnight: city pop on an electric piano, the tune leaning on a 3-3-2 over major sevenths —
+  // and landing on a sixth chord, not on its own major seventh (the root over the 7th is the one voicing city pop avoids).
   fukuoka: {
     tonic: 'E', mode: 'major', bpm: 112, meter: '4/4',
     parts: [
-      { voice: 'epiano', role: 'lead', notes: 'G#5:.75 B5:.75 C#6:.5 B5:.75 G#5:.75 F#5:.5 | A5:.75 F#5:.75 E5:.5 D#5:.75 F#5:.75 A5:.5 | G#5:.75 B5:.75 D#6:.5 E6:2' },
-      { voice: 'epiano', role: 'second', notes: 'r:4 | r:4 | r:2 G#4+B4+D#5:2' },
+      { voice: 'epiano', role: 'lead', notes: 'G#5:.75 B5:.75 C#6:.5 B5:.75 G#5:.75 F#5:.5 | A5:.75 F#5:.75 E5:.5 D#5:.75 F#5:.75 A5:.5 | G#5:.75 B5:.75 C#6:.5 E6:2' },
+      { voice: 'epiano', role: 'second', notes: 'r:4 | r:4 | r:2 G#4+B4+C#5:2' },
       { voice: 'bass', role: 'bass', notes: 'A3:.75 A3:.75 E4:.5 G#3:.75 G#3:.75 D#4:.5 | F#3:.75 F#3:.75 C#4:.5 B3:.75 B3:.75 F#4:.5 | E3:.75 B3:.75 E4:.5 E3:2' },
     ],
   },
@@ -244,10 +249,11 @@ export const STATION_JINGLE_DEFS: Record<string, JingleDef> = {
     ],
   },
   // Light through zelkova leaves: a kalimba in five — long, long, short, short — the limp of someone strolling and looking up.
+  // The tune limps WITH the bass (3+3+2+2 quavers): a five that only the bass keeps sounds like a four with a beat too many.
   sendai: {
     tonic: 'Ab', mode: 'major', bpm: 144, meter: '5/4',
     parts: [
-      { voice: 'kalimba', role: 'lead', notes: 'C5:1 Eb5:.5 F5:.5 Ab5:1 G5:1 Eb5:1 | Db5:1 F5:.5 G5:.5 Bb5:1 Ab5:1 F5:1 | Eb5:1 G5:.5 Ab5:.5 C6:1 Bb5:.5 Ab5:.5 G5:.5 Eb5:.5 | Ab5:5' },
+      { voice: 'kalimba', role: 'lead', notes: 'C5:1.5 Eb5:1 F5:.5 Ab5:1 G5:1 | Db5:1.5 F5:1 G5:.5 Bb5:1 Ab5:1 | Eb5:1.5 G5:1 Ab5:.5 C6:1 Bb5:.5 G5:.5 | Ab5:5' },
       { voice: 'kalimba', role: 'bass', notes: 'Ab3:1.5 Eb4:1.5 Ab3:1 Eb4:1 | Db4:1.5 Ab4:1.5 Db4:1 Ab4:1 | Eb4:1.5 Bb4:1.5 Eb4:1 Bb3:1 | Ab3+Eb4+C5:5' },
     ],
   },
@@ -257,7 +263,7 @@ export const STATION_JINGLE_DEFS: Record<string, JingleDef> = {
     parts: [
       { voice: 'tsuzumi', role: 'lead', notes: 'B4:.25 B4:.25 C5:.5 E5:1 C5:.25 C5:.25 E5:.5 F#5:1 | E5:.25 E5:.25 F#5:.5 A5:1 F#5:.25 F#5:.25 A5:.5 B5:1 | C6:1.5 B5:.5 A5:.5 F#5:.5 E5:.5 C5:.5 | F#5:.5 C5:.5 B4:3' },
       { voice: 'suzu', role: 'perc', notes: 'C7:2 C7:2 | C7:2 C7:2 | C7:4 | r:1 C7:3', gain: 0.35 },
-      { voice: 'shamisen', role: 'bass', notes: 'B3:2 F#4:2 | E4:2 F#4:2 | C4:2 F#4:2 | B3:4', gain: 0.45 },
+      { voice: 'shamisen', role: 'bass', notes: 'B3:2 F#4:2 | E4:2 F#4:2 | C4:2 F#4:2 | B3:1 B3:3', gain: 0.45 },
     ],
   },
   // Giant screens over the canal: a sequencer running semiquavers, and at the end the line drops an octave — the corridor diving under the city.
@@ -269,10 +275,11 @@ export const STATION_JINGLE_DEFS: Record<string, JingleDef> = {
     ],
   },
   // Canal warehouses and glass lamps — and the town of music boxes. A waltz on a comb, with a leap of a sixth in it.
+  // Both sixths land on a long note: a sixth up to a dotted crotchet and a step down is the opening of «My Bonnie».
   otaru: {
     tonic: 'Db', mode: 'major', bpm: 126, meter: '3/4',
     parts: [
-      { voice: 'musicBox', role: 'lead', notes: 'F5:1 Db6:1.5 C6:.5 | Bb5:1 Ab5:2 | Gb5:1 Eb6:1.5 Db6:.5 | C6:1 Bb5:.5 Ab5:.5 Bb5:1 | Ab5:.5 Bb5:.5 C6:1 Eb6:1 | Db6:3' },
+      { voice: 'musicBox', role: 'lead', notes: 'F5:1 Db6:2 | C6:.5 Bb5:.5 Ab5:2 | Gb5:1 Eb6:2 | Db6:.5 C6:.5 Bb5:.5 Ab5:.5 Bb5:1 | Ab5:.5 Bb5:.5 C6:1 Eb6:1 | Db6:3' },
       { voice: 'musicBox', role: 'second', notes: 'Db4:1 Ab4:1 F4:1 | Db4:1 Ab4:1 F4:1 | Gb4:1 Bb4:1 Eb4:1 | Ab4:1 C5:1 Gb4:1 | Eb4:1 Gb4:1 Ab4:1 | Db4:1 Ab4:1 Db5:1', gain: 0.45 },
     ],
   },
@@ -285,11 +292,12 @@ export const STATION_JINGLE_DEFS: Record<string, JingleDef> = {
       { voice: 'bass', role: 'bass', notes: 'G3:2 D4:2 | G3:2 D4:2 | C4:2 D4:2 | G3+D4:4' },
     ],
   },
-  // Fuji over the rooftops: an ocarina that draws the mountain — up one flank to the summit, down the other — over a harp.
+  // Fuji over the rooftops: an ocarina that draws the cone — a slope that steepens, a leap to the summit with the same note on
+  // either side of it, a shoulder on the way down — over a harp.
   shizuoka: {
     tonic: 'F', mode: 'majorPentatonic', bpm: 108, meter: '4/4',
     parts: [
-      { voice: 'whistle', role: 'lead', notes: 'F5:1.5 G5:.5 A5:1 C6:1 | D6:2 C6:1 A5:1 | G5:1.5 A5:.5 C6:1 G5:1 | F5:4' },
+      { voice: 'whistle', role: 'lead', notes: 'F5:1 G5:.5 A5:.5 C6:1 D6:1 | G6:2 D6:1 C6:1 | A5:1 C6:.5 A5:.5 G5:2 | F5:4' },
       { voice: 'harp', role: 'bass', notes: 'F3:.5 C4:.5 F4:.5 A4:.5 C4:.5 F4:.5 A4:.5 C5:.5 | Bb3:.5 F4:.5 Bb4:.5 D5:.5 F3:.5 C4:.5 F4:.5 A4:.5 | C4:.5 E4:.5 G4:.5 Bb4:.5 C4:.5 E4:.5 G4:.5 Bb4:.5 | F3+C4+A4:4', gain: 0.5 },
     ],
   },
@@ -331,7 +339,8 @@ export const STATION_JINGLE_DEFS: Record<string, JingleDef> = {
   kobe: {
     tonic: 'Eb', mode: 'major', bpm: 168, meter: '3/4',
     parts: [
-      { voice: 'musette', role: 'lead', notes: 'G5:.5 Ab5:.5 G5:.5 F5:.5 G5:1 | Bb5:2 G5:1 | Ab5:.5 Bb5:.5 Ab5:.5 G5:.5 Ab5:1 | C6:2 Eb6:1 | Bb5:.5 C6:.5 Bb5:.5 Ab5:.5 Bb5:1 | D6:2 F6:1 | F6:.5 Eb6:.5 D6:.5 C6:.5 D6:1 | Eb6:3' },
+      // Bar 3 turns from below: from above — four quavers, then a leap of a third — it came close to a film theme still under copyright.
+      { voice: 'musette', role: 'lead', notes: 'G5:.5 Ab5:.5 G5:.5 F5:.5 G5:1 | Bb5:2 G5:1 | Ab5:.5 G5:.5 Ab5:.5 Bb5:.5 Ab5:1 | C6:2 Eb6:1 | Bb5:.5 C6:.5 Bb5:.5 Ab5:.5 Bb5:1 | D6:2 F6:1 | F6:.5 Eb6:.5 D6:.5 C6:.5 D6:1 | Eb6:3' },
       { voice: 'musette', role: 'second', notes: 'r:1 G4+Bb4:2 | r:1 G4+Bb4:2 | r:1 Ab4+C5:2 | r:1 Ab4+C5:2 | r:1 Ab4+D5:2 | r:1 Ab4+D5:2 | r:1 Ab4+D5:2 | G4+Bb4+Eb5:3', gain: 0.3 },
       { voice: 'bass', role: 'bass', notes: 'Eb3:3 | Bb3:3 | F3:3 | C4:3 | Bb3:3 | F3:3 | Bb3:3 | Eb3:3' },
     ],
@@ -341,7 +350,7 @@ export const STATION_JINGLE_DEFS: Record<string, JingleDef> = {
     tonic: 'A', mode: 'yonanukiMinor', bpm: 112, meter: '4/4', swing: SWING,
     parts: [
       { voice: 'chip', role: 'lead', notes: 'E5:.5 F5:.5 E5:.5 C5:.5 A4:1 r:.5 E5:.5 | B4:.5 C5:.5 E5:.5 A5:1.5 E6:.5 E6:.5 | F5:.5 E5:.5 C5:.5 B4:.5 C5:1 E5:.5 B4:.5 | A4:.5 E5:.5 A5:3' },
-      { voice: 'bass', role: 'bass', notes: 'A3:1 E4:1 A3:1 E4:1 | A3:1 E4:1 A3:1 E4:1 | F3:1 C4:1 E3:1 B3:1 | A3:4' },
+      { voice: 'bass', role: 'bass', notes: 'A3:1 E4:1 A3:1 E4:1 | A3:1 E4:1 A3:1 E4:1 | F3:1 C4:1 E3:1 B3:1 | A3:1 A3:3' },
     ],
   },
   // Shop windows and the dance bands of the thirties, and the capital just ahead: a clarinet out for a stroll, each step ornamented from the semitone below.

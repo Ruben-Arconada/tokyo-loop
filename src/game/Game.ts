@@ -1650,9 +1650,12 @@ export class Game {
   private teleportToStation(idx: number, announce = true, landingUnits = 300) {
     if (!this.started) return
     // Abandon any in-progress stop cleanly: melody off, sprites back to
-    // their queues, no transfer left half-counted.
+    // their queues, no transfer left half-counted. «Melody off» is both
+    // halves: no next pass, and the one in the air faded out rather than
+    // ringing on at the landing point.
     this.transfer = null
     this.stopStationMelody()
+    audio.silenceStationMelody()
     this.passengers.endBoarding()
 
     // The landing has to sit BEHIND this station's own announcement threshold,

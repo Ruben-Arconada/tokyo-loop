@@ -30,7 +30,17 @@ export class RecordingParam {
     this.events.push({ kind: 'linear', value, time })
     return this
   }
+  /**
+   * Stricter than recording: an exponential ramp has to start from a value
+   * of its own sign. A browser throws on a target of zero, and from a value
+   * of zero it holds zero to the end and then jumps — an attack written that
+   * way is silent and then clicks, which a test that only reads the events
+   * would never notice.
+   */
   exponentialRampToValueAtTime(value: number, time: number) {
+    const from = this.last ? this.last.value : this.value
+    if (!(value > 0 || value < 0)) throw new RangeError(`an exponential ramp to ${value}`)
+    if (!(from * value > 0)) throw new RangeError(`an exponential ramp from ${from} to ${value}: it holds and then jumps`)
     this.events.push({ kind: 'exp', value, time })
     return this
   }
@@ -62,12 +72,19 @@ export class RecordingNode {
     if (dst instanceof RecordingParam) dst.inputs.push(this)
     return dst
   }
+  /** A source starts once: a browser throws InvalidStateError on the second start(). */
   start(when = 0) {
+    if (this.startedAt !== null) throw new Error(`a ${this.kind} was started twice`)
     this.startedAt = when
   }
+  /** stop() may be called again — the browser applies the last call — but never before start(). */
   stop(when = 0) {
+    if (this.startedAt === null) throw new Error(`a ${this.kind} was stopped before it was started`)
     this.stoppedAt = when
+    this.stops++
   }
+  /** How many times stop() was called. */
+  stops = 0
   /** Every parameter this node has. */
   get params(): RecordingParam[] {
     return Object.values(this).filter((v): v is RecordingParam => v instanceof RecordingParam)
@@ -99,10 +116,10 @@ export class RecordingContext {
   createStereoPanner() {
     return this.make('panner', { pan: 0 })
   }
-  createBuffer(_channels: number, length: number) {
+  createBuffer(_channels: number, length: number, sampleRate: number) {
     this.buffers++
     const data = new Float32Array(length)
-    return { length, getChannelData: () => data }
+    return { length, sampleRate, duration: length / sampleRate, getChannelData: () => data }
   }
   /** A node to play into that is not counted as part of what the synth built. */
   sink(): RecordingNode {

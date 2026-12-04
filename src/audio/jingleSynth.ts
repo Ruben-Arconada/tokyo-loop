@@ -31,6 +31,23 @@ export interface ScheduledJingle {
   duration: number
   /** Context time at which the last node falls silent (a struck note rings past its written length). */
   tail: number
+  /**
+   * Cuts the pass: every source still due to run at context time `at` stops
+   * AT `at`, notes not yet begun included. It never lengthens anything — a
+   * source already due to stop earlier keeps its own time. The caller fades
+   * what this pass plays into down to zero by `at` first, because stopping
+   * an oscillator mid-swing is a click.
+   *
+   * Without it a pass cut by a fade alone goes on running in silence to its
+   * last written note: up to some 350 nodes for ten seconds, for nobody.
+   */
+  stop(at: number): void
+}
+
+/** A started source and when it is due to stop: what ScheduledJingle.stop() may bring forward. */
+interface Running {
+  node: AudioScheduledSourceNode
+  until: number
 }
 
 /** How much of a written note a held voice actually sounds before letting go: the tonguing between two notes. */
@@ -41,25 +58,39 @@ const CLOSE_S = 0.012
 const MIN_HZ = 40
 const MAX_HZ = 16000
 const clampHz = (hz: number) => Math.min(MAX_HZ, Math.max(MIN_HZ, hz))
-
-const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>()
+/**
+ * A part whose voice has a 1:1 frequency-modulation pair (the electric piano)
+ * goes through a high-pass this low: at 1:1 one sideband lands on 0 Hz, a DC
+ * step under every stroke that nobody hears and that only eats headroom. Q is
+ * in dB for a high-pass — −3.01 is Butterworth, no bump at the corner.
+ */
+const DC_BLOCK_HZ = 20
+const BUTTERWORTH_Q_DB = -3.01
 
 /**
- * One second of white noise per context, from a fixed sequence: it is part of
- * the instruments, so it is the same on every device and in every world.
+ * Noise is a fixed sequence, not a draw: it is part of the instruments, so it
+ * is the same on every device and in every world. Two lengths, one buffer of
+ * each per context. A stroke (a bachi, a knock) is over in a fraction of a
+ * second, and one second serves them all. A held breath or the surf can sound
+ * for nearly five: looped from one second, the surf came round again once a
+ * second, the same second every time, so a held note gets a buffer longer
+ * than any of them sounds (a test holds every noise source to its buffer).
  */
-function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
-  let buffer = noiseBuffers.get(ctx)
+const STROKE_NOISE = { seconds: 1, seed: 0x6a696e67, cache: new WeakMap<BaseAudioContext, AudioBuffer>() }
+const HELD_NOISE = { seconds: 5, seed: 0x77617665, cache: new WeakMap<BaseAudioContext, AudioBuffer>() }
+
+function noiseBuffer(ctx: BaseAudioContext, kind: typeof STROKE_NOISE): AudioBuffer {
+  let buffer = kind.cache.get(ctx)
   if (buffer) return buffer
-  const length = Math.floor(ctx.sampleRate)
+  const length = Math.floor(ctx.sampleRate * kind.seconds)
   buffer = ctx.createBuffer(1, length, ctx.sampleRate)
   const data = buffer.getChannelData(0)
-  let state = 0x6a696e67
+  let state = kind.seed
   for (let i = 0; i < length; i++) {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0
     data[i] = state / 0x80000000 - 1
   }
-  noiseBuffers.set(ctx, buffer)
+  kind.cache.set(ctx, buffer)
   return buffer
 }
 
@@ -73,6 +104,7 @@ function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
 export function scheduleJingle(ctx: BaseAudioContext, sinks: JingleSinks, jingle: Jingle, when: number, volume: number): ScheduledJingle {
   let tail = when
   let noteIndex = 0
+  const running: Running[] = []
   for (const part of jingle.parts) {
     if (part.notes.length === 0) continue
     const spec: VoiceSpec = JINGLE_VOICES[part.voice]
@@ -83,7 +115,16 @@ export function scheduleJingle(ctx: BaseAudioContext, sinks: JingleSinks, jingle
     const bus = ctx.createGain()
     const panner = ctx.createStereoPanner()
     panner.pan.value = part.pan
-    bus.connect(panner)
+    if (spec.ops.some((op) => op.fm?.ratio === 1)) {
+      const dcBlock = ctx.createBiquadFilter()
+      dcBlock.type = 'highpass'
+      dcBlock.frequency.value = DC_BLOCK_HZ
+      dcBlock.Q.value = BUTTERWORTH_Q_DB
+      bus.connect(dcBlock)
+      dcBlock.connect(panner)
+    } else {
+      bus.connect(panner)
+    }
     panner.connect(sinks.dry)
     if (sinks.wet) panner.connect(sinks.wet)
 
@@ -115,19 +156,40 @@ export function scheduleJingle(ctx: BaseAudioContext, sinks: JingleSinks, jingle
 
     let partTail = when
     for (const note of part.notes) {
-      partTail = Math.max(partTail, playNote(ctx, spec, bus, vibrato, when + note.start, note, noteIndex++))
+      partTail = Math.max(partTail, playNote(ctx, spec, bus, vibrato, when + note.start, note, noteIndex++, running))
     }
     for (const lfo of lfos) {
       lfo.start(when)
       lfo.stop(partTail)
+      running.push({ node: lfo, until: partTail })
     }
     tail = Math.max(tail, partTail)
   }
-  return { duration: jingle.duration, tail }
+  return {
+    duration: jingle.duration,
+    tail,
+    stop(at: number) {
+      for (const source of running) {
+        // A second stop() replaces the first, so one that is already due earlier is left alone.
+        if (source.until <= at) continue
+        source.node.stop(at)
+        source.until = at
+      }
+    },
+  }
 }
 
-/** One note of one voice. Returns the context time at which its last node stops. */
-function playNote(ctx: BaseAudioContext, spec: VoiceSpec, out: AudioNode, vibrato: AudioNode | null, t: number, note: JingleNote, index: number): number {
+/** One note of one voice. Returns the context time at which its last node stops; every source it starts goes into `running`. */
+function playNote(
+  ctx: BaseAudioContext,
+  spec: VoiceSpec,
+  out: AudioNode,
+  vibrato: AudioNode | null,
+  t: number,
+  note: JingleNote,
+  index: number,
+  running: Running[],
+): number {
   const f = note.freq
   const held = spec.envelope === 'held'
   // A held note shorter than its own attack still has to arrive somewhere.
@@ -199,14 +261,16 @@ function playNote(ctx: BaseAudioContext, spec: VoiceSpec, out: AudioNode, vibrat
       depth.connect(osc.frequency)
       mod.start(t)
       mod.stop(stopAt)
+      running.push({ node: mod, until: stopAt })
     }
     osc.start(t)
     osc.stop(stopAt)
+    running.push({ node: osc, until: stopAt })
   }
 
   if (spec.noise) {
     const src = ctx.createBufferSource()
-    src.buffer = noiseBuffer(ctx)
+    src.buffer = noiseBuffer(ctx, held ? HELD_NOISE : STROKE_NOISE)
     src.loop = true
     const band = ctx.createBiquadFilter()
     band.type = 'bandpass'
@@ -227,9 +291,12 @@ function playNote(ctx: BaseAudioContext, spec: VoiceSpec, out: AudioNode, vibrat
     band.connect(level)
     // Straight to the part, not through the note's own filter: a plectrum is not the string.
     level.connect(out)
-    // Each note starts somewhere else in the same second of noise, so two strokes are not one sample played twice.
-    src.start(t, (index * 0.137) % 0.9)
-    src.stop(held ? stopAt : t + spec.noise.decay + CLOSE_S + 0.02)
+    // Each note starts somewhere else in its buffer, so two strokes are not one sample played twice
+    // and two breaths are not one breath. (Looped, a note shorter than its buffer never meets itself.)
+    src.start(t, held ? (index * 0.731) % HELD_NOISE.seconds : (index * 0.137) % 0.9)
+    const srcStop = held ? stopAt : t + spec.noise.decay + CLOSE_S + 0.02
+    src.stop(srcStop)
+    running.push({ node: src, until: srcStop })
   }
 
   return stopAt

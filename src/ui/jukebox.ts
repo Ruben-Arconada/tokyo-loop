@@ -28,6 +28,8 @@ export interface JukeboxDeps {
   stop: () => void
   /** What the station is called in the interface language. */
   stationName: (station: StationDef) => string
+  /** Whether the player has the game muted — the one reason for silence the screen can name. */
+  muted: () => boolean
 }
 
 export interface Jukebox {
@@ -70,6 +72,7 @@ export function buildJukebox(deps: JukeboxDeps): Jukebox {
       <div class="jukebox-bar">
         <button class="jukebox-all"></button>
         <button class="jukebox-stop"></button>
+        <button class="btn-close"></button>
       </div>
       <p class="jukebox-status" role="status" aria-live="polite"></p>
       <ol class="jukebox-list">
@@ -83,9 +86,10 @@ export function buildJukebox(deps: JukeboxDeps): Jukebox {
         </li>`,
         ).join('')}
       </ol>
-      <button class="btn-close"></button>
     </div>
   `
+  // Close sits in the top bar, not under the list: with the phone held sideways the card is shorter than
+  // its contents, and a Close at the bottom was clipped out of it — the only way out was a tap beside the card.
 
   // Everything a person reads goes in as text, never as markup.
   const rows = [...el.querySelectorAll<HTMLLIElement>('.jukebox-row')]
@@ -138,7 +142,9 @@ export function buildJukebox(deps: JukeboxDeps): Jukebox {
     const station = STATIONS[index]
     const seconds = deps.play(station.id, source)
     if (seconds <= 0) {
-      status.textContent = tt('jukebox.muted')
+      // Muted is one reason; a phone call, Siri or a trip to the background suspends the sound too, and
+      // telling the tester to unmute a game that is not muted sends them looking for the wrong switch.
+      status.textContent = tt(deps.muted() ? 'jukebox.muted' : 'jukebox.unavailable')
       return
     }
     lit = rows[index]

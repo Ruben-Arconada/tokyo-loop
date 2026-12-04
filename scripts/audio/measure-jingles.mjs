@@ -1,4 +1,4 @@
-// Renders every station jingle in a MUTED headless Chrome and measures the buffer (dev only; no dependencies).
+// Renders every station jingle in a MUTED headless Chrome and measures the buffer (dev only; nothing beyond the repo's own vite).
 //
 //   node scripts/audio/measure-jingles.mjs <chromePort> [--calibrate] [--write] [--out file.json] [--strict]
 //
@@ -26,7 +26,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node
 import { homedir, tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { rolldown } from 'rolldown'
+import { build } from 'vite'
 
 const args = process.argv.slice(2)
 const port = args.find((a) => /^\d+$/.test(a))
@@ -48,16 +48,19 @@ const PEAK_CEILING = 0.9
 /** The most one instrument may peak at, alone, at the level of a lead. */
 const SOLO_CEILING = 0.75
 
-// ——— the synth, bundled exactly as the game ships it ———
+// ——— the synth, bundled exactly as the game ships it (through the repo's own vite, in memory) ———
 const ENTRY = 'virtual:measure-entry'
 const src = (file) => JSON.stringify(`${root}/src/${file}`)
-const bundle = await rolldown({
-  input: ENTRY,
+const built = await build({
+  root,
+  configFile: false,
+  publicDir: false,
   logLevel: 'silent',
   plugins: [
     {
       name: 'measure-entry',
-      resolveId: (id) => (id === ENTRY ? `\0${ENTRY}` : null),
+      // Library mode hands the entry over already joined to `root` (`<root>/virtual:measure-entry`), so the bare name never arrives.
+      resolveId: (id) => (id === ENTRY || id.endsWith(`/${ENTRY}`) ? `\0${ENTRY}` : null),
       load: (id) =>
         id === `\0${ENTRY}`
           ? `export { scheduleJingle } from ${src('audio/jingleSynth.ts')}
@@ -67,9 +70,47 @@ const bundle = await rolldown({
           : null,
     },
   ],
+  build: { write: false, minify: false, lib: { entry: ENTRY, name: 'JL', formats: ['iife'], fileName: () => 'jl.js' } },
 })
-const { output } = await bundle.generate({ format: 'iife', name: 'JL' })
-const synthCode = output[0].code
+const synthCode = (Array.isArray(built) ? built : [built]).flatMap((b) => b.output).find((file) => file.type === 'chunk').code
+
+// ——— what the report is a measurement OF ———
+// The fingerprint covers the scores (and how they compile: role defaults, swing,
+// tuning), every recipe and level, the synth, and both copies of the reference
+// bell — the engine's and the transcription below. test/jingleLevels.test.ts
+// works out the same number from the same texts, so changing any of them without
+// measuring again fails `npm test`. A comment counts too: cheap to re-measure, and
+// never wrong.
+//
+// TEXTS, not what the browser compiled from them: a timeline's frequencies come
+// out of `**`, and two JavaScript engines may round it one unit in the last place
+// apart — the Chrome that measures and the node that tests disagreed on 158 notes.
+// A hash of floats would fail on every machine but the one that rendered.
+const region = (file, tag) => {
+  const text = readFileSync(`${root}/${file}`, 'utf8')
+  const parts = text.split(`// <${tag}>`)
+  if (parts.length !== 2 || parts[1].split(`// </${tag}>`).length !== 2) throw new Error(`${file}: the <${tag}> markers must appear exactly once`)
+  return parts[1].split(`// </${tag}>`)[0]
+}
+/** Read when the report is written, after any `--write`: the levels in the file are then the ones the table measured. */
+const fingerprintText = () =>
+  [
+    readFileSync(`${root}/src/data/jingles.ts`, 'utf8'),
+    readFileSync(`${root}/src/audio/jingleVoices.ts`, 'utf8'),
+    readFileSync(`${root}/src/audio/jingleSynth.ts`, 'utf8'),
+    region('src/audio/AudioEngine.ts', 'reference-bell'),
+    region('scripts/audio/measure-jingles.mjs', 'reference-bell'),
+  ].join('\n')
+const fnv = (text) => {
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
+  return h.toString(16).padStart(8, '0')
+}
+// Fails before minutes of rendering, not after, if a marker has gone missing.
+fingerprintText()
 
 // ——— what runs in the page ———
 async function measureInPage(opts) {
@@ -81,6 +122,13 @@ async function measureInPage(opts) {
   const stations = Object.keys(STATION_JINGLE_DEFS)
   const jingles = stations.map((id) => stationJingle(id))
   const round = (n, d = 2) => (Number.isFinite(n) ? Math.round(n * 10 ** d) / 10 ** d : null)
+  // The very first pass a page builds pays for compiling the synth and making the noise: the number a
+  // player's first stop sees. Timed before anything else has run, on the heaviest score.
+  const heaviest = jingles.reduce((a, b) => (b.parts.reduce((n, p) => n + p.notes.length, 0) > a.parts.reduce((n, p) => n + p.notes.length, 0) ? b : a))
+  const firstCtx = new OfflineAudioContext(2, SR, SR)
+  const firstAt = performance.now()
+  scheduleJingle(firstCtx, { dry: firstCtx.destination }, heaviest, LEAD, opts.volume)
+  const firstCallMs = performance.now() - firstAt
 
   async function render(seconds, build) {
     const ctx = new OfflineAudioContext(2, Math.ceil(seconds * SR), SR)
@@ -93,8 +141,9 @@ async function measureInPage(opts) {
   const renderPart = (jingle, index, gain) =>
     render(LEAD + jingle.duration + PAD, (ctx) => scheduleJingle(ctx, { dry: ctx.destination }, { ...jingle, parts: [{ ...jingle.parts[index], gain, pan: 0 }] }, LEAD, opts.volume))
 
-  // The melody the published game plays: AudioEngine.pluck('bell'), transcribed. It is the reference
-  // every level is set against, so it is rendered by the same means and not taken from a constant.
+  // <reference-bell> The melody the published game plays: AudioEngine.pluck('bell'), transcribed. It is the
+  // reference every level is set against, so it is rendered by the same means and not taken from a constant.
+  // Its dry path only, as the jingles below are measured dry.
   function pluckBell(ctx, freq, startTime, duration, volume) {
     const attack = 0.008
     const release = Math.max(duration * 0.9, 0.15)
@@ -130,6 +179,7 @@ async function measureInPage(opts) {
       osc.stop(stopAt)
     }
   }
+  // </reference-bell>
   const legacyLength = (notes) => notes.reduce((n, note) => n + note.duration, 0)
   const renderLegacy = (notes) =>
     render(LEAD + legacyLength(notes) + 3, (ctx) => {
@@ -367,6 +417,8 @@ async function measureInPage(opts) {
       centroidHz: Math.round(centroid(channels)),
       ringS: round(ringPast(channels, LEAD + jingle.duration)),
       buildMs: round(times[2], 2),
+      /** The slowest of the five: one run is one frame's worth of main thread, and the median hides it. */
+      buildMsWorst: round(times[4], 2),
     })
   }
 
@@ -409,20 +461,9 @@ async function measureInPage(opts) {
   const n = voices.length
   const brightnessAgreement = 1 - (6 * ra.reduce((sum, r, i) => sum + (r - rb[i]) ** 2, 0)) / (n * (n * n - 1))
 
-  // What exactly was measured: every recipe, every level and every score. test/jingleLevels.test.ts works out
-  // the same number from the source, so a voice or a tune changed without measuring again fails `npm test`.
-  const fnv = (text) => {
-    let h = 0x811c9dc5
-    for (let i = 0; i < text.length; i++) {
-      h ^= text.charCodeAt(i)
-      h = Math.imul(h, 0x01000193) >>> 0
-    }
-    return h.toString(16).padStart(8, '0')
-  }
-
+  // What exactly was measured is stamped by the script, from the files (see fingerprintText), not here.
   const offs = rows.map((r) => r.offLu)
   return {
-    measured: fnv(JSON.stringify(JINGLE_VOICES) + JSON.stringify(STATION_JINGLE_DEFS)),
     sampleRate: SR,
     volume: opts.volume,
     calibrated: !!opts.calibrate,
@@ -435,6 +476,9 @@ async function measureInPage(opts) {
       overCeiling: rows.filter((r) => r.peak > opts.peakCeiling).map((r) => r.station),
       peakMax: Math.max(...rows.map((r) => r.peak)),
       buildMsMax: Math.max(...rows.map((r) => r.buildMs)),
+      buildMsWorstRun: Math.max(...rows.map((r) => r.buildMsWorst)),
+      buildMsFirstCall: round(firstCallMs, 2),
+      buildFirstCallStation: heaviest.station,
       legacySpreadLu: round(Math.max(...sounding.map((l) => l.lufs)) - Math.min(...sounding.map((l) => l.lufs))),
       brightnessAgreement: round(brightnessAgreement),
     },
@@ -456,6 +500,20 @@ if (!bin) {
   console.error('no Chrome found: set CHROME_BIN')
   process.exit(2)
 }
+// Somebody else's browser may already be listening on that port — another session's, or a debugging Chrome
+// with real tabs. Attaching to "the first page" there would run minutes of rendering inside whatever it shows.
+const answers = async () => {
+  try {
+    await fetch(`http://127.0.0.1:${port}/json/version`, { signal: AbortSignal.timeout(1000) })
+    return true
+  } catch {
+    return false
+  }
+}
+if (await answers()) {
+  console.error(`port ${port} is already taken by another browser: pick a free one`)
+  process.exit(2)
+}
 const profile = `${tmpdir()}/japan-loop-measure-${port}`
 rmSync(profile, { recursive: true, force: true })
 // --mute-audio is belt and braces: an OfflineAudioContext has no output device at all.
@@ -468,11 +526,12 @@ const done = (code) => {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 let ws
-for (let i = 0; i < 60 && !ws; i++) {
+// Only while the browser this script started is alive: if it died, whatever answers now is not ours.
+for (let i = 0; i < 60 && !ws && proc.exitCode === null; i++) {
   try {
     const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()
     const page = list.find((t) => t.type === 'page')
-    if (page) ws = new WebSocket(page.webSocketDebuggerUrl)
+    if (page && proc.exitCode === null) ws = new WebSocket(page.webSocketDebuggerUrl)
   } catch {}
   if (!ws) await sleep(200)
 }
@@ -506,7 +565,9 @@ let report
 try {
   await send('Runtime.enable')
   await evaluate(`${synthCode}\n;window.JL = JL; true`)
-  report = await evaluate(`(${measureInPage.toString()})(${JSON.stringify({ volume: VOLUME, calibrate: flag('--calibrate'), windowLu: WINDOW_LU, peakCeiling: PEAK_CEILING, soloCeiling: SOLO_CEILING })})`)
+  report = await evaluate(
+    `(${measureInPage.toString()})(${JSON.stringify({ volume: VOLUME, calibrate: flag('--calibrate'), windowLu: WINDOW_LU, peakCeiling: PEAK_CEILING, soloCeiling: SOLO_CEILING })})`,
+  )
 } catch (e) {
   console.error('measurement failed: ' + e.message)
   ws.close()
@@ -538,6 +599,9 @@ if (flag('--calibrate') && flag('--write')) {
   writeFileSync(VOICES_FILE, source)
   console.log(`\nwrote ${report.voices.length} levels to src/audio/jingleVoices.ts`)
 }
+// Stamped now, from the files as they stand. A calibration that was NOT written measured levels that are not in
+// the file, so its report cannot vouch for the file: it gets a stamp no fingerprint will ever match.
+report = { measured: flag('--calibrate') && !flag('--write') ? 'calibrated in memory, not written: not a measurement of the files' : fnv(fingerprintText()), ...report }
 if (outFile) {
   mkdirSync(dirname(resolve(outFile)), { recursive: true })
   writeFileSync(outFile, JSON.stringify(report, null, 1) + '\n')

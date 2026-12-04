@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { STATIONS } from '../../src/data/stations.ts'
-import { leadOf, midiName, stationJingle, type Jingle, type JingleMode } from '../../src/data/jingles.ts'
+import { leadOf, stationJingle, type Jingle, type JingleMode } from '../../src/data/jingles.ts'
 import type { VoiceId } from '../../src/audio/jingleVoices.ts'
 import { allPairs, legacyProfiles, profileOf, type Pair } from './jingleDistance.ts'
 
@@ -23,8 +23,8 @@ import { allPairs, legacyProfiles, profileOf, type Pair } from './jingleDistance
 /** The place, and what the jingle does about it. One line each, in ring order. */
 export const JINGLE_IDEAS: Record<string, string> = {
   tokyo: 'La gran terminal: un carillón de campanas tubulares, una fanfarria con puntillo que sube el acorde de tónica y baja andando.',
-  yokohama: 'El puerto donde nació el jazz japonés: vibráfono con swing que entra a contratiempo sobre un acorde 6/9 — la noria girando.',
-  susukino: 'Neón bajo la nieve del norte: cristal muy agudo cayendo de tres en tres, como copos delante de un rótulo. Lidio: brilla en vez de resolver.',
+  yokohama: 'Uno de los puertos donde creció el jazz japonés: vibráfono con swing que entra a contratiempo sobre un acorde 6/9 — la noria girando.',
+  susukino: 'Neón bajo la nieve del norte: cristal muy agudo — tres copos que caen delante de un rótulo y se posan, otra vez un escalón más abajo, una ráfaga que sube y el primer copo de nuevo. Lidio: brilla en vez de resolver.',
   nishiki: 'La cocina de Kioto: un cuchillo sobre la tabla y una marimba que salta con el puntillo de una canción de mercado.',
   nara: 'La antigua capital: el laúd de corte (biwa) bajo el acorde tenido de un shō. Lento, grave, sin tercera — los ciervos saludan primero.',
   koyasan: 'Monasterios entre cedros: un golpe de la gran campana y un shakuhachi que encuentra su nota desde abajo. Sin compás: una respiración.',
@@ -39,12 +39,12 @@ export const JINGLE_IDEAS: Record<string, string> = {
   hiroshima: 'Tranvías cruzando un delta: la campana de dos golpes del tranvía ES el motivo — «chin-chin» — y escala abajo. Glockenspiel brillante.',
   chukagai: 'Farolillos y vapor: un gong de ópera y un salterio (yangqin) corriendo por las teclas negras.',
   nagoya: 'Los delfines dorados del castillo, uno frente a otro: dos coros de metales, uno llama y el otro responde más grave, con oro por encima.',
-  sendai: 'Luz entre hojas de zelkova: una kalimba en cinco — larga, larga, corta, corta — el paso de quien pasea mirando hacia arriba.',
+  sendai: 'Luz entre hojas de zelkova: una kalimba en cinco — larga, larga, corta, corta, la melodía cojeando junto al bajo — el paso de quien pasea mirando hacia arriba.',
   'fushimi-inari': 'Mil torii monte arriba: los cascabeles del santuario y el tambor del zorro llamando dos veces — «kon-kon» — en cada puerta, cada una un escalón más alta.',
   dotonbori: 'Pantallas gigantes sobre el canal: un secuenciador en semicorcheas y, al final, la línea cae una octava — el corredor que se mete bajo la ciudad.',
   otaru: 'Almacenes del canal, lámparas de vidrio y la ciudad de las cajas de música: un vals en peine metálico con un salto de sexta.',
   yoshino: 'Una montaña que florece en cuatro niveles: cuatro células descendentes, cada una empezando más arriba, y luego caen los pétalos.',
-  shizuoka: 'El Fuji sobre los tejados: una ocarina que dibuja la montaña — sube una ladera hasta la cima y baja por la otra — sobre un arpa.',
+  shizuoka: 'El Fuji sobre los tejados: una ocarina que dibuja el cono — una ladera que se empina, un salto a la cima con la misma nota a cada lado, un hombro al bajar — sobre un arpa.',
   kawasaki: 'Fábricas convertidas en torres de cristal: un pistón de acero golpeado, grave-agudo, cuya nota alta va subiendo hasta abrirse.',
   kamakura: 'El Gran Buda y el mar detrás del andén: oleaje, seis notas en un cuenco (rin) y la campana del templo para cerrar. Sin compás.',
   enoshima: 'El faro al final del puente: una barcarola de arpa, cada compás una ola, la lámpara girando una vez por compás — y la séptima menor de una canción isleña.',
@@ -113,9 +113,45 @@ const VOICE_ES: Record<VoiceId, string> = {
 /** How many notes of the tune the card shows: enough to hum it, short enough for a table. */
 const MOTIF_NOTES = 10
 
+/**
+ * Semitones from the tonic up to the major key whose signature the mode is
+ * written in: C lydian is written in G, F aeolian in A♭, an in-sen or a
+ * miyako-bushi (the phrygian family) a major sixth up — A in-sen is F major,
+ * so its second is B♭, never A♯.
+ */
+const PARENT_MAJOR: Record<JingleMode, number> = {
+  major: 0,
+  majorPentatonic: 0,
+  lydian: 7,
+  mixolydian: 5,
+  yo: 5,
+  dorian: 10,
+  aeolian: 3,
+  yonanukiMinor: 3,
+  minyo: 3,
+  miyakoBushi: 8,
+  inSen: 8,
+}
+/** F, B♭, E♭, A♭, D♭: the major keys written with flats (F♯ is written with sharps). */
+const FLAT_MAJORS = new Set([5, 10, 3, 8, 1])
+const SHARP_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
+const FLAT_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B']
+const LETTER_PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
+
+/** The names the key spells its notes with: Yokohama's B♭ major reads `B♭4 D5 F5`, not `A♯4 D5 F5`. */
+function spelling(jingle: Jingle): readonly string[] {
+  const { tonic, mode } = jingle.def
+  if (tonic.includes('#')) return SHARP_NAMES
+  if (tonic.includes('b')) return FLAT_NAMES
+  return FLAT_MAJORS.has((LETTER_PC[tonic[0]] + PARENT_MAJOR[mode]) % 12) ? FLAT_NAMES : SHARP_NAMES
+}
+
+const noteName = (names: readonly string[], midi: number) => `${names[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`
+
 /** The opening of the tune in note names, bar lines kept: `D5 A4 D5 F♯5 A5 | B5 A5 …`. */
 function motif(jingle: Jingle): string {
   const lead = leadOf(jingle)
+  const names = spelling(jingle)
   const out: string[] = []
   let bar = 0
   let barEnd = lead.bars[0]
@@ -124,7 +160,7 @@ function motif(jingle: Jingle): string {
       barEnd += lead.bars[++bar]
       if (i > 0) out.push('|')
     }
-    out.push(midiName(note.midi).replace('#', '♯'))
+    out.push(noteName(names, note.midi))
   }
   return out.join(' ') + (lead.notes.length > MOTIF_NOTES ? ' …' : '')
 }

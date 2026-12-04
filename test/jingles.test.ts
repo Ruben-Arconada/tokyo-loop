@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -20,15 +21,19 @@ import { getStationMelody } from '../src/data/melodies.ts'
 import { JINGLE_VOICES } from '../src/audio/jingleVoices.ts'
 import { GFX_DEFAULTS, activeGfxFlags, parseGfxFlags } from '../src/game/gfxFlags.ts'
 import {
+  LATE_LEAD_S,
   OPENING_SECONDS,
   allPairs,
   compareOpening,
   compareWhole,
+  heardFirst,
   leadIntervals,
+  legacyProfiles,
+  legacyRootHz,
   profileOf,
-  profileOfNotes,
   sharedContour,
   sharedFigure,
+  timbreDistance,
   type JingleProfile,
   type Pair,
 } from './support/jingleDistance.ts'
@@ -56,11 +61,14 @@ const PAIRS = allPairs(PROFILES)
 // How far apart two jingles have to be.
 //
 // 0 is "the same tune on the same instrument", 1 is "nothing in common". The
-// floors sit a little under the closest pair the composed set has today, so
-// a new jingle (or an edit) that drifts into a neighbour fails and names it.
+// floors are a RATCHET, not a verdict: they sit a little under the closest
+// pair the composed set had when it was written, so a new jingle (or an edit)
+// that drifts into a neighbour fails and names it. They do not prove that a
+// listener tells every pair apart — no number here has been checked against
+// ears, and the closest pairs are on the listening list in docs/JINGLES.md.
 // For scale: among the old drawn melodies one pair in five is under 0.33 on
-// the tune, more than half open alike, and the three identical pairs sit at
-// 0.01.
+// the tune, about one in four opens closer than 0.32, and the three identical
+// pairs sit at 0.01.
 // ————————————————————————————————————————————————————————————————
 
 /** The tunes alone — every jingle on the same piano. */
@@ -149,7 +157,20 @@ test('the tune stays inside the scale on its card (plus the chromatic notes it d
   }
 })
 
+/**
+ * The endings with nothing under the landing note: the tune comes home alone,
+ * on purpose (a bell's ring, a music box running down). Declared, so that a
+ * bass lost by accident is not waved through as one of them.
+ */
+const BARE_ENDINGS = ['koyasan', 'takayama', 'otaru', 'kamakura']
+
 test('every jingle ends at home: the tune closes on the tonic, on a long note, over the tonic in the bass', () => {
+  // On paper: written lengths, not how long a struck note really rings. A plucked bass struck half a
+  // second before the landing has died away by then in three. Kawasaki and Hiroshima land on a tonic that
+  // rings on alone; Yokohama's ending is on the listening list, as its D5+F5 may be heard as the bass. The
+  // five whose own last note is a short knock (marimba, shamisen, bamboo, tsuzumi, chip) strike the bass
+  // again with it instead: without it, home was a click.
+  const bare: string[] = []
   for (const jingle of JINGLES) {
     const tonic = pitchClass(jingle.def.tonic)
     const lead = leadOf(jingle).notes
@@ -161,10 +182,14 @@ test('every jingle ends at home: the tune closes on the tonic, on a long note, o
     // Whatever is lowest when the tune lands has to be the tonic too, or "home" is a first inversion.
     const under = jingle.parts.filter((p) => p.role === 'bass' || p.role === 'second')
     const sounding = under.flatMap((p) => p.notes.filter((n) => n.start <= last.start + 1e-9 && n.start + n.duration >= last.start + last.duration * 0.5))
-    if (sounding.length === 0) continue
+    if (sounding.length === 0) {
+      bare.push(jingle.station)
+      continue
+    }
     const lowest = sounding.reduce((a, b) => (a.midi <= b.midi ? a : b))
     assert.equal(((lowest.midi % 12) + 12) % 12, tonic, `${jingle.station}: the lowest note under the ending is ${midiName(lowest.midi)}`)
   }
+  assert.deepEqual(bare, BARE_ENDINGS, 'the jingles that land with nothing under them are not the ones declared')
 })
 
 test('every note is one a phone can play, and every voice exists', () => {
@@ -221,16 +246,16 @@ test('no two stations share their lead instrument', () => {
   assert.deepEqual(shared, [], 'the first thing the ear files a jingle under is what it is played on')
 })
 
-test('the tunes differ even on one instrument: no pair is close in contour, rhythm, mode, pace, register and metre at once', () => {
+test('ratchet — as tunes alone (every jingle on one piano), no pair has drifted closer than the set was written', () => {
   assert.equal(PAIRS.length, (30 * 29) / 2)
   assertNone(PAIRS.filter((p) => p.whole.tune < MIN_TUNE), `closer than ${MIN_TUNE} as tunes`)
 })
 
-test('…and with their instruments, no pair sounds alike', () => {
+test('ratchet — with their instruments, no pair has drifted closer as sound', () => {
   assertNone(PAIRS.filter((p) => p.whole.sound < MIN_SOUND), `closer than ${MIN_SOUND} as sound`)
 })
 
-test(`a station is told from every other inside its first ${OPENING_SECONDS} seconds`, () => {
+test(`ratchet — no pair has drifted closer in its first ${OPENING_SECONDS} seconds, judged by what is heard first`, () => {
   assertNone(PAIRS.filter((p) => p.opening.tune < MIN_OPENING_TUNE), `whose openings are closer than ${MIN_OPENING_TUNE} as tunes`)
   assertNone(PAIRS.filter((p) => p.opening.sound < MIN_OPENING_SOUND), `whose openings are closer than ${MIN_OPENING_SOUND} as sound`)
   // The window is not empty for anyone: something of the jingle's own has to be IN it.
@@ -238,6 +263,28 @@ test(`a station is told from every other inside its first ${OPENING_SECONDS} sec
     const heard = p.lead.filter((n) => n.start < OPENING_SECONDS).length + p.others.reduce((n, o) => n + o.starts.filter((s) => s < OPENING_SECONDS).length, 0)
     assert.ok(heard >= 2, `${p.id}: ${heard} note(s) in the first ${OPENING_SECONDS} s`)
   }
+})
+
+test('the opening is judged by what the platform hears first: a late tune gives the first seconds to the part that spoke before it', () => {
+  // Today three tunes come in after something else has started; each is judged on that part's voice until the tune
+  // arrives. (Karuizawa's bird and pad start together: the bird, on top, is what is followed.)
+  const late = PROFILES.filter((p) => p.lead[0].start > LATE_LEAD_S).map((p) => [p.id, heardFirst(p).voice])
+  assert.deepEqual(Object.fromEntries(late), { koyasan: 'bonsho', arashiyama: 'clack', karuizawa: 'whistle' })
+  for (const p of PROFILES) {
+    const heard = heardFirst(p)
+    // The tune is always in the line, whole and last: the first part only fills the time before it.
+    assert.deepEqual(heard.line.slice(heard.line.length - p.lead.length), p.lead, p.id)
+    for (let i = 1; i < heard.line.length; i++) assert.ok(heard.line[i].start > heard.line[i - 1].start, `${p.id}: the line heard first goes back in time`)
+  }
+  // …and the comparison really judges by it: Koyasan's first seconds are its temple bell, not the shakuhachi
+  // that has not come in yet. ('bonsho' written out rather than heardFirst(), or this would only check itself.)
+  const koyasan = PROFILES.find((p) => p.id === 'koyasan')!
+  const early = PROFILES.filter((p) => p.lead[0].start <= LATE_LEAD_S)
+  for (const other of early) assert.equal(compareOpening(koyasan, other).parts.timbre, timbreDistance('bonsho', other.leadVoice), `koyasan ~ ${other.id}`)
+  assert.ok(
+    early.some((other) => timbreDistance('bonsho', other.leadVoice) !== timbreDistance(koyasan.leadVoice, other.leadVoice)),
+    'the bell and the shakuhachi are equally far from every tune: the check above proves nothing',
+  )
 })
 
 test('no two jingles share a figure: at most five notes in a row with the same steps and the same rhythm', () => {
@@ -279,21 +326,34 @@ test('the set is varied as a whole: metres, modes, tempi and families, not thirt
 // The measure has teeth
 // ————————————————————————————————————————————————————————————————
 
-/** The melodies the game drew until now, for the stations where they made a sound. */
-function legacyProfiles(): JingleProfile[] {
-  return IDS.map((id) => ({ id, notes: getStationMelody(id) }))
-    .filter((m) => m.notes.some((n) => n.freq))
-    .map((m) => profileOfNotes(m.id, m.notes, 'bell', m.notes.find((n) => n.freq)!.freq!))
-}
+test('the old melodies are measured in their own key: the root their generator picked, not their first note', () => {
+  for (const id of IDS) {
+    const notes = getStationMelody(id).filter((n) => n.freq)
+    const root = legacyRootHz(id)
+    if (notes.length === 0) {
+      // The eleven silent ones are exactly the stations the signed shift gives no root.
+      assert.equal(root, undefined, `${id} is silent and yet has a root`)
+      continue
+    }
+    assert.ok(root, `${id} plays and has no root`)
+    // Every template ends on the second degree of its scale, two semitones over the root (melodies.ts says so):
+    // that fixes the root's pitch class, so a copy of the generator that drifted would fail here.
+    const semitones = Math.round(12 * Math.log2(notes[notes.length - 1].freq! / root))
+    assert.equal(((semitones % 12) + 12) % 12, 2, `${id}: the root worked out here is not the one its melody was built on`)
+  }
+})
 
-test('the old drawn melodies FAIL this measure — it is not a bar anything would clear', () => {
-  const pairs = allPairs(legacyProfiles())
+test('the old drawn melodies FAIL this measure — what it catches is copies and near-copies, on any instrument', () => {
+  // Every assertion here is blind to timbre. The old melodies all play on one bell with nothing under
+  // it, so with the instrument counted every pair "opens alike" — that would be the bell failing, not
+  // the tunes, and it is not leaned on.
+  const pairs = allPairs(legacyProfiles(IDS))
   const tooClose = pairs.filter((p) => p.whole.tune < MIN_TUNE)
-  const sameOpening = pairs.filter((p) => p.opening.sound < MIN_OPENING_SOUND)
-  // One pair in five as tunes and more than half as openings — not one unlucky couple.
+  const openAlike = pairs.filter((p) => p.opening.tune < MIN_OPENING_TUNE)
+  // One pair in five as whole tunes and about one in four in its first two seconds — not one unlucky couple.
   assert.equal(pairs.length, 171)
   assert.ok(tooClose.length >= 30, `${tooClose.length} of ${pairs.length} legacy pairs are too close as tunes`)
-  assert.ok(sameOpening.length > pairs.length * 0.5, `${sameOpening.length} of ${pairs.length} legacy pairs open alike`)
+  assert.ok(openAlike.length >= 35, `${openAlike.length} of ${pairs.length} legacy pairs open alike as tunes`)
   // Three pairs were the same melody note for note: Nara and Shirakawa-gō, Uji and Sendai, Kobe and Shinsekai.
   // (0.015: the generator jitters each note's timing by a few percent, so "identical" is not quite zero.)
   const identical = pairs.filter((p) => p.whole.sound < 0.015).map((p) => `${p.a}~${p.b}`)
@@ -354,10 +414,39 @@ const FAMOUS_OPENINGS: Record<string, number[]> = {
   'When the Saints': [4, 1, 2, -7, 4, 1, 2],
   'Frère Jacques': [2, 2, -4, 0, 2, 2, -4, 4, 1, 2],
   'Mary Had a Little Lamb': [-2, -2, 2, 2, 0, 0, -2, 0, 0, 2, 3, 0],
-  'Westminster quarters': [-2, 2, -7, 0, 5, 2, 2, -4, 2, -2, -7],
+  // The whole round of the four bells, 1-2-3-4-5-1 (in E: G♯ F♯ E B | E G♯ F♯ B | E F♯ G♯ E | G♯ E F♯ B | B F♯ G♯ E | G♯ F♯ E B),
+  // which holds the school chime (4-5) and every quarter in it. The list used to carry a run that is none of them.
+  'Westminster quarters': [-2, -2, -5, 5, 4, -2, -7, 5, 2, 2, -4, 4, -4, 2, -7, 0, 7, 2, -4, 4, -2, -2, -5],
 }
 /** Six notes in a row from one of them is a quotation. */
 const QUOTATION_NOTES = 6
+
+/**
+ * 君が代, as semitones over its first note (D C D E G E D E G A G A D' B A G).
+ * Its steps alone are pentatonic commonplaces — Nara and Arashiyama each carry
+ * six of them in a row on other degrees and in another rhythm, and five more
+ * jingles carry five — so it is matched ON ITS DEGREES: the same notes over the
+ * same tonic. Nishiki walked into seven of them that way while these were
+ * being written, and keeps five. Whether a native ear hears the anthem in Nara,
+ * Arashiyama or Nishiki is on the listening list of docs/JINGLES.md.
+ */
+const KIMIGAYO = [0, -2, 0, 2, 5, 2, 0, 2, 5, 7, 5, 7, 12, 9, 7, 5]
+
+/** The longest run of the tune that is `reference` note for note, transposed so its 0 sits on the jingle's tonic (any octave). */
+function quotedOnDegrees(p: JingleProfile, reference: readonly number[]): number {
+  const midi = p.lead.map((n) => Math.round(n.midi))
+  let best = 0
+  for (let i = 0; i < midi.length; i++) {
+    for (let j = 0; j < reference.length; j++) {
+      const shift = midi[i] - reference[j]
+      if ((((shift - p.tonic) % 12) + 12) % 12 !== 0) continue
+      let k = 0
+      while (i + k < midi.length && j + k < reference.length && midi[i + k] - reference[j + k] === shift) k++
+      best = Math.max(best, k)
+    }
+  }
+  return best
+}
 
 test('no jingle walks into a tune everybody already knows', () => {
   for (const profile of PROFILES) {
@@ -366,19 +455,41 @@ test('no jingle walks into a tune everybody already knows', () => {
       const shared = sharedContour(steps, opening)
       assert.ok(shared < QUOTATION_NOTES, `${profile.id} has ${shared} notes in a row of ${title}`)
     }
+    const anthem = quotedOnDegrees(profile, KIMIGAYO)
+    assert.ok(anthem < QUOTATION_NOTES, `${profile.id} has ${anthem} notes in a row of the national anthem, on its degrees`)
   }
 })
 
 test('the tripwire trips: a tune that quotes one of them is caught', () => {
   const quoting = [2, ...FAMOUS_OPENINGS['Sakura Sakura'].slice(0, 6), -5]
   assert.ok(sharedContour(quoting, FAMOUS_OPENINGS['Sakura Sakura']) >= QUOTATION_NOTES)
+  // The school chime, in any key, is in the round.
+  assert.ok(sharedContour([-4, 2, -7, 0, 7, 2, -4], FAMOUS_OPENINGS['Westminster quarters']) >= 8)
+  // The anthem on its degrees is caught in any key; the same steps a tone higher over the same tonic are not.
+  const anthem = (tonic: number, offset: number): JingleProfile => ({
+    id: 'probe',
+    lead: KIMIGAYO.slice(3, 10).map((d, i) => ({ start: i * 0.5, midi: 60 + tonic + offset + d })),
+    leadVoice: 'harp',
+    others: [],
+    tonic,
+    barBeats: 4,
+    meter: '4/4',
+    swung: false,
+  })
+  for (const tonic of [0, 5, 7, 10]) {
+    assert.equal(quotedOnDegrees(anthem(tonic, 0), KIMIGAYO), 7, `in ${tonic}`)
+    assert.ok(quotedOnDegrees(anthem(tonic, 2), KIMIGAYO) < QUOTATION_NOTES, `a tone off, in ${tonic}`)
+  }
 })
 
 test('the scores name no railway, no company and no real melody', () => {
   for (const file of ['../src/data/jingles.ts', '../src/audio/jingleVoices.ts']) {
     const source = readFileSync(join(here, file), 'utf8')
-    // The header says what is NOT here, once; nothing else may.
-    const body = source.slice(source.indexOf('import type'))
+    // The header of the scores says what is NOT here, once; nothing after it may. The voice table has
+    // no import to start from: it is read whole. (Starting at a missing import read ONE character.)
+    const at = source.indexOf('import type')
+    const body = at >= 0 ? source.slice(at) : source
+    assert.ok(body.length > source.length / 2, `${file}: the scan reads ${body.length} of ${source.length} characters`)
     for (const brand of [/\bJR\b/, /Yamanote/i, /山手/, /Keikyu|京急/i, /Tokyu|東急/i, /Odakyu|小田急/i, /Seibu|西武/i, /Hankyu|阪急/i, /Shinkansen|新幹線/i, /Suica|PASMO/i, /Yamaha|Roland|Korg/i]) {
       assert.ok(!brand.test(body), `${file} mentions ${brand}`)
     }
@@ -400,34 +511,49 @@ test('the jingles are composed, not drawn: nothing in them asks for a random num
   assert.equal(fingerprint(again), fingerprint(JINGLES))
 })
 
-test('?seed= changes the world and not one note of any jingle — nor of the legacy melodies', async () => {
-  const g = globalThis as { window?: unknown }
-  const had = Object.hasOwn(g, 'window')
-  const before = g.window
-  const fresh = <T>(path: string, tag: string): Promise<T> => import(`${new URL(path, import.meta.url).href}?world=${tag}`) as Promise<T>
-  type Scores = typeof import('../src/data/jingles.ts')
-  type Rng = typeof import('../src/game/Rng.ts')
-  type Melodies = typeof import('../src/data/melodies.ts')
-  const legacyPrint = (m: Melodies) => JSON.stringify(IDS.map((id) => m.getStationMelody(id).map((n) => [n.freq, n.duration])))
-  try {
-    const worlds: { seed: string; jingles: string; legacy: string }[] = []
-    for (const [tag, search] of [['a', ''], ['b', '?seed=otro-japon'], ['c', '?canon&seed=tercero&jingles=legacy']] as const) {
-      g.window = { location: { search } }
-      // A fresh copy of each module, loaded with that URL in the address bar.
-      const rng = await fresh<Rng>('../src/game/Rng.ts', tag)
-      const scores = await fresh<Scores>('../src/data/jingles.ts', tag)
-      const melodies = await fresh<Melodies>('../src/data/melodies.ts', tag)
-      worlds.push({ seed: rng.WORLD_SEED, jingles: fingerprint(IDS.map((id) => scores.stationJingle(id)!)), legacy: legacyPrint(melodies) })
-    }
-    // The control: the seed really did change, so the comparison below means something.
-    assert.deepEqual(worlds.map((w) => w.seed), ['japan-loop-0.5-world-1', 'otro-japon', 'tercero'])
-    for (const world of worlds) {
-      assert.equal(world.jingles, fingerprint(JINGLES), `the jingles changed in world «${world.seed}»`)
-      assert.equal(world.legacy, worlds[0].legacy, `the legacy melodies changed in world «${world.seed}»`)
-    }
-  } finally {
-    if (had) g.window = before
-    else delete g.window
+test('?seed= changes the world and not one note of any jingle — nor of the legacy melodies', () => {
+  // Each world in a process of its own, with that URL in the address bar before anything is imported.
+  // In one process a module is evaluated once: loading the scores again here under another URL would
+  // re-run the scores alone and hand them the Rng.ts already loaded under THIS one, so a seed reaching
+  // a note through Rng — the one way the house allows it to travel — would never be seen.
+  const url = (path: string) => new URL(path, import.meta.url).href
+  // The address is there every way a page can read it — window.location, a bare location, the document's
+  // own URL — so a score that went looking for the seed by any of them would find it, and fail.
+  const child = `
+    const href = 'https://ruben-arconada.github.io/tokyo-loop/' + process.env.JL_SEARCH
+    const loc = new URL(href)
+    globalThis.window = { location: loc }
+    globalThis.location = loc
+    globalThis.document = { URL: href, documentURI: href, baseURI: href, location: loc }
+    const rng = await import(${JSON.stringify(url('../src/game/Rng.ts'))})
+    const scores = await import(${JSON.stringify(url('../src/data/jingles.ts'))})
+    const melodies = await import(${JSON.stringify(url('../src/data/melodies.ts'))})
+    const ids = JSON.parse(process.env.JL_IDS)
+    process.stdout.write(JSON.stringify({
+      seed: rng.WORLD_SEED,
+      jingles: JSON.stringify(ids.map((id) => scores.stationJingle(id))),
+      legacy: JSON.stringify(ids.map((id) => melodies.getStationMelody(id))),
+    }))
+  `
+  const worlds: { seed: string; jingles: string; legacy: string }[] = []
+  for (const search of ['', '?seed=otro-japon', '?canon&seed=tercero&jingles=legacy']) {
+    const run = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', child], {
+      env: { ...process.env, JL_SEARCH: search, JL_IDS: JSON.stringify(IDS) },
+      encoding: 'utf8',
+      timeout: 60_000,
+    })
+    assert.equal(run.status, 0, `the world «${search}» did not load: ${run.stderr}`)
+    worlds.push(JSON.parse(run.stdout))
+  }
+  // The control: each process really was in another world — the seed it read is the one the scores would see.
+  assert.deepEqual(
+    worlds.map((w) => w.seed),
+    ['japan-loop-0.5-world-1', 'otro-japon', 'tercero'],
+  )
+  const home = { jingles: JSON.stringify(IDS.map((id) => stationJingle(id))), legacy: JSON.stringify(IDS.map((id) => getStationMelody(id))) }
+  for (const world of worlds) {
+    assert.equal(world.jingles, home.jingles, `the jingles changed in world «${world.seed}»`)
+    assert.equal(world.legacy, home.legacy, `the legacy melodies changed in world «${world.seed}»`)
   }
 })
 

@@ -47,8 +47,8 @@ export interface JingleProfile {
   lead: TuneNote[]
   /** The instrument the melody is on. A name outside the voice table (the old 'bell') only ever equals itself. */
   leadVoice: string
-  /** Every other part: what it is played on and when its notes begin. */
-  others: { voice: string; starts: number[] }[]
+  /** Every other part: what it is played on, when its notes begin, and its line (the top note where it strikes a chord). */
+  others: { voice: string; starts: number[]; line: TuneNote[] }[]
   /** Pitch class of the tonic, 0–11. */
   tonic: number
   /** Crotchets in a bar; 0 for unmetred. */
@@ -58,13 +58,20 @@ export interface JingleProfile {
   swung: boolean
 }
 
+/** A part as a line a listener could follow: one note per onset, the top one of a chord. */
+function lineOf(notes: readonly { start: number; midi: number }[]): TuneNote[] {
+  const top = new Map<number, number>()
+  for (const n of notes) top.set(n.start, Math.max(top.get(n.start) ?? -Infinity, n.midi))
+  return [...top].sort((a, b) => a[0] - b[0]).map(([start, midi]) => ({ start, midi }))
+}
+
 export function profileOf(jingle: Jingle): JingleProfile {
   const lead = leadOf(jingle)
   return {
     id: jingle.station,
     lead: lead.notes.map((n) => ({ start: n.start, midi: n.midi })),
     leadVoice: lead.voice,
-    others: jingle.parts.filter((p) => p !== lead).map((p) => ({ voice: p.voice, starts: p.notes.map((n) => n.start) })),
+    others: jingle.parts.filter((p) => p !== lead).map((p) => ({ voice: p.voice, starts: p.notes.map((n) => n.start), line: lineOf(p.notes) })),
     tonic: pitchClass(jingle.def.tonic),
     barBeats: METER_BEATS[jingle.def.meter] ?? 0,
     meter: jingle.def.meter,
@@ -215,24 +222,49 @@ export function compareWhole(a: JingleProfile, b: JingleProfile): Likeness {
   )
 }
 
+/**
+ * A tune that has not begun by now has been beaten to the ear by whatever played first. Set between the
+ * latest tune that still speaks first (Yokohama's, 0.30 s in, over a bass already sounding) and the
+ * earliest that does not (Koyasan's, 0.52 s in, after the temple bell). test/jingles.test.ts pins which
+ * three fall past it.
+ */
+export const LATE_LEAD_S = 0.5
+
+/**
+ * What a listener follows at the start: the tune — unless it comes in late and
+ * another part has already spoken, and then that part until the tune arrives.
+ * Its voice is the one heard first. (A bird held over a pad for a second and a
+ * half is what the platform hears of Karuizawa first, whatever plays the tune.)
+ */
+export function heardFirst(p: JingleProfile): { line: TuneNote[]; voice: string } {
+  const entry = p.lead.length ? p.lead[0].start : Infinity
+  if (entry <= LATE_LEAD_S) return { line: p.lead, voice: p.leadVoice }
+  // The earliest part; of two that start together, the higher — the ear follows the top of the sound.
+  const before = p.others.filter((o) => o.line.length && o.line[0].start < entry).sort((x, y) => x.line[0].start - y.line[0].start || y.line[0].midi - x.line[0].midi)[0]
+  if (!before) return { line: p.lead, voice: p.leadVoice }
+  return { line: [...before.line.filter((n) => n.start < entry), ...p.lead], voice: before.voice }
+}
+
 /** The two jingles, as far as a listener has got after `OPENING_SECONDS`. */
 export function compareOpening(a: JingleProfile, b: JingleProfile): Likeness {
-  const head = (p: JingleProfile) => p.lead.filter((n) => n.start < OPENING_SECONDS)
-  const headA = head(a)
-  const headB = head(b)
+  const heardA = heardFirst(a)
+  const heardB = heardFirst(b)
+  const head = (line: readonly TuneNote[]) => line.filter((n) => n.start < OPENING_SECONDS)
+  const headA = head(heardA.line)
+  const headB = head(heardB.line)
   const sounding = (p: JingleProfile) => {
     const voices = new Set<string>()
-    if (head(p).length) voices.add(p.leadVoice)
+    if (head(p.lead).length) voices.add(p.leadVoice)
     for (const o of p.others) if (o.starts.some((s) => s < OPENING_SECONDS)) voices.add(o.voice)
     return voices
   }
-  const onsets = (p: JingleProfile) => head(p).length + p.others.reduce((n, o) => n + new Set(o.starts.filter((s) => s < OPENING_SECONDS)).size, 0)
+  const onsets = (p: JingleProfile) => head(p.lead).length + p.others.reduce((n, o) => n + new Set(o.starts.filter((s) => s < OPENING_SECONDS)).size, 0)
   const entry = (notes: readonly TuneNote[]) => (notes.length ? notes[0].start : OPENING_SECONDS)
   return combine(
     {
       contour: [sequenceDistance(intervalsOf(headA), intervalsOf(headB), intervalCost), 0.34],
       rhythm: [sequenceDistance(gapsOf(headA), gapsOf(headB), durationCost), 0.28],
-      // Does the tune start on the beat, after a breath, or behind a bird?
+      // Does the music start on the beat, after a breath, or behind a bird?
       entry: [Math.min(1, Math.abs(entry(headA) - entry(headB))), 0.12],
       // How busy the first two seconds are, all parts together.
       density: [Math.min(1, Math.abs(Math.log2((onsets(a) + 1) / (onsets(b) + 1)))), 0.12],
@@ -240,7 +272,7 @@ export function compareOpening(a: JingleProfile, b: JingleProfile): Likeness {
       metre: [metreDistance(a, b), 0.06],
     },
     {
-      timbre: [timbreDistance(a.leadVoice, b.leadVoice), 0.65],
+      timbre: [timbreDistance(heardA.voice, heardB.voice), 0.65],
       // What is actually sounding in the window — a gong, a knife, surf.
       ensemble: [jaccard(sounding(a), sounding(b)), 0.35],
     },
@@ -297,14 +329,31 @@ export interface Pair {
 }
 
 /**
+ * The root data/melodies.ts gave a station's melody: its own local hash (not
+ * the shared one) and a SIGNED shift into six roots — copied here because the
+ * published file must not change by a byte. Undefined for the eleven stations
+ * the signed shift sends off the end of the table: they have no key at all,
+ * which is why they are silent.
+ */
+const LEGACY_ROOTS_HZ = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0]
+export function legacyRootHz(id: string): number | undefined {
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
+  return LEGACY_ROOTS_HZ[(h >> 3) % LEGACY_ROOTS_HZ.length]
+}
+
+/**
  * The melodies the published game draws (data/melodies.ts), for the stations
  * where they make a sound — eleven of the thirty have no key and play nothing.
+ * Each is measured in its own key: half of them do not begin on their root,
+ * and reading the first note as the tonic made them look more varied than
+ * they were.
  */
 export function legacyProfiles(ids: readonly string[]): JingleProfile[] {
   return ids
     .map((id) => ({ id, notes: getStationMelody(id) }))
     .filter((m) => m.notes.some((n) => n.freq))
-    .map((m) => profileOfNotes(m.id, m.notes, 'bell', m.notes.find((n) => n.freq)!.freq!))
+    .map((m) => profileOfNotes(m.id, m.notes, 'bell', legacyRootHz(m.id)!))
 }
 
 /** Every pair of a set, measured. */

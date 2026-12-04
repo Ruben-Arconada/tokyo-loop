@@ -3,7 +3,7 @@
 import type { PlayableNote } from '../data/melodies.ts'
 import { ATTENTION_CHIME, RETRO_FANFARE } from '../data/melodies.ts'
 import type { Jingle } from '../data/jingles.ts'
-import { scheduleJingle } from './jingleSynth.ts'
+import { scheduleJingle, type ScheduledJingle } from './jingleSynth.ts'
 import { perfMark, perfTime, perfTimeout } from '../game/PerfLog.ts'
 import { PA_CLIPS, type PaLang } from '../data/paClips.ts'
 import { GFX } from '../game/gfxFlags.ts'
@@ -103,10 +103,20 @@ const MELODY_LOOP_GAP_S = 0.7
  * (scripts/audio/measure-jingles.mjs, docs/JINGLES.md).
  */
 export const JINGLE_VOLUME = 0.4
+/**
+ * How far ahead of now a jingle pass is scheduled. The pass is built part by
+ * part, the tune first, and the build has measured up to tens of milliseconds
+ * on a throttled desktop: a part whose first note is already in the past when
+ * it is built starts at once with its attack gone. The legacy bell's 0.02 is
+ * left as published.
+ */
+export const JINGLE_LEAD_S = 0.1
 /** How often a melody loop that cannot sound yet looks again. */
 const MELODY_LOOP_RETRY_MS = 500
 /** The fade that cuts an audition when the listening screen moves on: long enough not to click, short enough to feel like a cut. */
 const AUDITION_CUT_S = 0.04
+/** The fade that takes a station's jingle away when the train jumps to another station: a jump, so quick, but not a cut. */
+const STATION_JUMP_FADE_S = 0.3
 
 // Brake air. The numbers below are the old one-shot's, re-expressed per
 // SECOND instead of per frame: it took the needle's per-frame step (×12, the
@@ -218,6 +228,17 @@ export class AudioEngine {
   private melodyFreeAt = Number.NEGATIVE_INFINITY
   /** The bus of the pass the listening screen is playing, or null (see auditionJingle). */
   private audition: GainNode | null = null
+  /** That pass, when it is a composed jingle: what stopAudition() stops besides fading the bus. */
+  private auditionPass: ScheduledJingle | null = null
+  /**
+   * The doors-open loop's latest composed pass and its bus. On the platform
+   * the pass in the air rings out, past the doors closing too (an open
+   * question in docs/JINGLES.md). Two things cut it: the listening screen, so
+   * a jingle left ringing behind the pause menu does not play under the first
+   * one auditioned (see cutPlatformPass), and a jump to another station, so it
+   * does not follow the train there (see silenceStationMelody).
+   */
+  private platformPass: { bus: GainNode; pass: ScheduledJingle } | null = null
   /** Where pluck() sends its notes while an audition is being scheduled; null means the usual dry + wet. */
   private pluckOut: AudioNode | null = null
   private autoResumeInstalled = false
@@ -1821,16 +1842,26 @@ export class AudioEngine {
    * A pass is a few hundred nodes built in one go. It happens with the train
    * standing at a platform, and it is timed (`a:jingle`) so a phone that
    * chokes on it shows up in the performance log and not as a mystery hitch.
+   *
+   * The pass plays through a unity bus of its own, which feeds the dry path
+   * and the reverb send exactly as its parts used to directly. Only this
+   * composed path has one: `?jingles=legacy` stays the published bell, routed
+   * as it was.
    */
   playJingle(jingle: Jingle, volume = JINGLE_VOLUME): number {
     const ctx = this.ctx
     if (!ctx || !this.master || !this.live) return 0
-    const lead = 0.03
-    const scheduled = perfTime('a:jingle', () => scheduleJingle(ctx, { dry: this.dryGain!, wet: this.wetSend! }, jingle, ctx.currentTime + lead, volume))
+    const { bus, pass } = perfTime('a:jingle', () => {
+      const bus = ctx.createGain()
+      bus.connect(this.dryGain!)
+      bus.connect(this.wetSend!)
+      return { bus, pass: scheduleJingle(ctx, { dry: bus }, jingle, ctx.currentTime + JINGLE_LEAD_S, volume) }
+    })
+    this.platformPass = { bus, pass }
     // A struck note rings past its written length: a mute must wait for that too.
-    this.holdTail(scheduled.tail)
-    this.duckFor(lead + scheduled.duration + 0.3)
-    return lead + scheduled.duration
+    this.holdTail(pass.tail)
+    this.duckFor(JINGLE_LEAD_S + pass.duration + 0.3)
+    return JINGLE_LEAD_S + pass.duration
   }
 
   /** Loops a station jingle until stopMelodyLoop() — the doors-open loop, for the composed jingles. */
@@ -1853,12 +1884,12 @@ export class AudioEngine {
     const out = this.openAudition()
     const ctx = this.ctx
     if (!out || !ctx) return 0
-    const lead = 0.03
     // No `wet` of its own: the audition bus feeds both paths, which is the same routing with one more unity gain in it.
-    const scheduled = scheduleJingle(ctx, { dry: out }, jingle, ctx.currentTime + lead, volume)
-    this.holdTail(scheduled.tail)
-    this.duckFor(lead + scheduled.duration + 0.3)
-    return lead + scheduled.duration
+    const pass = scheduleJingle(ctx, { dry: out }, jingle, ctx.currentTime + JINGLE_LEAD_S, volume)
+    this.auditionPass = pass
+    this.holdTail(pass.tail)
+    this.duckFor(JINGLE_LEAD_S + pass.duration + 0.3)
+    return JINGLE_LEAD_S + pass.duration
   }
 
   /** The same, for a legacy melody — what `?jingles=legacy` plays, so the two can be heard side by side. */
@@ -1875,17 +1906,19 @@ export class AudioEngine {
 
   /**
    * Cuts whatever the listening screen is playing: a short fade on its bus,
-   * on the audio clock. The sources behind it run out by themselves at the
-   * stop times they were given, so there is no timer here and nothing to
+   * on the audio clock, and a composed pass's sources stopped where the fade
+   * lands, so up to ten seconds of a jingle do not go on running silent
+   * behind the next one. (A legacy melody's few bell notes run out by
+   * themselves at the stop times they were given.) No timer, and nothing to
    * clean up later.
    */
   stopAudition() {
     const out = this.audition
+    const pass = this.auditionPass
     this.audition = null
+    this.auditionPass = null
     if (!out || !this.ctx) return
-    const t = this.ctx.currentTime
-    out.gain.setValueAtTime(1, t)
-    out.gain.linearRampToValueAtTime(0, t + AUDITION_CUT_S)
+    this.cut(out, pass)
   }
 
   /** Cuts the previous audition and opens a bus for the next one, or null if nothing can sound right now. */
@@ -1893,11 +1926,51 @@ export class AudioEngine {
     this.stopAudition()
     const ctx = this.ctx
     if (!ctx || !this.master || !this.live) return null
+    this.cutPlatformPass()
     const out = ctx.createGain()
     out.connect(this.dryGain!)
     out.connect(this.wetSend!)
     this.audition = out
     return out
+  }
+
+  /**
+   * The listening screen opens from the pause menu, and a pause parks the
+   * doors-open loop but lets the pass in the air ring out — up to nine
+   * seconds of the platform's jingle under the first one auditioned. That
+   * pass is cut like an audition. The loop itself is left alone (the doors
+   * are still open: forgetting it would bring the platform back silent), and
+   * its next pass is measured from the cut, so closing the menu brings a
+   * fresh pass after the usual rest rather than a long silence.
+   */
+  private cutPlatformPass(fade = AUDITION_CUT_S) {
+    const platform = this.platformPass
+    this.platformPass = null
+    if (!platform || !this.ctx) return
+    const end = this.cut(platform.bus, platform.pass, fade)
+    this.melodyFreeAt = Math.min(this.melodyFreeAt, end)
+  }
+
+  /**
+   * The train jumps to another station («Go to a station», the probes): the
+   * jingle of the station being left does not come along. stopMelodyLoop()
+   * only cancels the next pass, and the one in the air would ring on at the
+   * landing point for up to ten seconds; it fades out instead. Call it after
+   * stopMelodyLoop(). Only a composed pass has a bus to fade: a legacy bell
+   * melody's few notes run out by themselves, as published.
+   */
+  silenceStationMelody() {
+    this.cutPlatformPass(STATION_JUMP_FADE_S)
+  }
+
+  /** Fades `bus` to silence over `fade` seconds and stops `pass` where the fade lands. Returns that instant. */
+  private cut(bus: GainNode, pass: ScheduledJingle | null, fade = AUDITION_CUT_S): number {
+    const t = this.ctx!.currentTime
+    const end = t + fade
+    bus.gain.setValueAtTime(1, t)
+    bus.gain.linearRampToValueAtTime(0, end)
+    pass?.stop(end)
+    return end
   }
 
   /** Replaces whatever was looping with `play`, and starts it. */
@@ -1953,6 +2026,11 @@ export class AudioEngine {
     this.melodyLoopHandle = window.setTimeout(this.melodyLoopTick, waitMs)
   }
 
+  // <reference-bell> The published melodies' bell is also the yardstick the
+  // jingles' loudness is set against: scripts/audio/measure-jingles.mjs plays a
+  // transcription of it, and this text and that one are both inside the
+  // fingerprint test/jingleLevels.test.ts checks. Change it, change the
+  // transcription with it, and measure again.
   private pluck(freq: number, startTime: number, duration: number, timbre: Timbre, volume: number) {
     const ctx = this.ctx!
     const isPercussive = timbre === 'attention' || timbre === 'retro'
@@ -2029,6 +2107,7 @@ export class AudioEngine {
       partial.stop(stopAt)
     }
   }
+  // </reference-bell>
 
   /**
    * Queues a PA announcement: an optional retro chiptune fanfare, an

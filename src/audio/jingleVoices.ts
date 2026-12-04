@@ -49,12 +49,23 @@ export interface VoiceSpec {
   /** Struck: seconds for the ring to fall 60 dB. Held: seconds of release once the written note ends. */
   decay: number
   ops: VoiceOp[]
-  /** A low-pass (or band-pass) over the whole note whose cutoff sweeps from `from`×f to `to`×f in `time` seconds. */
+  /**
+   * A low-pass (or band-pass) over the whole note whose cutoff sweeps from
+   * `from`×f to `to`×f in `time` seconds.
+   *
+   * `q` is read the way Web Audio reads it, which is NOT the same unit for the
+   * two types: on a low-pass it is in dB (linear Q = 10^(q/20): −3.01 is
+   * Butterworth, flat; 0 is a linear Q of 1, a bump of about 1 dB at the
+   * corner; 2.5 peaks about 3 dB), on a band-pass it is the plain linear Q
+   * (bandwidth = centre/Q). A recipe that swaps the type has to swap the
+   * number with it.
+   */
   filter?: { type: 'lowpass' | 'bandpass'; from: number; to: number; time: number; q: number }
   /**
    * Noise mixed in: a transient (gone in `decay` seconds) on a struck voice, a
    * bed that follows the note on a held one. `hz` is the band's centre — a
    * multiple of the note's frequency when `tracks` is set, absolute otherwise.
+   * Always band-passed, so its `q` is the linear Q.
    */
   noise?: { gain: number; decay: number; hz: number; q: number; tracks?: boolean }
   /** The note starts this many cents off and settles in `time` seconds (koto pull, shakuhachi scoop, a drum skin). */
@@ -84,7 +95,7 @@ export const JINGLE_VOICES = {
   },
   /** Celesta: round and soft, a felt hammer on a steel bar. */
   celesta: {
-    family: 'bell', envelope: 'struck', attack: 0.004, decay: 1.3, level: 0.802,
+    family: 'bell', envelope: 'struck', attack: 0.004, decay: 1.3, level: 0.799,
     ops: [sine(1, 1, { fm: { ratio: 4, index: 0.55, decay: 0.25 } }), sine(1, 0.35, { detune: 7 })],
   },
   /** Music box comb: thin, high, a hard little ping. */
@@ -94,7 +105,7 @@ export const JINGLE_VOICES = {
   },
   /** Glass: pure, cold, two partials beating slowly. Snow under neon. */
   glass: {
-    family: 'bell', envelope: 'struck', attack: 0.006, decay: 1.8, level: 0.521,
+    family: 'bell', envelope: 'struck', attack: 0.006, decay: 1.8, level: 0.609,
     ops: [sine(1, 1), sine(1, 0.5, { detune: 9 }), sine(3.01, 0.08, { decay: 0.4 })],
   },
   /** Suikinkutsu: a water drop ringing in a buried jar. The pitch falls as it lands. */
@@ -105,7 +116,7 @@ export const JINGLE_VOICES = {
   },
   /** Rin, the temple singing bowl: almost a sine, very long, beating. */
   rin: {
-    family: 'bell', envelope: 'struck', attack: 0.006, decay: 4, level: 0.809,
+    family: 'bell', envelope: 'struck', attack: 0.006, decay: 4, level: 0.81,
     ops: [sine(1, 1), sine(1, 0.6, { detune: 5 }), sine(2.71, 0.14, { decay: 0.35 })],
   },
   /** Struck steel: clangorous FM at an irrational ratio. A works, not a church. */
@@ -122,18 +133,18 @@ export const JINGLE_VOICES = {
   // ── Wood ─────────────────────────────────────────────────────────────────
   /** Marimba: a woody knock, then a short warm bar. */
   marimba: {
-    family: 'mallet', envelope: 'struck', attack: 0.002, decay: 0.5, level: 0.934,
+    family: 'mallet', envelope: 'struck', attack: 0.002, decay: 0.5, level: 0.924,
     ops: [sine(1, 1, { fm: { ratio: 4, index: 1.1, decay: 0.06 } }), sine(4, 0.1, { decay: 0.15 })],
   },
   /** Bamboo: hollower and drier than the marimba — an open tube, odd partials. */
   bamboo: {
-    family: 'mallet', envelope: 'struck', attack: 0.001, decay: 0.3, level: 2.33,
+    family: 'mallet', envelope: 'struck', attack: 0.001, decay: 0.3, level: 2.32,
     ops: [wave('triangle', 1, 1), sine(3, 0.3, { decay: 0.4 })],
     noise: { gain: 0.25, decay: 0.012, hz: 2.5, q: 1.2, tracks: true },
   },
   /** Kalimba: a thumbed tine — soft, slightly buzzy, short. */
   kalimba: {
-    family: 'mallet', envelope: 'struck', attack: 0.003, decay: 0.8, level: 1.03,
+    family: 'mallet', envelope: 'struck', attack: 0.003, decay: 0.8, level: 1.1,
     ops: [sine(1, 1, { fm: { ratio: 5.4, index: 0.5, decay: 0.1 } }), sine(2, 0.12, { decay: 0.5 })],
   },
   // ── Strings ──────────────────────────────────────────────────────────────
@@ -146,7 +157,7 @@ export const JINGLE_VOICES = {
   },
   /** Shamisen: the buzz of the sawari and the snap of the bachi on the skin. */
   shamisen: {
-    family: 'pluck', envelope: 'struck', attack: 0.001, decay: 0.5, level: 3.12,
+    family: 'pluck', envelope: 'struck', attack: 0.001, decay: 0.5, level: 3.11,
     ops: [wave('square', 1, 1)],
     filter: { type: 'bandpass', from: 5, to: 2.2, time: 0.09, q: 1.6 },
     // Small on purpose: the band-pass takes so much of the string that the voice's trim is large, and the bachi does not go through the band-pass.
@@ -174,7 +185,7 @@ export const JINGLE_VOICES = {
   },
   /** Pizzicato: a finger on a violin string — a soft thud of a note, gone at once. */
   pizz: {
-    family: 'pluck', envelope: 'struck', attack: 0.004, decay: 0.5, level: 1.91,
+    family: 'pluck', envelope: 'struck', attack: 0.004, decay: 0.5, level: 1.92,
     ops: [wave('triangle', 1, 1), wave('sawtooth', 1, 0.25, { decay: 0.3 })],
     filter: { type: 'lowpass', from: 4, to: 1.2, time: 0.05, q: 0.7 },
   },
@@ -198,14 +209,14 @@ export const JINGLE_VOICES = {
   },
   /** Fue, the festival flute: clean, high, quick to speak. */
   fue: {
-    family: 'blown', envelope: 'held', attack: 0.025, decay: 0.09, level: 0.457,
+    family: 'blown', envelope: 'held', attack: 0.025, decay: 0.09, level: 0.456,
     ops: [wave('triangle', 1, 1), sine(2, 0.18)],
     noise: { gain: 0.1, decay: 0, hz: 2.2, q: 1.1, tracks: true },
     vibrato: { hz: 5.4, cents: 6 },
   },
   /** Whistle: a bird, or an ocarina — a hollow pure tone that swells. */
   whistle: {
-    family: 'blown', envelope: 'held', attack: 0.06, decay: 0.12, level: 0.446,
+    family: 'blown', envelope: 'held', attack: 0.06, decay: 0.12, level: 0.432,
     ops: [sine(1, 1), sine(3, 0.05)],
     vibrato: { hz: 5, cents: 5 },
   },
@@ -233,7 +244,7 @@ export const JINGLE_VOICES = {
   // ── Keys and synths ──────────────────────────────────────────────────────
   /** Electric piano: the FM tine and its bell-like knock. City pop. */
   epiano: {
-    family: 'keys', envelope: 'struck', attack: 0.003, decay: 1.9, level: 0.606,
+    family: 'keys', envelope: 'struck', attack: 0.003, decay: 1.9, level: 0.618,
     ops: [sine(1, 1, { fm: { ratio: 1, index: 0.9, decay: 0.7 } }), sine(1, 0.3, { fm: { ratio: 14, index: 0.35, decay: 0.1 }, decay: 0.3 })],
   },
   /** Brass: a saw that opens as it speaks. A fanfare section. */
@@ -284,7 +295,7 @@ export const JINGLE_VOICES = {
   },
   /** Tsuzumi: the shoulder drum whose note climbs as the cords are squeezed — "pon". Tuned here, so it can carry a tune. */
   tsuzumi: {
-    family: 'perc', envelope: 'struck', attack: 0.002, decay: 0.38, level: 1.39,
+    family: 'perc', envelope: 'struck', attack: 0.002, decay: 0.38, level: 1.38,
     ops: [sine(1, 1), wave('triangle', 2, 0.2, { decay: 0.4 })],
     noise: { gain: 0.4, decay: 0.02, hz: 1500, q: 0.8 },
     bend: { cents: -180, time: 0.07 },
@@ -308,7 +319,7 @@ export const JINGLE_VOICES = {
   },
   /** Wave: surf drawing back over sand. Noise only; the note it is written on is ignored. */
   wave: {
-    family: 'perc', envelope: 'held', attack: 0.9, decay: 1.1, level: 1.78,
+    family: 'perc', envelope: 'held', attack: 0.9, decay: 1.1, level: 1.75,
     ops: [],
     noise: { gain: 1, decay: 0, hz: 1100, q: 0.5 },
   },

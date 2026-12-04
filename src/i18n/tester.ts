@@ -55,6 +55,7 @@ const en = {
   'jukebox.playing': '♪ {station} — {n} of {total}',
   'jukebox.playingLegacy': '♪ {station} — as published',
   'jukebox.muted': 'No sound: unmute the game and tap again.',
+  'jukebox.unavailable': 'The sound is not available right now (a call, or the game was in the background): tap again.',
   'jukebox.close': 'Close',
 }
 
@@ -100,6 +101,7 @@ const ja: TesterMessages = {
   'jukebox.playing': '♪ {station} — {n} / {total}',
   'jukebox.playingLegacy': '♪ {station} — 公開中のメロディ',
   'jukebox.muted': '音が出ません。ゲームの消音を解除して、もう一度押してください。',
+  'jukebox.unavailable': '今は音を出せません（通話中、またはバックグラウンドから戻った直後など）。もう一度押してください。',
   'jukebox.close': '閉じる',
 }
 
@@ -146,6 +148,7 @@ const es: TesterMessages = {
   'jukebox.playing': '♪ {station} — {n} de {total}',
   'jukebox.playingLegacy': '♪ {station} — como está publicado',
   'jukebox.muted': 'Sin sonido: quita el silencio del juego y vuelve a tocar.',
+  'jukebox.unavailable': 'Ahora mismo no puede sonar (una llamada, o el juego venía de segundo plano): vuelve a tocar.',
   'jukebox.close': 'Cerrar',
 }
 

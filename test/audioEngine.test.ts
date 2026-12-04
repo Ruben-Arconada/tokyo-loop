@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { AudioEngine, PA_VOICE_GAIN, STREET_SOUND, streetGainFor } from '../src/audio/AudioEngine.ts'
+import { AudioEngine, JINGLE_LEAD_S, PA_VOICE_GAIN, STREET_SOUND, streetGainFor } from '../src/audio/AudioEngine.ts'
 import { ATTENTION_CHIME, RETRO_FANFARE, getStationMelody, type PlayableNote } from '../src/data/melodies.ts'
 import { stationJingle } from '../src/data/jingles.ts'
 import { PA_CLIPS } from '../src/data/paClips.ts'
@@ -616,11 +616,20 @@ const JINGLE = stationJingle('tokyo')!
 const jinglePasses = (ctx: FakeContext, since: number) => (ctx.nodes.filter((n) => n.kind === 'panner').length - since) / JINGLE.parts.length
 const panners = (ctx: FakeContext) => ctx.nodes.filter((n) => n.kind === 'panner').length
 
+/**
+ * Identity, not deepEqual: two different nodes each drag the whole graph
+ * behind them (node → context → every node), and a deep comparison of those
+ * does not fail — it never comes back.
+ */
+const feeds = (node: FakeNode, ...targets: FakeNode[]) => node.outputs.length === targets.length && targets.every((target, i) => node.outputs[i] === target)
+/** The gains among `nodes` that feed exactly the dry path and the reverb send: a pass's bus, an audition's, or an ordinary bell note's envelope. */
+const mixBuses = (engine: AudioEngine, nodes: FakeNode[]) => nodes.filter((n) => n.kind === 'gain' && feeds(n, priv(engine).dryGain, priv(engine).wetSend))
+
 test('jingle loop: a composed jingle repeats on its written length plus the gap, and stop means stop', (t) => {
   const { engine, ctx } = boot(t)
   const before = panners(ctx)
   engine.startJingleLoop(JINGLE)
-  const pass = 0.03 + JINGLE.duration
+  const pass = JINGLE_LEAD_S + JINGLE.duration
   advance(t, ctx, pass + 0.6)
   assert.equal(jinglePasses(ctx, before), 1)
   advance(t, ctx, 0.2)
@@ -661,17 +670,23 @@ test('jingle loop: behind a hidden page, under the mute and under the pause menu
 })
 
 test('jingle loop: starting one replaces the other kind — a platform never plays two melodies', (t) => {
+  // Both kinds share ONE loop slot, so what this pins is that it stays one: a jingle given a
+  // slot or a timer of its own, with the legacy loop left running beside it, is two melodies.
   const { engine, ctx } = boot(t)
-  const oscs = oscillators(ctx).length
+  // The bell's inharmonic partial (×2.76) is a frequency no jingle voice plays: every one built is a legacy note.
+  const partials = new Set(MELODY.filter((n) => n.freq).map((n) => n.freq! * 2.76))
+  const legacyNotes = (nodes: FakeNode[]) => nodes.filter((n) => n.kind === 'osc' && partials.has(n.frequency.value)).length
   engine.startMelodyLoop(MELODY, 'bell', 0.4)
   advance(t, ctx, 1)
+  assert.equal(legacyNotes(ctx.nodes), MELODY.filter((n) => n.freq).length, 'the probe cannot see a legacy pass')
   const before = panners(ctx)
+  const switched = ctx.nodes.length
   engine.startJingleLoop(JINGLE)
   advance(t, ctx, 60)
   assert.ok(jinglePasses(ctx, before) >= 5)
   // The legacy melody got its one pass and never another.
+  assert.equal(legacyNotes(ctx.nodes.slice(switched)), 0, 'the legacy melody went on looping under the jingle that replaced it')
   const bell = oscillators(ctx).filter((o) => o.type === 'sine' || o.type === 'triangle').length
-  assert.ok(bell >= oscs + MELODY_OSCS)
   engine.startMelodyLoop(MELODY, 'bell', 0.4)
   const after = ctx.nodes.length
   advance(t, ctx, 60)
@@ -681,14 +696,25 @@ test('jingle loop: starting one replaces the other kind — a platform never pla
   assert.ok(oscillators(ctx).length > bell)
 })
 
-test('playJingle: one pass into the dry bus and the reverb send, and nothing at all when it cannot be heard', (t) => {
+test('playJingle: one pass through a unity bus into the dry bus and the reverb send, and nothing at all when it cannot be heard', (t) => {
   const { engine, ctx } = boot(t)
   const before = ctx.nodes.length
   const length = engine.playJingle(JINGLE)
-  assert.ok(Math.abs(length - (0.03 + JINGLE.duration)) < 1e-9)
-  const built = ctx.nodes.slice(before).filter((n) => n.kind === 'panner')
-  assert.equal(built.length, JINGLE.parts.length)
-  for (const panner of built) assert.ok(panner.outputs.length === 2 && panner.outputs[0] === priv(engine).dryGain && panner.outputs[1] === priv(engine).wetSend, 'a part is not routed dry + wet')
+  assert.ok(Math.abs(length - (JINGLE_LEAD_S + JINGLE.duration)) < 1e-9)
+  const built = ctx.nodes.slice(before)
+  const parts = built.filter((n) => n.kind === 'panner')
+  assert.equal(parts.length, JINGLE.parts.length)
+  // The routing the parts used to have, with one gain of 1 in it: the bus is what lets the listening screen cut a pass.
+  const buses = mixBuses(engine, built)
+  assert.equal(buses.length, 1, 'one pass, one bus')
+  const [bus] = buses
+  assert.equal(bus.gain.value, 1)
+  assert.equal(bus.gain.events.length, 0, 'the game turned a platform pass down')
+  for (const panner of parts) assert.ok(feeds(panner, bus), 'a part is not routed through the pass bus')
+  // The scheduled start is the lead ahead of now: a slow build does not eat the accompaniment's first attack.
+  const firstStart = Math.min(...built.filter((n) => n.started).map((n) => n.started!.when))
+  assert.ok(Math.abs(firstStart - (ctx.currentTime + JINGLE_LEAD_S)) < 1e-9)
+  assert.ok(JINGLE_LEAD_S >= 0.08, 'the lead is shorter than a slow phone takes to build a pass')
   // Muted, hidden, or before the first tap: the listening screen is told 0 and no node is built.
   engine.setMuted(true)
   const muted = ctx.nodes.length
@@ -701,6 +727,90 @@ test('playJingle: one pass into the dry bus and the reverb send, and nothing at 
   assert.equal(new AudioEngine().playJingle(JINGLE), 0)
 })
 
+test('a jump to another station takes the platform jingle with it: the pass in the air fades out, and the un-pause after the jump brings nothing back', (t) => {
+  // «Go to a station» holds the game while its sheet is open: the loop is parked and the pass in the air
+  // rings on. The click jumps first (Game.teleportToStation: stopMelodyLoop, then silenceStationMelody)
+  // and un-pauses after (UI.buildTeleportOverlay). Koyasan: the longest ring of the thirty.
+  const { engine, ctx } = boot(t)
+  const before = ctx.nodes.length
+  engine.startJingleLoop(stationJingle('koyasan')!)
+  advance(t, ctx, 1)
+  engine.setGamePaused(true)
+  const platform = ctx.nodes.slice(before)
+  const [bus] = mixBuses(engine, platform)
+  assert.ok(bus !== undefined, 'the platform pass has no bus of its own')
+  const sources = platform.filter((n) => n.kind === 'osc' || n.kind === 'source')
+  advance(t, ctx, 2)
+  const jumpAt = ctx.currentTime
+  assert.ok(sources.some((s) => s.stoppedAt! > jumpAt + 5), 'nothing of the platform pass was still due: the test proves nothing')
+  engine.stopMelodyLoop()
+  engine.silenceStationMelody()
+  assert.deepEqual(
+    bus.gain.events.map((e) => [e.kind, e.value]),
+    [
+      ['set', 1],
+      ['linear', 0],
+    ],
+  )
+  assert.equal(bus.gain.events[0].time, jumpAt)
+  const end = bus.gain.events[1].time
+  assert.ok(end - jumpAt >= 0.2 && end - jumpAt <= 0.5, `the jingle is taken away over ${end - jumpAt} s: a click, or it lingers at the landing point`)
+  for (const s of sources) assert.ok(s.stoppedAt! <= end + 1e-9, `a ${s.kind} of the station left behind plays on to ${s.stoppedAt}`)
+  // Nothing is left to fade twice, and closing the sheet builds no pass of the station left behind.
+  engine.silenceStationMelody()
+  assert.equal(bus.gain.events.length, 2)
+  const passes = panners(ctx)
+  engine.setGamePaused(false)
+  advance(t, ctx, 30)
+  assert.equal(panners(ctx), passes, 'the un-pause after the jump played the station left behind')
+})
+
+test('a jump after a long read of the station sheet: the pass has rung out, and no fresh one of the station left behind is built', (t) => {
+  // The old click un-paused BEFORE it jumped. With the sheet open longer than the rest of the pass, that
+  // un-pause found the loop due and built a whole new pass of the station being left, which played at
+  // the landing point. Jumping first, the un-pause finds no loop.
+  const { engine, ctx } = boot(t)
+  engine.startJingleLoop(stationJingle('koyasan')!)
+  advance(t, ctx, 1)
+  engine.setGamePaused(true)
+  advance(t, ctx, 12)
+  const passes = panners(ctx)
+  engine.stopMelodyLoop()
+  engine.silenceStationMelody()
+  engine.setGamePaused(false)
+  advance(t, ctx, 30)
+  assert.equal(panners(ctx), passes, 'the un-pause after the jump played the station left behind')
+})
+
+test('the station sheet jumps before it un-pauses: the order the test above holds the engine to (UI.buildTeleportOverlay)', () => {
+  const ui = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'ui', 'UI.ts'), 'utf8')
+  const handler = ui.slice(ui.indexOf("querySelectorAll<HTMLButtonElement>('[data-tp]')"))
+  const jump = handler.indexOf('this.cb.onTeleport(')
+  const unpause = handler.indexOf('this.toggleTeleport(false)')
+  assert.ok(ui.includes("querySelectorAll<HTMLButtonElement>('[data-tp]')") && jump > 0 && unpause > 0, "the station buttons' click handler moved: find it, and keep the jump first")
+  assert.ok(jump < unpause, 'the station sheet un-pauses before it jumps: the platform loop restarts and plays the station being left at the landing point')
+})
+
+test('a jump with ?jingles=legacy leaves the published bell as it was: no bus to fade, its notes run out by themselves', (t) => {
+  const { engine, ctx } = boot(t)
+  const before = ctx.nodes.length
+  engine.startMelodyLoop(MELODY, 'bell', 0.4)
+  advance(t, ctx, 0.5)
+  const built = ctx.nodes.slice(before)
+  const stops = built.map((n) => n.stoppedAt)
+  const events = built.map((n) => n.gain?.events.length ?? 0)
+  engine.stopMelodyLoop()
+  engine.silenceStationMelody()
+  assert.deepEqual(
+    built.map((n) => n.stoppedAt),
+    stops,
+  )
+  assert.deepEqual(
+    built.map((n) => n.gain?.events.length ?? 0),
+    events,
+  )
+})
+
 // ————————————————————————————————————————————————————————————————
 // The listening screen (ui/jukebox.ts)
 //
@@ -709,23 +819,15 @@ test('playJingle: one pass into the dry bus and the reverb send, and nothing at 
 // sound with the game held — the one thing the doors-open loop must NOT do.
 // ————————————————————————————————————————————————————————————————
 
-/**
- * Identity, not deepEqual: two different nodes each drag the whole graph
- * behind them (node → context → every node), and a deep comparison of those
- * does not fail — it never comes back.
- */
-const feeds = (node: FakeNode, ...targets: FakeNode[]) => node.outputs.length === targets.length && targets.every((target, i) => node.outputs[i] === target)
-
-/** The audition buses among `nodes`: a gain into exactly the dry path and the reverb send, with something of `nodes` playing into it. */
-const auditionBuses = (engine: AudioEngine, nodes: FakeNode[]) =>
-  nodes.filter((n) => n.kind === 'gain' && feeds(n, priv(engine).dryGain, priv(engine).wetSend) && nodes.some((m) => m.outputs.includes(n)))
+/** The audition buses among `nodes`: a gain into exactly the dry path and the reverb send, with something of `nodes` playing into it. (No platform pass plays in the tests that use it.) */
+const auditionBuses = (engine: AudioEngine, nodes: FakeNode[]) => mixBuses(engine, nodes).filter((n) => nodes.some((m) => m.outputs.includes(n)))
 
 test('audition: one pass through its own bus — under the pause menu too — and the next one cuts it', (t) => {
   const { engine, ctx } = boot(t)
   engine.setGamePaused(true)
   const before = ctx.nodes.length
   const length = engine.auditionJingle(JINGLE)
-  assert.ok(Math.abs(length - (0.03 + JINGLE.duration)) < 1e-9)
+  assert.ok(Math.abs(length - (JINGLE_LEAD_S + JINGLE.duration)) < 1e-9)
   const built = ctx.nodes.slice(before)
   const first = auditionBuses(engine, built)
   assert.equal(first.length, 1, 'one audition, one bus')
@@ -748,20 +850,78 @@ test('audition: one pass through its own bus — under the pause menu too — an
     ],
   )
   assert.equal(bus.gain.events[0].time, cutAt)
-  assert.ok(bus.gain.events[1].time - cutAt > 0.01 && bus.gain.events[1].time - cutAt < 0.1, 'the cut is a click or a fade-out')
+  const faded = bus.gain.events[1].time
+  assert.ok(faded - cutAt > 0.01 && faded - cutAt < 0.1, 'the cut is a click or a fade-out')
+  // …and what was still due of the first pass stops where the fade lands, instead of running silent to its last note.
+  const firstSources = built.filter((n) => n.kind === 'osc' || n.kind === 'source')
+  assert.ok(firstSources.length > 0)
+  for (const node of firstSources) assert.ok(node.stoppedAt! <= faded + 1e-9, `a ${node.kind} of the cut audition runs on to ${node.stoppedAt}`)
   const buses = auditionBuses(engine, ctx.nodes.slice(before))
   assert.equal(buses.length, 2)
   assert.ok(buses[0] === bus)
   assert.equal(buses[1].gain.events.length, 0)
 
   // Stop: the same cut, once — a second stop has nothing left to close.
+  const second = ctx.nodes.slice(before + built.length).filter((n) => n.kind === 'osc' || n.kind === 'source')
+  advance(t, ctx, 0.5)
   engine.stopAudition()
   assert.equal(buses[1].gain.heading, 0)
+  for (const node of second) assert.ok(node.stoppedAt! <= ctx.currentTime + 0.1, `a ${node.kind} of the stopped audition runs on to ${node.stoppedAt}`)
   const events = buses[1].gain.events.length
   engine.stopAudition()
   assert.equal(buses[1].gain.events.length, events)
-  // No timer was needed for any of it: the sources stop at the times they were given.
+  // No timer was needed for any of it: everything stops on the audio clock.
   for (const node of built) if (node.kind === 'osc' || node.kind === 'source') assert.notEqual(node.stoppedAt, null)
+})
+
+test('audition: the platform jingle left ringing behind the pause menu is cut by the first one played, and the doors-open loop survives it', (t) => {
+  const { engine, ctx } = boot(t)
+  const before = ctx.nodes.length
+  engine.startJingleLoop(JINGLE)
+  advance(t, ctx, 1)
+  // The pause parks the loop and lets the pass in the air ring out — up to nine seconds of it.
+  engine.setGamePaused(true)
+  const platform = ctx.nodes.slice(before)
+  const [platformBus] = mixBuses(engine, platform)
+  assert.ok(platformBus !== undefined, 'the platform pass has no bus of its own')
+  const sources = platform.filter((n) => n.kind === 'osc' || n.kind === 'source')
+  assert.ok(sources.some((s) => s.stoppedAt! > ctx.currentTime + 2), 'nothing of the platform pass was still due: the test proves nothing')
+  advance(t, ctx, 0.5)
+  const cutAt = ctx.currentTime
+  engine.auditionJingle(stationJingle('nara')!)
+  // Cut the way an audition is cut: the same short fade, and everything still due stopped where it lands.
+  assert.deepEqual(
+    platformBus.gain.events.map((e) => [e.kind, e.value]),
+    [
+      ['set', 1],
+      ['linear', 0],
+    ],
+  )
+  const end = platformBus.gain.events[1].time
+  assert.ok(end - cutAt > 0.01 && end - cutAt < 0.1, 'the platform pass is cut with a click, or not at all')
+  for (const s of sources) assert.ok(s.stoppedAt! <= end + 1e-9, `a ${s.kind} of the platform pass plays on under the audition`)
+  // A second audition finds nothing more of the platform to cut.
+  engine.auditionJingle(JINGLE)
+  assert.equal(platformBus.gain.events.length, 2)
+  // Parked, not forgotten: the doors are still open, and closing the menu brings the platform back —
+  // after the usual rest, measured from the cut, not after the rest of a pass nobody hears.
+  engine.stopAudition()
+  const heard = panners(ctx)
+  engine.setGamePaused(false)
+  advance(t, ctx, 1)
+  assert.equal(jinglePasses(ctx, heard), 1, 'the platform came back silent, or twice')
+})
+
+test('the legacy path keeps the published routing: ?jingles=legacy plays its bell straight into the mix, with no pass bus', (t) => {
+  const { engine, ctx } = boot(t)
+  const before = ctx.nodes.length
+  engine.startMelodyLoop(MELODY, 'bell', 0.4)
+  advance(t, ctx, 0.1)
+  const built = ctx.nodes.slice(before)
+  // Each bell note's two envelopes feed the mix directly, as published; nothing else does.
+  const direct = mixBuses(engine, built)
+  assert.equal(direct.length, MELODY.filter((n) => n.freq).length * 2)
+  for (const gain of direct) assert.ok(gain.gain.events.length > 0, 'a gain with no envelope sits between the bell and the mix')
 })
 
 test('audition: the published melody goes through the bus too, and leaves the ordinary path as it was', (t) => {

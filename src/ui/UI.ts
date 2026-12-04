@@ -854,11 +854,16 @@ export class UI {
     })
     el.querySelectorAll<HTMLButtonElement>('[data-tp]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        // The jump comes FIRST, while the game is still held. Closing the
+        // sheet (or the menu under it) un-pauses, and an un-pause with the
+        // doors open restarts the platform's melody loop: in the old order
+        // that built a fresh pass of the station being left, a beat before
+        // the jump, and it played at the landing point.
+        this.cb.onTeleport(parseInt(btn.dataset.tp!, 10))
         this.toggleTeleport(false)
         // Opened from the pause menu, the sheet sits on top of it: picking a
         // station is also the decision to go back to driving.
         if (this.menuOpen) this.toggleMenu()
-        this.cb.onTeleport(parseInt(btn.dataset.tp!, 10))
       })
     })
     return el
@@ -1295,6 +1300,7 @@ export class UI {
       play: (stationId, source) => this.cb.onJingleAudition(stationId, source),
       stop: () => this.cb.onJingleAuditionStop(),
       stationName,
+      muted: () => this.muted,
     })
     const { el } = jukebox
     const close = () => {

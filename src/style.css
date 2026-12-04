@@ -302,6 +302,9 @@ canvas.game-canvas {
   font-size: var(--text-body);
 }
 .jukebox-status {
+  /* The list below is thirty rows tall and the card always overflows: as a flex item the status line
+     shrank to its one-line min-height, and a two- or three-line message printed over the first row. */
+  flex: none;
   margin: var(--space-2) 0;
   min-height: 1.5em;
   font-size: var(--text-label);
@@ -345,6 +348,16 @@ canvas.game-canvas {
 /* One width whatever it says («Before», «silent», 旧): the ▶ column must not step sideways on the silent rows. */
 .jukebox-legacy { min-width: 60px; background: transparent; border: 1px solid rgba(255, 255, 255, 0.18); font-size: var(--text-micro); color: var(--text-secondary); }
 .jukebox-legacy:disabled { opacity: 0.45; border-style: dashed; }
+/* Close lives in the bar with Stop, where it is always on screen (see jukebox.ts): it keeps the bar's shape. */
+.jukebox-bar .btn-close { width: auto; margin-top: 0; }
+/* A phone held sideways: the card is shorter than its contents, so the list gives way — down to nothing
+   if it must — and keeps scrolling inside what is left. Nothing else is hidden. */
+@media (max-height: 500px) {
+  .jukebox-overlay .jukebox-card { padding: var(--space-3) var(--space-4); }
+  .jukebox-title { margin-bottom: var(--space-1); }
+  .jukebox-card .jukebox-hint { margin: 0 0 var(--space-2); }
+  .jukebox-list { min-height: 0; }
+}
 
 /* One-off explanations. Sits above the HUD but never blocks the controls.
    The whole card dismisses on a tap (UI.showHint), hence the pointer cursor. */

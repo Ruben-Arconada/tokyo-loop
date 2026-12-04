@@ -1,5 +1,5 @@
 {
- "measured": "683cd522",
+ "measured": "a00ee1ee",
  "sampleRate": 48000,
  "volume": 0.4,
  "calibrated": false,
@@ -32,10 +32,13 @@
   "quietest": -0.86,
   "outside": [],
   "overCeiling": [],
-  "peakMax": 0.886,
-  "buildMsMax": 3.2,
+  "peakMax": 0.876,
+  "buildMsMax": 3.4,
+  "buildMsWorstRun": 4.5,
+  "buildMsFirstCall": 4.3,
+  "buildFirstCallStation": "dotonbori",
   "legacySpreadLu": 0.53,
-  "brightnessAgreement": 0.7
+  "brightnessAgreement": 0.71
  },
  "log": [],
  "jingles": [
@@ -51,7 +54,8 @@
    "leadLu": -0.46,
    "centroidHz": 1510,
    "ringS": 0,
-   "buildMs": 1.4
+   "buildMs": 1.6,
+   "buildMsWorst": 1.7
   },
   {
    "station": "yokohama",
@@ -65,7 +69,8 @@
    "leadLu": -1.05,
    "centroidHz": 726,
    "ringS": 0.54,
-   "buildMs": 2
+   "buildMs": 2,
+   "buildMsWorst": 2.1
   },
   {
    "station": "susukino",
@@ -73,13 +78,14 @@
    "seconds": 6,
    "lufs": -17.43,
    "offLu": 0,
-   "momentary": -15.66,
-   "peak": 0.453,
-   "openingLu": 0.9,
-   "leadLu": -0.35,
-   "centroidHz": 807,
+   "momentary": -15.2,
+   "peak": 0.439,
+   "openingLu": 1.22,
+   "leadLu": -0.32,
+   "centroidHz": 879,
    "ringS": 0.53,
-   "buildMs": 1.8
+   "buildMs": 1.8,
+   "buildMsWorst": 1.9
   },
   {
    "station": "nishiki",
@@ -87,13 +93,14 @@
    "seconds": 6.96,
    "lufs": -17.4,
    "offLu": 0.03,
-   "momentary": -15.66,
-   "peak": 0.796,
-   "openingLu": -0.06,
-   "leadLu": -1.45,
-   "centroidHz": 1130,
+   "momentary": -15.74,
+   "peak": 0.792,
+   "openingLu": -0.13,
+   "leadLu": -1.55,
+   "centroidHz": 1103,
    "ringS": 0,
-   "buildMs": 3.2
+   "buildMs": 3.3,
+   "buildMsWorst": 3.8
   },
   {
    "station": "nara",
@@ -107,49 +114,53 @@
    "leadLu": -0.51,
    "centroidHz": 1105,
    "ringS": 0.41,
-   "buildMs": 2.7
+   "buildMs": 2.7,
+   "buildMsWorst": 4.4
   },
   {
    "station": "koyasan",
    "voice": "shakuhachi",
    "seconds": 8.28,
-   "lufs": -17.43,
-   "offLu": 0,
+   "lufs": -17.44,
+   "offLu": -0.01,
    "momentary": -15.66,
-   "peak": 0.359,
-   "openingLu": 0.05,
+   "peak": 0.355,
+   "openingLu": 0.06,
    "leadLu": -0.22,
    "centroidHz": 568,
    "ringS": 0.57,
-   "buildMs": 0.9
+   "buildMs": 1.1,
+   "buildMsWorst": 1.3
   },
   {
    "station": "kanazawa",
    "voice": "shamisen",
    "seconds": 8.18,
-   "lufs": -17.48,
+   "lufs": -17.47,
    "offLu": -0.05,
-   "momentary": -13.5,
-   "peak": 0.827,
-   "openingLu": 0.59,
-   "leadLu": 0.51,
-   "centroidHz": 2333,
+   "momentary": -13.53,
+   "peak": 0.825,
+   "openingLu": 0.56,
+   "leadLu": 0.47,
+   "centroidHz": 2315,
    "ringS": 0,
-   "buildMs": 1.8
+   "buildMs": 1.8,
+   "buildMsWorst": 2
   },
   {
    "station": "takayama",
    "voice": "fue",
    "seconds": 7.74,
-   "lufs": -17.4,
-   "offLu": 0.03,
-   "momentary": -15.41,
+   "lufs": -17.41,
+   "offLu": 0.02,
+   "momentary": -15.42,
    "peak": 0.649,
    "openingLu": 0.78,
    "leadLu": -1.85,
-   "centroidHz": 790,
+   "centroidHz": 789,
    "ringS": 0.01,
-   "buildMs": 3.1
+   "buildMs": 3.4,
+   "buildMsWorst": 3.5
   },
   {
    "station": "uji",
@@ -157,13 +168,14 @@
    "seconds": 8.89,
    "lufs": -17.43,
    "offLu": 0,
-   "momentary": -15.14,
-   "peak": 0.548,
-   "openingLu": 0.65,
-   "leadLu": -0.29,
-   "centroidHz": 732,
+   "momentary": -14.85,
+   "peak": 0.52,
+   "openingLu": 0.62,
+   "leadLu": -0.3,
+   "centroidHz": 738,
    "ringS": 0,
-   "buildMs": 1.5
+   "buildMs": 1.5,
+   "buildMsWorst": 1.7
   },
   {
    "station": "kiyomizu",
@@ -177,7 +189,8 @@
    "leadLu": -0.24,
    "centroidHz": 895,
    "ringS": 0,
-   "buildMs": 1
+   "buildMs": 1,
+   "buildMsWorst": 1.2
   },
   {
    "station": "shirakawa-go",
@@ -191,21 +204,23 @@
    "leadLu": -1.06,
    "centroidHz": 1072,
    "ringS": 0.04,
-   "buildMs": 1.7
+   "buildMs": 1.8,
+   "buildMsWorst": 3.4
   },
   {
    "station": "arashiyama",
    "voice": "bamboo",
    "seconds": 8.28,
-   "lufs": -17.44,
-   "offLu": -0.01,
-   "momentary": -14.27,
-   "peak": 0.886,
-   "openingLu": -1.69,
-   "leadLu": -0.41,
-   "centroidHz": 615,
+   "lufs": -17.43,
+   "offLu": 0,
+   "momentary": -14.29,
+   "peak": 0.876,
+   "openingLu": -1.73,
+   "leadLu": -0.46,
+   "centroidHz": 610,
    "ringS": 0,
-   "buildMs": 2.2
+   "buildMs": 2.4,
+   "buildMsWorst": 4
   },
   {
    "station": "fukuoka",
@@ -213,27 +228,29 @@
    "seconds": 6.43,
    "lufs": -17.42,
    "offLu": 0.01,
-   "momentary": -14.48,
-   "peak": 0.637,
-   "openingLu": 0.01,
-   "leadLu": -1.54,
-   "centroidHz": 718,
-   "ringS": 0.42,
-   "buildMs": 2.1
+   "momentary": -15.31,
+   "peak": 0.63,
+   "openingLu": 0.14,
+   "leadLu": -1.52,
+   "centroidHz": 736,
+   "ringS": 0.44,
+   "buildMs": 2.1,
+   "buildMsWorst": 2.2
   },
   {
    "station": "karuizawa",
    "voice": "pizz",
    "seconds": 8.57,
-   "lufs": -17.44,
-   "offLu": -0.01,
-   "momentary": -13.96,
-   "peak": 0.66,
-   "openingLu": -0.25,
-   "leadLu": 1.23,
-   "centroidHz": 755,
+   "lufs": -17.43,
+   "offLu": 0,
+   "momentary": -13.92,
+   "peak": 0.663,
+   "openingLu": -0.32,
+   "leadLu": 1.27,
+   "centroidHz": 752,
    "ringS": 0.42,
-   "buildMs": 1.9
+   "buildMs": 1.8,
+   "buildMsWorst": 1.9
   },
   {
    "station": "hiroshima",
@@ -241,13 +258,14 @@
    "seconds": 6.67,
    "lufs": -17.43,
    "offLu": 0,
-   "momentary": -15.57,
-   "peak": 0.483,
-   "openingLu": 0.32,
-   "leadLu": -0.36,
-   "centroidHz": 1006,
+   "momentary": -15.58,
+   "peak": 0.481,
+   "openingLu": 0.31,
+   "leadLu": -0.35,
+   "centroidHz": 1008,
    "ringS": 0,
-   "buildMs": 1.7
+   "buildMs": 1.7,
+   "buildMsWorst": 1.8
   },
   {
    "station": "chukagai",
@@ -261,7 +279,8 @@
    "leadLu": -0.77,
    "centroidHz": 1562,
    "ringS": 0.27,
-   "buildMs": 2.4
+   "buildMs": 2.4,
+   "buildMsWorst": 2.5
   },
   {
    "station": "nagoya",
@@ -275,35 +294,38 @@
    "leadLu": -0.42,
    "centroidHz": 832,
    "ringS": 0.01,
-   "buildMs": 2.1
+   "buildMs": 2.2,
+   "buildMsWorst": 2.3
   },
   {
    "station": "sendai",
    "voice": "kalimba",
    "seconds": 8.33,
-   "lufs": -17.42,
-   "offLu": 0.01,
-   "momentary": -14.96,
-   "peak": 0.663,
-   "openingLu": -0.33,
-   "leadLu": -0.79,
-   "centroidHz": 776,
+   "lufs": -17.4,
+   "offLu": 0.03,
+   "momentary": -14.32,
+   "peak": 0.763,
+   "openingLu": -0.44,
+   "leadLu": -0.97,
+   "centroidHz": 770,
    "ringS": 0,
-   "buildMs": 1.6
+   "buildMs": 1.5,
+   "buildMsWorst": 1.6
   },
   {
    "station": "fushimi-inari",
    "voice": "tsuzumi",
    "seconds": 7.62,
-   "lufs": -17.43,
-   "offLu": 0,
-   "momentary": -14.29,
-   "peak": 0.846,
-   "openingLu": 0.64,
-   "leadLu": -0.55,
-   "centroidHz": 880,
+   "lufs": -17.45,
+   "offLu": -0.02,
+   "momentary": -14.35,
+   "peak": 0.843,
+   "openingLu": 0.61,
+   "leadLu": -0.59,
+   "centroidHz": 881,
    "ringS": 0,
-   "buildMs": 2.8
+   "buildMs": 3,
+   "buildMsWorst": 3.1
   },
   {
    "station": "dotonbori",
@@ -317,7 +339,8 @@
    "leadLu": -1.95,
    "centroidHz": 931,
    "ringS": 0,
-   "buildMs": 3.1
+   "buildMs": 3.2,
+   "buildMsWorst": 4.5
   },
   {
    "station": "otaru",
@@ -326,12 +349,13 @@
    "lufs": -17.43,
    "offLu": 0,
    "momentary": -14.11,
-   "peak": 0.469,
-   "openingLu": 0.44,
-   "leadLu": 0,
+   "peak": 0.473,
+   "openingLu": 0.41,
+   "leadLu": 0.25,
    "centroidHz": 907,
    "ringS": 0.5,
-   "buildMs": 1.6
+   "buildMs": 1.5,
+   "buildMsWorst": 1.6
   },
   {
    "station": "yoshino",
@@ -345,21 +369,23 @@
    "leadLu": -0.87,
    "centroidHz": 613,
    "ringS": 0,
-   "buildMs": 1.9
+   "buildMs": 1.8,
+   "buildMsWorst": 2
   },
   {
    "station": "shizuoka",
    "voice": "whistle",
    "seconds": 8.89,
-   "lufs": -17.42,
-   "offLu": 0.01,
-   "momentary": -16.2,
-   "peak": 0.403,
-   "openingLu": 0.09,
+   "lufs": -17.43,
+   "offLu": 0,
+   "momentary": -15.77,
+   "peak": 0.38,
+   "openingLu": 0.11,
    "leadLu": -1.05,
-   "centroidHz": 758,
+   "centroidHz": 821,
    "ringS": 0,
-   "buildMs": 1.4
+   "buildMs": 1.8,
+   "buildMsWorst": 4.5
   },
   {
    "station": "kawasaki",
@@ -373,7 +399,8 @@
    "leadLu": -0.56,
    "centroidHz": 923,
    "ringS": 0,
-   "buildMs": 1.4
+   "buildMs": 1.3,
+   "buildMsWorst": 1.4
   },
   {
    "station": "kamakura",
@@ -381,13 +408,14 @@
    "seconds": 8.18,
    "lufs": -17.43,
    "offLu": 0,
-   "momentary": -12.89,
-   "peak": 0.55,
-   "openingLu": -0.53,
-   "leadLu": 0.22,
-   "centroidHz": 700,
+   "momentary": -12.88,
+   "peak": 0.564,
+   "openingLu": -0.54,
+   "leadLu": 0.23,
+   "centroidHz": 699,
    "ringS": 0.83,
-   "buildMs": 0.6
+   "buildMs": 1,
+   "buildMsWorst": 1.4
   },
   {
    "station": "enoshima",
@@ -401,7 +429,8 @@
    "leadLu": -0.41,
    "centroidHz": 1014,
    "ringS": 0,
-   "buildMs": 1.5
+   "buildMs": 1.4,
+   "buildMsWorst": 1.5
   },
   {
    "station": "himeji",
@@ -410,12 +439,13 @@
    "lufs": -17.42,
    "offLu": 0.01,
    "momentary": -16.4,
-   "peak": 0.384,
+   "peak": 0.385,
    "openingLu": 0.22,
    "leadLu": -0.37,
    "centroidHz": 850,
    "ringS": 0.02,
-   "buildMs": 2.5
+   "buildMs": 2.6,
+   "buildMsWorst": 2.7
   },
   {
    "station": "kobe",
@@ -429,21 +459,23 @@
    "leadLu": -0.81,
    "centroidHz": 1505,
    "ringS": 0.02,
-   "buildMs": 2.8
+   "buildMs": 3.2,
+   "buildMsWorst": 3.8
   },
   {
    "station": "shinsekai",
    "voice": "chip",
    "seconds": 8.57,
-   "lufs": -17.43,
-   "offLu": 0,
+   "lufs": -17.42,
+   "offLu": 0.01,
    "momentary": -15.13,
-   "peak": 0.504,
-   "openingLu": -0.13,
-   "leadLu": -0.74,
-   "centroidHz": 980,
+   "peak": 0.509,
+   "openingLu": -0.14,
+   "leadLu": -0.75,
+   "centroidHz": 967,
    "ringS": 0,
-   "buildMs": 1.6
+   "buildMs": 1.6,
+   "buildMsWorst": 1.7
   },
   {
    "station": "ginza",
@@ -457,7 +489,8 @@
    "leadLu": -0.77,
    "centroidHz": 529,
    "ringS": 0.02,
-   "buildMs": 2.8
+   "buildMs": 2.8,
+   "buildMsWorst": 2.9
   }
  ],
  "legacy": [
@@ -694,14 +727,14 @@
   {
    "voice": "celesta",
    "family": "bell",
-   "level": 0.802,
-   "was": 0.802,
+   "level": 0.799,
+   "was": 0.799,
    "midi": 76,
    "centroidHz": 739,
    "brightness": 1.12,
    "estimated": 1.81,
    "ringS": 1.11,
-   "peak": 0.3,
+   "peak": 0.298,
    "leads": [
     "uji"
    ],
@@ -726,14 +759,14 @@
   {
    "voice": "glass",
    "family": "bell",
-   "level": 0.521,
-   "was": 0.521,
-   "midi": 83,
-   "centroidHz": 993,
+   "level": 0.609,
+   "was": 0.609,
+   "midi": 85,
+   "centroidHz": 1114,
    "brightness": 1.01,
    "estimated": 1.04,
-   "ringS": 1.41,
-   "peak": 0.208,
+   "ringS": 1.43,
+   "peak": 0.244,
    "leads": [
     "susukino"
    ],
@@ -758,8 +791,8 @@
   {
    "voice": "rin",
    "family": "bell",
-   "level": 0.809,
-   "was": 0.809,
+   "level": 0.81,
+   "was": 0.81,
    "midi": 77,
    "centroidHz": 705,
    "brightness": 1.01,
@@ -806,14 +839,14 @@
   {
    "voice": "marimba",
    "family": "mallet",
-   "level": 0.934,
-   "was": 0.934,
+   "level": 0.924,
+   "was": 0.924,
    "midi": 81,
    "centroidHz": 1222,
    "brightness": 1.39,
    "estimated": 3.21,
    "ringS": 0.43,
-   "peak": 0.28,
+   "peak": 0.277,
    "leads": [
     "nishiki"
    ],
@@ -822,14 +855,14 @@
   {
    "voice": "bamboo",
    "family": "mallet",
-   "level": 2.33,
-   "was": 2.33,
+   "level": 2.32,
+   "was": 2.32,
    "midi": 76,
    "centroidHz": 693,
    "brightness": 1.05,
    "estimated": 1.44,
    "ringS": 0.27,
-   "peak": 0.476,
+   "peak": 0.474,
    "leads": [
     "arashiyama"
    ],
@@ -838,14 +871,14 @@
   {
    "voice": "kalimba",
    "family": "mallet",
-   "level": 1.03,
-   "was": 1.03,
-   "midi": 75,
-   "centroidHz": 705,
+   "level": 1.1,
+   "was": 1.1,
+   "midi": 73,
+   "centroidHz": 628,
    "brightness": 1.13,
    "estimated": 2.33,
    "ringS": 0.69,
-   "peak": 0.323,
+   "peak": 0.345,
    "leads": [
     "sendai"
    ],
@@ -870,14 +903,14 @@
   {
    "voice": "shamisen",
    "family": "pluck",
-   "level": 3.12,
-   "was": 3.12,
-   "midi": 75,
-   "centroidHz": 1841,
-   "brightness": 2.96,
+   "level": 3.11,
+   "was": 3.11,
+   "midi": 74,
+   "centroidHz": 1743,
+   "brightness": 2.97,
    "estimated": 2.6,
    "ringS": 0.45,
-   "peak": 0.595,
+   "peak": 0.606,
    "leads": [
     "kanazawa"
    ],
@@ -934,14 +967,14 @@
   {
    "voice": "pizz",
    "family": "pluck",
-   "level": 1.91,
-   "was": 1.91,
+   "level": 1.92,
+   "was": 1.92,
    "midi": 79,
    "centroidHz": 787,
    "brightness": 1,
    "estimated": 1.4,
    "ringS": 0.43,
-   "peak": 0.586,
+   "peak": 0.589,
    "leads": [
     "karuizawa"
    ],
@@ -973,7 +1006,7 @@
    "brightness": 1.06,
    "estimated": 1.27,
    "ringS": 0.87,
-   "peak": 0.163,
+   "peak": 0.162,
    "leads": [
     "koyasan"
    ],
@@ -982,14 +1015,14 @@
   {
    "voice": "fue",
    "family": "blown",
-   "level": 0.457,
-   "was": 0.457,
+   "level": 0.456,
+   "was": 0.456,
    "midi": 83,
    "centroidHz": 1070,
    "brightness": 1.08,
    "estimated": 1.36,
    "ringS": 0.67,
-   "peak": 0.135,
+   "peak": 0.136,
    "leads": [
     "takayama"
    ],
@@ -998,14 +1031,14 @@
   {
    "voice": "whistle",
    "family": "blown",
-   "level": 0.446,
-   "was": 0.446,
-   "midi": 84,
-   "centroidHz": 1052,
+   "level": 0.432,
+   "was": 0.432,
+   "midi": 86,
+   "centroidHz": 1180,
    "brightness": 1,
    "estimated": 1.1,
    "ringS": 0.69,
-   "peak": 0.12,
+   "peak": 0.116,
    "leads": [
     "shizuoka"
    ],
@@ -1049,7 +1082,7 @@
    "level": 0.425,
    "was": 0.425,
    "midi": 71,
-   "centroidHz": 559,
+   "centroidHz": 560,
    "brightness": 1.13,
    "estimated": 1.88,
    "ringS": 0.67,
@@ -1062,14 +1095,14 @@
   {
    "voice": "epiano",
    "family": "keys",
-   "level": 0.606,
-   "was": 0.606,
+   "level": 0.618,
+   "was": 0.618,
    "midi": 80,
-   "centroidHz": 881,
-   "brightness": 1.06,
+   "centroidHz": 905,
+   "brightness": 1.09,
    "estimated": 1.62,
-   "ringS": 1.55,
-   "peak": 0.216,
+   "ringS": 1.57,
+   "peak": 0.265,
    "leads": [
     "fukuoka"
    ],
@@ -1196,14 +1229,14 @@
   {
    "voice": "tsuzumi",
    "family": "perc",
-   "level": 1.39,
-   "was": 1.39,
+   "level": 1.38,
+   "was": 1.38,
    "midi": 76,
    "centroidHz": 628,
    "brightness": 0.95,
    "estimated": 1.11,
    "ringS": 0.33,
-   "peak": 0.43,
+   "peak": 0.427,
    "leads": [
     "fushimi-inari"
    ],
@@ -1254,14 +1287,14 @@
   {
    "voice": "wave",
    "family": "perc",
-   "level": 1.78,
-   "was": 1.78,
+   "level": 1.75,
+   "was": 1.75,
    "midi": 60,
-   "centroidHz": 3126,
-   "brightness": 11.95,
+   "centroidHz": 3087,
+   "brightness": 11.8,
    "estimated": 1,
    "ringS": 1.67,
-   "peak": 0.376,
+   "peak": 0.361,
    "leads": [],
    "accompanies": 1
   }

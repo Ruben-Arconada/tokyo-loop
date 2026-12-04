@@ -292,6 +292,7 @@ cierre con dos cargas limpias de `?canon&checkWorld`.
 | `?rowlife=on` (pide la franja) | **opt-in**: casas de la franja vestidas — tres familias de tejado, canalón, 室外機, ropa tendida, 下屋 (D5-1 v2). Apagado: neutro de día en la mirada a ciegas y ≈ +3 % de GPU | `rowLife` |
 | `?rownight=on` (pide `rowlife`) | **opt-in**: de noche las paredes de las casas vestidas caen y sus ventanas se encienden (D5-1) | `rowNightLit` |
 | `?rowcars=on` (pide la franja y las parcelas) | **opt-in**: coches aparcados en los solares de asfalto junto a la vía (D5-1) | `rowCars` |
+| `?jingles=legacy` | las melodías de andén publicadas, sorteadas y con sus once estaciones mudas, en lugar de los treinta jingles compuestos (no es gráfico; detalle en `docs/JINGLES.md`) | `jingles` |
 
 Escalera de fusibles ante una sonda física que no pase (acta C2): se apagan de
 uno en uno, repitiendo la sonda — `?sky=lite` → `?terrain=lite` y
