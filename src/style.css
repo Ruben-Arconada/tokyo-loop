@@ -281,6 +281,71 @@ canvas.game-canvas {
 }
 .tp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* The tester's listening screen (ui/jukebox.ts): one row per station, a ▶ for
+   its jingle and a quieter «before» for the melody it replaces. The list
+   scrolls inside the card so «all in a row», «stop» and the status line stay
+   in reach while thirty rows go by. Every button keeps the 44px touch target:
+   this is used on a phone, thumb on the list, eyes somewhere else. */
+/* Opaque: it opens on top of the pause menu, and thirty rows of small type over
+   another screen's small type is two screens nobody can read. */
+.jukebox-overlay .jukebox-card { max-width: 440px; display: flex; flex-direction: column; overflow: hidden; background: rgb(20, 22, 32); }
+.jukebox-bar { display: flex; gap: var(--space-2); }
+.jukebox-bar button {
+  flex: 1;
+  min-height: 44px;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-body);
+}
+.jukebox-status {
+  margin: var(--space-2) 0;
+  min-height: 1.5em;
+  font-size: var(--text-label);
+  line-height: 1.5;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.jukebox-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 120px;
+  text-align: left;
+}
+.jukebox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+}
+.jukebox-row + .jukebox-row { margin-top: 2px; }
+.jukebox-row.playing { background: rgba(255, 206, 74, 0.16); border-color: rgba(255, 206, 74, 0.6); }
+.jukebox-what { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.jukebox-name { font-size: var(--text-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Wraps instead of cutting: the instrument and the key are what the tester is comparing the sound against. */
+.jukebox-meta { font-size: var(--text-micro); line-height: 1.35; color: var(--text-muted); white-space: pre-line; }
+.jukebox-play, .jukebox-legacy {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font: inherit;
+}
+.jukebox-play { background: rgba(122, 200, 255, 0.16); border: 1px solid rgba(122, 200, 255, 0.5); font-size: var(--text-body); }
+/* One width whatever it says («Before», «silent», 旧): the ▶ column must not step sideways on the silent rows. */
+.jukebox-legacy { min-width: 60px; background: transparent; border: 1px solid rgba(255, 255, 255, 0.18); font-size: var(--text-micro); color: var(--text-secondary); }
+.jukebox-legacy:disabled { opacity: 0.45; border-style: dashed; }
+
 /* One-off explanations. Sits above the HUD but never blocks the controls.
    The whole card dismisses on a tap (UI.showHint), hence the pointer cursor. */
 .hint-card {

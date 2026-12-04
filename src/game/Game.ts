@@ -69,6 +69,7 @@ import { UI } from '../ui/UI'
 import { WIDE_HUD_CLASS, refitToHud } from '../ui/cabViewHud'
 import { STATIONS, type StationDef } from '../data/stations'
 import { getStationMelody, DOOR_CHIME_OPEN, DOOR_CHIME_CLOSE, BOARDING_DONE_CUE } from '../data/melodies'
+import { stationJingle } from '../data/jingles'
 import { makeBallastTexture, makeTracksideWearTexture, WINDOW_DUSK_UNIFORM } from './signage'
 import { setNearRowLamp } from './nearRow.ts'
 import { createTerrainMaterial, setTerrainCctv, setTerrainSeason, setTerrainSnow, warmTerrain, EMBANKMENT_UV_TILE, NO_WEAR_LATERAL } from './terrainMaterial'
@@ -725,6 +726,8 @@ export class Game {
         PerfLog.clearStored()
         this.pushPerfState()
       },
+      onJingleAudition: (stationId, source) => this.auditionStation(stationId, source),
+      onJingleAuditionStop: () => audio.stopAudition(),
       onWeatherSet: (w) => {
         // Picking a specific weather takes the sky back from the director.
         this.setWeatherAuto(false)
@@ -1764,7 +1767,7 @@ export class Game {
       // the pause menu, which freezes the train with its doors open: a loop
       // started there is one nothing in a stopped game will ever stop.)
       if (!this.running || this.train.state !== 'doors_open' || this.train.targetStationIndex !== idx || document.hidden) return
-      audio.startMelodyLoop(getStationMelody(STATIONS[idx].id), 'bell', 0.4)
+      this.startStationMelody(STATIONS[idx].id)
     }, chimeDuration * 1000 + 120)
     // The platform reacts to the doors actually opening: waiting sprites
     // stream aboard, a few riders step off first.
@@ -1782,6 +1785,32 @@ export class Game {
       if (info.delaySeconds <= OPEN_INSTANT_SECONDS) this.applyDoorBonus(DOOR_OPEN_INSTANT_POINTS, t('bonus.doorsInstant'))
       else if (info.delaySeconds <= OPEN_QUICK_SECONDS) this.applyDoorBonus(DOOR_OPEN_QUICK_POINTS, t('bonus.doorsQuick'))
     }
+  }
+
+  /**
+   * Loops a station's departure jingle: the one composed for it
+   * (data/jingles.ts), or — with `?jingles=legacy`, or for a station nobody
+   * has written one for — the melody the published game drew from a hash.
+   */
+  private startStationMelody(stationId: string) {
+    const jingle = GFX.jingles === 'legacy' ? null : stationJingle(stationId)
+    if (jingle) audio.startJingleLoop(jingle)
+    else audio.startMelodyLoop(getStationMelody(stationId), 'bell', 0.4)
+  }
+
+  /**
+   * The tester's listening screen (ui/jukebox.ts): one pass of a station's
+   * jingle, or of the legacy melody it replaces — at the level and in the
+   * voice the doors-open loop above gives each, so what is judged on the list
+   * is what the platform plays. Returns the seconds it lasts; 0 when nothing
+   * could sound, and always 0 for a player or in a store build.
+   */
+  private auditionStation(stationId: string, source: 'new' | 'legacy'): number {
+    if (import.meta.env.VITE_STORE_BUILD === '1' || !isTesterMode()) return 0
+    const jingle = source === 'new' ? stationJingle(stationId) : null
+    if (jingle) return audio.auditionJingle(jingle)
+    if (source === 'new') return 0
+    return audio.auditionMelody(getStationMelody(stationId), 'bell', 0.4)
   }
 
   /** The pending start of the station melody loop, armed when the doors open — null once it has fired or been cancelled. */

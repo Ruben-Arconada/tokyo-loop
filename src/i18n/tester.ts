@@ -43,6 +43,19 @@ const en = {
   'probe.done': 'Copy the log from this menu and note whether the phone was cool, warm, hot or uncomfortable at the end. The world and the hour have been restored.',
   'probe.cancelled.title': 'Probe cancelled',
   'probe.cancelled': 'It was paused midway, and that leaves resources loaded outside the record: the log would no longer tell the truth. Start it again and let it finish by itself (about {minutes} minutes).',
+  'jukebox.open': '🎵 Station jingles (listen to all 30)',
+  'jukebox.title': 'Station jingles',
+  'jukebox.hint': '▶ plays a station\'s jingle once. «Before» plays the melody the published game draws for it — eleven stations get none. Tap another to cut the one that is playing.',
+  'jukebox.playAll': '▶ All in a row',
+  'jukebox.stop': '■ Stop',
+  'jukebox.play': 'Play the jingle of {station}',
+  'jukebox.legacy': 'Before',
+  'jukebox.legacySilent': 'silent',
+  'jukebox.idle': 'Tap a station.',
+  'jukebox.playing': '♪ {station} — {n} of {total}',
+  'jukebox.playingLegacy': '♪ {station} — as published',
+  'jukebox.muted': 'No sound: unmute the game and tap again.',
+  'jukebox.close': 'Close',
 }
 
 export type TesterMessages = Record<keyof typeof en, string>
@@ -75,6 +88,19 @@ const ja: TesterMessages = {
   'probe.done': 'このメニューからログをコピーし、終了時の端末が冷たい・ぬるい・熱い・持てないほど熱い、のどれだったかを控えてください。世界と時刻は元に戻してあります。',
   'probe.cancelled.title': 'テストを中止しました',
   'probe.cancelled': '途中で一時停止したため、記録の外でリソースが読み込まれたままになり、ログが正確ではなくなります。もう一度開始し、最後まで自動で走らせてください（約{minutes}分）。',
+  'jukebox.open': '🎵 発車メロディ（全30駅を試聴）',
+  'jukebox.title': '発車メロディ',
+  'jukebox.hint': '▶ でその駅のメロディを1回再生します。「旧」は公開中のゲームが割り当てているメロディです（11駅は無音）。別の駅を押すと、再生中のものは止まります。',
+  'jukebox.playAll': '▶ 連続再生',
+  'jukebox.stop': '■ 停止',
+  'jukebox.play': '{station}のメロディを再生',
+  'jukebox.legacy': '旧',
+  'jukebox.legacySilent': '無音',
+  'jukebox.idle': '駅を選んでください。',
+  'jukebox.playing': '♪ {station} — {n} / {total}',
+  'jukebox.playingLegacy': '♪ {station} — 公開中のメロディ',
+  'jukebox.muted': '音が出ません。ゲームの消音を解除して、もう一度押してください。',
+  'jukebox.close': '閉じる',
 }
 
 // The author's own wording, as it was in the templates — minus «pégamelo en
@@ -108,6 +134,19 @@ const es: TesterMessages = {
   'probe.done': 'Copia el log desde este menú y anota si el móvil estaba frío, templado, caliente o incómodo al terminar. El mundo y la hora ya se han restaurado.',
   'probe.cancelled.title': 'Prueba cancelada',
   'probe.cancelled': 'Se ha pausado a mitad, y eso deja recursos cargados fuera del registro: el log ya no diría la verdad. Vuelve a lanzarla y déjala terminar sola (unos {minutes} minutos).',
+  'jukebox.open': '🎵 Jingles de estación (escuchar los 30)',
+  'jukebox.title': 'Jingles de estación',
+  'jukebox.hint': '▶ toca una vez el jingle de la estación. «Antes» toca la melodía que sortea el juego publicado — once estaciones se quedan sin ninguna. Toca otra para cortar la que suena.',
+  'jukebox.playAll': '▶ Todas seguidas',
+  'jukebox.stop': '■ Parar',
+  'jukebox.play': 'Tocar el jingle de {station}',
+  'jukebox.legacy': 'Antes',
+  'jukebox.legacySilent': 'mudo',
+  'jukebox.idle': 'Toca una estación.',
+  'jukebox.playing': '♪ {station} — {n} de {total}',
+  'jukebox.playingLegacy': '♪ {station} — como está publicado',
+  'jukebox.muted': 'Sin sonido: quita el silencio del juego y vuelve a tocar.',
+  'jukebox.close': 'Cerrar',
 }
 
 /** Exported for the placeholder-parity test; the app only goes through `tt()`. */

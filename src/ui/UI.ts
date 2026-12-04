@@ -16,6 +16,7 @@ import { GFX } from '../game/gfxFlags'
 import { HUD_WAKE_MS, accessoriesDimmed, nextRunning } from './hudCruise'
 import { markPressed, optionGroup } from './optionGroup'
 import { paintWideHud, wideHudActive } from './cabViewHud'
+import { buildJukebox, type JukeboxSource } from './jukebox'
 // The MIT licence of three.js, read from the package itself so the copyright
 // line can never fall out of step with the version that is actually bundled.
 // The licence asks for one thing — that the notice travels with every copy —
@@ -58,6 +59,10 @@ export interface UICallbacks {
   onNoonProbeStart: () => void
   onPerfExport: () => string
   onPerfClear: () => void
+  /** The tester's listening screen: play one station's jingle — or the legacy melody it replaces — once. Seconds until it ends; 0 if nothing could sound. */
+  onJingleAudition: (stationId: string, source: JukeboxSource) => number
+  /** …and cut whatever it is playing. */
+  onJingleAuditionStop: () => void
 }
 
 export type { DoorPhase }
@@ -1236,6 +1241,7 @@ export class UI {
       // rather than being pushed in from the game loop.
       el.querySelector('.btn-perf-copy')!.addEventListener('click', () => this.copyPerfLog())
       el.querySelector('.btn-perf-clear')!.addEventListener('click', () => this.cb.onPerfClear())
+      el.querySelector('.btn-jukebox')!.addEventListener('click', () => this.showJukebox())
     }
     el.querySelectorAll('.time-scale-buttons button').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1272,7 +1278,36 @@ export class UI {
             <button class="btn-perf-copy" data-tt="perf.copy"></button>
             <button class="btn-perf-clear" data-tt="perf.clear"></button>
           </div>
+          <button class="btn-probe btn-jukebox" data-tt="jukebox.open"></button>
         </div>`
+  }
+
+  /**
+   * The listening screen (jukebox.ts), on top of the pause menu — which is
+   * where the game is already held, so nothing has to be paused for it and
+   * the doors-open loop of the platform outside is parked. Built on each
+   * opening, like About: it is a tester's sheet, opened a handful of times,
+   * and that way it always speaks the language the menu was left in.
+   */
+  private showJukebox() {
+    if (import.meta.env.VITE_STORE_BUILD === '1' || !this.tester) return
+    const jukebox = buildJukebox({
+      play: (stationId, source) => this.cb.onJingleAudition(stationId, source),
+      stop: () => this.cb.onJingleAuditionStop(),
+      stationName,
+    })
+    const { el } = jukebox
+    const close = () => {
+      jukebox.halt()
+      this.setModalOpen(el, false, close)
+      el.remove()
+    }
+    el.querySelector('.btn-close')!.addEventListener('click', close)
+    el.addEventListener('click', (e) => {
+      if (e.target === el) close()
+    })
+    this.mount.appendChild(el)
+    this.setModalOpen(el, true, close)
   }
 
   /** `localize()` for the tester block, against the tester catalogue. */

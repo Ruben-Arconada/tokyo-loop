@@ -2,6 +2,8 @@
 // test runner, which resolves nothing it is not told exactly.
 import type { PlayableNote } from '../data/melodies.ts'
 import { ATTENTION_CHIME, RETRO_FANFARE } from '../data/melodies.ts'
+import type { Jingle } from '../data/jingles.ts'
+import { scheduleJingle } from './jingleSynth.ts'
 import { perfMark, perfTime, perfTimeout } from '../game/PerfLog.ts'
 import { PA_CLIPS, type PaLang } from '../data/paClips.ts'
 import { GFX } from '../game/gfxFlags.ts'
@@ -94,8 +96,17 @@ const DRAIN_SLACK_S = 0.05
 
 /** Rest between two passes of a looping station melody. */
 const MELODY_LOOP_GAP_S = 0.7
+/**
+ * The level a station jingle's lead part is played at. The legacy bell melody
+ * went out at 0.4; the instrument trims in jingleVoices.ts are set by
+ * measurement so that a jingle at THIS level is as loud as that was
+ * (scripts/audio/measure-jingles.mjs, docs/JINGLES.md).
+ */
+export const JINGLE_VOLUME = 0.4
 /** How often a melody loop that cannot sound yet looks again. */
 const MELODY_LOOP_RETRY_MS = 500
+/** The fade that cuts an audition when the listening screen moves on: long enough not to click, short enough to feel like a cut. */
+const AUDITION_CUT_S = 0.04
 
 // Brake air. The numbers below are the old one-shot's, re-expressed per
 // SECOND instead of per frame: it took the needle's per-frame step (×12, the
@@ -192,8 +203,12 @@ export class AudioEngine {
    * outlives a mute, a pause and a trip to the background on purpose: those
    * stop the loop from SOUNDING, not from being wanted. A mute and the
    * background each used to forget it, so the platform came back silent.
+   *
+   * Kept as "how to play one pass" rather than as notes: a station jingle
+   * (startJingleLoop) and the legacy bell melody (startMelodyLoop) are
+   * scheduled by different code and loop through the same clockwork.
    */
-  private melodyLoop: { notes: PlayableNote[]; timbre: Timbre; volume: number } | null = null
+  private melodyLoop: { play: () => number } | null = null
   private melodyLoopHandle: number | null = null
   /**
    * Context time at which the loop's latest pass runs out — the next one is
@@ -201,6 +216,10 @@ export class AudioEngine {
    * played: 0 would make a brand-new loop wait out a gap after nothing.
    */
   private melodyFreeAt = Number.NEGATIVE_INFINITY
+  /** The bus of the pass the listening screen is playing, or null (see auditionJingle). */
+  private audition: GainNode | null = null
+  /** Where pluck() sends its notes while an audition is being scheduled; null means the usual dry + wet. */
+  private pluckOut: AudioNode | null = null
   private autoResumeInstalled = false
   private announcing = false
   private announceQueue: QueuedAnnouncement[] = []
@@ -1790,8 +1809,101 @@ export class AudioEngine {
    * instant every six seconds, and they all played together on return.
    */
   startMelodyLoop(notes: PlayableNote[], timbre: Timbre = 'bell', volume = 0.42) {
+    this.loopPasses(() => this.playMelody(notes, timbre, volume))
+  }
+
+  /**
+   * One pass of a station's own jingle (data/jingles.ts), scheduled whole on
+   * the audio clock by jingleSynth. Returns how long until its last written
+   * note is over, 0 if nothing could be scheduled — the same contract as
+   * playMelody, so the loop below does not care which of the two it repeats.
+   *
+   * A pass is a few hundred nodes built in one go. It happens with the train
+   * standing at a platform, and it is timed (`a:jingle`) so a phone that
+   * chokes on it shows up in the performance log and not as a mystery hitch.
+   */
+  playJingle(jingle: Jingle, volume = JINGLE_VOLUME): number {
+    const ctx = this.ctx
+    if (!ctx || !this.master || !this.live) return 0
+    const lead = 0.03
+    const scheduled = perfTime('a:jingle', () => scheduleJingle(ctx, { dry: this.dryGain!, wet: this.wetSend! }, jingle, ctx.currentTime + lead, volume))
+    // A struck note rings past its written length: a mute must wait for that too.
+    this.holdTail(scheduled.tail)
+    this.duckFor(lead + scheduled.duration + 0.3)
+    return lead + scheduled.duration
+  }
+
+  /** Loops a station jingle until stopMelodyLoop() — the doors-open loop, for the composed jingles. */
+  startJingleLoop(jingle: Jingle, volume = JINGLE_VOLUME) {
+    this.loopPasses(() => this.playJingle(jingle, volume))
+  }
+
+  /**
+   * The tester's listening screen (ui/jukebox.ts): ONE pass of a jingle, on a
+   * bus of its own so the next tap can cut it. In the game a jingle is never
+   * cut — the pass in the air rings out — but somebody judging thirty of them
+   * in a row will not wait five seconds of temple bell before the next one.
+   *
+   * Same gate and same return as playJingle: 0 means nothing could sound
+   * (muted, hidden, not unlocked) and the screen says so instead of counting
+   * down a silence. It does NOT ask `gamePaused`: the screen opens from the
+   * pause menu, and a paused context keeps running (see setGamePaused).
+   */
+  auditionJingle(jingle: Jingle, volume = JINGLE_VOLUME): number {
+    const out = this.openAudition()
+    const ctx = this.ctx
+    if (!out || !ctx) return 0
+    const lead = 0.03
+    // No `wet` of its own: the audition bus feeds both paths, which is the same routing with one more unity gain in it.
+    const scheduled = scheduleJingle(ctx, { dry: out }, jingle, ctx.currentTime + lead, volume)
+    this.holdTail(scheduled.tail)
+    this.duckFor(lead + scheduled.duration + 0.3)
+    return lead + scheduled.duration
+  }
+
+  /** The same, for a legacy melody — what `?jingles=legacy` plays, so the two can be heard side by side. */
+  auditionMelody(notes: PlayableNote[], timbre: Timbre = 'bell', volume = 0.4): number {
+    const out = this.openAudition()
+    if (!out) return 0
+    this.pluckOut = out
+    try {
+      return this.scheduleMelody(notes, timbre, volume, 0)
+    } finally {
+      this.pluckOut = null
+    }
+  }
+
+  /**
+   * Cuts whatever the listening screen is playing: a short fade on its bus,
+   * on the audio clock. The sources behind it run out by themselves at the
+   * stop times they were given, so there is no timer here and nothing to
+   * clean up later.
+   */
+  stopAudition() {
+    const out = this.audition
+    this.audition = null
+    if (!out || !this.ctx) return
+    const t = this.ctx.currentTime
+    out.gain.setValueAtTime(1, t)
+    out.gain.linearRampToValueAtTime(0, t + AUDITION_CUT_S)
+  }
+
+  /** Cuts the previous audition and opens a bus for the next one, or null if nothing can sound right now. */
+  private openAudition(): GainNode | null {
+    this.stopAudition()
+    const ctx = this.ctx
+    if (!ctx || !this.master || !this.live) return null
+    const out = ctx.createGain()
+    out.connect(this.dryGain!)
+    out.connect(this.wetSend!)
+    this.audition = out
+    return out
+  }
+
+  /** Replaces whatever was looping with `play`, and starts it. */
+  private loopPasses(play: () => number) {
     this.stopMelodyLoop()
-    this.melodyLoop = { notes, timbre, volume }
+    this.melodyLoop = { play }
     this.melodyFreeAt = Number.NEGATIVE_INFINITY
     this.melodyLoopTick()
   }
@@ -1833,7 +1945,7 @@ export class AudioEngine {
       const rest = this.melodyFreeAt + MELODY_LOOP_GAP_S - ctx.currentTime
       if (rest > 0.25) waitMs = rest * 1000
       else {
-        const duration = this.playMelody(loop.notes, loop.timbre, loop.volume) || 1
+        const duration = loop.play() || 1
         this.melodyFreeAt = ctx.currentTime + duration
         waitMs = (duration + MELODY_LOOP_GAP_S) * 1000
       }
@@ -1854,8 +1966,12 @@ export class AudioEngine {
       g.gain.setValueAtTime(0, startTime)
       g.gain.linearRampToValueAtTime(peak, startTime + attack)
       g.gain.exponentialRampToValueAtTime(0.0001, startTime + attack + rel)
-      g.connect(this.dryGain!)
-      g.connect(this.wetSend!)
+      // An audition goes through its own bus (which feeds both paths); everything else, straight in as always.
+      if (this.pluckOut) g.connect(this.pluckOut)
+      else {
+        g.connect(this.dryGain!)
+        g.connect(this.wetSend!)
+      }
       return g
     }
 

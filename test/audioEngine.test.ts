@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { AudioEngine, PA_VOICE_GAIN, STREET_SOUND, streetGainFor } from '../src/audio/AudioEngine.ts'
 import { ATTENTION_CHIME, RETRO_FANFARE, getStationMelody, type PlayableNote } from '../src/data/melodies.ts'
+import { stationJingle } from '../src/data/jingles.ts'
 import { PA_CLIPS } from '../src/data/paClips.ts'
 
 // ————————————————————————————————————————————————————————————————
@@ -598,6 +599,214 @@ test('melody loop: muting parks it and unmuting brings it back while the doors a
   engine.setMuted(false)
   advance(t, ctx, 1)
   assert.equal(melodyPasses(ctx, before), 2)
+})
+
+// ————————————————————————————————————————————————————————————————
+// The composed jingles ride the same loop
+//
+// A station jingle (data/jingles.ts) is scheduled by jingleSynth, not by
+// playMelody, but everything that makes the loop safe — it parks behind a
+// hidden page, under the mute and under the pause menu, and stop means stop —
+// belongs to the loop, not to what it plays. These pin that the second kind
+// of pass inherits all of it.
+// ————————————————————————————————————————————————————————————————
+
+const JINGLE = stationJingle('tokyo')!
+/** jingleSynth builds one panner per part per pass (playMelody builds panners too: these counts hold while no drawn melody plays). */
+const jinglePasses = (ctx: FakeContext, since: number) => (ctx.nodes.filter((n) => n.kind === 'panner').length - since) / JINGLE.parts.length
+const panners = (ctx: FakeContext) => ctx.nodes.filter((n) => n.kind === 'panner').length
+
+test('jingle loop: a composed jingle repeats on its written length plus the gap, and stop means stop', (t) => {
+  const { engine, ctx } = boot(t)
+  const before = panners(ctx)
+  engine.startJingleLoop(JINGLE)
+  const pass = 0.03 + JINGLE.duration
+  advance(t, ctx, pass + 0.6)
+  assert.equal(jinglePasses(ctx, before), 1)
+  advance(t, ctx, 0.2)
+  assert.equal(jinglePasses(ctx, before), 2)
+  engine.stopMelodyLoop()
+  advance(t, ctx, 60)
+  assert.equal(jinglePasses(ctx, before), 2)
+  hide(engine)
+  show(engine)
+  engine.setGamePaused(true)
+  engine.setGamePaused(false)
+  advance(t, ctx, 60)
+  assert.equal(jinglePasses(ctx, before), 2)
+})
+
+test('jingle loop: behind a hidden page, under the mute and under the pause menu it waits, and comes back once', (t) => {
+  const { engine, ctx } = boot(t)
+  const before = panners(ctx)
+  hide(engine)
+  engine.startJingleLoop(JINGLE)
+  advance(t, ctx, 30)
+  assert.equal(jinglePasses(ctx, before), 0, 'a jingle was scheduled into a suspended context')
+  show(engine)
+  advance(t, ctx, 1)
+  assert.equal(jinglePasses(ctx, before), 1)
+  engine.setMuted(true)
+  advance(t, ctx, 40)
+  assert.equal(jinglePasses(ctx, before), 1)
+  engine.setMuted(false)
+  advance(t, ctx, 1)
+  assert.equal(jinglePasses(ctx, before), 2)
+  engine.setGamePaused(true)
+  advance(t, ctx, 40)
+  assert.equal(jinglePasses(ctx, before), 2)
+  engine.setGamePaused(false)
+  advance(t, ctx, 1)
+  assert.equal(jinglePasses(ctx, before), 3)
+})
+
+test('jingle loop: starting one replaces the other kind — a platform never plays two melodies', (t) => {
+  const { engine, ctx } = boot(t)
+  const oscs = oscillators(ctx).length
+  engine.startMelodyLoop(MELODY, 'bell', 0.4)
+  advance(t, ctx, 1)
+  const before = panners(ctx)
+  engine.startJingleLoop(JINGLE)
+  advance(t, ctx, 60)
+  assert.ok(jinglePasses(ctx, before) >= 5)
+  // The legacy melody got its one pass and never another.
+  const bell = oscillators(ctx).filter((o) => o.type === 'sine' || o.type === 'triangle').length
+  assert.ok(bell >= oscs + MELODY_OSCS)
+  engine.startMelodyLoop(MELODY, 'bell', 0.4)
+  const after = ctx.nodes.length
+  advance(t, ctx, 60)
+  // The jingle's bass sits under 200 Hz; the drawn melody never goes there.
+  const low = ctx.nodes.slice(after).filter((n) => n.kind === 'osc' && n.frequency.value < 200)
+  assert.equal(low.length, 0, 'the jingle went on looping under the melody that replaced it')
+  assert.ok(oscillators(ctx).length > bell)
+})
+
+test('playJingle: one pass into the dry bus and the reverb send, and nothing at all when it cannot be heard', (t) => {
+  const { engine, ctx } = boot(t)
+  const before = ctx.nodes.length
+  const length = engine.playJingle(JINGLE)
+  assert.ok(Math.abs(length - (0.03 + JINGLE.duration)) < 1e-9)
+  const built = ctx.nodes.slice(before).filter((n) => n.kind === 'panner')
+  assert.equal(built.length, JINGLE.parts.length)
+  for (const panner of built) assert.ok(panner.outputs.length === 2 && panner.outputs[0] === priv(engine).dryGain && panner.outputs[1] === priv(engine).wetSend, 'a part is not routed dry + wet')
+  // Muted, hidden, or before the first tap: the listening screen is told 0 and no node is built.
+  engine.setMuted(true)
+  const muted = ctx.nodes.length
+  assert.equal(engine.playJingle(JINGLE), 0)
+  assert.equal(ctx.nodes.length, muted)
+  engine.setMuted(false)
+  hide(engine)
+  assert.equal(engine.playJingle(JINGLE), 0)
+  assert.equal(ctx.nodes.length, muted)
+  assert.equal(new AudioEngine().playJingle(JINGLE), 0)
+})
+
+// ————————————————————————————————————————————————————————————————
+// The listening screen (ui/jukebox.ts)
+//
+// One pass at a time, on a bus of its own, so that a tap on the next station
+// cuts the one that is ringing. It opens from the pause menu, so it has to
+// sound with the game held — the one thing the doors-open loop must NOT do.
+// ————————————————————————————————————————————————————————————————
+
+/**
+ * Identity, not deepEqual: two different nodes each drag the whole graph
+ * behind them (node → context → every node), and a deep comparison of those
+ * does not fail — it never comes back.
+ */
+const feeds = (node: FakeNode, ...targets: FakeNode[]) => node.outputs.length === targets.length && targets.every((target, i) => node.outputs[i] === target)
+
+/** The audition buses among `nodes`: a gain into exactly the dry path and the reverb send, with something of `nodes` playing into it. */
+const auditionBuses = (engine: AudioEngine, nodes: FakeNode[]) =>
+  nodes.filter((n) => n.kind === 'gain' && feeds(n, priv(engine).dryGain, priv(engine).wetSend) && nodes.some((m) => m.outputs.includes(n)))
+
+test('audition: one pass through its own bus — under the pause menu too — and the next one cuts it', (t) => {
+  const { engine, ctx } = boot(t)
+  engine.setGamePaused(true)
+  const before = ctx.nodes.length
+  const length = engine.auditionJingle(JINGLE)
+  assert.ok(Math.abs(length - (0.03 + JINGLE.duration)) < 1e-9)
+  const built = ctx.nodes.slice(before)
+  const first = auditionBuses(engine, built)
+  assert.equal(first.length, 1, 'one audition, one bus')
+  const [bus] = first
+  // Every part goes through the bus, none around it: a part wired straight to the mix could not be cut.
+  const parts = built.filter((n) => n.kind === 'panner')
+  assert.equal(parts.length, JINGLE.parts.length)
+  for (const panner of parts) assert.ok(feeds(panner, bus), 'a part of the audition bypasses its bus')
+  assert.equal(bus.gain.events.length, 0, 'the bus fades before anybody asked')
+
+  // The next tap: the first bus closes on the audio clock, in a few hundredths, and a second one opens.
+  advance(t, ctx, 1)
+  const cutAt = ctx.currentTime
+  engine.auditionJingle(stationJingle('nara')!)
+  assert.deepEqual(
+    bus.gain.events.map((e) => [e.kind, e.value]),
+    [
+      ['set', 1],
+      ['linear', 0],
+    ],
+  )
+  assert.equal(bus.gain.events[0].time, cutAt)
+  assert.ok(bus.gain.events[1].time - cutAt > 0.01 && bus.gain.events[1].time - cutAt < 0.1, 'the cut is a click or a fade-out')
+  const buses = auditionBuses(engine, ctx.nodes.slice(before))
+  assert.equal(buses.length, 2)
+  assert.ok(buses[0] === bus)
+  assert.equal(buses[1].gain.events.length, 0)
+
+  // Stop: the same cut, once — a second stop has nothing left to close.
+  engine.stopAudition()
+  assert.equal(buses[1].gain.heading, 0)
+  const events = buses[1].gain.events.length
+  engine.stopAudition()
+  assert.equal(buses[1].gain.events.length, events)
+  // No timer was needed for any of it: the sources stop at the times they were given.
+  for (const node of built) if (node.kind === 'osc' || node.kind === 'source') assert.notEqual(node.stoppedAt, null)
+})
+
+test('audition: the published melody goes through the bus too, and leaves the ordinary path as it was', (t) => {
+  const { engine, ctx } = boot(t)
+  const before = ctx.nodes.length
+  const length = engine.auditionMelody(MELODY, 'bell', 0.4)
+  assert.ok(Math.abs(length - (0.02 + sum(MELODY))) < 1e-9)
+  const built = ctx.nodes.slice(before)
+  // The bus is the one gain here that nothing has shaped: every note's envelope is scheduled the instant it is made.
+  const buses = built.filter((n) => n.kind === 'gain' && feeds(n, priv(engine).dryGain, priv(engine).wetSend))
+  assert.equal(buses.length, 1, 'one audition, one bus')
+  const [bus] = buses
+  assert.equal(bus.gain.events.length, 0)
+  assert.equal(built.filter((n) => n.kind === 'osc' && n.started).length, MELODY_OSCS)
+  // Nothing of the audition reaches the mix except through its bus.
+  const direct = built.filter((n) => n !== bus && (n.outputs.includes(priv(engine).dryGain) || n.outputs.includes(priv(engine).wetSend)))
+  assert.equal(direct.length, 0, 'a note of the audition bypasses the bus and cannot be cut')
+  // …and the next ordinary melody is wired exactly as it always was.
+  const after = ctx.nodes.length
+  engine.playMelody(MELODY, 'bell', 0.4)
+  const envelopes = ctx.nodes.slice(after).filter((n) => n.kind === 'gain')
+  assert.ok(envelopes.length > 0)
+  for (const envelope of envelopes) assert.ok(feeds(envelope, priv(engine).dryGain, priv(engine).wetSend), 'an ordinary note is still wired to the audition')
+})
+
+test('audition: muted, hidden or before the first tap it reports 0 and builds nothing — and still cuts what was playing', (t) => {
+  const { engine, ctx } = boot(t)
+  const before = ctx.nodes.length
+  engine.auditionJingle(JINGLE)
+  const [bus] = auditionBuses(engine, ctx.nodes.slice(before))
+  assert.ok(bus !== undefined, 'no audition bus')
+  engine.setMuted(true)
+  const nodes = ctx.nodes.length
+  assert.equal(engine.auditionJingle(JINGLE), 0)
+  assert.equal(engine.auditionMelody(MELODY), 0)
+  assert.equal(ctx.nodes.length, nodes)
+  assert.equal(bus.gain.heading, 0, 'the audition that was playing went on under the one that could not start')
+  engine.setMuted(false)
+  hide(engine)
+  assert.equal(engine.auditionJingle(JINGLE), 0)
+  assert.equal(ctx.nodes.length, nodes)
+  const cold = new AudioEngine()
+  assert.equal(cold.auditionJingle(JINGLE), 0)
+  assert.equal(cold.auditionMelody(MELODY), 0)
+  cold.stopAudition()
 })
 
 // ————————————————————————————————————————————————————————————————

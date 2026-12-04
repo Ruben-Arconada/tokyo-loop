@@ -66,6 +66,17 @@ test('store flavour: relative paths, no service worker emitted or registered', a
     scripts(files).some(([, code]) => code.includes('./audio/pa/')),
     'the PA clips are not requested relative to the document',
   )
+  // The tester's listening screen (ui/jukebox.ts) and the catalogue it speaks
+  // through are lab tools: neither the markup nor the wording may ship…
+  for (const [name, code] of scripts(files)) {
+    assert.equal(code.includes('jukebox-'), false, `${name} carries the tester's listening screen`)
+    assert.equal(code.includes('Station jingles'), false, `${name} carries the tester catalogue`)
+  }
+  // …and the jingles themselves must: they are the game, not a tool.
+  assert.ok(
+    scripts(files).some(([, code]) => code.includes('miyakoBushi')),
+    'the store build lost the station jingles',
+  )
 })
 
 test('store flavour: the guard fails the build when a service worker leaks back in', async () => {
@@ -86,6 +97,8 @@ test('pages flavour: the Pages base, and a worker that precaches exactly what wa
   assert.ok(html, 'index.html was not emitted')
   assert.match(html, /<script type="module"[^>]* src="\/tokyo-loop\/assets\//)
   assert.ok(scripts(files).some(([, code]) => code.includes('serviceWorker')), 'the Pages build no longer registers its worker')
+  // The web build is the one a tester opens with ?tester=1: the listening screen has to be in it.
+  assert.ok(scripts(files).some(([, code]) => code.includes('jukebox-')), 'the Pages build lost the listening screen')
 
   const worker = files.get('sw.js')
   assert.ok(worker, 'sw.js was not emitted')

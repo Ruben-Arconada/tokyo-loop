@@ -505,6 +505,20 @@ export interface GfxFlags {
   readonly sodeKanban: boolean
   /** `?street=off` — D5-4: no pedestrians or bicycles on the pavements, and no street layer in the audio. On: preferred 24 to 0. */
   readonly streetLife: boolean
+  // ── A jingle of its own for every station (Rubén, 2026-12-04) ────────────
+  /**
+   * `?jingles=legacy` — the station melodies exactly as they were published:
+   * one of six bell templates in one of six keys, picked by a hash of the
+   * station's id (data/melodies.ts) — INCLUDING the eleven stations that hash
+   * left without a key, which play nothing. Bug for bug on purpose: the A/B
+   * has to be against what players actually had. Default 'on': the thirty
+   * hand-written jingles of data/jingles.ts, each with its own mode, tempo,
+   * instrument and opening. Not a graphics flag, but it lives here for the
+   * reason every other one does: one list, one parser, and a place in the
+   * PerfLog header (a pass of a jingle builds more nodes than the old bell).
+   * Sound only: no part of the world's fingerprint.
+   */
+  readonly jingles: 'on' | 'legacy'
 }
 
 /** What every player gets. A flag is "active" when it differs from this. */
@@ -573,6 +587,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   lots5: false,
   sodeKanban: true,
   streetLife: true,
+  jingles: 'on',
 })
 
 /** Below this the picture is not the game any more; above it a phone runs out of memory before it runs out of time. */
@@ -682,6 +697,8 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     lots5: parcels && parcelFast && fuse('lots', 'legacy', GFX_DEFAULTS.lots5),
     sodeKanban: fuse('sode', 'off', GFX_DEFAULTS.sodeKanban),
     streetLife: fuse('street', 'off', GFX_DEFAULTS.streetLife),
+    // Both positions spelled out, like cabBake: the A/B survives whichever one ships.
+    jingles: params.get('jingles') === 'legacy' ? 'legacy' : params.get('jingles') === 'on' ? 'on' : GFX_DEFAULTS.jingles,
   }
 }
 
