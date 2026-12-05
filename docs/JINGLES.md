@@ -38,7 +38,8 @@ primero.
 1. Abre el juego con `?tester=1`. En la PWA instalada, donde la URL no llega:
    siete toques en menos de cuatro segundos sobre la línea de versión de
    «Acerca de».
-2. **Pausa → Rendimiento → «🎵 Jingles de estación (escuchar los 30)»**.
+2. Con la cámara fuera de la cabina y fuera de un túnel (abajo, por qué):
+   **Pausa → Rendimiento → «🎵 Jingles de estación (escuchar los 30)»**.
 3. En cada fila, **▶** toca el jingle nuevo y **«Antes»** la melodía publicada
    de esa misma estación; once filas dicen **«mudo»**, porque allí no sonaba
    nada. Cada toque corta el anterior.
@@ -57,12 +58,17 @@ sonando al abrir la pausa, el primer toque lo corta. **Para juzgar timbres,
 escúchalos con la cámara fuera de la cabina y fuera de un túnel**: ese camino
 es el del jugador en ese momento, y en cabina pasa por su filtro (los agudos,
 apagados: −9 dB a 5,6 kHz, −14 dB a 7 kHz, justo donde viven el suzu, el
-glockenspiel y la caja de música) y en un túnel por su eco largo. Si la
-pantalla debe oír siempre el andén limpio es una pregunta para Rubén. Esa
-pantalla solo existe con `?tester=1` y nunca en el build de tienda:
-`test/buildFlavours.test.ts` lo comprueba en cada `npm test` (ni la pantalla,
-ni su botón, ni sus textos; sus reglas CSS sí viajan, inertes sin el marcado,
-como las de las herramientas de rendimiento).
+glockenspiel y la caja de música; solo en la parte seca, porque la
+reverberación llega sin filtro) y en un túnel por su eco largo. (Hasta la
+subida del 4 de diciembre (`e00712b`) incluida, una partida que empezaba en
+cabina —la vista por defecto— oía todo sin ese filtro hasta el primer cambio
+de vista: la cámara se lo decía al motor antes del primer toque, cuando aún
+no había audio, y el aviso se perdía. Ahora el motor lo recuerda y construye
+el filtro ya cerrado.) Si la pantalla debe oír siempre el andén limpio es una
+pregunta para Rubén. Esa pantalla solo existe con `?tester=1` y nunca en el
+build de tienda: `test/buildFlavours.test.ts` lo comprueba en cada `npm test`
+(ni la pantalla, ni su botón, ni sus textos; sus reglas CSS sí viajan, inertes
+sin el marcado, como las de las herramientas de rendimiento).
 
 En juego, **`?jingles=legacy`** devuelve las melodías publicadas, fallo
 incluido, para comparar en el propio andén.

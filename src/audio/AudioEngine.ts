@@ -117,6 +117,11 @@ const MELODY_LOOP_RETRY_MS = 500
 const AUDITION_CUT_S = 0.04
 /** The fade that takes a station's jingle away when the train jumps to another station: a jump, so quick, but not a cut. */
 const STATION_JUMP_FADE_S = 0.3
+/** The cab muffle's cutoff with the camera as the driver's eye, and wide open in the outside views (setListenerInCab). */
+export const CAB_MUFFLE_HZ = 3200
+export const OPEN_AIR_HZ = 20000
+/** How quickly the muffle follows a change of view. */
+const CAB_MUFFLE_TC = 0.25
 
 // Brake air. The numbers below are the old one-shot's, re-expressed per
 // SECOND instead of per frame: it took the needle's per-frame step (×12, the
@@ -187,6 +192,13 @@ export class AudioEngine {
   private convolver: ConvolverNode | null = null
   /** Closes over the outside world when the camera is inside the cab. */
   private cabMuffle: BiquadFilterNode | null = null
+  /**
+   * Where the listener sits, remembered even before there is a context to
+   * hear it: Game sets its camera in its constructor and the context only
+   * exists from the first tap, so a session that opened in the cab used to
+   * build the muffle wide open and keep it open until the view changed.
+   */
+  private listenerInCab = false
   /** Per-room levels behind the shared send: the platform's short IR and the tunnel's long dark one. */
   private roomWet: GainNode | null = null
   private tunnelWet: GainNode | null = null
@@ -367,7 +379,8 @@ export class AudioEngine {
     // setListenerInCab() says what is and is not behind this filter, and why.
     this.cabMuffle = this.ctx.createBiquadFilter()
     this.cabMuffle.type = 'lowpass'
-    this.cabMuffle.frequency.value = 20000
+    // Born where the listener already is: no glide from open on the first tap.
+    this.cabMuffle.frequency.value = this.listenerInCab ? CAB_MUFFLE_HZ : OPEN_AIR_HZ
     this.cabMuffle.connect(this.master)
     this.dryGain.connect(this.cabMuffle)
 
@@ -1471,13 +1484,23 @@ export class AudioEngine {
    * - Two sounds born INSIDE the cab do ride the dry bus, and so are rolled
    *   off along with the world: the notch detent and the brake air. Their
    *   level and tone were set by ear through this filter.
+   * - The REVERB returns are not behind it either: wetSend → roomWet /
+   *   tunnelWet → their convolvers → master. So the wet part of everything
+   *   that sends to the reverb (PA, murmur, crowd, doors, jingles, bells,
+   *   nature, brake air…) keeps its top end in the cab; only the dry part
+   *   rolls off.
    *
    * Both are the mix as it was tuned. Rewiring either changes a timbre
    * nobody has listened to since — a mix pass with ears on, not a refactor.
+   *
+   * May be called before unlock(), and is: the camera is set in Game's
+   * constructor. The engine keeps the answer and unlock() builds the muffle
+   * already there.
    */
   setListenerInCab(inCab: boolean) {
+    this.listenerInCab = inCab
     if (!this.ctx || !this.cabMuffle) return
-    this.cabMuffle.frequency.setTargetAtTime(inCab ? 3200 : 20000, this.ctx.currentTime, 0.25)
+    this.cabMuffle.frequency.setTargetAtTime(inCab ? CAB_MUFFLE_HZ : OPEN_AIR_HZ, this.ctx.currentTime, CAB_MUFFLE_TC)
   }
 
   private railClack(when: number, vol: number) {

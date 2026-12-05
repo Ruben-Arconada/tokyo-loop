@@ -2630,7 +2630,10 @@ export class Game {
     this.ui.setCctv(mode === 'platform')
     // Spring's flowers are hue; in the CCTV's grey they would read as glare.
     setTerrainCctv(mode === 'platform')
-    // Sealed cab: the weather and the platform are heard through the body.
+    // Sealed cab: the platform is heard through the body (setListenerInCab
+    // says exactly what is behind that filter; the weather is not). The
+    // constructor gets here before the first tap has made an audio context:
+    // the engine remembers the answer and builds its filter already there.
     audio.setListenerInCab(mode === 'cab')
     this.updateCameraFromTrain()
     if (!this.running) this.renderOnce()

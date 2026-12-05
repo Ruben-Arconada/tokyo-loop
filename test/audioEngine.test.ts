@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { AudioEngine, JINGLE_LEAD_S, PA_VOICE_GAIN, STREET_SOUND, streetGainFor } from '../src/audio/AudioEngine.ts'
+import { AudioEngine, CAB_MUFFLE_HZ, JINGLE_LEAD_S, OPEN_AIR_HZ, PA_VOICE_GAIN, STREET_SOUND, streetGainFor } from '../src/audio/AudioEngine.ts'
 import { ATTENTION_CHIME, RETRO_FANFARE, getStationMelody, type PlayableNote } from '../src/data/melodies.ts'
 import { stationJingle } from '../src/data/jingles.ts'
 import { PA_CLIPS } from '../src/data/paClips.ts'
@@ -1369,6 +1369,66 @@ test('pause: before unlock there is nothing to pause, and nothing gets stuck', (
   const before = oscillators(ctx).length
   engine.startMelodyLoop(MELODY, 'bell', 0.4)
   assert.equal(melodyPasses(ctx, before), 1)
+})
+
+/**
+ * What Game does on its first frames: its constructor sets the camera (the
+ * saved view, the cab by default) long before the first tap makes a context.
+ */
+function bootSeated(t: TestContext, seat: (engine: AudioEngine) => void) {
+  t.mock.timers.reset()
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  for (const key of Object.keys(listeners)) delete listeners[key]
+  g.document.hidden = false
+  const engine = new AudioEngine()
+  seat(engine)
+  engine.unlock()
+  return { engine, ctx: FakeContext.last, muffle: priv(engine).cabMuffle as FakeNode }
+}
+
+test('cab: a session that opens in the cab hears the platform through the cab from the first tap, not from the first change of view', (t) => {
+  const { engine, ctx, muffle } = bootSeated(t, (e) => e.setListenerInCab(true))
+  assert.equal(muffle.type, 'lowpass')
+  assert.equal(muffle.frequency.value, CAB_MUFFLE_HZ, 'built closed: the camera was already in the cab')
+  assert.equal(muffle.frequency.heading, CAB_MUFFLE_HZ, 'and nothing scheduled that opens it again')
+  assert.ok((priv(engine).dryGain as FakeNode).outputs.includes(muffle), 'the dry bus (the platform, its jingles, the PA) goes through it')
+  assert.ok(muffle.outputs.includes(priv(engine).master))
+  // Out of the cab, the way it always did: a glide, not a step.
+  ctx.currentTime = 5
+  engine.setListenerInCab(false)
+  assert.deepEqual(muffle.frequency.events.at(-1), { kind: 'target', value: OPEN_AIR_HZ, time: 5, tc: 0.25 })
+  ctx.currentTime = 9
+  engine.setListenerInCab(true)
+  assert.deepEqual(muffle.frequency.events.at(-1), { kind: 'target', value: CAB_MUFFLE_HZ, time: 9, tc: 0.25 })
+})
+
+test('cab: GUARD — a session that opens outside, or that never said where it sat, is wide open', (t) => {
+  for (const [label, seat] of [
+    ['outside', (e: AudioEngine) => e.setListenerInCab(false)],
+    ['never said', () => {}],
+    ['cab, then out before the tap', (e: AudioEngine) => (e.setListenerInCab(true), e.setListenerInCab(false))],
+  ] as const) {
+    const { muffle } = bootSeated(t, seat)
+    assert.equal(muffle.frequency.value, OPEN_AIR_HZ, label)
+    assert.equal(muffle.frequency.events.length, 0, `${label}: built there, with nothing to glide`)
+  }
+})
+
+test('cab: the last word before the tap wins, also when it ends in the cab', (t) => {
+  const { muffle } = bootSeated(t, (e) => (e.setListenerInCab(false), e.setListenerInCab(true)))
+  assert.equal(muffle.frequency.value, CAB_MUFFLE_HZ)
+  assert.equal(muffle.frequency.events.length, 0, 'built there, with nothing to glide')
+})
+
+test('cab: GUARD — a second unlock (the tap after a suspension) leaves the muffle where the view put it', (t) => {
+  const { engine, ctx, muffle } = bootSeated(t, (e) => e.setListenerInCab(true))
+  ctx.currentTime = 3
+  engine.setListenerInCab(false)
+  const before = muffle.frequency.events.length
+  engine.unlock()
+  assert.equal(priv(engine).cabMuffle, muffle, 'the same filter, not a new one')
+  assert.equal(muffle.frequency.events.length, before, 'and nothing sent to it')
+  assert.equal(muffle.frequency.heading, OPEN_AIR_HZ)
 })
 
 // GUARD (AUD-10): only the per-frame closure went; the curve it computed must not have moved.
