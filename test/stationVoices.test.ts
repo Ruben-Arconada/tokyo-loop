@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { STATIONS } from '../src/data/stations.ts'
 import { DOOR_ANIM_SECONDS } from '../src/game/Train.ts'
-import { StationVoices, linesFor, voiceLanguage } from '../src/audio/stationVoices.ts'
+import { StationVoices, linesFor, voiceLanguage, setJapaneseLevel, getJapaneseLevel } from '../src/audio/stationVoices.ts'
 import { takes } from '../src/audio/announcements/takes.ts'
 
 const [nagoya, himeji, susukino, nishiki] = STATIONS
@@ -50,10 +50,15 @@ test('PA catalog uses the sign, the real side of the platform and bounded audio 
 
 function fixture() {
   const starts: number[][] = [], loads: string[] = []
+  const levels: { value: number }[] = []
   let stopped = 0
   const destination = {} as AudioNode
   const ctx = {
-    createGain: () => ({ gain: { value: 0 }, connect() {} }),
+    createGain: () => {
+      const gain = { value: 0, setTargetAtTime(v: number) { this.value = v } }
+      levels.push(gain)
+      return { gain, connect() {}, disconnect() {} }
+    },
     createBufferSource: () => ({
       connect() {}, disconnect() {}, stop() { stopped++ },
       start(...args: number[]) { starts.push(args) },
@@ -63,8 +68,31 @@ function fixture() {
     loads.push(pack)
     return {} as AudioBuffer
   })
-  return { ctx, destination, starts, loads, voices, stopped: () => stopped }
+  return { ctx, destination, starts, loads, levels, voices, stopped: () => stopped }
 }
+
+test('Japanese volume follows a paused announcement independently of the translation and protects the door warning', async t => {
+  const { ctx, destination, levels, voices } = fixture()
+  t.after(() => setJapaneseLevel('normal'))
+  for (const language of ['es', 'en'] as const) {
+    voices.prepare(ctx, language, himeji, susukino)
+    await ready()
+    levels.length = 0
+    setJapaneseLevel('soft')
+    voices.play(ctx, destination, 'arriving', himeji, 0)
+    voices.play(ctx, destination, 'manualClose', himeji, 10)
+    voices.play(ctx, destination, 'closing', himeji, 20)
+    const soft = 10 ** (-3 / 20)
+    assert.deepEqual(levels.map(v => v.value), [0.6 * soft, 0.6 * soft, 0.6, 0.89 * 10 ** (-1.5 / 20), 0.89 * soft, 0.89])
+    setJapaneseLevel('loud')
+    setJapaneseLevel('unknown' as never)
+    assert.equal(getJapaneseLevel(), 'loud')
+    voices.prepare(ctx, language, himeji, susukino)
+    const loud = 10 ** (3 / 20)
+    assert.deepEqual(levels.map(v => v.value), [0.6 * loud, 0.6 * loud, 0.6, 0.89 * loud, 0.89 * loud, 0.89])
+    voices.stop()
+  }
+})
 
 test('PA decodes ahead, schedules on the audio clock, drops old stops and cancels future lines', async () => {
   const { ctx, destination, starts, loads, voices, stopped } = fixture()

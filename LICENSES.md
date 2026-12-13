@@ -38,7 +38,7 @@ No other runtime dependencies are used — see `package.json`.
 
 ### Station announcements in 0.3.0
 
-The 31 MP3 files in `src/audio/announcements/` contain 130 new phrases scripted for Japan Loop. They were rendered locally with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) using `jf_alpha` (Japanese), `ef_dora` (Spanish) and `af_heart` (US English). The model card identifies the weights as Apache-2.0. The game ships the rendered audio and a timing index. It does not include the inference software, model or voice embeddings.
+The 31 MP3 files in `src/audio/announcements/` contain 130 new phrases scripted for Japan Loop. They were rendered locally with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) using `jf_alpha` (Japanese), `em_alex` (Spanish) and `af_heart` (US English). The model card identifies the weights as Apache-2.0. The game ships the rendered audio and a timing index. It does not include the inference software, model or voice embeddings.
 
 The offline recipe is [render-announcements.py](scripts/audio/render-announcements.py). It uses the two [ONNX v1.0 release files](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0). Their SHA-256 digests are recorded to identify the inputs.
 

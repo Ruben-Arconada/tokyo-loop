@@ -9,7 +9,10 @@ import { CAMERA_MODES, type CameraMode } from '../game/cameraModes'
 import { getQuality, getQualityPreference, setQualityPreference, type QualityLevel } from '../game/quality'
 import { CAB_VIEWS, CAB_VIEW_EVENT, getCabView, setCabView, type CabView } from '../game/cabView'
 import { getRideMotion, setRideMotion, hasRideHaptics, getRideHaptics, setRideHaptics } from '../game/rideSettings'
-import { getVoiceMode, setVoiceMode, VOICE_MODES, type VoiceMode } from '../audio/stationVoices'
+import {
+  getVoiceMode, setVoiceMode, VOICE_MODES, type VoiceMode,
+  getJapaneseLevel, setJapaneseLevel, JAPANESE_LEVELS, type JapaneseLevel,
+} from '../audio/stationVoices'
 import { Schedule, SCHEDULE_LEVELS, ON_TIME_TOLERANCE, LATE_TOLERANCE, type ScheduleLevel } from '../game/Schedule'
 import type { DayPhase } from '../game/DayNightCycle'
 import { DoorTapGuard, doorPhaseActionable, type DoorPhase } from './doorButton'
@@ -1296,6 +1299,12 @@ export class UI {
           row: 'pa-lang-row voice-row',
           buttons: VOICE_MODES.map(v => `<button data-voice="${v}" aria-pressed="false" ${i18n(`menu.voices.${v}`)}></button>`).join(''),
         })}
+        ${optionGroup({
+          id: 'menu-opt-ja-volume',
+          titleAttrs: i18n('menu.japaneseVolume'),
+          row: 'pa-lang-row',
+          buttons: JAPANESE_LEVELS.map(v => `<button data-ja-volume="${v}" aria-pressed="false" ${i18n(`menu.japaneseVolume.${v}`)}></button>`).join(''),
+        })}
         ${optionGroup({ id: 'menu-opt-lang', titleText: LANGUAGE_HEADING, row: 'pa-lang-row lang-switch', buttons: languageButtons() })}
         <div class="perf-block">
           <span class="perf-title" ${i18n('menu.controls')}></span>
@@ -1364,10 +1373,20 @@ export class UI {
     })
     const motionButtons = el.querySelectorAll<HTMLButtonElement>('[data-ride-motion]')
     const voiceButtons = el.querySelectorAll<HTMLButtonElement>('[data-voice]')
-    const paintVoices = () => markPressed(voiceButtons, b => b.dataset.voice === getVoiceMode())
+    const levelButtons = el.querySelectorAll<HTMLButtonElement>('[data-ja-volume]')
+    const paintVoices = () => {
+      markPressed(voiceButtons, b => b.dataset.voice === getVoiceMode())
+      markPressed(levelButtons, b => b.dataset.jaVolume === getJapaneseLevel())
+      levelButtons.forEach(b => { b.disabled = getVoiceMode() === 'off' })
+    }
     paintVoices()
     voiceButtons.forEach(btn => btn.addEventListener('click', () => {
       setVoiceMode(btn.dataset.voice as VoiceMode)
+      this.cb.onVoiceChange()
+      paintVoices()
+    }))
+    levelButtons.forEach(btn => btn.addEventListener('click', () => {
+      setJapaneseLevel(btn.dataset.jaVolume as JapaneseLevel)
       this.cb.onVoiceChange()
       paintVoices()
     }))

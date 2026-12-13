@@ -139,7 +139,7 @@ def phrases():
         )
 
 
-voices = {"ja": ("jf_alpha", 0.94), "es": ("ef_dora", 0.99), "en": ("af_heart", 0.99)}
+voices = {"ja": ("jf_alpha", 0.94), "es": ("em_alex", 0.97), "en": ("af_heart", 0.99)}
 SR = 24000
 os.makedirs("wav", exist_ok=True)
 os.makedirs("packs", exist_ok=True)

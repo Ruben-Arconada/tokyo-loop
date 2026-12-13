@@ -200,6 +200,7 @@
 .occ-compact { display: none; }
 .pa-lang-row.voice-row { flex-wrap: wrap; }
 .pa-lang-row.voice-row button { flex: 1 1 27%; }
+.pa-lang-row button[data-ja-volume]:disabled { opacity: 0.45; cursor: default; }
 @media (orientation: landscape) and (max-height: 480px) and (min-aspect-ratio: 3/2),
        (orientation: portrait) and (max-width: 390px) {
   /* Use a passenger glyph in the narrow slot. The full label stays in the
