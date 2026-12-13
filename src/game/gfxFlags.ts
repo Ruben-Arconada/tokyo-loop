@@ -362,6 +362,8 @@ export interface GfxFlags {
   readonly shops: boolean
   readonly deer: boolean
   readonly shrines: boolean
+  /** Moving road traffic, street ribbons and the Uji crossing. */
+  readonly traffic: boolean
   /** `?plates=off` — original plain sleepers, including their original material. */
   readonly sleeperPlates: boolean
   /** `?tunnelwash=off` — uniform concrete in the tunnel instead of light under each tube. */
@@ -649,6 +651,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   shops: true,
   deer: true,
   shrines: true,
+  traffic: true,
   sleeperPlates: true,
   tunnelWash: true,
   cabCeil: true,
@@ -778,6 +781,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     shops: params.get('shops') !== 'off',
     deer: params.get('deer') !== 'off',
     shrines: params.get('shrines') !== 'off',
+    traffic: params.get('traffic') !== 'off',
     sleeperPlates: params.get('plates') !== 'off',
     tunnelWash: params.get('tunnelwash') !== 'off',
     cabBake: params.get('cabbake') === 'legacy' ? 'legacy' : params.get('cabbake') === 'on' ? 'on' : GFX_DEFAULTS.cabBake,

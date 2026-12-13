@@ -53,6 +53,7 @@ import { ArtPass021, type ArtPass021Report } from './ArtPass021'
 import { ArtPass023, type ArtPass023Report } from './ArtPass023'
 import { Matsuri } from './Matsuri'
 import { NaraDeer } from './NaraDeer'
+import { RoadTraffic } from './RoadTraffic'
 import { NagoyaShops } from './NagoyaShops'
 import { NAGOYA, SHOPS } from './nagoyaLayout'
 import { TakayamaGrove } from './TakayamaGrove'
@@ -82,7 +83,7 @@ import { fabricBalconies } from './cityFabricLayout'
 import { writeRenderInfo } from '../dev/renderInfo'
 import { TextureUploadWatch } from './textureWatch'
 import { startWarmup } from './warmup'
-import { Scenery } from './Scenery'
+import { Scenery, levelCrossingT } from './Scenery'
 import { DayNightCycle, ENVIRONMENT_ENCLOSED } from './DayNightCycle'
 import { QUALITY, renderPixelRatio } from './quality'
 import { audio } from '../audio/AudioEngine'
@@ -276,6 +277,7 @@ export class Game {
   private readonly nagoyaShops: NagoyaShops | null
   private readonly takayamaGrove: TakayamaGrove | null
   private readonly templeSites: TempleSites | null
+  private readonly traffic: RoadTraffic | null
   private neighbourhoodTime = 0
   /**
    * What the station shells occupy, known before anything else is planted
@@ -715,6 +717,7 @@ export class Game {
       this.nagoyaShops?.beforeRender(camera, height, this.neighbourhoodTime)
       this.takayamaGrove?.beforeRender(camera, height, this.neighbourhoodTime)
       this.templeSites?.beforeRender(camera, height)
+      this.traffic?.beforeRender(camera, this.neighbourhoodTime)
       if (this.festival) {
         const close = this.festival.beforeRender(camera, renderer.domElement.height)
         this.glowCards.showFestival(close)
@@ -737,6 +740,8 @@ export class Game {
     this.takayamaGrove = GFX.grove && GFX.groves && this.scenery.festivalBarns.length
       ? new TakayamaGrove(places, this.track, this.scenery.festivalBarns) : null
     this.templeSites = GFX.shrines ? new TempleSites(places, this.track) : null
+    this.traffic = this.scenery.crossing
+      ? new RoadTraffic(places, this.scene, this.track, levelCrossingT(this.track), this.scenery.crossing) : null
     if (places.children.length) this.scene.add(places)
     // The static world is complete: does any of it stand inside a station
     // shell? Each builder asked before planting; this checks what they built
@@ -3842,7 +3847,7 @@ export class Game {
       // Draw the same lighting path including district, tunnel and lamps.
       // Settle only the particle curtain. Flow, doors, schedule and audio
       // must not run even a zero-length gameplay update behind the panel.
-      this.scenery.update(0, this.dayNight, this.train.progressFraction)
+      this.scenery.update(0, this.dayNight, this.train.progressFraction, this.train.speedKmh)
       this.applyPrecipitation()
       this.precipitation.update(2, this.camera.position, this.dayNight.nightFactor)
       this.updateLever(0)
@@ -3892,7 +3897,7 @@ export class Game {
         document.documentElement.dataset.npc = JSON.stringify(this.passengers.report(passengerCtx, this.cameraMode === 'cab' ? this.wsClip : null))
       }
     }
-    perfPhase('f:scenery', () => this.scenery.update(dt, this.dayNight, this.train.progressFraction))
+    perfPhase('f:scenery', () => this.scenery.update(dt, this.dayNight, this.train.progressFraction, this.train.speedKmh))
     // Kan-kan: one bell strike per blink flip while the crossing is active.
     if (this.scenery.crossingBlinkPhase !== this.lastCrossingPhase) {
       this.lastCrossingPhase = this.scenery.crossingBlinkPhase

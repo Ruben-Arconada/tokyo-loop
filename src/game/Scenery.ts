@@ -32,6 +32,7 @@ import { NEON_BANNER_H, NEON_BANNER_W, NEON_PER_DESIGN, fuseNeonBanners, neonRec
 import { buildNearRow } from './nearRow.ts'
 import type { NearRowPiece } from './nearRowLayout.ts'
 import { TAKAYAMA } from './matsuriLayout.ts'
+import { Fumikiri } from './fumikiri.ts'
 
 const N = STATIONS.length
 
@@ -357,6 +358,7 @@ export class Scenery {
   private cloudMat!: THREE.ShaderMaterial
   private crossingLights: CrossingLights[] = []
   private crossingT = -1
+  readonly crossing = GFX.traffic ? new Fumikiri() : null
   /** XZ samples of the mountain road's centerline — houses/trees/scrub use these to keep off the asphalt. */
   private roadSamples: { x: number; z: number }[] = []
   /**
@@ -2605,6 +2607,12 @@ export class Scenery {
    * train approaches.
    */
   private buildCrossings() {
+    // The working crossing batches both posts, booms and road into one
+    // draw after the corridor. Keep the old poles for the development A/B.
+    if (this.crossing) {
+      this.crossingT = this.crossingTFraction()
+      return
+    }
     const stripeTex = (() => {
       const canvas = document.createElement('canvas')
       canvas.width = 64
@@ -3593,7 +3601,7 @@ export class Scenery {
    * level-crossing blink/bell to actual approaches. No allocations in here:
    * all colors are module constants or reused scratch objects (Marco's rule).
    */
-  update(dt: number, dayNight: DayNightCycle, trainT: number) {
+  update(dt: number, dayNight: DayNightCycle, trainT: number, speedKmh = 0) {
     this.time += dt
     this.dome ??= dayNight.skyMesh.material as THREE.ShaderMaterial
     const night = dayNight.nightFactor
@@ -3640,9 +3648,10 @@ export class Scenery {
     // The fumikiri only comes alive when the train is actually bearing down
     // on it (or just past it) — light and bell gate together.
     const trackLen = this.track.getLength()
-    const distUnits = Math.abs((((trainT - this.crossingT) % 1) + 1.5) % 1 - 0.5) * trackLen
-    this.crossingBellActive = distUnits < 260
-    this.crossingBlinkPhase = this.crossingBellActive && Math.sin(this.time * Math.PI * 2.8) > 0
+    const remaining = (((this.crossingT - trainT + 1.5) % 1) - 0.5) * trackLen
+    this.crossing?.update(dt, remaining, speedKmh)
+    this.crossingBellActive = this.crossing?.alarm ?? (Math.abs(remaining) < 260)
+    this.crossingBlinkPhase = this.crossing?.blink ?? (this.crossingBellActive && Math.sin(this.time * Math.PI * 2.8) > 0)
     for (const lights of this.crossingLights) {
       lights.a.emissiveIntensity = this.crossingBlinkPhase ? 2.2 : 0.05
       lights.b.emissiveIntensity = !this.crossingBellActive || this.crossingBlinkPhase ? 0.05 : 2.2

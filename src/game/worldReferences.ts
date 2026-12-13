@@ -217,12 +217,18 @@ export interface SeasonReference {
  * ground and embankment occupancy tables see the new footprints too.
  * Two clean captures per quality agreed. With the four flags off
  * (shops, deer, grove, shrines) all 407 parts match 6b7bc97.
+ *
+ * Re-captured 2026-12-13 for road traffic. The two ten-piece crossing
+ * posts give way to a single working crossing and twenty road sections.
+ * The occupancy tables in ground and embankment change with their
+ * footprints. Both qualities agreed on two fresh loads per season.
+ * With ?traffic=off all 415 parts and both hashes match 89a19aa.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '0419f65f', structural: 'e788d9b7' },
-  summer: { semantic: 'b1d1b5d8', structural: '1d169039' },
-  autumn: { semantic: 'ae11d0cf', structural: '788f127e' },
-  winter: { semantic: '89377fbe', structural: '6e2e9794' },
+  spring: { semantic: 'f7ca6f6c', structural: '041f649f' },
+  summer: { semantic: '0881fc2f', structural: 'f3ebd729' },
+  autumn: { semantic: '5af9144c', structural: '994b1622' },
+  winter: { semantic: '2a58c745', structural: '1fc6dfb0' },
 }
 
 // ————————————————————————————————————————————————————————————————
