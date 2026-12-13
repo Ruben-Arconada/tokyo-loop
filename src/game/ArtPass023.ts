@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Track } from './Track'
 import { addNaraStation, ART_STATION, NARA_PALETTE } from './artStations'
+import { GFX } from './gfxFlags'
 import { worldStream } from './Rng'
 import type { Season } from './Seasons'
 import { tagGroup } from './worldHash'
@@ -9,6 +10,7 @@ import {
   artStationFrame,
   artSink,
   artStationSide,
+  artSeedTable,
   artTrianglesOf,
   GeometryBatch,
   makeArtMaterial,
@@ -47,6 +49,29 @@ function addDeer(batch: GeometryBatch, frame: THREE.Matrix4, z: number, flip: 1 
     batch.cylinder(frame, [x * scale, 0.65 * scale, z + 0.2 * scale], [0.13 * scale, 1.25 * scale, 0.13 * scale], P.deerDark, 6)
   }
   batch.box(frame, [-flip * 0.9 * scale, 1.55 * scale, z], [0.52 * scale, 0.18 * scale, 0.22 * scale], P.deerDark, [0, 0, flip * 0.45])
+}
+
+// The distant herd is still part of the park batch. Fit its softer profile
+// into the original ±1.35 u enclosure, with no joints or extra material.
+function addDistantSika(batch: GeometryBatch, frame: THREE.Matrix4, unit: THREE.BufferGeometry, flip: number, scale: number) {
+  const part = (x: number, y: number, z: number, w: number, h: number, d: number, color: number, tilt = 0, ear = 0) => {
+    batch.add(unit, frame, new THREE.Vector3(x * flip, y, z).multiplyScalar(scale),
+      new THREE.Vector3(w, h, d).multiplyScalar(scale), color, new THREE.Euler(ear, 0, tilt * flip))
+  }
+  const coat = 0xc4763d
+  part(0, 1.28, 0, 1.79, 0.96, .77, coat)
+  part(.62, 1.76, 0, .51, 1.23, .47, coat, -.30)
+  part(.93, 2.26, 0, .77, .52, .54, coat, -.2)
+  part(1.28, 2.18, 0, .139, .144, .19, 0x271c1d)
+  part(-.84, 1.42, 0, .41, .18, .24, 0xffe6bf, .8)
+  for (const side of [-1, 1]) {
+    part(.78, 2.56, .26 * side, .205, .45, .19, coat, .49, .85 * side)
+    part(1.01, 2.30, .208 * side, .12, .13, .09, 0x281b1e)
+    for (const x of [-.54, .51]) {
+      batch.cylinder(frame, [(x + side * .054) * flip * scale, .615 * scale, .18 * side * scale],
+        [.128 * scale, 1.23 * scale, .128 * scale], P.deerDark, 6)
+    }
+  }
 }
 
 function buildNaraEdge(opaque: GeometryBatch, lights: GeometryBatch, snow: GeometryBatch, track: Track) {
@@ -91,11 +116,14 @@ function buildNaraEdge(opaque: GeometryBatch, lights: GeometryBatch, snow: Geome
 
   // Deer stay behind the fence and entirely outside the railway/platform
   // footprint. Their static silhouettes cost no animation or update work.
+  const unit = GFX.deer ? new THREE.SphereGeometry(.5, 6, 4) : null
   for (const [i, flip] of ([1, -1, 1] as const).entries()) {
     const t = (a + span * (0.32 + i * 0.095)) % 1
     const frame = artFrameAt(track, t, SIDE * (23.5 + (i % 2) * 1.5), (rng() - 0.5) * 0.16)
-    addDeer(opaque, frame, 0, flip, 0.86 + i * 0.06)
+    if (unit) addDistantSika(opaque, frame, unit, flip, 0.86 + i * 0.06)
+    else addDeer(opaque, frame, 0, flip, 0.86 + i * 0.06)
   }
+  unit?.dispose()
 }
 
 export type ArtPass023Report = Art023Report
@@ -123,6 +151,9 @@ export class ArtPass023 {
       if (!geometry) return
       const material = makeArtMaterial(kind)
       const mesh = tagGroup(new THREE.Mesh(geometry, material), `art023-nara-${name}`)
+      // The new silhouettes are baked in world coordinates. An identity
+      // matrix alone would hide changes to the herd from the world check.
+      if (GFX.deer && name === 'edge-opaque') mesh.userData.seedTable = artSeedTable(geometry)
       mesh.castShadow = castShadow
       mesh.receiveShadow = kind === 'opaque' || kind === 'snow'
       if (kind === 'snow') {

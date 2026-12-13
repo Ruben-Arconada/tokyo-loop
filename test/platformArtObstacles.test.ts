@@ -389,7 +389,11 @@ test('autoría de andén (a): ArtPass021/023 dibujan las mismas recetas y Game e
   assert.match(a021, /addSusukinoStation\(stationSinks\(/)
   assert.match(a021, /addNishikiStation\(stationSinks\(/)
   assert.match(a023, /addNaraStation\(artSink\(stationOpaque, frame\)/)
-  assert.match(src('Game.ts'), /setPlatformObstacles\(\s*kitRecords\.map\(.*?\),\s*this\.festival\s*\?\s*\[\.\.\.artPlatformObstacles\(\), \{ index: TAKAYAMA, boxes: STALLS\.map\(s => s\.bounds\), avoidOnExit: true \}\]\s*: artPlatformObstacles\(\),\s*\)/s)
+  const game = src('Game.ts')
+  const delivery = game.slice(game.indexOf('this.passengers.setPlatformObstacles('), game.indexOf('this.passengerArtReport ='))
+  assert.match(delivery, /kitRecords\.map\(.*?\),\s*\[\s*\.\.\.artPlatformObstacles\(\),/s)
+  assert.match(delivery, /this\.festival\s*\?\s*\[\{ index: TAKAYAMA, boxes: STALLS\.map\(s => s\.bounds\), avoidOnExit: true \}\] : \[\]/)
+  assert.match(delivery, /shopsOn\s*\?\s*\[\{ index: NAGOYA, boxes: SHOPS\.map\(s => s\.bounds\), avoidOnExit: true \}\] : \[\]/)
 })
 
 test('autoría de andén (b): miles de fotogramas de vida en las tres estaciones, nadie entra ni cruza una pieza', (t) => {

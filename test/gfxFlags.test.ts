@@ -2,6 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { GFX, GFX_DEFAULTS, activeGfxFlags, gfxToolsAllowed, parseGfxFlags, playerGfxFlags } from '../src/game/gfxFlags.ts'
 
+test('district scenery can be inspected separately without exposing debug switches to players', () => {
+  for (const key of ['grove', 'shops', 'deer', 'shrines'] as const) {
+    const url = '?' + key + '=off'
+    assert.deepEqual(activeGfxFlags(parseGfxFlags(url, true)), [key + '=false'])
+    assert.equal(playerGfxFlags(url)[key], true)
+  }
+})
+
 test('0.3.3 isolates art, threshold and carriage occupancy, only in development', () => {
   for (const [param, key] of [['travellers','travellerArt'], ['threshold','thresholdWalk'], ['occupied','occupiedWindows'], ['matsuri','matsuri'], ['neighbours','neighbours']] as const) {
     const url = '?' + param + '=off'

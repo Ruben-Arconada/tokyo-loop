@@ -52,6 +52,11 @@ import { FACADE_STOPS_UNIFORM, prepareFacadeStatic } from './facadeShader'
 import { ArtPass021, type ArtPass021Report } from './ArtPass021'
 import { ArtPass023, type ArtPass023Report } from './ArtPass023'
 import { Matsuri } from './Matsuri'
+import { NaraDeer } from './NaraDeer'
+import { NagoyaShops } from './NagoyaShops'
+import { NAGOYA, SHOPS } from './nagoyaLayout'
+import { TakayamaGrove } from './TakayamaGrove'
+import { TempleSites } from './TempleSites'
 import { NEIGHBOUR_LIMIT } from './matsuriStreet'
 import { STALLS, TAKAYAMA } from './matsuriLayout'
 import { artPlatformObstacles } from './artStations'
@@ -267,6 +272,11 @@ export class Game {
   readonly trackside: Trackside | null = null
   private stationKit: StationKit
   private readonly festival: Matsuri | null
+  private readonly naraDeer: NaraDeer | null
+  private readonly nagoyaShops: NagoyaShops | null
+  private readonly takayamaGrove: TakayamaGrove | null
+  private readonly templeSites: TempleSites | null
+  private neighbourhoodTime = 0
   /**
    * What the station shells occupy, known before anything else is planted
    * (stationShells.ts): the pole lines, the scatter and the corridor all ask
@@ -662,11 +672,14 @@ export class Game {
     if (streetOn && this.festival) this.passengers.setNeighbours(this.festival.neighbours)
     // What stands on each platform (columns, benches, posts): the waiting crowd's steps and strolls route round it —
     // the kit's pieces, and what ArtPass021/023 plant at Susukino, Nishiki and Nara, recorded from their own recipes.
+    const shopsOn = GFX.stationKit && GFX.shops && NAGOYA >= 0
     this.passengers.setPlatformObstacles(
       kitRecords.map((r) => ({ index: r.entry.index, pieces: r.rec.lod0 })),
-      this.festival
-        ? [...artPlatformObstacles(), { index: TAKAYAMA, boxes: STALLS.map(s => s.bounds), avoidOnExit: true }]
-        : artPlatformObstacles(),
+      [
+        ...artPlatformObstacles(),
+        ...(this.festival ? [{ index: TAKAYAMA, boxes: STALLS.map(s => s.bounds), avoidOnExit: true }] : []),
+        ...(shopsOn ? [{ index: NAGOYA, boxes: SHOPS.map(s => s.bounds), avoidOnExit: true }] : []),
+      ],
     )
     this.passengerArtReport = this.passengers.hybridReport
     this.artPass021 = new ArtPass021(this.scene, this.track)
@@ -697,6 +710,11 @@ export class Game {
       this.scenery.beforeRender(camera) // D2-3: groves past the fog (Scenery.beforeRender)
       this.trackside?.beforeRender(renderer, camera)
       this.stationKit.beforeRender(camera, renderer.domElement.height)
+      const height = renderer.domElement.height
+      this.naraDeer?.beforeRender(camera, height, this.neighbourhoodTime)
+      this.nagoyaShops?.beforeRender(camera, height, this.neighbourhoodTime)
+      this.takayamaGrove?.beforeRender(camera, height, this.neighbourhoodTime)
+      this.templeSites?.beforeRender(camera, height)
       if (this.festival) {
         const close = this.festival.beforeRender(camera, renderer.domElement.height)
         this.glowCards.showFestival(close)
@@ -711,6 +729,15 @@ export class Game {
     // built (same draw), BEFORE the shell audit checks the world and the
     // halos read it back; and the street's spots, asked of the world as built.
     if (GFX.sodeKanban || GFX.streetLife) timeBuild('street', () => this.buildStreetNight())
+    // Append local landmarks after the corridor. Older pools retain their
+    // traversal keys and the pedestrians' random stream stays untouched.
+    const places = new THREE.Group()
+    this.nagoyaShops = shopsOn ? new NagoyaShops(places, this.track) : null
+    this.naraDeer = GFX.deer ? new NaraDeer(places, this.track) : null
+    this.takayamaGrove = GFX.grove && GFX.groves && this.scenery.festivalBarns.length
+      ? new TakayamaGrove(places, this.track, this.scenery.festivalBarns) : null
+    this.templeSites = GFX.shrines ? new TempleSites(places, this.track) : null
+    if (places.children.length) this.scene.add(places)
     // The static world is complete: does any of it stand inside a station
     // shell? Each builder asked before planting; this checks what they built
     // (the catenary, the utility line, the scatter, the landmark props), so a
@@ -1267,6 +1294,7 @@ export class Game {
    */
   private applyAtmosphere() {
     this.scenery.setSeason(this.season)
+    this.takayamaGrove?.setSeason(this.season)
     this.scenery.setWeather(this.weather)
     this.city.setSeason(this.season)
     this.artPass021.setSeason(this.season)
@@ -3656,6 +3684,7 @@ export class Game {
     // First, before anything is placed: the probe just below can teleport the
     // train and re-place the camera from inside this very call.
     this.renderAlpha = alpha
+    if (!preview) this.neighbourhoodTime += dt
     if (!preview && this.probe) this.updateProbe(dt)
     this.ride.sample(alpha, GFX.rideMotion ? getRideMotion() : 0)
     // H3: the front director only runs while the sky is on AUTO and the

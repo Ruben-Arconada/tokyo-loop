@@ -357,6 +357,11 @@ export interface GfxFlags {
   readonly matsuri: boolean
   /** Across the tracks from the festival. Leave the platform active for the comparison. */
   readonly neighbours: boolean
+  /** Local additions, independently removable for visual and timing comparisons. */
+  readonly grove: boolean
+  readonly shops: boolean
+  readonly deer: boolean
+  readonly shrines: boolean
   /** `?plates=off` — original plain sleepers, including their original material. */
   readonly sleeperPlates: boolean
   /** `?tunnelwash=off` — uniform concrete in the tunnel instead of light under each tube. */
@@ -640,6 +645,10 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   occupiedWindows: true,
   matsuri: true,
   neighbours: true,
+  grove: true,
+  shops: true,
+  deer: true,
+  shrines: true,
   sleeperPlates: true,
   tunnelWash: true,
   cabCeil: true,
@@ -765,6 +774,10 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     occupiedWindows: params.get('occupied') !== 'off',
     matsuri: params.get('matsuri') !== 'off',
     neighbours: params.get('neighbours') !== 'off',
+    grove: params.get('grove') !== 'off',
+    shops: params.get('shops') !== 'off',
+    deer: params.get('deer') !== 'off',
+    shrines: params.get('shrines') !== 'off',
     sleeperPlates: params.get('plates') !== 'off',
     tunnelWash: params.get('tunnelwash') !== 'off',
     cabBake: params.get('cabbake') === 'legacy' ? 'legacy' : params.get('cabbake') === 'on' ? 'on' : GFX_DEFAULTS.cabBake,

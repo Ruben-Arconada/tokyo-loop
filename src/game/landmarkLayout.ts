@@ -69,16 +69,26 @@ export const FUSHIMI_TORII = Object.freeze({
 /** Station side as City's frame sees it: +1 when the platform is on local +X (doors left). */
 export type PlatformSign = 1 | -1
 
+/** Separate plots across the tracks. Local -Z of a building faces the
+ * approach, with yaw towards the rails. Kiyomizu needs a deep hillside
+ * foundation, the other three stand on nearly level ground. */
+export const PRECINCTS = [
+  { station: 'koyasan', name: 'hall', x: 32, z: -6, halfX: 14.5, halfZ: 15, yaw: .93 },
+  { station: 'kiyomizu', name: 'pagoda', x: 29, z: 42, halfX: 11.6, halfZ: 12, yaw: .48 },
+  { station: 'fushimi-inari', name: 'gates', x: -27, z: -35, halfX: 9.5, halfZ: 16, yaw: -.38 },
+  { station: 'yoshino', name: 'shrine', x: 30, z: 45, halfX: 12.5, halfZ: 14, yaw: .72 },
+] as const
+export type Precinct = (typeof PRECINCTS)[number]
+
 /**
  * Every hand-placed landmark prop that stands on a platform's side within
- * reach of a shell, as plan rectangles. Only Fushimi Inari has any today
- * (Tokyo's facade, Nagoya's towers and Fushimi's shops are past z −50; the
- * others stand across the tracks or 70 out).
+ * reach of a shell, and the sacred sites across the line, as plan rectangles.
  */
 export function landmarkPlans(): LandmarkPlan[] {
   const t = FUSHIMI_TORII
   const out: LandmarkPlan[] = [
     { station: 'fushimi-inari', name: 'torii', x: t.x, z: t.z, halfX: t.halfSpan, halfZ: t.halfDepth, religious: true },
+    ...PRECINCTS.map(p => ({ ...p, religious: true })),
   ]
   t.pines.forEach(([dx, dz], i) => {
     out.push({ station: 'fushimi-inari', name: `torii-pine-${i}`, x: t.x + dx, z: t.z + dz, halfX: t.pineRadius, halfZ: t.pineRadius, religious: false })

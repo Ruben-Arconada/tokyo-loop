@@ -210,12 +210,19 @@ export interface SeasonReference {
  * Only `station-matsuri` changes (one of 407 static parts). With
  * `?neighbours=off` all parts and both hashes match c301ef9. Two clean
  * `?canon&checkWorld` loads each on high and low agreed in all four seasons.
+ *
+ * Re-captured 2026-12-13 for Nagoya's shops, Nara's herd, the shelter
+ * belt at Takayama and the four temple and shrine sites. Eight new parts.
+ * The existing Nara park now fingerprints the softer distant deer. The
+ * ground and embankment occupancy tables see the new footprints too.
+ * Two clean captures per quality agreed. With the four flags off
+ * (shops, deer, grove, shrines) all 407 parts match 6b7bc97.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '2a22f12e', structural: '18454003' },
-  summer: { semantic: '1df75299', structural: '55831595' },
-  autumn: { semantic: 'ab808030', structural: '81e227de' },
-  winter: { semantic: '46290677', structural: '714da7c4' },
+  spring: { semantic: '0419f65f', structural: 'e788d9b7' },
+  summer: { semantic: 'b1d1b5d8', structural: '1d169039' },
+  autumn: { semantic: 'ae11d0cf', structural: '788f127e' },
+  winter: { semantic: '89377fbe', structural: '6e2e9794' },
 }
 
 // ————————————————————————————————————————————————————————————————

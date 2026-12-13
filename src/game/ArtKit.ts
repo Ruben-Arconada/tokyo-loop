@@ -115,6 +115,11 @@ export class GeometryBatch {
     return this.baked ? this.positions.length === 0 : this.geometries.length === 0
   }
 
+  /** End of the coarse prefix when a baked recipe appends close details. */
+  get bakedIndexCount() {
+    return this.indices.length
+  }
+
   add(
     base: THREE.BufferGeometry,
     parent: THREE.Matrix4,
