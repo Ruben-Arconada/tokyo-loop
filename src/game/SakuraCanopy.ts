@@ -4,6 +4,8 @@ import { mulberry32, Rng } from './Rng'
 import { tagGroup } from './worldHash'
 import { DAY_TINT_UNIFORM } from './DayNightCycle'
 import { GFX } from './gfxFlags'
+import type { Track } from './Track'
+import { carpetPlane, flowering, type Cherry, type PetalBank } from './hanamiLayout'
 
 /** D2-3 crown fix on (default) or `?crowns=legacy`. */
 const CROWNS_FLAT = GFX.crowns
@@ -147,11 +149,52 @@ function bakeClumpAtlas(): THREE.CanvasTexture {
       }
     }
   }
+  if (GFX.hanami) bloomRow(ctx)
   const tex = new THREE.CanvasTexture(cnv)
   tex.colorSpace = THREE.SRGBColorSpace
   tex.minFilter = THREE.LinearMipmapLinearFilter
   tex.magFilter = THREE.LinearFilter
   return tex
+}
+
+/** Four sprays in the first row of the same atlas. A cool underpainting
+ * joins the little groups of blossoms. Edge flowers stay separate, with
+ * an ivory face and a warmer throat. No art dice feed the world layout. */
+function bloomRow(ctx: CanvasRenderingContext2D) {
+  const rand = mulberry32(0x56ca2)
+  ctx.clearRect(0, 0, ATLAS_W, CELL)
+  const dab = (x: number, y: number, w: number, h: number, angle: number, tone: string) => {
+    ctx.fillStyle = tone
+    ctx.beginPath()
+    ctx.ellipse(x, y, w, h, angle, 0, 2 * Math.PI)
+    ctx.fill()
+  }
+  for (let col = 0; col < COLS; col++) {
+    const cx = col * CELL + CELL / 2
+    const seeds = Array.from({ length: 16 }, (_, j) => {
+      const a = j * 2.4 + rand() * .6
+      const r = Math.sqrt(j / 16) * (26 + rand() * 13)
+      return { x: cx + Math.cos(a) * r, y: 62 + Math.sin(a) * r * .79, d: 9 + rand() * 5 }
+    })
+    for (const { x, y, d } of seeds) dab(x, y, d, d * .86, 0, '#b48f9d')
+    // Deposit the sunlit sprays on top of the ones in shade.
+    seeds.sort((a, b) => b.y - a.y)
+    for (const { x, y, d } of seeds) {
+      for (let k = 0; k < 15; k++) {
+        const a = rand() * 2 * Math.PI
+        const r = d * Math.sqrt(rand()) * 1.35
+        const u = x + r * Math.cos(a), v = y + r * Math.sin(a)
+        const light = 1 - v / CELL + (y - v) / 83 + rand() * .21
+        const face = light > .85 ? '#fffcf4' : light > .68 ? '#ffe9e8' : light > .48 ? '#f5d6e0' : '#d1afc5'
+        const w = .92 + rand() * 1.96
+        for (let n = 0; n < 5; n++) {
+          const t = a + 1.257 * n
+          dab(u + Math.cos(t) * w, v + Math.sin(t) * w, w, w * .73, t, face)
+        }
+        dab(u, v, w * .47, w * .47, 0, '#bb7e86')
+      }
+    }
+  }
 }
 
 /** A handful of forked branch strokes across a cell — winter's whole outfit, autumn's underlay. */
@@ -242,6 +285,7 @@ export class SakuraCanopyCloud {
     uMap: { value: null as THREE.Texture | null },
     uTime: { value: 0 },
     uNight: { value: 0 },
+    uBloom: { value: new THREE.Color(0xfff5f8) },
   }
   private readonly tint = new THREE.Color()
 
@@ -312,6 +356,29 @@ export class SakuraCanopyCloud {
     }
   }
 
+  /** Layered, wide yamazakura crowns. All cards in one tree share a
+   * cultivar, while the top catches cooler highlights than the skirts. */
+  addOrchardTree(tree: Cherry) {
+    const { x, y, z, scale } = tree
+    const rand = mulberry32((x * 12541 + z * 27211) | 0)
+    const tone = [0xffe6dd, 0xffd0db, 0xf6aec4, 0xffebe6, 0xffced1][Math.floor(rand() * 5)]
+    const size = 4.4 + rand() * .8
+    for (let i = 0; i < 10; i++) {
+      const a = i * 2.4 + rand() * .6
+      const ring = i < 3 ? .32 : i < 7 ? 1.21 : 1.66
+      const dy = i < 3 ? 5.3 : i < 7 ? 4.55 : 3.85
+      this.tint.setHex(tone).multiplyScalar((1.09 - i * .041) * (.93 + rand() * .15))
+      this.pending.push({
+        x: x + Math.cos(a) * ring * scale,
+        y: y + (dy + rand() * .57) * scale,
+        z: z + Math.sin(a) * ring * scale,
+        size: (size - i * .13) * scale, col: Math.floor(rand() * COLS),
+        phase: rand() * 6.28, rowBase: 0, evergreen: false,
+        r: this.tint.r, g: this.tint.g, b: this.tint.b,
+      })
+    }
+  }
+
   get cardCount(): number {
     return this.pending.length
   }
@@ -364,6 +431,7 @@ export class SakuraCanopyCloud {
         attribute float aRow;
         attribute vec3 aTint;
         uniform float uTime;
+        uniform vec3 uBloom;
         varying vec2 vUv;
         varying vec3 vTint;
         #include <fog_pars_vertex>
@@ -375,11 +443,13 @@ export class SakuraCanopyCloud {
           vec3 camUp = vec3(viewMatrix[0].y, viewMatrix[1].y, viewMatrix[2].y);
           // A whisper of sway, per-card phase — the 1% of life rule.
           float sway = sin(uTime * 0.8 + aData.z) * 0.05 * size;
+          ${GFX.hanami ? 'if (aRow < 4.) sway = (sway * .35 + sin(aPos.z * .16 + uTime * .61) * .017 * size);' : ''}
           vec3 world = aPos
             + camRight * (position.x * size + sway)
             + camUp * (position.y * size * 0.92);
           vUv = vec2((aData.y + uv.x) / ${COLS}.0, (${ROWS}.0 - 1.0 - aRow + uv.y) / ${ROWS}.0);
           vTint = aTint;
+          ${GFX.hanami ? 'if (aRow < .5) vTint = mix(aTint, vec3(1.,.88,.84), .28) * uBloom * (.72 + .39 * uv.y);' : ''}
           vec4 mvPosition = viewMatrix * vec4(world, 1.0);
           gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
@@ -414,6 +484,7 @@ export class SakuraCanopyCloud {
     if (!this.rowAttr || !this.evergreenFlags || !this.rowBases) return
     const arr = this.rowAttr.array as Float32Array
     const off = SEASON_ROW[season]
+    if (GFX.hanami) this.uniforms.uBloom.value.setHex(flowering(season).hue)
     for (let i = 0; i < arr.length; i++) arr[i] = this.rowBases[i] + (this.evergreenFlags[i] ? 0 : off)
     this.rowAttr.needsUpdate = true
   }
@@ -445,11 +516,14 @@ function bakePetalGroundTexture(): THREE.CanvasTexture {
     if (rand() < (r / 62) ** 2 * 0.85) continue
     const x = 64 + Math.cos(a) * r
     const y = 64 + Math.sin(a) * r
-    const v = 0.86 + rand() * 0.14
+    const v = GFX.hanami ? .73 + rand() * .27 : 0.86 + rand() * 0.14
     const c = Math.round(255 * v)
     ctx.fillStyle = `rgb(${c},${Math.round(c * 0.93)},${Math.round(c * 0.95)})`
     ctx.beginPath()
-    ctx.ellipse(x, y, 1.6 + rand() * 1.6, 1 + rand() * 1.1, rand() * Math.PI, 0, Math.PI * 2)
+    if (GFX.hanami) {
+      const r = 1.24 + rand() * 1.29
+      ctx.ellipse(x, y, r, r * (.41 + rand() * .38), rand() * Math.PI, 0, Math.PI * 2)
+    } else ctx.ellipse(x, y, 1.6 + rand() * 1.6, 1 + rand() * 1.1, rand() * Math.PI, 0, Math.PI * 2)
     ctx.fill()
   }
   const tex = new THREE.CanvasTexture(cnv)
@@ -457,13 +531,7 @@ function bakePetalGroundTexture(): THREE.CanvasTexture {
   return tex
 }
 
-export interface CarpetSpot {
-  x: number
-  y: number
-  z: number
-  radius: number
-  evergreen: boolean
-}
+export type CarpetSpot = PetalBank
 
 export class PetalCarpet {
   private mesh: THREE.InstancedMesh | null = null
@@ -471,30 +539,46 @@ export class PetalCarpet {
   private evergreenFlags: Uint8Array | null = null
   private readonly dummy = new THREE.Object3D()
 
-  build(scene: THREE.Scene, spots: CarpetSpot[]): void {
+  build(scene: THREE.Scene, spots: CarpetSpot[], track: Track): void {
     if (!spots.length) return
     const mat = new THREE.MeshLambertMaterial({
       map: bakePetalGroundTexture(),
-      alphaTest: 0.35,
+      alphaTest: GFX.hanami ? .23 : 0.35,
       transparent: false,
-      color: 0xffb9d4,
+      color: GFX.hanami ? 0xffd5df : 0xffb9d4,
+      emissive: GFX.hanami ? 0x7b5151 : 0x000000,
       // Hovering 6 cm over ground that itself undulates: bias the depth so
       // the carpet always wins against its own floor, never against feet.
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     })
-    this.mesh = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 10), mat, spots.length)
+    const disk = new THREE.CircleGeometry(1, 10)
+    // Keep the new windrows off the established garden's random stream.
+    const orient = mulberry32(0x719f)
+    this.mesh = new THREE.InstancedMesh(disk, mat, spots.length)
     this.baseY = new Float32Array(spots.length)
     this.evergreenFlags = new Uint8Array(spots.length)
     spots.forEach((s, i) => {
-      this.dummy.position.set(s.x, s.y + 0.06, s.z)
-      this.dummy.rotation.set(-Math.PI / 2, 0, canopyRng.random() * Math.PI * 2)
-      this.dummy.scale.setScalar(s.radius)
+      const deck = s.alongRadius !== undefined
+      this.dummy.position.set(s.x, s.y + (deck ? .006 : .06), s.z)
+      if (deck) {
+        this.dummy.rotation.set(-Math.PI / 2, s.yaw!, 0, 'YXZ')
+        this.dummy.scale.set(s.radius, s.alongRadius!, 1)
+      } else if (GFX.hanami && s.t !== undefined) {
+        const { y, rot, size } = carpetPlane(track, s.x, s.z, s.t, s.radius)
+        this.dummy.position.y = y + .028
+        this.dummy.setRotationFromMatrix(rot)
+        this.dummy.rotateZ((s.authored ? orient() : canopyRng.random()) * Math.PI * 2)
+        this.dummy.scale.setScalar(size)
+      } else {
+        this.dummy.rotation.set(-Math.PI / 2, 0, canopyRng.random() * Math.PI * 2)
+        this.dummy.scale.setScalar(s.radius)
+      }
       this.dummy.updateMatrix()
       this.mesh!.setMatrixAt(i, this.dummy.matrix)
-      this.baseY![i] = s.y + 0.06
-      this.evergreenFlags![i] = s.evergreen ? 1 : 0
+      this.baseY![i] = this.dummy.position.y
+      this.evergreenFlags![i] = s.evergreen ? (deck ? 2 : 1) : 0
     })
     this.mesh.receiveShadow = true
     this.mesh.instanceMatrix.needsUpdate = true
@@ -504,7 +588,14 @@ export class PetalCarpet {
   setSeason(season: Season): void {
     if (!this.mesh || !this.baseY || !this.evergreenFlags) return
     const spring = season === 'spring'
+    const amount = flowering(season).petals
     for (let i = 0; i < this.baseY.length; i++) {
+      if (GFX.hanami) {
+        const keep = this.evergreenFlags[i]
+        const present = spring || keep === 1 || (keep === 2 && (i * 43 % 101) / 101 < amount)
+        this.mesh.instanceMatrix.array[i * 16 + 13] = present ? this.baseY[i] : -120
+        continue
+      }
       this.mesh.getMatrixAt(i, this.dummy.matrix)
       this.dummy.matrix.decompose(this.dummy.position, this.dummy.quaternion, this.dummy.scale)
       this.dummy.position.y = spring || this.evergreenFlags[i] ? this.baseY[i] : -120

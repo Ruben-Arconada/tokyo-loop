@@ -18,6 +18,8 @@ import { timeBuild } from './buildTimes'
 import { Precipitation } from './Precipitation'
 import { TrainConsist, CAB_OFFSET, CAR_OFFSETS, CONTACT_WIRE_Y } from './TrainConsist'
 import { TrainRide } from './trainRide'
+import { PassingLine, PassingService, mastShift } from './passingLine'
+import { PassingTrack } from './PassingTrack'
 import { getLampContact, getRideMotion } from './rideSettings'
 import { ReadingLamp } from './readingLamp'
 import { controlHaptic, railHaptic, stopRideHaptics } from './rideHaptics'
@@ -58,6 +60,7 @@ import { NagoyaShops } from './NagoyaShops'
 import { NAGOYA, SHOPS } from './nagoyaLayout'
 import { TakayamaGrove } from './TakayamaGrove'
 import { TempleSites } from './TempleSites'
+import { MountainStops, mountainObstacles } from './MountainStops'
 import { NEIGHBOUR_LIMIT } from './matsuriStreet'
 import { STALLS, TAKAYAMA } from './matsuriLayout'
 import { artPlatformObstacles } from './artStations'
@@ -264,6 +267,10 @@ export class Game {
   private camera: THREE.PerspectiveCamera
   private track: Track
   private readonly ride: TrainRide
+  private readonly parallel?: PassingLine
+  private readonly service?: PassingService
+  private readonly passingTrack?: PassingTrack
+  private readonly oncoming?: TrainConsist
   private readonly readingLamp = new ReadingLamp()
   private ambience: AmbienceTrack
   private glowCards!: GlowCards
@@ -279,6 +286,7 @@ export class Game {
   private readonly nagoyaShops: NagoyaShops | null
   private readonly takayamaGrove: TakayamaGrove | null
   private readonly templeSites: TempleSites | null
+  private readonly mountainStops: MountainStops | null
   private readonly traffic: RoadTraffic | null
   private neighbourhoodTime = 0
   /**
@@ -553,7 +561,11 @@ export class Game {
     this.scene.add(this.camera)
 
     this.track = new Track()
-    this.ride = new TrainRide(this.track)
+    this.ride = new TrainRide(this.track, GFX.carriage)
+    if (GFX.passing) {
+      this.parallel = new PassingLine(this.track)
+      this.service = new PassingService(this.parallel)
+    }
     this.streetMarkers = STATIONS.map((_, s) => this.track.markerFor(s).tFraction)
     // The ring's air: each station marker carries its district's atmosphere
     // profile, and step() blends between them as the train moves.
@@ -683,6 +695,7 @@ export class Game {
       kitRecords.map((r) => ({ index: r.entry.index, pieces: r.rec.lod0 })),
       [
         ...artPlatformObstacles(),
+        ...(GFX.stationKit && GFX.mountainstops ? mountainObstacles() : []),
         ...(this.festival ? [{ index: TAKAYAMA, boxes: STALLS.map(s => s.bounds), avoidOnExit: true }] : []),
         ...(shopsOn ? [{ index: NAGOYA, boxes: SHOPS.map(s => s.bounds), avoidOnExit: true }] : []),
       ],
@@ -721,6 +734,8 @@ export class Game {
       this.nagoyaShops?.beforeRender(camera, height, this.neighbourhoodTime)
       this.takayamaGrove?.beforeRender(camera, height, this.neighbourhoodTime)
       this.templeSites?.beforeRender(camera, height)
+      this.mountainStops?.beforeRender(camera, height)
+      this.passingTrack?.beforeRender(camera)
       this.traffic?.beforeRender(camera, this.neighbourhoodTime)
       if (this.festival) {
         const close = this.festival.beforeRender(camera, renderer.domElement.height)
@@ -731,7 +746,7 @@ export class Game {
     // The corridor goes in LAST among the static world (after the track, the
     // cab and the headlight): appended at the end of the traversal, it keeps
     // every existing key of the structural fingerprint where it was.
-    this.trackside = GFX.corridor ? new Trackside(this.scene, this.track, this.shells) : null
+    this.trackside = GFX.corridor ? new Trackside(this.scene, this.track, this.shells, this.parallel) : null
     // D5-4: the 袖看板 of the loud streets, fused into the neon mesh Scenery
     // built (same draw), BEFORE the shell audit checks the world and the
     // halos read it back; and the street's spots, asked of the world as built.
@@ -746,6 +761,11 @@ export class Game {
     this.templeSites = GFX.shrines ? new TempleSites(places, this.track) : null
     this.traffic = this.scenery.crossing
       ? new RoadTraffic(places, this.scene, this.track, levelCrossingT(this.track), this.scenery.crossing) : null
+    this.mountainStops = GFX.stationKit && GFX.mountainstops ? new MountainStops(places, this.track, this.city.towerFootprints) : null
+    if (this.parallel) {
+      this.oncoming = this.consist.returnService(this.scene, this.parallel)
+      this.passingTrack = new PassingTrack(places, this.parallel, this.ballastMat, this.sleeperMat, this.sleeperArcs[0].geometry)
+    }
     if (places.children.length) this.scene.add(places)
     // The static world is complete: does any of it stand inside a station
     // shell? Each builder asked before planting; this checks what they built
@@ -1183,6 +1203,8 @@ export class Game {
     this.platformStation = this.train.targetStationIndex
     this.controls.syncNotch(0)
     this.ride.reset()
+    this.service?.reset()
+    this.oncoming?.setVisible(false)
     this.readingLamp.settle()
     this.driver.gestures.reset()
     this.applyRailCondition(this.train.targetStationIndex)
@@ -1328,6 +1350,7 @@ export class Game {
   private applyAtmosphere() {
     this.scenery.setSeason(this.season)
     this.takayamaGrove?.setSeason(this.season)
+    this.mountainStops?.setSeason(this.season)
     this.scenery.setWeather(this.weather)
     this.city.setSeason(this.season)
     this.artPass021.setSeason(this.season)
@@ -1344,6 +1367,7 @@ export class Game {
     // footprints along with it (see trackBed.ts). A UV swap whitens only what
     // snow would lie on, and leaves the tunnel's bed alone.
     const winter = this.season === 'winter'
+    this.passingTrack?.setWinter(winter)
     const bedUv = this.ballastUv
     ;(bedUv.attribute.array as Float32Array).set(winter ? bedUv.snow : bedUv.dry)
     bedUv.attribute.needsUpdate = true
@@ -1575,6 +1599,7 @@ export class Game {
         this.track,
         {
           blocked: solid,
+          insideFence: this.parallel?.insideFence.bind(this.parallel),
           crossings: PARCEL_CROSSINGS,
           boards,
           // The ground the terrain paints there (terrainArt.parcelAt, read-only, the shader's twin): never a 畑 or a paddy.
@@ -1809,6 +1834,8 @@ export class Game {
     this.train.jumpToApproach(idx, UNITS_BEFORE)
     this.applyRailCondition(idx)
     this.ride.reset()
+    this.service?.reset()
+    this.oncoming?.setVisible(false)
     this.readingLamp.settle()
     this.driver.gestures.reset()
     stopRideHaptics()
@@ -2577,6 +2604,13 @@ export class Game {
     const stops = GFX.poleClearance ? platformStops(this.track) : []
     const shells = GFX.poleClearance ? this.shells : undefined
     const masts = catenaryMasts(this.track, stops, shells)
+    for (const mast of masts) {
+      const gap = this.parallel?.offset(mast.t)
+      if (gap && mast.offset > 0) {
+        mast.offset += mastShift(gap)
+        mast.relocated = true
+      }
+    }
     if (GFX.poleClearance) {
       const report = poleClearanceReport('catenary', this.track, masts, stops, shells)
       enforcePoleClearance(report, import.meta.env.DEV)
@@ -2629,12 +2663,15 @@ export class Game {
       }
       poles.setMatrixAt(i, dummy.matrix)
 
-      const armCenter = base.clone().addScaledVector(normal, (-armLength / 2) * side)
+      const reach = this.parallel?.offset(t) ? Math.abs(masts[i].offset) + 0.5 : armLength
+      const armCenter = base.clone().addScaledVector(normal, (-reach / 2) * side)
+      dummy.scale.x = reach / armLength
       dummy.position.set(armCenter.x, base.y + poleHeight + buried, armCenter.z)
       const inward = normal.clone().multiplyScalar(-side)
       dummy.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), inward)
       dummy.updateMatrix()
       arms.setMatrixAt(i, dummy.matrix)
+      dummy.scale.x = 1
     }
     poles.instanceMatrix.needsUpdate = true
     arms.instanceMatrix.needsUpdate = true
@@ -3621,7 +3658,12 @@ export class Game {
     perfPhase('f:physics', () => {
       while (this.physicsAccumulator >= FIXED_DT) {
         this.train.update(FIXED_DT)
-        this.ride.step(this.train, FIXED_DT)
+        const service = this.service
+        if (service) {
+          service.step(this.train.progressFraction, FIXED_DT)
+          service.sample(this.train.progressFraction, this.train.speedKmh, 1)
+        }
+        this.ride.step(this.train, FIXED_DT, service?.gap, service?.closingSpeed)
         this.physicsAccumulator -= FIXED_DT
       }
     })
@@ -3993,6 +4035,11 @@ export class Game {
         this.flow.onboard,
       ),
     )
+    if (this.service && this.oncoming) {
+      const visible = this.service.sample(drawnT, this.train.speedKmh, alpha)
+      this.oncoming.setVisible(visible)
+      if (visible) this.oncoming.update(this.service.reverseProgress, 0, 'left', this.dayNight.nightFactor, undefined, 64)
+    }
     this.applyPrecipitation()
     // The railhead dries on its own clock, not the weather's.
     if (this.wetLingerSeconds > 0 && this.weather !== 'rain' && this.weather !== 'storm') {
@@ -4086,6 +4133,7 @@ export class Game {
     if (strike > 0) audio.setRailContact(this.ride.strikeJoint, this.ride.strikeTrailing)
     if (frameDrivesAmbient(this.running)) {
       perfPhase('f:audio', () => audio.updateAmbient(this.train.speed01, this.train.brakeAmount01, this.dayNight.timeOfDay, this.train.doorsOpenAmount, mix.level, mix.pan, strike, mix.stationDistance, mix.trainDistance, rear, lampContact))
+      if (this.service) audio.updatePassingTrain(this.service.gap, this.service.closingSpeed, this.extYaw)
       if (strike > 0 && !preview && !this.probe && this.cameraMode !== 'platform') railHaptic(this.train.speed01, strike)
     }
     this.controls.syncNotch(this.train.notch)

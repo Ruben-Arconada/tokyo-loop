@@ -805,6 +805,8 @@ export interface StreetTrack {
 }
 
 export interface StreetWorld {
+  /** Additional right-of-way on the two double-track approaches. */
+  insideFence?(t: number, lateral: number, radius: number): boolean
   /** Something solid stands in a body column at (x, z) whose ground is `y`? (ObstacleGrid.blocked, the fabric, the station shells.) */
   blocked(x: number, z: number, y: number, r: number): boolean
   /** World (x, z) of each level crossing (terrainArt.PARCEL_CROSSINGS). */
@@ -1168,6 +1170,7 @@ export function planStreetSpots(track: StreetTrack, world: StreetWorld, rng: () 
 
   /** Why a body may not stand at lateral `lat` of step k (null: it may). The dice are rolled before, never here. */
   const refusal = (k: number, t: number, side: number, lat: number): StreetRefusal | null => {
+    if (world.insideFence?.(t, side * lat, STREET.bodyR)) return 'solid'
     const x = px[k] - tz[k] * side * lat
     const z = pz[k] + tx[k] * side * lat
     if (lat <= reach && !why[k]) {

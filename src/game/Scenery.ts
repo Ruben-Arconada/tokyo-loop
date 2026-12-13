@@ -33,6 +33,8 @@ import { buildNearRow } from './nearRow.ts'
 import type { NearRowPiece } from './nearRowLayout.ts'
 import { TAKAYAMA } from './matsuriLayout.ts'
 import { Fumikiri } from './fumikiri.ts'
+import { cherryWalk, HANAMI_STOPS, type Cherry } from './hanamiLayout'
+import { BlossomBreeze, cherryBoughs } from './hanami'
 
 const N = STATIONS.length
 
@@ -372,6 +374,9 @@ export class Scenery {
   /** Ground height under each petal — kept OUT of petalSeeds, whose contents and stride are the fingerprint's seed table. */
   private petalGroundY!: Float32Array
   private sakuraCloud = new SakuraCanopyCloud()
+  private readonly cherries: Cherry[] = []
+  private readonly boughs: THREE.Mesh[] = []
+  private breeze?: BlossomBreeze
   private petalCarpet = new PetalCarpet()
   /** Card-cloud pool ranges + carpet spots, collected by every tree builder and consumed by finalizeCanopies(). */
   private canopyCardPools: { kind: 'sakura' | 'sakuraEver' | 'broadleaf'; start: number; count: number }[] = []
@@ -443,7 +448,7 @@ export class Scenery {
     // The far range and the groves are timed for the PerfLog header (buildTimes.ts), in every build.
     timeBuild('ridge', () => this.buildDistantRanges())
     this.buildVegetation()
-    this.buildSakuraPetals()
+    if (!GFX.hanami) this.buildSakuraPetals()
     this.buildHouseRows()
     this.buildHillDressing()
     this.buildApproachBoards()
@@ -472,11 +477,30 @@ export class Scenery {
   }
 
   private finalizeCanopies() {
+    if (GFX.hanami) {
+      // Append after the original canopy stream, so the scatter, poles,
+      // one-off gardens and broadleaf cards still get exactly their dice.
+      const walks = HANAMI_STOPS.map(stop => cherryWalk(this.track, stop, (x, z, r) => this.shells.blocks(x, z, r)))
+      const start = this.sakuraCloud.cardCount
+      for (const walk of walks) {
+        const established = this.cherries.filter(c => Math.hypot(c.x - walk.centre.x, c.z - walk.centre.z) < 100)
+        this.boughs.push(cherryBoughs(this.scene, walk.trees, established))
+        for (const tree of walk.trees) {
+          this.sakuraCloud.addOrchardTree(tree)
+          this.cherries.push(tree)
+          this.carpetSpots.push({ ...tree, authored: true, radius: 2.4 * tree.scale })
+        }
+        this.carpetSpots.push(...walk.beds)
+      }
+      this.canopyCardPools.push({ kind: 'sakura', start, count: this.sakuraCloud.cardCount - start })
+      this.breeze = new BlossomBreeze(this.scene, this.track, this.cherries, walks, this.rngPetals)
+      this.cherries.length = 0
+    }
     this.sakuraCloud.finalize(this.scene)
     for (const p of this.canopyCardPools) {
       this.seasonalPools.push(registerPool(p.kind, this.sakuraCloud.colorAttr!, p.start, p.count))
     }
-    this.petalCarpet.build(this.scene, this.carpetSpots)
+    this.petalCarpet.build(this.scene, this.carpetSpots, this.track)
   }
 
   /**
@@ -1032,12 +1056,13 @@ export class Scenery {
         const refused = draft.refusedBy(this.shells)
         if (refused) this.refuse('sakura-trunks')
         else {
+          if (GFX.hanami) this.cherries.push({ x: pos.x, y: groundY, z: pos.z, scale, t, evergreen: isHill })
           sakuraTrunks.setMatrixAt(ti++, draft.matrix(0))
           for (let b = 0; b < 3; b++) sakuraCanopies.setMatrixAt(ci++, draft.matrix(1 + b))
         }
         this.sakuraCloud.addTree(pos.x, groundY, pos.z, scale, 'sakura', isHill, undefined, refused)
         const carpetRadius = (1.7 + this.rngVeg()) * scale
-        if (!refused) this.carpetSpots.push({ x: pos.x, y: groundY, z: pos.z, radius: carpetRadius, evergreen: isHill })
+        if (!refused) this.carpetSpots.push({ x: pos.x, y: groundY, z: pos.z, t, radius: carpetRadius, evergreen: isHill })
       }
       this.sakuraClusters.push({ x: sumX / sakuraPerStation, z: sumZ / sakuraPerStation, t: sumT / sakuraPerStation, always: isHill })
       // The hill garden's cluster blooms all year; the rest follow spring.
@@ -1111,6 +1136,7 @@ export class Scenery {
         const refused = draft.refusedBy(this.shells)
         if (refused) this.refuse('sakura-trunks')
         else {
+          if (GFX.hanami) this.cherries.push({ x: pos.x, y: groundY, z: pos.z, scale, t, evergreen: true })
           sakuraTrunks.setMatrixAt(ti++, draft.matrix(0))
           for (let b = 0; b < 3; b++) sakuraCanopies.setMatrixAt(ci++, draft.matrix(1 + b))
         }
@@ -1123,10 +1149,11 @@ export class Scenery {
           x: pos.x + (this.rngVeg() - 0.5) * 7,
           y: groundY,
           z: pos.z + (this.rngVeg() - 0.5) * 7,
+          t,
           radius: 1.3 + this.rngVeg() * 1.2,
           evergreen: true,
         }
-        if (!refused) this.carpetSpots.push({ x: pos.x, y: groundY, z: pos.z, radius: under, evergreen: true }, thrown)
+        if (!refused) this.carpetSpots.push({ x: pos.x, y: groundY, z: pos.z, t, radius: under, evergreen: true }, thrown)
       }
       this.sakuraClusters.push({ x: sumX / groveSpots.length, z: sumZ / groveSpots.length, t: sumT / groveSpots.length, always: true })
       this.canopyCardPools.push({ kind: 'sakuraEver', start: groveCardStart, count: this.sakuraCloud.cardCount - groveCardStart })
@@ -3418,6 +3445,10 @@ export class Scenery {
       }
       if (this.dome) this.paintRidge(this.ridge, this.dome, camera)
     }
+    for (const wood of this.boughs) {
+      const bound = wood.geometry.boundingSphere!
+      wood.visible = camera.position.distanceToSquared(bound.center) < (bound.radius + 320) ** 2
+    }
     if (this.groveCull.length === 0) return
     if (!(fog instanceof THREE.Fog)) {
       for (const g of this.groveCull) g.mesh.visible = true
@@ -3608,6 +3639,7 @@ export class Scenery {
     const horizon = dayNight.horizonColor
     // Blossom cards: sway clock + the night dimmer their unlit shader needs.
     this.sakuraCloud.tick(this.time, night)
+    this.breeze?.tick(this.time, night, this.weatherLook === 'storm' || this.weatherLook === 'rain')
 
     // Fuji sits against the sky: tint toward the horizon color by day, nearly
     // silhouette-black at night, warm at dawn/dusk automatically because the
@@ -3744,6 +3776,7 @@ export class Scenery {
     // not just tint; the fallen-petal carpet follows the same spring gate
     // as the drifting petals.
     this.sakuraCloud.setSeason(season)
+    this.breeze?.season(season)
     this.petalCarpet.setSeason(season)
     this.fujiSnowRegular.visible = season !== 'winter'
     this.fujiSnowWinter.visible = season === 'winter'

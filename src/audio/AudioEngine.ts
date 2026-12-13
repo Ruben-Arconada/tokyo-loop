@@ -15,6 +15,7 @@ import { doubleFields } from '../game/doubleFields.ts'
 import { buildRailBed, buildRailImpacts, railProfile } from './railSound.ts'
 import { buildLampHum } from './lampHum.ts'
 import { CrossingMix, buildCrossingBell } from './crossingSound.ts'
+import { PassingTrain, buildPassingMotor, passingInRange } from './passingTrain.ts'
 import type { RailContact } from '../game/trainRide.ts'
 
 export type Timbre = 'bell' | 'chime' | 'attention' | 'retro'
@@ -161,6 +162,8 @@ export class AudioEngine {
   private lampHum!: AudioBuffer
   private crossingBell!: AudioBuffer
   private readonly crossing = new CrossingMix()
+  private passingMotor?: AudioBuffer
+  private passingTrain: PassingTrain | null = null
   private motorPan!: StereoPannerNode
   private wheelPan!: StereoPannerNode
   private lastPan = 0
@@ -370,6 +373,7 @@ export class AudioEngine {
     this.railImpacts = buildRailImpacts(this.ctx)
     this.lampHum = buildLampHum(this.ctx)
     this.crossingBell = buildCrossingBell(this.ctx)
+    if (GFX.passing) this.passingMotor = buildPassingMotor(this.ctx)
     this.startAmbientBed()
     this.ensurePaBed()
     this.ensureBrakeAir()
@@ -496,6 +500,7 @@ export class AudioEngine {
     this.clearMuteSuspend()
     if (muted) {
       this.crossing.update(false, 0, 0)
+      this.endPassingTrain()
       this.fadeLamp()
       // The melody loop is not stopped here: it checks `live` on every pass,
       // so it simply stops scheduling, and picks up again on unmute if the
@@ -749,6 +754,29 @@ export class AudioEngine {
    * and the first frame back can never replay an axle from behind a mute. */
   setCrossingView(active: boolean, remaining: number, speedKmh: number) {
     this.crossing.update(active && this.live && !this.gamePaused, remaining, speedKmh)
+  }
+
+  /** Signed nose-to-nose gap and positive closing speed in track units/s.
+   * The station CCTV and the crossing lens stay where they were mounted. */
+  updatePassingTrain(noseGapMeters: number, closingSpeedMS: number, exteriorYaw = Math.PI / 2) {
+    const ctx = this.ctx
+    if (!ctx || !this.passingMotor) return
+    if (!passingInRange(noseGapMeters, closingSpeedMS) || this.gamePaused ||
+        this.listenerView === 'platform' || this.crossing.active || !this.live) {
+      this.endPassingTrain()
+      return
+    }
+    this.passingTrain ??= new PassingTrain(ctx, this.station!.rolling, this.passingMotor,
+      this.noiseSource!.buffer!, this.noiseBuffer!)
+    const t = ctx.currentTime
+    this.passingTrain.update(t, noseGapMeters, closingSpeedMS, this.listenerView === 'cab', exteriorYaw,
+      this.announcing || t < this.duckUntil)
+  }
+
+  private endPassingTrain(immediate = false) {
+    if (!this.passingTrain) return
+    this.passingTrain.stop(this.ctx!.currentTime, immediate || this.ctx!.state !== 'running')
+    this.passingTrain = null
   }
 
   /**
@@ -1447,6 +1475,7 @@ export class AudioEngine {
    */
   setListenerView(view: CameraMode) {
     if (view !== 'cab') this.fadeLamp()
+    if (view === 'platform') this.endPassingTrain()
     this.listenerView = view
     if (!this.ctx || !this.cabMuffle) return
     this.cabMuffle.frequency.setTargetAtTime(view === 'cab' ? CAB_MUFFLE_HZ : OPEN_AIR_HZ, this.ctx.currentTime, CAB_MUFFLE_TC)
@@ -2292,6 +2321,7 @@ export class AudioEngine {
     if (!this.ctx) return
     if (hidden) {
       this.crossing.update(false, 0, 0)
+      this.endPassingTrain(true)
       // The audio clock is about to freeze. Never resume a stale contact.
       this.lampGain?.gain.setValueAtTime(0, this.ctx.currentTime)
       // Halted, not stopped: the doors are still open when the player comes back.
@@ -2339,6 +2369,7 @@ export class AudioEngine {
     this.haltMelodyLoop()
     const t = this.ctx.currentTime
     this.crossing.update(false, 0, 0)
+    this.endPassingTrain()
     // The squeal lives on the rolling-noise gain, so this takes it too.
     this.fadeLamp()
     this.motorGain?.gain.setTargetAtTime(0, t, PAUSE_FADE_TC)

@@ -1570,6 +1570,84 @@ test('ballast hum starts with its rail strike, in the cab only, and never queues
   assert.equal(hums().length, 2)
 })
 
+test('opposing train: one graph per pass, with existing cab filtering, PA dip and a finite tail', t => {
+  const { engine, ctx } = boot(t)
+  engine.setListenerView('cab')
+  const first = ctx.nodes.length
+  for (const gap of [Infinity, NaN, 500, -500]) engine.updatePassingTrain(gap, 42)
+  engine.updatePassingTrain(0, 0)
+  assert.equal(ctx.nodes.length, first)
+  engine.updatePassingTrain(110, 42)
+  const pass = priv(engine).passingTrain
+  const sources = ctx.nodes.slice(first).filter(n => n.kind === 'source')
+  assert.equal(sources.length, 3)
+  assert.ok(sources.every(src => src.started && src.loop))
+  assert.ok(feeds(pass.output, priv(engine).station.rolling))
+  assert.equal(pass.roar.buffer, priv(engine).noiseSource.buffer)
+  assert.equal(pass.wind.buffer, priv(engine).noiseBuffer)
+  const built = ctx.nodes.length
+  for (let gap = 110; gap > -40; gap -= 0.5) engine.updatePassingTrain(gap, 42)
+  assert.equal(ctx.nodes.length, built)
+  assert.ok(pass.direction.pan.heading > 0)
+  engine.updatePassingTrain(-42, 42)
+  const gain = pass.output.gain.heading
+  const air = pass.air.gain.heading * gain
+  priv(engine).duckFor(0.5)
+  engine.updatePassingTrain(-42, 42)
+  assert.ok(pass.output.gain.heading > 0.5 * gain && pass.output.gain.heading < 0.6 * gain)
+  assert.ok(pass.air.gain.heading * pass.output.gain.heading < 0.4 * air)
+  advance(t, ctx, 0.6)
+  engine.updatePassingTrain(-68, 42)
+  assert.equal(pass.output.gain.heading, gain)
+  engine.setListenerView('exterior')
+  engine.updatePassingTrain(-69, 42, Math.PI / 2)
+  assert.ok(pass.direction.pan.heading < 0)
+  engine.updatePassingTrain(Infinity, 0)
+  assert.equal(pass.output.gain.heading, 0)
+  assert.ok(sources.every(s => s.stoppedAt! > ctx.currentTime && s.stoppedAt! < ctx.currentTime + 0.3))
+  assert.equal(priv(engine).passingTrain, null)
+})
+
+test('opposing train: never holds a gust behind pause, mute, a stationary lens or a frozen clock', t => {
+  new AudioEngine().updatePassingTrain(0, 38)
+  const { engine, ctx } = boot(t)
+  const frame = () => engine.updatePassingTrain(-1, 38)
+  const quiet = () => {
+    const n = ctx.nodes.length
+    for (let i = 0; i < 10; i++) frame()
+    assert.equal(ctx.nodes.length, n)
+    assert.equal(priv(engine).passingTrain, null)
+  }
+  frame()
+  const pass = priv(engine).passingTrain
+  engine.setGamePaused(true)
+  assert.equal(pass.output.gain.heading, 0)
+  quiet()
+  engine.setGamePaused(false)
+  frame()
+  assert.notEqual(priv(engine).passingTrain, pass)
+  engine.setMuted(true)
+  quiet()
+  engine.setMuted(false)
+  frame()
+  const active = priv(engine).passingTrain
+  hide(engine)
+  assert.equal(active.drive.stoppedAt, ctx.currentTime)
+  quiet()
+  show(engine)
+  ctx.state = 'interrupted'
+  quiet()
+  ctx.state = 'running'
+  engine.setListenerView('platform')
+  quiet()
+  engine.setListenerView('exterior')
+  engine.setCrossingView(true, 60, 55)
+  quiet()
+  engine.setCrossingView(false, 0, 0)
+  frame()
+  assert.ok(priv(engine).passingTrain)
+})
+
 test('rear bogie reuses the same rail through a quieter filtered path', t => {
   const { engine, ctx } = boot(t)
   const { rearFloor, station } = priv(engine)

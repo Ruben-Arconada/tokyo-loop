@@ -10,7 +10,9 @@ import { GFX } from './gfxFlags.ts'
 import { tagGroup } from './worldHash.ts'
 import { exteriorDriverGlass } from './exteriorDriver.ts'
 import { OccupiedWindows } from './occupiedWindows.ts'
-import { ENAMEL, HEAD, TAIL, finishEnamel, finishRoof, lightSaloon, showaAtlas, showaFace, showaLeaf, showaSaloon, showaWaist } from './showaExterior.ts'
+import { ENAMEL, PLUM, HEAD, TAIL, finishEnamel, finishRoof, lightSaloon, showaAtlas, showaFace, showaLeaf, showaSaloon, showaWaist } from './showaExterior.ts'
+
+type RunningLine = Pick<Track, 'pointAt' | 'tangentAt' | 'getLength'>
 
 // ————————————————————————————————————————————————————————————————
 // The train itself, seen from outside. Until now the player drove a camera:
@@ -229,7 +231,7 @@ export const CONTACT_WIRE_Y = 6.6
  *   program. The sheet is a thin arched skin `skin` proud of the slab, from
  *   the top of the side walls (ROOF_Y) over the crown, and it is merged into
  *   the BOGIE geometry as HALF a roof per bogie instance. The bogie instances
- *   are already CAR_MATRICES[i] × a translation — rigid in the car's frame —
+ *   are already this.carMatrices[i] × a translation — rigid in the car's frame —
  *   so the two halves of a car cannot open a seam in a curve. The rear bogie
  *   of each car turns 180° (a bogie is symmetric, so nothing else changes)
  *   so that ONE half-roof geometry covers both halves. The noses keep their
@@ -735,7 +737,7 @@ export class ContactWire {
  * The one placement update() uses — exported so the roof test places the
  * cars exactly as the game does. Returns the car's own track fraction.
  */
-export function placeCar(track: Track, progress: number, i: number, out: THREE.Matrix4, ride?: RidePose): number {
+export function placeCar(track: RunningLine, progress: number, i: number, out: THREE.Matrix4, ride?: RidePose): number {
   const t = THREE.MathUtils.euclideanModulo(progress + CAR_OFFSETS[i] / track.getLength(), 1)
   const point = track.pointAt(t, PT)
   const tangent = track.tangentAt(t, TAN).normalize()
@@ -776,7 +778,7 @@ export function placePantograph(
   car: THREE.Matrix4,
   carT: number,
   track: Pick<Track, 'pointAt' | 'tangentAt' | 'getLength'>,
-  wire: ContactWire | null,
+  wire: Pick<ContactWire, 'radius' | 'centreY'> | null,
   out: THREE.Matrix4,
 ): number {
   const P = PANTOGRAPH
@@ -818,9 +820,9 @@ const FWD = new THREE.Vector3()
 const PT = new THREE.Vector3()
 const TAN = new THREE.Vector3()
 const M2 = new THREE.Matrix4()
-const CAR_MATRICES: THREE.Matrix4[] = Array.from({ length: CAR_COUNT }, () => new THREE.Matrix4())
 
 export class TrainConsist {
+  private readonly carMatrices = Array.from({ length: CAR_COUNT }, () => new THREE.Matrix4())
   private group = new THREE.Group()
   private shells: THREE.InstancedMesh
   private bands: THREE.InstancedMesh
@@ -836,14 +838,15 @@ export class TrainConsist {
   /** D3-3: the rear bogie of each car turns round to carry the other half-roof. */
   private readonly turnRearBogie: boolean
   /** The contact wire it reaches, read from the scene the first time the train is drawn (undefined = not looked yet). */
-  private wire: ContactWire | null | undefined = undefined
+  private wire: Pick<ContactWire, 'radius' | 'centreY'> | null | undefined
   private scene: THREE.Scene
   private glassMat: THREE.MeshStandardMaterial
   private lampMat: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial
   private readonly showa: boolean
   private readonly riders?: OccupiedWindows
   private readonly glassNight = new THREE.Uniform(0)
-  private track: Track
+  private track: RunningLine
+  private readonly returnBounds?: THREE.Sphere
   /** Per-leaf identity: [carIndex, side(-1|1), doorwayZ, leafDirection]. */
   private leafDefs: { car: number; side: number; z: number; dir: number }[] = []
 
@@ -852,20 +855,21 @@ export class TrainConsist {
    * both variants of the roof and the train in one process.
    */
   constructor(
-    scene: THREE.Scene, track: Track, roof: boolean = GFX.trainRoof,
+    scene: THREE.Scene, track: RunningLine, roof: boolean = GFX.trainRoof,
     pantograph: boolean = PANTOGRAPH_ENTERS, showa: boolean = GFX.showa,
     occupiedWindows: boolean = GFX.occupiedWindows,
+    source?: TrainConsist,
   ) {
     this.track = track
     this.showa = showa
     if (showa && occupiedWindows) this.riders = new OccupiedWindows()
     const bandHeight = BAND_H * 1.65
-    const atlas = showa ? showaAtlas() : null
-    const panel = makeScuffedPanelTexture(showa ? ENAMEL : '#8fc31f')
-    const shell = buildCarShell()
-    const nose = buildNose()
-    const leaves = buildDoorLeaf()
-    if (showa) finishEnamel(panel, shell, nose, leaves, FLOOR_Y)
+    const atlas = showa ? showaAtlas(!!source) : null
+    const panel = makeScuffedPanelTexture(showa ? source ? PLUM : ENAMEL : '#8fc31f')
+    const shell = source?.shells.geometry ?? buildCarShell()
+    const nose = source?.noses.geometry ?? buildNose()
+    const leaves = source?.leaves.geometry ?? buildDoorLeaf()
+    if (showa) finishEnamel(panel, shell, nose, leaves, FLOOR_Y, !!source)
     else panel.repeat.set(2, 1)
     const bodyMat = new THREE.MeshStandardMaterial({ color: showa ? 0xffffff : BODY_COLOR, map: panel, roughness: 0.52, metalness: 0.18 })
     const bandMat = new THREE.MeshStandardMaterial({ color: showa ? 0xffffff : BAND_COLOR, map: atlas, roughness: 0.6 })
@@ -882,18 +886,18 @@ export class TrainConsist {
     this.lampMat = showa ? new THREE.MeshBasicMaterial() : new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffe6b0, emissiveIntensity: 1.2, roughness: 0.4 })
 
     this.shells = new THREE.InstancedMesh(shell, bodyMat, CAR_COUNT)
-    this.glass = new THREE.InstancedMesh(buildCarGlass(showa, this.riders), this.glassMat, CAR_COUNT)
+    this.glass = new THREE.InstancedMesh(source?.glass.geometry ?? buildCarGlass(showa, this.riders), this.glassMat, CAR_COUNT)
     this.noses = new THREE.InstancedMesh(nose, bodyMat, 2)
     const eyeToPane = CAR_OFFSETS[0] + CAR_LEN / 2 + WINDSCREEN.z - CAB_OFFSET
     const frontGlass = exteriorDriverGlass(this.glassMat, WINDSCREEN.paneH, eyeToPane, showa ? this.glassNight : undefined)
     if (showa) lightSaloon(this.glassMat, this.riders)
-    const face = showa ? showaFace({
+    const face = source?.noseGlass.geometry ?? (showa ? showaFace({
       halfWidth: HALF_W, length: NOSE_LEN, floor: FLOOR_Y, glass: WINDSCREEN, side: CAB_SIDE_WINDOW, board: NOSE_BOARD,
       band: { x: BAND_X, y: BAND_Y, h: bandHeight },
-    }) : buildNoseGlass()
+    }) : buildNoseGlass())
     this.noseGlass = new THREE.InstancedMesh(face, frontGlass, 2)
-    const bogie = buildBogie(roof)
-    if (showa && roof) finishRoof(bogie, ROOF_TOP_Y, ROOF_SLAB.halfW + TRAIN_ROOF.skin, ROOF_HALF_SPAN)
+    const bogie = source?.bogies.geometry ?? buildBogie(roof)
+    if (!source && showa && roof) finishRoof(bogie, ROOF_TOP_Y, ROOF_SLAB.halfW + TRAIN_ROOF.skin, ROOF_HALF_SPAN)
     this.bogies = new THREE.InstancedMesh(bogie, skirtMat, CAR_COUNT * 2)
     this.turnRearBogie = roof
     if (roof && pantograph) {
@@ -902,11 +906,11 @@ export class TrainConsist {
       const pantoMat = skirtMat.clone()
       pantoMat.map = null
       pantoMat.color.setHex(PANTOGRAPH_COLOR)
-      this.pantograph = tagGroup(new THREE.InstancedMesh(buildPantograph(), pantoMat, 1), 'train-pantograph')
+      this.pantograph = tagGroup(new THREE.InstancedMesh(source?.pantograph?.geometry ?? buildPantograph(), pantoMat, 1), 'train-pantograph')
     }
 
-    const lamp = showa ? new THREE.CircleGeometry(1, 14) : new THREE.CylinderGeometry(0.17, 0.17, 0.1, 10)
-    if (!showa) lamp.rotateX(Math.PI / 2)
+    const lamp = source?.lamps.geometry ?? (showa ? new THREE.CircleGeometry(1, 14) : new THREE.CylinderGeometry(0.17, 0.17, 0.1, 10))
+    if (!showa && !source) lamp.rotateX(Math.PI / 2)
     this.lamps = new THREE.InstancedMesh(lamp, this.lampMat, 4)
     if (showa) {
       // Only the leading end displays white light. The rear has the two
@@ -925,11 +929,11 @@ export class TrainConsist {
       }
     }
     this.leaves = new THREE.InstancedMesh(leaves, doorMat, this.leafDefs.length)
-    this.doorGlass = new THREE.InstancedMesh(showa ? showaLeaf(LEAF_PANE_T, LEAF_W) : buildDoorGlass(), this.glassMat, this.leafDefs.length)
-    this.riders?.tag(this.doorGlass.geometry)
+    this.doorGlass = new THREE.InstancedMesh(source?.doorGlass.geometry ?? (showa ? showaLeaf(LEAF_PANE_T, LEAF_W) : buildDoorGlass()), this.glassMat, this.leafDefs.length)
+    if (!source) this.riders?.tag(this.doorGlass.geometry)
     // The fixed wall pieces first, then one strip per leaf in leafDefs order.
     this.bands = new THREE.InstancedMesh(
-      showa ? showaWaist(BAND_T, bandHeight, BAND_Y) : buildBandUnit(), bandMat, BAND_WALL_COUNT + this.leafDefs.length,
+      source?.bands.geometry ?? (showa ? showaWaist(BAND_T, bandHeight, BAND_Y) : buildBandUnit()), bandMat, BAND_WALL_COUNT + this.leafDefs.length,
     )
 
     for (const m of [this.shells, this.bands, this.glass, this.noses, this.noseGlass, this.bogies, this.leaves, this.doorGlass, this.lamps]) {
@@ -954,6 +958,17 @@ export class TrainConsist {
       if (this.pantograph) this.pantograph.receiveShadow = true
     }
     this.scene = scene
+    if (source) {
+      // Cull all batches together once the rear clears the driver's field
+      // of view. One centre per frame, no scan of doors or bogies.
+      this.returnBounds = new THREE.Sphere(new THREE.Vector3(), CONSIST_LEN / 2 + NOSE_LEN + 2)
+      for (const part of this.group.children) {
+        if (part instanceof THREE.InstancedMesh && part !== this.pantograph) {
+          part.frustumCulled = true
+          part.boundingSphere = this.returnBounds
+        }
+      }
+    }
     // Only the big silhouette casts: every extra caster is a second draw call
     // in the shadow pass, and nobody can tell a door leaf's shadow from the
     // car's. The phone's frame budget is tighter than that detail is worth.
@@ -970,6 +985,17 @@ export class TrainConsist {
     scene.add(this.group)
   }
 
+  /** Same series on the return service. Independent paint, lights, riders
+   * and instance transforms, sharing every static vertex buffer. */
+  returnService(scene: THREE.Scene, line: RunningLine & { centreY(reverse: number): number; useWire(wire: ContactWire): void }) {
+    const unit = new TrainConsist(scene, line, this.turnRearBogie, !!this.pantograph, this.showa, !!this.riders, this)
+    const wire = ContactWire.find(scene)
+    this.wire = wire
+    if (wire) line.useWire(wire)
+    unit.wire = { radius: CONTACT_WIRE_RADIUS, centreY: t => line.centreY(t) }
+    return unit
+  }
+
   get visible() {
     return this.group.visible
   }
@@ -980,7 +1006,7 @@ export class TrainConsist {
 
   /** World matrix of a car, for cameras that want to ride along. Car 0 is the front. */
   carMatrix(i: number): THREE.Matrix4 {
-    return CAR_MATRICES[THREE.MathUtils.clamp(i, 0, CAR_COUNT - 1)]
+    return this.carMatrices[THREE.MathUtils.clamp(i, 0, CAR_COUNT - 1)]
   }
 
   /**
@@ -1004,28 +1030,28 @@ export class TrainConsist {
 
     if (this.pantograph && this.wire === undefined) this.wire = ContactWire.find(this.scene)
     for (let i = 0; i < CAR_COUNT; i++) {
-      const t = placeCar(this.track, progress, i, CAR_MATRICES[i], ride?.[i])
-      this.shells.setMatrixAt(i, CAR_MATRICES[i])
+      const t = placeCar(this.track, progress, i, this.carMatrices[i], ride?.[i])
+      this.shells.setMatrixAt(i, this.carMatrices[i])
       // Written here, in the same pass and frame as its car's matrix, so the
       // head can never lag the car by a frame and shiver against the wire.
       if (this.pantograph && i === PANTOGRAPH.car) {
-        placePantograph(CAR_MATRICES[i], t, this.track, this.wire ?? null, M)
+        placePantograph(this.carMatrices[i], t, this.track, this.wire ?? null, M)
         this.pantograph.setMatrixAt(0, M)
         this.pantograph.instanceMatrix.needsUpdate = true
         // One instance: its sphere is the geometry's, moved by M. Cheap, and
         // it is what lets the renderer cull it with the train out of frame.
         this.pantograph.computeBoundingSphere()
       }
-      this.glass.setMatrixAt(i, CAR_MATRICES[i])
+      this.glass.setMatrixAt(i, this.carMatrices[i])
       // The band's fixed pieces: the stretches of wall between doorways.
       for (let k = 0; k < BAND_WALL_LOCAL.length; k++) {
-        M.multiplyMatrices(CAR_MATRICES[i], BAND_WALL_LOCAL[k])
+        M.multiplyMatrices(this.carMatrices[i], BAND_WALL_LOCAL[k])
         this.bands.setMatrixAt(i * BAND_WALL_LOCAL.length + k, M)
       }
       // Bogies sit under the car ends, in the car's own frame.
       for (let b = 0; b < 2; b++) {
         P.set(0, 0, (b === 0 ? -1 : 1) * BOGIE_Z)
-        M.copy(CAR_MATRICES[i]).multiply(M2.makeTranslation(P.x, P.y, P.z))
+        M.copy(this.carMatrices[i]).multiply(M2.makeTranslation(P.x, P.y, P.z))
         // With the roof kit the rear bogie faces backwards, so the one
         // half-roof it carries lands over the REAR half of the car. The bogie
         // itself is symmetric: turned, it is the same bogie.
@@ -1034,6 +1060,7 @@ export class TrainConsist {
       }
     }
     this.shells.instanceMatrix.needsUpdate = true
+    this.returnBounds?.center.setFromMatrixPosition(this.carMatrices[Math.floor(CAR_COUNT / 2)])
     this.glass.instanceMatrix.needsUpdate = true
     this.bogies.instanceMatrix.needsUpdate = true
 
@@ -1044,7 +1071,7 @@ export class TrainConsist {
       const zLocal = (n === 0 ? 1 : -1) * (CAR_LEN / 2)
       M.makeTranslation(0, 0, zLocal)
       if (n === 1) M.multiply(M2.makeRotationY(Math.PI))
-      M.premultiply(CAR_MATRICES[carIdx])
+      M.premultiply(this.carMatrices[carIdx])
       this.noses.setMatrixAt(n, M)
       this.noseGlass.setMatrixAt(n, M)
       for (let x = -1; x <= 1; x += 2) {
@@ -1055,7 +1082,7 @@ export class TrainConsist {
         } else {
           M2.makeTranslation(x * HALF_W * 0.55, FLOOR_Y + 0.05, zLocal + (n === 0 ? NOSE_LEN : -NOSE_LEN))
           if (n === 1) M2.multiply(M.makeRotationY(Math.PI))
-          M2.premultiply(CAR_MATRICES[carIdx])
+          M2.premultiply(this.carMatrices[carIdx])
         }
         this.lamps.setMatrixAt(n * 2 + (x > 0 ? 1 : 0), M2)
       }
@@ -1075,19 +1102,19 @@ export class TrainConsist {
       // Open leaves tuck just inside the body so they read as pocketed.
       const xLocal = d.side * (LEAF_X - open * 0.12)
       M.makeTranslation(xLocal, 0, zLocal)
-      M.premultiply(CAR_MATRICES[d.car])
+      M.premultiply(this.carMatrices[d.car])
       this.leaves.setMatrixAt(i, M)
       // The pane rides with its leaf, standing proud of its OUTER face — which
       // is the −X face on the −X side, hence the `side`.
       M.makeTranslation(xLocal + d.side * LEAF_PANE_OUT, 0, zLocal)
-      M.premultiply(CAR_MATRICES[d.car])
+      M.premultiply(this.carMatrices[d.car])
       this.doorGlass.setMatrixAt(i, M)
       // And so does its strip of the waist band. Shut, it lies in the band's
       // own plane and closes the line across the doorway; opening, it follows
       // the leaf inward and along, and ends up inside the wall's thickness,
       // behind the fixed piece of band that covers that stretch of wall.
       M.makeScale(1, 1, LEAF_BAND_LEN).setPosition(xLocal + d.side * LEAF_BAND_OUT, 0, zLocal)
-      M.premultiply(CAR_MATRICES[d.car])
+      M.premultiply(this.carMatrices[d.car])
       this.bands.setMatrixAt(BAND_WALL_COUNT + i, M)
     }
     this.leaves.instanceMatrix.needsUpdate = true

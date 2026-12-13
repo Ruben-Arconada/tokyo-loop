@@ -1,5 +1,5 @@
 import { Vector3 } from 'three'
-import { AXLE_Z, BOGIE_Z, CAR_OFFSETS } from './TrainConsist.ts'
+import { AXLE_Z, BOGIE_Z, CAR_OFFSETS, CONSIST_LEN, NOSE_LEN } from './TrainConsist.ts'
 import { MAX_SPEED_KMH, SPEED_SCALE, type Train } from './Train.ts'
 import type { Track } from './Track.ts'
 import { shortestLoopDelta } from './renderInterp.ts'
@@ -13,6 +13,18 @@ export interface RidePose {
 }
 
 const limit = (x: number, max: number) => Math.min(max, Math.max(-max, x))
+
+/** Wind on the right face. The pressure front pushes the body to the
+ * left, followed by a softer suction and a brief release at the tail.
+ * The forcing travels along the cars, independently of camera and fps. */
+export function passingPressure(gap: number, closingSpeed: number) {
+  const length = CONSIST_LEN + NOSE_LEN * 2
+  if (gap > 16 || gap < -length - 16 || closingSpeed <= 0) return 0
+  const nose = Math.max(0, 1 - Math.abs(gap) / 6)
+  const suction = Math.max(0, 1 - Math.abs(gap + 9) / 12)
+  const tail = Math.max(0, 1 - Math.abs(gap + length) / 8)
+  return Math.min(1, (closingSpeed / 40) ** 2) * (nose - 0.58 * suction + 0.52 * tail)
+}
 
 /** Unit-mass damped spring, semi-implicit Euler at the train's fixed 60 Hz. */
 class Spring {
@@ -71,6 +83,7 @@ export interface RailContact { joint: number; trailing: boolean; strength: numbe
 export class TrainRide {
   private readonly track: Track
   private readonly length: number
+  private readonly carriage: boolean
   readonly jointSpacing: number
   readonly jointOffset: number
   private readonly before = new Vector3()
@@ -91,7 +104,8 @@ export class TrainRide {
   private rearPending = false
   private readonly rear = { joint: 0, trailing: false, strength: 0 }
 
-  constructor(track: Track) {
+  constructor(track: Track, carriage = true) {
+    this.carriage = carriage
     this.track = track
     this.length = track.getLength()
     this.jointSpacing = this.length / Math.round(this.length / 25)
@@ -159,7 +173,7 @@ export class TrainRide {
     }
   }
 
-  step(train: TrainStep, dt: number) {
+  step(train: TrainStep, dt: number, gap = Infinity, closingSpeed = 0) {
     const v = train.speedKmh * SPEED_SCALE
     const speed = train.speedKmh / MAX_SPEED_KMH
     const travel = shortestLoopDelta(train.prevProgressFraction, train.progressFraction) * this.length
@@ -195,9 +209,14 @@ export class TrainRide {
           this.bogie(s, z - BOGIE_Z, travel, speed, false, i === 0)
         }
       }
-      s.roll.step(0.0105 * lateral + 0.0065 * uneven, 0.94, 0.46, dt)
-      s.sway.step(-0.006 * lateral - 0.007 * uneven, 1.16, 0.55, dt)
-      s.heave.step(0.0038 * vertical, 1.84, 0.42, dt)
+      const gust = this.carriage ? passingPressure(gap + CAR_OFFSETS[0] - CAR_OFFSETS[i], closingSpeed) : 0
+      // Long-wave cross level is most apparent when gathering speed.
+      // Leave axle impacts and the suspension travel limits untouched.
+      const gain = this.carriage ? 1 + 0.54 * (1 - 0.65 * speed) : 1
+      uneven *= gain
+      s.roll.step(0.0105 * lateral + 0.0065 * uneven - 0.014 * gust, 0.94, 0.46, dt)
+      s.sway.step(-0.006 * lateral - 0.007 * uneven + 0.012 * gust, 1.16, 0.55, dt)
+      s.heave.step(0.0038 * vertical * gain, 1.84, 0.42, dt)
       s.pitch.step(0.00155 * braking + 0.00055 * vertical, 1.26, 0.5, dt)
       if (i === 0) {
         // The driver's weight shifts a little later than the car, with a
@@ -207,10 +226,10 @@ export class TrainRide {
         // instruments move against the horizon without shaking the HUD.
         // Whole wavelengths around the loop keep the ride continuous.
         const phase = 2 * Math.PI * t
-        const activity = speed * (1.65 - 0.65 * speed)
+        const activity = speed * (1.65 - 0.65 * speed) * gain
         const drift = activity * (0.65 * Math.sin(phase * 257) + 0.35 * Math.sin(phase * 409))
         const rise = activity * (0.68 * Math.sin(phase * 331) + 0.32 * Math.sin(phase * 617))
-        this.lateralLag.step(0.014 * drift - 0.005 * lateral - 0.07 * s.sway.velocity, 1.18, 0.58, dt)
+        this.lateralLag.step(0.014 * drift - 0.005 * lateral - 0.07 * s.sway.velocity - 0.011 * gust, 1.18, 0.58, dt)
         this.seat.step(0.009 * rise - 0.048 * s.heave.velocity, 1.66, 0.49, dt)
         this.nod.step(0.0072 * braking - 0.052 * s.heave.velocity + 0.0038 * rise, 1.5, 0.52, dt)
         this.lean.step(-0.27 * s.roll.value - 0.046 * s.roll.velocity + 0.0034 * drift, 1.3, 0.61, dt)

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Track } from './Track'
+import { fenceShift, type PassingLine } from './passingLine'
 import { groundHeightAt, HILL_STATION_ID } from './Track'
 import { STATIONS } from '../data/stations'
 import { worldStream } from './Rng'
@@ -168,6 +169,7 @@ interface Frame {
   p: THREE.Vector3
   u: THREE.Vector3
   n: THREE.Vector3
+  widening?: number
 }
 
 interface Chunk {
@@ -187,6 +189,7 @@ export class Trackside {
   private readonly length: number
   private readonly track: Track
   private readonly rng = worldStream('veg-corridor')
+  private readonly passing?: PassingLine
 
   // Per-frame scratch: the pass allocates nothing.
   private readonly frustum = new THREE.Frustum()
@@ -198,7 +201,8 @@ export class Trackside {
   peakDraws = 0
   peakTriangles = 0
 
-  constructor(scene: THREE.Scene, track: Track, shells: ShellClearance = ShellClearance.none) {
+  constructor(scene: THREE.Scene, track: Track, shells: ShellClearance = ShellClearance.none, passing?: PassingLine) {
+    this.passing = passing
     this.track = track
     this.length = track.getLength()
     const L = this.length
@@ -302,11 +306,15 @@ export class Trackside {
     out.u.y = 0
     out.u.normalize()
     out.n.set(-out.u.z, 0, out.u.x)
+    out.widening = this.passing?.offset(t)
     return out
   }
 
   /** World point at lateral `lat`, `up` above the ground there. */
   private at(f: Frame, lat: number, up: number, along = 0, out = new THREE.Vector3()): THREE.Vector3 {
+    // Keep the right fence outside the return train. The concrete trough
+    // stays buried beneath the double formation, as on a through platform.
+    if (f.widening && lat > CORRIDOR.trough.outer) lat += fenceShift(f.widening)
     return out.set(
       f.p.x + f.n.x * lat + f.u.x * along,
       groundHeightAt(f.p.y, lat) + up,
@@ -393,6 +401,7 @@ export class Trackside {
       this.frameAt(s, f)
       const shade = 0.9 + this.rng() * 0.16
       seeds.push(SEED.post, s, shade)
+      if (side > 0 && f.widening) seeds.push(fenceShift(f.widening))
       plan.forEach(([du, dv], k) => {
         this.at(f, lat + dv, -0.1, du, lo[k])
         this.at(f, lat + dv, H + 0.06, du, hi[k])

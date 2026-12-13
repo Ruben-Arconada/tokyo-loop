@@ -231,12 +231,20 @@ export interface SeasonReference {
  * 2026-12-13, 0.3.4. The windbreak and tea rows in the new roadside
  * shots change only uji-crossing vs d21b908. Two clean loads per quality
  * agree in every season. Camera cuts have no effect on the static scene.
+ *
+ * 2026-12-13, mountain stops and return service. Two loads per quality
+ * gave the same eight values. Against 0739a2b only 19 groups change:
+ * station-mountain-* (3), woodland-* (4), canopy-cards, hanami-branches,
+ * petal-carpet, petal-drift, ground-plane and embankment (tree occupancy),
+ * passing-bed, passing-rails, passing-sleepers, veg-corridor (fence),
+ * catenary-arms and catenary-poles. The return train itself is dynamic.
+ * ?mountainstops=off&hanami=off&passing=off restores the old landscape.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '982fbe3d', structural: '13ff5a78' },
-  summer: { semantic: '5ef2ce9a', structural: 'b8500b16' },
-  autumn: { semantic: '120f8ae9', structural: '393610b1' },
-  winter: { semantic: '1a5a9220', structural: '10108e6b' },
+  spring: { semantic: '4fe2a58e', structural: 'cce99c87' },
+  summer: { semantic: '64562bce', structural: 'dd198c97' },
+  autumn: { semantic: 'cdaa3b7c', structural: '2c3b6f10' },
+  winter: { semantic: 'cb321c07', structural: '3f6a9962' },
 }
 
 // ————————————————————————————————————————————————————————————————

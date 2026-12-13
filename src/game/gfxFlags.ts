@@ -364,6 +364,11 @@ export interface GfxFlags {
   readonly shrines: boolean
   /** Moving road traffic, street ribbons and the Uji crossing. */
   readonly traffic: boolean
+  /** Details on the mountain platforms, seasonal blossom, relief lines and ride response. */
+  readonly mountainstops: boolean
+  readonly hanami: boolean
+  readonly passing: boolean
+  readonly carriage: boolean
   /** `?plates=off` — original plain sleepers, including their original material. */
   readonly sleeperPlates: boolean
   /** `?tunnelwash=off` — uniform concrete in the tunnel instead of light under each tube. */
@@ -652,6 +657,10 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   deer: true,
   shrines: true,
   traffic: true,
+  mountainstops: true,
+  hanami: true,
+  passing: true,
+  carriage: true,
   sleeperPlates: true,
   tunnelWash: true,
   cabCeil: true,
@@ -782,6 +791,10 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     deer: params.get('deer') !== 'off',
     shrines: params.get('shrines') !== 'off',
     traffic: params.get('traffic') !== 'off',
+    mountainstops: params.get('mountainstops') !== 'off',
+    hanami: params.get('hanami') !== 'off',
+    passing: params.get('passing') !== 'off',
+    carriage: params.get('carriage') !== 'off',
     sleeperPlates: params.get('plates') !== 'off',
     tunnelWash: params.get('tunnelwash') !== 'off',
     cabBake: params.get('cabbake') === 'legacy' ? 'legacy' : params.get('cabbake') === 'on' ? 'on' : GFX_DEFAULTS.cabBake,

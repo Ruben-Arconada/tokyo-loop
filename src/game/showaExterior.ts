@@ -26,6 +26,7 @@ const IVORY: Cell = [405, 494, 0, 0]
 const BLACK: Cell = [445, 494, 0, 0]
 
 export const ENAMEL = '#318464'
+export const PLUM = '#963941'
 export const ROLL_UV = new THREE.Vector4(
   ROLL[0] / SIZE, 1 - (ROLL[1] + ROLL[3]) / SIZE, (ROLL[0] + ROLL[2]) / SIZE, 1 - ROLL[1] / SIZE,
 )
@@ -34,7 +35,7 @@ export const ROLL_UV = new THREE.Vector4(
 // hairline scratches, the bottom strip is the solebar and the right column
 // is the moving door (a separate finish, including its polished kick plate).
 export function finishEnamel(texture: THREE.CanvasTexture, shell: THREE.BufferGeometry,
-  nose: THREE.BufferGeometry, doors: THREE.BufferGeometry, floor: number) {
+  nose: THREE.BufferGeometry, doors: THREE.BufferGeometry, floor: number, sister = false) {
   const c = (texture.image as HTMLCanvasElement).getContext('2d')!
   const rect = (paint: string, x: number, y: number, w: number, h: number) => {
     c.fillStyle = paint
@@ -46,18 +47,18 @@ export function finishEnamel(texture: THREE.CanvasTexture, shell: THREE.BufferGe
     c.fillStyle = grad
     c.fillRect(x, y, w, end - y)
   }
-  rect(ENAMEL + 'a4', 0, 0, 170, 206)
+  rect((sister ? PLUM : ENAMEL) + 'a4', 0, 0, 170, 206)
   shade(0, 170, 161, 206, ['#49342800', '#68503615', '#392b284f'])
   shade(0, 170, 206, 256, ['#1f3334', '#364749', '#514e45', '#454542'])
   for (const x of [6, 25, 54, 84, 113, 141, 161]) {
     rect('#1b242753', x, 207, 2, 45)
     rect('#c4b59838', x + 2, 210, 1, 38)
   }
-  rect('#398d71', 170, 0, 86, 256)
+  rect(sister ? '#a34045' : '#398d71', 170, 0, 86, 256)
   shade(170, 86, 162, 256, ['#69482200', '#a1865320', '#43372962'])
   for (const x of [175, 249]) {
-    rect('#235b4d', x, 0, 2, 250)
-    rect('#75aa8f', x + 2, 0, 1, 248)
+    rect(sister ? '#62212a' : '#235b4d', x, 0, 2, 250)
+    rect(sister ? '#c78773' : '#75aa8f', x + 2, 0, 1, 248)
   }
   shade(170, 86, 232, 256, ['#263d3d', '#a6a99b', '#847f70', '#3e4641', '#1d3034'])
   // Fine, irregular rubs kept low, clear of the cream line and windows.
@@ -67,6 +68,8 @@ export function finishEnamel(texture: THREE.CanvasTexture, shell: THREE.BufferGe
     rect(i % 3 ? '#e5cda742' : '#1f292978', x, y, 2 + i % 6, 1)
   }
   texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping
+  // The second unit shares the first unit's already-unwrapped geometry.
+  if (sister) return
   for (const geometry of [shell, nose, doors]) {
     // Merged, unindexed boxes. Select whole triangles, including both
     // endpoints where the overhanging wall meets the underframe.
@@ -81,7 +84,7 @@ export function finishEnamel(texture: THREE.CanvasTexture, shell: THREE.BufferGe
   }
 }
 
-export function showaAtlas(): THREE.CanvasTexture {
+export function showaAtlas(sister = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = SIZE
   canvas.lang = 'ja'
@@ -132,8 +135,8 @@ export function showaAtlas(): THREE.CanvasTexture {
   label('#152527', '環 状 線', 249, 234, 47, 219)
   rect('#1d302d', ...NUMBER)
   rect('#cfbe88', 396, 204, 104, 56)
-  rect('#184b40', 400, 208, 96, 48)
-  label('#fff1cc', 'JL 301', 448, 234, 29, 88)
+  rect(sister ? '#56222a' : '#184b40', 400, 208, 96, 48)
+  label('#fff1cc', sister ? 'JL 302' : 'JL 301', 448, 234, 29, 88)
 
   // Two-piece sash windows, putty, brushed aluminium and straps.
   for (const cell of [SALOON, LEAF, SIDE]) {
@@ -187,7 +190,7 @@ export function showaAtlas(): THREE.CanvasTexture {
   rect('#333d45', 200, 448, 56, 56)
   for (let y = 450; y <= 500; y += 6) rect('#828b8e', 202, y, 52, 3)
   rect('#8f999c', 225, 448, 5, 56)
-  rect(ENAMEL, ...WINGS)
+  rect(sister ? PLUM : ENAMEL, ...WINGS)
   for (let i = 0; i < 3; i++) {
     rect('#fbdeb3', 267 + i * 4, 462 + i * 8, 24 - i * 4, 4)
     rect('#fbdeb3', 333, 462 + i * 8, 24 - i * 4, 4)
