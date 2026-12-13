@@ -6,7 +6,10 @@ import { TAKAYAMA } from './matsuriLayout'
 import { matsuriAtlas } from './matsuriAtlas'
 import { buildMatsuri, matsuriDetail } from './matsuriGeometry'
 import { focalPixels } from './projectedSize'
-import type { Track } from './Track'
+import { groundHeightAt, terrainRelief, type Track } from './Track'
+import type { NearRowPiece } from './nearRowLayout'
+import type { Neighbour } from './Passengers'
+import { festivalStreet } from './matsuriStreet'
 import type { FestivalGlow } from './glowCards'
 
 /** One cutout draw. Lamp dimming is a vertex operation shared with the station clock. */
@@ -14,12 +17,21 @@ export class Matsuri {
   private readonly mesh: THREE.Mesh
   private readonly center: THREE.Vector3
   readonly glows: FestivalGlow[]
+  readonly neighbours: Neighbour[]
   readonly report: { triangles: number; coarse: number }
   private level = 0
 
-  constructor(scene: THREE.Scene, track: Track) {
-    const { geometry, glows, full, coarse } = buildMatsuri()
+  constructor(root: THREE.Group, track: Track, barns: readonly NearRowPiece[]) {
     const frame = artStationFrame(track, TAKAYAMA)
+    const markerS = track.markerFor(TAKAYAMA).tFraction * track.getLength()
+    const street = festivalStreet(
+      barns,
+      frame,
+      markerS,
+      (piece, x, z, d) => groundHeightAt(track.pointAt(piece.t).y, d) + terrainRelief(x, z, d),
+    )
+    this.neighbours = street.neighbours
+    const { geometry, glows, full, coarse } = buildMatsuri(street.fronts)
     geometry.applyMatrix4(frame)
     geometry.computeBoundingSphere()
     this.center = geometry.boundingSphere!.center
@@ -49,7 +61,7 @@ export class Matsuri {
     this.mesh.userData.seedTable = artSeedTable(geometry)
     this.mesh.visible = false
     registerWarmupObject(this.mesh)
-    scene.add(this.mesh)
+    root.add(this.mesh)
   }
 
   /** Only the close range needs the extra halos. */

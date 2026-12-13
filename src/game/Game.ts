@@ -52,6 +52,7 @@ import { FACADE_STOPS_UNIFORM, prepareFacadeStatic } from './facadeShader'
 import { ArtPass021, type ArtPass021Report } from './ArtPass021'
 import { ArtPass023, type ArtPass023Report } from './ArtPass023'
 import { Matsuri } from './Matsuri'
+import { NEIGHBOUR_LIMIT } from './matsuriStreet'
 import { STALLS, TAKAYAMA } from './matsuriLayout'
 import { artPlatformObstacles } from './artStations'
 import { hybridModelLodDistance, setHybridModelFocal, type HybridPassengerReport } from './HybridPassengers021'
@@ -649,10 +650,18 @@ export class Game {
       MAX_SPEED_KMH * SPEED_SCALE,
       readEnumPref<ScheduleLevel>(SCHEDULE_KEY, SCHEDULE_LEVELS.map((l) => l.id), 'normal'),
     )
-    this.passengers = new Passengers(this.scene, this.track, this.camera)
+    const festivalOn = GFX.stationKit && GFX.matsuri && TAKAYAMA >= 0
+    const streetOn = festivalOn && GFX.neighbours && GFX.nearRow && GFX.streetLife && GFX.npcLife
+    this.passengers = new Passengers(this.scene, this.track, this.camera, GFX.streetLife, streetOn ? NEIGHBOUR_LIMIT : 0)
+    // Reserve the existing festival slot in the static world. Its mesh now
+    // depends on the real fronts that Scenery plants on the opposite side.
+    const festivalRoot = festivalOn ? new THREE.Group() : null
+    if (festivalRoot) this.scene.add(festivalRoot)
+    this.scenery = new Scenery(this.scene, this.track, this.shells)
+    this.festival = festivalRoot ? new Matsuri(festivalRoot, this.track, this.scenery.festivalBarns) : null
+    if (streetOn && this.festival) this.passengers.setNeighbours(this.festival.neighbours)
     // What stands on each platform (columns, benches, posts): the waiting crowd's steps and strolls route round it —
     // the kit's pieces, and what ArtPass021/023 plant at Susukino, Nishiki and Nara, recorded from their own recipes.
-    this.festival = GFX.stationKit && GFX.matsuri && TAKAYAMA >= 0 ? new Matsuri(this.scene, this.track) : null
     this.passengers.setPlatformObstacles(
       kitRecords.map((r) => ({ index: r.entry.index, pieces: r.rec.lod0 })),
       this.festival
@@ -660,7 +669,6 @@ export class Game {
         : artPlatformObstacles(),
     )
     this.passengerArtReport = this.passengers.hybridReport
-    this.scenery = new Scenery(this.scene, this.track, this.shells)
     this.artPass021 = new ArtPass021(this.scene, this.track)
     this.artReport = this.artPass021.report
     this.artPass023 = new ArtPass023(this.scene, this.track)
@@ -689,7 +697,11 @@ export class Game {
       this.scenery.beforeRender(camera) // D2-3: groves past the fog (Scenery.beforeRender)
       this.trackside?.beforeRender(renderer, camera)
       this.stationKit.beforeRender(camera, renderer.domElement.height)
-      if (this.festival) this.glowCards.showFestival(this.festival.beforeRender(camera, renderer.domElement.height))
+      if (this.festival) {
+        const close = this.festival.beforeRender(camera, renderer.domElement.height)
+        this.glowCards.showFestival(close)
+        this.passengers.setNeighboursVisible(close)
+      }
     }
     // The corridor goes in LAST among the static world (after the track, the
     // cab and the headlight): appended at the end of the traversal, it keeps

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { drawTraveller } from '../src/game/travellerArt.ts'
+import { CLOTH_INK, drawTraveller, travellerFabric } from '../src/game/travellerArt.ts'
 
 // The atlas baker needs no fonts or images. Keep a record of the absolute
 // M/L/Q/H/V contours and apply the canvas transform to each control point.
@@ -24,6 +24,9 @@ class Outline {
 }
 
 class Cell {
+  inks = new Set<string>()
+  set fillStyle(v: string) { this.inks.add(v) }
+  set strokeStyle(v: string) { this.inks.add(v) }
   private matrix = [1,0,0,1,0,0]
   stack: number[][] = []
   minX = Infinity
@@ -76,8 +79,21 @@ test('the 16 commuters fit the trimmed sheet in every pose, share contours and k
             const scale = repeat ? 0.54 : 1
             c.scale(scale,scale)
             c.translate(-20,0)
-            drawTraveller(c as unknown as CanvasRenderingContext2D,row,pose,wet)
+            // Direct portraits (the painted vendors) keep actual colours.
+            // Only the sprite sheet asks for the two dyeable inks.
+            drawTraveller(c as unknown as CanvasRenderingContext2D,row,pose,wet,repeat)
             const label = 'row ' + row + ' pose ' + pose + ' wet ' + wet
+            assert.equal(c.inks.has(CLOTH_INK),repeat,label)
+            if (!repeat) assert.ok(c.inks.has(travellerFabric(row,0)),label)
+            else {
+              const keys = [...c.inks].filter(hex => {
+                const red = parseInt(hex.slice(1,3),16)
+                const green = parseInt(hex.slice(3,5),16)
+                const blue = parseInt(hex.slice(5,7),16)
+                return green > Math.max(red,blue)
+              })
+              assert.equal(keys.length,2,label)
+            }
             assert.equal(c.stack.length,0,label)
             assert.ok(c.minX >= 0 && c.maxX <= 88*scale,label)
             assert.ok(c.minY > 0 && Math.abs(c.maxY - 182*scale) < 1e-6,label)

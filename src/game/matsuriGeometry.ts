@@ -4,6 +4,7 @@ import { PLATFORM_GEOM } from './platformGeom.ts'
 import { projectedPixels, hysteresis } from './projectedSize.ts'
 import type { Vec3 } from './stationKitRecipe.ts'
 import type { FestivalGlow } from './glowCards.ts'
+import { DECK_HEIGHT, type FestivalFront } from './matsuriStreet.ts'
 
 type Tile = readonly [number, number, number, number] // pixel edges in one yatai strip
 const plain: Tile = [8, 480, 14, 490]
@@ -27,7 +28,7 @@ export function matsuriDetail(previous: number, distance: number, focal: number)
 }
 
 /** Station coordinates. Near and distant elements share one vertex buffer and one draw. */
-export function buildMatsuri() {
+export function buildMatsuri(fronts: readonly FestivalFront[] = []) {
   const pos: number[] = [],
     uv: number[] = [],
     colors: number[] = [],
@@ -102,7 +103,15 @@ export function buildMatsuri() {
       quad(point(u, b, h), point(v, b, h), point(v, a, h), point(u, a, h), i, tile, light)
     }
     if (!fine) {
-      front(-w + 0.12, w - 0.12, 0, 2.77, d - 0.09, [2, 69, 254, 182], bright)
+      quad(
+        point(-w + 0.12, d - 0.09, 2.77),
+        point(w - 0.12, d - 0.09, 2.77),
+        point(w - 0.12, d - 0.09, 0),
+        point(-w + 0.12, d - 0.09, 0),
+        i % 2,
+        [2, 69, 254, 182],
+        bright,
+      )
       front(-w + 0.06, w - 0.06, 0, 0.98, f + 0.12, apron, evening)
       board(-w + 0.02, w - 0.02, f + 0.04, f + 0.69, 1.01, timber, bright)
       front(-w + 0.02, w - 0.02, 0.93, 1.01, f + 0.04, timber, bright)
@@ -242,10 +251,190 @@ export function buildMatsuri() {
       )
     }
   }
+  // On the far side of the rails only two families serve food. The quieter
+  // fronts borrow their sliding doors, paper panes and a single flower pot.
+  const distantWindows: number[] = []
+  function dressFront(home: FestivalFront, number: number) {
+    const { point, window: win, door, half, eave, shop } = home
+    const awning = shop === 'potatoes' ? 0 : 1
+    const dye = awning === 0 ? 0 : 3
+    function face(
+      u: number,
+      width: number,
+      low: number,
+      high: number,
+      d: number,
+      i: number,
+      tile: Tile,
+      light: Vec3,
+      tint = day,
+    ) {
+      const l = u - width / 2,
+        r = u + width / 2
+      quad(point(l, d, high), point(r, d, high), point(r, d, low), point(l, d, low), i, tile, light, tint)
+    }
+    function surface(
+      u: number,
+      width: number,
+      back: number,
+      front: number,
+      h: number,
+      i: number,
+      tile: Tile,
+      light: Vec3,
+      fall = 0,
+      tint = day,
+    ) {
+      const l = u - width / 2,
+        r = u + width / 2
+      quad(
+        point(l, back, h),
+        point(r, back, h),
+        point(r, front, h - fall),
+        point(l, front, h - fall),
+        i,
+        tile,
+        light,
+        tint,
+      )
+    }
+    function side(
+      u: number,
+      back: number,
+      front: number,
+      low: number,
+      high: number,
+      i: number,
+      tile: Tile,
+      light: Vec3,
+      tint = day,
+    ) {
+      quad(point(u, front, high), point(u, back, high), point(u, back, low), point(u, front, low), i, tile, light, tint)
+    }
+    const bark: Vec3 = [0.48, 0.41, 0.38]
+    const doorTint: Vec3 = shop ? [0.55, 0.47, 0.42] : [0.34, 0.32, 0.3]
+    const opening = index.length
+    face(door.u, door.half * 2 + 0.09, 0.018, door.top + 0.03, 0.087, 2, [130, 70, 254, 182], doorTint)
+    face(
+      win.u,
+      win.half * 2 + 0.12,
+      win.bottom - 0.04,
+      win.top + 0.03,
+      0.047,
+      2,
+      [2, 70, 122, 181],
+      shop ? bright : evening,
+      [0.9, 0.84, 0.72],
+    )
+    // Keep lit panes and the two awnings at a distance. A whole street
+    // turning on at the near threshold would look like a power cut.
+    distantWindows.push(...index.slice(opening))
+    surface(win.u, win.half * 2 + 0.18, 0.035, 0.23, win.bottom - 0.04, 0, timber, evening)
+    // Keep the original plaster between the old beam ends and the waist boards.
+    face(0, half * 2, 0, 1.19, 0.052, 3, [112, 465, 158, 510], shade)
+    face(0, half * 2, eave - 0.15, eave, 0.048, 0, timber, shade, bark)
+    for (const u of [-half + 0.055, half - 0.055]) {
+      face(u, 0.12, 0.02, eave, 0.07, 0, timber, shade, bark)
+      side(u, -0.04, 0.074, 0.02, eave, 0, timber, shade, bark)
+    }
+    // A timber threshold across the patch of earth in front of this family.
+    const porch = home.porch
+    const deckTint: Vec3 = [0.77, 0.82, 0.83]
+    for (const dir of [-1, 1]) {
+      surface(
+        (dir * half) / 2,
+        half,
+        0.03,
+        porch,
+        DECK_HEIGHT,
+        1 + (number % 2),
+        dir < 0 ? [112, 465, 158, 510] : [158, 465, 112, 510],
+        shade,
+        0,
+        deckTint,
+      )
+    }
+    face(0, half * 2, 0, DECK_HEIGHT, porch, 0, timber, shade, bark)
+    const potU = (number === 1 ? -1 : 1) * (half - 0.39)
+    if (number !== 3) {
+      face(potU, 0.61, 0.025, 0.97, 0.45, 2, [57, 329, 127, 456], evening)
+      side(potU, 0.17, 0.73, 0.025, 0.97, 2, [57, 329, 127, 456], evening)
+    } else {
+      face(potU - 0.05, 0.68, 0.025, 0.5, 0.53, 3, [130, 126, 254, 182], evening)
+    }
+    // A decoration on the gable end is also visible head-on during approach.
+    if (shop) side(half + 0.037, -1.7, -0.7, 1.33, 2.78, 3, [57, 329, 127, 456], evening)
+    const amber: Vec3 = [1.05, 0.86, 0.61]
+    const lampU = shop ? win.u + 0.93 : door.u + door.half + 0.28
+    const height = shop ? 1.82 : 2.26
+    const reach = shop ? 1.36 : 0.32
+    if (!shop) {
+      surface(door.u, door.half * 2 + 0.3, 0.01, 0.58, door.top + 0.31, 1, roof, shade, 0.17)
+      face(door.u, door.half * 2 + 0.3, door.top + 0.08, door.top + 0.16, 0.58, 0, timber, evening, bark)
+      face(lampU, 0.034, height + 0.17, door.top + 0.22, 0.32, 0, plain, shade, wire)
+      if (number === 1) face(door.u, door.half * 1.94, 1.88, 2.49, 0.18, 1, [75, 223, 181, 250], evening)
+    } else {
+      const u = win.u
+      face(lampU, 0.026, height + 0.24, 2.77, reach, 0, plain, shade, wire)
+      // An awning bolted into the eave rather than a second freestanding kiosk.
+      const ridge = Math.min(2.94, eave - 0.16)
+      const canopy = index.length
+      surface(u, 2.82, 0.012, 1.74, ridge, dye, roof, evening, ridge - 2.67)
+      face(u, 2.79, 2.11, 2.67, 1.74, 3, [awning * 128 + 2, 69, awning * 128 + 126, 122], bright)
+      distantWindows.push(...index.slice(canopy))
+      face(u, 2.85, 2.65, 2.72, 1.745, 0, timber, amber)
+      face(u, 2.26, 0.04, 0.95, 1.62, 0, [4, 191, 70, 258], evening)
+      face(u, 1.24, 0.2, 0.9, 1.64, dye, [75, 194, 181, 249], amber)
+      surface(u, 2.43, 1, 1.71, 0.98, 0, timber, bright)
+      face(u, 2.43, 0.89, 0.98, 1.71, 0, timber, amber)
+      face(u - 0.22, 1.53, 0.975, 1.35, 1.48, 3, [awning * 128 + 1, 126, awning * 128 + 127, 182], bright)
+      for (const sign of [-1, 1]) {
+        const post = u + sign * 1.25
+        face(post, 0.075, 0.02, 2.65, 1.56, 0, timber, evening)
+        side(post, 1.49, 1.57, 0.02, 2.65, 0, timber, evening)
+        side(u + sign * 1.13, 1.02, 1.62, 0.02, 0.95, 0, [4, 193, 70, 258], evening)
+        side(u + sign * 1.33, 0.02, 1.72, 2.21, 2.67, dye, roof, amber)
+      }
+      // A low string, supported by the awning and the corner beam.
+      const cord = (k: number) =>
+        point(
+          u + 1.37 + ((half - 0.11 - u - 1.37) * k) / 8,
+          1.68 - (1.61 * k) / 8,
+          2.67 + (0.26 * k) / 8 - 0.41 * Math.sin((k * Math.PI) / 8),
+        )
+      for (let k = 1; k <= 8; k++) {
+        const a = cord(k - 1),
+          b = cord(k)
+        quad(a, b, [b[0], b[1] - 0.023, b[2]], [a[0], a[1] - 0.023, a[2]], 0, plain, shade, wire)
+        if (k === 8) continue
+        const [x, y, z] = b
+        const r = 0.092
+        for (const f of [0, 1]) {
+          const dx = f * r,
+            dz = (1 - f) * r
+          quad(
+            [x - dx, y, z - dz],
+            [x + dx, y, z + dz],
+            [x + dx, y - r * 2, z + dz],
+            [x - dx, y - r * 2, z - dz],
+            0,
+            [110, 464, 148, 504],
+            lamp,
+          )
+        }
+        if (k % 2 === 0) glows.push({ x, y: y - r, z, size: 0.56, flat: false, color: 0xbb7e3b, ceiling: y + 0.3 })
+      }
+    }
+    lantern(point(lampU, reach, height), shop ? 0.213 : 0.164, shop === 'potatoes' || number === 3)
+    const [x, y, z] = point(shop ? win.u : door.u, shop ? 1.93 : 0.98, 0.044)
+    glows.push({ x, y, z, size: shop ? 2.05 : 1.55, flat: true, color: shop ? 0xaf7139 : 0x815329, ceiling: y + 2.55 })
+  }
+  fronts.forEach(dressFront)
+
   // The far range reuses the actual stalls. Two crossed faces replace each
   // sixty-triangle lantern when it is only a few pixels wide.
   const full = index.length
-  index.push(...index.slice(0, stallCount))
+  index.push(...index.slice(0, stallCount), ...distantWindows)
   for (const {
     center: [x, y, z],
     radius: r,

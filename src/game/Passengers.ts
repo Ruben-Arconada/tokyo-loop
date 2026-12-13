@@ -14,9 +14,10 @@ import { ART021_STATIONS } from './art021Contract'
 import { isPaint, pieceAabb, type Aabb, type KitPiece } from './stationKitContract'
 import { WALK_AROUND, walkGraph, walkLeg, walkLegMeets, walkLength, walkPointOut, walkStepOut, walkUnreverse, type WalkGraph } from './walkAround'
 import { newStreetFrame } from './streetFrame'
-import { BACK, CHAT, PROFILE, REST, TRAVELLER_SHEET, facingColumn, queuePose, stridePose, travellerRow } from './travellerPoses.ts'
+import { BACK, CHAT, PROFILE, REST, TRAVELLER_SHEET, facingColumn, queuePose, quietQueueRow, stridePose, travellerRow } from './travellerPoses.ts'
 import { paintTravellers } from './travellerSheet.ts'
-import { SCHOOL, STREET_LIFE, StreetLife, emptyStreetCensus, schoolHour, schoolLate, streetCapacity, type StreetCensus, type StreetFrame, type StreetOccluder, type StreetSpots, type StreetWrites } from './streetLife'
+import { CLOTH_INK, travellerFabric } from './travellerArt.ts'
+import { SCHOOL, STREET_LIFE, StreetLife, emptyStreetCensus, quietStreetZone, schoolHour, schoolLate, streetCapacity, type StreetCensus, type StreetFrame, type StreetOccluder, type StreetSpots, type StreetWrites } from './streetLife'
 
 // ————————————————————————————————————————————————————————————————
 // Sprite passengers: little hand-drawn commuters generated entirely in
@@ -1016,6 +1017,24 @@ function makePassengerSheet(wet = false, bikes = false, kids = false, illustrate
   return tex
 }
 
+/** Linear RGB, like the sampled sRGB canvas. One small vertex uniform table
+ * shared by the dry and wet outfits, with zero deltas for rows 8–10. */
+function fabricDeltas() {
+  const ink = new THREE.Color(CLOTH_INK)
+  const scale = 1 / (ink.g - Math.max(ink.r, ink.b))
+  const data = new Float32Array(TRAVELLER_SHEET.rows * 4 * 3)
+  const dye = new THREE.Color()
+  for (let k = 0; k < data.length / 3; k++) {
+    // Signed channel differences: THREE.Color.sub clamps negative values,
+    // which would leave the green key in every jacket darker than the ink.
+    dye.set(travellerFabric(k >> 2, k & 3))
+    data[k * 3] = (dye.r - ink.r) * scale
+    data[k * 3 + 1] = (dye.g - ink.g) * scale
+    data[k * 3 + 2] = (dye.b - ink.b) * scale
+  }
+  return data
+}
+
 // ————— The waiting crowd, alive (GFX.npcLife) —————
 //
 // A queue on a Japanese platform is not a row of statues: people shift their
@@ -1290,6 +1309,18 @@ class UploadRanges {
 
 // ————— The instanced billboard system —————
 
+/** A resident at a fixed world-space foot anchor. Row is the final portrait
+ * on the illustrated sheet. A talking profile faces screen-left when flipped. */
+export interface Neighbour {
+  x: number
+  y: number
+  z: number
+  row: number
+  scale: number
+  pose: 'talk' | 'rest' | 'back'
+  flip: boolean
+}
+
 export class Passengers {
   private camera: THREE.Camera
   private uniforms = {
@@ -1344,6 +1375,9 @@ export class Passengers {
   private wet = false
   /** Instances drawn: the platforms' TOTAL, plus the street's block when `?street` is on (D5-4). */
   private readonly total: number
+  private readonly peopleGeometry: THREE.InstancedBufferGeometry
+  private readonly shadowsGeometry: THREE.InstancedBufferGeometry
+  private neighbourCount = 0
   private readonly streetOn: boolean
   private street: StreetLife | null = null
   /** What of aOffset, aData and aMisc goes up next (UploadRanges): the blocks written since the last upload. */
@@ -1429,7 +1463,7 @@ export class Passengers {
   private readonly sightSphere = new THREE.Sphere(new THREE.Vector3(), 1.2)
   private readonly sightV = new THREE.Vector3()
 
-  constructor(scene: THREE.Scene, track: Track, camera: THREE.Camera, street = GFX.streetLife) {
+  constructor(scene: THREE.Scene, track: Track, camera: THREE.Camera, street = GFX.streetLife, neighbourCapacity = 0) {
     this.camera = camera
     this.streetOn = street
     this.npc3d = GFX.npc3d
@@ -1437,11 +1471,14 @@ export class Passengers {
     this.kidsOn = GFX.schoolKids
     this.rows = sheetRows(this.kidsOn)
     this.total = TOTAL + (street ? streetCapacity(this.lifeOn, this.kidsOn) : 0)
+    // The static tail is outside the simulated slots. No extra entry in the
+    // street's pool, trail, upload range or random sequence.
+    const capacity = this.total + (this.illustrated ? THREE.MathUtils.clamp(Math.trunc(neighbourCapacity), 0, 8) : 0)
     if (this.illustrated) {
-      this.drawing = new THREE.InstancedBufferAttribute(new Int8Array(this.total * 2), 2)
+      this.drawing = new THREE.InstancedBufferAttribute(new Int8Array(capacity * 2), 2)
       this.drawing.setUsage(THREE.DynamicDrawUsage)
       this.drawingUp = new UploadRanges(this.drawing)
-      if (street) this.streetTrail = new Float32Array((this.total - TOTAL) * 2).fill(NaN)
+      if (street) this.streetTrail = new Float32Array((this.total - TOTAL) * 3).fill(NaN)
     }
     this.sheetDry = makePassengerSheet(false, street, this.kidsOn, this.illustrated)
     this.uniforms.uMap.value = this.sheetDry
@@ -1465,9 +1502,9 @@ export class Passengers {
       })
     }
 
-    const offsets = new Float32Array(this.total * 3)
-    const data = new Float32Array(this.total * 3)
-    const misc = new Float32Array(this.total * 2)
+    const offsets = new Float32Array(capacity * 3)
+    const data = new Float32Array(capacity * 3)
+    const misc = new Float32Array(capacity * 2)
     this.aOffset = new THREE.InstancedBufferAttribute(offsets, 3)
     this.aData = new THREE.InstancedBufferAttribute(data, 3)
     this.aMisc = new THREE.InstancedBufferAttribute(misc, 2)
@@ -1556,7 +1593,7 @@ export class Passengers {
       )
       this.aModel = new THREE.InstancedBufferAttribute(this.hybrid.representation, 1)
     } else {
-      this.aModel = new THREE.InstancedBufferAttribute(new Float32Array(this.total), 1)
+      this.aModel = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1)
     }
 
     const makeInstancedGeo = (base: THREE.BufferGeometry) => {
@@ -1577,13 +1614,18 @@ export class Passengers {
     // Keep the 0.3.2 atlas for the legacy and 3D comparisons.
     const rows = this.rows
     const spriteMat = new THREE.ShaderMaterial({
-      uniforms: { ...this.uniforms, uDayTint: DAY_TINT_UNIFORM, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) },
+      uniforms: { ...this.uniforms, uDayTint: DAY_TINT_UNIFORM, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+        ...(this.illustrated ? { uFabric: { value: fabricDeltas() } } : {}) },
       vertexShader: /* glsl */ `
         attribute vec3 aOffset;
         attribute vec3 aData; // row, mode, phase
         attribute vec2 aMisc; // scale, flip
         attribute float aModel; // 1 = represented by the close-range 3D kit
-        ${this.illustrated ? 'attribute vec2 aDrawing;' : ''}
+        ${this.illustrated ? `
+        attribute vec2 aDrawing;
+        uniform vec3 uFabric[${TRAVELLER_SHEET.rows * 4}];
+        varying vec3 vFabric;
+        ` : ''}
         uniform float uTime;
         varying vec2 vUv;
         #include <fog_pars_vertex>
@@ -1606,11 +1648,13 @@ export class Passengers {
           float row = aData.x;
           float col = abs(aDrawing.x);
           if (row != 8.0) {
+            // Hold the same portrait even for an idle/stride frame selected
+            // by the original simulation (column zero).
+            row = aDrawing.y;
             // The plane follows the cropped cell. Put the painted sole
             // exactly on the foot anchor, not ten canvas pixels above it.
             local.x *= ${TRAVELLER_SHEET.span / CELL_W};
             if (col > .5) {
-              row = aDrawing.y;
               u = aDrawing.x < 0.0 ? 1.0 - uv.x : uv.x;
               float own = fract(aMisc.x * 91.3 + row * .413);
               float moment = mod(uTime + own * 17.0, 11.0 + own * 6.0);
@@ -1619,9 +1663,10 @@ export class Passengers {
                 bool gesturing = talking ? mod(moment,4.6) < 1.95 : moment < 2.45;
                 float second = mod(floor(uTime * 1.7 + own * 17.0),2.0);
                 frame = gesturing ? 14.0 + second : (talking ? 16.0 : second);
-                // The second student's three-quarter portrait faces left.
-                // Both profile cells face right. Keep the two friends facing.
-                if (talking && gesturing && row == 16.0) u = 1.0 - u;
+                // Profiles face right. Mirror left-facing three-quarter art
+                // when a conversation changes from profile to a gesture.
+                if (talking && gesturing && (row == 1.0 || row == 3.0 || row == 7.0 ||
+                  row == 12.0 || row == 14.0 || row == 16.0 || row == 18.0)) u = 1.0 - u;
               } else {
                 frame = mod(col,32.0) - 1.0;
                 if (col > 32.0) {
@@ -1631,6 +1676,10 @@ export class Passengers {
               }
             }
           }
+          // Shift each file by a colour so consecutive places and the two
+          // people sharing a door get different fabrics for the same cut.
+          int colour = (gl_InstanceID + gl_InstanceID / ${DOOR_ZS.length}) & 3;
+          vFabric = uFabric[int(row) * 4 + colour];
           local.y -= ${SPRITE_H * (CELL_H - TRAVELLER_SHEET.feet) / CELL_H};
           vUv = vec2((frame + u) / ${TRAVELLER_SHEET.cols}.0, (${TRAVELLER_SHEET.rows-1}.0 - row + uv.y) / ${TRAVELLER_SHEET.rows}.0);
           ` : `vUv = vec2((frame + u) / ${SPRITE_COLS}.0, (${rows - 1}.0 - aData.x + uv.y) / ${rows}.0);`}
@@ -1656,10 +1705,12 @@ export class Passengers {
         uniform float uNight;
         uniform vec3 uDayTint; // colour of the light (DayNightCycle) — unlit sprites follow its hue
         varying vec2 vUv;
+        ${this.illustrated ? 'varying vec3 vFabric;' : ''}
         #include <fog_pars_fragment>
         void main() {
           vec4 c = texture2D(uMap, vUv);
           if (c.a < ${this.illustrated ? '0.41' : '0.55'}) discard;
+          ${this.illustrated ? 'c.rgb += vFabric * max(c.g - max(c.r, c.b), 0.0);' : ''}
           // Hand-dimmed at night (unlit material) — platform lamps keep them readable.
           gl_FragColor = vec4(c.rgb * uDayTint * mix(1.0, 0.42, uNight), 1.0);
           #include <tonemapping_fragment>
@@ -1670,6 +1721,7 @@ export class Passengers {
       fog: true,
     })
     const sprites = new THREE.Mesh(makeInstancedGeo(plane), spriteMat)
+    this.peopleGeometry = sprites.geometry
     if (this.drawing) sprites.geometry.setAttribute('aDrawing', this.drawing)
     sprites.frustumCulled = false // instances span the whole loop
     // Dynamic: passengers are placed by live flow, not by the world seed —
@@ -1722,11 +1774,42 @@ export class Passengers {
       fog: true,
     })
     const shadows = new THREE.Mesh(makeInstancedGeo(shadowPlane), shadowMat)
+    this.shadowsGeometry = shadows.geometry
     shadows.frustumCulled = false
     shadows.userData.dynamic = true
     scene.add(shadows)
 
     this.refreshAmbient()
+  }
+
+  /** Fill once, after the anchors exist. Weather and gestures use the same
+   * uniforms as the queues, without updating these slots every frame. */
+  setNeighbours(neighbours: readonly Neighbour[]) {
+    if (!this.drawing) return
+    const visible = this.peopleGeometry.instanceCount > this.total
+    const count = Math.min(neighbours.length, this.drawing.count - this.total)
+    this.neighbourCount = count
+    for (let k = 0; k < count; k++) {
+      const { x, y, z, row, scale, pose, flip } = neighbours[k]
+      const i = this.total + k
+      this.aOffset.setXYZ(i, x, y, z)
+      this.aData.setXYZ(i, row, MODE_IDLE, 0)
+      this.aMisc.setXY(i, scale, 1)
+      const column = pose === 'talk' ? CHAT : pose === 'back' ? BACK : REST
+      this.drawing.setXY(i, flip ? -column : column, row)
+    }
+    if (count > 0) {
+      this.offsetUp.mark(this.total, count)
+      this.dataUp.mark(this.total, count)
+      this.miscUp.mark(this.total, count)
+      this.drawingUp!.mark(this.total, count)
+    }
+    this.setNeighboursVisible(visible)
+  }
+
+  setNeighboursVisible(visible: boolean) {
+    const count = this.total + (visible ? this.neighbourCount : 0)
+    this.peopleGeometry.instanceCount = this.shadowsGeometry.instanceCount = count
   }
 
   /**
@@ -1761,7 +1844,17 @@ export class Passengers {
     return this.street
   }
 
-  private setDrawing(i: number, pose: number, row = travellerRow(this.aData.getX(i), i)) {
+  private platformPortrait(i: number) {
+    // Alighters can still be walking after their station has been released.
+    if (i >= SLOTS) return this.drawing!.getY(i)
+    const station = this.slots[i].station
+    const row = this.aData.getX(i)
+    return quietStreetZone(station)
+      ? quietQueueRow(row, i, station, i - station * WAITING_PER_STATION, DOOR_ZS.length)
+      : travellerRow(row, i)
+  }
+
+  private setDrawing(i: number, pose: number, row = this.platformPortrait(i)) {
     const drawing = this.drawing!
     if (drawing.getX(i) === pose && drawing.getY(i) === row) return
     drawing.setXY(i, pose, row)
@@ -1789,21 +1882,30 @@ export class Passengers {
     const trail = this.streetTrail!
     for (let i = TOTAL; i < this.total; i++) {
       const k = i - TOTAL
+      const t = k * 3
       const kind = street.kindOf(k)
       if (!kind || kind === 'bike') {
-        trail[k * 2] = NaN
+        trail[t] = trail[t + 2] = NaN
         continue
       }
       const x = this.aOffset.getX(i), z = this.aOffset.getZ(i)
-      const dx = x - trail[k * 2], dz = z - trail[k * 2 + 1]
-      trail[k * 2] = x
-      trail[k * 2 + 1] = z
+      const dx = x - trail[t], dz = z - trail[t + 1]
+      trail[t] = x
+      trail[t + 1] = z
       const chat = street.chatting(k)
-      const speed = street.worldSpeedOf(k)
       // Some friends waiting together are schoolmates. Keep their clothes
       // through the whole conversation, including their turns and pauses.
       const students = chat && street.groupOf(k) % 3 === 1
-      const row = travellerRow(this.aData.getX(i), i, speed, students ? street.wayOf(k) : 0)
+      // Pace can rise to make way for children. Cast just once for this
+      // identity, even when crossing into another zone or stopping to look.
+      const base = this.aData.getX(i)
+      const identity = Math.fround(base + this.aMisc.getX(i))
+      let row = this.drawing!.getY(i)
+      if (street.writes.reseeded || trail[t + 2] !== identity) {
+        trail[t + 2] = identity
+        row = travellerRow(base, i, street.worldSpeedOf(k), students ? street.wayOf(k) : 0,
+          !street.isTeacher(k) && street.quietOriginOf(k))
+      }
       const flip = this.aMisc.getY(i)
       const step = street.frameOf(k)
       let pose = REST
@@ -2001,6 +2103,7 @@ export class Passengers {
       )
       if (exits) clearExit(exits, frame.side, clear, exit)
       this.aData.setX(i, Math.floor(Math.random() * STAFF_ROW))
+      if (this.drawing) this.setDrawing(i, 0, travellerRow(this.aData.getX(i), i, 0, 0, quietStreetZone(station)))
       this.dataUp.place(i)
       this.writeLocal(i, station, local.x, local.y)
       let delay = 0.25 + a * 0.16 + Math.random() * 0.3
@@ -2924,6 +3027,8 @@ export class Passengers {
     this.lifeState[i] = LIFE_OUT
     this.routeN[i] = n
     this.routeI[i] = 0
+    // Keep the published cadence. The rural recast is visual only, so it
+    // must not change the length of a reservation or the next random draw.
     const row = this.illustrated ? travellerRow(this.aData.getX(i), i) : -1
     this.lifeSpeed[i] = row === 4 || row === 13 ? speed * .82 : speed
     this.lifeCyc[i] = Math.random() * 4
@@ -2964,6 +3069,7 @@ export class Passengers {
         }
         this.kidSlot[i] = want ? 1 : 0
         d[i * 3] = want ? KID_ROWS[(s + k) % KID_ROWS.length] : this.baseRow[i]
+        if (this.drawing) this.setDrawing(i, this.drawing.getX(i))
         const kidScale = SCHOOL.scaleMin + ((this.baseScale[i] - 0.92) / 0.14) * (SCHOOL.scaleMax - SCHOOL.scaleMin)
         m[i * 2] = want ? kidScale : this.baseScale[i]
         this.dataUp.place(i)

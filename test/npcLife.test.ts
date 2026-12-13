@@ -374,7 +374,7 @@ test('todo en 2D: con npc3d apagado las figuras 3D ni se construyen ni se dibuja
   const ctor = PASSENGERS.slice(PASSENGERS.indexOf('    if (this.npc3d) {'))
   assert.ok(ctor.indexOf('new HybridPassengers021(') > 0 && ctor.indexOf('new HybridPassengers021(') < ctor.indexOf('} else {'))
   assert.equal(PASSENGERS.split('new HybridPassengers021(').length, 2)
-  assert.match(PASSENGERS, /this\.aModel = new THREE\.InstancedBufferAttribute\(new Float32Array\(this\.total\), 1\)/)
+  assert.match(PASSENGERS, /this\.aModel = new THREE\.InstancedBufferAttribute\(new Float32Array\(capacity\), 1\)/)
   assert.match(PASSENGERS, /this\.npc3d = GFX\.npc3d/)
   assert.match(PASSENGERS, /private hybrid: HybridPassengers021 \| null = null/)
   // Nothing of the hybrid runs without it: update, wet, the report.

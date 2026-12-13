@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BACK, CHAT, PROFILE, REST, TRAVELLER_SHEET, facingColumn, queuePose, stridePose, travellerRow } from '../src/game/travellerPoses.ts'
+import { BACK, CHAT, PROFILE, REST, TRAVELLER_SHEET, facingColumn, queuePose, quietQueueRow, stridePose, travellerRow } from '../src/game/travellerPoses.ts'
 
 test('viajeros · frente, perfil y espalda se leen desde ambos lados del tren', () => {
   for (const side of [-1, 1]) {
@@ -47,4 +47,39 @@ test('viajeros · las 342 celdas caben en menos píxeles que las 66 de 0.3.2', (
   assert.ok(rows * height < 2048 && cols * width < 2048)
   assert.ok(rows * cols * width * height <= 768 * 2112)
   assert.ok(BACK <= cols && REST > cols && CHAT > cols)
+})
+
+test('viajeros · más mayores en los caminos tranquilos sin cambiar escolares, parejas de estudiantes o caminantes rápidos', () => {
+  const counts = [new Uint16Array(19), new Uint16Array(19)]
+  for (let i = 0; i < 128; i++) {
+    for (const rural of [false, true]) {
+      for (let r = 0; r < 8; r++) {
+        counts[+rural][travellerRow(r, i, 1, 0, rural)]++
+        assert.ok(![4, 13].includes(travellerRow(r, i, 1.4, 0, rural)))
+      }
+      assert.equal(travellerRow(7, i, 0, 1, rural), 2)
+      assert.equal(travellerRow(7, i, 0, -1, rural), 16)
+      for (const r of [8, 9, 10]) assert.equal(travellerRow(r, i, 0, 0, rural), r)
+    }
+  }
+  for (const r of [4, 13]) {
+    assert.ok(counts[1][r] > counts[0][r] * 1.5)
+    assert.ok(counts[1][r] < 128 * 8 * .15)
+  }
+})
+
+test('viajeros · en el pueblo los mayores esperan en puertas distintas incluso con la misma tirada', () => {
+  for (let station = 0; station < 8; station++) for (let r = 0; r < 8; r++) {
+    const queue = Array.from({ length: 18 }, (_, k) => quietQueueRow(r, station * 18 + k, station, k, 6))
+    const doors = new Set<number>()
+    for (const senior of [4, 13]) {
+      assert.equal(queue.slice(0, 6).filter(row => row === senior).length, 1)
+      assert.equal(queue.filter(row => row === senior).length, 2)
+      queue.forEach((row, i) => { if (row === senior) doors.add(i % 6) })
+    }
+    assert.equal(doors.size, 4)
+    for (const child of [9, 10]) for (let k = 0; k < 18; k++) {
+      assert.equal(quietQueueRow(child, station * 18 + k, station, k, 6), child)
+    }
+  }
 })

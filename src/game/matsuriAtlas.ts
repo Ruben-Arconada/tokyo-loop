@@ -52,34 +52,101 @@ function strip(c: Ctx, s: MatsuriStall, i: number) {
     box(x - 3, 4, 4, 57, '#1b111c3b')
     c.clearRect(x - 1, 18, 2, 47)
   }
-  // Backlit kitchen. Reflected light in the boards, stock pots and bottles.
-  wash(0, 68, 256, 116, '#6d311e', '#ffca72', '#b85b29', '#663225', '#311e23')
-  for (let x = 2; x < 256; x += 16) {
-    box(x, 68, 1, 116, '#42151f66')
-    box(x + 1, 68, 1, 116, '#fff2ab40')
+  if (i < 2) {
+    // Two kitchen interiors shared in pairs. Their other two slots hold the village.
+    wash(0, 68, 256, 116, '#6d311e', '#ffca72', '#b85b29', '#663225', '#311e23')
+    for (let x = 2; x < 256; x += 16) {
+      box(x, 68, 1, 116, '#42151f66')
+      box(x + 1, 68, 1, 116, '#fff2ab40')
+    }
+    const menu = ['お茶', '甘酒', '本日', '名物', 'ラムネ', '冷茶', '麦茶']
+    for (const [k, x] of [12, 35, 58, 81, 183, 206, 229].entries()) {
+      box(x + 2, 79, 17, 45, '#57201160')
+      box(x, 77, 16, 44, paper)
+      Array.from(menu[k]).forEach((ch, j) => text(ch, x + 8, 85 + 13 * j, 11, ink, 13))
+    }
+    for (let j = 0; j < 11; j++) {
+      const x = 9 + 10 * j,
+        h = 12 + ((j * 7) % 11)
+      const col = ['#53411d', '#763022', '#28413c'][(i + j) % 3]
+      box(x, 161 - h, 8, h, col)
+      box(x + 2, 154 - h, 4, 9, col)
+      box(x + 1, 163 - h, 6, 6, '#efcc8b')
+      box(x + 1, 153 - h, 5, 2, '#cb7752')
+    }
+    for (const x of [150, 199]) {
+      wash(x, 139, 39, 22, '#412226', '#e6a976', '#5e3a32')
+      box(x - 2, 136, 43, 3, '#f9d99c')
+      box(x + 14, 132, 11, 4, ink)
+    }
+    box(0, 160, 256, 6, '#452126')
+    box(0, 160, 256, 2, '#ef9b57')
+  } else if (i === 2) {
+    // Warm shoji with uneven panes, cedar lattice and the shadow of a branch.
+    wash(0, 68, 124, 116, '#45221e', '#ffcc7b', '#ffe3a0', '#b86136')
+    for (let k = 0; k < 8; k++) {
+      box(5 + 14 * k, 76, 13, 98, k % 3 === 0 ? '#ffebc840' : '#94191415')
+    }
+    c.save()
+    c.translate(25, 175)
+    c.rotate(-0.43)
+    box(0, -69, 2, 70, '#71342181')
+    for (let k = 0; k < 6; k++) {
+      c.save()
+      c.translate(1, -k * 10 - 8)
+      c.rotate(k % 2 === 0 ? 0.85 : -0.85)
+      box(-1, -18, 2, 20, '#602e1c66')
+      dot(1, -19, 5, '#4e281d61')
+      c.restore()
+    }
+    c.restore()
+    for (let k = 0; k <= 8; k++) box(4 + k * 14, 71, k % 4 === 0 ? 5 : 1.75, 110, '#482221')
+    for (let k = 0; k < 6; k++) box(2, 73 + k * 20, 120, k % 5 === 0 ? 6 : 2, '#43221a')
+    // The other half holds a pair of solid sliding doors with a glazed transom.
+    wash(128, 68, 128, 116, '#321c23', '#a45a30', '#663528', '#432326')
+    for (const x of [133, 193]) {
+      box(x, 76, 56, 32, '#df9f60')
+      box(x, 88, 56, 2, '#583021')
+      for (let j = 0; j < 7; j++) {
+        box(x + j * 8, 76, 3, 102, '#41231c')
+        box(x + 3 + j * 8, 109, 1, 69, '#e1ab693e')
+      }
+      box(x, 110, 56, 4, ink)
+      box(x, 163, 56, 3, ink)
+      box(x, 134, 56, 3, '#56281b')
+    }
+    box(187, 68, 8, 116, '#281d22')
+    for (const x of [181, 197]) box(x, 121, 3, 10, '#edc28a')
+  } else {
+    // Small family counters. The crests are stamped into the fabric.
+    for (let j = 0; j < 2; j++) {
+      const x = j * 128
+      const dye = j === 0 ? '#993b37' : '#2b5b51'
+      wash(x, 68, 128, 56, '#311e25', dye, dye, dye)
+      box(x, 115, 128, 2, '#ebb976')
+      text(j === 0 ? '焼きいも' : '甘 酒', x + 64, 96, 31, paper, 105)
+      for (const d of [6, 34, 64, 94, 122]) {
+        box(x + d, 72, 3, 47, '#140f202e')
+        c.clearRect(x + d, 106, 1.3, 18)
+      }
+      // Produce basket and cups on a tray, visible above the counter edge.
+      for (let k = 0; k < 6; k++) {
+        const u = x + 14 + k * 20
+        if (j === 0) {
+          dot(u, 151, 10, '#762d25')
+          dot(u - 3, 148, 8, '#ce6943')
+          dot(u - 4, 145, 5, '#ffb749')
+        } else {
+          wash(u - 8, 139, 17, 21, '#fff2bd', '#d3c59e', '#9b6b4a')
+          box(u - 8, 144, 17, 3, '#334d64')
+          box(u - 7, 137, 15, 3, '#965033')
+        }
+      }
+      wash(x + 1, 158, 126, 24, '#edb573', '#af6136', '#452421')
+      for (let k = 0; k < 15; k++) box(x + 4 + k * 8, 161, 2, 21, '#542c22')
+      box(x + 2, 170, 124, 3, '#bd7940')
+    }
   }
-  const menu = ['お茶', '甘酒', '本日', '名物', 'ラムネ', '冷茶', '麦茶']
-  for (const [k, x] of [12, 35, 58, 81, 183, 206, 229].entries()) {
-    box(x + 2, 79, 17, 45, '#57201160')
-    box(x, 77, 16, 44, paper)
-    Array.from(menu[k]).forEach((ch, j) => text(ch, x + 8, 85 + 13 * j, 11, ink, 13))
-  }
-  for (let j = 0; j < 11; j++) {
-    const x = 9 + 10 * j,
-      h = 12 + ((j * 7) % 11)
-    const col = ['#53411d', '#763022', '#28413c'][(i + j) % 3]
-    box(x, 161 - h, 8, h, col)
-    box(x + 2, 154 - h, 4, 9, col)
-    box(x + 1, 163 - h, 6, 6, '#efcc8b')
-    box(x + 1, 153 - h, 5, 2, '#cb7752')
-  }
-  for (const x of [150, 199]) {
-    wash(x, 139, 39, 22, '#412226', '#e6a976', '#5e3a32')
-    box(x - 2, 136, 43, 3, '#f9d99c')
-    box(x + 14, 132, 11, 4, ink)
-  }
-  box(0, 160, 256, 6, '#452126')
-  box(0, 160, 256, 2, '#ef9b57')
   // Counter front, lattice and indigo or vermilion apron.
   wash(0, 188, 256, 76, '#50251e', '#ba7043', '#603122', '#321c1f')
   for (let x = 0; x < 256; x += 12) {
@@ -132,28 +199,60 @@ function strip(c: Ctx, s: MatsuriStall, i: number) {
   wash(212, 331, 41, 123, paper, '#edb573')
   Array.from(s.label).forEach((ch, j) => text(ch, 232, 344 + j * 22, 21, ink, 36))
   text('¥' + s.price, 232, 438, 21, '#aa271c', 38)
-  // A full wrap for an eight-sided paper chōchin. Both faces carry the seal.
-  const red = i % 2 === 0
-  wash(
-    56,
-    328,
-    72,
-    130,
-    ...(red
-      ? ['#5b161c', '#ee3422', '#ff7138', '#ed3321', '#691622']
-      : ['#985032', '#ffcd75', '#fff3b7', '#ffc268', '#9c492c']),
-  )
-  for (let y = 336; y < 454; y += 5) box(56, y, 72, 1, '#48171b5e')
-  for (const x of [56, 92]) {
-    box(x, 330, 1, 122, '#6d251953')
-    c.save()
-    c.translate(x + 18, 394)
-    c.scale(0.44, 1)
-    dot(0, 0, 33, red ? '#861c21' : '#c53c24')
-    text('祭', 0, 2, 54, paper, 56)
-    c.restore()
+  if (i < 2) {
+    // A full wrap for an eight-sided paper chōchin. Both faces carry the seal.
+    const red = i % 2 === 0
+    wash(
+      56,
+      328,
+      72,
+      130,
+      ...(red
+        ? ['#5b161c', '#ee3422', '#ff7138', '#ed3321', '#691622']
+        : ['#985032', '#ffcd75', '#fff3b7', '#ffc268', '#9c492c']),
+    )
+    for (let y = 336; y < 454; y += 5) box(56, y, 72, 1, '#48171b5e')
+    for (const x of [56, 92]) {
+      box(x, 330, 1, 122, '#6d251953')
+      c.save()
+      c.translate(x + 18, 394)
+      c.scale(0.44, 1)
+      dot(0, 0, 33, red ? '#861c21' : '#c53c24')
+      text('祭', 0, 2, 54, paper, 56)
+      c.restore()
+    }
+    for (const y of [328, 446]) box(56, y, 72, 12, '#261922')
+  } else if (i === 2) {
+    // Chrysanthemums in a terracotta pot. The silhouette stays cut out.
+    for (let k = 0; k < 12; k++) {
+      const x = 67 + 10 * (k % 6),
+        y = 348 + (k % 4) * 11 + Math.sin(k * 13) * 8
+      box(x, y, 2, 425 - y, '#3b5b39')
+      dot(x, y + 21, 9, k % 2 ? '#465e3e' : '#788244')
+      dot(x + 3, y + 13, 5, '#7d973e')
+      dot(x, y, 8, k % 3 ? '#ffc869' : '#faf2d0')
+      dot(x, y, 3, '#c8571b')
+    }
+    wash(69, 417, 46, 38, '#5b3325', '#b4653a', '#582f29')
+    box(64, 414, 56, 9, '#c68153')
+    box(69, 438, 46, 2, '#ecc291')
+  } else {
+    // A small print on the side wall, indigo ridges and a red sun.
+    box(56, 328, 72, 130, '#332225')
+    wash(60, 333, 64, 120, paper, '#dea973')
+    dot(100, 393, 17, '#cc5030')
+    for (const [x, y, t] of [
+      [61, 415, '#67797e'],
+      [104, 429, '#375263'],
+      [71, 447, '#303a4d'],
+    ] as const) {
+      for (let k = 62; k <= 121; k++) {
+        const at = y - 14 + Math.abs(k - x) * 0.57
+        if (at < 449) box(k, at, 1.3, 449 - at, t)
+      }
+    }
+    text('飛 騨', 92, 356, 23, ink, 52)
   }
-  for (const y of [328, 446]) box(56, y, 72, 12, '#261922')
   // Crop at the waist behind the worktop. Use exactly the cast of the line.
   c.save()
   c.beginPath()
@@ -183,11 +282,30 @@ function strip(c: Ctx, s: MatsuriStall, i: number) {
   }
   // Rounded bulbs with brass sockets, and silhouettes above the serving trays.
   c.clearRect(109, 463, 52, 49)
-  box(125, 463, 8, 12, ink)
-  box(121, 469, 16, 8, '#a86633')
-  dot(129, 487, 14, '#ffc056')
-  dot(129, 485, 11, '#ffec9f')
-  dot(125, 481, 5, '#fffada')
+  if (i === 0) {
+    box(125, 463, 8, 12, ink)
+    box(121, 469, 16, 8, '#a86633')
+    dot(129, 487, 14, '#ffc056')
+    dot(129, 485, 11, '#ffec9f')
+    dot(125, 481, 5, '#fffada')
+  } else {
+    // The bulb is shared, so the other three copies become weathered
+    // planks. Fine seams survive at the door without striping from the cab.
+    const timber =
+      i === 1
+        ? ['#8e654d', '#a17a5b', '#946950']
+        : i === 2
+          ? ['#a17a5e', '#b58c69', '#9e7554']
+          : ['#714939', '#865740', '#824e35']
+    for (let k = 0; k < 8; k++) {
+      const y = 464 + k * 6
+      box(110, y, 50, 6, timber[(7 * k + i) % 3])
+      box(110, y, 50, 1, '#3922226b')
+      box(110, y + 1, 50, 1, '#ffe7c224')
+      box(112 + ((k * 7) % 25), y + 3, 14, 1, '#46212424')
+      box(112 + ((k * 3) % 7), y + 4, 1, 1, '#44252680')
+    }
+  }
   c.clearRect(165, 463, 91, 49)
   for (let j = 0; j < 5; j++) {
     const x = 175 + j * 17

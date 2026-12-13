@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { GFX, GFX_DEFAULTS, activeGfxFlags, gfxToolsAllowed, parseGfxFlags, playerGfxFlags } from '../src/game/gfxFlags.ts'
 
 test('0.3.3 isolates art, threshold and carriage occupancy, only in development', () => {
-  for (const [param, key] of [['travellers','travellerArt'], ['threshold','thresholdWalk'], ['occupied','occupiedWindows'], ['matsuri','matsuri']] as const) {
+  for (const [param, key] of [['travellers','travellerArt'], ['threshold','thresholdWalk'], ['occupied','occupiedWindows'], ['matsuri','matsuri'], ['neighbours','neighbours']] as const) {
     const url = '?' + param + '=off'
     assert.deepEqual(activeGfxFlags(parseGfxFlags(url, true)), [key + '=false'])
     assert.equal(playerGfxFlags(url)[key], true)

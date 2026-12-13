@@ -17,18 +17,49 @@ const outfits: Record<number, Outfit> = {
   1: ['#7a8388','#4b5863','#394757','#252e3d','#382b2b',.95,.90,'jacket','bob','tote','#884739','#7a3040','phone'],
   2: ['#ede7d7','#aeaea7','#2d3e56','#1d2b42','#28242b',.91,.86,'sailor','tail','satchel','#825b40','#cfd8e2','talk'],
   3: ['#dcded6','#939e9e','#374254','#232b40','#29262a',.94,.92,'shirt','crop','pack','#3b5758',null,'strap'],
-  4: ['#92725b','#614e44','#535853','#343b3c','#98908b',.92,1,'coat','grey','cane','#543e32','#3b4034','glasses'],
+  4: ['#92725b','#614e44','#53585a','#343b3c','#c9c4b8',.905,.97,'coat','grey','cane','#543e32','#414034','glasses'],
   5: ['#b6553f','#7d3b32','#43505d','#2b3440','#47302a',.985,1.02,'hood','waves','none','#743633',null,'phone'],
   6: ['#986777','#684652','#443e4b','#252633','#392829',.945,.94,'mac','bun','tote','#af8555','#5a4a66','wave'],
-  7: ['#c5b99d','#978971','#344b54','#233444','#403432',.97,1,'shirt','cap','pack','#895448','#274a3f','cap'],
+  7: ['#c5b99d','#978971','#344b54','#233444','#403432',.97,1,'shirt','cap','pack','#895448','#274a4a','cap'],
   11: ['#517782','#314956','#3d515a','#273541','#302a29',.965,1.08,'work','cap','none','#334e61','#344955','watch'],
   12: ['#598579','#335754','#454250','#2a2939','#412a2a',.99,.89,'coat','waves','none','#8d5543','#915347','book'],
-  13: ['#967e91','#645367','#625356','#453840','#b4aba2',.875,.99,'knit','bun','tote','#40635d','#434156','scarf'],
+  13: ['#967e91','#645367','#625356','#453840','#ded7c9',.865,.98,'knit','bun','tote','#406363','#434156','scarf'],
   14: ['#cf944d','#9e5e37','#476484','#2b3f5c','#2b2530',.945,.96,'hood','phones','pack','#384859',null,'phones'],
   15: ['#aa9f86','#776b5a','#504c50','#34343f','#4e4541',1.025,1.035,'mac','grey','case','#393837','#394452','paper'],
   16: ['#3c4e6f','#26344f','#555869','#363448','#372927',.922,.89,'jacket','tail','satchel','#7b4840','#70517a','talk'],
-  17: ['#708155','#49573f','#75574b','#47383a','#38302d',1.005,1.03,'work','waves','pack','#915038','#45563f','photo'],
+  17: ['#708155','#49573f','#75574b','#47383a','#38302d',1.005,1.03,'work','waves','pack','#915038','#56563f','photo'],
   18: ['#92a7b3','#576c83','#363f59','#212c41','#30242a',.964,.92,'knit','bob','lunch','#b17854','#6c4250','ticket'],
+}
+
+// Two muted inks reserved for the moving sprites' cloth. Only these exceed
+// the green threshold in linear RGB. Other callers (including the painted
+// food sellers) receive the actual outfit colours without needing a shader.
+export const CLOTH_INK = '#528652'
+const CLOTH_FOLD = '#365936'
+// Four cloth choices for each cut, including its original colour. Uniforms
+// stay recognisable, with variations in the whites and indigos only.
+const fabrics: Record<number, [string,string,string]> = {
+  0: ['#53545b','#465f60','#565069'],
+  1: ['#9e5e58','#4e6d80','#886976'],
+  2: ['#d3dde2','#ede1dc','#dae2dd'],
+  3: ['#b2c7d4','#c8bc9e','#b6c8c0'],
+  4: ['#486582','#63596d','#814941'],
+  5: ['#4b7f83','#cc963c','#775374'],
+  6: ['#b0774f','#547870','#59749b'],
+  7: ['#86a4a1','#a36b54','#7683a1'],
+  11: ['#7a8061','#425574','#946b46'],
+  12: ['#97535a','#bf8c52','#536385'],
+  13: ['#ad5353','#517d7a','#77608a'],
+  14: ['#5b7898','#ad4c4a','#6a874e'],
+  15: ['#6c7774','#836556','#53697b'],
+  16: ['#484259','#314c50','#29334d'],
+  17: ['#436e8a','#a0543b','#b18a4d'],
+  18: ['#c59579','#9d687d','#609086'],
+}
+
+export function travellerFabric(row: number, colour: number): string {
+  if (!outfits[row]) return CLOTH_INK
+  return colour === 0 ? outfits[row][0] : fabrics[row][colour - 1]
 }
 
 const ivory = '#f6eedc', ink = '#202736', sole = '#211f27'
@@ -156,14 +187,22 @@ function face(b: Brush, outfit: Outfit, row: number, side: boolean, away: boolea
   b.dot(skin,-8,2.4,2.3,2.8)
   if (away) {
     b.fill(hair,'M-11 5Q-16 -12 -3 -13Q13 -16 12 4L9 10Q-1 14 -9 10Z')
+    if (row === 4 || row === 13) {
+      b.line('#888383',2,'M-10 3Q-7 11 2 10L8 9')
+      b.line('#faf2dd',2.4,'M-9 -5Q-4 -12 6 -10')
+    }
     if (style === 'grey') b.fill('#d1c5b078','M-11 -3Q0 -11 11 -3L10 6 6 0Q0 -4 -6 0L-10 5Z')
     if (style === 'tail') {
       b.fill(hair,'M-7 1Q3 0 3 9L-1 31Q-10 27 -8 16Z')
       b.line('#ac6351',2,'M-7 7L3 8')
     }
-    if (style === 'bun') b.dot(hair,1,-1,7,7)
+    if (style === 'bun') {
+      if (row === 13) b.dot('#918982',1,.5,8,7.8)
+      b.dot(hair,1,-1,7,7)
+    }
   } else {
-    b.fill(hair,woman ? 'M-11 7Q-17 -9 -5 -13Q8 -16 12 -5L12 3 8 -4 6 0 4 -5Q0 0 -4 0L-7 7 -7 0Z'
+    b.fill(hair,row === 4 ? 'M-10 5Q-16 -3 -10 -10Q-6 -15 5 -12L9 -10Q1 -10 -4 -6L-6 2 -8 0Z'
+      : woman ? 'M-11 7Q-17 -9 -5 -13Q8 -16 12 -5L12 3 8 -4 6 0 4 -5Q0 0 -4 0L-7 7 -7 0Z'
       : 'M-10 6Q-14 3 -13 -6L-11 -5Q-10 -15 2 -13Q13 -13 12 -3L7 -5 4 -4 1 -6 -4 -3 -5 4 -7 0Z')
     if (style === 'bob' || row === 12) b.fill(hair,'M-12 -1L-5 -2Q-6 12 0 15L-13 15Z')
     if (style === 'waves') {
@@ -174,14 +213,19 @@ function face(b: Brush, outfit: Outfit, row: number, side: boolean, away: boolea
     if (!side) b.dot(ink,1,2.7,1.1,1.45)
     b.dot(ink,8,2.65,1,1.42)
     b.dot('#de826f75',side ? 5 : -.2,5.7,2.5,1.3)
-    if (row === 4 || row === 12 || row === 15) {
+    if (row === 4 || row === 13) {
+      b.line('#fff5db',2.1,'M-11 -4Q-9 -12 1 -11')
+      b.line('#a86954',1,side ? 'M4 5L2 6M7 8L6 10' : 'M-2 5L-4 6M2 7L1 9M9 7L9 9')
+      if (row === 4) b.line('#eee7d8',2,'M-4 -4L-6 1M-1 -11L6 -11')
+    }
+    if (row === 4 || row === 12 || row === 13 || row === 15) {
       b.line('#443b3c',1.15,side ? 'M-6 1H12Q12 7 7 6Q5 5 5 1' : 'M-7 1H11Q12 7 8 6Q6 6 6 2H5Q5 7 1 6Q-2 6 -2 1')
     }
     b.line('#914e44',1.1,side ? 'M8 8L10 8' : 'M3.3 8Q5 9.3 7 8')
   }
   b.line('#f9d5b533',2.2,'M-9 -6Q-5 -12 5 -10')
   if (style === 'cap') {
-    b.fill(row === 7 ? '#3c6154' : '#355065',away ? 'M-13 -2Q-10 -20 6 -13L13 -4 12 1Z' : 'M-13 -4Q-9 -19 6 -13L11 -6 18 -4 18 -2 -12 -3Z')
+    b.fill(row === 7 ? '#3c6161' : '#355065',away ? 'M-13 -2Q-10 -20 6 -13L13 -4 12 1Z' : 'M-13 -4Q-9 -19 6 -13L11 -6 18 -4 18 -2 -12 -3Z')
     b.line('#eac9979c',1.5,'M-10 -5L10 -5')
   }
   if (style === 'phones') {
@@ -192,8 +236,8 @@ function face(b: Brush, outfit: Outfit, row: number, side: boolean, away: boolea
   c.restore()
 }
 
-function jacket(b: Brush, outfit: Outfit, row: number, side: boolean, away: boolean, stride: number, tan: string, takingPhoto: boolean) {
-  const [coat,shade,pants,deep, , , ,cut, ,carry,bag] = outfit
+function jacket(b: Brush, outfit: Outfit, row: number, side: boolean, away: boolean, stride: number, tan: string, takingPhoto: boolean, coat: string, shade: string) {
+  const [, ,pants,deep, , , ,cut, ,carry,bag] = outfit
   const c = b.c
   c.save()
   if (side) {
@@ -265,7 +309,7 @@ function jacket(b: Brush, outfit: Outfit, row: number, side: boolean, away: bool
     } else if (row === 17) {
       b.line(ink,2.4,'M53 32L62 60H74L77 33')
       b.fill(ink,'M58 54H78V67H58Z')
-      b.dot('#8f9c9b',69,60,5,5)
+      b.dot('#8f9c9c',69,60,5,5)
       b.dot('#202935',69,60,3.8,3.8)
     }
   } else if (cut === 'hood') {
@@ -283,6 +327,11 @@ function jacket(b: Brush, outfit: Outfit, row: number, side: boolean, away: bool
     b.fill(scarf,'M44 32L51 25 75 27 81 33 71 40 55 37Z')
     b.line(highlight,2.8,'M52 29L71 35 77 32')
     if (row !== 4) b.fill(scarf,'M58 36L67 36 63 61 54 58Z')
+    if (row === 13) {
+      b.line(shade,3,'M46 69L81 69 M46 77L81 77')
+      b.line('#ead5ae',1.8,'M50 72L55 75 60 72 65 75 70 72 75 75 80 72')
+      b.line('#ebceb3',1.6,'M61 40L58 57M65 41L61 58')
+    }
   }
   if (carry === 'satchel') b.line(bag,4,side ? 'M61 30L42 75' : 'M77 31L48 79')
   if (carry === 'pack' && !away) b.line(deep,4,'M50 30Q54 31 54 49L50 62M78 32L79 49')
@@ -402,13 +451,15 @@ function prop(b: Brush, action: Gesture, hand: Point, alt: number) {
  * 0–1 waiting, 2–5 profile walk, 6–9 approaching, 10–13 departing,
  * 14–15 the traveller's own gesture, 16–17 stationary profile and back.
  */
-export function drawTraveller(ctx: CanvasRenderingContext2D, row: number, pose: number, wet: boolean): void {
+export function drawTraveller(ctx: CanvasRenderingContext2D, row: number, pose: number, wet: boolean, fabricMask = false): void {
   // Node's world tests use an empty canvas and have no browser Path2D.
   if (typeof Path2D === 'undefined') return
   const outfit = outfits[row]
   if (!outfit) return
   const b = new Brush(ctx)
-  const [coat,shade, , , ,height,width, , ,carry,bag,rain,action] = outfit
+  const [, , , , ,height,width, , ,carry,bag,rain,action] = outfit
+  const coat = fabricMask ? CLOTH_INK : outfit[0]
+  const shade = fabricMask ? CLOTH_FOLD : outfit[1]
   const old = row === 4 || row === 13
   const skin = old ? '#deb08d' : row === 11 || row === 17 ? '#d9a07c' : '#efbf9b'
   const tan = old ? '#b77f63' : '#bf8469'
@@ -423,7 +474,7 @@ export function drawTraveller(ctx: CanvasRenderingContext2D, row: number, pose: 
   const mirror = !side && ([1,3,7,12,14,16,18].includes(row) !== away)
   const sway = side ? 0 : walk ? pass*1.6 : alt * 1.2 - .6
   const bob = walk ? (pass ? -1 : 1) * (old ? .6 : 1.3) : alt * .4
-  const lean = (old ? .089 : side && walk ? .055 : row === 5 || row === 14 ? -.043 : row % 3 === 0 ? .022 : -.012) + .014*alt + stride*.009
+  const lean = (old ? (side ? .175 : .075) : side && walk ? .055 : row === 5 || row === 14 ? -.043 : row % 3 === 0 ? .022 : -.012) + .014*alt + stride*.009
   const handBag = carry === 'case' || carry === 'tote' || carry === 'lunch'
   const holding = carry === 'pack' && !walk && !side && !away
 
@@ -451,7 +502,7 @@ export function drawTraveller(ctx: CanvasRenderingContext2D, row: number, pose: 
       ? [shoulder[0] + 3 + swing*(handBag && left ? 11 : 17),82 - Math.abs(swing)*3]
       : [63 + sign*(24 + pass*1.4),82 - swing*3]
     if (left && row === 15 && !side) hand[0] += 1.5
-    if (left && carry === 'cane') hand = [side ? 81 + swing*6 : away ? 38 : 54,away ? 78 : 68]
+    if (left && carry === 'cane') hand = [side ? 84 + swing*6 : 38,away ? 78 : 68]
     else if (left && gesturing && action === 'phones') hand = gesturePoint(action,alt)
     else if (left && holding && !(gesturing && action === 'photo')) hand = [55,47 - alt*2]
     else if (left && !walk && !side && !away && carry === 'satchel') hand = [53,60 + alt]
@@ -478,7 +529,9 @@ export function drawTraveller(ctx: CanvasRenderingContext2D, row: number, pose: 
       ctx.translate(x,y)
       ctx.rotate(-lean + (side ? .12*stride : .025))
       ctx.scale(1,(155.9 - y - bob - Math.sin(lean) * (x - 64)) / 86)
-      b.line('#513f3c',3,'M0 0L-1 86')
+      b.line('#48342b',3.6,'M0 0L-1 86')
+      b.line('#b17b42',1.8,'M-.8 4L-1.6 80')
+      b.line(ink,4.2,'M-1 81V86')
       b.line('#493731',4,'M-4 0H7')
       ctx.restore()
     }
@@ -507,7 +560,7 @@ export function drawTraveller(ctx: CanvasRenderingContext2D, row: number, pose: 
   if (side) arm(false)
   if (carry === 'pack' && !away) pack(b,bag,side,false)
   if (carry === 'satchel' && !away) satchel(b,bag,side)
-  jacket(b,outfit,row,side,away,stride,tan,gesturing && action === 'photo')
+  jacket(b,outfit,row,side,away,stride,tan,gesturing && action === 'photo',coat,shade)
   const down = gesturing && ['watch','book','paper','phone','ticket'].includes(action)
   face(b,outfit,row,side,away,down ? .27 + alt*.042 : (old ? .12 : row%2 ? -.043 : .028) - .054*alt + pass*.019,skin,tan)
   arm(true)

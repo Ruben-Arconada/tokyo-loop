@@ -2969,6 +2969,17 @@ export class StreetLife {
     return k === WALK ? 'walk' : k === STAND ? 'stand' : k === BIKE ? 'bike' : null
   }
 
+  /** Sample only when dressing a new arrival. A chatting partner stands
+   * between two spots, like a walker, rather than holding a spot of its own. */
+  quietOriginOf(i: number): boolean {
+    if (this.kind[i] !== STAND && this.kind[i] !== WALK) return false
+    const run = this.run[i]
+    const spot = this.kind[i] === STAND && this.spot[i] >= 0
+      ? this.spot[i]
+      : this.spots.runStart[run] + Math.floor(this.pos[i])
+    return this.spots.quiet[spot] === 1
+  }
+
   /** The existing pair shares a group id and two facing directions.
    * Looking at a partner is distinct from pausing between steps. */
   chatting(i: number): boolean {

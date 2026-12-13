@@ -15,13 +15,35 @@ export const CHAT = 20
 /** Two poses per adult archetype use the same underlying simulation row.
  * Keep staff (including bicycle cells), schoolchildren and the original
  * dice untouched. Only cast older walkers for the slower street paces. */
-export function travellerRow(row: number, slot: number, speed = 0, schoolmateSide = 0): number {
+export function travellerRow(row: number, slot: number, speed = 0, schoolmateSide = 0, rural = false): number {
   if (row >= 8) return row
   if (schoolmateSide) return schoolmateSide > 0 ? 2 : 16
+  // Give one in eight quiet places an extra older resident. Use different
+  // bits for the portrait and for its admission, without a new die.
+  if (rural && speed <= 1.15) {
+    const identity = Math.imul(slot + row * 37, 0x9e3779b1) >>> 0
+    if (identity < 0x20000000) return identity & 0x10000000 ? 4 : 13
+  }
   const alternate = ((slot * 13 + (slot >> 2) * 7 + row * 5) & 7) < 4
   const variant = alternate ? row + 11 : row
   if (speed > 1.15 && (variant === 4 || variant === 13)) return alternate ? 14 : 3
   return variant
+}
+
+/** A rural queue fills door by door. Spread the two older portraits over
+ * different doors and depths, even if the original dice rolled the same
+ * person several times. Children and the uniformed staff keep their rows. */
+export function quietQueueRow(row: number, slot: number, station: number, place: number, doors: number): number {
+  if (row >= 8) return row
+  const first = 1 + (station & 1)
+  const opposite = first + doors / 2
+  const manFirst = (station & 2) === 0
+  if (place === first || place === 2 * doors + (opposite + 1) % doors) return manFirst ? 4 : 13
+  if (place === opposite || place === doors + first + 1) return manFirst ? 13 : 4
+  const base = travellerRow(row, slot)
+  if (base === 4) return (place & 1) ? 11 : 15
+  if (base === 13) return (place & 1) ? 12 : 18
+  return base
 }
 
 /** Direction in the horizontal plane relative to the viewer at the

@@ -183,7 +183,7 @@ export function paintTravellers(ctx: Ink, wet: boolean, kids: boolean, bike: ((c
       if (staff && bike && (pose === 1 || pose === 5)) bike(ctx, pose === 1 ? 0 : 1)
       else if (staff) attendant(ctx,pose)
       else if (row === 9 || row === 10) schoolchild(ctx,row === 10,pose,wet)
-      else drawTraveller(ctx,row,pose,wet)
+      else drawTraveller(ctx,row,pose,wet,true)
       ctx.restore()
     }
   }

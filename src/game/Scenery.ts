@@ -30,6 +30,8 @@ import { CROWN_TOP, GROVE_CROWN_TRIANGLES, GROVE_RULES, crownSize, groveBaseRing
 import { chunkSpheres, enforceGroveBudget, floatingCrowns, inViewBound, sightOcclusions, yashikiOffSide, type GroveReport } from './groveContract.ts'
 import { NEON_BANNER_H, NEON_BANNER_W, NEON_PER_DESIGN, fuseNeonBanners, neonRecords, paintNeonAtlasLevels, placeNeonSigns } from './neonAtlas.ts'
 import { buildNearRow } from './nearRow.ts'
+import type { NearRowPiece } from './nearRowLayout.ts'
+import { TAKAYAMA } from './matsuriLayout.ts'
 
 const N = STATIONS.length
 
@@ -422,6 +424,7 @@ export class Scenery {
   private readonly draft = new PlantDraft()
   /** Instances each builder rolled and then did not plant because a shell stands there, by semantic group (dev report). */
   readonly shellRefusals: Record<string, number> = {}
+  readonly festivalBarns: readonly NearRowPiece[] = []
 
   private refuse(group: string) {
     this.shellRefusals[group] = (this.shellRefusals[group] ?? 0) + 1
@@ -450,7 +453,15 @@ export class Scenery {
     timeBuild('groves', () => this.buildGroves())
     // D4-4: the lineside strip, after everything it must keep clear of. Timed only when it is built: with
     // `?nearrow=off` the log has to say «not built» (null), not «built in 0 ms».
-    if (GFX.nearRow) this.seasonalPools.push(...(timeBuild('nearRow', () => buildNearRow({ scene: this.scene, track: this.track, shells: this.shells }))?.pools ?? []))
+    if (GFX.nearRow) {
+      const strip = timeBuild('nearRow', () => buildNearRow({ scene: this.scene, track: this.track, shells: this.shells }))
+      if (strip) {
+        this.seasonalPools.push(...strip.pools)
+        if (GFX.matsuri && GFX.stationKit && GFX.neighbours) {
+          this.festivalBarns = strip.plan.pieces.filter(p => p.kind === 'barn' && p.zone === TAKAYAMA && p.side === 1)
+        }
+      }
+    }
     this.buildClouds()
     // LAST: every tree builder above has fed the card cloud by now — one
     // instanced mesh for all crowns on the ring, pools registered over its

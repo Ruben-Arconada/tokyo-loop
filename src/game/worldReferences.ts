@@ -205,12 +205,17 @@ export interface SeasonReference {
  * `station-matsuri` (one mesh). With `?matsuri=off`, all 406 previous parts
  * and both hashes in all four seasons match 63f04fd. Two clean
  * `?canon&checkWorld` loads per quality level agreed on the eight values.
+ *
+ * Re-captured 2026-12-13 for the four street fronts opposite Takayama.
+ * Only `station-matsuri` changes (one of 407 static parts). With
+ * `?neighbours=off` all parts and both hashes match c301ef9. Two clean
+ * `?canon&checkWorld` loads each on high and low agreed in all four seasons.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '524c1f05', structural: '9c3d34c5' },
-  summer: { semantic: '7c49dcfe', structural: 'f9292fb3' },
-  autumn: { semantic: 'b7667107', structural: '3277d83c' },
-  winter: { semantic: 'aa40737c', structural: 'e6238f5a' },
+  spring: { semantic: '2a22f12e', structural: '18454003' },
+  summer: { semantic: '1df75299', structural: '55831595' },
+  autumn: { semantic: 'ab808030', structural: '81e227de' },
+  winter: { semantic: '46290677', structural: '714da7c4' },
 }
 
 // ————————————————————————————————————————————————————————————————
