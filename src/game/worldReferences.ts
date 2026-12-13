@@ -223,12 +223,16 @@ export interface SeasonReference {
  * The occupancy tables in ground and embankment change with their
  * footprints. Both qualities agreed on two fresh loads per season.
  * With ?traffic=off all 415 parts and both hashes match 89a19aa.
+ *
+ * Re-captured 2026-12-13 after resizing and relighting the deer and stall.
+ * Only art023-nara-edge-opaque and nara-sika differ from b82d088 in
+ * all four seasons. Two clean loads per quality agree on all eight values.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: 'f7ca6f6c', structural: '041f649f' },
-  summer: { semantic: '0881fc2f', structural: 'f3ebd729' },
-  autumn: { semantic: '5af9144c', structural: '994b1622' },
-  winter: { semantic: '2a58c745', structural: '1fc6dfb0' },
+  spring: { semantic: '6eb1f7de', structural: '58be56ad' },
+  summer: { semantic: 'fd1ae085', structural: '68e4c42f' },
+  autumn: { semantic: 'ff89d46a', structural: 'e28e42ec' },
+  winter: { semantic: '29f5dfeb', structural: '56f5f8ca' },
 }
 
 // ————————————————————————————————————————————————————————————————

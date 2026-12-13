@@ -58,7 +58,7 @@ function addDistantSika(batch: GeometryBatch, frame: THREE.Matrix4, unit: THREE.
     batch.add(unit, frame, new THREE.Vector3(x * flip, y, z).multiplyScalar(scale),
       new THREE.Vector3(w, h, d).multiplyScalar(scale), color, new THREE.Euler(ear, 0, tilt * flip))
   }
-  const coat = 0xc4763d
+  const coat = 0xab7149
   part(0, 1.28, 0, 1.79, 0.96, .77, coat)
   part(.62, 1.76, 0, .51, 1.23, .47, coat, -.30)
   part(.93, 2.26, 0, .77, .52, .54, coat, -.2)
@@ -120,7 +120,7 @@ function buildNaraEdge(opaque: GeometryBatch, lights: GeometryBatch, snow: Geome
   for (const [i, flip] of ([1, -1, 1] as const).entries()) {
     const t = (a + span * (0.32 + i * 0.095)) % 1
     const frame = artFrameAt(track, t, SIDE * (23.5 + (i % 2) * 1.5), (rng() - 0.5) * 0.16)
-    if (unit) addDistantSika(opaque, frame, unit, flip, 0.86 + i * 0.06)
+    if (unit) addDistantSika(opaque, frame, unit, flip, [0.49, 0.33, 0.465][i])
     else addDeer(opaque, frame, 0, flip, 0.86 + i * 0.06)
   }
   unit?.dispose()

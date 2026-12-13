@@ -1,6 +1,16 @@
 import * as THREE from 'three'
 import { drawTraveller } from './travellerArt'
 import type { SikaShape } from './deerShape'
+import { TRAVELLER_SHEET } from './travellerPoses'
+
+// Same design pixel as the 128 × 192 standing travellers. The painted row
+// starts 52px down the sheet, with its feet behind the wooden counter.
+export const SOD = 0.28
+const pixel = 1.72 / 192
+const feet = 52 + TRAVELLER_SHEET.feet
+const handX = (35 - 58) * pixel
+const handY = SOD + (feet - 136) * pixel
+export const ELBOW = [handX, handY] as const
 
 /** One 256² cutout sheet. The keeper is drawn by the same hand as our
  * travellers. Its sleeve and biscuit pivot as one little card at the elbow. */
@@ -19,8 +29,8 @@ export function senbeiSheet() {
     c.fill()
   }
   const cream = '#fff4d8',
-    rouge = '#c03a29',
-    gold = '#f9c066'
+    rouge = '#a34531',
+    gold = '#dfae69'
   rect(166, 165, 90, 91, 'white')
   rect(4, 4, 248, 52, rouge)
   rect(4, 5, 248, 2, gold)
@@ -55,10 +65,10 @@ export function senbeiSheet() {
   for (let i = 0; i < 18; i++) dot(167 - i, 136 - i * 0.73, 8 - i * 0.11, '#437268')
   for (let i = 0; i < 9; i++) dot(151 - i, 123 - i * 0.85, 5.5, cream)
   dot(142, 112, 8, skin)
-  dot(134, 100, 16, '#a65026')
-  dot(134, 99, 15, gold)
+  dot(134, 100, 12, '#a65026')
+  dot(134, 99, 11, gold)
   for (const [x, y] of [
-    [124, 99],
+    [127, 99],
     [128, 93],
     [134, 101],
     [130, 106],
@@ -66,7 +76,7 @@ export function senbeiSheet() {
     [142, 103],
   ])
     dot(x, y, 1.8, '#ce7634')
-  dot(143, 108, 5, skin)
+  dot(142, 106, 5, skin)
   const map = new THREE.CanvasTexture(canvas)
   map.colorSpace = THREE.SRGBColorSpace
   return map
@@ -77,55 +87,75 @@ export function senbeiSheet() {
 export function senbeiStand(m: SikaShape) {
   m.bone = 9
   m.snow = true
-  m.loft(true, 20, 0x809747, [
-    [0, -0.18, 0, 3.16, 1.81],
-    [0, 0.12, 0, 3.15, 1.78],
-    [0, 0.45, 0, 3.06, 1.55],
-    [0, 0.61, 0, 2.97, 1.42],
+  m.loft(true, 20, 0x6a824f, [
+    [0, -0.18, 0, 3.14, 1.81],
+    [0, 0.04, 0, 2.96, 1.68],
+    [0, 0.166, 0, 2.55, 1.42],
+    [0, SOD, 0, 2.27, 1.2],
   ])
   m.snow = false
-  for (const x of [-0.69, 0.69]) m.box([x, 1.98, -0.84], [0.085, 2.88, 0.085], 0x713b27)
-  m.box([0, 1.13, -0.65], [1.48, 1.05, 0.78], 0x894327)
-  m.box([0, 1.618, -0.65], [1.61, 0.12, 0.95], 0xe9ac68)
+  const y = SOD
   m.snow = true
-  m.box([0, 3.456, -0.72], [2.04, 0.132, 1.35], 0x542e2b)
+  m.contact(0, y + 0.006, -0.42, 0.84, 0.559, 0x39452d, 10)
   m.snow = false
-  m.box([0, 3.204, -0.122], [1.89, 0.43, 0.037], 0xc03a29)
-  m.panel([-0.94, 2.99, -0.1], 1.88, 0.425, 5, 5, 246, 50)
-  m.panel([-0.55, 1.52, -0.65], 1.3, 1.46, 6, 63, 104, 101)
-  for (const x of [-0.48, 0.41]) {
+  m.spill = 0.32
+  for (const x of [-0.545, 0.545]) m.box([x, y + 0.959, -0.64], [0.071, 1.94, 0.075], 0x68442d)
+  m.box([0, y + 0.327, -0.417], [1.146, 0.669, 0.557], 0x72442f)
+  // Indigo back cloth keeps the shopkeeper clear of the walkers behind her.
+  m.box([0, y + 1.251, -0.683], [1.098, 1.326, 0.048], 0x2d3f4a)
+  m.spill = 0.53
+  m.box([0, y + 0.665, -0.417], [1.258, 0.085, 0.67], 0xbf905d)
+  m.snow = true
+  m.spill = 0.03
+  m.box([0, y + 1.958, -0.481], [1.63, 0.092, 1.025], 0x472d28)
+  m.snow = false
+  m.spill = 0.65
+  m.box([0, y + 1.778, -0.066], [1.478, 0.328, 0.04], 0x953b29)
+  m.panel([-0.734, y + 1.622, -0.041], 1.468, 0.307, 5, 5, 246, 50)
+  m.spill = 1
+  m.panel([-52 * pixel, y + (feet - 164) * pixel, -0.448], 104 * pixel, 101 * pixel, 6, 63, 104, 101)
+  m.spill = 0.69
+  for (const x of [-0.369, 0.343]) {
     for (let j = 0; j < 4; j++)
-      m.loft(true, 9, j % 2 ? 0xefaa47 : 0xffd989, [
-        [x, 1.685 + j * 0.053, -0.398, 0.162, 0.162],
-        [x, 1.736 + j * 0.053, -0.398, 0.162, 0.162],
+      m.loft(true, 8, j % 2 ? 0xb67e3e : 0xdea95d, [
+        [x, y + 0.708 + j * 0.029, -0.242, 0.105, 0.105],
+        [x, y + 0.737 + j * 0.029, -0.242, 0.105, 0.105],
       ])
   }
   m.detail(true)
-  for (let i = -4; i <= 4; i++) m.box([i * 0.16, 1.088, -0.244], [0.144, 0.816, 0.041], i % 2 ? 0x9b5431 : 0xaa5b36)
-  m.box([0, 1.085, -0.196], [0.62, 0.655, 0.058], 0x324359)
-  m.box([0, 1.384, -0.16], [0.58, 0.018, 0.02], 0xffe6bf)
-  m.box([0, 0.792, -0.16], [0.58, 0.018, 0.02], 0xffe6bf)
-  m.panel([-0.276, 0.825, -0.16], 0.552, 0.525, 185, 72, 66, 70)
+  m.spill = 0.48
+  m.box([0, y + 1.59, -0.615], [1.174, 0.05, 0.078], 0xa37044)
+  m.box([0, y + 1.904, -0.421], [1.533, 0.051, 0.906], 0x8c5e40)
+  m.spill = 0.93
+  m.box([0, y + 1.55, -0.532], [0.764, 0.033, 0.091], 0xffdea6)
+  m.spill = 0.27
+  for (let i = -4; i <= 4; i++)
+    m.box([i * 0.121, y + 0.319, -0.13], [0.114, 0.528, 0.032], i % 2 ? 0x804d35 : 0x895637)
+  m.box([0, y + 0.311, -0.093], [0.458, 0.453, 0.053], 0x2d3e51)
+  for (const z of [0.118, 0.504]) m.box([0, y + z, -0.058], [0.41, 0.016, 0.018], 0xe8cda3)
+  m.panel([-0.189, y + 0.127, -0.058], 0.378, 0.366, 185, 72, 66, 70)
   // Mossy stones, wild daisies. Keep the centre open for the hooves.
+  m.spill = 0
   for (let i = 0; i < 14; i++) {
     const a = i * 0.45 + 0.19,
-      x = 2.84 * Math.cos(a),
-      z = 1.38 * Math.sin(a)
-    const r = 0.18 + 0.115 * Math.sin(2.56 * i)
-    m.facet([x, 0.464, z], [r + 0.04, 0.13, r], i % 3 ? 0x817767 : 0x958675, 6)
+      x = 2.44 * Math.cos(a),
+      z = 1.3 * Math.sin(a)
+    const r = 0.155 + 0.082 * Math.sin(2.56 * i)
+    m.facet([x, 0.189, z], [r + 0.04, 0.099, r], i % 3 ? 0x817767 : 0x958675, 6)
     if (i % 2 === 0) continue
     for (let j = 0; j < 3; j++) {
-      const dx = x * 0.92 + 0.095 * j,
-        dy = 0.63 + j * 0.036,
-        dz = z * 0.94
-      m.facet([dx, dy, dz], [0.117, 0.18, 0.09], j % 2 ? 0xa9be54 : 0x618940, 5)
-      m.facet([dx, dy + 0.157, dz], [0.066, 0.054, 0.072], j % 2 ? 0xffdb53 : 0xfff9df, 5)
+      const dx = x * 0.92 + 0.067 * j,
+        dy = y - 0.03 + j * 0.021,
+        dz = z * 0.91
+      m.facet([dx, dy, dz], [0.086, 0.12, 0.064], j % 2 ? 0x97ab5b : 0x628050, 5)
+      m.facet([dx, dy + 0.106, dz], [0.045, 0.036, 0.048], j % 2 ? 0xe7bd51 : 0xf9eedf, 5)
     }
   }
   m.detail(false)
   park(m)
   m.bone = 8
-  m.panel([-0.795, 1.8, -0.53], 0.825, 1.04, 109, 66, 73, 90)
+  m.spill = 1
+  m.panel([handX - 58 * pixel, handY - 20 * pixel, -0.411], 73 * pixel, 90 * pixel, 109, 66, 73, 90)
 }
 
 // A pruned black pine, with a leaning trunk and asymmetrical shelves of
@@ -164,12 +194,12 @@ function park(m: SikaShape) {
     [2.64, 4.61, -0.58, 1.27, 0.52, 0.79, 0x406d4a],
     [3.47, 5.1, -0.58, 1.4, 0.61, 0.8, 0x598749],
     [3.6, 5.43, -0.54, 0.75, 0.44, 0.74, 0x759849],
-    [3.5, 0.44, -0.21, 0.86, 0.75, 0.89, 0x557638],
-    [4.68, 0.56, 0.16, 1.22, 0.96, 1.01, 0x789040],
+    [3.5, 0.44, -0.21, 0.86, 0.75, 0.89, 0x526d3e],
+    [4.68, 0.56, 0.16, 1.22, 0.96, 1.01, 0x728448],
     [5.57, 0.32, 0.38, 0.69, 0.56, 0.67, 0x4c6a37],
-    [2.5, 0.53, -1.03, 0.83, 0.95, 0.62, 0x789737],
-    [-1.87, 0.55, -1.03, 0.98, 0.84, 0.54, 0x568040],
-    [-1.28, 0.5, -1.18, 0.78, 0.62, 0.47, 0x85a542],
+    [2.5, 0.53, -1.03, 0.83, 0.95, 0.62, 0x698043],
+    [-1.87, 0.55, -1.03, 0.98, 0.84, 0.54, 0x527346],
+    [-1.28, 0.5, -1.18, 0.78, 0.62, 0.47, 0x77904f],
   ]) {
     m.loft(true, 7, c, [
       [x, y - h * 0.74, z, w * 0.51, d * 0.54],

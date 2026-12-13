@@ -2,7 +2,7 @@ import * as THREE from 'three'
 
 type V = [number, number, number]
 type Rib = [number, number, number, number, number] // centreline + radii
-const white = 0xffe6bf,
+const white = 0xead6b7,
   ink = 0x24171b,
   hoof = 0x422c2a
 
@@ -22,6 +22,8 @@ export class SikaShape {
   bone = 0
   snow = false
   private powder: number[] = []
+  spill = 0
+  private light: number[] = []
   private color = new THREE.Color()
 
   private vertex(x: number, y: number, z: number, col: number, k: number, snowRatio = 1) {
@@ -29,6 +31,7 @@ export class SikaShape {
     this.color.setHex(col).multiplyScalar(k)
     this.c.push(this.color.r, this.color.g, this.color.b)
     this.b.push(this.bone)
+    this.light.push(Math.round(255 * this.spill))
     this.powder.push(this.snow ? Math.round(255 * snowRatio) : 0)
     this.uv.push(0.82, 0.19)
   }
@@ -62,6 +65,16 @@ export class SikaShape {
           if (j) this.i.push(start, start + k, start + k + 1)
           else this.i.push(start, start + k + 1, start + k)
         }
+    }
+  }
+
+  // Flat contact, rather than a hidden second shell below each hoof.
+  contact(x: number, y: number, z: number, rx: number, rz: number, c: number, n: number) {
+    const start = this.b.length
+    for (let i = 0; i < n; i++) {
+      const t = (2 * Math.PI * i) / n
+      this.vertex(x + rx * Math.sin(t), y, z + rz * Math.cos(t), c, 1, 0.29)
+      if (i >= 2) this.i.push(start, start + i - 1, start + i)
     }
   }
 
@@ -140,17 +153,28 @@ export class SikaShape {
     g.setAttribute('joint', new THREE.Uint8BufferAttribute(this.b, 1))
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2))
     g.setAttribute('powder', new THREE.Uint8BufferAttribute(this.powder, 1, true))
+    g.setAttribute('stallLight', new THREE.Uint8BufferAttribute(this.light, 1, true))
     g.setIndex(this.coarse.concat(this.fine))
+    // Skin in bind space. Smooth normals only once, then store signed bytes
+    // alongside the packed joints. Articulated parts rotate them on the GPU.
+    g.computeVertexNormals()
+    const n = g.getAttribute('normal')
+    const packed = new Int8Array(n.count * 3)
+    for (let i = 0; i < packed.length; i++) packed[i] = Math.round(n.array[i] * 127)
+    g.setAttribute('normal', new THREE.Int8BufferAttribute(packed, 3, true))
     return { geometry: g, coarse: this.coarse.length, full: g.index!.count }
   }
 }
 
 /** Local +X looks at the senbei, with the fawn scaled at the root. */
 export function sika(m: SikaShape, joint: number, young: boolean) {
-  const fur = young ? 0xd78041 : 0xbf6330,
-    flank = young ? 0xec994d : 0xda7b39
+  const fur = young ? 0xc48756 : 0xae6c40,
+    flank = young ? 0xd0915a : 0xb9774c
   m.bone = joint
-  m.bead([0, 0.009, 0], [0.923, 0.009, 0.37], 0x465831, 10)
+  m.snow = true
+  m.contact(0, 0.01, 0, 0.94, 0.417, 0x414f33, 10)
+  m.snow = false
+  m.spill = 0.27
   m.loft(
     false,
     12,
@@ -173,7 +197,7 @@ export function sika(m: SikaShape, joint: number, young: boolean) {
       const x = hind ? -0.59 - d * 0.11 : 0.54 + d * 0.105
       const k = hind ? x - 0.075 : x - 0.015,
         h = hind ? -0.55 : 0.51
-      m.loft(true, 6, d === 1 ? fur : 0x9e542d, [
+      m.loft(true, 6, d === 1 ? fur : 0x89573f, [
         [x, 0.07, z, 0.057, 0.058],
         [x - 0.03, 0.19, z, 0.07, 0.07],
         [k, 0.53, z, 0.067, 0.067],
@@ -182,6 +206,10 @@ export function sika(m: SikaShape, joint: number, young: boolean) {
         [h, 1.26, z, hind ? 0.24 : 0.155, 0.152],
         [h, 1.45, z, 0.13, 0.11],
       ])
+      // Flattened contact around each hoof stays dark even on snow.
+      m.spill = 0
+      m.contact(x, 0.022, z, 0.155, 0.106, 0x30332b, 6)
+      m.spill = 0.27
       m.loft(true, 5, hoof, [
         [x + 0.032, 0, z, 0.113, 0.078],
         [x + 0.026, 0.075, z, 0.1, 0.074],
@@ -194,7 +222,7 @@ export function sika(m: SikaShape, joint: number, young: boolean) {
       const y = (j > 3 ? 1.32 : 1.505) + (x < -0.32 ? 0.045 : 0) + 0.025 * Math.cos(j * 2.7)
       const r = j % 3 === 0 ? 0.054 : 0.041
       const zz = (j > 3 ? 0.335 : 0.275) - (x < -0.57 ? 0.024 : 0)
-      m.facet([x, y, d * (zz + 0.022)], [r * 1.22, r, 0.029], 0xffeac3, 6)
+      m.facet([x, y, d * (zz + 0.022)], [r * 1.22, r, 0.029], 0xf3ddbd, 6)
     }
     m.detail(false)
   }
@@ -203,6 +231,7 @@ export function sika(m: SikaShape, joint: number, young: boolean) {
     [-0.91, 1.44, 0, 0.113, 0.115],
     [-0.8, 1.54, 0, 0.087, 0.089],
   ])
+  m.spill = 0.39
   m.bone = joint + 1
   m.loft(
     true,
@@ -217,6 +246,7 @@ export function sika(m: SikaShape, joint: number, young: boolean) {
     ],
     white,
   )
+  m.spill = 0.52
   m.bone = joint + 2
   m.loft(
     false,
@@ -273,4 +303,5 @@ export function sika(m: SikaShape, joint: number, young: boolean) {
     )
     m.bone = joint + 2
   }
+  m.spill = 0
 }
