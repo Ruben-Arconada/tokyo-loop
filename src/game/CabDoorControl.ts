@@ -22,6 +22,7 @@ export class CabDoorControl {
   private position!: THREE.BufferAttribute
   private color!: THREE.BufferAttribute
   private raised!: Float32Array
+  private capShade?: Float32Array
   private readonly tint = new THREE.Color()
   private depth = -0.5
   private command: DoorCommand = 'open'
@@ -53,14 +54,25 @@ export class CabDoorControl {
     }
   }
 
-  bind(geometry: THREE.BufferGeometry): void {
+  bind(geometry: THREE.BufferGeometry, crafted = false): void {
     this.position = geometry.getAttribute('position') as THREE.BufferAttribute
     this.color = geometry.getAttribute('color') as THREE.BufferAttribute
     const normal = geometry.getAttribute('normal')
     const metal = new THREE.Color(BEZEL)
     for (let i = this.start; i < this.cap; i++) {
-      const k = 0.13 + 0.86 * Math.max(0, -0.43 * normal.getX(i) + 0.77 * normal.getY(i) + 0.46 * normal.getZ(i))
+      const incidence = Math.max(0, -0.43 * normal.getX(i) + 0.77 * normal.getY(i) + 0.46 * normal.getZ(i))
+      const k = crafted ? 0.055 + incidence ** 3 + 1.55 * incidence ** 9 : 0.13 + 0.86 * incidence
       this.color.setXYZ(i, metal.r * k, metal.g * k, metal.b * k)
+    }
+    if (crafted) {
+      // Keep the bevel's glint when the cap changes colour under the glove.
+      this.capShade = new Float32Array(this.icon - this.cap)
+      for (let i = this.cap; i < this.icon; i++) {
+        const x = this.position.getX(i) - this.home.x
+        const y = this.position.getY(i) - this.home.y
+        const facing = normal.getY(i) * this.axis.y + normal.getZ(i) * this.axis.z
+        this.capShade[i - this.cap] = Math.max(.18, .24 + .83 * facing + 8 * y - 4 * x)
+      }
     }
     for (let i = this.icon; i < this.color.count; i++) {
       metal.setHex(i < this.icon + 8 ? IVORY : 0x13292d)
@@ -79,7 +91,10 @@ export class CabDoorControl {
     this.tint.copy(ENAMEL).lerp(command === 'open' ? OPEN : CLOSE, depth)
     for (let i = this.cap, j = 0; i < this.position.count; i++, j += 3) {
       this.position.setXYZ(i, this.raised[j], this.raised[j + 1] + stroke * this.axis.y, this.raised[j + 2] + stroke * this.axis.z)
-      if (i < this.icon) this.color.setXYZ(i, this.tint.r, this.tint.g, this.tint.b)
+      if (i < this.icon) {
+        const k = this.capShade?.[i - this.cap] ?? 1
+        this.color.setXYZ(i, this.tint.r * k, this.tint.g * k, this.tint.b * k)
+      }
     }
     // If the player switched camera mid-stroke, the next upload still
     // covers the same whole cap. No backlog of ranges while offscreen.

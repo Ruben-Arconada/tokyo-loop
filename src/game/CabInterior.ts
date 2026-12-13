@@ -21,6 +21,7 @@ import { GlassRepaintGate, glassKeyFrost, glassKeyNight } from './glassRepaint'
 import type { CabFraming, CabInstrumentExtent } from './framing'
 import { provideCabInstruments } from './cabView'
 import type { Grip } from './CabDriver'
+import { CHARM, PAPER_WIDTH, finishEnamel, paintHandleWell } from './deskCraft.ts'
 import { CabDoorControl } from './CabDoorControl.ts'
 import { mulberry32 } from './Rng.ts'
 
@@ -175,7 +176,7 @@ export const CAB_ROOM: CabRoom = Object.freeze({
 const CAB_SAMPLES = apertureSamples(CAB_ROOM)
 
 /** Read once at construction. Older art comparisons pass the pre-finish flags. */
-export type CabFlags = Pick<GfxFlags, 'cabBake' | 'cabCeil' | 'cabSky'> & Partial<Pick<GfxFlags, 'cabFinish' | 'cabDriver' | 'cabPatina'>>
+export type CabFlags = Pick<GfxFlags, 'cabBake' | 'cabCeil' | 'cabSky'> & Partial<Pick<GfxFlags, 'cabFinish' | 'cabDriver' | 'cabPatina' | 'cabCraft'>>
 
 // A single sheet replaces the 256² scuff repeat. Top 144 rows: the sloped
 // instrument panel, in its own metres. Bottom 48: plain enamel on the rest
@@ -183,7 +184,7 @@ export type CabFlags = Pick<GfxFlags, 'cabBake' | 'cabCeil' | 'cabSky'> & Partia
 const DESK_FACE_W = DESK_HALF_W * 1.86
 const DESK_ATLAS = { width: 1024, height: 192, face: 144 } as const
 
-function makeDeskFinish(doorButton: boolean, patina: boolean): THREE.CanvasTexture {
+function makeDeskFinish(doorButton: boolean, patina: boolean, crafted: boolean): THREE.CanvasTexture {
   const { width, height, face } = DESK_ATLAS
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -299,7 +300,7 @@ function makeDeskFinish(doorButton: boolean, patina: boolean): THREE.CanvasTextu
     ctx.fillStyle = edge
     ctx.fillRect(0, 0, width, height)
     const grain = mulberry32(0x301cafe)
-    for (const ink of ['#060c0e21', '#ffedcf1f']) {
+    for (const ink of crafted ? ['#060c0e13', '#ffedcf0e'] : ['#060c0e21', '#ffedcf1f']) {
       ctx.fillStyle = ink
       for (let n = 0; n < 6800; n++) ctx.fillRect(Math.floor(grain() * width), Math.floor(grain() * height), 2, 1)
     }
@@ -325,12 +326,20 @@ function makeDeskFinish(doorButton: boolean, patina: boolean): THREE.CanvasTextu
     ctx.fillStyle = 'rgba(225,237,226,0.035)'
     ctx.fillRect(0, y, width, 1)
   }
+  if (crafted) {
+    finishEnamel(ctx, width, X, doorButton)
+    const sx = width / (2 * DESK_HALF_W)
+    const sy = 30 / (DESK_NEAR_Z - DESK_FAR_Z)
+    for (const x of [-.62, .62]) {
+      paintHandleWell(ctx, width / 2 + x * sx, 160 + (fwd(1.36) - DESK_FAR_Z) * sy, sx, sy)
+    }
+  }
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
   return tex
 }
 
-function deskUvs(g: THREE.BufferGeometry, binnacle = false) {
+function deskUvs(g: THREE.BufferGeometry, binnacle: boolean, crafted: boolean, writingSurface: boolean) {
   const uv = g.getAttribute('uv')
   const normal = g.getAttribute('normal')
   const { height, face } = DESK_ATLAS
@@ -338,7 +347,10 @@ function deskUvs(g: THREE.BufferGeometry, binnacle = false) {
     // After rotation only the panel's front has a z-normal above 0.9.
     const front = binnacle && normal.getZ(i) > 0.9
     const v = uv.getY(i)
-    uv.setY(i, front ? 1 - (1 - v) * face / height : (5 + v * (height - face - 10)) / height)
+    if (front) uv.setY(i, 1 - (1 - v) * face / height)
+    else if (!crafted) uv.setY(i, (5 + v * (height - face - 10)) / height)
+    else if (writingSurface && normal.getY(i) > 0.9) uv.setY(i, 1 - (160 + (1 - v) * 30) / height)
+    else uv.setY(i, 1 - (147 + (1 - v) * 8) / height)
   }
 }
 
@@ -764,7 +776,9 @@ export class CabInterior {
     // It is the cheapest way to make inside and outside read as the same train:
     // a neutral blue-grey cab could belong to anything, and Rubén's complaint
     // was precisely that the two did not look related.
-    const panelTex = this.flags.cabFinish ? makeDeskFinish(!!this.flags.cabDriver, !!this.flags.cabPatina) : makeScuffedPanelTexture('#3d4440')
+    const panelTex = this.flags.cabFinish
+      ? makeDeskFinish(!!this.flags.cabDriver, !!this.flags.cabPatina, !!this.flags.cabCraft)
+      : makeScuffedPanelTexture('#3d4440')
     if (!this.flags.cabFinish) panelTex.repeat.set(5, 5)
     const darkTex = makeScuffedPanelTexture('#272c28')
     darkTex.repeat.set(7, 7)
@@ -1022,7 +1036,11 @@ export class CabInterior {
       this.trim.push(box(0.055, CEIL - FLOOR - 0.1, 0.055, x - side * 0.09, (FLOOR + CEIL) / 2, fwd(-0.55)))
       this.trim.push(box(0.04, 0.04, 0.62, x - side * 0.07, SCREEN_BOTTOM - 0.02, fwd(1.5)))
       // A placard and a small locker, the odds and ends bolted to every cab wall.
-      this.trim.push(box(0.014, 0.2, 0.3, x - side * 0.014, SCREEN_TOP - 0.28, fwd(0.42)))
+      // The voltage meter occupies the old placard's footprint. Leaving
+      // both in place blanks the upper half of the dial in side views.
+      if (!this.flags.cabFinish || !this.flags.cabCraft) {
+        this.trim.push(box(0.014, 0.2, 0.3, x - side * 0.014, SCREEN_TOP - 0.28, fwd(0.42)))
+      }
       this.trim.push(box(0.16, 0.34, 0.26, x - side * 0.09, FLOOR + 0.52, fwd(0.1)))
     }
 
@@ -1141,7 +1159,7 @@ export class CabInterior {
     parts.push(box(0.055, 0.075, 0.055, 0.9, DESK_TOP + 0.08, fwd(1.22)))
 
     parts.push(...this.trim)
-    if (this.flags.cabFinish) for (const part of parts) deskUvs(part, part === panel)
+    if (this.flags.cabFinish) for (const part of parts) deskUvs(part, part === panel, !!this.flags.cabCraft, part === top)
     const geo = this.bakeMerged('desk', parts, new THREE.Color(0xffffff))
     const mesh = new THREE.Mesh(geo, mat)
     this.group.add(mesh)
@@ -1172,10 +1190,11 @@ export class CabInterior {
    * frame — is exactly the per-frame cost this project measures and refuses.
    */
   private buildGauges() {
-    const speedTex = makeGaugeFaceTexture({ max: 120, majorEvery: 20, unit: 'km/h', redFrom: MAX_SPEED_KMH }, this.flags.cabFinish)
-    // One 0–1000 kPa dial read by two concentric needles, which is how a
-    // Japanese cab does it: white for ブレーキシリンダ, red for 元空気だめ.
-    const pressTex = makeGaugeFaceTexture({ max: 1000, majorEvery: 200, unit: 'kPa', inner: { max: 400, majorEvery: 100, color: '#ff8f6b' } }, this.flags.cabFinish)
+    const { cabFinish, cabCraft = true } = this.flags
+    const speedTex = makeGaugeFaceTexture({ max: 120, majorEvery: 20, unit: 'km/h', redFrom: MAX_SPEED_KMH }, cabFinish, cabCraft)
+    // Both needles share the same 0–1000 kPa dial. The red one reads
+    // cylinder pressure, the white one the main reservoir.
+    const pressTex = makeGaugeFaceTexture({ max: 1000, majorEvery: 200, unit: 'kPa', inner: { max: 400, majorEvery: 100, color: '#ff8f6b' } }, cabFinish, cabCraft)
     this.disposables.push(speedTex, pressTex)
 
     // Speedometer left of the axis, where the driver's seat is on a Japanese
@@ -1208,6 +1227,31 @@ export class CabInterior {
     // Needles. Each hangs off a pivot at the dial's hub so the rotation is a
     // single number per frame and nothing is rebuilt.
     const needle = (len: number, color: number, width: number) => {
+      if (cabFinish && cabCraft) {
+        // A pressed blade with a rolled spine and a short counterweight.
+        // The same 12 triangles as the box, spent on the side the driver
+        // can see. Keep its tip at 84% and within its own 3 mm depth.
+        const blade = new THREE.PlaneGeometry(1, 1, 3, 2)
+        const p = blade.getAttribute('position')
+        const tint = new THREE.BufferAttribute(new Float32Array(p.count * 3), 3)
+        const paint = new THREE.Color(color)
+        const spine = paint.clone().lerp(new THREE.Color(0xfff1d0), 0.34)
+        const edge = paint.clone().multiplyScalar(0.30)
+        const sections = [[-0.23, 0.72], [-0.13, 0.79], [0.07, 0.6], [0.84, 0.27]]
+        for (let i = 0; i < p.count; i++) {
+          const [x, half] = sections[i % 4]
+          const side = p.getY(i) * 2
+          const shade = side === 0 ? spine : side > 0 ? paint : edge
+          const light = x < 0 ? 0.56 : 1
+          p.setXYZ(i, x * len, side * half * width, side === 0 ? 0.0015 : -0.0015)
+          tint.setXYZ(i, shade.r * light, shade.g * light, shade.b * light)
+        }
+        blade.setAttribute('color', tint)
+        blade.computeVertexNormals()
+        const material = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
+        this.disposables.push(blade, material)
+        return new THREE.Mesh(blade, material)
+      }
       const g = new THREE.BoxGeometry(len, width, this.flags.cabFinish ? 0.003 : 0.012)
       if (this.flags.cabFinish) {
         // Thin, tapered blades on separate planes, including where the
@@ -1255,7 +1299,7 @@ export class CabInterior {
     // But the team's minutes hold that correction for a native reviewer's
     // confirmation and Rubén's word, so it does not ride in on a graphics
     // package. When it is confirmed, it is this one string.
-    const annTex = makeCabAnnunciatorTexture(['戸締', 'ATS', '非常'], this.flags.cabFinish)
+    const annTex = makeCabAnnunciatorTexture(['戸締', 'ATS', '非常'], this.flags.cabFinish, this.flags.cabCraft)
     this.disposables.push(annTex)
     const annMat = new THREE.MeshBasicMaterial({ map: annTex, toneMapped: false })
     const ann = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.18), annMat)
@@ -1265,7 +1309,7 @@ export class CabInterior {
     this.group.add(ann)
     this.disposables.push(ann.geometry, annMat)
 
-    const destMat = new THREE.MeshBasicMaterial({ map: makeDestinationTexture('---', GFX.cabNextLabel, this.flags.cabFinish, this.flags.cabPatina), toneMapped: false })
+    const destMat = new THREE.MeshBasicMaterial({ map: makeDestinationTexture('---', GFX.cabNextLabel, this.flags.cabFinish, this.flags.cabPatina, this.flags.cabCraft), toneMapped: false })
     const dest = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.14), destMat)
     const destMount = this.gaugeMount(0.95, BINNACLE_FACE, 0.02)
     dest.position.copy(destMount.pos)
@@ -1342,6 +1386,7 @@ export class CabInterior {
       const baseAt = new THREE.Vector3(x, DESK_TOP + 0.075, fwd(finished ? 1.36 : 1.52))
       const base = new THREE.CylinderGeometry(0.115, 0.13, 0.055, 16)
       base.translate(baseAt.x, baseAt.y, baseAt.z)
+      base.userData.drum = true
       this.fittings.push(base)
 
       // 段位表示 — the detent marks the handle clicks into. Without them its
@@ -1356,6 +1401,7 @@ export class CabInterior {
         mark.translate(0, 0, -0.155)
         mark.rotateY(a)
         mark.translate(baseAt.x, baseAt.y + 0.03, baseAt.z)
+        mark.userData.detent = true
         this.fittings.push(mark)
       }
 
@@ -1431,8 +1477,41 @@ export class CabInterior {
     // Handle bases, hubs, detent marks: the controls' own hardware, held at
     // legacy like the handles themselves (and like the dials they sit by).
     const geo = merge(this.fittings)
-    if (this.flags.cabFinish) deskUvs(geo)
+    if (this.flags.cabFinish) deskUvs(geo, false, !!this.flags.cabCraft, false)
     bakeShading(geo, new THREE.Color(0x9aa0a8))
+    if (this.flags.cabFinish && this.flags.cabCraft) {
+      // Pick the satin return of the enamel sheet instead of stretching
+      // the entire strip around each small part. Warm brass on the notches
+      // and the same blue / oxblood bakelite as the two handles above.
+      const uv = geo.getAttribute('uv'), color = geo.getAttribute('color')
+      const normal = geo.getAttribute('normal'), pos = geo.getAttribute('position')
+      let first = 0
+      for (const piece of this.fittings) {
+        const end = first + piece.getAttribute('position').count
+        if (piece.userData.detent || piece.userData.drum) {
+          for (let i = first; i < end; i++) {
+            uv.setXY(i, .5, 1 - 147 / DESK_ATLAS.height)
+            const incidence = Math.max(0, -.55 * normal.getX(i) + .8 * normal.getY(i) + .35 * normal.getZ(i))
+            if (piece.userData.detent) {
+              const k = .2 + incidence * .8
+              color.setXYZ(i, 4.5 * k, 2.45 * k, 1.25 * k)
+            } else {
+              // The spindle shades the centre of each cap. The polished
+              // shoulder catches the window on its far, left-hand edge.
+              const rim = (Math.abs(pos.getX(i)) - .62) / .115
+              const fore = (pos.getZ(i) - fwd(1.36)) / .115
+              const side = pos.getX(i) < 0 ? -1 : 1
+              const k = normal.getY(i) > .9
+                ? .14 + .48 * (rim * rim + fore * fore) + 1.2 * Math.max(0, -.62 * rim * side - .78 * fore) ** 6
+                : .105 + .56 * incidence + 1.15 * incidence ** 9
+              if (pos.getX(i) < 0) color.setXYZ(i, .8 * k, .84 * k, 1.32 * k)
+              else color.setXYZ(i, 1.57 * k, .50 * k, .41 * k)
+            }
+          }
+        }
+        first = end
+      }
+    }
     const mesh = new THREE.Mesh(geo, mat)
     this.group.add(mesh)
     this.disposables.push(geo)
@@ -1450,6 +1529,7 @@ export class CabInterior {
    */
   private buildDetails() {
     const accents: THREE.BufferGeometry[] = []
+    const crafted = !!(this.flags.cabFinish && this.flags.cabCraft)
     // Keep the entire desk in the same mesh. Finish only specified pieces
     // after merging, preserving the rubber, blades and non-metallic parts.
     const alloy = new Map<THREE.BufferGeometry, number>()
@@ -1480,8 +1560,9 @@ export class CabInterior {
       const elbowX = side * 0.58
       const tipX = side * 0.14
       const baseY = SCREEN_BOTTOM + 0.055
-      accents.push(barBetween(pivotX, baseY, elbowX, baseY + 0.08, 0.026, 0.024, z + 0.015))
-      accents.push(barBetween(elbowX, baseY + 0.08, tipX, baseY + 0.14, 0.018, 0.021, z + 0.018))
+      const arm = barBetween(pivotX, baseY, elbowX, baseY + 0.08, 0.026, 0.024, z + 0.015)
+      const link = barBetween(elbowX, baseY + 0.08, tipX, baseY + 0.14, 0.018, 0.021, z + 0.018)
+      accents.push(crafted ? mark(arm, .24) : arm, crafted ? mark(link, .46) : link)
       accents.push(barBetween(side * 0.86, baseY + 0.075, side * 0.17, baseY + 0.165, 0.034, 0.018, z + 0.022))
     }
 
@@ -1574,7 +1655,7 @@ export class CabInterior {
       for (let i = firstPart; i < accents.length; i++) bakeKind(accents[i], BAKE_KIND.keep)
     }
     const accentGeo = this.bakeMerged('accents', accents, new THREE.Color(0x303531))
-    if (this.flags.cabDriver) this.doorControl.bind(accentGeo)
+    if (this.flags.cabDriver) this.doorControl.bind(accentGeo, crafted)
     if (alloy.size) {
       const color = accentGeo.getAttribute('color')
       const normal = accentGeo.getAttribute('normal')
@@ -1601,7 +1682,7 @@ export class CabInterior {
     this.disposables.push(accentGeo, accentMat)
 
     const addMappedPlane = (
-      geometry: THREE.PlaneGeometry,
+      geometry: THREE.BufferGeometry,
       texture: THREE.CanvasTexture,
       position: THREE.Vector3,
       rotation: THREE.Euler,
@@ -1619,7 +1700,7 @@ export class CabInterior {
     const switches = this.gaugeMount(-1.02, BINNACLE_FACE + 0.004, switchY)
     addMappedPlane(
       new THREE.PlaneGeometry(0.60, this.flags.cabFinish ? 0.146 : 0.18),
-      makeCabSwitchBankTexture(this.flags.cabFinish),
+      makeCabSwitchBankTexture(this.flags.cabFinish, crafted),
       switches.pos,
       new THREE.Euler(-BINNACLE_TILT, 0, 0),
     )
@@ -1627,12 +1708,27 @@ export class CabInterior {
     // A real clipped 時刻表, raised onto the right service panel so it remains
     // legible without changing the driver's eye or tilting the camera down.
     const timetable = this.gaugeMount(1.43, BINNACLE_FACE + 0.004, -0.075)
-    addMappedPlane(
-      new THREE.PlaneGeometry(0.33, 0.27),
-      makeCabTimetableTexture(this.flags.cabFinish),
-      timetable.pos,
-      new THREE.Euler(-BINNACLE_TILT, 0, 0),
-    )
+    const sheet = new THREE.PlaneGeometry(0.33, 0.27)
+    const paperTex = makeCabTimetableTexture(this.flags.cabFinish, crafted)
+    if (crafted) {
+      // Share the timetable's draw. Transform both pieces to cab space so
+      // the keepsake stays on the opaque jamb during free look and sway.
+      const { width, height } = paperTex.image as HTMLCanvasElement
+      const uv = sheet.getAttribute('uv')
+      for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * PAPER_WIDTH / width)
+      sheet.rotateX(-BINNACLE_TILT).translate(timetable.pos.x, timetable.pos.y, timetable.pos.z)
+      const { x, y, w, h } = CHARM
+      const patch = new THREE.BufferGeometry()
+      const outline = [[0, h], [w, h], [w, 19], [w - 17, 0], [17, 0], [0, 19]]
+      patch.setAttribute('position', new THREE.Float32BufferAttribute(
+        outline.flatMap(([u, v]) => [(u - w / 2) * .00122, (h / 2 - v) * .00122, 0]), 3))
+      patch.setAttribute('uv', new THREE.Float32BufferAttribute(
+        outline.flatMap(([u, v]) => [(x + u) / width, 1 - (y + v) / height]), 2))
+      patch.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5])
+      patch.computeVertexNormals()
+      patch.rotateZ(-.055).translate(-INNER_HALF_W + .11, -.18, z + .024)
+      addMappedPlane(merge([sheet, patch]), paperTex, new THREE.Vector3(), new THREE.Euler())
+    } else addMappedPlane(sheet, paperTex, timetable.pos, new THREE.Euler(-BINNACLE_TILT, 0, 0))
 
     // Side-wall line-voltage/speaker/safety assemblies. Both share one merged
     // geometry and one texture, so looking either way reveals a working room
@@ -1646,7 +1742,7 @@ export class CabInterior {
         panels.push(panel)
       }
       const geometry = merge(panels)
-      const texture = makeCabEquipmentTexture()
+      const texture = makeCabEquipmentTexture(crafted)
       const material = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false })
       const mesh = new THREE.Mesh(geometry, material)
       this.group.add(mesh)
@@ -1961,7 +2057,7 @@ export class CabInterior {
     // under the first overcast, another at night.
     // 次は / NEXT on the panel itself (signage.ts): the same one texture,
     // repainted here and only here, when the destination changes.
-    this.destinationMat.map = makeDestinationTexture(text, GFX.cabNextLabel, this.flags.cabFinish, this.flags.cabPatina)
+    this.destinationMat.map = makeDestinationTexture(text, GFX.cabNextLabel, this.flags.cabFinish, this.flags.cabPatina, this.flags.cabCraft)
     return this.destinationMat.map
   }
 

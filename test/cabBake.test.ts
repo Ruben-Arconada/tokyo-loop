@@ -450,12 +450,43 @@ test('pupitre: una sola hoja sustituye al panel antiguo sin añadir mallas, luce
   }
 })
 
+test('JL 301: el recuerdo queda en el montante y el acabado reutiliza el presupuesto de 0.3.0', () => {
+  for (const flags of [LEGACY, ON, { ...LEGACY, cabCeil: true }]) {
+    const desk = { ...flags, cabFinish: true, cabDriver: true, cabPatina: true }
+    const before = new CabInterior(new THREE.Scene(), { ...desk, cabCraft: false })
+    const cab = new CabInterior(new THREE.Scene(), { ...desk, cabCraft: true })
+    assert.ok(enforceCab0212Budget(cab.report, true))
+    assert.equal(cab.report.draws, before.report.draws)
+    assert.equal(cab.report.textures, before.report.textures)
+    assert.ok(cab.report.triangles < before.report.triangles)
+    assert.equal(cab.report.lights, 0)
+    let keepsake = 0
+    cab.group.traverse(obj => {
+      if (!(obj instanceof THREE.Mesh) || !obj.material.map) return
+      const { width, height } = obj.material.map.image
+      if (width !== 384 || height !== 512) return
+      const uv = obj.geometry.getAttribute('uv')
+      const pos = obj.geometry.getAttribute('position')
+      for (let i = 0; i < uv.count; i++) {
+        if (uv.getX(i) < .79) continue
+        keepsake++
+        assert.ok(pos.getX(i) < -WINDSCREEN.outer)
+        assert.ok(pos.getX(i) > -CAB_ROOM.halfW)
+        assert.ok(pos.getZ(i) > CAB_ROOM.screenZ + .096)
+      }
+    })
+    assert.equal(keepsake, 6)
+    before.dispose()
+    cab.dispose()
+  }
+})
+
 test('pulsador de puertas: el índice sigue el recorrido físico de apertura y cierre, sin mallas nuevas', () => {
   const worst = new CabInterior(new THREE.Scene(), { ...ON, cabDriver: true, cabFinish: false })
   assert.ok(worst.report.triangles <= 3462, 'el pulsador cabe incluso con el pupitre antiguo y el horneado')
   worst.dispose()
   for (const flags of [LEGACY, ON]) {
-    const desk = { ...flags, cabFinish: true }
+    const desk = { ...flags, cabFinish: true, cabCraft: true }
     const cab = new CabInterior(new THREE.Scene(), { ...desk, cabDriver: true })
     const before = new CabInterior(new THREE.Scene(), { ...desk, cabDriver: false })
     const driver = new CabDriver(-2)

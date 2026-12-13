@@ -4,8 +4,9 @@ import { STATIONS } from '../data/stations.ts'
 // resolver will not guess an extension, and test/signageArtwork.test.ts runs
 // these makers for real (against a recording canvas) to pin their output.
 import { hashString, mulberry32 } from './Rng.ts'
+import { FORM_WIDTH, finishPaper, paintCharm, paintPencilRack, paintServicePanel, paintSwitchPlate } from './deskCraft.ts'
 import { BALLAST_ATLAS, paintBallastAtlas } from './trackBed.ts'
-import { paintAmberName } from './amberDisplay.ts'
+import { paintAmberDisplay, paintAmberName } from './amberDisplay.ts'
 
 // Everything in this file bakes ARTWORK — grime, window grids, tile noise —
 // so it runs on fixed seeds rather than a world stream: the textures should
@@ -281,7 +282,9 @@ export function makeStationSignPlaceholderTexture(): THREE.CanvasTexture {
  * not translated. Painted once per destination (CabInterior.setDestination),
  * never per frame.
  */
-export function makeDestinationTexture(text: string, nextLabel = false, finished = false, matrix = false): THREE.CanvasTexture {
+export function makeDestinationTexture(
+  text: string, nextLabel = false, finished = false, matrix = false, diodes = true,
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = 512
   canvas.height = 128
@@ -290,6 +293,9 @@ export function makeDestinationTexture(text: string, nextLabel = false, finished
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  if (matrix && diodes && paintAmberDisplay(ctx, text, nextLabel, JA_FONT_STACK)) return tex
   if (finished) {
     // Smoked glass. Paint only when the destination changes, in the same map.
     const glass = ctx.createLinearGradient(0, 0, 12, 128)
@@ -337,9 +343,9 @@ export function makeDestinationTexture(text: string, nextLabel = false, finished
     px = Math.max(30, Math.floor((px * room) / w))
     ctx.font = `700 ${px}px Arial, sans-serif`
   }
-  if (!matrix || !paintAmberName(ctx, text, nameY)) ctx.fillText(text, canvas.width / 2, nameY)
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
+  // ?craft=off keeps 0.3.0's scalable square cells for comparison.
+  const legacyMatrix = matrix && !diodes
+  if (!legacyMatrix || !paintAmberName(ctx, text, nameY)) ctx.fillText(text, canvas.width / 2, nameY)
   return tex
 }
 
@@ -1102,7 +1108,7 @@ export function gaugeAngle(fraction: number): number {
  * rotates, because redrawing a canvas every frame is exactly the kind of cost
  * this project measures and refuses.
  */
-export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false): THREE.CanvasTexture {
+export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false, crafted = true): THREE.CanvasTexture {
   // 256, not 512. The speedometer is 0.35 m across at 2.13 m from the eye:
   // about 12% of screen height, ~105 real pixels on the phone once pixelRatio
   // is capped. 512 was oversampled five times over, for 2.1 MB of VRAM.
@@ -1112,27 +1118,71 @@ export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false): 
   canvas.height = size
   const ctx = canvas.getContext('2d')!
   const c = size / 2
+  const recessed = finished && crafted
   const face = opts.face ?? (finished ? '#0a151a' : '#0d1016')
   const ink = opts.ink ?? (finished ? '#fff6db' : '#e8ecf2')
 
   // Dial well, with a soft vignette so the face reads as recessed metal.
-  const well = ctx.createRadialGradient(c, c * 0.82, size * 0.05, c, c, c)
-  well.addColorStop(0, finished ? '#34484b' : '#1b202a')
+  // The upper lip shades the scale. Light returned by the desk reaches
+  // the lower half of the enamel, not the top of the recess.
+  const well = recessed
+    ? ctx.createRadialGradient(c - 4, c + 34, 20, c + 1, c + 10, c - 6)
+    : ctx.createRadialGradient(c, c * 0.82, size * 0.05, c, c, c)
+  well.addColorStop(0, recessed ? '#243132' : finished ? '#34484b' : '#1b202a')
   well.addColorStop(0.72, face)
-  well.addColorStop(1, '#05070b')
+  well.addColorStop(1, recessed ? '#020608' : '#05070b')
   ctx.fillStyle = well
   ctx.beginPath()
   ctx.arc(c, c, c - 3, 0, Math.PI * 2)
   ctx.fill()
 
-  const ring = (radius: number, width: number, style: string) => {
+  const ring = (radius: number, width: number, style: string | CanvasGradient) => {
     ctx.strokeStyle = style
     ctx.lineWidth = width
     ctx.beginPath()
     ctx.arc(c, c, radius, 0, Math.PI * 2)
     ctx.stroke()
   }
-  if (finished) {
+  if (recessed) {
+    // Rolled metal catches the windscreen above and reflects the dark
+    // binnacle across its middle. The INNER bevel catches light below.
+    const rim = ctx.createLinearGradient(94, 1, 162, size)
+    rim.addColorStop(0, '#d6d3bc')
+    rim.addColorStop(0.27, '#879597')
+    rim.addColorStop(0.46, '#414d50')
+    rim.addColorStop(0.52, '#232a2c')
+    rim.addColorStop(0.88, '#707875')
+    rim.addColorStop(1, '#b8af98')
+    const bevel = ctx.createLinearGradient(0, 0, 0, size)
+    bevel.addColorStop(0, '#080d10')
+    bevel.addColorStop(0.55, '#161e1e')
+    bevel.addColorStop(1, '#71796e')
+    ring(124, 8, '#090d0d')
+    ring(120, 7, rim)
+    ring(115, 4, bevel)
+    // Recesses for two slotted screws. Keep them clear of the inner BC
+    // graduation and outside the sweep of the long end of the pointers.
+    for (const x of [c - 43, c + 43]) {
+      ctx.save()
+      ctx.translate(x, c + 85)
+      ctx.rotate(x < c ? -0.5 : 0.28)
+      ctx.fillStyle = '#070a0c'
+      ctx.beginPath()
+      ctx.arc(0, 0, 6, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#737975'
+      ctx.beginPath()
+      ctx.arc(0, -0.5, 4.3, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#1b2526'
+      ctx.fillRect(-3.5, -1.5, 7, 2)
+      ctx.restore()
+    }
+    // The real hub covers 14 texels of the speed dial, 19 on pressure.
+    const hub = opts.inner ? 21 : 16
+    ring(hub + 2, 5, '#060a0c')
+    ring(hub, 3, '#bda367')
+  } else if (finished) {
     // A lip inside the bezel, and one quiet reflection of the high window.
     // These are pixels of the dial, never a translucent plane over the needle.
     const reflection = ctx.createLinearGradient(0, 0, 24, size)
@@ -1157,8 +1207,10 @@ export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false): 
       ctx.fillRect(x - 4, c + 33, 8, 2)
     }
   }
-  ring(c - 4, 4.5, '#2f3540')
-  ring(c - 7.5, 1, '#565e6b')
+  if (!recessed) {
+    ring(c - 4, 4.5, '#2f3540')
+    ring(c - 7.5, 1, '#565e6b')
+  }
 
   const polar = (angle: number, radius: number): [number, number] => [c + Math.cos(angle) * radius, c + Math.sin(angle) * radius]
 
@@ -1177,12 +1229,12 @@ export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false): 
       // Subdivisions are on the outer scale only. Keep the two pressure
       // ranges distinct where a phone resolves just a few pixels per mark.
       ctx.strokeStyle = '#cedbd8'
-      ctx.lineWidth = 2.2
+      ctx.lineWidth = recessed ? 2.65 : 2.2
       for (let i = 1; i < steps * 4; i += 2) {
         const a = gaugeAngle(i / (steps * 4))
         ctx.beginPath()
         ctx.moveTo(...polar(a, radius))
-        ctx.lineTo(...polar(a, radius - 5))
+        ctx.lineTo(...polar(a, radius - (recessed ? 7 : 5)))
         ctx.stroke()
       }
     }
@@ -1190,26 +1242,37 @@ export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false): 
       const value = (i * majorEvery) / 2
       if (value > max) break
       const major = i % 2 === 0
-      const a = gaugeAngle(value / max)
+      // Both pressure pointers use the same calibration. The shorter
+      // range ends at 400 kPa on the 1,000 kPa dial, not a second full turn.
+      const a = gaugeAngle(value / (recessed ? opts.max : max))
       const outer = radius
       const inner = radius - (finished && numerals ? (major ? 16 : 9) : (major ? 13 : 6.5))
       const [x1, y1] = polar(a, outer)
       const [x2, y2] = polar(a, inner)
       ctx.strokeStyle = color
       ctx.lineWidth = finished ? (major ? 5.2 : 3.2) : (major ? 3 : 1.5)
-      ctx.lineCap = 'round'
+      ctx.lineCap = recessed ? 'butt' : 'round'
       ctx.beginPath()
       ctx.moveTo(x1, y1)
       ctx.lineTo(x2, y2)
       ctx.stroke()
       if (major && numerals) {
-        const [tx, ty] = polar(a, radius - (finished ? 32 : 27))
+        // Leave air between the three-digit labels and the long ticks,
+        // especially where the pointer reaches the right hand side.
+        const labelRadius = recessed ? (opts.inner ? 74 : 76) : radius - (finished ? 32 : 27)
+        const [tx, ty] = polar(a, labelRadius)
         ctx.fillStyle = color
-        ctx.font = finished && !opts.inner ? '700 27px Arial, sans-serif' : '700 21px Arial, sans-serif'
+        if (recessed) ctx.font = `700 ${opts.inner ? 24 : 30}px "Arial Narrow", Arial, sans-serif`
+        else ctx.font = finished && !opts.inner ? '700 27px Arial, sans-serif' : '700 21px Arial, sans-serif'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         const label = String(Math.round(value))
-        if (finished && opts.inner) ctx.fillText(label, tx, ty, 45)
+        if (recessed) {
+          // Print the zero beside the resting pointer, leaving its
+          // calibration mark on the same axis as every other tick.
+          const inset = value === 0 ? 11 : 0
+          ctx.fillText(label, tx + inset, ty + inset, opts.inner ? 41 : 36)
+        } else if (finished && opts.inner) ctx.fillText(label, tx, ty, 45)
         else ctx.fillText(label, tx, ty)
       }
     }
@@ -1218,11 +1281,26 @@ export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false): 
   drawScale(opts.max, opts.majorEvery, c - (finished ? 17 : 11), ink, true)
   if (opts.inner) drawScale(opts.inner.max, opts.inner.majorEvery, c - (finished ? 80 : 59), opts.inner.color, false)
 
-  ctx.fillStyle = finished ? '#c4dfdb' : 'rgba(232,236,242,0.72)'
+  ctx.fillStyle = recessed ? '#e7e2c9' : finished ? '#c4dfdb' : 'rgba(232,236,242,0.72)'
   ctx.font = finished ? '700 22px Arial, sans-serif' : '600 17px Arial, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(opts.unit, c, c + (finished ? 63 : 46))
+  ctx.fillText(opts.unit, c, c + (recessed ? 86 : finished ? 63 : 46))
+
+  if (recessed) {
+    // One subdued, curved reflection of the high window in the glass.
+    // No extra transparent draw above the moving hands.
+    const glass = ctx.createLinearGradient(88, 12, 118, 122)
+    glass.addColorStop(0, 'rgba(189,220,224,0.23)')
+    glass.addColorStop(0.63, 'rgba(188,220,228,0.10)')
+    glass.addColorStop(1, 'rgba(180,206,214,0.02)')
+    ctx.fillStyle = glass
+    ctx.beginPath()
+    const start = Math.PI * 1.08
+    ctx.arc(c, c, 113, start, Math.PI * 1.81)
+    ctx.quadraticCurveTo(c - 16, c + 8, ...polar(start, 113))
+    ctx.fill()
+  }
 
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
@@ -1235,7 +1313,7 @@ export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false): 
  * Drawn as one strip so the whole row is a single quad — the lit state is a
  * separate emissive plane per lamp, which is what actually changes.
  */
-export function makeCabAnnunciatorTexture(labels: string[], finished = false): THREE.CanvasTexture {
+export function makeCabAnnunciatorTexture(labels: string[], finished = false, crafted = true): THREE.CanvasTexture {
   const w = 128 * labels.length
   const canvas = document.createElement('canvas')
   canvas.width = w
@@ -1243,14 +1321,39 @@ export function makeCabAnnunciatorTexture(labels: string[], finished = false): T
   const ctx = canvas.getContext('2d')!
   ctx.fillStyle = '#14171d'
   ctx.fillRect(0, 0, w, 128)
+  // The additive panes project to 103 × 82 px in each 128² cell. Build
+  // the trim OUTSIDE that footprint so it stays dark when the lamp lights.
+  const recessed = finished && crafted
+  const trim = recessed ? ctx.createLinearGradient(0, 10, 0, 118) : null
+  trim?.addColorStop(0, '#808985')
+  trim?.addColorStop(0.12, '#354143')
+  trim?.addColorStop(0.85, '#11191a')
+  trim?.addColorStop(1, '#69706a')
   labels.forEach((label, i) => {
     const x = i * 128
-    ctx.fillStyle = '#0a0c11'
-    ctx.fillRect(x + 8, 18, 112, 92)
-    ctx.strokeStyle = '#3b424f'
-    ctx.lineWidth = 3
-    ctx.strokeRect(x + 8, 18, 112, 92)
-    if (finished) {
+    if (trim) {
+      ctx.fillStyle = trim
+      ctx.fillRect(x + 4, 11, 120, 106)
+      ctx.fillStyle = '#080b0c'
+      ctx.fillRect(x + 9, 17, 110, 93)
+      const lens = ctx.createRadialGradient(x + 64, 72, 10, x + 64, 61, 58)
+      lens.addColorStop(0, '#343738')
+      lens.addColorStop(0.7, '#1a2122')
+      lens.addColorStop(1, '#0b1112')
+      ctx.fillStyle = lens
+      ctx.fillRect(x + 12, 23, 104, 82)
+      ctx.fillStyle = 'rgba(199,226,228,0.16)'
+      ctx.fillRect(x + 15, 25, 98, 11)
+      ctx.fillStyle = '#616664'
+      ctx.fillRect(x + 15, 104, 98, 2)
+    } else {
+      ctx.fillStyle = '#0a0c11'
+      ctx.fillRect(x + 8, 18, 112, 92)
+      ctx.strokeStyle = '#3b424f'
+      ctx.lineWidth = 3
+      ctx.strokeRect(x + 8, 18, 112, 92)
+    }
+    if (finished && !recessed) {
       // Recessed smoked lenses. The separate additive panes still own ALL
       // state changes, including closing the doors and releasing EB.
       const lens = ctx.createLinearGradient(0, 18, 0, 110)
@@ -1263,11 +1366,12 @@ export function makeCabAnnunciatorTexture(labels: string[], finished = false): T
       ctx.fillStyle = '#b2bdbe'
       ctx.fillRect(x + 12, 109, 104, 3)
     }
-    ctx.fillStyle = finished ? '#f3f6eb' : '#9aa3b2'
-    ctx.font = '700 44px "Hiragino Sans", "Yu Gothic", Arial, sans-serif'
+    ctx.fillStyle = recessed ? '#fff6db' : finished ? '#f3f6eb' : '#9aa3b2'
+    ctx.font = `700 ${recessed ? 47 : 44}px "Hiragino Sans", "Yu Gothic", Arial, sans-serif`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(label, x + 64, 66)
+    if (recessed) ctx.fillText(label, x + 64, 66, 94)
+    else ctx.fillText(label, x + 64, 66)
   })
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
@@ -1282,12 +1386,16 @@ export function makeCabAnnunciatorTexture(labels: string[], finished = false): T
  * resolve raised letters at this size. The times are part of the cab artwork,
  * not the simulation clock.
  */
-export function makeCabTimetableTexture(finished = false): THREE.CanvasTexture {
+export function makeCabTimetableTexture(finished = false, crafted = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = 384
   canvas.height = 512
   const ctx = canvas.getContext('2d')!
 
+  if (finished && crafted) {
+    ctx.save()
+    ctx.scale(FORM_WIDTH / canvas.width, 1)
+  }
   ctx.fillStyle = '#ddd8c7'
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.strokeStyle = '#34352f'
@@ -1358,6 +1466,13 @@ export function makeCabTimetableTexture(finished = false): THREE.CanvasTexture {
     ctx.fillText(row[1], (x[2] + x[3]) / 2, cy)
   })
 
+  if (finished && crafted) {
+    finishPaper(ctx)
+    ctx.restore()
+    paintPencilRack(ctx)
+    paintCharm(ctx)
+  }
+
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
   tex.anisotropy = 4
@@ -1365,7 +1480,7 @@ export function makeCabTimetableTexture(finished = false): THREE.CanvasTexture {
 }
 
 /** Five labelled desk switches, baked into one face under five physical toggles. */
-export function makeCabSwitchBankTexture(finished = false): THREE.CanvasTexture {
+export function makeCabSwitchBankTexture(finished = false, crafted = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = 640
   canvas.height = 192
@@ -1387,16 +1502,19 @@ export function makeCabSwitchBankTexture(finished = false): THREE.CanvasTexture 
       ctx.fillStyle = '#697976'
       ctx.fillRect(cx - 60, 59, 120, 3)
     }
-    ctx.fillStyle = finished ? '#f3edda' : '#d7d0b8'
+    if (finished && crafted) paintSwitchPlate(ctx, cx)
+    ctx.fillStyle = finished ? crafted ? '#17272b' : '#f3edda' : '#d7d0b8'
     ctx.font = '700 27px "Hiragino Sans", "Yu Gothic", sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(label, cx, 40)
-    ctx.fillStyle = '#151816'
-    ctx.fillRect(cx - 27, 68, 54, 68)
-    ctx.strokeStyle = '#73796f'
-    ctx.lineWidth = 4
-    ctx.strokeRect(cx - 27, 68, 54, 68)
+    if (!finished || !crafted) {
+      ctx.fillStyle = '#151816'
+      ctx.fillRect(cx - 27, 68, 54, 68)
+      ctx.strokeStyle = '#73796f'
+      ctx.lineWidth = 4
+      ctx.strokeRect(cx - 27, 68, 54, 68)
+    }
     ctx.fillStyle = '#aaa994'
     ctx.font = '600 19px "Hiragino Sans", "Yu Gothic", sans-serif'
     ctx.fillText(i < 3 ? '切　入' : '下　上', cx, 165)
@@ -1413,51 +1531,57 @@ export function makeCabSwitchBankTexture(finished = false): THREE.CanvasTexture 
  * and safety labels. These fittings are read at a grazing angle, so one
  * authored plane communicates more than a handful of tiny 3D boxes would.
  */
-export function makeCabEquipmentTexture(): THREE.CanvasTexture {
+export function makeCabEquipmentTexture(crafted = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = 256
   canvas.height = 512
   const ctx = canvas.getContext('2d')!
 
-  ctx.fillStyle = '#323832'
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.strokeStyle = '#111411'
-  ctx.lineWidth = 8
-  ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16)
+  if (crafted) {
+    paintServicePanel(ctx)
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+  } else {
+    ctx.fillStyle = '#323832'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.strokeStyle = '#111411'
+    ctx.lineWidth = 8
+    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16)
 
-  ctx.fillStyle = '#d8cfb1'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.font = '700 24px "Hiragino Sans", "Yu Gothic", sans-serif'
-  ctx.fillText('架線電圧', canvas.width / 2, 34)
+    ctx.fillStyle = '#d8cfb1'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = '700 24px "Hiragino Sans", "Yu Gothic", sans-serif'
+    ctx.fillText('架線電圧', canvas.width / 2, 34)
 
-  ctx.fillStyle = '#171a18'
-  ctx.beginPath()
-  ctx.arc(canvas.width / 2, 116, 70, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.strokeStyle = '#8e9488'
-  ctx.lineWidth = 6
-  ctx.stroke()
-  ctx.fillStyle = '#dcd8ca'
-  ctx.font = '700 22px Arial, sans-serif'
-  ctx.fillText('1.5', canvas.width / 2, 111)
-  ctx.font = '600 15px Arial, sans-serif'
-  ctx.fillText('kV', canvas.width / 2, 139)
-  ctx.strokeStyle = '#f0ba54'
-  ctx.lineWidth = 5
-  ctx.beginPath()
-  ctx.moveTo(canvas.width / 2, 116)
-  ctx.lineTo(92, 151)
-  ctx.stroke()
+    ctx.fillStyle = '#171a18'
+    ctx.beginPath()
+    ctx.arc(canvas.width / 2, 116, 70, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = '#8e9488'
+    ctx.lineWidth = 6
+    ctx.stroke()
+    ctx.fillStyle = '#dcd8ca'
+    ctx.font = '700 22px Arial, sans-serif'
+    ctx.fillText('1.5', canvas.width / 2, 111)
+    ctx.font = '600 15px Arial, sans-serif'
+    ctx.fillText('kV', canvas.width / 2, 139)
+    ctx.strokeStyle = '#f0ba54'
+    ctx.lineWidth = 5
+    ctx.beginPath()
+    ctx.moveTo(canvas.width / 2, 116)
+    ctx.lineTo(92, 151)
+    ctx.stroke()
 
-  ctx.fillStyle = '#181b19'
-  ctx.fillRect(35, 206, 186, 112)
-  ctx.fillStyle = '#6f756c'
-  for (let y = 224; y < 306; y += 16) {
-    for (let x = 55; x < 210; x += 18) {
-      ctx.beginPath()
-      ctx.arc(x, y, 4.2, 0, Math.PI * 2)
-      ctx.fill()
+    ctx.fillStyle = '#181b19'
+    ctx.fillRect(35, 206, 186, 112)
+    ctx.fillStyle = '#6f756c'
+    for (let y = 224; y < 306; y += 16) {
+      for (let x = 55; x < 210; x += 18) {
+        ctx.beginPath()
+        ctx.arc(x, y, 4.2, 0, Math.PI * 2)
+        ctx.fill()
+      }
     }
   }
 
@@ -1467,6 +1591,12 @@ export function makeCabEquipmentTexture(): THREE.CanvasTexture {
   ] as const
   plates.forEach(([label, bg, fg], i) => {
     const y = 348 + i * 67
+    if (crafted) {
+      ctx.fillStyle = '#0c1411'
+      ctx.fillRect(28, y - 2, 200, 55)
+      ctx.fillStyle = '#909882'
+      ctx.fillRect(30, y - 3, 196, 3)
+    }
     ctx.fillStyle = bg
     ctx.fillRect(31, y, 194, 48)
     ctx.fillStyle = fg

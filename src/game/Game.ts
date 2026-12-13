@@ -2559,7 +2559,7 @@ export class Game {
     this.cab = new CabInterior(this.scene)
     this.cabRig = this.cab.group
     // The operator has a separate two-draw budget from the desk itself.
-    this.driver = new CabDriver(GFX.occluder ? OPAQUE_ORDER.cab : 0)
+    this.driver = new CabDriver(GFX.occluder ? OPAQUE_ORDER.cab : 0, GFX.cabCraft && GFX.cabFinish)
     this.driver.group.visible = GFX.cabDriver
     this.cabRig.add(this.driver.group)
     // Only worth voicing from inside: outside you cannot hear the cylinders.
