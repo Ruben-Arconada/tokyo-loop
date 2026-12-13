@@ -1,7 +1,8 @@
 import { isSkyPace, type SkyPace } from '../game/skyClock'
 import { railIcon } from './railIcon'
 import { createPassport, passportLabel, milestoneMessage } from './passport'
-import { STATIONS, type StationDef } from '../data/stations'
+import { STATIONS, nextStationIndex, type StationDef } from '../data/stations'
+import { departureIndex, rememberDeparture } from '../game/departure'
 import type { StopResult } from '../game/Train'
 import { TEAM, AUTHOR_CREDIT } from '../data/team'
 import { SEASONS, WEATHERS, weatherFace, rainPhaseKey, type Season, type Weather } from '../game/Seasons'
@@ -35,7 +36,7 @@ import { buildJukebox, type JukeboxSource } from './jukebox'
 import THREE_LICENSE from '../../node_modules/three/LICENSE?raw'
 
 export interface UICallbacks {
-  onStart: () => void
+  onStart: (origin: number) => void
   onReplayCoach?: () => void
   onPauseToggle: (paused: boolean) => void
   onTimeScaleChange: (pace: SkyPace | null) => void
@@ -222,6 +223,7 @@ const TIME_PRESETS: { icon: string; key: MessageKey; hour: number }[] = [
 export class UI {
   private hud: HTMLDivElement
   private startOverlay: HTMLDivElement
+  private departure = departureIndex(window.location.search)
   private menuOverlay: HTMLDivElement
   private atmoOverlay: HTMLDivElement
   private teleportOverlay?: HTMLDivElement
@@ -474,6 +476,7 @@ export class UI {
    */
   private refreshLocale() {
     localize(this.mount)
+    this.paintDeparture(this.startOverlay)
     this.renderHowto()
     this.paintStations()
     this.paintDoor()
@@ -1178,6 +1181,81 @@ export class UI {
     this.setModalOpen(el, true, close)
   }
 
+  private paintDeparture(el: HTMLElement) {
+    const btn = el.querySelector<HTMLButtonElement>('.btn-origin')!
+    const from = STATIONS[this.departure]
+    const next = STATIONS[nextStationIndex(this.departure)]
+    btn.querySelector('.origin-code')!.textContent = `JL${String(this.departure + 1).padStart(2, '0')}`
+    btn.querySelector('.origin-name')!.textContent = stationName(from)
+    btn.querySelector('.origin-next')!.textContent = stationName(next)
+  }
+
+  private showDepartures(restart = false) {
+    let choice = this.departure
+    const el = document.createElement('div')
+    el.className = 'overlay origin-overlay'
+    el.innerHTML = `
+      <div class="overlay-card origin-board" role="dialog" aria-modal="true" aria-labelledby="origin-title">
+        <header>
+          <h2 id="origin-title" ${i18n('start.departure')}></h2>
+          <button class="origin-dismiss" ${i18nAria('about.back')}>×</button>
+        </header>
+        <div class="origin-list">
+          ${STATIONS.map((st, i) => `
+            <button data-origin="${i}" aria-pressed="${i === this.departure}">
+              <span class="origin-code">JL${String(i + 1).padStart(2, '0')}</span>
+              <span>${stationName(st)}<small aria-hidden="true" lang="${getLocale() === 'ja' ? 'en' : 'ja'}">${getLocale() === 'ja' ? st.nameEn : st.nameJa}</small></span>
+            </button>`).join('')}
+        </div>
+        ${restart ? `<footer>
+          <span ${i18n('menu.newTripHint')}></span>
+          <button class="btn-confirm-trip"></button>
+        </footer>` : ''}
+      </div>`
+    localize(el)
+    const confirm = el.querySelector<HTMLButtonElement>('.btn-confirm-trip')
+    const paintChoice = () => {
+      if (confirm) confirm.textContent = t('menu.newTripConfirm', { station: stationName(STATIONS[choice]) })
+    }
+    paintChoice()
+    const close = () => {
+      this.setModalOpen(el, false, close)
+      el.remove()
+    }
+    el.addEventListener('click', e => {
+      const target = e.target as HTMLElement
+      if (target === el || target.closest('.origin-dismiss')) return close()
+      const row = target.closest<HTMLButtonElement>('[data-origin]')
+      if (row) {
+        choice = Number(row.dataset.origin)
+        if (restart) {
+          el.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false')
+          row.setAttribute('aria-pressed', 'true')
+          paintChoice()
+          return
+        }
+      } else if (target !== confirm) return
+      this.departure = choice
+      rememberDeparture(this.departure)
+      // An explicit choice also supersedes a shared link on refresh.
+      const url = new URL(location.href)
+      if (url.searchParams.has('from') || (restart && /^https?:$/.test(url.protocol))) {
+        url.searchParams.set('from', STATIONS[this.departure].placeId)
+        try { history.replaceState(history.state, '', url) } catch { /* embedded web view */ }
+      }
+      // Start a fresh game after confirmation. A paused trip can have an
+      // active passenger transfer, open doors or a voice still in flight.
+      if (restart) return location.reload()
+      this.paintDeparture(this.startOverlay)
+      close()
+    })
+    this.mount.appendChild(el)
+    this.setModalOpen(el, true, close, false)
+    const selected = el.querySelector<HTMLButtonElement>('[aria-pressed="true"]')!
+    selected.focus({ preventScroll: true })
+    selected.scrollIntoView({ block: 'nearest' })
+  }
+
   private buildStartOverlay(): HTMLDivElement {
     const el = document.createElement('div')
     el.className = 'overlay start-overlay'
@@ -1191,6 +1269,13 @@ export class UI {
           </h1>
           ${this.buildStampHtml()}
           <p class="tagline" ${i18n('start.tagline')}></p>
+          <button class="btn-origin" aria-haspopup="dialog">
+            <span class="origin-code"></span>
+            <span><small ${i18n('start.from')}></small><strong class="origin-name"></strong></span>
+            ${railIcon('arrow')}
+            <span><small ${i18n('start.next')}></small><strong class="origin-next"></strong></span>
+            <i aria-hidden="true"></i>
+          </button>
           <button class="btn-start">${railIcon('cab')}<span ${i18n('start.board')}></span>${railIcon('arrow')}</button>
           ${this.passportButton()}
           <div class="jl-links">
@@ -1202,6 +1287,8 @@ export class UI {
       </div>
     `
     localize(el)
+    this.paintDeparture(el)
+    el.querySelector('.btn-origin')!.addEventListener('click', () => this.showDepartures())
     el.querySelector('.btn-start')!.addEventListener('click', (e) => {
       el.classList.add('hidden')
       this.setModalOpen(el, false, () => {})
@@ -1209,7 +1296,7 @@ export class UI {
       // invisible, and a focused button answers Enter: without this, a key
       // press mid-drive could "board" a second time.
       ;(e.currentTarget as HTMLElement).blur()
-      this.cb.onStart()
+      this.cb.onStart(this.departure)
     })
     el.querySelector('.btn-credits')!.addEventListener('click', () => this.showAbout())
     el.querySelector('.btn-guide')!.addEventListener('click', () => this.showInstructions())
@@ -1259,7 +1346,10 @@ export class UI {
           ${this.passportButton()}
           <button class="btn-coach">${railIcon('guide')}<span ${i18n('menu.replayCoach')}></span></button>
         </div>
-        <button class="btn-atmo" ${i18n('menu.atmo')}></button>
+        <div class="jl-trip-tools">
+          <button class="btn-atmo" ${i18n('menu.atmo')}></button>
+          <button class="btn-new-trip" aria-haspopup="dialog" ${i18n('menu.newTrip')}></button>
+        </div>
         ${optionGroup({
           id: 'menu-opt-timetable',
           titleAttrs: i18n('menu.timetable'),
@@ -1344,6 +1434,7 @@ export class UI {
     })
     // Keep the hold and return focus. Only the backdrop is hidden for the preview.
     el.querySelector('.btn-atmo')!.addEventListener('click', () => this.toggleAtmo(true))
+    el.querySelector('.btn-new-trip')!.addEventListener('click', () => this.showDepartures(true))
     el.querySelector('.btn-close')!.addEventListener('click', () => this.toggleMenu())
     el.querySelector('.btn-credits')!.addEventListener('click', () => this.showAbout())
     // On top of the menu, like About: cancelling the sheet lands back here.

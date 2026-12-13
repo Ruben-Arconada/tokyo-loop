@@ -115,6 +115,9 @@ export const es: Messages = {
   // ——— Welcome screen ———
   'start.tagline': 'Conduce por un Japón en miniatura y consigue los 30 sellos de estación.',
   'start.board': 'Subir a la cabina',
+  'start.departure': 'Estación de salida',
+  'start.from': 'Salida',
+  'start.next': 'Siguiente',
   'start.help': 'Cómo jugar',
   'start.first': 'Tu primer servicio',
   'start.route': 'Sal de {origin} y para en {first}, {second} y {third} sin saltarte ninguna. Podrás seguir conduciendo después.',
@@ -137,6 +140,9 @@ export const es: Messages = {
   // ——— Pause menu ———
   'menu.title': 'Pausa',
   'menu.resume': 'Reanudar',
+  'menu.newTrip': 'Nueva salida',
+  'menu.newTripHint': 'Volver al inicio termina el viaje. Conservas tus sellos y récords guardados.',
+  'menu.newTripConfirm': 'Volver al inicio · {station}',
   'menu.timeScale': 'Al elegir un ritmo, el reloj vuelve a avanzar.',
   'menu.timeScale.slow': 'Viaje · 26 min 40 s',
   'menu.timeScale.normal': 'Clásico · 8 min',

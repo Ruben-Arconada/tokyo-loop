@@ -1296,7 +1296,8 @@ html.cctv-legacy body.cctv-look .game-canvas {
   .atmo-nav { margin-top: 0; }
   .atmo-header h2 { font-size: 17px; }
 }
-.btn-atmo {
+.jl-trip-tools { display: flex; gap: 8px; }
+.btn-atmo, .btn-new-trip {
   width: 100%;
   margin-top: var(--space-4);
   padding: var(--space-3);
@@ -1659,6 +1660,110 @@ html.cctv-legacy body.cctv-look .game-canvas {
   justify-content: space-between;
 }
 .btn-passport svg { color: #c0ef66; }
+.jl-departure-body .btn-origin {
+  display: grid;
+  grid-template-columns: auto 1fr auto 1fr 14px;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 9px 14px;
+  background: #101a2d;
+  border: 1px solid #495d7c;
+  border-radius: 14px;
+  color: #f5f8ff;
+  text-align: left;
+  font-size: 15px;
+}
+.btn-origin small, .origin-list small {
+  display: block;
+  color: #a4b7d4;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.btn-origin svg { color: #8599ba; width: 17px; }
+.btn-origin i {
+  width: 9px; height: 9px; justify-self: center;
+  border: solid #c0ef66; border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.origin-code {
+  color: #c0ef66;
+  font: 800 13px/1.6 ui-monospace, monospace;
+  padding: 0 4px;
+  border: 1.5px solid currentColor;
+  border-radius: 7px;
+}
+.overlay.origin-overlay {
+  touch-action: pan-y;
+  padding: max(10px, var(--safe-top)) max(10px, var(--safe-right)) max(10px, var(--safe-bottom)) max(10px, var(--safe-left));
+}
+.origin-overlay .origin-board {
+  display: flex; flex-direction: column;
+  max-height: 100%; max-width: 800px;
+  padding: 0; overflow: hidden;
+  background: #0c1424; border: 1px solid #364562;
+}
+.origin-board header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 8px 6px 18px;
+  border-bottom: 1px solid #293953;
+}
+.origin-board h2 { margin: 0; font-size: 19px; }
+.origin-board footer {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  padding: 10px 14px; border-top: 1px solid #293953;
+  color: #b7c8e3; font-size: 13px; line-height: 1.4; text-align: left;
+}
+.origin-board footer span { flex: 1 1 240px; }
+.btn-confirm-trip {
+  flex: 1 1 240px; min-height: 44px; padding: 6px 12px;
+  color: #121b0b; background: #c0ef66; border: 0; border-radius: 10px;
+  font-weight: 750; font-size: 14px; cursor: pointer;
+}
+.origin-dismiss {
+  color: #dce8f8; background: transparent; border: 0;
+  font-size: 27px; width: 44px; height: 44px; cursor: pointer;
+}
+.origin-list {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 48%), 1fr));
+  gap: 7px; padding: 12px;
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  scroll-padding: 12px;
+}
+.origin-list button {
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 9px; min-height: 54px;
+  background: #162238; border: 1px solid #2c3b55; border-radius: 10px;
+  color: #eff5ff; font-size: 14px; font-weight: 650;
+  text-align: left; cursor: pointer;
+}
+.origin-list button[aria-pressed=true] { background: #c0ef66; border-color: #c0ef66; color: #14220a; }
+.origin-list button[aria-pressed=true] :is(small, .origin-code) { color: #263b12; }
+.origin-list button:focus-visible { outline: 2px solid white; outline-offset: 1px; }
+@media (hover: hover) {
+  .origin-list button:hover, .jl-departure-body .btn-origin:hover { border-color: #c0ef66; }
+}
+@media (max-width: 390px), (max-height: 470px), (orientation: landscape) and (max-width: 820px) {
+  .jl-departure-body .btn-origin { margin-bottom: 7px; gap: 6px; font-size: 14px; padding: 6px 10px; }
+  .origin-list { padding: 8px; gap: 6px; }
+  .origin-list button { padding: 6px; gap: 6px; font-size: 13px; }
+  .origin-code { font-size: 12px; }
+}
+@media (max-height: 414px) and (orientation: landscape) {
+  .jl-departure-body .tagline { display: none; }
+  .jl-departure-body .btn-origin { margin-top: 9px; }
+}
+@media (max-width: 350px) {
+  .origin-list button { gap: 4px; padding: 5px 4px; font-size: 12px; }
+  .origin-code { padding-inline: 3px; font-size: 11px; }
+  .jl-departure-body .btn-origin { font-size: 13px; }
+}
+@media (orientation: landscape) and (max-height: 470px) {
+  .origin-board header { padding-block: 1px; }
+  .origin-list button { min-height: 46px; gap: 5px; padding: 4px 5px; font-size: 12.5px; }
+  .origin-list small { font-size: 11px; }
+  .origin-list .origin-code { font-size: 11px; }
+}
 .jl-pause-tools { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .jl-pause-tools .btn-coach, .jl-pause-tools .btn-passport { padding: 8px; font-size: 13px; flex: 1 1 140px; min-height: 46px; }
 .jl-links { display: flex; justify-content: center; gap: 12px; margin-top: 10px; }

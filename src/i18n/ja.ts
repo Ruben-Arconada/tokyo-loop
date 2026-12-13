@@ -126,6 +126,9 @@ export const ja: Messages = {
   // ——— Welcome screen ———
   'start.tagline': '運転士になってミニチュアの日本を走り、全30駅のスタンプを集めよう。',
   'start.board': '運転台に乗り込む',
+  'start.departure': '出発駅を選択',
+  'start.from': '出発駅',
+  'start.next': '次の駅',
   'start.help': '遊び方',
   'start.first': '初めての乗務',
   'start.route': '{origin}を出発し、{first}、{second}、{third}の順に停車しましょう。その後も運転を続けられます。',
@@ -148,6 +151,9 @@ export const ja: Messages = {
   // ——— Pause menu ———
   'menu.title': '一時停止',
   'menu.resume': '運転再開',
+  'menu.newTrip': '出発駅を変更',
+  'menu.newTripHint': 'タイトルに戻ると今回の運転は終了します。保存済みのスタンプと最高記録は残ります。',
+  'menu.newTripConfirm': 'タイトルに戻る · {station}',
   'menu.timeScale': '速さを選ぶと時計が動き出します。',
   'menu.timeScale.slow': '旅 · 26分40秒',
   'menu.timeScale.normal': '標準 · 8分',

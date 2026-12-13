@@ -124,6 +124,9 @@ export const en = {
   // ——— Welcome screen ———
   'start.tagline': 'Drive through a miniature Japan and collect all 30 station stamps.',
   'start.board': 'Step into the cab',
+  'start.departure': 'Departure station',
+  'start.from': 'From',
+  'start.next': 'Next stop',
   'start.help': 'How to play',
   'start.first': 'Your first service',
   'start.route': 'Leave {origin} and stop at {first}, {second} and {third} in order. You can keep driving afterwards.',
@@ -146,6 +149,9 @@ export const en = {
   // ——— Pause menu ———
   'menu.title': 'Paused',
   'menu.resume': 'Resume',
+  'menu.newTrip': 'New trip',
+  'menu.newTripHint': 'Returning to the title ends this trip. You keep your saved stamps and best scores.',
+  'menu.newTripConfirm': 'Back to title · {station}',
   'menu.timeScale': 'Choosing a pace restarts the clock.',
   'menu.timeScale.slow': 'Journey · 26m 40s',
   'menu.timeScale.normal': 'Classic · 8m',

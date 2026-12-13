@@ -561,7 +561,7 @@ export class Game {
         // The timetable changes target exactly when the train does: here,
         // with the doors shut and the train released — see Schedule.depart.
         this.schedule.depart(next)
-        if (startsNewLap({ kind: 'departed', from: cur })) this.ui.clearStationResults()
+        if (startsNewLap({ kind: 'departed', from: cur }, this.train.originStationIndex)) this.ui.clearStationResults()
         this.handleDepartAnnounce(next)
         this.applyRailCondition(next)
       },
@@ -630,7 +630,7 @@ export class Game {
         if (penalty > 0) this.score = Math.max(0, this.score - penalty)
         if (skipRefreshesScore(penalty, streakBefore)) this.commitScore()
         this.ui.showSkipToast(idx, skipped.stranded, skipped.carried, this.score - beforeSkip)
-        if (startsNewLap({ kind: 'missed', station: idx })) this.ui.clearStationResults()
+        if (startsNewLap({ kind: 'missed', station: idx }, this.train.originStationIndex)) this.ui.clearStationResults()
         this.ui.setStationResult(idx, 'missed')
         // Train moves its target only AFTER this callback (railAdvisory.test.ts
         // pins that order): the station now being run at is the next one.
@@ -802,7 +802,7 @@ export class Game {
         this.closeAtmoTip()
         this.coach.replay()
       },
-      onStart: () => this.start(),
+      onStart: (origin) => this.start(FORCE_CANONICAL ? 0 : origin),
       onPauseToggle: (p) => this.setPaused(p),
       onTimeScaleChange: (pace) => this.byPlayer(() => {
         if (pace) this.skyClock.pace = pace
@@ -1158,8 +1158,18 @@ export class Game {
     this.ui.setPerfState(this.perf.recording, perfHeadline(this.perf), this.perf.frames > 0 || PerfLog.hasStored())
   }
 
-  private start() {
+  private start(origin: number) {
+    if (this.started) return
+    this.train.departFrom(origin)
+    if (this.train.originStationIndex !== 0) passport.interrupt()
+    this.platformStation = this.train.targetStationIndex
+    this.controls.syncNotch(0)
+    this.ride.reset()
+    this.readingLamp.settle()
+    this.driver.gestures.reset()
+    this.applyRailCondition(this.train.targetStationIndex)
     this.schedule.reset(this.train.targetStationIndex)
+    this.updateCameraFromTrain()
     // A phone with no usable Web Audio must still be drivable. unlock() creates
     // the AudioContext, and if that threw it did so AFTER the UI had hidden the
     // start overlay and BEFORE `started` was set: a still frame under a HUD

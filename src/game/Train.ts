@@ -147,6 +147,7 @@ export class Train {
   /** Rail adhesion state — set by the game from season+weather. 'dry' leaves every table untouched. */
   railCondition: RailCondition = 'dry'
   currentStationIndex = 0
+  originStationIndex = 0
   targetStationIndex = 1
   state: TrainRunState = 'running'
   doorsOpenAmount = 0
@@ -164,6 +165,8 @@ export class Train {
   private stoppedElapsed = 0
   private closeElapsed = 0
   private hurryUpFired = false
+  private waitingForPower = false
+  private firstLegLimit = Infinity
 
   constructor(track: Track, events: TrainEvents = {}) {
     // A double from birth: the first stop sets it to a fraction (Game.onStopped), and a Smi field turning
@@ -189,6 +192,17 @@ export class Train {
     this.notch = THREE.MathUtils.clamp(n, MIN_NOTCH, MAX_NOTCH)
   }
 
+  /** Begin a service at the marker with doors shut. No stop, grade or boarding event. */
+  departFrom(origin: number) {
+    this.originStationIndex = STATIONS[origin] ? origin : 0
+    this.place(nextStationIndex(this.originStationIndex), this.track.markerFor(this.originStationIndex).tFraction)
+    // Hold on a slope until the driver applies power. On short hops leave
+    // room for the welcome call before announcing the next platform.
+    this.waitingForPower = true
+    const threshold = STATIONS[this.targetStationIndex].announceUnitsBefore ?? ARRIVING_ANNOUNCE_DISTANCE
+    if (this.distanceToTarget <= threshold) this.firstLegLimit = this.distanceToTarget * 0.65
+  }
+
   /**
    * Test/tester teleport: drops the train `unitsBefore` short of a station's
    * platform, at a stand, in clean 'running' state. Sets BOTH station
@@ -199,13 +213,23 @@ export class Train {
   jumpToApproach(stationIndex: number, unitsBefore = 300) {
     const idx = ((stationIndex % STATIONS.length) + STATIONS.length) % STATIONS.length
     const marker = this.track.markerFor(idx)
-    this.progressFraction = THREE.MathUtils.euclideanModulo(marker.tFraction - unitsBefore / this.track.getLength(), 1)
+    this.place(idx, THREE.MathUtils.euclideanModulo(marker.tFraction - unitsBefore / this.track.getLength(), 1))
+  }
+
+  private place(idx: number, fraction: number) {
+    this.progressFraction = fraction
     this.currentStationIndex = (idx - 1 + STATIONS.length) % STATIONS.length
     this.targetStationIndex = idx
     this.state = 'running'
     this.speedKmh = 0
     this.notch = 0
     this.doorsOpenAmount = 0
+    this.waitingForPower = false
+    this.firstLegLimit = Infinity
+    this.lastStopResult = null
+    this.stoppedElapsed = this.closeElapsed = 0
+    this.hurryUpFired = false
+    this.boardingSeconds = 8
     this.boardingComplete = false
     this.boardingRemaining = 0
     this.announcedArriving = false
@@ -328,11 +352,17 @@ export class Train {
       if (this.doorsOpenAmount <= 0) {
         this.currentStationIndex = this.targetStationIndex
         this.targetStationIndex = nextStationIndex(this.currentStationIndex)
+        this.firstLegLimit = Infinity
         this.announcedArriving = false
         this.state = 'running'
         this.events.onDepartAnnounce?.(this.currentStationIndex, this.targetStationIndex)
       }
       return
+    }
+
+    if (this.waitingForPower) {
+      if (this.notch <= 0 && this.speedKmh === 0) return
+      this.waitingForPower = false
     }
 
     // Running: integrate speed from the current controller notch. Braking is
@@ -359,7 +389,7 @@ export class Train {
     const signedError = wrappedSignedDelta(this.progressFraction, marker.tFraction) * this.track.getLength()
 
     const announceDistance = STATIONS[this.targetStationIndex].announceUnitsBefore ?? ARRIVING_ANNOUNCE_DISTANCE
-    if (!this.announcedArriving && distForward < announceDistance) {
+    if (!this.announcedArriving && distForward < Math.min(announceDistance, this.firstLegLimit)) {
       this.announcedArriving = true
       this.events.onArrivingAnnounce?.(this.targetStationIndex)
     }
@@ -374,6 +404,7 @@ export class Train {
       this.events.onMissed?.(this.targetStationIndex, result)
       this.currentStationIndex = this.targetStationIndex
       this.targetStationIndex = nextStationIndex(this.currentStationIndex)
+      this.firstLegLimit = Infinity
       this.announcedArriving = false
     }
   }
