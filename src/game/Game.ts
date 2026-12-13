@@ -20,6 +20,8 @@ import { getRideMotion } from './rideSettings'
 import { controlHaptic, railHaptic, stopRideHaptics } from './rideHaptics'
 import { interpolateLoopProgress, stepAlpha } from './renderInterp'
 import { CabInterior, CAB_FRAMING } from './CabInterior'
+import { CabDriver } from './CabDriver'
+import type { DriverInput } from './driverGestures'
 import { measureFraming, readHudRects, solveFraming, type Framing, type FramingInput } from './framing'
 import { requestedSectors, sectorizeWorld, setSectorsEnabled, type SectorizeReport } from './sectorize'
 import {
@@ -60,7 +62,7 @@ import { Schedule, ON_TIME_TOLERANCE, LATE_TOLERANCE, type ScheduleLevel } from 
 import { registerPool, applySeasonToPool, overcastTarget, precipProfile, type Season, type Weather, type SeasonalPool } from './Seasons'
 import { WORLD_SEED, worldStream } from './Rng'
 import { CANONICAL_SCENARIO, FORCE_CANONICAL, tagGroup, type WorldScenario } from './worldHash'
-import { GFX, activeGfxFlags } from './gfxFlags'
+import { GFX, OPAQUE_ORDER, activeGfxFlags } from './gfxFlags'
 import { CAB_VIEW_EVENT, getCabView, getCabViewSource } from './cabView'
 import { catenaryMasts, enforcePoleClearance, platformStops, poleClearanceReport, utilityPoles, POLE_CLEARANCE } from './poleLayout'
 import { fabricBalconies } from './cityFabricLayout'
@@ -277,6 +279,11 @@ export class Game {
   private consist!: TrainConsist
   private cabRig!: THREE.Group
   private cab!: CabInterior
+  private driver!: CabDriver
+  private readonly driverInput: DriverInput = {
+    speedKmh: 0, notch: 0, doorsOpenAmount: 0, targetStationIndex: 0,
+    distanceToStation: 0, enabled: true,
+  }
   /**
    * Which eye the player is looking through. The train is only BUILT into the
    * world in the outside views, so the default cab view costs exactly what it
@@ -1698,6 +1705,7 @@ export class Game {
     this.train.jumpToApproach(idx, UNITS_BEFORE)
     this.applyRailCondition(idx)
     this.ride.reset()
+    this.driver.gestures.reset()
     stopRideHaptics()
     // The timetable is told the DISTANCE, not a share of the segment: the
     // landing can sit before the previous station altogether (Nishiki→Nara is
@@ -2539,6 +2547,9 @@ export class Game {
     // constants the exterior is built from — that agreement is the point.
     this.cab = new CabInterior(this.scene)
     this.cabRig = this.cab.group
+    // The operator has a separate two-draw budget from the desk itself.
+    this.driver = new CabDriver(GFX.occluder ? OPAQUE_ORDER.cab : 0)
+    this.cabRig.add(this.driver.group)
     // Only worth voicing from inside: outside you cannot hear the cylinders.
     this.cab.onBrakeAir = (d) => {
       if (this.cameraMode === 'cab') audio.brakeAir(d * 12)
@@ -2630,6 +2641,14 @@ export class Game {
       // takes the hour's warmth from it, under ?cabsky=on (opt-in).
       skyTint: this.dayNight.horizonColor,
     })
+    const driver = this.driverInput
+    driver.speedKmh = this.train.speedKmh
+    driver.notch = this.train.notch
+    driver.doorsOpenAmount = this.train.doorsOpenAmount
+    driver.distanceToStation = this.train.distanceToTarget
+    driver.targetStationIndex = this.train.targetStationIndex
+    driver.enabled = GFX.rideMotion && getRideMotion() > 0
+    this.driver.update(dt, driver, this.cab.masterGrip, this.cab.brakeGrip, this.cab.handleLight, this.camera.aspect < 1)
     if (this.train.targetStationIndex !== this.lastDestinationIdx) {
       this.lastDestinationIdx = this.train.targetStationIndex
       // Watch the REPLACEMENT: its upload is a real per-station cost that the
@@ -2877,6 +2896,12 @@ export class Game {
         .addScaledVector(normal, Math.cos(yaw) * dist)
         .addScaledVector(tangent, Math.sin(yaw) * dist)
       eye.y += height
+      // On the low frontal arc the middle car used to aim the lens over the
+      // driver's head. Ease the aim towards the front cab, keeping the orbit
+      // and the rear, side and high views unchanged.
+      const front = THREE.MathUtils.smoothstep(Math.sin(yaw), 0.79, 0.99)
+      const low = 1 - THREE.MathUtils.smoothstep(this.extPitch, EXT_PITCH_MIN, 0.42)
+      focus.addScaledVector(tangent, front * low * CAB_OFFSET)
       this.camMat.lookAt(eye, focus, WORLD_UP)
       this.camera.position.copy(eye)
       this.camera.quaternion.setFromRotationMatrix(this.camMat)

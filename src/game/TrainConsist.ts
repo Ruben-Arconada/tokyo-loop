@@ -8,6 +8,7 @@ import type { RidePose } from './trainRide'
 import { makeScuffedPanelTexture } from './signage.ts'
 import { GFX } from './gfxFlags.ts'
 import { tagGroup } from './worldHash.ts'
+import { exteriorDriverGlass } from './exteriorDriver.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The train itself, seen from outside. Until now the player drove a camera:
@@ -15,7 +16,7 @@ import { tagGroup } from './worldHash.ts'
 // "implied" and the passengers boarded thin air.
 //
 // The shape is the old Japanese commuter EMU — flat cab front with rounded
-// corners, a two-pane windscreen, round headlights low on the skirt, a
+// corners, a panoramic windscreen, round headlights low on the skirt, a
 // destination board above, and a single bright body colour with no livery
 // beyond a band. Doors on BOTH sides, because half the ritual is that only
 // the correct side opens.
@@ -508,7 +509,8 @@ function buildNoseGlass(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = []
   // Panoramic windscreen — the face of the thing. The cab interior builds its
   // own frame from these same numbers.
-  parts.push(box(WINDSCREEN.paneW, WINDSCREEN.paneH, 0.1, 0, WINDSCREEN.centreY, WINDSCREEN.z))
+  const pane = box(WINDSCREEN.paneW, WINDSCREEN.paneH, 0.1, 0, WINDSCREEN.centreY, WINDSCREEN.z)
+  parts.push(pane)
   // Destination board above the screen, and the route board under it.
   parts.push(box(NOSE_BOARD.w, NOSE_BOARD.h, 0.1, 0, NOSE_BOARD.y, WINDSCREEN.z))
   // 運転士側窓 on each flank. The cab cuts this same opening in its interior
@@ -523,7 +525,14 @@ function buildNoseGlass(): THREE.BufferGeometry {
       parts.push(box(0.07, h, len, side * (HALF_W + 0.02), (w.y0 + w.y1) / 2, w.z0 + len / 2))
     }
   }
-  return merge(parts)
+  // Mark only the glass facing out. Box edges, the destination plate and
+  // side windows all share this draw but must never carry the portrait.
+  const geometry = merge(parts)
+  const mask = new Uint8Array(geometry.getAttribute('position').count)
+  const normals = pane.getAttribute('normal')
+  for (let i = 0; i < normals.count; i++) if (normals.getZ(i) > 0) mask[i] = 1
+  geometry.setAttribute('driverPane', new THREE.BufferAttribute(mask, 1))
+  return geometry
 }
 
 /**
@@ -815,7 +824,7 @@ export class TrainConsist {
   private bands: THREE.InstancedMesh
   private glass: THREE.InstancedMesh
   private noses: THREE.InstancedMesh
-  private noseGlass: THREE.InstancedMesh
+  private noseGlass: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
   private bogies: THREE.InstancedMesh
   private leaves: THREE.InstancedMesh
   private doorGlass: THREE.InstancedMesh
@@ -859,7 +868,9 @@ export class TrainConsist {
     this.shells = new THREE.InstancedMesh(buildCarShell(), bodyMat, CAR_COUNT)
     this.glass = new THREE.InstancedMesh(buildCarGlass(), this.glassMat, CAR_COUNT)
     this.noses = new THREE.InstancedMesh(buildNose(), bodyMat, 2)
-    this.noseGlass = new THREE.InstancedMesh(buildNoseGlass(), this.glassMat, 2)
+    const eyeToPane = CAR_OFFSETS[0] + CAR_LEN / 2 + WINDSCREEN.z - CAB_OFFSET
+    const frontGlass = exteriorDriverGlass(this.glassMat, WINDSCREEN.paneH, eyeToPane)
+    this.noseGlass = new THREE.InstancedMesh(buildNoseGlass(), frontGlass, 2)
     this.bogies = new THREE.InstancedMesh(buildBogie(roof), skirtMat, CAR_COUNT * 2)
     this.turnRearBogie = roof
     if (roof && pantograph) {
@@ -952,7 +963,7 @@ export class TrainConsist {
    */
   update(progress: number, doorsOpenAmount: number, doorSide: 'left' | 'right', nightFactor: number, ride?: readonly RidePose[]) {
     // Lit interior after dark, seen through the windows and the open doors.
-    this.glassMat.emissiveIntensity = nightFactor * 0.55
+    this.glassMat.emissiveIntensity = this.noseGlass.material.emissiveIntensity = nightFactor * 0.55
     this.lampMat.emissiveIntensity = 0.5 + nightFactor * 1.6
     if (!this.group.visible) return
 

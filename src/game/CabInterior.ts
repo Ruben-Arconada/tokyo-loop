@@ -20,6 +20,7 @@ import { recordBuildMs } from './buildTimes.ts'
 import { GlassRepaintGate, glassKeyFrost, glassKeyNight } from './glassRepaint'
 import type { CabFraming, CabInstrumentExtent } from './framing'
 import { provideCabInstruments } from './cabView'
+import type { Grip } from './CabDriver'
 
 /**
  * The driver's cab, built from the SAME numbers as the train you see from
@@ -638,6 +639,9 @@ export class CabInterior {
 
   private readonly mascon = new THREE.Object3D()
   private readonly brakeHandle = new THREE.Object3D()
+  readonly masterGrip: Grip = { pivot: this.mascon, arm: 0, spindle: 0 }
+  readonly brakeGrip: Grip = { pivot: this.brakeHandle, arm: 0, spindle: 0 }
+  handleLight!: THREE.Color
   private readonly speedNeedle = new THREE.Object3D()
   /** ブレーキシリンダ — brake cylinder pressure, the needle that RISES as you brake. */
   private readonly bcNeedle = new THREE.Object3D()
@@ -1269,6 +1273,7 @@ export class CabInterior {
    */
   private buildControls() {
     const handleMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
+    this.handleLight = handleMat.color
     this.roomMats.push(handleMat)
     this.disposables.push(handleMat)
 
@@ -1290,6 +1295,9 @@ export class CabInterior {
       // Moving the lens cannot fix a handle between the eye and the text.
       const finished = this.flags.cabFinish
       const spindle = finished ? 0.125 : 0.20
+      const grip = pivot === this.mascon ? this.masterGrip : this.brakeGrip
+      grip.arm = armLen
+      grip.spindle = spindle
       const baseAt = new THREE.Vector3(x, DESK_TOP + 0.075, fwd(finished ? 1.36 : 1.52))
       const base = new THREE.CylinderGeometry(0.115, 0.13, 0.055, 16)
       base.translate(baseAt.x, baseAt.y, baseAt.z)
