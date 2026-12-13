@@ -40,6 +40,26 @@ test('cabina: las inscripciones y el comienzo de la banda roja conservan su valo
   assert.ok(kmh.lines.some(line => line.startsWith('arc(') && line.endsWith(`,${gaugeAngle(MAX_SPEED_KMH / 120)},${gaugeAngle(1)})`)))
 })
 
+test('las cifras del JL 301 dejan esmalte visible entre el número y las graduaciones', () => {
+  const [kmh, kpa] = artwork()
+  for (const dial of [kmh, kpa]) {
+    // Los numerales de 34 y 28 px ocupan hasta 26 y 22 px de tinta.
+    const halfHeight = dial === kmh ? 13 : 11
+    for (const line of dial.lines) {
+      if (!/^fillText\("\d+"/.test(line)) continue
+      const [text, x, y, width] = JSON.parse(`[${line.slice(9, -1)}]`) as [string, number, number, number]
+      const dx = Math.abs(x - 128), dy = Math.abs(y - 128)
+      assert.ok(width >= text.length * (dial === kmh ? 14 : 12), text)
+      // Hasta la esquina más alejada queda dentro de la marca blanca (radio 95).
+      assert.ok(Math.hypot(dx + width / 2, dy + halfHeight) <= 92, text)
+      if (dial === kpa && Number(text) <= 400) {
+        // El arco rojo acaba en el radio 46. Comprobar el borde más cercano.
+        assert.ok(Math.hypot(Math.max(0, dx - width / 2), Math.max(0, dy - halfHeight)) >= 49, text)
+      }
+    }
+  }
+})
+
 test('cabina: las marcas rojas de 0 a 400 kPa coinciden con la calibración real de las agujas', () => {
   const [, kpa] = artwork()
   let red = false

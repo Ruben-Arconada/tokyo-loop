@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as THREE from 'three'
+import { CabDoorControl } from '../src/game/CabDoorControl.ts'
 import { CabDriver, type Grip } from '../src/game/CabDriver.ts'
 import type { DriverInput } from '../src/game/driverGestures.ts'
 
@@ -76,10 +77,10 @@ test('crafted cuffs stay static during a check and both finishes follow the same
     assert.ok(after.driver.right.quaternion.equals(before.driver.right.quaternion))
     for (const name of ['position', 'color']) {
       const attr = after.driver.right.geometry.getAttribute(name) as THREE.BufferAttribute
-      // Only the four fingers may be rewritten, each with nine 8-vertex rings.
+      // Include the opposing thumb and knuckles in the old 288-vertex upload cap.
       assert.equal(attr.updateRanges.length, 1)
-      assert.ok(attr.updateRanges[0].count <= 4 * 9 * 8 * 3)
-      assert.ok(attr.updateRanges[0].start >= attr.array.length - (4 * 9 + 8) * 8 * 3)
+      assert.ok(attr.updateRanges[0].count <= 288 * 3)
+      assert.ok(attr.updateRanges[0].start >= attr.array.length - 288 * 3)
       assert.ok(attr.array.every(Number.isFinite))
       if (name === 'color') assert.ok(attr.array.every(c => c >= 0 && c <= 1))
     }
@@ -87,4 +88,118 @@ test('crafted cuffs stay static during a check and both finishes follow the same
   assert.deepEqual(after.driver.right.geometry.getAttribute('color').array, colors)
   before.driver.dispose()
   after.driver.dispose()
+})
+
+test('both gloves are sewn continuously, with only the upper sleeve left open', () => {
+  const { driver } = driverFixture()
+  for (const { geometry } of [driver.left,driver.right]) {
+    const index = geometry.index!.array
+    const positions = geometry.getAttribute('position')
+    const edges = new Map<number, number[]>()
+    // Both faces sharing an edge must walk it in opposite directions.
+    for (let i = 0; i < index.length; i += 3) {
+      for (let j = 0; j < 3; j++) {
+        const a = index[i+j], b = index[i+(j+1)%3]
+        const key = Math.min(a,b)*positions.count + Math.max(a,b)
+        const uses = edges.get(key) ?? []
+        uses.push(a < b ? 1 : -1)
+        edges.set(key, uses)
+      }
+    }
+    let open = 0
+    for (const [key, uses] of edges) {
+      if (uses.length === 1) {
+        const a = Math.floor(key / positions.count), b = key % positions.count
+        assert.ok(positions.getZ(a) > 1 && positions.getZ(b) > 1, `open seam ${a}–${b}`)
+        open++
+      } else {
+        assert.equal(uses.length, 2)
+        assert.equal(uses[0], -uses[1])
+      }
+    }
+    assert.equal(open, 10)
+    assert.equal(positions.count - edges.size + index.length/3, 1)
+  }
+  driver.dispose()
+})
+
+test('thumb and fingertips wrap the cylindrical band of each handle at every detent', () => {
+  const { driver, master, brake, step } = driverFixture()
+  const v = new THREE.Vector3()
+  const up = new THREE.Vector3(0,1,0)
+  for (let notch = -8; notch <= 5; notch++) {
+    master.pivot.rotation.y = 0.20 + Math.max(0,notch)/5*0.85
+    brake.pivot.rotation.y = -0.18 - Math.max(0,-notch)/8*0.95
+    step(0)
+    for (const mesh of [driver.left,driver.right]) {
+      const positions = mesh.geometry.getAttribute('position')
+      let thumb = false, fingers = false
+      for (let i = 0; i < positions.count; i++) {
+        // Remove the yaw about the knob but retain wrist roll and pitch.
+        v.fromBufferAttribute(positions,i).multiply(mesh.scale).applyQuaternion(mesh.quaternion)
+        v.applyAxisAngle(up,-mesh.rotation.y)
+        if (v.y < -0.024 || v.y > 0.027) continue
+        const r = Math.hypot(v.x,v.z)
+        assert.ok(r >= 0.051, `inside handle at vertex ${i}`)
+        if (r > 0.053) continue
+        if (Math.abs(v.z) < 0.01 && (mesh === driver.left ? v.x > 0 : v.x < 0)) thumb = true
+        if (v.z < -0.05) fingers = true
+      }
+      assert.ok(thumb && fingers, 'missing grip on side or front of knob')
+    }
+  }
+  driver.dispose()
+})
+
+/** Test the moving triangles themselves, including the blends between poses.
+ * A detached fingertip can still pass a bounding-box or socket test. */
+function checkFolds(geometry: THREE.BufferGeometry) {
+  const positions = geometry.getAttribute('position'), index = geometry.index!.array
+  const vertices = Array.from({length: positions.count}, (_,i) => new THREE.Vector3().fromBufferAttribute(positions,i))
+  const faces = Array.from({length: index.length/3}, (_,i) => {
+    const points = [vertices[index[i*3]],vertices[index[i*3+1]],vertices[index[i*3+2]]]
+    assert.ok(new THREE.Triangle(...points).getArea() > 1e-9, `collapsed face ${i}`)
+    return { points, box: new THREE.Box3().setFromPoints(points) }
+  })
+  const ray = new THREE.Ray(), hit = new THREE.Vector3()
+  function crosses(from: THREE.Vector3[], to: THREE.Vector3[]) {
+    for (let i = 0; i < 3; i++) {
+      ray.origin.copy(from[i])
+      const length = ray.direction.subVectors(from[(i+1)%3], from[i]).length()
+      ray.direction.normalize()
+      if (!ray.intersectTriangle(to[0],to[1],to[2],false,hit)) continue
+      const distance = hit.distanceTo(ray.origin)
+      if (distance > 1e-8 && distance < length-1e-8) return true
+    }
+    return false
+  }
+  for (let i = 0; i < faces.length; i++) {
+    const a = faces[i]
+    for (let j = 0; j < i; j++) {
+      const b = faces[j]
+      if (!a.box.intersectsBox(b.box) || a.points.some(v => b.points.includes(v))) continue
+      assert.ok(!crosses(a.points,b.points) && !crosses(b.points,a.points), `faces ${i} and ${j} intersect`)
+    }
+  }
+}
+
+test('fingers clear the palm and one another through pressing, pointing and returning', () => {
+  const { driver, master, brake, state } = driverFixture()
+  const door = new CabDoorControl()
+  const light = new THREE.Color()
+  const hands = [driver.left,driver.right]
+  const versions = [-1,-1]
+  state.notch = 4
+  driver.gestures.pressDoor('open')
+  for (let frame = 0; frame <= 40; frame++) {
+    driver.update(1/30, state, master, brake, light, false, door)
+    hands.forEach(({ geometry }, i) => {
+      const { version } = geometry.getAttribute('position') as THREE.BufferAttribute
+      if (version === versions[i]) return
+      checkFolds(geometry)
+      versions[i] = version
+    })
+  }
+  assert.ok(versions.every(n => n >= 9), 'both hands must reach intermediate poses')
+  driver.dispose()
 })

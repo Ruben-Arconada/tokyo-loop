@@ -1257,32 +1257,38 @@ export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false, c
       ctx.lineTo(x2, y2)
       ctx.stroke()
       if (major && numerals) {
-        // Leave air between the three-digit labels and the long ticks,
-        // especially where the pointer reaches the right hand side.
-        const labelRadius = recessed ? (opts.inner ? 74 : 76) : radius - (finished ? 32 : 27)
-        const [tx, ty] = polar(a, labelRadius)
         ctx.fillStyle = color
-        if (recessed) ctx.font = `700 ${opts.inner ? 24 : 30}px "Arial Narrow", Arial, sans-serif`
+        if (recessed) ctx.font = `700 ${opts.inner ? 28 : 34}px "Arial Narrow", Arial, sans-serif`
         else ctx.font = finished && !opts.inner ? '700 27px Arial, sans-serif' : '700 21px Arial, sans-serif'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         const label = String(Math.round(value))
         if (recessed) {
-          // Print the zero beside the resting pointer, leaving its
-          // calibration mark on the same axis as every other tick.
-          const inset = value === 0 ? 11 : 0
-          ctx.fillText(label, tx + inset, ty + inset, opts.inner ? 41 : 36)
-        } else if (finished && opts.inner) ctx.fillText(label, tx, ty, 45)
-        else ctx.fillText(label, tx, ty)
+          // Project the upright number's box onto its tick. Leave four
+          // texels of dark enamel even at 100, 120 and 1000, without
+          // squeezing the digits together on a small screen.
+          const width = label.length * (opts.inner ? 13 : 15)
+          const halfHeight = opts.inner ? 11 : 13
+          const reach = Math.abs(Math.cos(a)) * width / 2 + Math.abs(Math.sin(a)) * halfHeight
+          const [tx, ty] = polar(a, Math.min(70, inner - reach - 4))
+          // Keep the zero beside the resting pointer.
+          const inset = value === 0 ? 14 : 0
+          ctx.fillText(label, tx + inset, ty + inset, width)
+        } else {
+          const [tx, ty] = polar(a, radius - (finished ? 32 : 27))
+          if (finished && opts.inner) ctx.fillText(label, tx, ty, 45)
+          else ctx.fillText(label, tx, ty)
+        }
       }
     }
   }
 
   drawScale(opts.max, opts.majorEvery, c - (finished ? 17 : 11), ink, true)
-  if (opts.inner) drawScale(opts.inner.max, opts.inner.majorEvery, c - (finished ? 80 : 59), opts.inner.color, false)
+  // The red scale sits just inside the 200 and 400 labels.
+  if (opts.inner) drawScale(opts.inner.max, opts.inner.majorEvery, c - (recessed ? 82 : finished ? 80 : 59), opts.inner.color, false)
 
   ctx.fillStyle = recessed ? '#e7e2c9' : finished ? '#c4dfdb' : 'rgba(232,236,242,0.72)'
-  ctx.font = finished ? '700 22px Arial, sans-serif' : '600 17px Arial, sans-serif'
+  ctx.font = recessed ? '700 24px Arial, sans-serif' : finished ? '700 22px Arial, sans-serif' : '600 17px Arial, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(opts.unit, c, c + (recessed ? 86 : finished ? 63 : 46))

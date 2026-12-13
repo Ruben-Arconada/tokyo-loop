@@ -15,6 +15,8 @@
 // until 0.2.0 and is now a texture on the 3D glass: see GlassState below.)
 // ————————————————————————————————————————————————————————————————
 
+import type { WindscreenClip } from './windscreenClip.ts'
+
 interface Drop {
   x: number
   y: number
@@ -74,8 +76,6 @@ export class WindshieldFX {
   private lastFlare = 0
   /** A mode switch (cab ↔ outside) leaves paint beyond the clip — clear it once. */
   private lastWasClipped = false
-  /** The pane's rect cut to the screen, reused every frame (see update). */
-  private readonly clipOnScreen = { x0: 0, y0: 0, x1: 0, y1: 0 }
   /** Last frame's pane rect in pixels — the clear must cover ITS union with the new one. */
   private lastPx0 = 0
   private lastPy0 = 0
@@ -121,26 +121,9 @@ export class WindshieldFX {
    * @param snow true = flakes that melt, false = drops that trickle
    * @param speed01 0..1 of line speed — drives the upward/outward smear
    * @param visible false outside the cab view (the glass belongs to the cab)
+   * @param clip projected pane already clipped to the viewport, in NDC
    */
-  /**
-   * `clip` is the windscreen in normalised device coords. Drops are born inside
-   * it and drawing is clipped to it, so rain stays on the glass instead of
-   * running down the instrument panel. Null = the whole canvas (no pane to
-   * clip to); Game always hands the pane in while the cab is on screen.
-   */
-  update(dt: number, intensity: number, snow: boolean, speed01: number, visible: boolean, clip: { x0: number; y0: number; x1: number; y1: number } | null = null, glass: GlassState | null = null) {
-    // The pane, cut to the screen. The wide cab view (D4-1) crops the glass's
-    // corners off the frame at 4:3; drops born off-canvas would be rain
-    // nobody sees, and the clear rect would reach past the canvas. Under the
-    // classic lens the pane is always inside, so this changes nothing there.
-    if (clip) {
-      const c = this.clipOnScreen
-      c.x0 = Math.max(-1, clip.x0)
-      c.y0 = Math.max(-1, clip.y0)
-      c.x1 = Math.min(1, clip.x1)
-      c.y1 = Math.min(1, clip.y1)
-      clip = c
-    }
+  update(dt: number, intensity: number, snow: boolean, speed01: number, visible: boolean, clip: WindscreenClip | null = null, glass: GlassState | null = null) {
     // Outside the cab there is no glass, so there is nothing to draw ON. This
     // used to only stop new drops being born: the ones already on the pane
     // kept being painted — unclipped now, over the whole exterior or platform
@@ -151,7 +134,7 @@ export class WindshieldFX {
     // on a pane nobody is looking at, and the pane is as wet when the camera
     // comes back as it was when it left. Clearing them would hand back a dry
     // windscreen in the middle of a downpour and take seconds to bead again.
-    if (!visible) {
+    if (!visible || clip?.count === 0) {
       if (this.shown) {
         this.shown = false
         this.canvas.style.display = 'none'
@@ -236,9 +219,7 @@ export class WindshieldFX {
       this.lastPx1 = px1
       this.lastPy1 = py1
       ctx.save()
-      ctx.beginPath()
-      ctx.rect(px0, py0, px1 - px0, py1 - py0)
-      ctx.clip()
+      clip.clipCanvas(ctx, this.w, this.h)
       if (flare > 0.01) {
         const fx = glass!.flareX * 0.5 * this.w + this.w * 0.5
         const fy = this.h * 0.5 - glass!.flareY * 0.5 * this.h

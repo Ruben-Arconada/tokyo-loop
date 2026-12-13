@@ -481,6 +481,61 @@ test('JL 301: el recuerdo queda en el montante y el acabado reutiliza el presupu
   }
 })
 
+test('JL 301: tablero continuo, esmalte sin estirar y herrajes sin restos del atlas', () => {
+  const cab = new CabInterior(new THREE.Scene(), { ...LEGACY, cabFinish: true, cabCraft: true, cabPatina: true, cabDriver: true })
+  const [, { mesh: desk }, { mesh: fittings }] = roomMeshes(cab)
+  const top = CAB_ROOM.desk.top
+  const probe = (x: number, ahead: number, target = desk) =>
+    new THREE.Raycaster(new THREE.Vector3(x, top + .28, -ahead), new THREE.Vector3(0, -1, 0)).intersectObject(target, false)
+  // Former clip, switch bank, right tray and peg. All four must be flush.
+  for (const [x, ahead] of [[-1.20, 1.50], [-1.24, 1.16], [1.22, 1.20], [.90, 1.22]]) {
+    assert.ok(Math.abs(probe(x, ahead)[0].point.y - (top + .045)) < 1e-5)
+  }
+  const { width, height } = (desk.material as THREE.MeshBasicMaterial).map!.image as HTMLCanvasElement
+  const uv = probe(0, 1.40)[0].uv!
+  const across = Math.abs(probe(.20, 1.40)[0].uv!.x - uv.x) * width
+  const along = Math.abs(probe(0, 1.60)[0].uv!.y - uv.y) * height
+  assert.ok(across > 1 && Math.abs(across / along - 1) < .02, 'misma escala en los dos ejes')
+  const caps = fittings.geometry.getAttribute('uv')
+  for (let i = 0; i < caps.count; i++) {
+    assert.equal(caps.getX(i), caps.getX(0))
+    assert.equal(caps.getY(i), caps.getY(0))
+  }
+  // The marks should sit on the control, not hang free of it.
+  for (const [x, count, start, sweep] of [[-.62, 6, .20, .85], [.62, 9, -.18, -.95]]) {
+    for (let j = 0; j < count; j++) {
+      const a = start + sweep * j / (count - 1)
+      const hits = probe(x - .085 * Math.sin(a), 1.36 + .085 * Math.cos(a), fittings)
+      assert.ok(hits.some(h => Math.abs(h.point.y - top - .104) < 1e-5))
+      assert.ok(hits.some(h => Math.abs(h.point.y - top - .103) < 1e-5))
+    }
+  }
+  cab.dispose()
+})
+
+test('JL 301: los voltímetros laterales mantienen la proporción del dibujo y quedan bajo el marcador', () => {
+  const cab = new CabInterior(new THREE.Scene(), { ...LEGACY, cabFinish: true, cabCraft: true, cabPatina: true })
+  let panels = 0
+  cab.group.traverse(obj => {
+    if (!(obj instanceof THREE.Mesh) || !obj.material.map) return
+    const { width, height } = obj.material.map.image
+    if (width !== 256 || height !== 512) return
+    const pos = obj.geometry.getAttribute('position')
+    for (const side of [-1, 1]) {
+      const bounds = new THREE.Box3()
+      for (let i = 0; i < pos.count; i++) {
+        if (pos.getX(i) * side > 0) bounds.expandByPoint(new THREE.Vector3().fromBufferAttribute(pos, i))
+      }
+      const size = bounds.getSize(new THREE.Vector3())
+      assert.ok(Math.abs(size.z / size.y - width / height) < 1e-5)
+      assert.ok(bounds.max.y < .34)
+      panels++
+    }
+  })
+  assert.equal(panels, 2)
+  cab.dispose()
+})
+
 test('pulsador de puertas: el índice sigue el recorrido físico de apertura y cierre, sin mallas nuevas', () => {
   const worst = new CabInterior(new THREE.Scene(), { ...ON, cabDriver: true, cabFinish: false })
   assert.ok(worst.report.triangles <= 3462, 'el pulsador cabe incluso con el pupitre antiguo y el horneado')

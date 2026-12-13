@@ -9,6 +9,7 @@ import { arcStarts, arcVisible, SLEEPER_ARCS } from './trackArcs'
 import { focalPixels } from './projectedSize'
 import { Train, notchLabel, MAX_NOTCH, MAX_SPEED_KMH, SPEED_SCALE, OPEN_INSTANT_SECONDS, OPEN_QUICK_SECONDS, CLOSE_HURRY_SECONDS, railAdvisoryKmh, isSharpDeparture, type DoorActionInfo, type RailCondition } from './Train'
 import { WindshieldFX } from './WindshieldFX'
+import { WindscreenClip } from './windscreenClip.ts'
 import { City, PLATFORM_GEOM } from './City'
 import { CCTV_AIM, CCTV_BACK, CCTV_HEIGHT, CCTV_LATERAL, CCTV_PITCH_MAX, CCTV_PITCH_MIN, CCTV_YAW_LIMIT } from './cctvMount'
 import { Passengers, type PassengerContext } from './Passengers'
@@ -416,8 +417,8 @@ export class Game {
   private npcReportAccum = 0
   /** Track fractions of the station markers, for the district of the eye's zone (streetLife.zoneOfT). */
   private streetMarkers: number[] = []
-  /** Reused every rainy frame — the windscreen's screen-space box. */
-  private readonly wsClip = { x0: -1, y0: -1, x1: 1, y1: 1 }
+  /** Reused projected aperture, shared by the glass effects and the cab weather mask. */
+  private readonly wsClip = new WindscreenClip()
   /** What the cab asks of the pane beyond the weather: frost, flare. */
   private readonly glassState = { frost: 0, flare: 0, flareX: 0, flareY: 0, coreMul: 1 }
   /** Blended 0..1 urbanity at the cab, refreshed each frame by f:ambience. */
@@ -3808,13 +3809,12 @@ export class Game {
       }
     }
     perfPhase('f:camera', () => this.updateCameraFromTrain())
-    this.precipitation.setCabView(this.cameraMode === 'cab')
     perfPhase('f:precip', () => this.precipitation.update(dt, this.camera.position, this.dayNight.nightFactor))
     perfPhase('f:windshield', () => {
       // The head's pose was applied to the camera earlier this frame, but
       // matrixWorldInverse is only refreshed by render() — one frame late.
       // Rubén read that lag as the overlay "accompanying" his look-around:
-      // refresh it here so the clip rect and the flare are projected with
+      // refresh it here so the clip polygon and the flare are projected with
       // the SAME pose this frame will draw. render() redoes this anyway.
       this.camera.updateMatrixWorld()
       this.camera.matrixWorldInverse.copy(this.camera.matrixWorld).invert()
@@ -3823,6 +3823,7 @@ export class Game {
         this.cabRig.updateWorldMatrix(false, false)
         this.cab.windscreenNdc(this.camera, this.wsClip)
       }
+      this.precipitation.setCabView(this.cameraMode === 'cab' ? this.wsClip.cabFromView : null)
       // Frost creeps in and thaws slowly — winter's grip on the pane, gone
       // inside the tunnel where the air is milder than the open ring.
       const frostGoal = this.season === 'winter' ? (this.wsSnow && this.wsIntensity > 0.02 ? 0.85 : 0.5) * (1 - this.tunnelF) : 0

@@ -1,5 +1,6 @@
 /** Static print and contact shading for the JL 301. These passes share the
  * existing canvas sheets, including their mipmaps and room lighting. */
+import * as THREE from 'three'
 import { mulberry32 } from './Rng.ts'
 
 type Ink = string | CanvasGradient
@@ -16,6 +17,26 @@ function disc(ctx: Ctx, x: number, y: number, r: number, ink: Ink) {
   ctx.beginPath()
   ctx.arc(x, y, r, 0, Math.PI * 2)
   ctx.fill()
+}
+
+/** 3.44 × .99 m of painted steel. Match texel density in both directions
+ * so a circle under a handle stays round and the edge never streaks. */
+export const WORKTOP = { x: 8, y: 148, w: 139, h: 40 } as const
+
+/** A quiet, matt lining with a diffuse reflection from the side windows.
+ * The old tiled scratch marks looked like snow even with clear skies. */
+export function paintLining(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 4
+  canvas.height = 64
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = band(ctx, 0, 0, 0, 64, [
+    [0, '#1d2622'], [.23, '#29332e'], [.48, '#303933'], [.78, '#242d28'], [1, '#1d2622'],
+  ])
+  ctx.fillRect(0, 0, 4, 64)
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
 }
 
 /** Light through the windscreen catches the rolled lip. Keep the wells
@@ -78,18 +99,31 @@ export function finishEnamel(ctx: Ctx, width: number, X: (metres: number) => num
       ctx.fillRect(x + dx - 2, 101, 4, 1)
     }
   }
-  // The atlas return was stretched over the entire writing surface. Give
-  // its sides a separate neutral strip and the top its own local shadows.
-  ctx.fillStyle = band(ctx, 0, 144, 0, 14, [[0, '#73857c'], [.23, '#455f53'], [1, '#1a2928']])
-  ctx.fillRect(0, 144, width, 14)
-  ctx.fillStyle = band(ctx, 0, 158, 0, 34, [
-    [0, '#081613'], [.22, '#273e35'], [.6, '#526457'], [.97, '#20362f'], [1, '#131e1d'],
+  // Each return has its own swatch, separated by wide mip gutters.
+  ctx.fillStyle = band(ctx, 0, 150, 0, 36, [
+    [0, '#172622'], [.12, '#2b4139'], [.28, '#495e54'], [.93, '#253b34'], [1, '#162622'],
   ])
-  ctx.fillRect(0, 158, width, 34)
-  for (let i = 0; i < 1300; i++) {
-    ctx.fillStyle = i % 2 ? '#fff2d410' : '#02130218'
-    ctx.fillRect(rnd() * width, 158 + rnd() * 34, 1 + rnd() * 3, 0.6)
-  }
+  ctx.fillRect(0, 144, width, 48)
+  ctx.fillStyle = band(ctx, 0, 150, 0, 36, [
+    [0, '#4c6355'], [.10, '#889683'], [.17, '#3c5249'], [.62, '#263a32'], [.85, '#192724'], [1, '#101e1c'],
+  ])
+  ctx.fillRect(672, 144, 192, 48)
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(880, 144, 144, 48)
+
+  // One uninterrupted field of satin paint. Only the raised housing
+  // and the two control bases occlude the light from the windshield.
+  const { x, y, w, h } = WORKTOP
+  ctx.fillStyle = band(ctx, x, y, 0, h, [
+    [0, '#0f201e'], [.19, '#21362f'], [.29, '#283d35'], [.43, '#4d6256'],
+    [.68, '#53695c'], [.94, '#43584d'], [1, '#24372f'],
+  ])
+  ctx.fillRect(0, 144, 160, 48)
+  ctx.fillStyle = band(ctx, x, y, w, 0, [
+    [0, '#0d2019ac'], [.09, '#0a1a192b'], [.31, '#d4dbc20b'], [.62, '#b8ddd816'],
+    [.86, '#33452a08'], [1, '#000c0b9a'],
+  ])
+  ctx.fillRect(0, 144, 160, 48)
   ctx.restore()
 }
 
@@ -97,7 +131,7 @@ export function paintHandleWell(ctx: Ctx, x: number, y: number, scaleX: number, 
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(scaleX, scaleY)
-  const shadow = ctx.createRadialGradient(0, 0, .11, 0, .023, .21)
+  const shadow = ctx.createRadialGradient(0, 0, .13, 0, .016, .205)
   shadow.addColorStop(0, '#030a0add')
   shadow.addColorStop(.33, '#04100f83')
   shadow.addColorStop(1, '#03160c00')

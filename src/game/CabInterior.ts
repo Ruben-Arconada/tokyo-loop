@@ -21,7 +21,7 @@ import { GlassRepaintGate, glassKeyFrost, glassKeyNight } from './glassRepaint'
 import type { CabFraming, CabInstrumentExtent } from './framing'
 import { provideCabInstruments } from './cabView'
 import type { Grip } from './CabDriver'
-import { CHARM, PAPER_WIDTH, finishEnamel, paintHandleWell } from './deskCraft.ts'
+import { CHARM, PAPER_WIDTH, WORKTOP, finishEnamel, paintHandleWell, paintLining } from './deskCraft.ts'
 import { CabDoorControl } from './CabDoorControl.ts'
 import { mulberry32 } from './Rng.ts'
 
@@ -120,6 +120,16 @@ const BINNACLE_T = 0.09
 const BINNACLE_FACE = BINNACLE_T / 2 + 0.012
 /** Thickness of the interior lining (walls, header, roof): its inner faces sit half of it inside each plane. */
 const LINING_T = 0.11
+const BLIND_RADIUS = 0.05
+const BLIND_Y = SCREEN_TOP - 0.10
+// The far lip of the opening occludes its edges when looking across the
+// desk. The stowed blind hides the top strip even when looking straight on.
+const VISIBLE_WINDSCREEN = {
+  halfW: WINDSCREEN.outer,
+  top: BLIND_Y - BLIND_RADIUS,
+  bottom: SCREEN_BOTTOM,
+  z: SCREEN_Z - LINING_T / 2,
+}
 /** The inner faces of the header and the roof lining — where the cabceil fabrication hangs. */
 const HEADER_FACE_Z = SCREEN_Z + LINING_T / 2
 const ROOF_FACE_Y = CEIL - LINING_T / 2
@@ -178,11 +188,14 @@ const CAB_SAMPLES = apertureSamples(CAB_ROOM)
 /** Read once at construction. Older art comparisons pass the pre-finish flags. */
 export type CabFlags = Pick<GfxFlags, 'cabBake' | 'cabCeil' | 'cabSky'> & Partial<Pick<GfxFlags, 'cabFinish' | 'cabDriver' | 'cabPatina' | 'cabCraft'>>
 
-// A single sheet replaces the 256² scuff repeat. Top 144 rows: the sloped
-// instrument panel, in its own metres. Bottom 48: plain enamel on the rest
-// of the desk. This adds 0.67 MiB including mips, no sampler or draw.
+// One static sheet. The lower 48 rows fit a plan view of the top at the
+// correct aspect, the return of the front lip and neutral hardware samples.
 const DESK_FACE_W = DESK_HALF_W * 1.86
 const DESK_ATLAS = { width: 1024, height: 192, face: 144 } as const
+const GRIP_X = .62
+const GRIP_Z = fwd(1.36)
+const powerAngle = (amount: number) => .20 + amount * .85
+const brakeAngle = (amount: number) => -.18 - amount * .95
 
 function makeDeskFinish(doorButton: boolean, patina: boolean, crafted: boolean): THREE.CanvasTexture {
   const { width, height, face } = DESK_ATLAS
@@ -254,7 +267,11 @@ function makeDeskFinish(doorButton: boolean, patina: boolean, crafted: boolean):
     shadow.addColorStop(0.42, 'rgba(0,6,9,0.93)')
     shadow.addColorStop(1, 'rgba(0,6,9,0)')
     ctx.fillStyle = shadow
-    ctx.fillRect(X(x) - 78, 14, 156, 126)
+    if (crafted) {
+      // The speed dial shadow is larger than the pressing. Let it fade
+      // all the way round the rim, without a rectangular cut at the top.
+      ctx.fillRect(X(x) - 80, 0, 164, face)
+    } else ctx.fillRect(X(x) - 78, 14, 156, 126)
   }
   // Enamel line-colour inlays and slotted screws.
   for (const x of [-1.02, 0.94]) {
@@ -300,7 +317,7 @@ function makeDeskFinish(doorButton: boolean, patina: boolean, crafted: boolean):
     ctx.fillStyle = edge
     ctx.fillRect(0, 0, width, height)
     const grain = mulberry32(0x301cafe)
-    for (const ink of crafted ? ['#060c0e13', '#ffedcf0e'] : ['#060c0e21', '#ffedcf1f']) {
+    if (!crafted) for (const ink of ['#060c0e21', '#ffedcf1f']) {
       ctx.fillStyle = ink
       for (let n = 0; n < 6800; n++) ctx.fillRect(Math.floor(grain() * width), Math.floor(grain() * height), 2, 1)
     }
@@ -321,17 +338,17 @@ function makeDeskFinish(doorButton: boolean, patina: boolean, crafted: boolean):
     ctx.font = 'bold 17px monospace'
     ctx.fillText('JL 301', X(0.945), 128)
   }
-  // Brushing is deterministic and faint enough to disappear into the mips.
-  for (let y = 0; y < height; y += 3) {
+  // The old comparison uses streaks across every surface.
+  if (!crafted) for (let y = 0; y < height; y += 3) {
     ctx.fillStyle = 'rgba(225,237,226,0.035)'
     ctx.fillRect(0, y, width, 1)
   }
   if (crafted) {
     finishEnamel(ctx, width, X, doorButton)
-    const sx = width / (2 * DESK_HALF_W)
-    const sy = 30 / (DESK_NEAR_Z - DESK_FAR_Z)
-    for (const x of [-.62, .62]) {
-      paintHandleWell(ctx, width / 2 + x * sx, 160 + (fwd(1.36) - DESK_FAR_Z) * sy, sx, sy)
+    const sx = WORKTOP.w / (2 * DESK_HALF_W)
+    const sy = WORKTOP.h / (DESK_NEAR_Z - DESK_FAR_Z)
+    for (const x of [-GRIP_X, GRIP_X]) {
+      paintHandleWell(ctx, WORKTOP.x + WORKTOP.w / 2 + x * sx, WORKTOP.y + (GRIP_Z - DESK_FAR_Z) * sy, sx, sy)
     }
   }
   const tex = new THREE.CanvasTexture(canvas)
@@ -342,15 +359,21 @@ function makeDeskFinish(doorButton: boolean, patina: boolean, crafted: boolean):
 function deskUvs(g: THREE.BufferGeometry, binnacle: boolean, crafted: boolean, writingSurface: boolean) {
   const uv = g.getAttribute('uv')
   const normal = g.getAttribute('normal')
-  const { height, face } = DESK_ATLAS
+  const { width, height, face } = DESK_ATLAS
   for (let i = 0; i < uv.count; i++) {
     // After rotation only the panel's front has a z-normal above 0.9.
     const front = binnacle && normal.getZ(i) > 0.9
     const v = uv.getY(i)
     if (front) uv.setY(i, 1 - (1 - v) * face / height)
     else if (!crafted) uv.setY(i, (5 + v * (height - face - 10)) / height)
-    else if (writingSurface && normal.getY(i) > 0.9) uv.setY(i, 1 - (160 + (1 - v) * 30) / height)
-    else uv.setY(i, 1 - (147 + (1 - v) * 8) / height)
+    else if (writingSurface && normal.getY(i) > 0.9) {
+      uv.setXY(i, (WORKTOP.x + uv.getX(i) * WORKTOP.w) / width, 1 - (WORKTOP.y + (1 - v) * WORKTOP.h) / height)
+    } else {
+      // The narrow returns get their own vertical shading. Do not spread
+      // the entire width of the atlas over a 1 cm part or a circular cap.
+      const sample = writingSurface ? .75 : .50
+      uv.setXY(i, sample, 1 - (150 + (1 - v) * 36) / height)
+    }
   }
 }
 
@@ -780,8 +803,9 @@ export class CabInterior {
       ? makeDeskFinish(!!this.flags.cabDriver, !!this.flags.cabPatina, !!this.flags.cabCraft)
       : makeScuffedPanelTexture('#3d4440')
     if (!this.flags.cabFinish) panelTex.repeat.set(5, 5)
-    const darkTex = makeScuffedPanelTexture('#272c28')
-    darkTex.repeat.set(7, 7)
+    const satin = this.flags.cabFinish && this.flags.cabCraft
+    const darkTex = satin ? paintLining() : makeScuffedPanelTexture('#272c28')
+    if (!satin) darkTex.repeat.set(7, 7)
     this.disposables.push(panelTex, darkTex)
 
     // A real cab IS dark against a bright outside, and that contrast is what
@@ -1073,9 +1097,9 @@ export class CabInterior {
     // in a Japanese cab, and it gives the header a volume that stops the whole
     // frame reading as cardboard.
     {
-      const roll = new THREE.CylinderGeometry(0.05, 0.05, WINDSCREEN.paneW * 0.92, 10)
+      const roll = new THREE.CylinderGeometry(BLIND_RADIUS, BLIND_RADIUS, WINDSCREEN.paneW * 0.92, 10)
       roll.rotateZ(Math.PI / 2)
-      roll.translate(0, SCREEN_TOP - 0.10, SCREEN_Z + 0.11)
+      roll.translate(0, BLIND_Y, SCREEN_Z + 0.11)
       parts.push(roll)
     }
 
@@ -1122,7 +1146,7 @@ export class CabInterior {
     const midZ = (DESK_NEAR_Z + DESK_FAR_Z) / 2
     const segs = this.bakeSegs
 
-    // Top slab, tipped very slightly toward the driver so light rakes across it.
+    // Level top slab, continuous from one control to the other.
     // Held at its legacy value under the window bake, like everything the
     // instruments sit in: the strip of it in frame is the floor of the dials'
     // surround, and lighting it moved their contrast (Lena's gate). It is the
@@ -1144,19 +1168,14 @@ export class CabInterior {
       parts.push(bakeKind(box(0.09, BINNACLE_H * 0.8, 0.28, side * DESK_HALF_W * 0.95, DESK_TOP + 0.17, DESK_FAR_Z + 0.07), BAKE_KIND.keep))
     }
 
-    // 時刻表 — the timetable clip on the driver's side, a small angled ledge.
-    parts.push(bakeKind(tilted(0.32, 0.02, 0.22, 0.30, -1.2, DESK_TOP + 0.07, fwd(1.5)), BAKE_KIND.keep))
-
-    // The desk between the binnacle and its near edge was a bare slab, which is
-    // the one place a low-poly cab looks unfinished: a big flat surface with
-    // nothing on it, right where the eye rests. These are the odds and ends a
-    // desk actually carries — a switch bank, the horn plunger, a document tray.
-    const bank = bakeKind(tilted(0.46, 0.035, 0.20, 0.16, -1.24, DESK_TOP + 0.06, fwd(1.16)), BAKE_KIND.keep)
-    parts.push(bank)
-    // Full timetable tray. The old 30×17 cm block claimed to be a document
-    // holder but could not visibly hold even one sheet from this camera.
-    parts.push(tilted(0.50, 0.025, 0.34, 0.30, 1.22, DESK_TOP + 0.075, fwd(1.2)))
-    parts.push(box(0.055, 0.075, 0.055, 0.9, DESK_TOP + 0.08, fwd(1.22)))
+    // The switches and clipped paper now have their own mounts on the
+    // upright panel. Keep the abandoned blocks only for the old comparison.
+    if (!this.flags.cabFinish || !this.flags.cabCraft) {
+      parts.push(bakeKind(tilted(0.32, 0.02, 0.22, 0.30, -1.2, DESK_TOP + 0.07, fwd(1.5)), BAKE_KIND.keep))
+      parts.push(bakeKind(tilted(0.46, 0.035, 0.20, 0.16, -1.24, DESK_TOP + 0.06, fwd(1.16)), BAKE_KIND.keep))
+      parts.push(tilted(0.50, 0.025, 0.34, 0.30, 1.22, DESK_TOP + 0.075, fwd(1.2)))
+      parts.push(box(0.055, 0.075, 0.055, 0.9, DESK_TOP + 0.08, fwd(1.22)))
+    }
 
     parts.push(...this.trim)
     if (this.flags.cabFinish) for (const part of parts) deskUvs(part, part === panel, !!this.flags.cabCraft, part === top)
@@ -1383,25 +1402,40 @@ export class CabInterior {
       const grip = pivot === this.mascon ? this.masterGrip : this.brakeGrip
       grip.arm = armLen
       grip.spindle = spindle
-      const baseAt = new THREE.Vector3(x, DESK_TOP + 0.075, fwd(finished ? 1.36 : 1.52))
-      const base = new THREE.CylinderGeometry(0.115, 0.13, 0.055, 16)
-      base.translate(baseAt.x, baseAt.y, baseAt.z)
-      base.userData.drum = true
-      this.fittings.push(base)
+      const crafted = finished && this.flags.cabCraft
+      const baseAt = new THREE.Vector3(x, DESK_TOP + 0.075, finished ? GRIP_Z : fwd(1.52))
+      // The spindle closes the middle. Spend the triangles formerly on
+      // the invisible bottom on a stepped, turned edge and a metal collar.
+      if (crafted) {
+        // Separate vertices at material boundaries keep the thin metal
+        // shoulder from bleeding down the painted body or across the dial.
+        const body = new THREE.CylinderGeometry(.137, .137, .043, 16, 1, true).translate(0, -.0095, 0)
+        const collar = new THREE.LatheGeometry([
+          new THREE.Vector2(.137, .012), new THREE.Vector2(.126, .023), new THREE.Vector2(.113, .028),
+        ], 16)
+        const face = new THREE.RingGeometry(.023, .113, 16).rotateX(-Math.PI / 2).translate(0, .028, 0)
+        body.userData.drum = 'body'
+        collar.userData.drum = 'collar'
+        face.userData.drum = 'face'
+        for (const part of [body, collar, face]) this.fittings.push(part.translate(baseAt.x, baseAt.y, baseAt.z))
+      } else {
+        this.fittings.push(new THREE.CylinderGeometry(0.115, 0.13, 0.055, 16).translate(baseAt.x, baseAt.y, baseAt.z))
+      }
 
-      // 段位表示 — the detent marks the handle clicks into. Without them its
-      // angle corresponds to nothing you can read, which is what the old cab's
-      // seven notch ticks were for before they were lost. Raised marks rather
-      // than a printed ring: same low-poly grammar as everything else here, and
-      // they ride the fittings mesh for no extra draw call.
+      // 段位表示 — seat the inlaid notches ON the drum. The old boxes
+      // extended beyond the rim and appeared to float over the desk.
       const marks = sweepOut > 0 ? 6 : 9
+      const angle = sweepOut > 0 ? powerAngle : brakeAngle
       for (let i = 0; i < marks; i++) {
-        const a = sweepOut * (0.16 + (i / (marks - 1)) * 0.9)
-        const mark = new THREE.BoxGeometry(0.012, 0.008, 0.042)
-        mark.translate(0, 0, -0.155)
+        const t = i / (marks - 1)
+        const a = crafted ? angle(t) : sweepOut * (0.16 + t * 0.9)
+        const mark = crafted
+          ? new THREE.PlaneGeometry(i === 0 || i === marks - 1 ? .009 : .005, i ? .024 : .033).rotateX(-Math.PI / 2)
+          : new THREE.BoxGeometry(0.012, 0.008, 0.042)
+        mark.translate(0, 0, crafted ? -.085 : -.155)
         mark.rotateY(a)
-        mark.translate(baseAt.x, baseAt.y + 0.03, baseAt.z)
-        mark.userData.detent = true
+        mark.translate(baseAt.x, baseAt.y + (crafted ? .029 : .03), baseAt.z)
+        mark.userData.detent = i === 0 ? 0xf6e7c9 : i === 8 ? 0xed5834 : 0xe7be79
         this.fittings.push(mark)
       }
 
@@ -1440,7 +1474,11 @@ export class CabInterior {
         for (let i = 0; i < color.count; i++) {
           const y = pos.getY(i) - spindle
           const c = i < knobStart || y > 0.040 ? steel : enamel
-          const k = 0.27 + 0.9 * Math.max(0, 0.78 * normal.getY(i) - 0.48 * normal.getX(i) + 0.4 * normal.getZ(i))
+          let k = 0.27 + 0.9 * Math.max(0, 0.78 * normal.getY(i) - 0.48 * normal.getX(i) + 0.4 * normal.getZ(i))
+          if (crafted && c === steel) {
+            const glint = Math.max(0, -.5 * normal.getX(i) + .866 * normal.getZ(i))
+            k = .74 * k + .76 * glint ** 12
+          }
           color.setXYZ(i, c.r * k, c.g * k, c.b * k)
         }
       }
@@ -1457,60 +1495,68 @@ export class CabInterior {
     // handles dark precisely so they do not run the picture — and giving each
     // its own tint is what lets you tell the 主幹制御器 from the brake by
     // something other than which side it is on.
-    build(this.mascon, -0.62, this.flags.cabFinish ? 0.25 : 0.30, 1, 0x4a4f57)
-    build(this.brakeHandle, 0.62, this.flags.cabFinish ? 0.24 : 0.28, -1, 0x5a4340)
+    build(this.mascon, -GRIP_X, this.flags.cabFinish ? 0.25 : 0.30, 1, 0x4a4f57)
+    build(this.brakeHandle, GRIP_X, this.flags.cabFinish ? 0.24 : 0.28, -1, 0x5a4340)
 
     // 逆転ハンドル — the reverser, on the master controller's housing. A
     // two-handle desk without one is not a desk: it is the handle that decides
     // 前 / 切 / 後 before the mascon does anything at all. Fixed, because this
     // game only ever goes forward.
     const rev = new THREE.CylinderGeometry(0.019, 0.019, 0.10, 8)
-    rev.translate(-0.62 - 0.17, DESK_TOP + 0.12, fwd(1.34))
+    const seated = this.flags.cabFinish && this.flags.cabCraft
+    rev.translate(-GRIP_X - 0.17, DESK_TOP + (seated ? 0.094 : 0.12), fwd(1.34))
     this.fittings.push(rev)
     const revGrip = new THREE.BoxGeometry(0.115, 0.022, 0.022)
-    revGrip.translate(-0.62 - 0.17, DESK_TOP + 0.17, fwd(1.34))
+    revGrip.translate(-GRIP_X - 0.17, DESK_TOP + (seated ? 0.144 : 0.17), fwd(1.34))
     this.fittings.push(revGrip)
   }
 
   /** The bits bolted to the desk that never move: handle bases and dial hubs. */
   private buildFittings(mat: THREE.MeshBasicMaterial) {
-    // Handle bases, hubs, detent marks: the controls' own hardware, held at
-    // legacy like the handles themselves (and like the dials they sit by).
-    const geo = merge(this.fittings)
-    if (this.flags.cabFinish) deskUvs(geo, false, !!this.flags.cabCraft, false)
-    bakeShading(geo, new THREE.Color(0x9aa0a8))
-    if (this.flags.cabFinish && this.flags.cabCraft) {
-      // Pick the satin return of the enamel sheet instead of stretching
-      // the entire strip around each small part. Warm brass on the notches
-      // and the same blue / oxblood bakelite as the two handles above.
-      const uv = geo.getAttribute('uv'), color = geo.getAttribute('color')
-      const normal = geo.getAttribute('normal'), pos = geo.getAttribute('position')
-      let first = 0
+    const crafted = this.flags.cabFinish && this.flags.cabCraft
+    if (crafted) {
+      // A constant UV on unpainted hardware prevents the highest mips of
+      // the desk atlas bleeding through tiny caps (notably the dial hubs).
+      const tint = new THREE.Color()
       for (const piece of this.fittings) {
-        const end = first + piece.getAttribute('position').count
-        if (piece.userData.detent || piece.userData.drum) {
-          for (let i = first; i < end; i++) {
-            uv.setXY(i, .5, 1 - 147 / DESK_ATLAS.height)
-            const incidence = Math.max(0, -.55 * normal.getX(i) + .8 * normal.getY(i) + .35 * normal.getZ(i))
-            if (piece.userData.detent) {
-              const k = .2 + incidence * .8
-              color.setXYZ(i, 4.5 * k, 2.45 * k, 1.25 * k)
+        const normals = piece.getAttribute('normal'), pos = piece.getAttribute('position')
+        const uv = piece.getAttribute('uv')
+        const color = new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3)
+        piece.setAttribute('color', color)
+        const { drum, detent } = piece.userData
+        for (let i = 0; i < pos.count; i++) {
+          uv.setXY(i, .925, .125)
+          if (detent) tint.setHex(detent)
+          else if (drum) {
+            const x = pos.getX(i)
+            const height = pos.getY(i) - DESK_TOP
+            const dx = (x - Math.sign(x) * GRIP_X) / .137
+            const dz = (pos.getZ(i) - GRIP_Z) / .137
+            const key = Math.max(0, -.67 * dx - .74 * dz)
+            // Navy traction, oxblood brake. Two narrow rings of machined
+            // alloy around each face catch the light from the windshield.
+            if (drum === 'face') {
+              tint.setHex(x < 0 ? 0x3e555b : 0x6e4333)
+              tint.multiplyScalar(.22 + .95 * (dx * dx + dz * dz) + .42 * key)
+            } else if (drum === 'collar') {
+              tint.setHex(height > .1 ? 0x70685a : height > .095 ? 0xe7dcbf : 0x778784)
+              const reflection = Math.max(0, .38 * dx + .924 * dz)
+              tint.multiplyScalar(.32 + .46 * key + .91 * key ** 6 + .88 * reflection ** 12)
             } else {
-              // The spindle shades the centre of each cap. The polished
-              // shoulder catches the window on its far, left-hand edge.
-              const rim = (Math.abs(pos.getX(i)) - .62) / .115
-              const fore = (pos.getZ(i) - fwd(1.36)) / .115
-              const side = pos.getX(i) < 0 ? -1 : 1
-              const k = normal.getY(i) > .9
-                ? .14 + .48 * (rim * rim + fore * fore) + 1.2 * Math.max(0, -.62 * rim * side - .78 * fore) ** 6
-                : .105 + .56 * incidence + 1.15 * incidence ** 9
-              if (pos.getX(i) < 0) color.setXYZ(i, .8 * k, .84 * k, 1.32 * k)
-              else color.setXYZ(i, 1.57 * k, .50 * k, .41 * k)
+              tint.setHex(0x283532).multiplyScalar((height > .08 ? .84 : .27) + .67 * key)
             }
+          } else {
+            const lit = Math.max(0, -.46 * normals.getX(i) + .64 * normals.getY(i) + .58 * normals.getZ(i))
+            tint.setHex(0x57615d).multiplyScalar(.18 + .52 * lit + .96 * lit ** 7)
           }
+          color.setXYZ(i, tint.r, tint.g, tint.b)
         }
-        first = end
       }
+    }
+    const geo = merge(this.fittings)
+    if (!crafted) {
+      if (this.flags.cabFinish) deskUvs(geo, false, false, false)
+      bakeShading(geo, new THREE.Color(0x9aa0a8))
     }
     const mesh = new THREE.Mesh(geo, mat)
     this.group.add(mesh)
@@ -1736,9 +1782,11 @@ export class CabInterior {
     {
       const panels: THREE.BufferGeometry[] = []
       for (const side of [-1, 1]) {
-        const panel = new THREE.PlaneGeometry(0.62, 1.06)
+        // A 1:2 plate matches the voltage dial's circular artwork. Lower
+        // the meter clear of the route strip at a seated sideways glance.
+        const panel = new THREE.PlaneGeometry(crafted ? 0.53 : 0.62, 1.06)
         panel.rotateY(-side * Math.PI / 2)
-        panel.translate(side * (INNER_HALF_W - 0.062), -0.02, fwd(0.42))
+        panel.translate(side * (INNER_HALF_W - 0.062), crafted ? -0.20 : -0.02, fwd(0.42))
         panels.push(panel)
       }
       const geometry = merge(panels)
@@ -2018,14 +2066,14 @@ export class CabInterior {
   }
 
   /**
-   * The windscreen's outline in normalised device coords, as a bounding box.
-   *
-   * The rain overlay is a 2D canvas over the WHOLE screen, which was harmless
-   * while the cab was a thin frame around the world. Now the cab owns half the
-   * picture, and without this the drops run down the speedometer and puddle on
-   * the desk. Four projections a frame, into pre-allocated scratch.
+   * Optics need the visible polygon. Capture probes asking for the full
+   * structural bounds keep their original four-corner reference frame.
    */
-  windscreenNdc(camera: THREE.Camera, out: { x0: number; y0: number; x1: number; y1: number }) {
+  windscreenNdc(camera: THREE.Camera, out: { x0: number; y0: number; x1: number; y1: number } | import('./windscreenClip.ts').WindscreenClip) {
+    if ('project' in out) {
+      out.project(camera, this.group.matrixWorld, CAB_ROOM, VISIBLE_WINDSCREEN)
+      return
+    }
     out.x0 = Infinity
     out.y0 = Infinity
     out.x1 = -Infinity
@@ -2109,8 +2157,8 @@ export class CabInterior {
     const kh = 1 - Math.exp(-dt * 16)
     this.shownPower += (power - this.shownPower) * kh
     this.shownBrake += (brake - this.shownBrake) * kh
-    this.mascon.rotation.y = 0.20 + this.shownPower * 0.85
-    this.brakeHandle.rotation.y = -0.18 - this.shownBrake * 0.95
+    this.mascon.rotation.y = powerAngle(this.shownPower)
+    this.brakeHandle.rotation.y = brakeAngle(this.shownBrake)
 
     // 戸締灯 is a DOORS-SECURED lamp, not a doors-open one: it is lit while
     // every door is shut and locked, and going dark is the thing that tells the
