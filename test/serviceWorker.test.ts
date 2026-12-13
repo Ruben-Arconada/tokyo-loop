@@ -19,9 +19,9 @@ import { readFileSync } from 'node:fs'
 const SCOPE = 'https://ruben-arconada.github.io/tokyo-loop/'
 const GENERATION = 'g1'
 const CACHE = `tokyo-loop-${GENERATION}`
-const ASSETS = ['assets/index-g1.js', 'icons/icon-512.png', 'privacy/index.html']
 /** What the plugin bakes as content-named: the bundles, and only them. */
-const CONTENT_NAMED = ['assets/index-g1.js']
+const CONTENT_NAMED = ['assets/index-g1.css', 'assets/index-g1.js']
+const ASSETS = [...CONTENT_NAMED, 'icons/icon-512.png', 'privacy/index.html']
 
 interface FakeResponse {
   ok: boolean
@@ -29,18 +29,26 @@ interface FakeResponse {
   type: string
   body: string
   headers: { get(name: string): string | null }
+  arrayBuffer(): Promise<ArrayBuffer>
   clone(): FakeResponse
 }
 
 function response(body: string, init: { status?: number; type?: string; contentType?: string } = {}): FakeResponse {
   const status = init.status ?? 200
+  // Use the platform's UTF-8 bytes and single-use body. A worker that reads
+  // the original instead of a clone cannot clone it afterwards for storage.
+  const payload = new Response(body)
   const res: FakeResponse = {
     ok: status >= 200 && status < 300,
     status,
     type: init.type ?? 'basic',
     body,
     headers: { get: (name) => (name.toLowerCase() === 'content-type' ? (init.contentType ?? 'application/octet-stream') : null) },
-    clone: () => res,
+    arrayBuffer: () => payload.arrayBuffer(),
+    clone: () => {
+      if (payload.bodyUsed) throw new TypeError('body already consumed')
+      return response(body, init)
+    },
   }
   return res
 }
@@ -62,10 +70,10 @@ function loadWorker(options: { failPut?: boolean } = {}) {
     if (!stores.has(name)) stores.set(name, new Map())
     const store = stores.get(name)!
     return {
-      match: async (req: string | { url: string }) => store.get(absolute(req)),
+      match: async (req: string | { url: string }) => store.get(absolute(req))?.clone(),
       put: async (req: string | { url: string }, res: FakeResponse) => {
         if (options.failPut) throw new DOMException('quota', 'QuotaExceededError')
-        store.set(absolute(req), res)
+        store.set(absolute(req), res.clone())
       },
       // Like the real ones, add/addAll hand the request to fetch AS GIVEN: a
       // Request keeps its cache mode. (Turning it into a URL string here
@@ -119,10 +127,10 @@ function loadWorker(options: { failPut?: boolean } = {}) {
       const fresh = network.httpCacheOn ? network.httpCache.get(url) : undefined
       // 'force-cache' and 'only-if-cached' take a stored entry whatever its
       // age: for a file that changed they are WORSE than the default mode.
-      if (fresh && (mode === 'default' || mode === 'force-cache' || mode === 'only-if-cached')) return fresh
+      if (fresh && (mode === 'default' || mode === 'force-cache' || mode === 'only-if-cached')) return fresh.clone()
       network.server.push(url)
       const res = await network.handler(url)
-      if (network.httpCacheOn && res.ok && mode !== 'no-store') network.httpCache.set(url, res)
+      if (network.httpCacheOn && res.ok && mode !== 'no-store') network.httpCache.set(url, res.clone())
       return res
     },
   }
@@ -180,6 +188,7 @@ function installedWorker(options: { failPut?: boolean } = {}) {
       [`${SCOPE}index.html`, html('shell G1')],
       [`${SCOPE}`, html('shell G1')],
       [`${SCOPE}assets/index-g1.js`, response('bundle G1')],
+      [`${SCOPE}assets/index-g1.css`, response('style G1')],
       [`${SCOPE}icons/icon-512.png`, response('icon G1')],
       [`${SCOPE}privacy/index.html`, html('privacy G1')],
     ]),
@@ -391,6 +400,7 @@ function afterARecentVisit() {
   w.network.httpCacheOn = true
   for (const [f, body] of [
     ['assets/index-g1.js', 'bundle G1'],
+    ['assets/index-g1.css', 'style G1'],
     ['icons/icon-512.png', 'icon G1'],
     ['privacy/index.html', 'privacy G1'],
     ['manifest.webmanifest', 'manifest G1'],
@@ -401,6 +411,7 @@ function afterARecentVisit() {
   // did not change (a hashed name); the others changed under the same name.
   w.network.handler = async (url) => {
     if (url.endsWith('index-g1.js')) return response('bundle G1')
+    if (url.endsWith('index-g1.css')) return response('style G1')
     if (url.endsWith('icons/icon-512.png')) return response('icon G2')
     if (url.endsWith('privacy/index.html')) return html('privacy G2')
     if (url.endsWith('manifest.webmanifest')) return response('manifest G2')
@@ -449,4 +460,106 @@ test('hashed bundles are still requested in the default mode and are not downloa
   for (const f of [...ASSETS.filter((a) => !CONTENT_NAMED.includes(a)), 'index.html', 'manifest.webmanifest']) {
     assert.equal(w.network.modes.get(`${SCOPE}${f}`), 'no-cache', f)
   }
+})
+
+// A fresh HTTP 200 can still be a broken transfer. There is deliberately
+// no Content-Length to trust. Exercise both entries of the generated list.
+async function readBody(res: Promise<FakeResponse> | null) {
+  // Read as the page would. A validator must leave the returned body usable.
+  assert.ok(res)
+  return new TextDecoder().decode(await (await res).arrayBuffer())
+}
+
+for (const file of CONTENT_NAMED) {
+  const url = SCOPE + file
+  const contentType = file.endsWith('.js') ? 'text/javascript' : 'text/css'
+  const empty = () => response('', { contentType })
+
+  test(`install repairs a zero-byte 200 for ${file} with one reload`, async () => {
+    const w = afterARecentVisit()
+    const expected = w.network.httpCache.get(url)!.body
+    w.network.httpCache.set(url, empty())
+    await w.lifecycle('install')
+    assert.equal(w.network.calls.filter(u => u === url).length, 2)
+    assert.equal(w.network.modes.get(url), 'reload')
+    assert.equal(w.network.server.filter(u => u === url).length, 1)
+    assert.equal(w.stores.get(CACHE)!.get(url)!.body, expected)
+    for (const other of CONTENT_NAMED) {
+      if (other !== file) assert.ok(!w.network.server.includes(SCOPE + other), other)
+    }
+  })
+
+  test(`install rejects two zero-byte 200s for ${file} without touching the previous generation`, async () => {
+    const w = loadWorker()
+    const previous = new Map([
+      [SCOPE + 'index.html', html('shell G0')],
+      [SCOPE + 'assets/index-g0.js', response('bundle G0')],
+      [SCOPE + 'assets/index-g0.css', response('style G0')],
+    ])
+    const before = new Map(previous)
+    w.stores.set('tokyo-loop-g0', previous)
+    w.network.handler = async u => u === url ? empty() : u.endsWith('.html') ? html('shell G1') : response('ok')
+    await assert.rejects(w.lifecycle('install'))
+    assert.equal(w.network.server.filter(u => u === url).length, 2)
+    assert.equal(w.network.modes.get(url), 'reload')
+    assert.ok(!w.network.calls.includes(SCOPE + 'index.html'))
+    assert.equal(w.stores.has(CACHE), false)
+    assert.deepEqual(w.stores.get('tokyo-loop-g0'), before)
+  })
+
+  test(`a complete immutable ${file} has no network revalidation that could overwrite it`, async () => {
+    const w = installedWorker()
+    const expected = w.stores.get(CACHE)!.get(url)!.body
+    w.network.handler = async () => empty()
+    const req = w.request(url)
+    assert.equal(await readBody(req.response), expected)
+    await Promise.all(req.background)
+    assert.deepEqual(w.network.calls, [])
+    assert.equal(w.stores.get(CACHE)!.get(url)!.body, expected)
+  })
+
+  test(`losing the body of ${file} after activation triggers a reload that works offline afterwards`, async () => {
+    const w = installedWorker()
+    const stored = w.stores.get(CACHE)!
+    const expected = stored.get(url)!.body
+    // Both layers have lost the body. A plain fetch cannot fix this.
+    stored.set(url, empty())
+    w.network.httpCacheOn = true
+    w.network.httpCache.set(url, empty())
+    w.network.handler = async () => response(expected, { contentType })
+    const req = w.request(url)
+    assert.equal(await readBody(req.response), expected)
+    await Promise.all(req.background)
+    assert.equal(w.network.modes.get(url), 'reload')
+    assert.deepEqual(w.network.server, [url])
+    assert.equal(stored.get(url)!.body, expected)
+
+    w.network.httpCache.clear()
+    w.network.handler = async () => { throw new TypeError('offline') }
+    assert.equal(await readBody(w.request(url).response), expected)
+    assert.deepEqual(w.network.server, [url])
+  })
+
+  test(`a failed reload of the lost ${file} body never serves an empty HTTP 200`, async () => {
+    const w = installedWorker()
+    w.stores.get(CACHE)!.set(url, empty())
+    w.network.handler = async () => empty()
+    const req = w.request(url)
+    assert.equal((await req.response)!.type, 'error')
+    await Promise.all(req.background)
+    assert.equal(w.network.modes.get(url), 'reload')
+    assert.deepEqual(w.network.server, [url])
+  })
+}
+
+test('a zero-byte 200 during icon revalidation preserves the complete cached response', async () => {
+  const w = installedWorker()
+  const url = SCOPE + 'icons/icon-512.png'
+  w.network.handler = async () => response('', { contentType: 'image/png' })
+  const req = w.request(url)
+  assert.equal((await req.response)!.body, 'icon G1')
+  assert.ok(req.background.length > 0)
+  await Promise.all(req.background)
+  assert.deepEqual(w.network.server, [url])
+  assert.equal(w.stores.get(CACHE)!.get(url)!.body, 'icon G1')
 })

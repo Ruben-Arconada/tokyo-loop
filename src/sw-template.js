@@ -32,6 +32,31 @@ const ASSETS = __ASSETS__
 const CONTENT_NAMED = __CONTENT_NAMED__
 const CACHE = CACHE_PREFIX + GENERATION
 const RETIRED_PA_PATH = new URL('./audio/pa/', location.href).pathname
+const BUNDLES = new Set(CONTENT_NAMED.map((name) => new URL(name, location.href).href))
+
+// A 200 with an empty body is a successful fetch and even passes addAll.
+// Check the actual decoded bytes. Content-Length may be absent or compressed.
+async function hasBytes(res, allowHtml = false) {
+  if (!res || res.status !== 200 || (!allowHtml && isHtml(res))) return false
+  try {
+    return (await res.arrayBuffer()).byteLength > 0
+  } catch {
+    return false
+  }
+}
+
+// Check what was stored, once per installation. Retry a broken entry outside
+// the HTTP cache. A second failure aborts this generation before activation.
+async function checkStored(cache, key) {
+  const allowHtml = key.endsWith('.html') || key === './'
+  if (await hasBytes(await cache.match(key), allowHtml)) return
+  const retry = await fetch(key, { cache: 'reload' })
+  if (await hasBytes(retry.clone(), allowHtml)) {
+    await cache.put(key, retry)
+    if (await hasBytes(await cache.match(key), allowHtml)) return
+  }
+  throw new Error(`Incomplete offline file: ${key}`)
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -60,11 +85,16 @@ self.addEventListener('install', (event) => {
         await cache.addAll(
           ASSETS.map((f) => (CONTENT_NAMED.includes(f) ? `./${f}` : new Request(`./${f}`, { cache: 'no-cache' }))),
         )
+        // Serial reads bound peak memory to a single file even on mobile.
+        for (const file of ASSETS) await checkStored(cache, `./${file}`)
         const shell = await fetch('./index.html', { cache: 'no-cache' })
         if (!shell.ok) throw new Error(`index.html: ${shell.status}`)
-        await cache.put('./index.html', shell.clone())
-        await cache.put('./', shell.clone())
+        await cache.put('./index.html', shell)
+        await checkStored(cache, './index.html')
+        await cache.put('./', await cache.match('./index.html'))
+        if (!(await hasBytes(await cache.match('./'), true))) throw new Error('Empty offline launch page')
         await cache.add(new Request('./manifest.webmanifest', { cache: 'no-cache' }))
+        await checkStored(cache, './manifest.webmanifest')
       } catch (err) {
         // caches.open() has already created the generation by the time a
         // download fails, so a half-deployed update would leave an empty
@@ -144,9 +174,13 @@ self.addEventListener('fetch', (event) => {
       const cache = await caches.open(CACHE)
       const isNavigation = event.request.mode === 'navigate'
       const cached = isNavigation ? await cache.match(documentKey(url)) : await cache.match(event.request)
+      // An immutable bundle cannot improve on revalidation. Avoid a second
+      // writer and recover even if storage lost the body after activation.
+      const bundle = !isNavigation && BUNDLES.has(url.href)
+      if (bundle && cached && await hasBytes(cached.clone())) return cached
       // The write is part of the promise, not fired and forgotten: a response
       // that never reaches the cache is a revalidation that did not happen.
-      const network = fetch(event.request)
+      const network = fetch(event.request, bundle ? { cache: 'reload' } : undefined)
         .then(async (res) => {
           // HTML is NEVER written here. A document belongs to the generation
           // whose install() stored it, next to the exact bundles it asks for.
@@ -160,13 +194,13 @@ self.addEventListener('fetch', (event) => {
           // interrupted update costs you the update, never the working copy —
           // undone by a second writer. The new shell arrives with its own
           // generation or not at all.
-          if (res.ok && !isNavigation && !isHtml(res)) {
-            try {
-              await cache.put(event.request, res.clone())
-            } catch {
-              // Out of quota. The response itself is perfectly good; before
-              // this guard a failed write turned it into "no network".
-            }
+          if (isNavigation) return res
+          if (!(await hasBytes(res.clone()))) return bundle ? Response.error() : res
+          try {
+            await cache.put(event.request, res.clone())
+          } catch {
+            // Out of quota. The response itself is perfectly good; before
+            // this guard a failed write turned it into "no network".
           }
           return res
         })
@@ -176,9 +210,8 @@ self.addEventListener('fetch', (event) => {
       // browser keeps it alive for whatever waitUntil is given, so the
       // background revalidation actually completes.
       event.waitUntil(network)
-      // Hashed assets serve instantly from cache; the cached copy is also the
-      // fallback, which is what makes this work with no network at all.
-      if (!isNavigation) return cached || (await network) || Response.error()
+      // The only hashed assets left here were missing or unreadable.
+      if (!isNavigation) return (!bundle && cached) || (await network) || Response.error()
       // Navigations prefer fresh HTML so a deploy lands at once. With nothing
       // stored there is nothing to fall back to: wait for the network however
       // long it takes.
