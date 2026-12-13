@@ -777,8 +777,9 @@ test('D5-4 los peatones son dinámicos (fuera de la huella del mundo) y solo exi
   // The block is the street's capacity: the published 105, or 120 with life or children (streetCapacity).
   assert.match(PASSENGERS, /this\.total = TOTAL \+ \(street \? streetCapacity\(this\.lifeOn, this\.kidsOn\) : 0\)/)
   assert.match(PASSENGERS, /street = GFX\.streetLife/)
-  // Bicycles are drawn into the sheet only with the street on: the sheet of ?street=off is today's.
-  assert.match(PASSENGERS, /makePassengerSheet\(false, street, this\.kidsOn\)/)
+  // Both dry and wet sheets respect the same street, child and style toggles.
+  assert.match(PASSENGERS, /makePassengerSheet\(false, street, this\.kidsOn, this\.illustrated\)/)
+  assert.match(PASSENGERS, /makePassengerSheet\(true, this\.streetOn, this\.kidsOn, this\.illustrated\)/)
 })
 
 test('D5-4 la zona de calle: barrios con frente de calle y los bordes de autor de Susukino y Nishiki (?npclife=off: nada en las zonas tranquilas)', () => {

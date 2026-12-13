@@ -4,6 +4,7 @@ import { STATIONS, prevStationIndex } from '../data/stations'
 import { PLATFORM_GEOM } from './City'
 import { STAFF_POSE, STAFF_STAND, departedSituation, staffFrame, targetSituation, type StaffSituation } from './staffRitual.ts'
 import { DOOR_ZS } from './TrainConsist'
+import { stopPassages, type DoorPassage, type StoppedTrain } from './thresholdWalk.ts'
 import { HybridPassengers021, type HybridPassengerReport } from './HybridPassengers021'
 import { PASSENGER_UMBRELLAS } from './passengerWardrobe'
 import { RestockLedger } from './platformRestock'
@@ -13,6 +14,8 @@ import { ART021_STATIONS } from './art021Contract'
 import { isPaint, pieceAabb, type Aabb, type KitPiece } from './stationKitContract'
 import { WALK_AROUND, walkGraph, walkLeg, walkLegMeets, walkLength, walkPointOut, walkStepOut, walkUnreverse, type WalkGraph } from './walkAround'
 import { newStreetFrame } from './streetFrame'
+import { BACK, CHAT, PROFILE, REST, TRAVELLER_SHEET, facingColumn, queuePose, stridePose, travellerRow } from './travellerPoses.ts'
+import { paintTravellers } from './travellerSheet.ts'
 import { SCHOOL, STREET_LIFE, StreetLife, emptyStreetCensus, schoolHour, schoolLate, streetCapacity, type StreetCensus, type StreetFrame, type StreetOccluder, type StreetSpots, type StreetWrites } from './streetLife'
 
 // ————————————————————————————————————————————————————————————————
@@ -112,6 +115,9 @@ interface WaitingSlot {
 }
 
 interface Walker {
+  passage?: DoorPassage
+  /** After the hand-off to the counters, finish a step or retrace the route. */
+  finishing?: 'clear' | 'return'
   index: number
   station: number
   local: THREE.Vector2
@@ -976,13 +982,14 @@ function sheetRows(kids: boolean): number {
   return BASE_ROWS + (kids ? KID_ROWS.length : 0)
 }
 
-function makePassengerSheet(wet = false, bikes = false, kids = false): THREE.CanvasTexture {
+function makePassengerSheet(wet = false, bikes = false, kids = false, illustrated = false): THREE.CanvasTexture {
   const rows = sheetRows(kids)
   const canvas = document.createElement('canvas')
-  canvas.width = SPRITE_COLS * CELL_W
-  canvas.height = rows * CELL_H
+  canvas.width = illustrated ? TRAVELLER_SHEET.cols * TRAVELLER_SHEET.width : SPRITE_COLS * CELL_W
+  canvas.height = illustrated ? TRAVELLER_SHEET.rows * TRAVELLER_SHEET.height : rows * CELL_H
   const ctx = canvas.getContext('2d')!
-  for (let row = 0; row < rows; row++) {
+  if (illustrated) paintTravellers(ctx, wet, kids, bikes ? drawBike : null)
+  else for (let row = 0; row < rows; row++) {
     for (let col = 0; col < SPRITE_COLS; col++) {
       ctx.save()
       ctx.translate(col * CELL_W, row * CELL_H)
@@ -1271,6 +1278,13 @@ export class Passengers {
   private aData!: THREE.InstancedBufferAttribute
   private aMisc!: THREE.InstancedBufferAttribute
   private aModel!: THREE.InstancedBufferAttribute
+  // Two signed bytes per traveller. Keep the published dice, the station
+  // counts and the six-frame walk simulation independent of its artwork.
+  private readonly illustrated = GFX.travellerArt && !GFX.npc3d
+  private readonly drawing?: THREE.InstancedBufferAttribute
+  private readonly drawingUp?: UploadRanges
+  private readonly crossingStep = new Float32Array(SLOTS + ALIGHT_POOL)
+  private readonly streetTrail?: Float32Array
   /** The 0.2.1 figures, only with `?npc3d=on` (GFX.npc3d): neither built nor drawn otherwise. */
   private hybrid: HybridPassengers021 | null = null
   private readonly npc3d: boolean
@@ -1292,6 +1306,7 @@ export class Passengers {
   private frames: StationFrame[] = []
   private walkers: Walker[] = []
   private boardingStation = -1
+  private passages?: DoorPassage[]
   /** Guards releaseQueue against being run twice for the same stop. */
   private queueReleased = -1
   /** Platforms whose boarded slots are waiting to go out of sight before they refill. */
@@ -1373,6 +1388,8 @@ export class Passengers {
    * or none handed (setPlatformObstacles).
    */
   private readonly platformBoxes: (Float32Array | null)[] = new Array(N).fill(null)
+  /** Footprints of actual canopies, in the same unsigned frame as platformBoxes. */
+  private readonly canopies: Aabb[][] = Array.from({ length: N }, () => [])
   /** PLATFORM_LIFE.clearance, held per instance so a test can build the «clearance 0» mutant. */
   private readonly lifeClearance: number = PLATFORM_LIFE.clearance
   /** Alighters and boarders go round the platform's pieces (walkAround.ts): GFX.walkAround, `?walkaround=`. */
@@ -1394,7 +1411,13 @@ export class Passengers {
     this.kidsOn = GFX.schoolKids
     this.rows = sheetRows(this.kidsOn)
     this.total = TOTAL + (street ? streetCapacity(this.lifeOn, this.kidsOn) : 0)
-    this.sheetDry = makePassengerSheet(false, street, this.kidsOn)
+    if (this.illustrated) {
+      this.drawing = new THREE.InstancedBufferAttribute(new Int8Array(this.total * 2), 2)
+      this.drawing.setUsage(THREE.DynamicDrawUsage)
+      this.drawingUp = new UploadRanges(this.drawing)
+      if (street) this.streetTrail = new Float32Array((this.total - TOTAL) * 2).fill(NaN)
+    }
+    this.sheetDry = makePassengerSheet(false, street, this.kidsOn, this.illustrated)
     this.uniforms.uMap.value = this.sheetDry
 
     for (let s = 0; s < N; s++) {
@@ -1525,9 +1548,7 @@ export class Passengers {
 
     const plane = new THREE.PlaneGeometry(SPRITE_W, SPRITE_H)
     plane.translate(0, SPRITE_H / 2, 0) // pivot at the feet
-    // The sheet's row count is baked in (9 published; 11 with the children):
-    // the default position's sprite program differs from 0.2.4's by these two
-    // constants and nothing else, and `?kids=off` compiles 0.2.4's own.
+    // Keep the 0.3.2 atlas for the legacy and 3D comparisons.
     const rows = this.rows
     const spriteMat = new THREE.ShaderMaterial({
       uniforms: { ...this.uniforms, uDayTint: DAY_TINT_UNIFORM, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) },
@@ -1536,6 +1557,7 @@ export class Passengers {
         attribute vec3 aData; // row, mode, phase
         attribute vec2 aMisc; // scale, flip
         attribute float aModel; // 1 = represented by the close-range 3D kit
+        ${this.illustrated ? 'attribute vec2 aDrawing;' : ''}
         uniform float uTime;
         varying vec2 vUv;
         #include <fog_pars_vertex>
@@ -1553,7 +1575,39 @@ export class Passengers {
               : 2.0 + mod(floor(uTime * 7.5 + aData.z * 7.0), 4.0));
           float u = uv.x;
           if (mode >= 0.5 && aMisc.y < 0.0) u = 1.0 - u;
-          vUv = vec2((frame + u) / ${SPRITE_COLS}.0, (${rows - 1}.0 - aData.x + uv.y) / ${rows}.0);
+          vec3 local = position;
+          ${this.illustrated ? `
+          float row = aData.x;
+          float col = abs(aDrawing.x);
+          if (row != 8.0) {
+            // The plane follows the cropped cell. Put the painted sole
+            // exactly on the foot anchor, not ten canvas pixels above it.
+            local.x *= ${TRAVELLER_SHEET.span / CELL_W};
+            if (col > .5) {
+              row = aDrawing.y;
+              u = aDrawing.x < 0.0 ? 1.0 - uv.x : uv.x;
+              float own = fract(aMisc.x * 91.3 + row * .413);
+              float moment = mod(uTime + own * 17.0, 11.0 + own * 6.0);
+              if (col == ${REST}.0 || col == ${CHAT}.0) {
+                bool talking = col == ${CHAT}.0;
+                bool gesturing = talking ? mod(moment,4.6) < 1.95 : moment < 2.45;
+                float second = mod(floor(uTime * 1.7 + own * 17.0),2.0);
+                frame = gesturing ? 14.0 + second : (talking ? 16.0 : second);
+                // The second student's three-quarter portrait faces left.
+                // Both profile cells face right. Keep the two friends facing.
+                if (talking && gesturing && row == 16.0) u = 1.0 - u;
+              } else {
+                frame = mod(col,32.0) - 1.0;
+                if (col > 32.0) {
+                  local.x += sign(aDrawing.x) * step(frame,5.0) * uv.y * .13;
+                  local.y += mod(frame,2.0) * .046;
+                }
+              }
+            }
+          }
+          local.y -= ${SPRITE_H * (CELL_H - TRAVELLER_SHEET.feet) / CELL_H};
+          vUv = vec2((frame + u) / ${TRAVELLER_SHEET.cols}.0, (${TRAVELLER_SHEET.rows-1}.0 - row + uv.y) / ${TRAVELLER_SHEET.rows}.0);
+          ` : `vUv = vec2((frame + u) / ${SPRITE_COLS}.0, (${rows - 1}.0 - aData.x + uv.y) / ${rows}.0);`}
           // Cylindrical billboard: face the camera plane around Y only, so
           // people stay planted upright on the platform. Built from
           // viewMatrix (its rotation rows are the camera axes) rather than
@@ -1562,9 +1616,9 @@ export class Passengers {
           vec3 camRight = vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x);
           vec2 right = normalize(vec2(camRight.x, camRight.z));
           vec3 world = vec3(
-            aOffset.x + right.x * position.x * scale,
-            aOffset.y + position.y * scale,
-            aOffset.z + right.y * position.x * scale
+            aOffset.x + right.x * local.x * scale,
+            aOffset.y + local.y * scale,
+            aOffset.z + right.y * local.x * scale
           );
           vec4 mvPosition = viewMatrix * vec4(world, 1.0);
           gl_Position = projectionMatrix * mvPosition;
@@ -1579,7 +1633,7 @@ export class Passengers {
         #include <fog_pars_fragment>
         void main() {
           vec4 c = texture2D(uMap, vUv);
-          if (c.a < 0.55) discard;
+          if (c.a < ${this.illustrated ? '0.41' : '0.55'}) discard;
           // Hand-dimmed at night (unlit material) — platform lamps keep them readable.
           gl_FragColor = vec4(c.rgb * uDayTint * mix(1.0, 0.42, uNight), 1.0);
           #include <tonemapping_fragment>
@@ -1590,6 +1644,7 @@ export class Passengers {
       fog: true,
     })
     const sprites = new THREE.Mesh(makeInstancedGeo(plane), spriteMat)
+    if (this.drawing) sprites.geometry.setAttribute('aDrawing', this.drawing)
     sprites.frustumCulled = false // instances span the whole loop
     // Dynamic: passengers are placed by live flow, not by the world seed —
     // tagged so the determinism fingerprint reports them apart (see worldHash).
@@ -1626,7 +1681,7 @@ export class Passengers {
         varying float vFogDepth;
         void main() {
           float d = length((vUv - 0.5) * 2.0);
-          float a = smoothstep(1.0, 0.2, d) * 0.34;
+          float a = (1.0 - smoothstep(0.2, 1.0, d)) * 0.34;
           // Softer at night (no hard sun), and gone into the fog — a fogged
           // dark blob would read as a stain on the platform.
           a *= mix(1.0, 0.45, uNight);
@@ -1680,6 +1735,66 @@ export class Passengers {
     return this.street
   }
 
+  private setDrawing(i: number, pose: number, row = travellerRow(this.aData.getX(i), i)) {
+    const drawing = this.drawing!
+    if (drawing.getX(i) === pose && drawing.getY(i) === row) return
+    drawing.setXY(i, pose, row)
+    if (i < TOTAL) this.drawingUp!.place(i)
+    else this.drawingUp!.mark(TOTAL, this.total - TOTAL)
+  }
+
+  /** Walks on and off the train follow their actual speed, including the
+   * faster late arrivals. No per-frame writes while holding a drawing. */
+  private faceWalk(i: number, dx: number, dz: number, speed: number, dt: number) {
+    if (!this.drawing) return
+    const axis = this.walkColumn(i, dx, dz)
+    const phase = this.crossingStep[i] += dt * speed * STREET_LIFE.framesPerUnit / this.aMisc.getX(i)
+    const pose = stridePose(axis, phase)
+    // Signed columns 33..46 carry the same gait with a hurried lean.
+    this.setDrawing(i, speed > 1.94 ? pose + Math.sign(pose) * 32 : pose)
+  }
+
+  private walkColumn(i: number, dx: number, dz: number) {
+    const last = this.drawing!.getX(i) % 32
+    return facingColumn(dx, dz, this.eye.x - this.aOffset.getX(i), this.eye.z - this.aOffset.getZ(i), last)
+  }
+
+  private dressStreet(street: StreetLife) {
+    const trail = this.streetTrail!
+    for (let i = TOTAL; i < this.total; i++) {
+      const k = i - TOTAL
+      const kind = street.kindOf(k)
+      if (!kind || kind === 'bike') {
+        trail[k * 2] = NaN
+        continue
+      }
+      const x = this.aOffset.getX(i), z = this.aOffset.getZ(i)
+      const dx = x - trail[k * 2], dz = z - trail[k * 2 + 1]
+      trail[k * 2] = x
+      trail[k * 2 + 1] = z
+      const chat = street.chatting(k)
+      const speed = street.worldSpeedOf(k)
+      // Some friends waiting together are schoolmates. Keep their clothes
+      // through the whole conversation, including their turns and pauses.
+      const students = chat && street.groupOf(k) % 3 === 1
+      const row = travellerRow(this.aData.getX(i), i, speed, students ? street.wayOf(k) : 0)
+      const flip = this.aMisc.getY(i)
+      const step = street.frameOf(k)
+      let pose = REST
+      if (chat) pose = street.looking(k) ? flip * (students ? CHAT : PROFILE) : REST
+      else if (street.looking(k)) pose = flip * PROFILE
+      else if (step >= 2 && this.aData.getY(i) === MODE_POSE) {
+        // Deltas come from the final ground position, even on a crossing,
+        // on a bend or sidestepping a parked car. Ignore reseeds and cuts.
+        const dist2 = dx * dx + dz * dz
+        if (dist2 > 1e-10 && dist2 < 1) pose = stridePose(this.walkColumn(i, dx, dz), step - 2)
+        else if (dist2 === 0 && !street.pausedOf(k)) pose = this.drawing!.getX(i) || REST
+        else pose = flip * PROFILE
+      } else if (this.aData.getY(i) === MODE_WALK) pose = 0
+      this.setDrawing(i, pose, row)
+    }
+  }
+
   private updateStreet(dt: number, night: number, ctx: PassengerContext) {
     const street = this.street
     if (!street) return
@@ -1701,6 +1816,7 @@ export class Passengers {
     f.fwdX = -this.sightV.x
     f.fwdZ = -this.sightV.z
     const w: StreetWrites = street.update(f)
+    if (this.streetTrail) this.dressStreet(street)
     if (w.offsetCount > 0) {
       // Only the live walkers' positions go up, unless something else wrote
       // the attribute since the last upload (then the whole of it does).
@@ -1753,7 +1869,7 @@ export class Passengers {
     if (wet === this.wet) return
     this.wet = wet
     this.hybrid?.setWet(wet)
-    if (wet && !this.sheetWet) this.sheetWet = makePassengerSheet(true, this.streetOn, this.kidsOn)
+    if (wet && !this.sheetWet) this.sheetWet = makePassengerSheet(true, this.streetOn, this.kidsOn, this.illustrated)
     this.uniforms.uMap.value = wet ? this.sheetWet! : this.sheetDry
   }
 
@@ -1764,7 +1880,7 @@ export class Passengers {
    * front should pay for neither.
    */
   prebakeWet(): THREE.CanvasTexture {
-    if (!this.sheetWet) this.sheetWet = makePassengerSheet(true, this.streetOn, this.kidsOn)
+    if (!this.sheetWet) this.sheetWet = makePassengerSheet(true, this.streetOn, this.kidsOn, this.illustrated)
     return this.sheetWet
   }
 
@@ -1788,6 +1904,10 @@ export class Passengers {
   /** A place's mode, written (and its block marked) only when it changes. */
   private setMode(index: number, mode: number) {
     if (this.aData.getY(index) === mode) return
+    if (this.drawing && mode !== MODE_WALK) {
+      this.crossingStep[index] = 0
+      this.setDrawing(index, 0)
+    }
     this.aData.setY(index, mode)
     this.dataUp.place(index)
   }
@@ -1830,18 +1950,20 @@ export class Passengers {
    * the doorway. The two waiting files stand aside precisely so this lane
    * stays clear — nobody boards until releaseQueue() says the door is free.
    */
-  beginAlighting(station: number, alighting = 4) {
-    this.endBoarding()
+  beginAlighting(station: number, alighting = 4, train?: StoppedTrain) {
+    this.endBoarding(true)
     // Everyone waiting here is on their place, facing the edge, as published (the life is calm by now; a teleport is not).
     if (this.lifeOn) this.settleStation(station)
     this.boardingStation = station
     const frame = this.frames[station]
+    this.passages = train && GFX.thresholdWalk ? stopPassages(train, frame.matrix, frame.side) : undefined
     const doorX = frame.side * (PLATFORM_GEOM.inner + 0.55)
     const shown = Math.min(ALIGHT_POOL, Math.max(0, alighting))
     const doorPick = [...DOOR_ZS].sort(() => Math.random() - 0.5)
     for (let a = 0; a < shown; a++) {
       const i = N * WAITING_PER_STATION + a
       const doorZ = doorPick[a % doorPick.length]
+      const passage = this.passages?.[DOOR_ZS.indexOf(doorZ)]
       const local = new THREE.Vector2(doorX, doorZ)
       // Straight out of the door first (the gap between the files), and only
       // then off along the platform — never diagonally through the queue.
@@ -1853,7 +1975,14 @@ export class Passengers {
       this.aData.setX(i, Math.floor(Math.random() * STAFF_ROW))
       this.dataUp.place(i)
       this.writeLocal(i, station, local.x, local.y)
-      const delay = 0.25 + a * 0.16 + Math.random() * 0.3
+      let delay = 0.25 + a * 0.16 + Math.random() * 0.3
+      if (passage) {
+        // A short platform at a very early/late stop can funnel several
+        // alighters through one opening. Leave a stride between them.
+        for (const prior of this.walkers) {
+          if (prior.passage === passage) delay = Math.max(delay, prior.delay + 0.62)
+        }
+      }
       const speed = WALK_SPEED * (0.95 + Math.random() * 0.3)
       const points = [clear, exit]
       this.walkers.push({
@@ -1864,7 +1993,8 @@ export class Passengers {
         wp: 0,
         delay,
         speed,
-        plan: this.walkAroundOn && this.platformBoxes[station] ? { points, speed } : undefined,
+        passage,
+        plan: passage || (this.walkAroundOn && this.platformBoxes[station]) ? { points, speed } : undefined,
       })
     }
   }
@@ -1900,16 +2030,36 @@ export class Passengers {
       const walkSpeed = late ? speed * 1.45 : speed
       const line = new THREE.Vector2(slot.home.x, doorZ)
       const route = this.walkRoute(station, slot.home, [line, new THREE.Vector2(doorX, doorZ)], walkSpeed, true, i)
+      const passage = this.passages?.[slot.doorIdx]
+      // Stay outside the train until aligned, then walk squarely through the
+      // aperture. The first leg still decides who boarded on an early close.
+      const start = Math.min(delay, Math.max(0.2, seconds - 1.2))
+      let pace = walkSpeed * route.pace
+      if (passage) {
+        route.waypoints.push(passage.edge, passage.inside)
+        // The real doorway can be several metres along the platform. Budget
+        // the rendered walk once, including a frame per turn. The logical
+        // line below still advances at the exact published speed.
+        let length = 0
+        let from = slot.home
+        for (const to of route.waypoints) {
+          length += from.distanceTo(to)
+          from = to
+        }
+        const left = Math.max(0.1, seconds - start - 0.05 * (route.waypoints.length + 1))
+        pace = Math.min(WALK_SPEED_MAX, Math.max(pace, length / left))
+      }
       this.walkers.push({
         index: i,
         station,
         local: slot.home.clone(),
         waypoints: route.waypoints,
         wp: 0,
-        delay: Math.min(delay, Math.max(0.2, seconds - 1.2)),
-        speed: walkSpeed * route.pace,
+        delay: start,
+        speed: pace,
         slot,
-        line: route.detour ? { at: slot.home.clone(), to: line, speed: walkSpeed, reached: false } : undefined,
+        passage,
+        line: route.detour || passage ? { at: slot.home.clone(), to: line, speed: walkSpeed, reached: false } : undefined,
       })
     }
   }
@@ -1919,9 +2069,30 @@ export class Passengers {
    * the queue goes back to standing there, because they did not make it and
    * the counters have not counted them.
    */
-  endBoarding() {
+  endBoarding(reset = false) {
+    let active = 0
     for (const w of this.walkers) {
       const reachedDoor = w.line ? w.line.reached : w.wp >= w.waypoints.length - 1
+      if (!reset && !w.finishing && w.passage && this.aData.getY(w.index) === MODE_WALK) {
+        // The doors take 1.4 s to close. Someone already stepping over the
+        // sill has room to finish. Further away, turn around on the slab
+        // and retrace the safe route instead of vanishing at the button.
+        w.finishing = 'clear'
+        if (w.slot) {
+          w.slot.state = reachedDoor ? 'boarded' : 'ambient'
+          if (reachedDoor) this.restock.mark(w.station)
+          if (!reachedDoor || w.wp !== w.waypoints.length - 1 || w.local.distanceTo(w.passage.inside) > 1.4) {
+            w.finishing = 'return'
+            w.waypoints.length = w.wp
+            w.waypoints.reverse().push(w.slot.home)
+            w.wp = 0
+            w.speed = WALK_SPEED
+          }
+        }
+        // Alighters already on their way keep walking to the exit.
+        this.walkers[active++] = w
+        continue
+      }
       if (w.slot && reachedDoor) {
         this.setMode(w.index, MODE_HIDDEN)
         w.slot.state = 'boarded'
@@ -1939,7 +2110,8 @@ export class Passengers {
         this.setMode(w.index, MODE_HIDDEN)
       }
     }
-    this.walkers.length = 0
+    this.walkers.length = active
+    this.passages = undefined
     this.boardingStation = -1
     this.queueReleased = -1
   }
@@ -2135,6 +2307,7 @@ export class Passengers {
     authored: readonly { index: number; boxes: readonly Aabb[] }[] = [],
   ) {
     const lists = new Map<number, number[]>()
+    for (const roofs of this.canopies) roofs.length = 0
     const take = (index: number, b: Aabb) => {
       if (index < 0 || index >= N) return
       let list = lists.get(index)
@@ -2144,9 +2317,20 @@ export class Passengers {
     }
     for (const st of stations) {
       if (st.index >= 0 && st.index < N && !lists.has(st.index)) lists.set(st.index, [])
-      for (const p of st.pieces) if (!isPaint(p)) take(st.index, pieceAabb(p))
+      for (const p of st.pieces) if (!isPaint(p)) {
+        const box = pieceAabb(p)
+        if (p.role === 'roof' && box.max[0] - box.min[0] > .8) this.canopies[st.index]?.push(box)
+        take(st.index, box)
+      }
     }
-    for (const st of authored) for (const b of st.boxes) take(st.index, b)
+    for (const st of authored) for (const b of st.boxes) {
+      // The authored stations have no role tags. Only broad overhead slabs
+      // count, excluding signs, beams and the roofs of the shops at the back.
+      if (b.min[1] > PLATFORM_GEOM.top + 2.4 && b.min[0] < 8 && b.max[0] - b.min[0] > 3 && b.max[2] - b.min[2] > 3) {
+        this.canopies[st.index]?.push(b)
+      }
+      take(st.index, b)
+    }
     for (const [index, list] of lists) this.platformBoxes[index] = list.length > 0 ? Float32Array.from(list) : null
     // The waiting places' walks to their doors, planned now (at load) and not in the frame the doors open.
     this.boardPlans.clear()
@@ -2337,6 +2521,24 @@ export class Passengers {
    * settled platform is not touched again: no write, no upload. Bounded: 2 ×
    * WAITING_PER_STATION places, no allocation.
    */
+  private dressQueue(s: number) {
+    const fr = this.frames[s]
+    if (fr.origin.distanceToSquared(this.eye) > PLATFORM_LIFE.reach ** 2) return
+    const first = s * WAITING_PER_STATION
+    for (let i = first; i < first + WAITING_PER_STATION; i++) {
+      const mode = this.aData.getY(i)
+      if (mode === MODE_HIDDEN || mode === MODE_WALK) continue
+      const ex = this.eye.x - this.aOffset.getX(i), ez = this.eye.z - this.aOffset.getZ(i)
+      if (mode === MODE_IDLE) {
+        this.setDrawing(i, queuePose(-fr.side * fr.xAxis.x, -fr.side * fr.xAxis.z, ex, ez))
+      } else if (this.lifeState[i] === LIFE_LOOK) {
+        const way = this.lookZ[i]
+        const face = facingColumn(fr.zAxis.x * way, fr.zAxis.z * way, ex, ez, 0)
+        this.setDrawing(i, face === 11 ? BACK : face === 7 ? REST : Math.sign(face) * PROFILE)
+      }
+    }
+  }
+
   private updatePlatformLife(dt: number, ctx: PassengerContext) {
     this.lifeClock += dt
     const t = ctx.targetStation
@@ -2423,6 +2625,7 @@ export class Passengers {
       // Standing sways in the shader (MODE_IDLE): nothing to write.
       this.lifeT[i] -= dt
       if (st === LIFE_AWAY) {
+        if (this.lifeT[i] <= 0 && this.wet && this.illustrated && !this.small[i] && this.underRoof(s, this.lifeX[i], this.lifeZ[i])) this.lifeT[i] = 2
         if (this.lifeT[i] <= 0 || this.mustReturn(i, calm, stopped, wind)) this.turnBack(i)
       } else if (this.lifeT[i] <= 0 && !wind) this.decide(i, s, P, calm, coming, stopped, camRX, camRZ)
       return
@@ -2485,6 +2688,11 @@ export class Passengers {
     this.lifeCyc[i] += moved * (STREET_LIFE.framesPerUnit / this.aMisc.getX(i))
     if (this.lifeCyc[i] > 4096) this.lifeCyc[i] -= 4096
     this.pose(i, 2 + (Math.floor(this.lifeCyc[i]) & 3), dist > 1e-6 ? this.flipFor(s, dx, dz, camRX, camRZ, flip) : flip)
+    if (this.drawing && dist > 1e-6) {
+      const fr = this.frames[s]
+      const axis = this.walkColumn(i, fr.xAxis.x * dx + fr.zAxis.x * dz, fr.xAxis.z * dx + fr.zAxis.z * dz)
+      this.setDrawing(i, stridePose(axis, this.lifeCyc[i]))
+    }
   }
 
   /** Anyone of platform s out or away within PLATFORM_LIFE.room of i's place turns back to their own. */
@@ -2526,6 +2734,13 @@ export class Passengers {
     if (stopped) {
       // On the spot: a look along the platform either way, now and then.
       if (r < P.look + P.glance) this.look(i, s, P, Math.random() < 0.5 ? -1 : 1, camRX, camRZ, r >= P.look)
+      return
+    }
+    if (this.wet && this.illustrated && this.canopies[s].length) {
+      // Avoid casual strolls out from under the eaves. As the train
+      // approaches, passengers still watch it and keep the doorway clear.
+      if (!calm && this.seekCover(i, s)) return
+      if (r < (coming ? .55 : P.look + P.glance)) this.look(i, s, P, coming || r < P.look / 2 ? -1 : 1, camRX, camRZ, !coming)
       return
     }
     if (coming || calm) {
@@ -2603,6 +2818,43 @@ export class Passengers {
     // Otherwise: on swaying where it stands (the shader's idle) until the next decision.
   }
 
+  private underRoof(s: number, x: number, z: number): boolean {
+    const u = Math.abs(x)
+    const roofs = this.canopies[s]
+    for (let k = 0; k < roofs.length; k++) {
+      const { min, max } = roofs[k]
+      if (u >= min[0] && u <= max[0] && z >= min[2] && z <= max[2]) return true
+    }
+    return false
+  }
+
+  /** A short, unobstructed walk into cover without moving closer to the rail.
+   * During the final approach mustReturn brings everyone back to the queue. */
+  private seekCover(i: number, s: number): boolean {
+    const home = this.slots[i].home
+    if (this.underRoof(s, home.x, home.y)) return false
+    const side = this.frames[s].side
+    const u = side * home.x
+    let best = 2.6 ** 2
+    let x = home.x, z = home.y
+    for (const roof of this.canopies[s]) {
+      const { min, max } = roof
+      const back = Math.max(u, min[0] + .32)
+      const along = Math.max(min[2] + .32, Math.min(home.y, max[2] - .32))
+      if (back > max[0] || back > PLATFORM_LIFE.backLane || along < PLATFORM_LIFE.zMin || along > PLATFORM_LIFE.zMax || along > max[2]) continue
+      const d2 = (back - u) ** 2 + (along - home.y) ** 2
+      if (d2 >= best || !this.legFree(i, s, home.x, home.y, side * back, along)) continue
+      best = d2
+      x = side * back
+      z = along
+    }
+    if (x === home.x && z === home.y) return false
+    this.route[i * 6] = x
+    this.route[i * 6 + 1] = z
+    this.go(i, 1, .95)
+    return true
+  }
+
   /**
    * Half a step inside the place (PLATFORM_LIFE.halfStep): along the
    * platform, a touch back from the edge, never toward it, never into a
@@ -2638,7 +2890,8 @@ export class Passengers {
     this.lifeState[i] = LIFE_OUT
     this.routeN[i] = n
     this.routeI[i] = 0
-    this.lifeSpeed[i] = speed
+    const row = this.illustrated ? travellerRow(this.aData.getX(i), i) : -1
+    this.lifeSpeed[i] = row === 4 || row === 13 ? speed * .82 : speed
     this.lifeCyc[i] = Math.random() * 4
     this.small[i] = 0
     this.lastGesture[i] = this.lifeClock
@@ -2818,6 +3071,10 @@ export class Passengers {
     }
 
     if (this.lifeOn) this.updatePlatformLife(dt, ctx)
+    if (this.drawing) {
+      this.dressQueue(targetStationIndex)
+      this.dressQueue(prevStationIndex(targetStationIndex))
+    }
 
     this.updateStreet(dt, nightFactor, ctx)
 
@@ -2834,6 +3091,9 @@ export class Passengers {
     const frame = this.frames[this.boardingStation >= 0 ? this.boardingStation : this.walkers[0].station]
     for (let wi = this.walkers.length - 1; wi >= 0; wi--) {
       const w = this.walkers[wi]
+      const passage = w.passage
+      // The first alighter's stagger starts once the leaves have parted.
+      if (passage && !w.slot && !w.finishing && ctx.doorsOpen < 0.55) continue
       if (w.delay > 0) {
         w.delay -= dt
         continue
@@ -2843,10 +3103,16 @@ export class Passengers {
         const route = this.walkRoute(w.station, w.local, w.plan.points, w.plan.speed, false)
         w.waypoints = route.waypoints
         w.speed = w.plan.speed * route.pace
+        if (passage) {
+          // Plan from the published landing first. Prepend the reverse of
+          // the boarder's path without modifying the shared door anchors.
+          w.waypoints.unshift(passage.edge, w.local)
+          w.local = passage.inside.clone()
+        }
         w.plan = undefined
       }
       const line = w.line
-      if (line && !line.reached) {
+      if (line && !line.reached && !w.finishing) {
         // The published walker's first leg, exactly as the lines below walk it.
         const gx = line.to.x - line.at.x
         const gz = line.to.y - line.at.y
@@ -2864,10 +3130,21 @@ export class Passengers {
       const dx = target.x - w.local.x
       const dz = target.y - w.local.y
       const dist = Math.hypot(dx, dz)
-      const step = w.speed * dt
+      const crossing = passage && (w.finishing === 'return' ? target === passage.edge
+        : w.slot ? w.wp >= w.waypoints.length - 2 : w.wp < 2)
+      if (crossing && w.slot && !w.finishing && ctx.doorsOpen < 0.75) continue
+      const clearing = w.finishing === 'clear' && (w.slot || w.wp === 0)
+      const speed = crossing ? Math.max(w.speed, clearing ? 2.2 : 1.7) : w.speed
+      const step = speed * dt
       if (dist <= step) {
         w.local.copy(target)
         w.wp++
+        if (w.wp >= w.waypoints.length && w.finishing === 'return') {
+          this.writeLocal(w.index, w.station, w.local.x, w.local.y)
+          this.setMode(w.index, MODE_IDLE)
+          this.walkers.splice(wi, 1)
+          continue
+        }
         if (w.wp >= w.waypoints.length && w.line && !w.line.reached) {
           // At the door before the published walker reached the line: it waits on the threshold, so who is aboard
           // when the doors shut stays the published. A guard: any walk to the door is at least as long as the
@@ -2893,6 +3170,7 @@ export class Passengers {
         // against camera-right. Hysteresis: only flip on a clear reading.
         const wdx = frame.xAxis.x * dx + frame.zAxis.x * dz
         const wdz = frame.xAxis.z * dx + frame.zAxis.z * dz
+        this.faceWalk(w.index, wdx, wdz, speed, dt)
         const dot = (camRX * wdx + camRZ * wdz) / (dist || 1)
         if (Math.abs(dot) > 0.25) {
           const flip = dot >= 0 ? 1 : -1
@@ -2902,7 +3180,15 @@ export class Passengers {
           }
         }
       }
-      this.writeLocal(w.index, w.station, w.local.x, w.local.y)
+      if (crossing) {
+        const advance = Math.abs(w.local.x - passage.edge.x)
+        const rise = passage.rise * Math.min(1, advance / passage.run)
+        this.tmpV3.set(w.local.x, PLATFORM_GEOM.top + 0.02 + rise, w.local.y).applyMatrix4(frame.matrix)
+        this.aOffset.setXYZ(w.index, this.tmpV3.x, this.tmpV3.y, this.tmpV3.z)
+        this.offsetUp.place(w.index)
+      } else {
+        this.writeLocal(w.index, w.station, w.local.x, w.local.y)
+      }
     }
     this.updateHybrid(dt)
   }

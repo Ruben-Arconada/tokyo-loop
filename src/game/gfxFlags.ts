@@ -349,6 +349,10 @@ export interface GfxFlags {
   /** Development comparisons against the 0.3.1 cab. */
   readonly portraitDesk: boolean
   readonly seatedDriver: boolean
+  /** 0.3.3 independent comparisons for the crowd, crossing the sill and window occupancy. */
+  readonly travellerArt: boolean
+  readonly thresholdWalk: boolean
+  readonly occupiedWindows: boolean
   /** `?plates=off` — original plain sleepers, including their original material. */
   readonly sleeperPlates: boolean
   /** `?tunnelwash=off` — uniform concrete in the tunnel instead of light under each tube. */
@@ -627,6 +631,9 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   cabCraft: true,
   portraitDesk: true,
   seatedDriver: true,
+  travellerArt: true,
+  thresholdWalk: true,
+  occupiedWindows: true,
   sleeperPlates: true,
   tunnelWash: true,
   cabCeil: true,
@@ -747,6 +754,9 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     cabCraft: params.get('craft') !== 'off',
     portraitDesk: params.get('portraitdesk') !== 'off',
     seatedDriver: params.get('seated') !== 'off',
+    travellerArt: params.get('travellers') !== 'off',
+    thresholdWalk: params.get('threshold') !== 'off',
+    occupiedWindows: params.get('occupied') !== 'off',
     sleeperPlates: params.get('plates') !== 'off',
     tunnelWash: params.get('tunnelwash') !== 'off',
     cabBake: params.get('cabbake') === 'legacy' ? 'legacy' : params.get('cabbake') === 'on' ? 'on' : GFX_DEFAULTS.cabBake,

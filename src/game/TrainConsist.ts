@@ -9,6 +9,7 @@ import { makeScuffedPanelTexture } from './signage.ts'
 import { GFX } from './gfxFlags.ts'
 import { tagGroup } from './worldHash.ts'
 import { exteriorDriverGlass } from './exteriorDriver.ts'
+import { OccupiedWindows } from './occupiedWindows.ts'
 import { ENAMEL, HEAD, TAIL, finishEnamel, finishRoof, lightSaloon, showaAtlas, showaFace, showaLeaf, showaSaloon, showaWaist } from './showaExterior.ts'
 
 // ————————————————————————————————————————————————————————————————
@@ -441,7 +442,7 @@ const BAND_WALL_LOCAL: THREE.Matrix4[] = [-1, 1].flatMap((side) =>
 const BAND_WALL_COUNT = CAR_COUNT * BAND_WALL_LOCAL.length
 
 /** Windows plus the dark interior box seen through them and through open doors. */
-function buildCarGlass(showa: boolean): THREE.BufferGeometry {
+function buildCarGlass(showa: boolean, riders?: OccupiedWindows): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = []
   const halfLen = CAR_LEN / 2
   const winY = 2.86
@@ -460,7 +461,7 @@ function buildCarGlass(showa: boolean): THREE.BufferGeometry {
   // the cab's blind rear bulkhead. The geometry is shared by all three cars, so
   // the setback costs nothing and gives every car a more believable end panel.
   segs.push([from, halfLen - CAB_LEN_IN_CAR])
-  if (showa) return showaSaloon(parts[0], segs, HALF_W + WALL_T / 2 + 0.03, winY, winH)
+  if (showa) return showaSaloon(parts[0], segs, HALF_W + WALL_T / 2 + 0.03, winY, winH, riders)
   for (const side of [-1, 1]) {
     for (const [a, b] of segs) {
       const len = b - a
@@ -840,6 +841,7 @@ export class TrainConsist {
   private glassMat: THREE.MeshStandardMaterial
   private lampMat: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial
   private readonly showa: boolean
+  private readonly riders?: OccupiedWindows
   private readonly glassNight = new THREE.Uniform(0)
   private track: Track
   /** Per-leaf identity: [carIndex, side(-1|1), doorwayZ, leafDirection]. */
@@ -852,9 +854,11 @@ export class TrainConsist {
   constructor(
     scene: THREE.Scene, track: Track, roof: boolean = GFX.trainRoof,
     pantograph: boolean = PANTOGRAPH_ENTERS, showa: boolean = GFX.showa,
+    occupiedWindows: boolean = GFX.occupiedWindows,
   ) {
     this.track = track
     this.showa = showa
+    if (showa && occupiedWindows) this.riders = new OccupiedWindows()
     const bandHeight = BAND_H * 1.65
     const atlas = showa ? showaAtlas() : null
     const panel = makeScuffedPanelTexture(showa ? ENAMEL : '#8fc31f')
@@ -878,11 +882,11 @@ export class TrainConsist {
     this.lampMat = showa ? new THREE.MeshBasicMaterial() : new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffe6b0, emissiveIntensity: 1.2, roughness: 0.4 })
 
     this.shells = new THREE.InstancedMesh(shell, bodyMat, CAR_COUNT)
-    this.glass = new THREE.InstancedMesh(buildCarGlass(showa), this.glassMat, CAR_COUNT)
+    this.glass = new THREE.InstancedMesh(buildCarGlass(showa, this.riders), this.glassMat, CAR_COUNT)
     this.noses = new THREE.InstancedMesh(nose, bodyMat, 2)
     const eyeToPane = CAR_OFFSETS[0] + CAR_LEN / 2 + WINDSCREEN.z - CAB_OFFSET
     const frontGlass = exteriorDriverGlass(this.glassMat, WINDSCREEN.paneH, eyeToPane, showa ? this.glassNight : undefined)
-    if (showa) lightSaloon(this.glassMat)
+    if (showa) lightSaloon(this.glassMat, this.riders)
     const face = showa ? showaFace({
       halfWidth: HALF_W, length: NOSE_LEN, floor: FLOOR_Y, glass: WINDSCREEN, side: CAB_SIDE_WINDOW, board: NOSE_BOARD,
       band: { x: BAND_X, y: BAND_Y, h: bandHeight },
@@ -922,6 +926,7 @@ export class TrainConsist {
     }
     this.leaves = new THREE.InstancedMesh(leaves, doorMat, this.leafDefs.length)
     this.doorGlass = new THREE.InstancedMesh(showa ? showaLeaf(LEAF_PANE_T, LEAF_W) : buildDoorGlass(), this.glassMat, this.leafDefs.length)
+    this.riders?.tag(this.doorGlass.geometry)
     // The fixed wall pieces first, then one strip per leaf in leafDefs order.
     this.bands = new THREE.InstancedMesh(
       showa ? showaWaist(BAND_T, bandHeight, BAND_Y) : buildBandUnit(), bandMat, BAND_WALL_COUNT + this.leafDefs.length,
@@ -983,7 +988,7 @@ export class TrainConsist {
    * INDIVIDUALLY: over 18 m the track's bend is invisible, but over the whole
    * 56 m consist a single rigid body would visibly cut the corners.
    */
-  update(progress: number, doorsOpenAmount: number, doorSide: 'left' | 'right', nightFactor: number, ride?: readonly RidePose[]) {
+  update(progress: number, doorsOpenAmount: number, doorSide: 'left' | 'right', nightFactor: number, ride?: readonly RidePose[], onboard = 0) {
     // Lit interior after dark, seen through the windows and the open doors.
     if (this.lampMat instanceof THREE.MeshBasicMaterial) {
       this.glassNight.value = nightFactor
@@ -995,6 +1000,7 @@ export class TrainConsist {
       this.lampMat.emissiveIntensity = 0.5 + nightFactor * 1.6
     }
     if (!this.group.visible) return
+    this.riders?.update(onboard)
 
     if (this.pantograph && this.wire === undefined) this.wire = ContactWire.find(this.scene)
     for (let i = 0; i < CAR_COUNT; i++) {

@@ -2,6 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { GFX, GFX_DEFAULTS, activeGfxFlags, gfxToolsAllowed, parseGfxFlags, playerGfxFlags } from '../src/game/gfxFlags.ts'
 
+test('0.3.3 isolates art, threshold and carriage occupancy, only in development', () => {
+  for (const [param, key] of [['travellers','travellerArt'], ['threshold','thresholdWalk'], ['occupied','occupiedWindows']] as const) {
+    const url = '?' + param + '=off'
+    assert.deepEqual(activeGfxFlags(parseGfxFlags(url, true)), [key + '=false'])
+    assert.equal(playerGfxFlags(url)[key], true)
+  }
+})
+
 test('0.3.2 desk and driver can be compared separately without changing player preferences', () => {
   for (const [param, key] of [['portraitdesk', 'portraitDesk'], ['seated', 'seatedDriver']] as const) {
     const url = '?' + param + '=off'

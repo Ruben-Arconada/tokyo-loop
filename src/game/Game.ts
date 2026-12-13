@@ -1709,7 +1709,7 @@ export class Game {
     this.transfer = null
     this.stopStationMelody()
     audio.silenceStationMelody()
-    this.passengers.endBoarding()
+    this.passengers.endBoarding(true)
 
     // The landing has to sit BEHIND this station's own announcement threshold,
     // not behind the global one. A flat 300 was 40 units of slack past the
@@ -1847,7 +1847,9 @@ export class Game {
     // released only once these are clear (updateTransfer decides when).
     if (this.transfer && this.transfer.station === idx) {
       this.transfer.phase = this.transfer.alightLeft > 0 ? 'alighting' : 'boarding'
-      this.passengers.beginAlighting(idx, Math.round(this.transfer.alightLeft / 6))
+      this.passengers.beginAlighting(idx, Math.round(this.transfer.alightLeft / 6), {
+        track: this.track, progress: this.train.progressFraction,
+      })
       if (this.transfer.phase === 'boarding') this.passengers.releaseQueue(idx, this.train.boardingSeconds)
     }
     // Standing with the doors open is when the next stretch's name boards
@@ -3858,6 +3860,7 @@ export class Game {
         STATIONS[this.train.targetStationIndex].doorSide,
         this.dayNight.nightFactor,
         this.ride.cars,
+        this.flow.onboard,
       ),
     )
     this.applyPrecipitation()

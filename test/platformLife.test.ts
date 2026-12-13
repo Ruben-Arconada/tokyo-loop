@@ -171,6 +171,36 @@ function shownFrame(d: Float32Array, m: Float32Array, i: number, uTime: number):
   return frame * 2 + (mode >= 0.5 && m[i * 2 + 1] < 0 ? 1 : 0)
 }
 
+test('lluvia · se resguardan sin acercarse al borde, esperan a cubierto y vuelven para la llegada', () => seeded(5612, () => {
+  const { p, camera, inside } = make()
+  p.setWet(true)
+  for (const s of [0, inside.frames.findIndex(fr => fr.side !== inside.frames[0].side)]) {
+    assert.ok(s >= 0)
+    const i = s * PER, home = inside.slots[i].home
+    const eave = Math.abs(home.x) + .75
+    const counts = new Float64Array(N)
+    counts[s] = 8
+    p.setWaitingCounts(counts)
+    // One waiting place outside a broad slab, then the same place with a pillar in the way.
+    const roof = { min: [eave, 7, -34], max: [eave + 4, 7.3, 34] } as const
+    const post = { min: [eave - .12, PLATFORM_GEOM.top, home.y - .1], max: [eave + .12, 7, home.y + .1] } as const
+    aim(camera, inside, s)
+    p.setPlatformObstacles([], [{ index: s, boxes: [roof] }])
+    for (let f = 0; f < 350; f++) {
+      p.update(.1, 0, ctxFor(s))
+      assert.ok(Math.abs(inside.lifeX[i]) >= Math.abs(home.x) - 1e-5)
+      if (f > 180) assert.ok(Math.abs(inside.lifeX[i]) > eave)
+    }
+    for (let f = 0; f < 32; f++) p.update(.1, 0, ctxFor(s, { distanceToTarget: 90 }))
+    assert.equal(inside.lifeX[i], Math.fround(home.x))
+    p.setPlatformObstacles([], [{ index: s, boxes: [roof, post] }])
+    for (let f = 0; f < 350; f++) {
+      p.update(.1, 0, ctxFor(s))
+      assert.equal(inside.lifeX[i], Math.fround(home.x))
+    }
+  }
+}))
+
 test('andenes con vida (clase real): nadie atraviesa una columna, ni pisa hacia el borde, ni sale de los extremos', () => {
   const { p, camera, inside } = make()
   let moving = 0

@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import type { OccupiedWindows } from './occupiedWindows.ts'
 
-// One sheet for the whole three-car set. The windows are recessed illustrations
+// One trim sheet for the three-car set. The windows are recessed illustrations
 // (including a view through to the far side of the car), never transparent
 // layers competing with the rolling stock or passengers at the platform.
 const SIZE = 512
@@ -288,26 +289,33 @@ export function showaLeaf(thickness: number, width: number) {
 // Only the two upper rows of the side glass atlas are lit. The enamel
 // insignia, door rubbers and wall behind the open leaves stay unlit. Reuse
 // the diffuse sample rather than reading the same atlas twice per fragment.
-export function lightSaloon(mat: THREE.MeshStandardMaterial) {
+export function lightSaloon(mat: THREE.MeshStandardMaterial, riders?: OccupiedWindows) {
   mat.emissiveMap = null
-  mat.customProgramCacheKey = () => 'showa-saloon'
+  mat.customProgramCacheKey = () => riders ? 'showa-saloon-riders' : 'showa-saloon'
   mat.onBeforeCompile = shader => {
+    riders?.patch(shader, SIZE, SALOON[1])
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
       totalEmissiveRadiance *= diffuseColor.rgb * step(${1 - (SALOON[1] + SALOON[3]) / SIZE}, vMapUv.y);
     `)
   }
 }
 
-export function showaSaloon(inside: THREE.BufferGeometry, segs: [number, number][], x: number, y: number, height: number) {
+export function showaSaloon(inside: THREE.BufferGeometry, segs: [number, number][], x: number, y: number, height: number, riders?: OccupiedWindows) {
   const parts = [finish(inside, STEEL)]
+  riders?.tag(inside)
   for (const side of [-1, 1]) {
+    let bay = 0
     const end = segs[segs.length - 1][1]
-    parts.push(panel(WINGS, 0.04, 0.76, 1.15, side * x, y, end + 1.1, 'x', RUBBER))
+    const badge = panel(WINGS, 0.04, 0.76, 1.15, side * x, y, end + 1.1, 'x', RUBBER)
+    riders?.tag(badge)
+    parts.push(badge)
     for (const [a, b] of segs) {
       const count = Math.max(1, Math.round((b - a) / 1.7))
       const pitch = (b - a) / count
       for (let i = 0; i < count; i++) {
-        parts.push(panel(SALOON, 0.07, height, pitch - 0.13, side * x, y, a + pitch * (i + 0.5), 'x'))
+        const pane = panel(SALOON, 0.07, height, pitch - 0.13, side * x, y, a + pitch * (i + 0.5), 'x')
+        riders?.tag(pane, side, bay++)
+        parts.push(pane)
       }
     }
   }

@@ -2969,6 +2969,16 @@ export class StreetLife {
     return k === WALK ? 'walk' : k === STAND ? 'stand' : k === BIKE ? 'bike' : null
   }
 
+  /** The existing pair shares a group id and two facing directions.
+   * Looking at a partner is distinct from pausing between steps. */
+  chatting(i: number): boolean {
+    return this.chat[i] === 1
+  }
+
+  looking(i: number): boolean {
+    return this.look[i] === 1
+  }
+
   /** World (x, z) of slot i (valid while live). */
   positionOf(i: number): { x: number; z: number } {
     return { x: this.wx[i], z: this.wz[i] }

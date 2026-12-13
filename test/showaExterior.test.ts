@@ -5,6 +5,7 @@ import { CAR_COUNT, CAR_LEN, TrainConsist, WINDSCREEN } from '../src/game/TrainC
 import { HEAD, TAIL } from '../src/game/showaExterior.ts'
 import { showaYaw } from '../src/game/cameraModes.ts'
 import { Track } from '../src/game/Track.ts'
+import { TRAIN_CAPACITY } from '../src/game/PassengerFlow.ts'
 import { installRecordingDocument } from './support/recordingCanvas.ts'
 
 installRecordingDocument()
@@ -22,9 +23,9 @@ test('the 301 starts at three quarters in Nagoya and stays on one flank under ri
 })
 type Batch = THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
 
-function fixture(showa: boolean) {
+function fixture(showa: boolean, occupied = true) {
   const scene = new THREE.Scene()
-  const train = new TrainConsist(scene, track, true, true, showa)
+  const train = new TrainConsist(scene, track, true, true, showa, occupied)
   const group = scene.children[0]
   const meshes = group.children as Batch[]
   return { train, group, meshes }
@@ -75,6 +76,84 @@ test('the Showa stripe and the windows travel with exactly the same sliding leav
       }
     }
   }
+})
+
+test('only the seven fixed outboard panes per side have riders, mirrored across each car', () => {
+  const { meshes } = fixture(true)
+  const tagged = meshes.filter(m => m.geometry.hasAttribute('windowOrder'))
+  assert.equal(tagged.length,2)
+  const glass = tagged.find(m => m.count === CAR_COUNT)!
+  const leaves = tagged.find(m => m.count === 24)!
+  assert.equal(glass.material,leaves.material)
+  assert.ok(leaves.geometry.attributes.windowOrder.array.every(v => v === 0))
+  const { normal, uv, windowOrder: order } = glass.geometry.attributes
+  assert.equal(order.itemSize,CAR_COUNT)
+  assert.ok(order.array.byteLength <= 1536)
+  const ranks = new Map<number,number>()
+  for (let i=0; i<order.count; i++) {
+    if (!order.getX(i)) continue
+    const side = normal.getX(i)
+    assert.equal(Math.abs(side),1)
+    // Neither the badge, the trim nor the box behind the open doors
+    // should ever become a billboard for a passenger.
+    const x = uv.getX(i)*512, y = (1-uv.getY(i))*512
+    assert.ok(x >= 2 && x <= 190 && y >= 274 && y <= 430)
+    for (let car=0; car<CAR_COUNT; car++) {
+      const rank = order.getComponent(i,car)
+      assert.equal((Math.abs(rank)-1)%CAR_COUNT,car)
+      ranks.set(rank,(ranks.get(rank) ?? 0)+1)
+    }
+  }
+  assert.equal(ranks.size,42)
+  for (let i=1;i<=21;i++) {
+    assert.equal(ranks.get(i),4)
+    assert.equal(ranks.get(-i),4)
+  }
+  for (const [showa, occupied] of [[true,false],[false,true]]) {
+    const alt = fixture(showa,occupied)
+    assert.ok(alt.meshes.every(m => !m.geometry.hasAttribute('windowOrder')))
+    if (showa) {
+      assert.equal(alt.meshes.length,meshes.length)
+      meshes.forEach((mesh,i) => {
+        const before = alt.meshes[i].geometry
+        assert.deepEqual(mesh.geometry.attributes.position.array,before.attributes.position.array)
+        assert.deepEqual(mesh.geometry.attributes.uv.array,before.attributes.uv.array)
+        assert.deepEqual(mesh.geometry.index?.array,before.index?.array)
+      })
+    }
+  }
+})
+
+test('boarding fills the benches then the aisle, with one scalar and no texture or vertex uploads', () => {
+  const { train, meshes } = fixture(true)
+  const glass = meshes.find(m => m.count === CAR_COUNT && m.geometry.hasAttribute('windowOrder'))!
+  const shader = { ...THREE.ShaderLib.standard, uniforms: {} } as Parameters<typeof glass.material.onBeforeCompile>[0]
+  glass.material.onBeforeCompile(shader,{} as THREE.WebGLRenderer)
+  const riders = shader.uniforms.saloonRiders.value as THREE.CanvasTexture
+  const load = shader.uniforms.saloonLoad
+  assert.equal(riders.image.width,256)
+  assert.equal(riders.image.height,128)
+  assert.equal(riders.colorSpace,THREE.SRGBColorSpace)
+  const mask = glass.geometry.getAttribute('windowOrder') as THREE.BufferAttribute
+  const versions = [riders.version,glass.material.map!.version,mask.version]
+  assert.ok(shader.fragmentShader.indexOf('texture2D(saloonRiders') < shader.fragmentShader.indexOf('totalEmissiveRadiance *= diffuseColor'))
+  const fill = (n: number) => train.update(0.35,n%2,'left',n/TRAIN_CAPACITY,undefined,n)
+  fill(TRAIN_CAPACITY)
+  assert.equal(load.value,0, 'hidden in cab')
+  train.setVisible(true)
+  let visible = 0
+  for (let n=0;n<=TRAIN_CAPACITY;n++) {
+    fill(n)
+    assert.ok(load.value <= n)
+    assert.ok(load.value === visible || load.value === visible+1)
+    visible = load.value
+  }
+  assert.equal(visible,63)
+  fill(0)
+  assert.equal(load.value,0)
+  fill(1)
+  assert.equal(load.value,1)
+  assert.deepEqual([riders.version,glass.material.map!.version,mask.version],versions)
 })
 
 test('the headlights lead and only the red markers shine at the rear, even round a curve', () => {
