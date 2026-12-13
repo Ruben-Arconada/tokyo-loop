@@ -237,7 +237,6 @@
 }
 @media (orientation: landscape) and (max-height: 480px) and (max-aspect-ratio: 1499/1000) {
   :root.hud-rc.cabview-wide .controller-notches { visibility: hidden; }
-  :root.hud-rc.cabview-wide .lever-held .controller-notches { visibility: visible; }
   :root.hud-rc.cabview-wide .hud-bottom .speed-gauge {
     min-height: 40px;
     padding: 2px 6px;

@@ -1574,22 +1574,13 @@ html.cctv-legacy body.cctv-look .game-canvas {
   .hud-rc .speed-value { font-size: 32px; line-height: 38px; }
   .hud-rc .notch-readout { min-height: 44px; padding: 0 10px; display: flex; align-items: center; }
 
-  /* ——— Lever ——— The rail keeps its travel (a notch is as wide under the
-     thumb as ever) and slims to 48px, as on a narrow portrait screen. The
-     printed scale only appears while a hand is on it (Controls.ts sets
-     .lever-held); the handle's own label says the notch the rest of the time.
-     visibility, not display: the lever must not jump sideways when it shows.
-     It gets glass of its own because it sits straight on the world. */
+  /* The handle and engraved marks carry the notch even while dragging.
+     Preserve the measured footprint and the full travel of the rail. */
   .hud-rc .controller-track { width: 48px; }
   .hud-rc .controller-notches {
     visibility: hidden;
     width: 26px;
-    padding-right: 3px;
-    background: var(--chip-bg);
-    border-radius: var(--radius-sm);
-    color: var(--text-secondary);
   }
-  .hud-rc .controls-layer.lever-held .controller-notches { visibility: visible; }
 
   /* ——— Running: the accessories step back ———
      Menu, clock, view, sound, score and load. NEVER dimmed: speed, doors,
