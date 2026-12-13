@@ -236,9 +236,22 @@ function ceilingAbove(
   return lowest
 }
 
+/** Supplied by Takayama's stalls, already in world space. Size is the
+ * radius, colour is sRGB hex, and ceiling is the underside of the awning. */
+export interface FestivalGlow {
+  x: number
+  y: number
+  z: number
+  size: number
+  color: number
+  flat: boolean
+  ceiling: number
+}
+
 export interface GlowOptions {
   /** The 袖看板's pools of light (D5-4): GFX.sodeKanban. Off, the program and the instances are today's. */
   pools?: boolean
+  festival?: readonly FestivalGlow[]
 }
 
 /** What the halos drew from, for the dev report and the tests. */
@@ -252,7 +265,9 @@ export interface GlowReport {
 }
 
 export class GlowCards {
-  readonly mesh: THREE.Mesh | null
+  readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry> | null
+  private readonly baseInstances: number
+  private readonly fullInstances: number
   private readonly uniforms = { uMap: { value: null as THREE.Texture | null }, uGlow: { value: 0 }, uWet: { value: 0 } }
   readonly report: GlowReport = { halos: 0, sodeHalos: 0, sodeHaloStart: -1, pools: 0, poolsUnderRoof: 0 }
 
@@ -325,10 +340,6 @@ export class GlowCards {
         break
       }
     })
-    if (pos.length === 0) {
-      this.mesh = null
-      return
-    }
     const ray = new THREE.Raycaster()
     ray.ray.direction.set(0, 1, 0)
     const hits: THREE.Intersection[] = []
@@ -357,6 +368,23 @@ export class GlowCards {
         this.report.pools++
       }
     }
+    // Keep every existing halo and pool at its original index. These cards
+    // know their own ceiling and need no scene probes, even under a canopy.
+    this.baseInstances = size.length
+    for (const light of options.festival ?? []) {
+      if (light.flat && !poolsOn) continue
+      pos.push(light.x, light.y, light.z)
+      size.push(light.size)
+      tint.setHex(light.color)
+      col.push(tint.r, tint.g, tint.b)
+      ceil.push(light.ceiling)
+      if (poolsOn) flat.push(light.flat ? 1 : 0)
+    }
+    this.fullInstances = size.length
+    if (!this.fullInstances) {
+      this.mesh = null
+      return
+    }
     const quad = new THREE.PlaneGeometry(2, 2)
     const geo = new THREE.InstancedBufferGeometry()
     geo.index = quad.index
@@ -367,7 +395,7 @@ export class GlowCards {
     geo.setAttribute('aColor', new THREE.InstancedBufferAttribute(new Float32Array(col), 3))
     geo.setAttribute('aCeil', new THREE.InstancedBufferAttribute(new Float32Array(ceil), 1))
     if (poolsOn) geo.setAttribute('aFlat', new THREE.InstancedBufferAttribute(new Float32Array(flat), 1))
-    geo.instanceCount = pos.length / 3
+    geo.instanceCount = this.baseInstances
     this.uniforms.uMap.value = makeHaloTexture()
     const material = new THREE.ShaderMaterial({
       uniforms: this.uniforms,
@@ -385,6 +413,11 @@ export class GlowCards {
     mesh.renderOrder = 2
     this.mesh = mesh
     scene.add(mesh)
+  }
+
+  /** Match the stalls' visibility by drawing only the active prefix. */
+  showFestival(visible: boolean) {
+    if (this.mesh) this.mesh.geometry.instanceCount = visible ? this.fullInstances : this.baseInstances
   }
 
   /**

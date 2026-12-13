@@ -200,12 +200,17 @@ export interface SeasonReference {
  * `?parcels=off&facdepth=off&sode=off` gives the capture above, eight of
  * eight, and so does the published tree under `?parcels=off`: outside those
  * three the world is the published one. Two clean loads agreed on all eight.
+ *
+ * Re-captured 2026-12-13 for Takayama's festival. The only new group is
+ * `station-matsuri` (one mesh). With `?matsuri=off`, all 406 previous parts
+ * and both hashes in all four seasons match 63f04fd. Two clean
+ * `?canon&checkWorld` loads per quality level agreed on the eight values.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: 'd828c361', structural: 'f245ae62' },
-  summer: { semantic: '3cfe20f8', structural: 'b068acbc' },
-  autumn: { semantic: '7f43edff', structural: '36bb4ec7' },
-  winter: { semantic: 'bd9dbb62', structural: '1d4d64f9' },
+  spring: { semantic: '524c1f05', structural: '9c3d34c5' },
+  summer: { semantic: '7c49dcfe', structural: 'f9292fb3' },
+  autumn: { semantic: 'b7667107', structural: '3277d83c' },
+  winter: { semantic: 'aa40737c', structural: 'e6238f5a' },
 }
 
 // ————————————————————————————————————————————————————————————————

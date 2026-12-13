@@ -51,6 +51,8 @@ import { fabricBlocks, getFabricLots } from './cityFabricTypes'
 import { FACADE_STOPS_UNIFORM, prepareFacadeStatic } from './facadeShader'
 import { ArtPass021, type ArtPass021Report } from './ArtPass021'
 import { ArtPass023, type ArtPass023Report } from './ArtPass023'
+import { Matsuri } from './Matsuri'
+import { STALLS, TAKAYAMA } from './matsuriLayout'
 import { artPlatformObstacles } from './artStations'
 import { hybridModelLodDistance, setHybridModelFocal, type HybridPassengerReport } from './HybridPassengers021'
 import { StationKit, stationKitPlan } from './StationKit'
@@ -263,6 +265,7 @@ export class Game {
   /** The 0.2.4 railway corridor; null under `?corridor=off`. */
   readonly trackside: Trackside | null = null
   private stationKit: StationKit
+  private readonly festival: Matsuri | null
   /**
    * What the station shells occupy, known before anything else is planted
    * (stationShells.ts): the pole lines, the scatter and the corridor all ask
@@ -649,9 +652,12 @@ export class Game {
     this.passengers = new Passengers(this.scene, this.track, this.camera)
     // What stands on each platform (columns, benches, posts): the waiting crowd's steps and strolls route round it —
     // the kit's pieces, and what ArtPass021/023 plant at Susukino, Nishiki and Nara, recorded from their own recipes.
+    this.festival = GFX.stationKit && GFX.matsuri && TAKAYAMA >= 0 ? new Matsuri(this.scene, this.track) : null
     this.passengers.setPlatformObstacles(
       kitRecords.map((r) => ({ index: r.entry.index, pieces: r.rec.lod0 })),
-      artPlatformObstacles(),
+      this.festival
+        ? [...artPlatformObstacles(), { index: TAKAYAMA, boxes: STALLS.map(s => s.bounds), avoidOnExit: true }]
+        : artPlatformObstacles(),
     )
     this.passengerArtReport = this.passengers.hybridReport
     this.scenery = new Scenery(this.scene, this.track, this.shells)
@@ -683,6 +689,7 @@ export class Game {
       this.scenery.beforeRender(camera) // D2-3: groves past the fog (Scenery.beforeRender)
       this.trackside?.beforeRender(renderer, camera)
       this.stationKit.beforeRender(camera, renderer.domElement.height)
+      if (this.festival) this.glowCards.showFestival(this.festival.beforeRender(camera, renderer.domElement.height))
     }
     // The corridor goes in LAST among the static world (after the track, the
     // cab and the headlight): appended at the end of the traversal, it keeps
@@ -708,7 +715,9 @@ export class Game {
     // instance positions back from the tagged pools (a post-pass, no new dice),
     // and the sectorizer cuts the ring. Order between the two is free — the
     // halos are dynamic and the sectorizer skips them.
-    this.glowCards = new GlowCards(this.scene, NEON_SIGNS.map((d) => d.fg), { pools: GFX.sodeKanban })
+    this.glowCards = new GlowCards(this.scene, NEON_SIGNS.map((d) => d.fg), {
+      pools: GFX.sodeKanban, festival: this.festival?.glows,
+    })
     // Only when asked for with `?sectors=N`. Cutting the ring's pools into
     // angular sectors is the experiment that buys the graphics budget for what
     // comes next; leaving it behind a flag is what makes it measurable against

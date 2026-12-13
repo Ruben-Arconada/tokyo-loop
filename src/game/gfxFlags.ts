@@ -353,6 +353,8 @@ export interface GfxFlags {
   readonly travellerArt: boolean
   readonly thresholdWalk: boolean
   readonly occupiedWindows: boolean
+  /** The market at JL08, independently switchable in development. */
+  readonly matsuri: boolean
   /** `?plates=off` — original plain sleepers, including their original material. */
   readonly sleeperPlates: boolean
   /** `?tunnelwash=off` — uniform concrete in the tunnel instead of light under each tube. */
@@ -634,6 +636,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   travellerArt: true,
   thresholdWalk: true,
   occupiedWindows: true,
+  matsuri: true,
   sleeperPlates: true,
   tunnelWash: true,
   cabCeil: true,
@@ -757,6 +760,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     travellerArt: params.get('travellers') !== 'off',
     thresholdWalk: params.get('threshold') !== 'off',
     occupiedWindows: params.get('occupied') !== 'off',
+    matsuri: params.get('matsuri') !== 'off',
     sleeperPlates: params.get('plates') !== 'off',
     tunnelWash: params.get('tunnelwash') !== 'off',
     cabBake: params.get('cabbake') === 'legacy' ? 'legacy' : params.get('cabbake') === 'on' ? 'on' : GFX_DEFAULTS.cabBake,

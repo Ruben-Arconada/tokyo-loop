@@ -1142,6 +1142,30 @@ function bodyObstacle(b: Aabb): boolean {
   return true
 }
 
+/**
+ * Back-edge stalls replace part of the strip alighters head for. Only if
+ * the second leg reaches one, keep the same random inset from its counter
+ * instead of from the far edge. The first leg between the files never moves.
+ * The stall on the end of the slab faces along z, across the exit lane.
+ */
+function clearExit(boxes: readonly Aabb[], side: number, from: THREE.Vector2, exit: THREE.Vector2) {
+  const u = side * from.x
+  const inset = PLATFORM_GEOM.outer - side * exit.x
+  const c = PLATFORM_LIFE.clearance
+  for (const { min, max } of boxes) {
+    const to = side * exit.x
+    if (to < min[0] - c || u > max[0] + c) continue
+    // The part of the outgoing segment level with the stall, in station z.
+    const dz = exit.y - from.y
+    const slope = to > u ? dz / (to - u) : 0
+    const start = from.y + Math.max(0, min[0] - c - u) * slope
+    const end = exit.y - Math.max(0, to - max[0] - c) * slope
+    if (Math.max(start, end) < min[2] - c || Math.min(start, end) > max[2] + c) continue
+    if (min[0] - c > u) exit.x = side * Math.max(u, min[0] - inset)
+    else exit.y = dz > 0 ? min[2] - c : max[2] + c
+  }
+}
+
 /** A roll in [a, b). */
 function roll(range: readonly number[]): number {
   return range[0] + (range[1] - range[0]) * Math.random()
@@ -1388,6 +1412,8 @@ export class Passengers {
    * or none handed (setPlatformObstacles).
    */
   private readonly platformBoxes: (Float32Array | null)[] = new Array(N).fill(null)
+  /** Temporary stalls which also displace alighters' exits with walkAround off. */
+  private readonly exitObstacles = new Map<number, Aabb[]>()
   /** Footprints of actual canopies, in the same unsigned frame as platformBoxes. */
   private readonly canopies: Aabb[][] = Array.from({ length: N }, () => [])
   /** PLATFORM_LIFE.clearance, held per instance so a test can build the «clearance 0» mutant. */
@@ -1958,6 +1984,7 @@ export class Passengers {
     const frame = this.frames[station]
     this.passages = train && GFX.thresholdWalk ? stopPassages(train, frame.matrix, frame.side) : undefined
     const doorX = frame.side * (PLATFORM_GEOM.inner + 0.55)
+    const exits = this.exitObstacles.get(station)
     const shown = Math.min(ALIGHT_POOL, Math.max(0, alighting))
     const doorPick = [...DOOR_ZS].sort(() => Math.random() - 0.5)
     for (let a = 0; a < shown; a++) {
@@ -1972,6 +1999,7 @@ export class Passengers {
         frame.side * (PLATFORM_GEOM.outer - 1.3 - Math.random() * 2),
         THREE.MathUtils.clamp(doorZ + (Math.random() - 0.5) * 16, -PLATFORM_GEOM.len / 2 + 3, PLATFORM_GEOM.len / 2 - 3),
       )
+      if (exits) clearExit(exits, frame.side, clear, exit)
       this.aData.setX(i, Math.floor(Math.random() * STAFF_ROW))
       this.dataUp.place(i)
       this.writeLocal(i, station, local.x, local.y)
@@ -2304,16 +2332,22 @@ export class Passengers {
      * invisible to the crowd (verification: a step ended inside a column's
      * foot at Susukino). The same band and footprint as the kit's pieces.
      */
-    authored: readonly { index: number; boxes: readonly Aabb[] }[] = [],
+    authored: readonly { index: number; boxes: readonly Aabb[]; avoidOnExit?: boolean }[] = [],
   ) {
     const lists = new Map<number, number[]>()
+    this.exitObstacles.clear()
     for (const roofs of this.canopies) roofs.length = 0
-    const take = (index: number, b: Aabb) => {
+    const take = (index: number, b: Aabb, avoidOnExit = false) => {
       if (index < 0 || index >= N) return
       let list = lists.get(index)
       if (!list) lists.set(index, (list = []))
       if (!bodyObstacle(b)) return
       list.push(b.min[0], b.max[0], b.min[2], b.max[2])
+      if (avoidOnExit) {
+        let exits = this.exitObstacles.get(index)
+        if (!exits) this.exitObstacles.set(index, (exits = []))
+        exits.push(b)
+      }
     }
     for (const st of stations) {
       if (st.index >= 0 && st.index < N && !lists.has(st.index)) lists.set(st.index, [])
@@ -2329,7 +2363,7 @@ export class Passengers {
       if (b.min[1] > PLATFORM_GEOM.top + 2.4 && b.min[0] < 8 && b.max[0] - b.min[0] > 3 && b.max[2] - b.min[2] > 3) {
         this.canopies[st.index]?.push(b)
       }
-      take(st.index, b)
+      take(st.index, b, st.avoidOnExit)
     }
     for (const [index, list] of lists) this.platformBoxes[index] = list.length > 0 ? Float32Array.from(list) : null
     // The waiting places' walks to their doors, planned now (at load) and not in the frame the doors open.

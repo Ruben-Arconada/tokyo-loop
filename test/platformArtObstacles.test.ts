@@ -389,7 +389,7 @@ test('autoría de andén (a): ArtPass021/023 dibujan las mismas recetas y Game e
   assert.match(a021, /addSusukinoStation\(stationSinks\(/)
   assert.match(a021, /addNishikiStation\(stationSinks\(/)
   assert.match(a023, /addNaraStation\(artSink\(stationOpaque, frame\)/)
-  assert.match(src('Game.ts'), /setPlatformObstacles\(\s*kitRecords\.map\(.*?\),\s*artPlatformObstacles\(\),\s*\)/s)
+  assert.match(src('Game.ts'), /setPlatformObstacles\(\s*kitRecords\.map\(.*?\),\s*this\.festival\s*\?\s*\[\.\.\.artPlatformObstacles\(\), \{ index: TAKAYAMA, boxes: STALLS\.map\(s => s\.bounds\), avoidOnExit: true \}\]\s*: artPlatformObstacles\(\),\s*\)/s)
 })
 
 test('autoría de andén (b): miles de fotogramas de vida en las tres estaciones, nadie entra ni cruza una pieza', (t) => {

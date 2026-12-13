@@ -67,7 +67,69 @@ test('D5-4 con ?sode=off el programa de los halos es el de hoy: sin atributo ni 
   // The legacy shaders are kept character for character and chosen when the option is off.
   assert.match(SOURCE, /vertexShader: poolsOn \? GLOW_VERTEX_POOL : GLOW_VERTEX,/)
   assert.match(SOURCE, /fragmentShader: poolsOn \? GLOW_FRAGMENT_POOL : GLOW_FRAGMENT,/)
-  assert.match(GAME, /new GlowCards\(this\.scene, NEON_SIGNS\.map\(\(d\) => d\.fg\), \{ pools: GFX\.sodeKanban \}\)/)
+  assert.match(GAME, /new GlowCards\(this\.scene, NEON_SIGNS\.map\(\(d\) => d\.fg\), \{\s*pools: GFX\.sodeKanban\b/)
+})
+
+const festival = [
+  { x: 200, y: 3.5, z: 3, size: 1.25, color: 0xc98d46, flat: false, ceiling: 4.25 },
+  { x: 201, y: 1.25, z: 3, size: 2, color: 0x80512a, flat: true, ceiling: 4.25 },
+] as const
+
+test('Takayama: los faroles y su luz en el suelo no cambian los índices, las sondas ni el dibujo de la ciudad', () => {
+  const sc = scene(true)
+  const roof = sc.children.find(m => m.userData.semanticGroup === 'stationkit-urban')!
+  const raycast = roof.raycast.bind(roof)
+  let probes = 0
+  roof.raycast = (ray, hits) => { probes++; raycast(ray, hits) }
+  const base = new GlowCards(sc, COLOURS, { pools: true })
+  const original = base.mesh!.geometry
+  const before = sc.children.length
+  const baseProbes = probes
+  assert.ok(baseProbes > 0)
+  const glow = new GlowCards(sc, COLOURS, { pools: true, festival })
+  const geo = glow.mesh!.geometry
+  assert.equal(sc.children.length, before + 1)
+  assert.equal(probes - baseProbes, baseProbes)
+  assert.deepEqual(glow.report, base.report)
+  const start = original.instanceCount
+  assert.equal(geo.instanceCount, start)
+  for (const key of ['aPos', 'aSize', 'aColor', 'aCeil', 'aFlat']) {
+    const attr = geo.getAttribute(key)
+    const old = original.getAttribute(key)
+    assert.equal(attr.count, start + festival.length)
+    assert.deepEqual(attr.array.slice(0, old.array.length), old.array)
+  }
+  glow.update(1)
+  glow.showFestival(true)
+  assert.equal(geo.instanceCount, start + festival.length)
+  for (const [i, light] of festival.entries()) {
+    const k = start + i
+    const rgb = new THREE.Color(light.color).toArray().map(Math.fround)
+    assert.deepEqual(Array.from(geo.getAttribute('aColor').array.slice(3 * k, 3 * k + 3)), rgb)
+    assert.deepEqual(Array.from(geo.getAttribute('aPos').array.slice(3 * k, 3 * k + 3)), [light.x, light.y, light.z])
+    assert.equal(geo.getAttribute('aSize').getX(k), light.size)
+    assert.equal(geo.getAttribute('aCeil').getX(k), light.ceiling)
+    assert.equal(geo.getAttribute('aFlat').getX(k), Number(light.flat))
+  }
+  glow.showFestival(false)
+  assert.equal(geo.instanceCount, start)
+  assert.ok(glow.mesh!.visible)
+  glow.update(0)
+  glow.showFestival(true)
+  assert.equal(glow.mesh!.visible, false)
+})
+
+test('Takayama: con ?sode=off se mantiene el farol sin levantar el reflejo del suelo', () => {
+  const glow = new GlowCards(new THREE.Scene(), COLOURS, { festival })
+  const geo = glow.mesh!.geometry
+  assert.equal(geo.instanceCount, 0)
+  glow.showFestival(true)
+  assert.equal(geo.instanceCount, 1)
+  assert.equal(geo.getAttribute('aFlat'), undefined)
+  assert.equal(geo.getAttribute('aSize').getX(0), festival[0].size)
+  const empty = new GlowCards(new THREE.Scene(), COLOURS, { festival: [festival[1]] })
+  empty.showFestival(true)
+  assert.equal(empty.mesh, null)
 })
 
 test('D5-4 los charcos: en el mismo draw y programa, tumbados, a su tamaño; ninguno bajo una marquesina', () => {
