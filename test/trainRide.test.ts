@@ -23,7 +23,7 @@ function drive(ride: TrainRide, from: number, kmh: number, prev = kmh) {
 test('joint beats follow both wheelsets across the seam, halving the time at double speed', () => {
   for (const speed of [20, 40, MAX_SPEED_KMH]) {
     const ride = new TrainRide(track)
-    const start = length - CAR_OFFSETS[0] - BOGIE_Z - AXLE_Z - 1
+    const start = length + ride.jointOffset - CAR_OFFSETS[0] - BOGIE_Z - AXLE_Z - 1
     let x = start
     const hits: number[] = []
     const forces: number[] = []

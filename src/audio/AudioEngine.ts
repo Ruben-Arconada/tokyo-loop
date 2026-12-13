@@ -9,6 +9,7 @@ import { GFX } from '../game/gfxFlags.ts'
 import type { CameraMode } from '../game/cameraModes.ts'
 import { StationAcoustics } from './StationAcoustics.ts'
 import { doubleFields } from '../game/doubleFields.ts'
+import { mulberry32 } from '../game/Rng.ts'
 
 export type Timbre = 'bell' | 'chime' | 'attention' | 'retro'
 
@@ -146,6 +147,8 @@ export class AudioEngine {
   private roomToneGain: GainNode | null = null
 
   private noiseBuffer: AudioBuffer | null = null
+  /** One short wheel impact, shared by every axle. */
+  private railImpact: AudioBuffer | null = null
   private bitcrushCurveCache: Float32Array<ArrayBuffer> | null = null
 
   private motorSubOsc: OscillatorNode | null = null
@@ -341,6 +344,7 @@ export class AudioEngine {
     this.station = new StationAcoustics(this.ctx, this.master, this.wetSend, this.listenerView)
 
     this.noiseBuffer = this.buildNoiseBuffer()
+    this.railImpact = this.buildRailImpact()
     this.startAmbientBed()
     this.ensurePaBed()
     this.ensureBrakeAir()
@@ -566,6 +570,38 @@ export class AudioEngine {
     return buffer
   }
 
+  /**
+   * One wheel hitting a joint. The bogie supplies the actual two axle times.
+   * Give the contact some energy above the motor and soften the noisy attack
+   * so it reads on a phone without a sharp tick in headphones. The body dies
+   * away before the second wheel even at line speed (62.5 ms apart).
+   */
+  private buildRailImpact(): AudioBuffer {
+    const ctx = this.ctx!
+    const rate = ctx.sampleRate
+    const buffer = ctx.createBuffer(1, Math.ceil(0.08 * rate), rate)
+    const data = buffer.getChannelData(0)
+    const random = mulberry32(0x74726169)
+    const smooth = 1 - Math.exp(-2 * Math.PI * 2100 / rate)
+    let tap = 0, contact = 0, peak = 0
+    for (let i = 0; i < data.length; i++) {
+      const t = i / rate
+      const a = 2 * Math.PI * t
+      // Two low-pass stages on the contact noise, plus short inharmonic
+      // resonances. The metal decays twice as fast as the lower thump.
+      tap += smooth * (random() * 2 - 1 - tap)
+      contact += smooth * (tap - contact)
+      const body = (0.50 * Math.sin(277 * a) + 0.58 * Math.sin(514 * a)) * Math.exp(-t / 0.014)
+      const rim = (0.49 * Math.sin(857 * a) + 0.34 * Math.sin(1323 * a) + 0.18 * Math.sin(1921 * a) + 1.8 * contact) * Math.exp(-t / 0.007)
+      const envelope = Math.min(1, t / 0.0008, (data.length - i - 1) / (rate * 0.008))
+      data[i] = (body + rim) * envelope
+      peak = Math.max(peak, Math.abs(data[i]))
+    }
+    // Keep headroom predictable across Web Audio sample rates.
+    for (let i = 0; i < data.length; i++) data[i] /= peak
+    return buffer
+  }
+
   /** A short synthesized impulse response (exponential-decay filtered noise) standing in for platform reverb. */
   private buildImpulseResponse(): AudioBuffer {
     const ctx = this.ctx!
@@ -736,7 +772,10 @@ export class AudioEngine {
 
     // Each axle sounds when it crosses, sharing the suspension and haptic
     // event. The two beats naturally spread out on approach to the platform.
-    if (strike > 0 && this.station!.trainAudible) this.railClack(t, (0.018 + speed01 * 0.072) * duckMul * strike)
+    if (strike > 0 && this.station!.trainAudible) {
+      const level = (0.05 + speed01 * 0.20) * (1 + 0.22 * this.tunnelFactor)
+      this.railClack(t, level * duckMul * strike)
+    }
     this.updateTimeAmbience(t, hour, listenerSpeed, duckMul)
     this.updateCrowd(t, hour, crowd, duckMul)
     this.updateStationMurmur(t, hour, stationMurmur, stationPan, duckMul)
@@ -1364,21 +1403,15 @@ export class AudioEngine {
   private railClack(when: number, vol: number) {
     const ctx = this.ctx!
     const src = ctx.createBufferSource()
-    src.buffer = this.noiseBuffer
-    src.playbackRate.value = 0.8 + Math.random() * 0.3
-    const filter = ctx.createBiquadFilter()
-    filter.type = 'bandpass'
-    filter.frequency.value = 320 + Math.random() * 120
-    filter.Q.value = 1.2
+    src.buffer = this.railImpact
+    src.playbackRate.value = 0.965 + Math.random() * 0.07
+    // The attack is part of the sample. A late render frame cannot consume
+    // its short envelope before the source has even started.
     const g = ctx.createGain()
-    g.gain.setValueAtTime(0, when)
-    g.gain.linearRampToValueAtTime(vol, when + 0.005)
-    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.06)
-    src.connect(filter)
-    filter.connect(g)
+    g.gain.value = vol
+    src.connect(g)
     g.connect(this.station!.rolling)
     src.start(when)
-    src.stop(when + 0.09)
   }
 
   /**

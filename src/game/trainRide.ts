@@ -71,6 +71,7 @@ export class TrainRide {
   private readonly track: Track
   private readonly length: number
   readonly jointSpacing: number
+  readonly jointOffset: number
   private readonly before = new Vector3()
   private readonly after = new Vector3()
   private readonly springs = CAR_OFFSETS.map(() => new Suspension())
@@ -85,6 +86,10 @@ export class TrainRide {
     this.track = track
     this.length = track.getLength()
     this.jointSpacing = this.length / Math.round(this.length / 25)
+    // At the initial platform, leave a quarter rail ahead of the first axle.
+    // One fixed grid for the entire loop, including every other car and stop.
+    const firstAxle = track.markerFor(0).tFraction * this.length + CAR_OFFSETS[0] + BOGIE_Z + AXLE_Z
+    this.jointOffset = (firstAxle + this.jointSpacing / 4) % this.jointSpacing
   }
 
   reset() {
@@ -103,6 +108,7 @@ export class TrainRide {
 
   private bogie(s: Suspension, z: number, travel: number, speed: number, front: boolean, audible: boolean) {
     // At most one axle of this bogie crosses per tick (0.51 u vs 1.90 u).
+    z -= this.jointOffset
     const first = Math.floor((z + AXLE_Z) / this.jointSpacing)
     const leading = first !== Math.floor((z + AXLE_Z - travel) / this.jointSpacing)
     const joint = leading ? first : Math.floor((z - AXLE_Z) / this.jointSpacing)

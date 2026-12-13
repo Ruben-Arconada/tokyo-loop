@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
 import { controlHaptic, railHaptic, stopRideHaptics } from '../src/game/rideHaptics.ts'
 import { setRideHaptics } from '../src/game/rideSettings.ts'
+import { Track } from '../src/game/Track.ts'
+import { Train } from '../src/game/Train.ts'
+import { TrainRide } from '../src/game/trainRide.ts'
 
 function phone(t: TestContext) {
   const calls: VibratePattern[] = []
@@ -104,4 +107,42 @@ test('dos ejes en fotogramas consecutivos a 24 y 30 Hz conservan ambos pulsos', 
     railHaptic(1, 1) // extra pulse inside 240 ms
   }
   assert.deepEqual(calls, [7, 6, 7, 6])
+})
+
+test('salida de Nagoya en iPhone: el primer par llega pronto y cada pulso sigue a su eje', t => {
+  const { calls, page } = phone(t)
+  const taps: Array<{ kind: string; intensity: number }> = []
+  const bridge = { postMessage: (m: typeof taps[number]) => taps.push(m) }
+  Object.defineProperty(globalThis, 'webkit', {configurable: true, value: { messageHandlers: { japanLoopHaptics: bridge } }})
+  t.after(() => { Reflect.deleteProperty(globalThis, 'webkit') })
+  const track = new Track()
+  for (const power of [1, 5]) {
+    const train = new Train(track)
+    const ride = new TrainRide(track)
+    stopRideHaptics()
+    taps.length = 0
+    page.now = 0
+    train.setNotch(power)
+    controlHaptic('notch')
+    assert.ok(taps[0].kind === 'notch' && taps[0].intensity >= 0.75)
+    const times: number[] = []
+    for (let tick = 1; tick <= 20 * 60; tick++) {
+      page.now = tick * 1000 / 60
+      train.update(1 / 60)
+      ride.step(train, 1 / 60)
+      ride.sample(1, 0) // The player can disable camera motion and still feel the axles.
+      const strike = ride.takeStrike()
+      if (!strike) continue
+      times.push(page.now)
+      railHaptic(train.speed01, strike)
+      assert.equal(taps.length, 1 + times.length)
+      const pulse = taps[taps.length - 1]
+      assert.equal(pulse.kind, 'rail')
+      assert.ok(pulse.intensity >= 0.58 && pulse.intensity <= 1)
+      if (times.length % 2 === 0) assert.ok(pulse.intensity < taps[taps.length - 2].intensity)
+    }
+    assert.ok(times.length >= 2 && times[0] < (power === 1 ? 7000 : 4000))
+    assert.ok(times[1] - times[0] > 100 && times[1] - times[0] < 1100)
+  }
+  assert.deepEqual(calls, [])
 })

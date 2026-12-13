@@ -26,7 +26,10 @@ export function railHaptic(speed01: number, strength: number): void {
   const now = performance.now()
   if (now < nextRailAt) return
   const force = Math.min(1, speed01 * strength)
-  if (!pulse(now, 'rail', 0.18 + 0.82 * force, 4 + Math.round(3 * force))) return
+  // Keep the following axle softer even on approach. This is the final
+  // transient intensity for the phone, without a second attenuation in Swift.
+  const intensity = 0.48 + 0.16 * Math.min(1, strength) + 0.34 * force
+  if (!pulse(now, 'rail', intensity, 4 + Math.round(3 * force))) return
   // Keep the two distinct taps of the bogie (~65 ms apart at top speed),
   // while limiting catch-up to two taps in any 240 ms window.
   // At 30 Hz a pair can occupy adjacent frames (33 ms apart).
@@ -37,7 +40,7 @@ export function railHaptic(speed01: number, strength: number): void {
 /** Controls always take priority over the rail, including during a rapid drag. */
 export function controlHaptic(kind: 'notch' | 'emergency' | 'doors'): void {
   const now = performance.now()
-  const intensity = kind === 'emergency' ? 1 : kind === 'doors' ? 0.75 : 0.54
+  const intensity = kind === 'emergency' ? 1 : kind === 'doors' ? 0.75 : 0.82
   if (pulse(now, kind, intensity, kind === 'emergency' ? [18, 32, 18] : kind === 'doors' ? 12 : 8)) {
     nextRailAt = Math.max(nextRailAt, now + 120)
   }

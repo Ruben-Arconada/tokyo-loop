@@ -7,6 +7,7 @@ import { AudioEngine, CAB_MUFFLE_HZ, JINGLE_LEAD_S, OPEN_AIR_HZ, STREET_SOUND, s
 import { ATTENTION_CHIME, RETRO_FANFARE, getStationMelody, type PlayableNote } from '../src/data/melodies.ts'
 import { stationJingle } from '../src/data/jingles.ts'
 import { frameDrivesAmbient } from '../src/game/pauseAudio.ts'
+import { mulberry32 } from '../src/game/Rng.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The audio engine, against a Web Audio graph that only keeps records.
@@ -152,8 +153,9 @@ class FakeContext {
   createWaveShaper() {
     return this.make('shaper', {})
   }
-  createBuffer(_channels: number, length: number) {
-    return { length, getChannelData: () => new Float32Array(length) }
+  createBuffer(channels: number, length: number) {
+    const data = Array.from({ length: channels }, () => new Float32Array(length))
+    return { length, getChannelData: (channel: number) => data[channel] }
   }
   resume() {
     this.resumes++
@@ -1503,6 +1505,9 @@ test('D5-4 la calle y su sonido no leen la mirada adelantada del suelo (GROUND_N
   for (const src of [AUDIO, STREET_SRC]) assert.ok(!/GROUND_NIGHT_LOOKAHEAD|groundNightAt/.test(src))
 })
 
+const railHits = (engine: AudioEngine, ctx: FakeContext) =>
+  ctx.nodes.filter(n => n.kind === 'source' && n.buffer === priv(engine).railImpact && n.started)
+
 test('rail joints: one sound per axle, no timer or queued echo during silence', (t) => {
   const { engine, ctx } = boot(t)
   const hits = t.mock.method(priv(engine), 'railClack')
@@ -1517,6 +1522,64 @@ test('rail joints: one sound per axle, no timer or queued echo during silence', 
   engine.updateAmbient(0.9, 0)
   assert.equal(hits.mock.callCount(), 2)
 })
+
+test('rail joints: a shared short sample follows both physical axles and the rolling mix in every view', t => {
+  const { engine, ctx } = boot(t)
+  const { railImpact, station } = priv(engine)
+  assert.notEqual(railImpact, priv(engine).noiseBuffer)
+  for (const view of ['cab', 'exterior', 'platform'] as const) {
+    engine.setListenerView(view)
+    const first = ctx.currentTime
+    engine.updateAmbient(1, 0, 12, 0, 0, 0, 1)
+    ctx.currentTime += 0.0625
+    engine.updateAmbient(1, 0, 12, 0, 0, 0, 0.81)
+    const pair = railHits(engine, ctx).slice(-2)
+    assert.deepEqual(pair.map(n => n.started!.when), [first, first + 0.0625])
+    const [front, back] = pair.map(n => n.outputs[0] as FakeNode)
+    assert.ok(feeds(front, station.rolling) && feeds(back, station.rolling))
+    assert.ok(front.gain.value <= 0.26 && back.gain.value === front.gain.value * 0.81)
+    assert.ok(pair.every(n => !n.loop && n.playbackRate.value >= 0.96 && n.playbackRate.value <= 1.04))
+    ctx.currentTime += 1
+  }
+  assert.equal(railHits(engine, ctx).length, 6)
+})
+
+// Offline comparison with the actual rolling bed. Use the same bandpass
+// biquad for the noise and a broad 430–2400 Hz window on BOTH signals.
+function bandpass(x: Float32Array, rate: number, hz: number, q: number) {
+  const w = 2 * Math.PI * hz / rate
+  const alpha = Math.sin(w) / (2 * q)
+  const feedback = 2 * Math.cos(w)
+  const y = new Float32Array(x.length)
+  for (let i = 0; i < x.length; i++) {
+    y[i] = (alpha * (x[i] - (x[i - 2] ?? 0)) + feedback * (y[i - 1] ?? 0) - (1 - alpha) * (y[i - 2] ?? 0)) / (1 + alpha)
+  }
+  return y
+}
+
+for (const rate of [44100, 48000]) {
+  test(`rail joints at ${rate} Hz: even the softer axle clears the rolling bed and decays before the next hit`, t => {
+    const { engine, ctx } = boot(t)
+    ctx.sampleRate = rate
+    const samples: Float32Array = priv(engine).buildRailImpact().getChannelData(0)
+    const rms = (x: Float32Array) => Math.sqrt(x.reduce((sum, v) => sum + v * v, 0) / x.length)
+    const mid = (x: Float32Array) => bandpass(x, rate, 1016, 1016 / (2400 - 430))
+    const start = rms(mid(samples).slice(0, 0.020 * rate))
+    assert.ok(Math.max(...samples.map(Math.abs)) <= 1)
+    assert.ok(rms(samples.slice(0.045 * rate, 0.060 * rate)) < 0.1 * start, 'the first hit masks the next')
+    assert.ok(rms(bandpass(samples, rate, 4500, 1.2)) < rms(mid(samples)) * 0.4, 'excessive high-frequency click')
+    const random = mulberry32(88)
+    const noise = Float32Array.from({ length: rate / 4 }, () => random() * 2 - 1)
+    for (const speed of [15, 50, 95]) {
+      engine.updateAmbient(speed / 95, 0, 12, 0, 0, 0, 0.76 * 0.81)
+      const { noiseGain, noiseFilter } = priv(engine)
+      const bed = mid(bandpass(noise, rate, noiseFilter.frequency.heading, noiseFilter.Q.value))
+      const hit = railHits(engine, ctx).at(-1)!.outputs[0] as FakeNode
+      const margin = 20 * Math.log10(start * hit.gain.heading / (rms(bed) * noiseGain.gain.heading))
+      assert.ok(margin > 5 && margin < 16, `${speed} km/h: ${margin.toFixed(1)} dB over rolling noise`)
+    }
+  })
+}
 
 test('platform speaker: doors, glass and distance shape both direct sound and canopy reflection', t => {
   const { engine, ctx } = bootSeated(t, e => e.setListenerView('cab'))
@@ -1562,7 +1625,7 @@ test('fixed microphone: the train recedes, platform stays local and directions r
   assert.ok(feeds(priv(engine).noiseGain, s.rolling))
   assert.ok(feeds(priv(engine).stationMurmurPanner, s.room))
   assert.ok(feeds(priv(engine).crowdGain, s.room))
-  assert.ok(ctx.nodes.some(n => n.kind === 'gain' && n.gain.events.some(e => e.kind === 'linear') && feeds(n, s.rolling)), 'rail strike follows the motor')
+  assert.ok(feeds(railHits(engine, ctx)[0].outputs[0] as FakeNode, s.rolling), 'rail strike follows the motor')
   engine.updateAmbient(0.6, 0, 12, 0, 1, -0.55, 0, 0, 110)
   assert.ok(s.rolling.gain.heading > 0 && s.rolling.gain.heading < 0.5)
   engine.updateAmbient(0.6, 0, 12, 0, 1, -0.55, 0, 0, 350)
