@@ -69,13 +69,24 @@ test('viajeros · más mayores en los caminos tranquilos sin cambiar escolares, 
 })
 
 test('viajeros · en el pueblo los mayores esperan en puertas distintas incluso con la misma tirada', () => {
-  for (let station = 0; station < 8; station++) for (let r = 0; r < 8; r++) {
+  for (let station = 0; station < 30; station++) for (let r = 0; r < 8; r++) {
     const queue = Array.from({ length: 18 }, (_, k) => quietQueueRow(r, station * 18 + k, station, k, 6))
     const doors = new Set<number>()
     for (const senior of [4, 13]) {
       assert.equal(queue.slice(0, 6).filter(row => row === senior).length, 1)
       assert.equal(queue.filter(row => row === senior).length, 2)
-      queue.forEach((row, i) => { if (row === senior) doors.add(i % 6) })
+      const colours = new Set<number>()
+      // Same instance-to-fabric mapping as Passengers' vertex shader.
+      const fabric = (i: number) => (i + Math.floor(i / 6)) & 3
+      queue.forEach((row, i) => {
+        if (row !== senior) return
+        doors.add(i % 6)
+        colours.add(fabric(station * 18 + i))
+      })
+      assert.equal(colours.size, 2)
+      // At JL08 the two neighbours on the opposite porch are visible
+      // together with the platform in the same approach shot.
+      if (station === 7) assert.ok(!colours.has(fabric(700 + (senior === 4 ? 3 : 4))))
     }
     assert.equal(doors.size, 4)
     for (const child of [9, 10]) for (let k = 0; k < 18; k++) {

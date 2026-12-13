@@ -35,10 +35,13 @@ export function travellerRow(row: number, slot: number, speed = 0, schoolmateSid
  * person several times. Children and the uniformed staff keep their rows. */
 export function quietQueueRow(row: number, slot: number, station: number, place: number, doors: number): number {
   if (row >= 8) return row
-  const first = 1 + (station & 1)
-  const opposite = first + doors / 2
+  // Rotate through the first half of the train. Offset the two deeper
+  // places by one door each way so they get different fabrics too.
+  const half = doors / 2
+  const first = (station + half - 1) % half
+  const opposite = first + half
   const manFirst = (station & 2) === 0
-  if (place === first || place === 2 * doors + (opposite + 1) % doors) return manFirst ? 4 : 13
+  if (place === first || place === 2 * doors + (first + doors - 1) % doors) return manFirst ? 4 : 13
   if (place === opposite || place === doors + first + 1) return manFirst ? 13 : 4
   const base = travellerRow(row, slot)
   if (base === 4) return (place & 1) ? 11 : 15
