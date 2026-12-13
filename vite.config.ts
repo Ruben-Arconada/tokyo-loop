@@ -23,8 +23,12 @@ function swGeneration(): Plugin {
     name: 'sw-generation',
     apply: 'build',
     generateBundle(_options, bundle) {
-      // Show the same title art on the very first offline launch.
-      const docs = ['privacy/index.html', 'icons/icon-512.png'].filter((f) => existsSync(fileURLToPath(new URL(`./public/${f}`, import.meta.url))))
+      // Icons requested before the first worker takes control won't have
+      // passed through its fetch handler when the player next starts offline.
+      const docs = [
+        'privacy/index.html', 'icons/icon-512.png', 'icons/icon-192.png',
+        'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
+      ].filter((f) => existsSync(fileURLToPath(new URL(`./public/${f}`, import.meta.url))))
       const bundles = Object.keys(bundle).filter((name) => /\.(js|css)$/.test(name))
       const files = bundles.concat(docs).sort()
       const read = (p: string) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8')
@@ -45,7 +49,8 @@ function swGeneration(): Plugin {
         read('./public/manifest.webmanifest'),
         // Fixed names again, so their content goes in too: an edited privacy
         // page must be a new generation, not the old one served from cache.
-        ...docs.map((f) => read(`./public/${f}`)),
+        // One code unit per byte, including binary PNGs.
+        ...docs.map((f) => readFileSync(new URL(`./public/${f}`, import.meta.url), 'latin1')),
       ].join('\0')
       let h = 0x811c9dc5
       for (let i = 0; i < joined.length; i++) {

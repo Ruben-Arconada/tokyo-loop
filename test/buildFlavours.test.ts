@@ -131,7 +131,9 @@ test('pages flavour: the Pages base, and a worker that precaches exactly what wa
   for (const name of listed.filter((f) => f.startsWith('assets/'))) assert.ok(files.has(name), `${name} is precached but was not emitted`)
   assert.ok(!listed.some(name => name.startsWith('audio/pa/') || name.endsWith('.m4a')))
   assert.ok(listed.includes('privacy/index.html'))
-  assert.ok(listed.includes('icons/icon-512.png'), 'train artwork is available even on a cold offline launch')
+  for (const icon of ['icon-512', 'icon-192', 'icon-maskable-512', 'apple-touch-icon', 'favicon-32']) {
+    assert.ok(listed.includes('icons/' + icon + '.png'), icon + ' must be available on the first offline launch')
+  }
   // What the worker may take from the HTTP cache at install: exactly the
   // emitted bundles (content-hashed names). A fixed-name file on this list
   // would be precached stale for up to max-age after a deploy; a bundle
