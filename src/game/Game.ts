@@ -109,6 +109,8 @@ import { ScreenWakeLock } from '../boot/wakeLock'
 import { FrameLoop } from '../boot/frameLoop'
 import { SEASONS, WEATHERS } from './Seasons'
 import { CAMERA_MODES, showaYaw } from './cameraModes'
+import { CrossingCinema, crossingFov, type CinemaState } from './crossingCinema'
+import { getCinemaMode } from './cinemaSettings'
 import { SCHEDULE_LEVELS } from './Schedule'
 import { t, getLocale, onLocaleChange } from '../i18n'
 import { tt } from '../i18n/tester'
@@ -306,6 +308,8 @@ export class Game {
    * always did.
    */
   private cameraMode: CameraMode = readEnumPref(CAMERA_KEY, CAMERA_MODES.map((m) => m.id), 'cab')
+  private readonly cinema = new CrossingCinema()
+  private cinemaMode = getCinemaMode()
   // `?canon` pins season/weather/auto to the scenario the reference hashes are
   // quoted in, so a capture cannot silently inherit whatever this browser
   // profile was last left on. See CANONICAL_SCENARIO in worldHash.
@@ -783,7 +787,9 @@ export class Game {
       onLook: (dx, dy) => this.handleLook(dx, dy),
       onViewDragEnd: () => this.viewTaps.reset(),
       onViewTap: (x, y) => {
-        if (!this.running || !this.started || this.cameraMode !== 'cab') return
+        if (!this.running || !this.started) return
+        if (this.cinema.playing) return this.cancelCinema()
+        if (this.cameraMode !== 'cab') return
         if (this.train.state === 'stopped' || this.train.state === 'doors_open') {
           if (this.cab.hitsDoorButton(this.camera, this.renderer.domElement.getBoundingClientRect(), x, y)) {
             this.viewTaps.reset()
@@ -823,6 +829,18 @@ export class Game {
         this.previewAtmosphere()
       }),
       onCameraSet: (m) => this.byPlayer(() => this.setCameraMode(m)),
+      onCinemaMode: (mode) => {
+        if (mode === this.cinemaMode) return
+        this.cinemaMode = mode
+        this.cancelCinema()
+      },
+      onCinemaAction: () => {
+        if (!this.running || !this.started) return
+        if (this.cinema.playing) return this.cancelCinema()
+        const before = this.cinema.state
+        this.cinema.accept()
+        this.syncCinema(before)
+      },
       onVoiceChange: () => this.prepareVoices(),
       onScheduleLevelSet: (level) => {
         this.schedule.setLevel(level, this.track, MAX_SPEED_KMH * SPEED_SCALE)
@@ -1760,6 +1778,7 @@ export class Game {
    */
   private teleportToStation(idx: number, announce = true, landingUnits = 300) {
     if (!import.meta.env.DEV || !isTesterMode() || !this.started) return
+    this.cancelCinema()
     audio.clearStationCall()
     passport.interrupt()
     // Do not carry a braking instruction across a jump. Probe teleports
@@ -1827,6 +1846,7 @@ export class Game {
   }
 
   private handleLook(dx: number, dy: number) {
+    if (this.cinema.playing) return
     if (this.cameraMode === 'exterior') {
       // Free all the way round the sides; the elevation is what gets fenced.
       // Outside views pan opposite to the cab: dragging moves the CAMERA,
@@ -2786,17 +2806,48 @@ export class Game {
       this.camera.aspect < 1, this.cab.doorControl, this.seatedDriver?.torso)
   }
 
-  /** Cycles cab → exterior → platform. The consist only exists in the outside views. */
+  private cancelCinema() {
+    const before = this.cinema.state
+    this.cinema.cancel()
+    this.syncCinema(before)
+  }
+
+  private syncCinema(before: CinemaState, automaticReturn = false) {
+    const state = this.cinema.state
+    if (before === state) return
+    this.ui.setCinema(state)
+    if (state === 'playing') this.applyCamera('exterior', true)
+    if (before === 'playing') {
+      audio.setCrossingView(false, 0, 0)
+      this.applyCamera('cab', true)
+      // One live WebGL image throughout. Fade only the canvas, never
+      // controls, and keep an explicit tap back to the cab immediate.
+      if (automaticReturn && getRideMotion() > 0) {
+        this.renderer.domElement.animate?.([{ opacity: .48 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' })
+      }
+    }
+  }
+
+  /** Persistent views chosen by the player always take priority over a shot. */
   setCameraMode(mode: CameraMode) {
+    if (this.cinema.state !== 'idle') {
+      if (this.cinema.playing) audio.setCrossingView(false, 0, 0)
+      this.cinema.cancel()
+      this.ui.setCinema('idle')
+    }
+    writePref(CAMERA_KEY, mode)
+    this.applyCamera(mode, false)
+  }
+
+  private applyCamera(mode: CameraMode, temporary: boolean) {
     this.viewTaps.reset()
     this.cameraMode = mode
-    writePref(CAMERA_KEY, mode)
     this.cabRig.visible = mode === 'cab'
     this.consist.setVisible(mode !== 'cab')
     this.ui.setCameraMode(mode)
     // The cab's head rotation is its own; entering an outside view resets it
     // so returning to the cab always faces down the track.
-    if (mode !== 'cab') {
+    if (!temporary && mode !== 'cab') {
       this.lookYaw = 0
       this.lookPitch = 0
     }
@@ -2861,8 +2912,8 @@ export class Game {
         this.updateCameraFromTrain()
       }
     }
-    cam.fov = this.framing.fovY
-    if (this.framing.shiftY !== 0) {
+    cam.fov = this.cinema.playing ? crossingFov(w / h) : this.framing.fovY
+    if (!this.cinema.playing && this.framing.shiftY !== 0) {
       // +shift NDC moves the picture up: the frustum window slides DOWN by
       // shift × h/2 px of a full view the same size as the canvas.
       cam.setViewOffset(w, h, 0, (this.framing.shiftY * h) / 2, w, h)
@@ -3016,6 +3067,11 @@ export class Game {
       return
     }
 
+    if (this.cinema.playing && this.traffic) {
+      this.cinema.place(this.camera, this.traffic.crossingFrame, GFX.rideMotion ? getRideMotion() : 0)
+      this.camera.getWorldDirection(this.camTangent)
+      return
+    }
     if (this.cameraMode === 'exterior') {
       // An orbit around the consist, deliberately fenced in: you can swing all
       // the way around the sides, but the elevation is clamped so the camera
@@ -3244,6 +3300,7 @@ export class Game {
   private startProbe(kind: 'sectors' | 'graphics023' | 'noon') {
     if (!import.meta.env.DEV || !this.perf) return
     if (!this.started || this.probe) return
+    this.cancelCinema()
     if (this.perf.recording) this.togglePerfRecording()
     const before = {
       cameraBefore: this.cameraMode,
@@ -3643,6 +3700,7 @@ export class Game {
     doorPhase: 'idle',
     boardingProgress: 1,
     segmentProgress: 0,
+    distanceToTarget: 0,
   }
 
   /**
@@ -3717,6 +3775,13 @@ export class Game {
     // teleported the train. The portal whoosh below rides it too, on purpose:
     // it lands with the portal the player sees, a step at most after physics.
     const drawnT = this.presentedProgress()
+    if (!preview && this.traffic && this.started && !this.probe && !FORCE_CANONICAL) {
+      const d = shortestLoopDelta(drawnT, this.traffic.crossingT) * trackLen
+      const before = this.cinema.state
+      this.cinema.step(dt, d, this.train.speedKmh, this.cinemaMode, this.cameraMode === 'cab', this.scenery.crossing!.closed)
+      this.syncCinema(before, true)
+      if (this.cinema.playing) audio.setCrossingView(true, d, this.train.speedKmh)
+    }
     this.tunnelF = this.track.tunnelAmountAt(drawnT + CAB_OFFSET / trackLen)
     // Where the eye is on the ring: aboard (or orbiting) the train, except in
     // the platform view, whose camera stands at its station's mark.
@@ -4033,7 +4098,8 @@ export class Game {
     const currentT = this.track.markerFor(this.train.currentStationIndex).tFraction
     const targetT = this.track.markerFor(this.train.targetStationIndex).tFraction
     const segLen = ((((targetT - currentT) % 1) + 1) % 1) * this.track.getLength() || 1
-    const segmentProgress = THREE.MathUtils.clamp(1 - this.train.distanceToTarget / segLen, 0, 1)
+    const distanceToTarget = this.train.distanceToTarget
+    const segmentProgress = THREE.MathUtils.clamp(1 - distanceToTarget / segLen, 0, 1)
     // Door-button phase for the HUD: what a tap would do right now.
     const doorPhase =
       this.train.state === 'stopped' ? 'can-open'
@@ -4051,6 +4117,7 @@ export class Game {
       o.doorPhase = doorPhase
       o.boardingProgress = this.train.boardingSeconds > 0 ? 1 - this.train.boardingRemaining / this.train.boardingSeconds : 1
       o.segmentProgress = segmentProgress
+      o.distanceToTarget = distanceToTarget
       this.ui.updateTrain(o, this.running && this.started && !preview ? dt : 0)
       if (this.started && !this.probe) this.coach.update(this.train, doorPhase)
     })

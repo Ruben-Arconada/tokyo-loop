@@ -197,11 +197,15 @@ export class RoadTraffic {
   private readonly hardware = new TrafficPaint()
   private readonly drivers = new TrafficPaint()
   private readonly yard = new THREE.Group()
+  readonly crossingT: number
+  /** Local coordinates shared by the booms, traffic and roadside camera. */
+  get crossingFrame() { return this.yard.matrix }
   private readonly rotation = new THREE.Matrix4()
   private readonly frustum = new THREE.Frustum()
   private readonly product = new THREE.Matrix4()
   constructor(root: THREE.Group, scene: THREE.Scene, track: Track, t: number, crossing: Fumikiri) {
     this.crossing = crossing
+    this.crossingT = t
     const batches = fleets.map(pack),
       streetPaint = new TrafficPaint()
     const streets = showaRoads(track, scene)

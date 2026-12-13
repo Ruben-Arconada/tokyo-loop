@@ -227,12 +227,16 @@ export interface SeasonReference {
  * Re-captured 2026-12-13 after resizing and relighting the deer and stall.
  * Only art023-nara-edge-opaque and nara-sika differ from b82d088 in
  * all four seasons. Two clean loads per quality agree on all eight values.
+ *
+ * 2026-12-13, 0.3.4. The windbreak and tea rows in the new roadside
+ * shots change only uji-crossing vs d21b908. Two clean loads per quality
+ * agree in every season. Camera cuts have no effect on the static scene.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '6eb1f7de', structural: '58be56ad' },
-  summer: { semantic: 'fd1ae085', structural: '68e4c42f' },
-  autumn: { semantic: 'ff89d46a', structural: 'e28e42ec' },
-  winter: { semantic: '29f5dfeb', structural: '56f5f8ca' },
+  spring: { semantic: '982fbe3d', structural: '13ff5a78' },
+  summer: { semantic: '5ef2ce9a', structural: 'b8500b16' },
+  autumn: { semantic: '120f8ae9', structural: '393610b1' },
+  winter: { semantic: '1a5a9220', structural: '10108e6b' },
 }
 
 // ————————————————————————————————————————————————————————————————

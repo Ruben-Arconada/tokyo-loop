@@ -14,6 +14,7 @@ import type { Locale } from '../i18n/index.ts'
 import { doubleFields } from '../game/doubleFields.ts'
 import { buildRailBed, buildRailImpacts, railProfile } from './railSound.ts'
 import { buildLampHum } from './lampHum.ts'
+import { CrossingMix, buildCrossingBell } from './crossingSound.ts'
 import type { RailContact } from '../game/trainRide.ts'
 
 export type Timbre = 'bell' | 'chime' | 'attention' | 'retro'
@@ -158,6 +159,11 @@ export class AudioEngine {
   private noiseBuffer: AudioBuffer | null = null
   private railImpacts: AudioBuffer[] = []
   private lampHum!: AudioBuffer
+  private crossingBell!: AudioBuffer
+  private readonly crossing = new CrossingMix()
+  private motorPan!: StereoPannerNode
+  private wheelPan!: StereoPannerNode
+  private lastPan = 0
   private lampGain: GainNode | null = null
   private rearFloor!: BiquadFilterNode
   private railJoint = 0
@@ -281,7 +287,7 @@ export class AudioEngine {
     this.streetLayer = options.streetLayer ?? GFX.streetLife
     // A double from birth (doubleFields.ts): 0 for half the ring, its first fraction at the first tunnel mouth rewrote
     // this object's map in the middle of the drive.
-    doubleFields(this as unknown as { tunnelFactor: number }, ['tunnelFactor'])
+    doubleFields(this as unknown as { tunnelFactor: number, lastPan: number }, ['tunnelFactor', 'lastPan'])
   }
 
   get ready() {
@@ -363,6 +369,7 @@ export class AudioEngine {
     this.noiseBuffer = this.buildNoiseBuffer()
     this.railImpacts = buildRailImpacts(this.ctx)
     this.lampHum = buildLampHum(this.ctx)
+    this.crossingBell = buildCrossingBell(this.ctx)
     this.startAmbientBed()
     this.ensurePaBed()
     this.ensureBrakeAir()
@@ -488,6 +495,7 @@ export class AudioEngine {
     const ctx = this.ctx!
     this.clearMuteSuspend()
     if (muted) {
+      this.crossing.update(false, 0, 0)
       this.fadeLamp()
       // The melody loop is not stopped here: it checks `live` on every pass,
       // so it simply stops scheduling, and picks up again on unmute if the
@@ -672,7 +680,12 @@ export class AudioEngine {
     this.motorGain.gain.value = 0
     this.motorOsc.connect(this.motorFilter)
     this.motorSubOsc.connect(this.motorFilter)
-    this.motorFilter.connect(this.motorGain)
+    // Explicit stereo duplicates mono before panning, keeping the original
+    // centre level. Bass, the fixed crossing plate and bell stay centred.
+    this.motorPan = ctx.createStereoPanner()
+    this.motorPan.channelCountMode = 'explicit'
+    this.motorFilter.connect(this.motorPan)
+    this.motorPan.connect(this.motorGain)
     this.motorGain.connect(this.station!.rolling)
     this.motorOsc.start()
     this.motorSubOsc.start()
@@ -699,7 +712,10 @@ export class AudioEngine {
     this.noiseGain = ctx.createGain()
     this.noiseGain.gain.value = 0
     this.noiseSource.connect(this.noiseFilter)
-    this.noiseFilter.connect(this.noiseGain)
+    this.wheelPan = ctx.createStereoPanner()
+    this.wheelPan.channelCountMode = 'explicit'
+    this.noiseFilter.connect(this.wheelPan)
+    this.wheelPan.connect(this.noiseGain)
     this.noiseGain.connect(this.station!.rolling)
     this.noiseSource.start()
 
@@ -729,6 +745,12 @@ export class AudioEngine {
     this.roomToneSource.start()
   }
 
+  /** Called before the ambient frame. No scheduling on a suspended clock,
+   * and the first frame back can never replay an axle from behind a mute. */
+  setCrossingView(active: boolean, remaining: number, speedKmh: number) {
+    this.crossing.update(active && this.live && !this.gamePaused, remaining, speedKmh)
+  }
+
   /**
    * speed01: 0..1 fraction of top speed. brakeAmount: 0..1 how hard braking.
    * hour: game time of day, drives the nature/city soundscape. crowd: 0..1
@@ -749,6 +771,12 @@ export class AudioEngine {
     this.station?.update(this.listenerView, crowd, stationPan, stationDistance, trainDistance, t)
     const ducked = t < this.duckUntil
     const duckMul = ducked ? 0.5 : 1
+    const pass = this.crossing
+    if (pass.pan !== this.lastPan) {
+      this.motorPan.pan.setTargetAtTime(pass.pan, t, 0.075)
+      this.wheelPan.pan.setTargetAtTime(pass.pan * 0.76, t, 0.075)
+      this.lastPan = pass.pan
+    }
     const moving = Math.min(1, speed01 * 16)
     const wheelLevel = RIDE_LEVEL * moving * duckMul * (1 + 0.22 * this.tunnelFactor)
 
@@ -756,33 +784,43 @@ export class AudioEngine {
     // actual train speed, so coasting does not sound like powering.
     const load = Math.max(0, this.tractionNotch) / 5
     const motorLevel = 0.003 + load * (0.017 + 0.007 * speed01) + 0.008 * brakeAmount
-    const motorHz = 66 + 329 * speed01
+    const motorHz = (66 + 329 * speed01) * pass.pitch
     this.motorOsc?.frequency.setTargetAtTime(motorHz, t, 0.08)
     this.motorSubOsc?.frequency.setTargetAtTime(motorHz / 2, t, 0.08)
     this.motorFilter?.frequency.setTargetAtTime(158 + 590 * speed01, t, 0.08)
-    this.motorGain?.gain.setTargetAtTime(motorLevel * wheelLevel, t, 0.13)
+    this.motorGain?.gain.setTargetAtTime(motorLevel * wheelLevel * pass.motor, t, 0.13)
 
-    this.noiseSource?.playbackRate.setTargetAtTime(0.25 + 0.75 * speed01, t, 0.1)
+    // A passing bogie briefly opens the upper band; the bass carries
+    // farther. Both return to their in-train mix through the same ramps.
+    const near = pass.active ? Math.min(1, pass.wheels) : 0
+    this.noiseSource?.playbackRate.setTargetAtTime((0.25 + 0.75 * speed01) * pass.pitch, t, 0.1)
     this.bogieFilter?.frequency.setTargetAtTime(112 + 141 * speed01, t, 0.1)
-    this.bogieGain?.gain.setTargetAtTime((0.064 + 0.117 * speed01) * wheelLevel, t, 0.15)
+    const rumble = (0.064 + 0.117 * speed01) * wheelLevel * pass.wheels
+    this.bogieGain?.gain.setTargetAtTime(rumble * (1 + 0.33 * near), t, pass.active ? 0.06 : 0.15)
     // Brake rub shares the upper band and leaves the lower rumble intact.
     const rub = Math.max(0, brakeAmount - 0.5) * Math.max(0, 1 - 2 * speed01) * 2
-    this.noiseFilter?.frequency.setTargetAtTime(580 + 1270 * speed01 + 2290 * rub, t, 0.09)
-    this.noiseGain?.gain.setTargetAtTime((0.007 + 0.023 * speed01 + 0.065 * rub) * wheelLevel, t, 0.1)
+    this.noiseFilter?.frequency.setTargetAtTime((580 + 1270 * speed01 + 2290 * rub) * (1 + 0.54 * near), t, 0.09)
+    const scrape = (0.007 + 0.023 * speed01 + 0.065 * rub) * wheelLevel * pass.wheels
+    this.noiseGain?.gain.setTargetAtTime(scrape * (1 + 1.65 * near), t, pass.active ? 0.045 : 0.1)
 
     // At a fixed microphone the weather and street stay put as the train
     // leaves. Only the closed cab hears the outside through moving doors.
-    const listenerSpeed = this.listenerView === 'platform' ? 0 : speed01
+    const listenerSpeed = this.listenerView === 'platform' || pass.active ? 0 : speed01
     const stillness = 1 - Math.min(1, listenerSpeed * 6)
     this.roomToneTarget = 0.03 * stillness * duckMul
     this.roomToneGain?.gain.setTargetAtTime(this.roomToneTarget, t, 0.4)
 
     this.updateWeatherBed(t, listenerSpeed, this.listenerView === 'cab' ? crowd : 1, ducked)
 
-    // Each axle sounds when it crosses, sharing the suspension and haptic
-    // event. The two beats naturally spread out on approach to the platform.
-    if ((strike > 0 || rear) && this.station!.trainAudible) {
-      const level = (0.093 + speed01 * 0.167) * wheelLevel
+    // The fixed microphone hears the deck joint. Back on the train,
+    // impacts again follow the suspension and haptic event.
+    const level = (0.093 + speed01 * 0.167) * wheelLevel
+    if (pass.active) {
+      if (pass.contact >= 0) {
+        this.railClack(t, level * (pass.contact % 2 ? 0.47 : 0.61), speed01, undefined, pass.contact)
+        pass.contact = -1
+      }
+    } else if ((strike > 0 || rear) && this.station!.trainAudible) {
       if (strike > 0) this.railClack(t, level * strike, speed01)
       if (strike > 0 && lampContact > 0 && this.listenerView === 'cab') {
         this.playLamp(t, lampContact * duckMul)
@@ -1445,11 +1483,13 @@ export class AudioEngine {
     this.lampGain?.gain.setTargetAtTime(0, this.ctx!.currentTime, 0.018)
   }
 
-  private railClack(when: number, vol: number, speed01: number, rear?: Readonly<RailContact>) {
+  private railClack(when: number, vol: number, speed01: number, rear?: Readonly<RailContact>, axle = -1) {
     const ctx = this.ctx!
     const src = ctx.createBufferSource()
-    const joint = rear?.joint ?? this.railJoint
-    src.buffer = this.railImpacts[railProfile(joint, rear?.trailing ?? this.railTrailing)]
+    // The deck stays put. Each pair of passing wheels shares a timbre.
+    const joint = axle >= 0 ? axle >> 1 : rear?.joint ?? this.railJoint
+    const trailing = axle >= 0 ? axle % 2 === 1 : rear?.trailing ?? this.railTrailing
+    src.buffer = this.railImpacts[railProfile(joint, trailing)]
     // Subtle change of contact time with speed and the local rail profile.
     const surface = (Math.imul(joint, 0x45d9f3b) & 255) / 255
     src.playbackRate.value = (rear ? 0.79 : 0.962) + 0.052 * speed01 + 0.022 * surface
@@ -2251,6 +2291,7 @@ export class AudioEngine {
   setBackgrounded(hidden: boolean) {
     if (!this.ctx) return
     if (hidden) {
+      this.crossing.update(false, 0, 0)
       // The audio clock is about to freeze. Never resume a stale contact.
       this.lampGain?.gain.setValueAtTime(0, this.ctx.currentTime)
       // Halted, not stopped: the doors are still open when the player comes back.
@@ -2297,6 +2338,7 @@ export class AudioEngine {
     }
     this.haltMelodyLoop()
     const t = this.ctx.currentTime
+    this.crossing.update(false, 0, 0)
     // The squeal lives on the rolling-noise gain, so this takes it too.
     this.fadeLamp()
     this.motorGain?.gain.setTargetAtTime(0, t, PAUSE_FADE_TC)
@@ -2339,21 +2381,18 @@ export class AudioEngine {
    * so light and bell stay in lockstep.
    */
   crossingTick(volume: number) {
-    if (!this.ctx || volume <= 0.01 || !this.live) return
+    if (!this.ctx || volume <= 0.01 || !this.live || this.gamePaused) return
     const ctx = this.ctx
     const t = ctx.currentTime
-    const osc = ctx.createOscillator()
-    osc.type = 'square'
-    osc.frequency.value = 640
+    const bell = ctx.createBufferSource()
+    bell.buffer = this.crossingBell
     const g = ctx.createGain()
-    g.gain.setValueAtTime(0, t)
-    g.gain.linearRampToValueAtTime(volume * 0.24, t + 0.004)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16)
-    osc.connect(g)
+    g.gain.value = volume * (this.crossing.active ? 1.08 : 0.82) * (t < this.duckUntil ? 0.65 : 1)
+    bell.connect(g)
     g.connect(this.dryGain!)
     g.connect(this.wetSend!)
-    osc.start(t)
-    osc.stop(t + 0.2)
+    bell.start(t)
+    bell.stop(t + this.crossingBell.duration)
   }
 }
 

@@ -3,6 +3,7 @@
 const paths = {
   passenger: '<circle cx="12" cy="7" r="4"/><path d="M4.5 21v-2a7.5 5.5 0 0 1 15 0v2Z"/>',
   cab: '<rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 11h14M8 7h8M9 18l-3 3m9-3 3 3M8 21h8M9 14.5h.2m5.6 0h.2"/>',
+  cinema: '<rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="m16 10 6-3v10l-6-3Z"/>',
   exterior: '<path d="M3 16V9a3 3 0 0 1 3-3h10c3 0 5 5 5 8v2H3ZM3 12h17M8 6v6m5-6v6M3 20h18M7 16v2m10-2v2"/>',
   platform: '<path d="M3 21h18M5 21V8m14 13V8M2 8l10-5 10 5H2Zm7 13v-7h6v7M8 11h8"/>',
   sound: '<path d="M3 9h4l5-4v14l-5-4H3zM16 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/>',

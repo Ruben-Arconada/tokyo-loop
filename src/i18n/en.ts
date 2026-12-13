@@ -44,6 +44,8 @@ export const en = {
   'camera.cab': 'Cab',
   'camera.exterior': 'Exterior',
   'camera.platform': 'Platform',
+  'cinema.offer': 'View crossing',
+  'cinema.playing': 'Back to cab',
 
   // Timetable readout. Minutes are written m:ss in every language; only the
   // bare-seconds form needs a unit.
@@ -166,6 +168,10 @@ export const en = {
   'menu.cabView': 'Cab view',
   'menu.cabView.classic': 'Classic',
   'menu.cabView.wide': 'Wide',
+  'menu.cinema': 'Cinematic cameras',
+  'menu.cinema.auto': 'Automatic',
+  'menu.cinema.manual': 'Manual',
+  'menu.cinema.off': 'Off',
   'menu.rideMotion': 'Train sway',
   'menu.lamp': 'Reading light',
   'menu.lamp.off': 'Steady',

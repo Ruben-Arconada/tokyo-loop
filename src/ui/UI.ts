@@ -7,6 +7,8 @@ import type { StopResult } from '../game/Train'
 import { TEAM, AUTHOR_CREDIT } from '../data/team'
 import { SEASONS, WEATHERS, weatherFace, rainPhaseKey, type Season, type Weather } from '../game/Seasons'
 import { CAMERA_MODES, type CameraMode } from '../game/cameraModes'
+import { CINEMA_MODES, getCinemaMode, setCinemaMode, type CinemaMode } from '../game/cinemaSettings'
+import type { CinemaState } from '../game/crossingCinema'
 import { getQuality, getQualityPreference, setQualityPreference, type QualityLevel } from '../game/quality'
 import { CAB_VIEWS, CAB_VIEW_EVENT, getCabView, setCabView, type CabView } from '../game/cabView'
 import { getRideMotion, setRideMotion, hasRideHaptics, getRideHaptics, setRideHaptics, getLampContact, setLampContact } from '../game/rideSettings'
@@ -58,6 +60,8 @@ export interface UICallbacks {
   onScheduleLevelSet: (level: ScheduleLevel) => void
   /** Which eye the player looks through: cab, outside, or standing on the platform. */
   onCameraSet: (mode: CameraMode) => void
+  onCinemaMode: (mode: CinemaMode) => void
+  onCinemaAction: () => void
   /** Picked a station from the «Go to a station» sheet. */
   onTeleport: (stationIndex: number) => void
   /** Frame-time recording: start/stop, hand over the log, throw it away. */
@@ -254,6 +258,10 @@ export class UI {
   /** Tester tools only — absent from the DOM (and undefined here) for a player. */
   private perfChip?: HTMLDivElement
   private camChip!: HTMLButtonElement
+  private cinemaChip!: HTMLButtonElement
+  private cinemaDistance!: HTMLElement
+  private cinemaState: CinemaState = 'idle'
+  private lastCinemaMetres = -1
   private muteChip!: HTMLButtonElement
   private railChip!: HTMLDivElement
   private srAnnouncer!: HTMLDivElement
@@ -481,6 +489,7 @@ export class UI {
     this.paintStations()
     this.paintDoor()
     this.paintCamera()
+    this.paintCinema()
     this.paintMute()
     this.paintOccupancy()
     this.paintBest()
@@ -634,6 +643,10 @@ export class UI {
         <span class="cam-icon"></span><span class="cam-label"></span>
       </button>
       <button class="mute-chip" aria-pressed="false"></button>
+      <button class="cinema-chip" type="button" aria-labelledby="cinema-label" aria-describedby="cinema-distance" hidden>
+        <span class="cinema-icon"></span>
+        <span><span id="cinema-label"></span><span id="cinema-distance"></span></span>
+      </button>
       <div class="rail-chip hidden" role="img"><span class="rail-icon">☔</span><span class="rail-text"></span></div>
       <!-- Keep the classic landscape framing reference. See framing.ts. -->
       <div class="hud-subtitles"></div>
@@ -672,6 +685,11 @@ export class UI {
     this.lineDiagram = this.hud.querySelector('.line-diagram')!
     if (import.meta.env.DEV && this.tester) this.perfChip = this.hud.querySelector<HTMLDivElement>('.perf-chip') ?? undefined
     this.camChip = this.hud.querySelector('.cam-chip')!
+    this.cinemaChip = this.hud.querySelector('.cinema-chip')!
+    this.cinemaDistance = this.cinemaChip.querySelector('#cinema-distance')!
+    this.cinemaChip.addEventListener('click', () => {
+      if (this.cinemaState !== 'idle') this.cb.onCinemaAction()
+    })
     this.muteChip = this.hud.querySelector('.mute-chip')!
     this.railChip = this.hud.querySelector('.rail-chip')!
     this.srAnnouncer = this.hud.querySelector('.sr-announcer')!
@@ -1372,6 +1390,12 @@ export class UI {
           buttons: CAB_VIEWS.map((v) => `<button data-cabview="${v}" aria-pressed="false"><span class="cabview-mark" aria-hidden="true" hidden>✓ </span><span ${i18n(`menu.cabView.${v}`)}></span></button>`).join(''),
         })}
         ${optionGroup({
+          id: 'menu-opt-cinema',
+          titleAttrs: i18n('menu.cinema'),
+          row: 'pa-lang-row cinema-row',
+          buttons: CINEMA_MODES.map(mode => `<button data-cinema="${mode}" aria-pressed="false" ${i18n(`menu.cinema.${mode}`)}></button>`).join(''),
+        })}
+        ${optionGroup({
           id: 'menu-opt-motion',
           titleAttrs: i18n('menu.rideMotion'),
           row: 'pa-lang-row ride-row',
@@ -1475,6 +1499,14 @@ export class UI {
         paintCabView()
       })
     })
+    const cinemaButtons = el.querySelectorAll<HTMLButtonElement>('[data-cinema]')
+    const paintCinemaMode = () => markPressed(cinemaButtons, b => b.dataset.cinema === getCinemaMode())
+    paintCinemaMode()
+    cinemaButtons.forEach(btn => btn.addEventListener('click', () => {
+      setCinemaMode(btn.dataset.cinema as CinemaMode)
+      paintCinemaMode()
+      this.cb.onCinemaMode(getCinemaMode())
+    }))
     const motionButtons = el.querySelectorAll<HTMLButtonElement>('[data-ride-motion]')
     const voiceButtons = el.querySelectorAll<HTMLButtonElement>('[data-voice]')
     const levelButtons = el.querySelectorAll<HTMLButtonElement>('[data-ja-volume]')
@@ -1808,6 +1840,22 @@ export class UI {
     this.setEffectiveCabView(null)
   }
 
+  setCinema(state: CinemaState): void {
+    if (this.cinemaState === state) return
+    this.cinemaState = state
+    this.cinemaChip.hidden = state === 'idle'
+    this.cinemaChip.dataset.state = state
+    this.lastCinemaMetres = -1
+    this.cinemaDistance.textContent = ''
+    this.paintCinema()
+  }
+
+  private paintCinema() {
+    if (this.cinemaState === 'idle') return
+    this.cinemaChip.querySelector('.cinema-icon')!.innerHTML = railIcon(this.cinemaState === 'playing' ? 'cab' : 'cinema')
+    this.cinemaChip.querySelector('#cinema-label')!.textContent = t(`cinema.${this.cinemaState}`)
+  }
+
   /** Live frame counter (tester tools). Only touches the DOM when the rounded number changes. */
   updatePerfChip(fps: number, recording: boolean) {
     if (!import.meta.env.DEV || !this.perfChip) return
@@ -1911,6 +1959,7 @@ export class UI {
     boardingProgress: number
     /** 0..1 — how far along the current inter-station segment the train is. */
     segmentProgress: number
+    distanceToTarget?: number
   }, dt = 0) {
     if (this.railDetailSeconds > 0) {
       this.railDetailSeconds -= dt
@@ -1951,6 +2000,14 @@ export class UI {
       this.stationDots[opts.targetStationIdx]?.classList.add('next')
       this.lastCurrentIdx = opts.currentStationIdx
       this.lastTargetIdx = opts.targetStationIdx
+    }
+    if (this.cinemaState === 'playing' && opts.distanceToTarget !== undefined) {
+      // The exterior shot loses the cab's stopping reference. Keep this one quiet.
+      const metres = Math.max(0, Math.round(opts.distanceToTarget / 5) * 5)
+      if (metres !== this.lastCinemaMetres) {
+        this.lastCinemaMetres = metres
+        this.cinemaDistance.textContent = `${this.stationNextCodeEl.textContent} · ${metres} m`
+      }
     }
     const pct = Math.round(opts.segmentProgress * 100)
     if (pct !== this.lastSegmentPct) {

@@ -53,6 +53,8 @@ export const ja: Messages = {
   'camera.cab': '運転台',
   'camera.exterior': '車外',
   'camera.platform': 'ホーム',
+  'cinema.offer': '踏切を見る',
+  'cinema.playing': '運転台に戻る',
 
   'unit.seconds': '{s}秒',
 
@@ -168,6 +170,10 @@ export const ja: Messages = {
   'menu.cabView': '運転台視点',
   'menu.cabView.classic': '標準',
   'menu.cabView.wide': 'ワイド',
+  'menu.cinema': 'シネマカメラ',
+  'menu.cinema.auto': '自動',
+  'menu.cinema.manual': '手動',
+  'menu.cinema.off': 'オフ',
   'menu.rideMotion': '車体の揺れ',
   'menu.lamp': '手元灯',
   'menu.lamp.off': '常時点灯',

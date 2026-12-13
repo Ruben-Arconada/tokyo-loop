@@ -42,6 +42,8 @@ export const es: Messages = {
   'camera.cab': 'Cabina',
   'camera.exterior': 'Exterior',
   'camera.platform': 'Andén',
+  'cinema.offer': 'Ver el cruce',
+  'cinema.playing': 'Volver a cabina',
 
   'unit.seconds': '{s}s',
 
@@ -157,6 +159,10 @@ export const es: Messages = {
   'menu.cabView': 'Vista de cabina',
   'menu.cabView.classic': 'Clásica',
   'menu.cabView.wide': 'Amplia',
+  'menu.cinema': 'Cámaras cinematográficas',
+  'menu.cinema.auto': 'Automáticas',
+  'menu.cinema.manual': 'Manuales',
+  'menu.cinema.off': 'Desactivadas',
   'menu.rideMotion': 'Balanceo del tren',
   'menu.lamp': 'Luz de lectura',
   'menu.lamp.off': 'Estable',

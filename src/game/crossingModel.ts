@@ -193,6 +193,55 @@ export function crossingModel() {
     }
     block(0, 0, s * 0.38, 0.246, 0.25, 0.77, 0x474846, 0, joint)
   }
+  // The cut towards Uji looks across an open shoulder beyond the far gate.
+  // A windbreak and trimmed rows of tea sit between the houses and the wall.
+  // Keep the banks in the existing crossing batch and on its sloping crown.
+  function foliage(x: number, y: number, z: number, radius: number, height: number, length: number, paint: number, tip: number) {
+    const root = lamps.length
+    tint.setHex(paint)
+    for (let k = 0; k < 8; ++k) {
+      const a = k * Math.PI / 4
+      const dx = Math.cos(a) * radius
+      const dz = Math.sin(a) * length
+      const shade = .81 + .16 * Math.cos(a - .6) + .07 * Math.sin(z + 4.12 * k)
+      for (const [w, h, light] of [[1, 0, .47], [tip, .76, .9], [0, 1, 1.22]]) {
+        const wobble = 1 + .09 * Math.sin(k * 3.4 + z)
+        vertices.push(x + w * dx * wobble, y + h * height, z + w * dz * wobble)
+        colors.push(tint.r * light * shade, tint.g * light * shade, tint.b * light * shade)
+        lamps.push(0)
+        joints.push(0)
+      }
+      const i = root + 3 * k, j = root + 3 * ((k + 1) % 8)
+      indices.push(i, i + 1, j + 1, i, j + 1, j, i + 1, i + 2, j + 1)
+    }
+  }
+  for (const [x, z, h, green] of [
+    [-14.2, -17.5, 8.5, 0x375947], [-10.6, -19.4, 6.3, 0x567151],
+    [-11.4, -14.2, 7.6, 0x315644], [-13.9, -11.2, 5.3, 0x638054],
+    [-10.7, -8.6, 4.1, 0x5b7141], [-11.9, 14.5, 6.6, 0x415e47],
+    [-9.9, 17.8, 4.5, 0x587043],
+  ]) {
+    const y = groundHeightAt(1, x) - 1
+    block(x, y + h * .22 - .16, z, .32, h * .44 + .4, .32, 0x4c3928)
+    foliage(x, y + h * .19, z, h * .29, h * .4, h * .27, green, .4)
+    foliage(x - .1, y + h * .36, z + .22, h * .24, h * .37, h * .24, green, .42)
+    foliage(x + .24, y + h * .52, z, h * .21, h * .48, h * .19, green, .35)
+    foliage(x + .11 * h, y + .14 * h, z + .13 * h, h * .17, h * .32, h * .18, 0x63814a, .76)
+  }
+  for (const [x, z, length] of [
+    [-8, -9.3, 3.8], [-9.7, -7, 1.8], [-8.7, 8.6, 3.1], [-10.2, 8.3, 2.8],
+    [8.4, -7.5, 2.6], [10.4, -7.8, 2.7], [8.8, 7.3, 2.4],
+  ]) {
+    const y = groundHeightAt(1, x) - 1
+    foliage(x, y - .18, z, .91, .94, length, 0x354c29, .78)
+    const count = Math.ceil(length * 1.65)
+    for (let i = 0; i < count; ++i) {
+      const u = (2 * i + 1) / count - 1
+      const dz = z + length * u
+      foliage(x + .1 * Math.sin(dz), y + .19, dz, .83, .78 + .09 * Math.cos(dz * 4),
+        .87, [0x6a863c, 0x5e803e, 0x789641][i % 3], .71)
+    }
+  }
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3))
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
