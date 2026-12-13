@@ -1,6 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LookDrag } from '../src/ui/lookDrag.ts'
+import { LookDrag, ViewDoubleTap } from '../src/ui/lookDrag.ts'
+
+test('doble toque para volver a la vía solo si los dos toques son próximos y consecutivos', () => {
+  const taps = new ViewDoubleTap()
+  assert.equal(taps.tap(90, 300, 30), false)
+  assert.equal(taps.tap(100, 310, 260), true)
+  assert.equal(taps.tap(100, 310, 350), false)
+  assert.equal(taps.tap(104, 310, 690), false)
+  assert.equal(taps.tap(140, 310, 800), false)
+  taps.reset()
+  assert.equal(taps.tap(140, 310, 930), false)
+})
 
 test('only a short stationary viewport tap may operate the desk', () => {
   const drag = new LookDrag()

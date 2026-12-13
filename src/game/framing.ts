@@ -128,9 +128,13 @@ export interface FramingInput {
   view?: CabView
   /** The mandatory instruments. Missing = the ones CabInterior registered (cabView.ts). */
   instruments?: CabInstrumentExtent
+  /** A compact physical desk is available in the wide portrait view. */
+  portraitDesk?: boolean
 }
 
 export interface Framing {
+  /** Fixed downward angle of the seated eye in portrait, in radians. */
+  pitchDown?: number
   /** Vertical field of view in degrees — what goes in `camera.fov`. */
   fovY: number
   /** Resulting horizontal field of view, degrees (reported, not applied). */
@@ -301,6 +305,15 @@ function bestShift(input: FramingInput, e5: number): number | null {
 export function solveFraming(input: FramingInput): Framing {
   const classic: Framing = { ...solveClassic(input), view: 'classic' }
   if (input.legacy || (input.view ?? getCabView()) !== 'wide') return classic
+  if (input.portraitDesk && input.width > 0 && input.width < input.height) {
+    if (input.mode !== 'cab') return { ...classic, view: 'wide' }
+    // At 430 × 932 give both hands room below the gauges. A shorter or
+    // wider screen already has more room across the desk. Keep more track.
+    const aspect = input.width / input.height
+    const narrow = Math.max(0, Math.min(1, (.60 - aspect) / .138))
+    const fovY = 72 + 6 * narrow
+    return { fovY, fovX: horizontalFov(fovY, aspect), shiftY: 0, pitchDown: (9 + 2 * narrow) * RAD, view: 'wide' }
+  }
   const instruments = input.instruments ?? cabInstruments()
   if (!instruments) return classic
   // Outside the cab the lens stays the classic one; the wide solve only
@@ -374,6 +387,20 @@ export function tangentRect(b: TangentBox, width: number, height: number, tanHal
   const px = (tx: number) => ((tx / tanHalfX + 1) * width) / 2
   const py = (ty: number) => ((1 - (ty / tanHalfY + shift)) * height) / 2
   return { x0: px(b.x0), x1: px(b.x1), y0: py(b.y1), y1: py(b.y0) }
+}
+
+/** Project a rig-local angular box after lowering the eye. The upper
+ * corners of the desk are closer to the lens than the lower ones. */
+function pitchedBox(b: TangentBox, pitch: number): TangentBox {
+  if (!pitch) return b
+  const c = Math.cos(pitch), s = Math.sin(pitch)
+  const near = c - b.y1 * s, far = c - b.y0 * s
+  return {
+    x0: b.x0 / (b.x0 < 0 ? near : far),
+    x1: b.x1 / (b.x1 > 0 ? near : far),
+    y0: (c * b.y0 + s) / far,
+    y1: (c * b.y1 + s) / near,
+  }
 }
 
 /**
@@ -567,7 +594,11 @@ export function measureFraming(input: FramingInput, f: Framing, step = 2): Frame
   const { width: w, height: h, cab, hud } = input
   const e5 = 1 / tanHalf(f.fovY)
   const e0 = e5 / (w / h)
-  const glass = glassRect(cab, w, h, e5, f.shiftY)
+  const pitch = f.pitchDown ?? 0
+  const cp = Math.cos(pitch), sp = Math.sin(pitch)
+  const glass = tangentRect(pitchedBox({
+    x0: -cab.glassHalf, x1: cab.glassHalf, y0: cab.glassBottom, y1: cab.glassTop,
+  }, pitch), w, h, 1 / e5, f.shiftY)
   const core = coreOf(glass, 0.7)
   let total = 0
   let moon = 0
@@ -577,10 +608,12 @@ export function measureFraming(input: FramingInput, f: Framing, step = 2): Frame
   const s = cab.side
   for (let y = step / 2; y < h; y += step) {
     // Pixel → NDC → view-ray tangent (x right, y up, per unit of depth ahead).
-    const ty = ((1 - (2 * y) / h) - f.shiftY) / e5
+    const tyView = ((1 - (2 * y) / h) - f.shiftY) / e5
+    const depthScale = cp + tyView * sp
+    const ty = (tyView * cp - sp) / depthScale
     for (let x = step / 2; x < w; x += step) {
       total++
-      const tx = ((2 * x) / w - 1) / e0
+      const tx = ((2 * x) / w - 1) / (e0 * depthScale)
       let underHud = false
       let underPersistent = false
       for (let i = 0; i < hud.length; i++) {
@@ -610,7 +643,7 @@ export function measureFraming(input: FramingInput, f: Framing, step = 2): Frame
   const pct = (n: number) => Math.round((1000 * n) / total) / 10
   const inst = input.instruments ?? cabInstruments()
   const shares = inst ? instrumentShares(input, f, inst) : null
-  const glassTopNdc = cab.glassTop * e5 + f.shiftY
+  const glassTopNdc = 1 - 2 * glass.y0 / h
   return {
     moonPct: pct(moon),
     moonOnScreenPct: pct(moonAll),
@@ -645,7 +678,7 @@ export function instrumentShares(input: FramingInput, f: Framing, inst: CabInstr
   const hud = input.hud.filter(persistentCover)
   const out = {} as Record<keyof CabInstrumentExtent, InstrumentShare>
   for (const [name, box] of instrumentBoxes(inst)) {
-    const r = tangentRect(box, w, h, t, f.shiftY)
+    const r = tangentRect(pitchedBox(box, f.pitchDown ?? 0), w, h, t, f.shiftY)
     const area = (r.x1 - r.x0) * (r.y1 - r.y0)
     const seen = clipRect(r, frame)
     const inFrame = seen ? (seen.x1 - seen.x0) * (seen.y1 - seen.y0) : 0

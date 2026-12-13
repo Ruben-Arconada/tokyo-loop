@@ -24,6 +24,8 @@ import { controlHaptic, railHaptic, stopRideHaptics } from './rideHaptics'
 import { interpolateLoopProgress, shortestLoopDelta, stepAlpha } from './renderInterp'
 import { CabInterior, CAB_FRAMING } from './CabInterior'
 import { CabDriver } from './CabDriver'
+import { SeatedDriver } from './SeatedDriver'
+import { DriverVisibility } from './driverVisibility'
 import type { DriverInput } from './driverGestures'
 import { measureFraming, readHudRects, solveFraming, type Framing, type FramingInput } from './framing'
 import { requestedSectors, sectorizeWorld, setSectorsEnabled, type SectorizeReport } from './sectorize'
@@ -77,6 +79,7 @@ import { DayNightCycle, ENVIRONMENT_ENCLOSED } from './DayNightCycle'
 import { QUALITY, renderPixelRatio } from './quality'
 import { audio } from '../audio/AudioEngine'
 import { Controls } from '../ui/Controls'
+import { ViewDoubleTap } from '../ui/lookDrag'
 import { UI } from '../ui/UI'
 import { DriveCoach } from '../ui/driveCoach'
 import '../ui/driveCoach.css'
@@ -107,8 +110,9 @@ import { playerSceneChange } from './probeGuard'
 import { skipRefreshesScore } from './skipScore'
 import { startsNewLap } from './lapResults'
 
-const LOOK_YAW_LIMIT = 1.2 // ~97°, enough to look out the side windows
+const LOOK_YAW_LIMIT = 1.2 // ~69°, enough to look out the side windows
 const LOOK_PITCH_LIMIT = 0.55
+const LAP_PITCH_LIMIT = 66 * Math.PI / 180
 
 // Fixed-timestep physics: train integration/scoring must be identical
 // regardless of device frame rate. FIXED_DT matches the original ~60Hz
@@ -274,6 +278,8 @@ export class Game {
   private cabRig!: THREE.Group
   private cab!: CabInterior
   private driver!: CabDriver
+  private seatedDriver?: SeatedDriver
+  private driverVisibility?: DriverVisibility
   private readonly driverInput: DriverInput = {
     speedKmh: 0, notch: 0, doorsOpenAmount: 0, targetStationIndex: 0,
     distanceToStation: 0, enabled: true,
@@ -393,6 +399,7 @@ export class Game {
   private timeScale: number = this.skyClock.fixed === null ? this.skyClock.pace : 0
   private lookYaw = 0
   private lookPitch = 0
+  private readonly viewTaps = new ViewDoubleTap()
   /** Outside-view orbit: yaw is free, pitch is fenced (see EXT_PITCH_*). */
   private extAuto = GFX.showa
   private extYaw = GFX.showa ? showaYaw(Infinity) : EXT_DEFAULT_YAW
@@ -671,6 +678,7 @@ export class Game {
     // …and the station shells' LOD, by projected size, for whichever camera is
     // about to draw — the loop, a paused frame, the capture harness alike.
     this.scene.onBeforeRender = (renderer, _s, camera) => {
+      this.driverVisibility?.beforeRender(this.cameraMode === 'cab' && camera === this.camera ? camera : null)
       drawDistance.beforeRender(camera)
       this.scenery.beforeRender(camera) // D2-3: groves past the fog (Scenery.beforeRender)
       this.trackside?.beforeRender(renderer, camera)
@@ -720,11 +728,18 @@ export class Game {
         this.train.setNotch(n)
       },
       onLook: (dx, dy) => this.handleLook(dx, dy),
+      onViewDragEnd: () => this.viewTaps.reset(),
       onViewTap: (x, y) => {
         if (!this.running || !this.started || this.cameraMode !== 'cab') return
-        if (this.train.state !== 'stopped' && this.train.state !== 'doors_open') return
-        if (this.cab.hitsDoorButton(this.camera, this.renderer.domElement.getBoundingClientRect(), x, y)) {
-          this.ui.pressDoorButton()
+        if (this.train.state === 'stopped' || this.train.state === 'doors_open') {
+          if (this.cab.hitsDoorButton(this.camera, this.renderer.domElement.getBoundingClientRect(), x, y)) {
+            this.viewTaps.reset()
+            this.ui.pressDoorButton()
+            return
+          }
+        }
+        if (this.viewTaps.tap(x, y, performance.now())) {
+          this.lookPitch = this.lookYaw = 0
         }
       },
     })
@@ -813,9 +828,7 @@ export class Game {
     // iOS can move the VISUAL viewport (toolbar collapse, PWA chrome)
     // without firing a window resize — track it explicitly (RC gate item).
     window.visualViewport?.addEventListener('resize', () => this.onResize())
-    // Pause → Cab view (cabView.ts): a new lens, nothing else. Re-measures the
-    // HUD and re-solves the framing; no onResize, so no renderer.setSize and
-    // no reallocated buffers (D4-1, Marco).
+    // Refit the lens and the controls without resizing the drawing buffer.
     window.addEventListener(CAB_VIEW_EVENT, () => {
       this.applyProjection(true)
       if (!this.running) this.renderOnce()
@@ -1142,6 +1155,7 @@ export class Game {
 
   /** Menu open/close: a real pause, not just a frozen simulation — the render loop itself stops. */
   private setPaused(p: boolean) {
+    this.viewTaps.reset()
     // Pausing mid-probe invalidates the run: stopping the loop renders a frame
     // nobody records, which warms resources outside the log — the exact thing
     // the probe exists to prevent. Better to abandon it loudly than to hand
@@ -1771,7 +1785,8 @@ export class Game {
     if (this.cameraMode !== 'cab') return
     const sens = 0.0032
     this.lookYaw = THREE.MathUtils.clamp(this.lookYaw - dx * sens, -LOOK_YAW_LIMIT, LOOK_YAW_LIMIT)
-    this.lookPitch = THREE.MathUtils.clamp(this.lookPitch - dy * sens, -LOOK_PITCH_LIMIT, LOOK_PITCH_LIMIT)
+    const down = this.seatedDriver ? LAP_PITCH_LIMIT - (this.framing.pitchDown ?? 0) : LOOK_PITCH_LIMIT
+    this.lookPitch = THREE.MathUtils.clamp(this.lookPitch - dy * sens, -down, LOOK_PITCH_LIMIT)
   }
 
   private prepareVoices() {
@@ -2568,8 +2583,15 @@ export class Game {
     // constants the exterior is built from — that agreement is the point.
     this.cab = new CabInterior(this.scene)
     this.cabRig = this.cab.group
-    // The operator has a separate two-draw budget from the desk itself.
-    this.driver = new CabDriver(GFX.occluder ? OPAQUE_ORDER.cab : 0, GFX.cabCraft && GFX.cabFinish)
+    // The operator is budgeted separately from the desk itself.
+    const order = GFX.occluder ? OPAQUE_ORDER.cab : 0
+    const crafted = GFX.cabCraft && GFX.cabFinish
+    if (GFX.cabDriver && GFX.seatedDriver && crafted) {
+      this.seatedDriver = new SeatedDriver(order)
+      this.driverVisibility = new DriverVisibility(this.seatedDriver)
+      this.cabRig.add(this.seatedDriver.group)
+    }
+    this.driver = new CabDriver(order, crafted, !!this.seatedDriver)
     this.driver.group.visible = GFX.cabDriver
     this.cabRig.add(this.driver.group)
     // Only worth voicing from inside: outside you cannot hear the cylinders.
@@ -2664,16 +2686,7 @@ export class Game {
       // takes the hour's warmth from it, under ?cabsky=on (opt-in).
       skyTint: this.dayNight.horizonColor,
     })
-    const driver = this.driverInput
-    driver.speedKmh = this.train.speedKmh
-    driver.notch = this.train.notch
-    driver.doorsOpenAmount = this.train.doorsOpenAmount
-    driver.distanceToStation = this.train.distanceToTarget
-    driver.targetStationIndex = this.train.targetStationIndex
-    driver.enabled = GFX.rideMotion && getRideMotion() > 0
-    if (GFX.cabDriver) {
-      this.driver.update(dt, driver, this.cab.masterGrip, this.cab.brakeGrip, this.cab.handleLight, this.camera.aspect < 1, this.cab.doorControl)
-    }
+    this.updateDriver(dt)
     if (this.train.targetStationIndex !== this.lastDestinationIdx) {
       this.lastDestinationIdx = this.train.targetStationIndex
       // Watch the REPLACEMENT: its upload is a real per-station cost that the
@@ -2686,8 +2699,30 @@ export class Game {
     }
   }
 
+  private updateDriver(dt: number) {
+    if (!GFX.cabDriver) return
+    const driver = this.driverInput
+    driver.speedKmh = this.train.speedKmh
+    driver.notch = this.train.notch
+    driver.doorsOpenAmount = this.train.doorsOpenAmount
+    driver.distanceToStation = this.train.distanceToTarget
+    driver.targetStationIndex = this.train.targetStationIndex
+    driver.enabled = GFX.rideMotion && getRideMotion() > 0
+    // The gesture clock must keep running in outside views. Only the
+    // driver's eye needs the joint solver and the cloth vertex updates.
+    if (this.cameraMode !== 'cab') {
+      this.driver.gestures.update(dt, driver)
+      return
+    }
+    const { headPitch, headRoll, headSway } = this.ride
+    this.seatedDriver?.update(this.cab.handleLight, headPitch, headRoll, headSway)
+    this.driver.update(dt, driver, this.cab.masterGrip, this.cab.brakeGrip, this.cab.handleLight,
+      this.camera.aspect < 1, this.cab.doorControl, this.seatedDriver?.torso)
+  }
+
   /** Cycles cab → exterior → platform. The consist only exists in the outside views. */
   setCameraMode(mode: CameraMode) {
+    this.viewTaps.reset()
     this.cameraMode = mode
     writePref(CAMERA_KEY, mode)
     this.cabRig.visible = mode === 'cab'
@@ -2752,6 +2787,13 @@ export class Game {
       })
       input = fitted.input
       this.framing = fitted.framing
+      if (this.cameraMode === 'cab') {
+        this.cab.setPortraitDesk(!!this.framing.pitchDown)
+        this.lookPitch = Math.max(this.lookPitch, (this.framing.pitchDown ?? 0) - LAP_PITCH_LIMIT)
+        // A paused rotation must also put the hands on the new handles.
+        this.updateDriver(0)
+        this.updateCameraFromTrain()
+      }
     }
     cam.fov = this.framing.fovY
     if (this.framing.shiftY !== 0) {
@@ -2779,6 +2821,7 @@ export class Game {
           frame: GFX.frame,
           viewport: [w, h],
           fovY: +f.fovY.toFixed(2),
+          pitchDown: +THREE.MathUtils.radToDeg(f.pitchDown ?? 0).toFixed(2),
           fovX: +f.fovX.toFixed(2),
           shiftY: +f.shiftY.toFixed(4),
           cab: { fovY: +cabLens.fovY.toFixed(2), shiftY: +cabLens.shiftY.toFixed(4), ...r },
@@ -2804,7 +2847,8 @@ export class Game {
     const mode = this.cameraMode
     // Read even when the result cannot use it (legacy lens, CCTV): the
     // instrument still has to say how much of the glass the HUD covers.
-    const base = { width: w, height: h, mode, legacy: GFX.frame === 'legacy', cab: CAB_FRAMING }
+    const base = { width: w, height: h, mode, legacy: GFX.frame === 'legacy', cab: CAB_FRAMING,
+      portraitDesk: GFX.portraitDesk && GFX.cabCraft && GFX.cabFinish }
     const layers = Array.from(document.querySelectorAll('.hud, .controls-layer'))
     const laidOut = layers.length > 0 && layers.every((el) => el.getClientRects().length > 0)
     const root = document.documentElement
@@ -2894,7 +2938,14 @@ export class Game {
         this.camera.position.add(this.camNormal.set(headRoll * 1.1 + headSway, headHeave, -headPitch * 0.8).applyQuaternion(baseQuat))
         baseQuat.multiply(this.camQuatLook.setFromEuler(this.camEuler.set(-headPitch, 0, -headRoll, 'ZXY')))
       }
-      const lookQuat = this.camQuatLook.setFromEuler(this.camEuler.set(this.lookPitch, this.lookYaw, 0, 'YXZ'))
+      const pitch = Math.max(-LAP_PITCH_LIMIT, this.lookPitch - (this.framing.pitchDown ?? 0))
+      // Lean over the lap as the chin drops, keeping the near plane clear
+      // of the collar. The normal driving eye stays on its original mount.
+      if (this.seatedDriver && pitch < -.32) {
+        const lean = .15 * THREE.MathUtils.smoothstep(-pitch, .32, LAP_PITCH_LIMIT)
+        this.camera.position.add(this.camNormal.set(0, 0, -lean).applyQuaternion(this.cabRig.quaternion))
+      }
+      const lookQuat = this.camQuatLook.setFromEuler(this.camEuler.set(pitch, this.lookYaw, 0, 'YXZ'))
       this.camera.quaternion.copy(baseQuat).multiply(lookQuat)
       return
     }

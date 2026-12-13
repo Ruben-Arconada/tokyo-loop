@@ -56,7 +56,8 @@ export async function resolve(specifier, context, next) {
 }`),
 )
 installRecordingDocument()
-const { CabInterior, CAB_ROOM, CAB_INSTRUMENT_EXTENT } = await import('../src/game/CabInterior.ts')
+const { CabInterior, CAB_ROOM, CAB_FRAMING, CAB_INSTRUMENT_EXTENT } = await import('../src/game/CabInterior.ts')
+const { solveFraming } = await import('../src/game/framing.ts')
 const { CAB_SIDE_WINDOW, FLOOR_Y, HALF_W, ROOF_Y, WALL_T, WINDSCREEN } = await import('../src/game/TrainConsist.ts')
 
 /**
@@ -536,6 +537,80 @@ test('JL 301: los voltímetros laterales mantienen la proporción del dibujo y q
   cab.dispose()
 })
 
+test('girar el teléfono conserva los pivotes, el freno y el atlas sin acumular geometrías', () => {
+  for (const flags of [LEGACY, ON]) {
+    const cab = new CabInterior(new THREE.Scene(), { ...flags, cabFinish: true, cabCraft: true, cabDriver: true })
+    const { pivot } = cab.brakeGrip
+    const uv = roomMeshes(cab)[1].mesh.geometry.getAttribute('uv')
+    const original = uv.array.slice()
+    const collect = () => {
+      const meshes: THREE.BufferGeometry[] = []
+      cab.group.traverse(o => { if (o instanceof THREE.Mesh) meshes.push(o.geometry) })
+      return meshes
+    }
+    const full = collect()
+    const state = { speedKmh: 40, notch: -7, doorsOpenAmount: 0, nightFactor: 0, tunnelFactor: 0, coldOutside: 0, frost: 0 }
+    cab.update(.2, state)
+    const braking = pivot.rotation.y
+    cab.setPortraitDesk(true)
+    const compact = collect()
+    assert.equal(compact.filter((g, i) => g !== full[i]).length, 3)
+    const shifted = uv.array.slice()
+    assert.ok(shifted.some((v, i) => v !== original[i]))
+    for (let i = 0; i < original.length; i++) {
+      if (original[i] === shifted[i]) continue
+      assert.equal(i % 2, 0)
+      assert.equal(shifted[i] - original[i], 192 / 1024)
+    }
+    const angle = pivot.rotation.y
+    for (let i = 0; i < 10; i++) {
+      const narrow = i % 2 === 0
+      cab.setPortraitDesk(narrow)
+      assert.equal(cab.brakeGrip.pivot, pivot)
+      assert.equal(pivot.rotation.y, narrow ? angle : braking)
+      assert.deepEqual(uv.array, narrow ? shifted : original)
+      collect().forEach((g, j) => assert.equal(g, (narrow ? compact : full)[j]))
+    }
+    cab.dispose()
+  }
+})
+
+test('los guantes quedan dentro de la pantalla y fuera de la palanca táctil de P5 a emergencia', () => {
+  const cab = new CabInterior(new THREE.Scene(), { ...LEGACY, cabFinish: true, cabCraft: true, cabDriver: true })
+  const driver = new CabDriver(-2, true, true)
+  cab.setPortraitDesk(true)
+  const p = new THREE.Vector3()
+  for (const [width, height] of [[430, 932], [390, 844], [360, 856], [320, 568]]) {
+    const lens = solveFraming({ width, height, cab: CAB_FRAMING, mode: 'cab', view: 'wide', portraitDesk: true,
+      safe: { top: 0, right: 0, bottom: 0, left: 0 }, legacy: false, hud: [] })
+    const cam = new THREE.PerspectiveCamera(lens.fovY, width / height, .01, 100)
+    cam.rotation.x = -lens.pitchDown!
+    cam.updateMatrixWorld()
+    for (const notch of [5, 0, -7, -8]) {
+      const input = { speedKmh: 35, notch, doorsOpenAmount: 0, distanceToStation: 150, targetStationIndex: 1, enabled: false }
+      cab.update(1, { ...input, nightFactor: 0, tunnelFactor: 0, coldOutside: 0, frost: 0 })
+      driver.update(1, input, cab.masterGrip, cab.brakeGrip, cab.handleLight, true, cab.doorControl)
+      driver.group.updateMatrixWorld(true)
+      for (const hand of [driver.left, driver.right]) {
+        const pos = hand.geometry.getAttribute('position')
+        let minX = Infinity, maxX = -Infinity, maxY = -Infinity
+        for (let i = 0; i < pos.count; i++) {
+          p.fromBufferAttribute(pos, i)
+          if (p.z > .214) continue // Ignore sleeve and cuff.
+          p.applyMatrix4(hand.matrixWorld).project(cam)
+          minX = Math.min(minX, (1 + p.x) * width / 2)
+          maxX = Math.max(maxX, (1 + p.x) * width / 2)
+          maxY = Math.max(maxY, (1 - p.y) * height / 2)
+        }
+        assert.ok(minX > 0 && maxX < width - 56 && maxX > minX && maxY < height - 60,
+          `${width}×${height}, notch ${notch}: ${minX}..${maxX}, bottom ${maxY}`)
+      }
+    }
+  }
+  driver.dispose()
+  cab.dispose()
+})
+
 test('pulsador de puertas: el índice sigue el recorrido físico de apertura y cierre, sin mallas nuevas', () => {
   const worst = new CabInterior(new THREE.Scene(), { ...ON, cabDriver: true, cabFinish: false })
   assert.ok(worst.report.triangles <= 3462, 'el pulsador cabe incluso con el pupitre antiguo y el horneado')
@@ -545,6 +620,7 @@ test('pulsador de puertas: el índice sigue el recorrido físico de apertura y c
     const cab = new CabInterior(new THREE.Scene(), { ...desk, cabDriver: true })
     const before = new CabInterior(new THREE.Scene(), { ...desk, cabDriver: false })
     const driver = new CabDriver(-2)
+    if (flags === LEGACY) cab.setPortraitDesk(true)
     assert.equal(enforceCab0212Budget(cab.report, true), true)
     assert.equal(cab.report.draws, before.report.draws)
     assert.equal(cab.report.textures, before.report.textures)

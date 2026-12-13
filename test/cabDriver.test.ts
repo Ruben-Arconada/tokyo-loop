@@ -4,16 +4,17 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { CabDoorControl } from '../src/game/CabDoorControl.ts'
 import { CabDriver, type Grip } from '../src/game/CabDriver.ts'
+import { DRIVER_SHOULDER, SeatedDriver } from '../src/game/SeatedDriver.ts'
 import type { DriverInput } from '../src/game/driverGestures.ts'
 
-function driverFixture(crafted = true) {
+function driverFixture(crafted = true, articulated = false) {
   const grip = (x: number): Grip => {
     const pivot = new THREE.Object3D()
     pivot.position.set(x, -1.05, -1.36)
     return { pivot, arm: x < 0 ? 0.25 : 0.24, spindle: 0.125 }
   }
   const master = grip(-0.62), brake = grip(0.62)
-  const driver = new CabDriver(-2, crafted)
+  const driver = new CabDriver(-2, crafted, articulated)
   const state: DriverInput = { enabled: true, speedKmh: 0, notch: 0, distanceToStation: 380, targetStationIndex: 1, doorsOpenAmount: 0 }
   const step = (dt: number, portrait = false) => driver.update(dt, state, master, brake, new THREE.Color(0.6,0.5,0.4), portrait)
   step(0.1)
@@ -122,7 +123,7 @@ test('both extended index fingers form rounded pads through the last joint', () 
 })
 
 test('the side of the index pad touches the door button without piercing the inclined cap', () => {
-  const { driver, master, brake, state } = driverFixture()
+  const { driver, master, brake, state } = driverFixture(true, true)
   const door = new CabDoorControl()
   const parts: THREE.BufferGeometry[] = []
   const mount = new THREE.Vector3(-0.05,-0.83,-1.80)
@@ -218,14 +219,17 @@ test('thumb and fingertips wrap the cylindrical band of each handle at every det
 
 /** Test the moving triangles themselves, including the blends between poses.
  * A detached fingertip can still pass a bounding-box or socket test. */
-function checkFolds(geometry: THREE.BufferGeometry) {
+function triangles(geometry: THREE.BufferGeometry) {
   const positions = geometry.getAttribute('position'), index = geometry.index!.array
   const vertices = Array.from({length: positions.count}, (_,i) => new THREE.Vector3().fromBufferAttribute(positions,i))
-  const faces = Array.from({length: index.length/3}, (_,i) => {
+  return Array.from({length: index.length/3}, (_,i) => {
     const points = [vertices[index[i*3]],vertices[index[i*3+1]],vertices[index[i*3+2]]]
-    assert.ok(new THREE.Triangle(...points).getArea() > 1e-9, `collapsed face ${i}`)
     return { points, box: new THREE.Box3().setFromPoints(points) }
   })
+}
+
+function checkFolds(geometry: THREE.BufferGeometry, obstacles: ReturnType<typeof triangles> = []) {
+  const faces = triangles(geometry)
   const ray = new THREE.Ray(), hit = new THREE.Vector3()
   function crosses(from: THREE.Vector3[], to: THREE.Vector3[]) {
     for (let i = 0; i < 3; i++) {
@@ -240,8 +244,9 @@ function checkFolds(geometry: THREE.BufferGeometry) {
   }
   for (let i = 0; i < faces.length; i++) {
     const a = faces[i]
-    for (let j = 0; j < i; j++) {
-      const b = faces[j]
+    assert.ok(new THREE.Triangle(...a.points).getArea() > 1e-9, `collapsed face ${i}`)
+    for (let j = -obstacles.length; j < i; j++) {
+      const b = j < 0 ? obstacles[-j-1] : faces[j]
       if (!a.box.intersectsBox(b.box) || a.points.some(v => b.points.includes(v))) continue
       assert.ok(!crosses(a.points,b.points) && !crosses(b.points,a.points), `faces ${i} and ${j} intersect`)
     }
@@ -267,4 +272,99 @@ test('fingers clear the palm and one another through pressing, pointing and retu
   }
   assert.ok(versions.every(n => n >= 9), 'both hands must reach intermediate poses')
   driver.dispose()
+})
+
+test('one unlit draw joins both arms and uploads only the moving pose', () => {
+  const { driver, state, master, brake } = driverFixture(true,true)
+  const seat = new SeatedDriver(-2)
+  const light = new THREE.Color()
+  const update = () => driver.update(1/60,state,master,brake,light,false,undefined,seat.torso)
+  const { geometry, material } = driver.arms!.mesh
+  assert.equal(driver.group.children.length,3)
+  assert.equal(geometry.groups.length,0)
+  assert.equal(material.isMeshBasicMaterial,true)
+  assert.equal(material.map,null)
+  assert.ok(geometry.index!.count/3 <= 550)
+  assert.ok([driver.left,driver.right,driver.arms!.mesh].reduce((n,m) => n + m.geometry.index!.count/3,0) <= 2950)
+  const p = geometry.getAttribute('position') as THREE.BufferAttribute
+  const colours = geometry.getAttribute('color') as THREE.BufferAttribute
+  assert.equal(p.usage,THREE.DynamicDrawUsage)
+  update()
+  const version = p.version
+  light.setRGB(0.35,0.42,0.53)
+  update()
+  assert.ok(material.color.equals(light))
+  assert.equal(p.version,version)
+  const right = p.array.slice(p.array.length/2)
+  master.pivot.rotation.y = 0.6
+  update()
+  assert.equal(p.version,version+1)
+  assert.deepEqual(p.array.slice(p.array.length/2),right)
+  seat.update(light,0.02,-0.01,0.03)
+  update()
+  assert.equal(p.version,version+2)
+  assert.notDeepEqual(p.array.slice(p.array.length/2),right)
+  assert.equal(colours.version,0)
+  seat.dispose()
+  driver.dispose()
+})
+
+test('sleeves stay sewn to the cuffs and shoulders without folding or cutting through either desk', () => {
+  const seat = new SeatedDriver(-2)
+  const legs = seat.group.getObjectByName('Seat and legs')
+  assert.ok(legs instanceof THREE.Mesh)
+  const knees = triangles(legs.geometry)
+  const door = new CabDoorControl()
+  door.contact.set(-0.045,-0.88929,-1.85132)
+  const light = new THREE.Color()
+  const top = -0.705 - 0.46*Math.cos(0.38)
+  const v = new THREE.Vector3(), point = new THREE.Vector3(), shoulder = new THREE.Vector3()
+  for (const compact of [false,true]) {
+    const { driver, master, brake, state } = driverFixture(true,true)
+    const sleeves = driver.arms!.mesh
+    const p = sleeves.geometry.getAttribute('position')
+    const stride = p.count/2
+    for (const grip of [master,brake]) {
+      const side = grip === master ? -1 : 1
+      grip.pivot.position.set(side*(compact ? 0.215 : 0.62),top+0.075,compact ? -1.29 : -1.36)
+      if (compact) {
+        grip.arm = side < 0 ? 0.166 : 0.16
+        grip.spindle = 0.078
+      }
+    }
+    state.notch = 5
+    driver.gestures.pressDoor('open')
+    for (let frame=0; frame<=40; frame++) {
+      if (frame === 22) state.notch = -8
+      const power = THREE.MathUtils.smoothstep(frame,0,9) - THREE.MathUtils.smoothstep(frame,22,32)
+      const braking = THREE.MathUtils.smoothstep(frame,22,32)
+      master.pivot.rotation.y = compact ? -0.035 + power*0.63 : 0.20 + power*0.85
+      brake.pivot.rotation.y = compact ? 0.60 - braking*0.52 : -0.18 - braking*0.95
+      seat.update(light,0.02*Math.sin(frame),0.012,0.02*Math.cos(frame))
+      driver.update(1/30,state,master,brake,light,compact,door,seat.torso)
+      for (const mesh of [driver.left,driver.right,sleeves]) {
+        mesh.updateMatrix()
+        const pos = mesh.geometry.getAttribute('position')
+        for (let i=0; i<pos.count; i++) {
+          v.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrix)
+          assert.ok(v.z > -0.98 || v.y > top+0.045, 'inside the worktop')
+        }
+        if (mesh === sleeves) continue
+        const side = mesh === driver.left ? -1 : 1
+        const first = side < 0 ? 0 : stride
+        shoulder.set(0,0,0)
+        for (let i=0; i<10; i++) {
+          point.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrix)
+          assert.ok(point.distanceTo(v.fromBufferAttribute(p,first+i)) < 1e-6, 'open cuff seam')
+          shoulder.add(v.fromBufferAttribute(p,first+120+i))
+        }
+        point.set(side*DRIVER_SHOULDER.x,DRIVER_SHOULDER.y,DRIVER_SHOULDER.z)
+        point.applyQuaternion(seat.torso.quaternion).add(seat.torso.position)
+        assert.ok(shoulder.multiplyScalar(0.1).distanceTo(point) < 1e-6, 'detached shoulder')
+      }
+      if (frame%4 === 0) checkFolds(sleeves.geometry,knees)
+    }
+    driver.dispose()
+  }
+  seat.dispose()
 })

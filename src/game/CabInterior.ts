@@ -186,16 +186,34 @@ export const CAB_ROOM: CabRoom = Object.freeze({
 const CAB_SAMPLES = apertureSamples(CAB_ROOM)
 
 /** Read once at construction. Older art comparisons pass the pre-finish flags. */
-export type CabFlags = Pick<GfxFlags, 'cabBake' | 'cabCeil' | 'cabSky'> & Partial<Pick<GfxFlags, 'cabFinish' | 'cabDriver' | 'cabPatina' | 'cabCraft'>>
+export type CabFlags = Pick<GfxFlags, 'cabBake' | 'cabCeil' | 'cabSky'> & Partial<Pick<GfxFlags, 'cabFinish' | 'cabDriver' | 'cabPatina' | 'cabCraft' | 'portraitDesk'>>
 
 // One static sheet. The lower 48 rows fit a plan view of the top at the
 // correct aspect, the return of the front lip and neutral hardware samples.
 const DESK_FACE_W = DESK_HALF_W * 1.86
 const DESK_ATLAS = { width: 1024, height: 192, face: 144 } as const
-const GRIP_X = .62
-const GRIP_Z = fwd(1.36)
-const powerAngle = (amount: number) => .20 + amount * .85
-const brakeAngle = (amount: number) => -.18 - amount * .95
+// The large and narrow desks share the cab shell, instruments and materials.
+// Each grip, its engraved detents and the contact shadow use the same dimensions.
+const STANDARD = {
+  x: .62, z: fwd(1.36), spindle: .125, powerArm: .25, brakeArm: .24,
+  powerAngle: (amount: number) => .20 + amount * .85,
+  brakeAngle: (amount: number) => -.18 - amount * .95,
+}
+const LEGACY_DESK = { ...STANDARD, z: fwd(1.52), spindle: .20, powerArm: .30, brakeArm: .28 }
+const COMPACT = {
+  x: .215, z: fwd(1.29), spindle: .078, powerArm: .166, brakeArm: .16,
+  powerAngle: (amount: number) => -.035 + amount * .63,
+  brakeAngle: (amount: number) => .60 - amount * .52,
+}
+type DeskLayout = typeof STANDARD
+interface ControlSet {
+  layout: DeskLayout
+  power: THREE.BufferGeometry
+  brake: THREE.BufferGeometry
+  fittings: THREE.BufferGeometry
+}
+// A second 160 × 48 patch fits in the unused strip of the same texture.
+const COMPACT_U = 192 / DESK_ATLAS.width
 
 function makeDeskFinish(doorButton: boolean, patina: boolean, crafted: boolean): THREE.CanvasTexture {
   const { width, height, face } = DESK_ATLAS
@@ -347,10 +365,15 @@ function makeDeskFinish(doorButton: boolean, patina: boolean, crafted: boolean):
     finishEnamel(ctx, width, X, doorButton)
     const sx = WORKTOP.w / (2 * DESK_HALF_W)
     const sy = WORKTOP.h / (DESK_NEAR_Z - DESK_FAR_Z)
-    for (const x of [-GRIP_X, GRIP_X]) {
-      paintHandleWell(ctx, WORKTOP.x + WORKTOP.w / 2 + x * sx, WORKTOP.y + (GRIP_Z - DESK_FAR_Z) * sy, sx, sy)
-    }
     lampMask(ctx, X)
+    const offset = COMPACT_U * width
+    ctx.drawImage(canvas, 0, face, 160, 48, offset, face, 160, 48)
+    for (const layout of [STANDARD, COMPACT]) {
+      const centre = WORKTOP.x + WORKTOP.w / 2 + (layout === COMPACT ? offset : 0)
+      for (const x of [-layout.x, layout.x]) {
+        paintHandleWell(ctx, centre + x * sx, WORKTOP.y + (layout.z - DESK_FAR_Z) * sy, sx, sy)
+      }
+    }
   }
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
@@ -749,8 +772,13 @@ export class CabInterior {
   private readonly disposables: (THREE.BufferGeometry | THREE.Material | THREE.Texture)[] = []
   /** Wall fittings, handed to the desk's lighter material so they are visible against the wall. */
   private readonly trim: THREE.BufferGeometry[] = []
-  /** Static desk furniture — handle bases and dial hubs — merged into one mesh. */
-  private readonly fittings: THREE.BufferGeometry[] = []
+  private controls: ControlSet
+  private alternateControls?: ControlSet
+  private readonly powerMesh: THREE.Mesh
+  private readonly brakeMesh: THREE.Mesh
+  private readonly fittingMesh: THREE.Mesh
+  private deskUV!: THREE.BufferAttribute
+  private readonly topVertices: number[] = []
 
   /** Notified with the per-frame change in cylinder pressure, so the mix can voice it. */
   onBrakeAir: ((delta: number) => void) | null = null
@@ -835,7 +863,8 @@ export class CabInterior {
         shader.fragmentShader = 'uniform float uReading, uDip;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
           #include <map_fragment>
           float mask = 1.0 - diffuseColor.a;
-          float split = mix(.054, .5, step(.25, vMapUv.y));
+          float worktop = .054 + ${COMPACT_U} * step(.18, vMapUv.x);
+          float split = mix(worktop, .5, step(.25, vMapUv.y));
           float dip = uDip * (1.0 - smoothstep(split - .008, split + .008, vMapUv.x));
           float lamp = mask * uReading * (1.0 - .42 * dip);
           diffuseColor.rgb *= 1.0 - .26 * dip * smoothstep(.32, .62, mask);
@@ -858,8 +887,23 @@ export class CabInterior {
     this.doorLamp = this.makeLamp(0x36ff7a, -1.2)
     this.atsLamp = this.makeLamp(0xffa93a, -1.02)
     this.ebLamp = this.makeLamp(0xff4436, -0.84)
-    this.buildControls()
-    this.buildFittings(deskMat)
+    const handleMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
+    this.handleLight = handleMat.color
+    this.roomMats.push(handleMat)
+    this.disposables.push(handleMat)
+    this.controls = this.buildControls(this.flags.cabFinish ? STANDARD : LEGACY_DESK)
+    // Keep resize out of the geometry builders. The alternate buffers
+    // share all materials and are uploaded only when actually shown.
+    if (this.flags.cabCraft && this.flags.cabFinish && this.flags.portraitDesk !== false) {
+      this.alternateControls = this.buildControls(COMPACT)
+    }
+    this.powerMesh = new THREE.Mesh(this.controls.power, handleMat)
+    this.brakeMesh = new THREE.Mesh(this.controls.brake, handleMat)
+    this.fittingMesh = new THREE.Mesh(this.controls.fittings, deskMat)
+    this.mascon.add(this.powerMesh)
+    this.brakeHandle.add(this.brakeMesh)
+    this.group.add(this.mascon, this.brakeHandle, this.fittingMesh)
+    this.placeControls()
     this.buildDetails()
     this.buildGlass()
     this.claimDrawOrder()
@@ -1206,6 +1250,12 @@ export class CabInterior {
     parts.push(...this.trim)
     if (this.flags.cabFinish) for (const part of parts) deskUvs(part, part === panel, !!this.flags.cabCraft, part === top)
     const geo = this.bakeMerged('desk', parts, new THREE.Color(0xffffff))
+    if (this.flags.cabFinish && this.flags.cabCraft) {
+      this.deskUV = geo.getAttribute('uv') as THREE.BufferAttribute
+      for (let i = 0; i < this.deskUV.count; i++) {
+        if (this.deskUV.getY(i) < .25 && this.deskUV.getX(i) < .16) this.topVertices.push(i)
+      }
+    }
     const mesh = new THREE.Mesh(geo, mat)
     this.group.add(mesh)
     this.disposables.push(geo)
@@ -1325,15 +1375,6 @@ export class CabInterior {
     // Red for ブレーキシリンダ, white for 元空気溜 — the Japanese convention.
     hang(this.mrNeedle, 0.24, needle(0.131, 0xe8ecf2, 0.011), BINNACLE_FACE + 0.009)
     hang(this.bcNeedle, 0.24, needle(0.131, 0xff6b4a, 0.011), BINNACLE_FACE + 0.013)
-
-    // Hubs, so the needles look pinned rather than floating.
-    for (const x of [-0.36, 0.24]) {
-      const m = this.gaugeMount(x, BINNACLE_FACE + 0.018)
-      const hub = new THREE.CylinderGeometry(0.019, 0.019, 0.03, 10)
-      hub.rotateX(Math.PI / 2 + m.rotX)
-      hub.translate(m.pos.x, m.pos.y, m.pos.z)
-      this.fittings.push(hub)
-    }
   }
 
   /** The annunciator row and the next-stop screen. */
@@ -1414,11 +1455,16 @@ export class CabInterior {
    * brake valve is precisely what a Japanese two-handle desk puts under the
    * right hand.
    */
-  private buildControls() {
-    const handleMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
-    this.handleLight = handleMat.color
-    this.roomMats.push(handleMat)
-    this.disposables.push(handleMat)
+  private buildControls(layout: DeskLayout): ControlSet {
+    const fittings: THREE.BufferGeometry[] = []
+    // Hubs, so the needles look pinned rather than floating.
+    for (const x of [-0.36, 0.24]) {
+      const m = this.gaugeMount(x, BINNACLE_FACE + 0.018)
+      const hub = new THREE.CylinderGeometry(0.019, 0.019, 0.03, 10)
+      hub.rotateX(Math.PI / 2 + m.rotX)
+      hub.translate(m.pos.x, m.pos.y, m.pos.z)
+      fittings.push(hub)
+    }
 
     /**
      * Both handles SWEEP THE DESK — they turn about a vertical axis, not a
@@ -1432,17 +1478,14 @@ export class CabInterior {
      * Built as ten separate little meshes this was ten draw calls in the view
      * that is on screen most of the time.
      */
-    const build = (pivot: THREE.Object3D, x: number, armLen: number, sweepOut: number, tint: number) => {
+    const build = (x: number, armLen: number, sweepOut: number, tint: number) => {
       // A closer pivot, shorter arm and lower spindle keep the ENTIRE
       // sweep below the display and the annunciators from the seated eye.
       // Moving the lens cannot fix a handle between the eye and the text.
       const finished = this.flags.cabFinish
-      const spindle = finished ? 0.125 : 0.20
-      const grip = pivot === this.mascon ? this.masterGrip : this.brakeGrip
-      grip.arm = armLen
-      grip.spindle = spindle
+      const spindle = layout.spindle
       const crafted = finished && this.flags.cabCraft
-      const baseAt = new THREE.Vector3(x, DESK_TOP + 0.075, finished ? GRIP_Z : fwd(1.52))
+      const baseAt = new THREE.Vector3(x, DESK_TOP + 0.075, layout.z)
       // The spindle closes the middle. Spend the triangles formerly on
       // the invisible bottom on a stepped, turned edge and a metal collar.
       if (crafted) {
@@ -1456,9 +1499,9 @@ export class CabInterior {
         body.userData.drum = 'body'
         collar.userData.drum = 'collar'
         face.userData.drum = 'face'
-        for (const part of [body, collar, face]) this.fittings.push(part.translate(baseAt.x, baseAt.y, baseAt.z))
+        for (const part of [body, collar, face]) fittings.push(part.translate(baseAt.x, baseAt.y, baseAt.z))
       } else {
-        this.fittings.push(new THREE.CylinderGeometry(0.115, 0.13, 0.055, 16).translate(baseAt.x, baseAt.y, baseAt.z))
+        fittings.push(new THREE.CylinderGeometry(0.115, 0.13, 0.055, 16).translate(baseAt.x, baseAt.y, baseAt.z))
       }
 
       // 段位表示 — seat the inlaid notches ON the drum. The old boxes
@@ -1470,29 +1513,28 @@ export class CabInterior {
           const z = baseAt.z + .061
           const pin = new THREE.CircleGeometry(.010, 8).rotateX(-Math.PI / 2)
           pin.userData.detent = sign === 1 ? 0xb9a77d : 0xe7d2a4
-          this.fittings.push(pin.translate(x, baseAt.y + .029, z))
+          fittings.push(pin.translate(x, baseAt.y + .029, z))
           const slot = new THREE.PlaneGeometry(.014, .003).rotateX(-Math.PI / 2).rotateY(sign * .6)
           slot.userData.detent = 0x28251c
-          this.fittings.push(slot.translate(x, baseAt.y + .0298, z))
+          fittings.push(slot.translate(x, baseAt.y + .0298, z))
         }
       }
       const marks = sweepOut > 0 ? 6 : 9
-      const angle = sweepOut > 0 ? powerAngle : brakeAngle
+      const angle = sweepOut > 0 ? layout.powerAngle : layout.brakeAngle
+      // Narrow ticks stay distinct on the shorter arc of the compact brake.
+      const tickWidth = layout === COMPACT && sweepOut < 0 ? .0025 : .005
       for (let i = 0; i < marks; i++) {
         const t = i / (marks - 1)
         const a = crafted ? angle(t) : sweepOut * (0.16 + t * 0.9)
         const mark = crafted
-          ? new THREE.PlaneGeometry(i === 0 || i === marks - 1 ? .009 : .005, i ? .024 : .033).rotateX(-Math.PI / 2)
+          ? new THREE.PlaneGeometry(i === 0 || i === marks - 1 ? tickWidth * 1.8 : tickWidth, i ? .024 : .033).rotateX(-Math.PI / 2)
           : new THREE.BoxGeometry(0.012, 0.008, 0.042)
         mark.translate(0, 0, crafted ? -.085 : -.155)
         mark.rotateY(a)
         mark.translate(baseAt.x, baseAt.y + (crafted ? .029 : .03), baseAt.z)
         mark.userData.detent = i === 0 ? 0xf6e7c9 : i === 8 ? 0xed5834 : 0xe7be79
-        this.fittings.push(mark)
+        fittings.push(mark)
       }
-
-      pivot.position.copy(baseAt)
-      this.group.add(pivot)
 
       const parts: THREE.BufferGeometry[] = []
       const post = crafted ? new THREE.LatheGeometry([
@@ -1548,9 +1590,8 @@ export class CabInterior {
           color.setXYZ(i, c.r * k, c.g * k, c.b * k)
         }
       }
-      const mesh = new THREE.Mesh(geo, handleMat)
-      pivot.add(mesh)
       this.disposables.push(geo)
+      return geo
     }
 
     // Dark bakelite, and two DIFFERENT darks. Measured on the captures, the
@@ -1561,8 +1602,8 @@ export class CabInterior {
     // handles dark precisely so they do not run the picture — and giving each
     // its own tint is what lets you tell the 主幹制御器 from the brake by
     // something other than which side it is on.
-    build(this.mascon, -GRIP_X, this.flags.cabFinish ? 0.25 : 0.30, 1, 0x4a4f57)
-    build(this.brakeHandle, GRIP_X, this.flags.cabFinish ? 0.24 : 0.28, -1, 0x5a4340)
+    const power = build(-layout.x, layout.powerArm, 1, 0x4a4f57)
+    const brake = build(layout.x, layout.brakeArm, -1, 0x5a4340)
 
     // 逆転ハンドル — the reverser, on the master controller's housing. A
     // two-handle desk without one is not a desk: it is the handle that decides
@@ -1570,21 +1611,22 @@ export class CabInterior {
     // game only ever goes forward.
     const rev = new THREE.CylinderGeometry(0.019, 0.019, 0.10, 8)
     const seated = this.flags.cabFinish && this.flags.cabCraft
-    rev.translate(-GRIP_X - 0.17, DESK_TOP + (seated ? 0.094 : 0.12), fwd(1.34))
-    this.fittings.push(rev)
+    rev.translate(-layout.x - 0.17, DESK_TOP + (seated ? 0.094 : 0.12), layout === COMPACT ? layout.z + .02 : fwd(1.34))
+    fittings.push(rev)
     const revGrip = new THREE.BoxGeometry(0.115, 0.022, 0.022)
-    revGrip.translate(-GRIP_X - 0.17, DESK_TOP + (seated ? 0.144 : 0.17), fwd(1.34))
-    this.fittings.push(revGrip)
+    revGrip.translate(-layout.x - 0.17, DESK_TOP + (seated ? 0.144 : 0.17), layout === COMPACT ? layout.z + .02 : fwd(1.34))
+    fittings.push(revGrip)
+    return { layout, power, brake, fittings: this.buildFittings(layout, fittings) }
   }
 
   /** The bits bolted to the desk that never move: handle bases and dial hubs. */
-  private buildFittings(mat: THREE.MeshBasicMaterial) {
+  private buildFittings(layout: DeskLayout, fittings: THREE.BufferGeometry[]) {
     const crafted = this.flags.cabFinish && this.flags.cabCraft
     if (crafted) {
       // A constant UV on unpainted hardware prevents the highest mips of
       // the desk atlas bleeding through tiny caps (notably the dial hubs).
       const tint = new THREE.Color()
-      for (const piece of this.fittings) {
+      for (const piece of fittings) {
         const normals = piece.getAttribute('normal'), pos = piece.getAttribute('position')
         const uv = piece.getAttribute('uv')
         const color = new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3)
@@ -1596,8 +1638,8 @@ export class CabInterior {
           else if (drum) {
             const x = pos.getX(i)
             const height = pos.getY(i) - DESK_TOP
-            const dx = (x - Math.sign(x) * GRIP_X) / .137
-            const dz = (pos.getZ(i) - GRIP_Z) / .137
+            const dx = (x - Math.sign(x) * layout.x) / .137
+            const dz = (pos.getZ(i) - layout.z) / .137
             const key = Math.max(0, -.67 * dx - .74 * dz)
             // Navy traction, oxblood brake. Two narrow rings of machined
             // alloy around each face catch the light from the windshield.
@@ -1619,14 +1661,44 @@ export class CabInterior {
         }
       }
     }
-    const geo = merge(this.fittings)
+    const geo = merge(fittings)
     if (!crafted) {
       if (this.flags.cabFinish) deskUvs(geo, false, false, false)
       bakeShading(geo, new THREE.Color(0x9aa0a8))
     }
-    const mesh = new THREE.Mesh(geo, mat)
-    this.group.add(mesh)
     this.disposables.push(geo)
+    return geo
+  }
+
+  /** A rotation or a view change is the only time these meshes can change.
+   * Keep the same pivots, lighting and damped notch, even mid-gesture. */
+  setPortraitDesk(active: boolean) {
+    if (!this.alternateControls || active === (this.controls.layout === COMPACT)) return
+    const previous = this.controls
+    this.controls = this.alternateControls
+    this.alternateControls = previous
+    this.powerMesh.geometry = this.controls.power
+    this.brakeMesh.geometry = this.controls.brake
+    this.fittingMesh.geometry = this.controls.fittings
+    const offset = active ? COMPACT_U : -COMPACT_U
+    for (const i of this.topVertices) this.deskUV.setX(i, this.deskUV.getX(i) + offset)
+    this.deskUV.needsUpdate = true
+    this.placeControls()
+  }
+
+  private placeControls() {
+    const layout = this.controls.layout
+    this.masterGrip.arm = layout.powerArm
+    this.brakeGrip.arm = layout.brakeArm
+    this.masterGrip.spindle = this.brakeGrip.spindle = layout.spindle
+    this.mascon.position.set(-layout.x, DESK_TOP + .075, layout.z)
+    this.brakeHandle.position.set(layout.x, DESK_TOP + .075, layout.z)
+    this.turnControls()
+  }
+
+  private turnControls() {
+    this.mascon.rotation.y = this.controls.layout.powerAngle(this.shownPower)
+    this.brakeHandle.rotation.y = this.controls.layout.brakeAngle(this.shownBrake)
   }
 
   /**
@@ -2234,8 +2306,7 @@ export class CabInterior {
     const kh = 1 - Math.exp(-dt * 16)
     this.shownPower += (power - this.shownPower) * kh
     this.shownBrake += (brake - this.shownBrake) * kh
-    this.mascon.rotation.y = powerAngle(this.shownPower)
-    this.brakeHandle.rotation.y = brakeAngle(this.shownBrake)
+    this.turnControls()
 
     // 戸締灯 is a DOORS-SECURED lamp, not a doors-open one: it is lit while
     // every door is shut and locked, and going dark is the thing that tells the

@@ -62,3 +62,23 @@ export class LookDrag {
     return true
   }
 }
+
+/** Counts only taps on the free view. A switch, drag or camera change
+ * breaks the pair. No delay is introduced for a single door press. */
+export class ViewDoubleTap {
+  private last = -Infinity
+  private x = 0
+  private y = 0
+
+  reset() {
+    this.last = -Infinity
+  }
+
+  tap(x: number, y: number, now: number): boolean {
+    const pair = now - this.last <= 320 && (x - this.x) ** 2 + (y - this.y) ** 2 <= 28 ** 2
+    this.last = pair ? -Infinity : now
+    this.x = x
+    this.y = y
+    return pair
+  }
+}

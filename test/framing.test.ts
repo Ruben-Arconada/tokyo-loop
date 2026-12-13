@@ -503,7 +503,7 @@ test('D4-1: la vista que se informa es la EFECTIVA, no la pedida', () => {
   assert.equal(solveFraming({ ...inp, view: 'classic' }).view, 'classic')
 })
 
-test('D4-1: legacy, exterior, CCTV y vertical no se mueven entre vistas', () => {
+test('D4-1: legacy, exterior, CCTV y vertical sin pupitre compacto conservan el encuadre', () => {
   for (const [w, h, safe, rects] of HUDS) {
     const hud = hudOf(rects)
     for (const mode of ['exterior', 'platform'] as const) {
@@ -519,5 +519,40 @@ test('D4-1: legacy, exterior, CCTV y vertical no se mueven entre vistas', () => 
     const { view: _w, ...wide } = solveFraming(real(w, h, [], NO_SAFE, 'wide'))
     const { view: _c, ...classic } = solveFraming(real(w, h, [], NO_SAFE, 'classic'))
     assert.deepEqual(wide, classic, `${w}×${h}`)
+  }
+})
+
+test('en vertical Amplia abre la vista hacia los mandos y mide la luna con la inclinación real', () => {
+  const phone = { ...real(430, 932, [], NO_SAFE, 'wide'), portraitDesk: true }
+  const lens = solveFraming(phone)
+  assert.equal(lens.fovY, 78)
+  assert.equal(lens.view, 'wide')
+  assert.equal(lens.shiftY, 0)
+  assert.ok(Math.abs(THREE.MathUtils.radToDeg(lens.pitchDown!) - 11) < 1e-8)
+  const cam = new THREE.PerspectiveCamera(lens.fovY, phone.width / phone.height, .01, 100)
+  cam.rotation.x = -lens.pitchDown!
+  cam.updateMatrixWorld()
+  const y = (ty: number) => (1 - new THREE.Vector3(0, ty, -1).project(cam).y) * 50
+  const top = y(phone.cab.glassTop)
+  const bottom = y(phone.cab.glassBottom)
+  const r = measureFraming(phone, lens, 1)
+  assert.ok(Math.abs(r.headerPct - top) < .1)
+  assert.ok(Math.abs(r.moonOnScreenPct - (bottom - top)) < .2)
+  assert.ok(top < y(0) && y(0) < bottom)
+  const tablet = solveFraming({ ...phone, width: 768, height: 1024 })
+  assert.equal(tablet.fovY, 72)
+  assert.ok(tablet.pitchDown! > 0 && tablet.pitchDown! < lens.pitchDown!)
+})
+
+test('el pupitre compacto no cambia la óptica de las otras cámaras, Clásica ni apaisado', () => {
+  const phone = real(430, 932, [], NO_SAFE, 'wide')
+  for (const input of [
+    { ...phone, legacy: true }, { ...phone, view: 'classic' as const },
+    real(932, 430, [], NO_SAFE, 'wide'), real(760, 760, [], NO_SAFE, 'wide'),
+  ]) assert.deepEqual(solveFraming({ ...input, portraitDesk: true }), solveFraming(input))
+  for (const mode of ['exterior', 'platform'] as const) {
+    const lens = solveFraming({ ...phone, portraitDesk: true, mode })
+    const classic = solveFraming({ ...phone, view: 'classic', mode })
+    assert.deepEqual(lens, { ...classic, view: 'wide' })
   }
 })

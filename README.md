@@ -39,7 +39,7 @@ Las otras 22 estaciones conservan su nombre. En el código, `id` identifica el l
 
 ## Ajustes de conducción
 
-La vista **Amplia** muestra el pupitre completo cuando cabe. Puedes cambiarla en **Pausa → Vista de cabina**. Se conserva la elección guardada.
+En vertical, la vista **Amplia** acerca los mandos entre sí para que veas los dos guantes y los relojes mientras conduces. En horizontal muestra el pupitre completo cuando cabe. Arrastra hacia abajo sobre el parabrisas para mirar los mandos y el regazo del maquinista. **Toca dos veces** en una zona libre de la vista para volver a mirar la vía. Puedes elegir **Clásica** en **Pausa → Vista de cabina**. Se conserva la elección guardada.
 
 En **Pausa → Balanceo del tren** elige Normal, Suave o Ninguno. Suave reduce el movimiento a la mitad. Si el dispositivo pide reducir el movimiento, el juego empieza en Ninguno hasta que elijas otra opción. Cada coche responde a las curvas y a las irregularidades del trazado. La cabina cabecea al acelerar y al frenar. El ajuste conserva las distancias de frenada, la puntuación y el horario.
 

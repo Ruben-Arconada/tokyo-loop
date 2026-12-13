@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { DriverGestures, type DriverInput } from './driverGestures.ts'
 import type { CabDoorControl } from './CabDoorControl.ts'
+import { DriverArms } from './DriverArms.ts'
 
 /** Handle measurements come from the rotating parts of the real desk. */
 export interface Grip {
@@ -23,7 +24,6 @@ const SCALE = 0.84
 const indexTip = new THREE.Vector3(-0.0895, 0.10, -0.224)
 const leftTip = indexTip.clone().multiply(new THREE.Vector3(-SCALE, SCALE, SCALE))
 const pressAngle = new THREE.Euler(0.18, -0.59, 0.11, 'YXZ')
-const pressOffset = leftTip.clone().applyEuler(pressAngle)
 // Lift the forearm clear of the desk. Solve from the end of the index
 // again instead of moving the plunger to accommodate the wrist.
 const reachAngle = new THREE.Euler(-0.175, -0.59, 0.11, 'YXZ')
@@ -401,7 +401,7 @@ class GloveFlex {
   }[] = []
   private curl = -0.5
 
-  constructor(mesh: THREE.Mesh, right: boolean, crafted: boolean, contactPad?: THREE.Vector3) {
+  constructor(mesh: THREE.Mesh, right: boolean, crafted: boolean, articulated: boolean, contactPad?: THREE.Vector3) {
     const closed = mesh.geometry
     // Sample the joint arc. A single straight blend from closed to open
     // folds the fingertip back through the middle joint halfway through.
@@ -410,6 +410,21 @@ class GloveFlex {
       for (const t of [0.25, 0.5, 0.75]) poses.push(tailoredGlove(right, t))
       poses.push(tailoredGlove(right, 1, contactPad))
     } else poses.push(legacyGlove(right, true))
+    // Both glove styles use ten vertices per sleeve section. The tailored
+    // cuff starts one fold later. Preserve its baked edge colours when we
+    // hand the rest of the sleeve over to the articulated arms.
+    if (articulated) {
+      const skip = (crafted ? 5 : 4) * 10
+      for (const pose of poses) {
+        for (const name of ['position','color']) {
+          const a = pose.getAttribute(name).array
+          pose.setAttribute(name,new THREE.BufferAttribute(a.subarray(skip*3),3))
+        }
+      }
+      const index = closed.index!.array.slice(skip*6)
+      for (let i = 0; i < index.length; i++) index[i] -= skip
+      closed.setIndex(new THREE.BufferAttribute(index,1))
+    }
     closed.computeBoundingSphere()
     for (const pose of poses.slice(1)) {
       pose.computeBoundingSphere()
@@ -447,27 +462,28 @@ class GloveFlex {
   }
 }
 
-/** Two moving foreground meshes separate from the cab furniture. The hand
- * sockets follow the damped handles in eye space, including during free look. */
+/** The hand sockets follow the damped handles in eye space, including
+ * during free look. A seated driver adds one shared draw for both arms. */
 export class CabDriver {
   readonly gestures = new DriverGestures()
   readonly group = new THREE.Group()
   readonly material = new THREE.MeshBasicMaterial({ vertexColors:true, toneMapped:false, fog:false })
   readonly left: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>
   readonly right: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>
+  readonly arms?: DriverArms
   private readonly leftFlex: GloveFlex
   private readonly rightFlex: GloveFlex
   private readonly point = new THREE.Vector3()
   private readonly wrist: THREE.Euler
   private readonly fingertip: THREE.Vector3
 
-  constructor(renderOrder: number, crafted = true) {
-    this.wrist = crafted ? reachAngle : pressAngle
-    this.fingertip = crafted ? new THREE.Vector3() : pressOffset
+  constructor(renderOrder: number, crafted = true, articulated = false) {
+    this.wrist = crafted || articulated ? reachAngle : pressAngle
+    this.fingertip = crafted ? new THREE.Vector3() : leftTip.clone().applyEuler(this.wrist)
     this.left = new THREE.Mesh(crafted ? tailoredGlove(false, 0) : legacyGlove(false, false), this.material)
     this.right = new THREE.Mesh(crafted ? tailoredGlove(true, 0) : legacyGlove(true, false), this.material)
-    this.leftFlex = new GloveFlex(this.left, false, crafted, this.fingertip)
-    this.rightFlex = new GloveFlex(this.right, true, crafted)
+    this.leftFlex = new GloveFlex(this.left, false, crafted, articulated, this.fingertip)
+    this.rightFlex = new GloveFlex(this.right, true, crafted, articulated)
     if (crafted) {
       this.fingertip.multiplyScalar(SCALE).applyEuler(this.wrist)
       // Pin the cotton to the closed glove. Never stream cloth coordinates
@@ -507,13 +523,17 @@ export class CabDriver {
     this.left.scale.setScalar(SCALE)
     this.right.scale.setScalar(SCALE)
     this.group.add(this.left, this.right)
+    if (articulated) {
+      this.arms = new DriverArms(this.left, this.right)
+      this.group.add(this.arms.mesh)
+    }
   }
 
   private atGrip(mesh: THREE.Mesh, grip: Grip) {
     mesh.position.set(0,grip.spindle,-grip.arm).applyQuaternion(grip.pivot.quaternion).add(grip.pivot.position)
   }
 
-  update(dt: number, input: DriverInput, master: Grip, brake: Grip, light: THREE.Color, portrait: boolean, door?: CabDoorControl) {
+  update(dt: number, input: DriverInput, master: Grip, brake: Grip, light: THREE.Color, portrait: boolean, door?: CabDoorControl, torso?: THREE.Object3D) {
     const lift = this.gestures.update(dt, input)
     if (!this.group.visible) return
     this.material.color.copy(light)
@@ -556,11 +576,13 @@ export class CabDriver {
       -0.09 - (portrait ? 0.21 : 0.12) * lift, 'YXZ',
     )
     this.rightFlex.set(THREE.MathUtils.smoothstep(lift, 0.18, 0.82))
+    this.arms?.update(torso, light)
   }
 
   dispose() {
     this.left.geometry.dispose()
     this.right.geometry.dispose()
     this.material.dispose()
+    this.arms?.dispose()
   }
 }

@@ -346,6 +346,9 @@ export interface GfxFlags {
   readonly showa: boolean
   readonly cabPatina: boolean
   readonly cabCraft: boolean
+  /** Development comparisons against the 0.3.1 cab. */
+  readonly portraitDesk: boolean
+  readonly seatedDriver: boolean
   /** `?plates=off` — original plain sleepers, including their original material. */
   readonly sleeperPlates: boolean
   /** `?tunnelwash=off` — uniform concrete in the tunnel instead of light under each tube. */
@@ -622,6 +625,8 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   showa: true,
   cabPatina: true,
   cabCraft: true,
+  portraitDesk: true,
+  seatedDriver: true,
   sleeperPlates: true,
   tunnelWash: true,
   cabCeil: true,
@@ -740,6 +745,8 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     showa: params.get('showa') !== 'off',
     cabPatina: params.get('patina') !== 'off',
     cabCraft: params.get('craft') !== 'off',
+    portraitDesk: params.get('portraitdesk') !== 'off',
+    seatedDriver: params.get('seated') !== 'off',
     sleeperPlates: params.get('plates') !== 'off',
     tunnelWash: params.get('tunnelwash') !== 'off',
     cabBake: params.get('cabbake') === 'legacy' ? 'legacy' : params.get('cabbake') === 'on' ? 'on' : GFX_DEFAULTS.cabBake,

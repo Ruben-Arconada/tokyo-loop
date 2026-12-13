@@ -1,9 +1,7 @@
 /**
- * Which cab framing the player sees: the CLASSIC one (today's lens, exactly)
- * or the WIDE one (design meeting 4, D4-1) — a tighter lens and a view offset
- * that crop the cab's header down to the visor's lip, so the windscreen and
- * everything built outside it take more of the frame. Same eye, same glass,
- * same cab: it is a crop, not a move.
+ * The classic view retains the original cab. In landscape the wide view
+ * crops the header down to the visor's lip. In portrait it widens the
+ * vertical field and angles the eye down to include the compact controls.
  *
  * The state lives here and not in framing.ts, which stays pure and is tested
  * under node. It follows quality.ts: resolved once, at import, from

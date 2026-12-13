@@ -9,6 +9,7 @@ export interface ControlsCallbacks {
   onNotchChange: (notch: number) => void
   onLook?: (dx: number, dy: number) => void
   onViewTap?: (x: number, y: number) => void
+  onViewDragEnd?: () => void
 }
 
 /**
@@ -241,11 +242,14 @@ export class Controls {
     // Only the looking pointer's own release ends the look. iOS cancels a
     // gesture for the home bar or a notification; that clears it too, so the
     // view never stays glued to a finger that is gone.
-    const end = (e: PointerEvent) => drag.end(e.pointerId)
+    const end = (e: PointerEvent) => {
+      if (drag.end(e.pointerId)) this.cb.onViewDragEnd?.()
+    }
     mount.addEventListener('pointerup', e => {
       const tap = e.timeStamp - pressedAt < 600 && drag.isTap(e.pointerId, e.clientX, e.clientY)
-      end(e)
-      if (tap) this.cb.onViewTap?.(e.clientX, e.clientY)
+      if (!tap) return end(e)
+      drag.end(e.pointerId)
+      this.cb.onViewTap?.(e.clientX, e.clientY)
     })
     mount.addEventListener('pointercancel', end)
     mount.addEventListener('pointerleave', end)
