@@ -18,8 +18,8 @@ const navy = 0x273c55
 const wool = 0x16293e
 const braid = 0xd8ad61
 const SCALE = 0.84
-// Mirrored into the left glove below. Both the loft and contact solver
-// reference the same fingertip, including the scale of the hand.
+// The pole of the extended finger. The rounded glove meets the button
+// slightly to one side of it, on the soft pad facing the sloping panel.
 const indexTip = new THREE.Vector3(-0.0895, 0.10, -0.224)
 const leftTip = indexTip.clone().multiply(new THREE.Vector3(-SCALE, SCALE, SCALE))
 const pressAngle = new THREE.Euler(0.18, -0.59, 0.11, 'YXZ')
@@ -27,7 +27,6 @@ const pressOffset = leftTip.clone().applyEuler(pressAngle)
 // Lift the forearm clear of the desk. Solve from the end of the index
 // again instead of moving the plunger to accommodate the wrist.
 const reachAngle = new THREE.Euler(-0.175, -0.59, 0.11, 'YXZ')
-const reachOffset = leftTip.clone().applyEuler(reachAngle)
 
 /** One opaque vertex-coloured mesh per hand, including cuff and sleeve.
  * Sections follow the skeleton in the direction from the wrist to the tips.
@@ -151,9 +150,9 @@ function legacyGlove(right: boolean, point: boolean) {
  * towards the wrist; adjacent fingers share the two edges of each web.
  * Local coordinates are for a right hand and mirrored once at the end.
  */
-function tailoredGlove(right: boolean, extension: number) {
+function tailoredGlove(right: boolean, extension: number, contactPad?: THREE.Vector3) {
   const pos: number[] = [], rgb: number[] = [], indices: number[] = []
-  const ivory = 0xfbf9ef
+  const ivory = 0xfffdf5
   const palmOffset = 0.021
   const shade = new THREE.Color()
   function vertex(x: number, y: number, z: number, tint = ivory, exposure = 1) {
@@ -190,12 +189,12 @@ function tailoredGlove(right: boolean, extension: number) {
     [0.008,0.06,0.259,0.111,0.096], [0.008,0.06,0.252,0.107,0.092],
     [0.007,0.061,0.251,0.082,0.076], [0.006,0.062,0.248,0.082,0.076],
     [0.004,0.063,0.218,0.078,0.071], [0.003,0.064,0.215,0.069,0.06],
-    [0,0.067,0.204,0.073,0.061], [0,0.069,0.195,0.078,0.064],
-    [0,0.070,0.187,0.073,0.060],
+    [0,0.067,0.204,0.078,0.065], [0,0.069,0.198,0.083,0.068],
+    [0,0.070,0.184,0.076,0.061],
   ]
   const uniform = [0x122135,0x293f5a,0x314866,0x1e3048,0x0d1d32,0x344964,
     0x14293e,0xb27c38,0xf1cc86,0xe0b363,0x976829,0x142539,
-    0x304562,0x12243a,0x0d1828,0x8c9fae,0xf6f5ee,0x788b96,0x84949f,ivory,seam]
+    0x304562,0x12243a,0x0d1828,0x8c9fae,0xf6f5ee,0x8c999d,0xc7d1cd,ivory,0xd9d9cc]
   let wrist: number[] = []
   for (let i = 0; i < sleeve.length; i++) {
     const [x,y,z,w,h] = sleeve[i]
@@ -203,7 +202,9 @@ function tailoredGlove(right: boolean, extension: number) {
     for (let j = 0; j < 10; j++) {
       const c = Math.cos(j * Math.PI / 5), s = Math.sin(j * Math.PI / 5)
       const bias = i >= 2 && i <= 5 ? (i === 3 ? 0.009 : -0.005) * c : 0
-      ring.push(vertex(x+w*c, y+h*s, z+0.06*h*s+bias, uniform[i], j === 5 ? 0.74 : 1))
+      // A shallow diagonal gather where the cotton meets the shirt.
+      const fold = i >= 18 ? 0.005*c + 0.0015*Math.sin(3*j*Math.PI/5) : 0
+      ring.push(vertex(x+w*c, y+h*s, z+0.06*h*s+bias+fold, uniform[i], j === 5 ? 0.74 : 1))
     }
     join(wrist, ring)
     wrist = ring
@@ -213,10 +214,10 @@ function tailoredGlove(right: boolean, extension: number) {
   // the three raised dorsal seams adds a vertex on either side of its
   // crest, then tapers out before the knuckles.
   const palm: Section[] = [
-    [0,0.075,0.153,0.079,0.058], [0,0.081,0.108,0.094,0.059],
-    [0,0.092,0.063,0.102,0.054], [0,0.098,0.024,0.102,0.046],
+    [0,0.075,0.153,0.084,0.062], [0,0.081,0.108,0.099,0.065],
+    [0,0.096,0.063,0.107,0.058], [0,0.103,0.024,0.106,0.050],
   ]
-  const tops = [0,0.6,0.85,0.95,1,1.02,1,0.95,0.85,0.6,0]
+  const tops = [0,0.54,0.81,0.96,1,1.02,1,0.96,0.83,0.56,0]
   const rings: number[][] = []
   for (let i = 0; i < palm.length; i++) {
     const [,y,z,w,h] = palm[i]
@@ -227,10 +228,10 @@ function tailoredGlove(right: boolean, extension: number) {
       const height = y + (j < 10 ? 1 : -1) * tops[p] * h - Math.max(0,x)*0.07
       if (j >= 4 && j <= 6) {
         const end = i === 0 || i === 3
-        const reach = end ? 0.0015 : 0.005
-        ring.push(vertex(x+reach,height,z,0xa5b3b4))
-        ring.push(vertex(x,height+(end ? 0.0007 : 0.0038),z,0xfffefa))
-        ring.push(vertex(x-reach,height,z,0xced5d1))
+        const reach = end ? 0.0013 : 0.0034
+        ring.push(vertex(x+reach,height,z,0xd4d8d1))
+        ring.push(vertex(x,height+(end ? 0.0004 : 0.0020),z,0xfffefa))
+        ring.push(vertex(x-reach,height,z,0xe3e4da))
       } else {
         // Leave out the vertex in the middle of the thumb aperture.
         ring.push(i === 1 && j === 10 ? -1 : vertex(x,height,z,ivory,j > 10 ? 0.78 : 1))
@@ -258,20 +259,20 @@ function tailoredGlove(right: boolean, extension: number) {
   let thumb = [b[15],a[15],a[16],a[17],b[17],c[17],c[16],c[15]]
   const opposition = THREE.MathUtils.smoothstep(extension,0.25,0.95)
   for (const [x,y,z,r,turn] of [
-    [-0.109,0.067,0.095,0.035,0.16], [-0.119,0.041,0.069,0.032,0.86],
-    [-0.118,0.016,0.040,0.030,1.54],
-    [-0.105+0.009*opposition,0.013*opposition,0.011,0.027,1.94+0.22*opposition],
-    [-0.095+0.027*opposition,-0.009+0.029*opposition,-0.010,0.017,2.22+0.48*opposition],
+    [-0.113,0.066,0.094,0.039,0.16], [-0.129,0.042,0.071,0.033,0.86],
+    [-0.126,0.028-0.001*opposition,0.039,0.033,1.54],
+    [-0.108+0.009*opposition,0.024+0.002*opposition,0.013-0.008*opposition,0.031,1.94+0.22*opposition],
+    [-0.100+0.022*opposition,0.018+0.019*opposition,-0.007-0.017*opposition,0.021,2.22+0.48*opposition],
   ]) {
     const next: number[] = []
     for (let j = 0; j < 8; j++) {
       const c = Math.cos(j*Math.PI/4), s = Math.sin(j*Math.PI/4)
-      next.push(vertex(x-r*s*Math.sin(turn),y+r*c,z+r*s*Math.cos(turn),ivory,0.87+0.12*s))
+      next.push(vertex(x-r*s*Math.sin(turn),y+r*c,z+r*s*Math.cos(turn),ivory,0.90+0.10*s))
     }
     join(thumb,next)
     thumb = next
   }
-  cap(thumb,vertex(-0.089+0.030*opposition,-0.011+0.033*opposition,-0.016,ivory,0.76))
+  cap(thumb,vertex(-0.087+0.022*opposition,0.015+0.026*opposition,-0.016-0.017*opposition,ivory,0.76))
 
   // One common row of metacarpals. Each pair of fingers meets along
   // a web of three vertices; beyond it they occupy disjoint widths.
@@ -286,12 +287,12 @@ function tailoredGlove(right: boolean, extension: number) {
     const edge = i === 0 || i === 4
     const z = edge ? rootZ : rootZ-0.007
     const edgeX = cuts[i] + (i === 0 ? 0.004 : i === 4 ? -0.004 : 0)
-    knuckles[j] = vertex(edgeX,y+0.022,z,ivory,0.81)
+    knuckles[j] = vertex(edgeX,y+0.029,z,ivory,0.94)
     knuckles[20-j] = vertex(edgeX,y-0.023,z,ivory,0.66)
-    webs.push(vertex(cuts[i],y,z,ivory,edge ? 0.92 : 0.43))
+    webs.push(vertex(cuts[i],y,z,ivory,edge ? 0.98 : 0.63))
     if (i < 4) {
       const x = (cuts[i]+cuts[i+1])/2
-      knuckles[j-1] = vertex(x,height[i]+0.034,rootZ)
+      knuckles[j-1] = vertex(x,height[i]+0.041,rootZ)
       knuckles[21-j] = vertex(x,height[i]-0.040,rootZ,ivory,0.76)
     }
   }
@@ -301,13 +302,17 @@ function tailoredGlove(right: boolean, extension: number) {
 
   // Walk the proximal, middle and distal phalanges by length. The
   // orientation of a ring bisects its two segments, so a bent joint has
-  // the same thickness as a straight one. The final index position is
-  // also the position used by the door contact solver.
+  // the same thickness as a straight one.
   const lengths = [0.043,0.030,0.021,0.028,0.028,0.030,0.026,0.008]
   const angles = [0.25,0.78,1.16,1.44,1.64,1.85,2.26,2.50]
-  const curled = [0.65,1.08,1.60,2,2.38,2.77,3.10,3.43]
-  const straight = [-0.11,-0.07,-0.04,0.02,0.055,0.09,0.13,0.15]
+  const curled = [0.71,1.25,1.89,2.20,2.55,2.97,3.38,3.70]
+  // Keep the socket lengths in the grip. During extension redistribute
+  // the last three sections over the pad, like the end of an ellipsoid.
+  const indexLengths = [0.043,0.037,0.040,0.039,0.033,0.012,0.008,0.003]
+  const straight = [-0.101,-0.067,-0.015,0.048,0.091,0.102,0.106,0.108]
+  const indexWidths = [1,0.978,0.928,0.875,0.84,0.716,0.421]
   const widths = [1,1,0.98,0.91,0.88,0.86,0.61]
+  let padVertex = 0
   for (let i = 0; i < 4; i++) {
     const j = 8-2*i
     let ring = [webs[i+1],knuckles[j-1],knuckles[j],knuckles[j+1],
@@ -318,36 +323,51 @@ function tailoredGlove(right: boolean, extension: number) {
     const bend = [1.08,1,1.06,1.16][i]
     const pose = i === 0 ? straight : curled
     const angleAt = (k: number) => THREE.MathUtils.lerp(angles[k]*bend, pose[k], extension)
-    let y = height[i], z = rootZ
+    const reach = i === 0 ? extension : 0
+    const spread = reach * (indexTip.x-palmOffset-x) / (rootZ-indexTip.z)
+    const lateral = 1 / Math.sqrt(1 + spread*spread)
+    let y = height[i], z = rootZ, along = 0
     for (let k = 0; k < lengths.length; k++) {
       const joint = angleAt(k)
-      y -= lengths[k]*length*Math.sin(joint)
-      z -= lengths[k]*length*Math.cos(joint)
-      const cx = x + (i === 0 ? (indexTip.x-palmOffset-x)*extension*(k+1)/8 : 0)
+      const step = THREE.MathUtils.lerp(lengths[k],indexLengths[k],reach)*length
+      along += step
+      y -= step*Math.sin(joint)
+      z -= step*Math.cos(joint)
+      const cx = x + spread*along
       if (k === 7) {
-        if (i === 0 && extension === 1) {
-          y = indexTip.y
-          z = indexTip.z
-        }
-        cap(ring, vertex(cx,y,z,ivory,0.78))
+        if (reach === 1) cap(ring,vertex(indexTip.x-palmOffset,indexTip.y,indexTip.z,ivory,0.92))
+        else cap(ring, vertex(cx,y,z,ivory,0.78 + 0.14*reach))
         break
       }
       const a = (joint+angleAt(k+1))*0.5
-      const r = radius*widths[k]
+      const r = radius*THREE.MathUtils.lerp(widths[k],indexWidths[k],reach)
+      const sa = Math.sin(a), ca = Math.cos(a)
       const next: number[] = []
       for (let m = 0; m < 8; m++) {
         const c = Math.cos(m*Math.PI/4), s = Math.sin(m*Math.PI/4)
         const gap = c > 0 ? i < 3 : i > 0
-        const occlusion = gap ? 0.36*c**4*(i === 0 || (i === 1 && c < 0) ? 1-extension : 1) : 0
+        const occlusion = gap ? 0.29*c**4*(i === 0 || (i === 1 && c < 0) ? 1-extension : 1) : 0
         const contact = 1 - 0.22*Math.max(0,-s)*bend
-        next.push(vertex(cx+c*r,y+s*r*Math.cos(a),z-s*r*Math.sin(a),ivory,(1-occlusion)*contact))
+        // Round the knuckle and the outside of each padded finger.
+        // On the inside preserve the contact line on the handle.
+        const outer = (i === 0 && c < 0) || (i === 3 && c > 0)
+        const across = c*r*lateral * (outer ? 1.16 - 0.10*reach : 1.025)
+        const fullness = 1.0 + (s > 0 ? 0.28 : 0.13*extension) * (1-0.34*k/7)
+        const pad = s*r*fullness
+        // The pad leans out with the index. Keep its cross-section normal
+        // to that direction instead of shearing it at the last joint.
+        next.push(vertex(cx+across,y+pad*ca+across*spread*sa,z-pad*sa+across*spread*ca,
+          ivory,(1-occlusion)*contact))
       }
+      // The first point on the last ring is the button-facing pad.
+      if (i === 0 && k === 6) padVertex = next[0]
       join(ring,next)
       ring = next
     }
   }
 
   if (!right) for (let i = 0; i < pos.length; i += 3) pos[i] = -pos[i]
+  contactPad?.fromArray(pos, padVertex*3)
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3))
   geometry.setIndex(indices)
@@ -358,8 +378,10 @@ function tailoredGlove(right: boolean, extension: number) {
   const light = new THREE.Vector3(-0.4,0.81,-0.43).normalize()
   for (let i = 0; i < normal.count; i++) {
     const dot = normal.getX(i)*light.x + normal.getY(i)*light.y + normal.getZ(i)*light.z
-    const diffuse = 0.16 + 0.84 * THREE.MathUtils.clamp((dot+0.22)/1.22,0,1)
     const cloth = i >= 150
+    const diffuse = cloth
+      ? 0.205 + 0.795 * THREE.MathUtils.clamp((dot+0.31)/1.36,0,1)
+      : 0.16 + 0.84 * THREE.MathUtils.clamp((dot+0.22)/1.22,0,1)
     rgb[i*3] *= diffuse
     rgb[i*3+1] = rgb[i*3+1]*diffuse + (1-diffuse)*(cloth ? 0.035 : 0.003)
     rgb[i*3+2] = rgb[i*3+2]*diffuse + (1-diffuse)*(cloth ? 0.092 : 0.013)
@@ -367,10 +389,6 @@ function tailoredGlove(right: boolean, extension: number) {
   geometry.deleteAttribute('normal')
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3))
   return geometry
-}
-
-function glove(right: boolean, extension: number, crafted: boolean) {
-  return crafted ? tailoredGlove(right, extension) : legacyGlove(right, extension === 1)
 }
 
 /** Only the fingers change shape. Store and upload their span, including
@@ -383,12 +401,15 @@ class GloveFlex {
   }[] = []
   private curl = -0.5
 
-  constructor(mesh: THREE.Mesh, right: boolean, crafted: boolean) {
+  constructor(mesh: THREE.Mesh, right: boolean, crafted: boolean, contactPad?: THREE.Vector3) {
     const closed = mesh.geometry
     // Sample the joint arc. A single straight blend from closed to open
     // folds the fingertip back through the middle joint halfway through.
     const poses = [closed]
-    for (const t of crafted ? [0.25, 0.5, 0.75, 1] : [1]) poses.push(glove(right, t, crafted))
+    if (crafted) {
+      for (const t of [0.25, 0.5, 0.75]) poses.push(tailoredGlove(right, t))
+      poses.push(tailoredGlove(right, 1, contactPad))
+    } else poses.push(legacyGlove(right, true))
     closed.computeBoundingSphere()
     for (const pose of poses.slice(1)) {
       pose.computeBoundingSphere()
@@ -442,11 +463,44 @@ export class CabDriver {
 
   constructor(renderOrder: number, crafted = true) {
     this.wrist = crafted ? reachAngle : pressAngle
-    this.fingertip = crafted ? reachOffset : pressOffset
-    this.left = new THREE.Mesh(glove(false, 0, crafted), this.material)
-    this.right = new THREE.Mesh(glove(true, 0, crafted), this.material)
-    this.leftFlex = new GloveFlex(this.left, false, crafted)
+    this.fingertip = crafted ? new THREE.Vector3() : pressOffset
+    this.left = new THREE.Mesh(crafted ? tailoredGlove(false, 0) : legacyGlove(false, false), this.material)
+    this.right = new THREE.Mesh(crafted ? tailoredGlove(true, 0) : legacyGlove(true, false), this.material)
+    this.leftFlex = new GloveFlex(this.left, false, crafted, this.fingertip)
     this.rightFlex = new GloveFlex(this.right, true, crafted)
+    if (crafted) {
+      this.fingertip.multiplyScalar(SCALE).applyEuler(this.wrist)
+      // Pin the cotton to the closed glove. Never stream cloth coordinates
+      // when a finger moves. The sleeve uses the same unlit material.
+      for (const hand of [this.left,this.right]) {
+        const rest = hand.geometry.getAttribute('position').clone()
+        hand.geometry.setAttribute('clothPos',rest.setUsage(THREE.StaticDrawUsage))
+      }
+      this.material.onBeforeCompile = shader => {
+        shader.vertexShader = 'attribute vec3 clothPos; varying vec4 vFabric;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+          #include <begin_vertex>
+          vec2 plane = clothPos.xz + clothPos.y*vec2(.37,-.43);
+          float seam = clothPos.z + .38*clothPos.x + .005*sin(45.*clothPos.x + 19.*clothPos.z);
+          vFabric = vec4(plane*vec2(270.,290.), seam, clothPos.z);
+        `)
+        shader.fragmentShader = 'varying vec4 vFabric;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+          #include <color_fragment>
+          // Evaluate derivatives before the sleeve branch. Fade the weave
+          // as either thread pitch falls below two pixels.
+          vec2 pitch = fwidth(vFabric.xy);
+          if (vFabric.w < .25) {
+            float lod = 1.-smoothstep(.25,.55,max(pitch.x,pitch.y));
+            vec2 yarn = abs(2.*fract(vFabric.xy+vec2(0.,-.25))-1.);
+            vec2 weave = 2.*smoothstep(0.,1.,yarn)-1.;
+            float gather = smoothstep(.03,.12,vFabric.w)*(1.-smoothstep(.166,.20,vFabric.w));
+            vec2 fold = abs(2.*fract(vFabric.z*vec2(25.3,44.9)+vec2(0.,.16))-1.);
+            float cotton = dot(2.*smoothstep(0.,1.,fold)-1.,vec2(.027,.019));
+            float glove = 1.-smoothstep(.21,.25,vFabric.w);
+            diffuseColor.rgb *= 1. + glove*(.062*weave.x*weave.y*lod + cotton*gather);
+          }
+        `)
+      }
+    }
     this.group.userData.dynamic = true
     this.group.name = 'Driver'
     this.left.renderOrder = this.right.renderOrder = renderOrder

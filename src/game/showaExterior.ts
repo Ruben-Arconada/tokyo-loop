@@ -19,7 +19,7 @@ const WINGS: Cell = [264, 444, 96, 64]
 const RUBBER: Cell = [371, 456, 0, 0]
 const ALLOY: Cell = [405, 456, 0, 0]
 const STEEL: Cell = [445, 456, 0, 0]
-const APRON: Cell = [490, 456, 0, 0]
+const APRON: Cell = [476, 440, 36, 36]
 const RED: Cell = [371, 494, 0, 0]
 const IVORY: Cell = [405, 494, 0, 0]
 const BLACK: Cell = [445, 494, 0, 0]
@@ -28,6 +28,57 @@ export const ENAMEL = '#318464'
 export const ROLL_UV = new THREE.Vector4(
   ROLL[0] / SIZE, 1 - (ROLL[1] + ROLL[3]) / SIZE, (ROLL[0] + ROLL[2]) / SIZE, 1 - ROLL[1] / SIZE,
 )
+
+// Reuse the body paint sheet. The broad left swatch retains the existing
+// hairline scratches, the bottom strip is the solebar and the right column
+// is the moving door (a separate finish, including its polished kick plate).
+export function finishEnamel(texture: THREE.CanvasTexture, shell: THREE.BufferGeometry,
+  nose: THREE.BufferGeometry, doors: THREE.BufferGeometry, floor: number) {
+  const c = (texture.image as HTMLCanvasElement).getContext('2d')!
+  const rect = (paint: string, x: number, y: number, w: number, h: number) => {
+    c.fillStyle = paint
+    c.fillRect(x, y, w, h)
+  }
+  const shade = (x: number, w: number, y: number, end: number, colors: string[]) => {
+    const grad = c.createLinearGradient(0, y, 0, end)
+    colors.forEach((color, i) => grad.addColorStop(i / (colors.length - 1), color))
+    c.fillStyle = grad
+    c.fillRect(x, y, w, end - y)
+  }
+  rect(ENAMEL + 'a4', 0, 0, 170, 206)
+  shade(0, 170, 161, 206, ['#49342800', '#68503615', '#392b284f'])
+  shade(0, 170, 206, 256, ['#1f3334', '#364749', '#514e45', '#454542'])
+  for (const x of [6, 25, 54, 84, 113, 141, 161]) {
+    rect('#1b242753', x, 207, 2, 45)
+    rect('#c4b59838', x + 2, 210, 1, 38)
+  }
+  rect('#398d71', 170, 0, 86, 256)
+  shade(170, 86, 162, 256, ['#69482200', '#a1865320', '#43372962'])
+  for (const x of [175, 249]) {
+    rect('#235b4d', x, 0, 2, 250)
+    rect('#75aa8f', x + 2, 0, 1, 248)
+  }
+  shade(170, 86, 232, 256, ['#263d3d', '#a6a99b', '#847f70', '#3e4641', '#1d3034'])
+  // Fine, irregular rubs kept low, clear of the cream line and windows.
+  for (let i = 0; i < 69; i++) {
+    const x = 179 + (i * 43) % 62
+    const y = 232 - (i * i * 7) % 37
+    rect(i % 3 ? '#e5cda742' : '#1f292978', x, y, 2 + i % 6, 1)
+  }
+  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping
+  for (const geometry of [shell, nose, doors]) {
+    // Merged, unindexed boxes. Select whole triangles, including both
+    // endpoints where the overhanging wall meets the underframe.
+    const { position, uv } = geometry.attributes
+    for (let i = 0; i < uv.count; i += 3) {
+      const skirt = geometry === shell && Math.min(position.getY(i), position.getY(i + 1), position.getY(i + 2)) < floor - 0.01
+      const [x, y, w, h] = geometry === doors ? [174, 4, 78, 248] : skirt ? [5, 211, 160, 40] : [5, 5, 160, 196]
+      for (let j = i; j < i + 3; j++) {
+        uv.setXY(j, (x + w * uv.getX(j)) / 256, 1 - (y + h * (1 - uv.getY(j))) / 256)
+      }
+    }
+  }
+}
 
 export function showaAtlas(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
@@ -148,6 +199,30 @@ export function showaAtlas(): THREE.CanvasTexture {
   label('#fbdeb3', 'JL', 312, 476, 25, 30)
   const paints = ['#1c2a2e', '#c5c6b9', '#697c80', '#3c484f', '#71141a', '#f6e8be', '#0d171c', '#5c6066']
   paints.forEach((paint, i) => rect(paint, 362 + (i % 4) * 38, i < 4 ? 440 : 476, 38, 36))
+  // The front apron is shaded by the nose. A low dust line and two
+  // inspection covers give a reference for scale under each lamp.
+  rect('#29363a', 476, 440, 36, 8)
+  rect('#4d5659', 476, 448, 36, 2)
+  rect('#494d4a', 476, 462, 36, 10)
+  rect('#574f41', 476, 469, 36, 4)
+  for (const x of [481, 501]) {
+    rect('#273238', x, 452, 6, 12)
+    rect('#444f51', x + 1, 453, 4, 10)
+    rect('#778081', x + 1, 455, 2, 2)
+  }
+  // The spare swatch below APRON carries the cast side frame, streaks
+  // of brake dust and a pair of steel axle boxes. The wheel tread samples
+  // the exposed metal separately from the dark disc.
+  rect('#29363a', 476, 476, 36, 36)
+  rect('#62696b', 476, 482, 36, 15)
+  rect('#736957', 476, 497, 36, 9)
+  rect('#464745', 476, 506, 36, 6)
+  for (const x of [483, 505]) {
+    rect('#23282a', x - 3, 482, 6, 23)
+    rect('#998568', x - 2, 486, 4, 15)
+    rect('#5a5f5c', x - 1, 490, 2, 10)
+  }
+  rect('#807c72', 491, 487, 6, 4)
   const atlas = new THREE.CanvasTexture(canvas)
   atlas.colorSpace = THREE.SRGBColorSpace
   atlas.name = 'Japan Loop • rolling stock'
@@ -184,8 +259,11 @@ export function finishRoof(g: THREE.BufferGeometry, top: number, halfWidth: numb
       const along = (position.getZ(i) - span.z0) / (span.z1 - span.z0)
       const u = THREE.MathUtils.clamp(0.5 + 0.5 * position.getX(i) / halfWidth, 0, 1)
       uv.setXY(i, (ROOF[0] + ROOF[2] * u) / SIZE, 1 - (ROOF[1] + ROOF[3] * along) / SIZE)
+    } else if (Math.abs(position.getX(i)) > 1) {
+      uv.setXY(i, (479 + uv.getX(i) * 30) / SIZE, 1 - (479 + (1 - uv.getY(i)) * 30) / SIZE)
     } else {
-      uv.setXY(i, APRON[0] / SIZE, 1 - APRON[1] / SIZE)
+      const tread = Math.abs(normal.getX(i)) < 0.5
+      uv.setXY(i, 494 / SIZE, 1 - (tread ? 489 : 508) / SIZE)
     }
   }
   return g

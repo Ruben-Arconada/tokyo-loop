@@ -119,6 +119,8 @@ export const ja: Messages = {
 
   // ——— Adhesion ———
   'rail.wet': '≤{kmh} km/h・レール湿潤、早めにブレーキ',
+  'rail.wet.short': '≤{kmh} km/h・湿潤',
+  'rail.snow.short': '≤{kmh} km/h・凍結',
   'rail.snow': '≤{kmh} km/h・レール凍結、かなり早めにブレーキ',
 
   // ——— Welcome screen ———
@@ -161,6 +163,9 @@ export const ja: Messages = {
   'menu.cabView.classic': '標準',
   'menu.cabView.wide': 'ワイド',
   'menu.rideMotion': '車体の揺れ',
+  'menu.lamp': '手元灯',
+  'menu.lamp.off': '常時点灯',
+  'menu.lamp.on': '明滅と作動音',
   'menu.voices': '車内放送',
   'menu.japaneseVolume': '日本語放送の音量',
   'menu.japaneseVolume.soft': '小',

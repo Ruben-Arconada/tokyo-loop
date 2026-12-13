@@ -13,6 +13,7 @@ import { StationVoices, voiceLanguage, getVoiceMode } from './stationVoices.ts'
 import type { Locale } from '../i18n/index.ts'
 import { doubleFields } from '../game/doubleFields.ts'
 import { buildRailBed, buildRailImpacts, railProfile } from './railSound.ts'
+import { buildLampHum } from './lampHum.ts'
 import type { RailContact } from '../game/trainRide.ts'
 
 export type Timbre = 'bell' | 'chime' | 'attention' | 'retro'
@@ -156,6 +157,8 @@ export class AudioEngine {
 
   private noiseBuffer: AudioBuffer | null = null
   private railImpacts: AudioBuffer[] = []
+  private lampHum!: AudioBuffer
+  private lampGain: GainNode | null = null
   private rearFloor!: BiquadFilterNode
   private railJoint = 0
   private railTrailing = false
@@ -359,6 +362,7 @@ export class AudioEngine {
 
     this.noiseBuffer = this.buildNoiseBuffer()
     this.railImpacts = buildRailImpacts(this.ctx)
+    this.lampHum = buildLampHum(this.ctx)
     this.startAmbientBed()
     this.ensurePaBed()
     this.ensureBrakeAir()
@@ -484,6 +488,7 @@ export class AudioEngine {
     const ctx = this.ctx!
     this.clearMuteSuspend()
     if (muted) {
+      this.fadeLamp()
       // The melody loop is not stopped here: it checks `live` on every pass,
       // so it simply stops scheduling, and picks up again on unmute if the
       // doors are still open. (Stopping it forgot it for good.)
@@ -730,7 +735,7 @@ export class AudioEngine {
    * how much boarding bustle to play (doors-open amount). Distances are in
    * track units from listener to platform and train respectively.
    */
-  updateAmbient(speed01: number, brakeAmount: number, hour = 12, crowd = 0, stationMurmur = 0, stationPan = 0, strike = 0, stationDistance = 0, trainDistance = 0, rear?: Readonly<RailContact>) {
+  updateAmbient(speed01: number, brakeAmount: number, hour = 12, crowd = 0, stationMurmur = 0, stationPan = 0, strike = 0, stationDistance = 0, trainDistance = 0, rear?: Readonly<RailContact>, lampContact = 0) {
     // A frame is proof the game is running. If the pause was never lifted —
     // a caller that resumed the loop without saying so — lift it here rather
     // than drive a whole session with the melody loop parked.
@@ -779,6 +784,9 @@ export class AudioEngine {
     if ((strike > 0 || rear) && this.station!.trainAudible) {
       const level = (0.093 + speed01 * 0.167) * wheelLevel
       if (strike > 0) this.railClack(t, level * strike, speed01)
+      if (strike > 0 && lampContact > 0 && this.listenerView === 'cab') {
+        this.playLamp(t, lampContact * duckMul)
+      }
       if (rear) this.railClack(t, level * rear.strength * 0.48, speed01, rear)
     }
     this.updateTimeAmbience(t, hour, listenerSpeed, duckMul)
@@ -1400,6 +1408,7 @@ export class AudioEngine {
    * Game sets its view before the tap that builds the context.
    */
   setListenerView(view: CameraMode) {
+    if (view !== 'cab') this.fadeLamp()
     this.listenerView = view
     if (!this.ctx || !this.cabMuffle) return
     this.cabMuffle.frequency.setTargetAtTime(view === 'cab' ? CAB_MUFFLE_HZ : OPEN_AIR_HZ, this.ctx.currentTime, CAB_MUFFLE_TC)
@@ -1413,6 +1422,27 @@ export class AudioEngine {
   setRailContact(joint: number, trailing: boolean) {
     this.railJoint = joint
     this.railTrailing = trailing
+  }
+
+  private playLamp(when: number, level: number) {
+    const ctx = this.ctx!
+    const source = ctx.createBufferSource()
+    source.buffer = this.lampHum
+    const gain = ctx.createGain()
+    gain.gain.value = 0.016 * level
+    source.connect(gain)
+    gain.connect(this.master!)
+    this.lampGain = gain
+    source.onended = () => {
+      if (this.lampGain === gain) this.lampGain = null
+      gain.disconnect()
+    }
+    source.start(when)
+    this.holdTail(when + this.lampHum.duration)
+  }
+
+  private fadeLamp() {
+    this.lampGain?.gain.setTargetAtTime(0, this.ctx!.currentTime, 0.018)
   }
 
   private railClack(when: number, vol: number, speed01: number, rear?: Readonly<RailContact>) {
@@ -2221,6 +2251,8 @@ export class AudioEngine {
   setBackgrounded(hidden: boolean) {
     if (!this.ctx) return
     if (hidden) {
+      // The audio clock is about to freeze. Never resume a stale contact.
+      this.lampGain?.gain.setValueAtTime(0, this.ctx.currentTime)
       // Halted, not stopped: the doors are still open when the player comes back.
       this.haltMelodyLoop()
       this.dropAnnouncements()
@@ -2266,6 +2298,7 @@ export class AudioEngine {
     this.haltMelodyLoop()
     const t = this.ctx.currentTime
     // The squeal lives on the rolling-noise gain, so this takes it too.
+    this.fadeLamp()
     this.motorGain?.gain.setTargetAtTime(0, t, PAUSE_FADE_TC)
     this.bogieGain?.gain.setTargetAtTime(0, t, PAUSE_FADE_TC)
     this.noiseGain?.gain.setTargetAtTime(0, t, PAUSE_FADE_TC)

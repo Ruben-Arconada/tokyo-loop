@@ -108,6 +108,8 @@ export const es: Messages = {
 
   // ——— Adhesion ———
   'rail.wet': '≤{kmh} km/h · carril mojado, frena antes',
+  'rail.wet.short': '≤{kmh} km/h · Mojado',
+  'rail.snow.short': '≤{kmh} km/h · Hielo',
   'rail.snow': '≤{kmh} km/h · carril helado, frena mucho antes',
 
   // ——— Welcome screen ———
@@ -150,6 +152,9 @@ export const es: Messages = {
   'menu.cabView.classic': 'Clásica',
   'menu.cabView.wide': 'Amplia',
   'menu.rideMotion': 'Balanceo del tren',
+  'menu.lamp': 'Luz de lectura',
+  'menu.lamp.off': 'Estable',
+  'menu.lamp.on': 'Parpadeo y zumbido',
   'menu.voices': 'Megafonía',
   'menu.japaneseVolume': 'Volumen de la voz japonesa',
   'menu.japaneseVolume.soft': 'Suave',

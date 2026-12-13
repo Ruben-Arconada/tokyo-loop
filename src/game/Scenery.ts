@@ -2701,14 +2701,15 @@ export class Scenery {
       }
       ctx.fillStyle = 'rgba(20,22,25,0.4)'
       ctx.fillRect(0, 60, 256, 2)
-      // Sodium wash: a warm gradient along the lamp edge of the panel (v=1
-      // maps to the ceiling side), so the 'sodium' promise shows on the
-      // walls themselves without a single real light.
-      const sodium = ctx.createLinearGradient(0, 128, 0, 46)
-      sodium.addColorStop(0, 'rgba(255,166,80,0.30)')
-      sodium.addColorStop(1, 'rgba(255,166,80,0)')
-      ctx.fillStyle = sodium
-      ctx.fillRect(0, 0, 256, 128)
+      // The old gradient hit the *bottom* of the wall after CanvasTexture's
+      // vertical flip and tinted the portal too. Keep it only for comparison.
+      if (!GFX.tunnelWash) {
+        const sodium = ctx.createLinearGradient(0, 128, 0, 46)
+        sodium.addColorStop(0, 'rgba(255,166,80,0.30)')
+        sodium.addColorStop(1, 'rgba(255,166,80,0)')
+        ctx.fillStyle = sodium
+        ctx.fillRect(0, 0, 256, 128)
+      }
       // Water stains bleeding down from the joints.
       for (let i = 0; i < 34; i++) {
         const x = this.rngTunnel() * 256
@@ -2734,17 +2735,74 @@ export class Scenery {
       tex.colorSpace = THREE.SRGBColorSpace
       return tex
     })()
+    const WALL_X = 6.0
+    const CLEAR_H = 6.9
+    const LAMP_SPACING = 13
+    const lampCount = Math.floor(spanUnits / LAMP_SPACING)
+    const lampOffset = 2.4
+    // Keep the atlas seam out of the bilinear footprint even at mip 3.
+    const inset = 4
+    // Two bays repeat together. Project the fittings onto the concrete once,
+    // keeping their actual spacing and side even through a bend. Left and
+    // right walls share the lower strip with a half-period shift. The portals
+    // keep the original concrete, with no light painted on the outside.
+    const liningTex = (() => {
+      if (!GFX.tunnelWash) return concreteTex
+      const canvas = document.createElement('canvas')
+      canvas.width = 512
+      canvas.height = 256
+      const ctx = canvas.getContext('2d')!
+      for (const x of [0, 256]) for (const y of [0, 128]) ctx.drawImage(concreteTex.image, x, y)
+      // Start the lining a little cooler and darker between fittings. The
+      // rail, sleepers and the eye's adaptation remain unchanged.
+      ctx.fillStyle = 'rgba(24,31,43,0.19)'
+      ctx.fillRect(0, 0, 512, 256)
+      const wash = (x: number, y: number, rx: number, ry: number, power: number) => {
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.scale(rx, ry)
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+        g.addColorStop(0, `rgba(255,172,78,${power})`)
+        g.addColorStop(0.35, `rgba(255,156,62,${power * 0.6})`)
+        g.addColorStop(0.72, `rgba(243,139,56,${power * 0.14})`)
+        g.addColorStop(1, 'rgba(243,139,56,0)')
+        ctx.fillStyle = g
+        ctx.fillRect(-1, -1, 2, 2)
+        ctx.restore()
+      }
+      ctx.globalCompositeOperation = 'lighter'
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(0, 0, 512, 128)
+      ctx.clip()
+      for (const side of [1, -1]) {
+        const x = side > 0 ? 128 : 384
+        const y = 64 + side * (64 - inset) * lampOffset / WALL_X
+        wash(x, y, 122, 76, 0.42)
+        wash(x, y, 39, 15, 0.29)
+      }
+      ctx.restore()
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(0, 128, 512, 128)
+      ctx.clip()
+      wash(128, 125, 125, 99, 0.34)
+      wash(384, 125, 125, 73, 0.07)
+      ctx.restore()
+      const tex = new THREE.CanvasTexture(canvas)
+      tex.wrapS = THREE.RepeatWrapping
+      tex.colorSpace = THREE.SRGBColorSpace
+      return tex
+    })()
     const concrete = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      map: concreteTex,
+      map: liningTex,
       roughness: 0.92,
       emissive: 0x2b2823,
       emissiveIntensity: 0.34,
       side: THREE.DoubleSide,
     })
 
-    const WALL_X = 6.0
-    const CLEAR_H = 6.9
     // The corner is WELDED: the ceiling's edge vertices are the exact same
     // numbers as the wall tops, ring by ring. Every other arrangement lost:
     // ceiling and walls at the same height but wider overlapped along the
@@ -2755,7 +2813,6 @@ export class Scenery {
     const wallL: number[] = []
     const wallR: number[] = []
     const ceil: number[] = []
-    const stripUvs: number[] = []
     const p = new THREE.Vector3()
     const tangent = new THREE.Vector3()
     for (let i = 0; i <= RINGS; i++) {
@@ -2775,11 +2832,20 @@ export class Scenery {
       wallL.push(xL, floorY, zL, xL, topY, zL)
       wallR.push(xR, floorY, zR, xR, topY, zR)
       ceil.push(xL, topY, zL, xR, topY, zR)
-      // One texture tile per ~14 units of bore; v spans the panel height.
-      const u = (i * (spanUnits / RINGS)) / 14
-      stripUvs.push(u, 0, u, 1)
     }
     const strip = (positions: number[], group: string) => {
+      const stripUvs: number[] = []
+      const v = positions === ceil ? 0.5 : 0
+      const pad = inset / 256
+      for (let i = 0; i <= RINGS; i++) {
+        if (!GFX.tunnelWash) {
+          const u = (i * (spanUnits / RINGS)) / 14
+          stripUvs.push(u, 0, u, 1)
+          continue
+        }
+        const u = (i * lampCount) / (2 * RINGS) + (positions === wallR ? 0.5 : 0)
+        stripUvs.push(u, v + pad, u, v + 0.5 - pad)
+      }
       const idx: number[] = []
       for (let i = 0; i < RINGS; i++) {
         const a = i * 2, b = i * 2 + 1, c = (i + 1) * 2, d = (i + 1) * 2 + 1
@@ -2804,8 +2870,6 @@ export class Scenery {
 
     // Sodium lamps along the ceiling: MeshBasicMaterial ignores lighting, so
     // they stay lit inside without costing a single real light source.
-    const LAMP_SPACING = 13
-    const lampCount = Math.floor(spanUnits / LAMP_SPACING)
     const lampMat = new THREE.MeshBasicMaterial({ color: 0xffb060 }) // true sodium orange, not cream (round 1)
     const lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 0.1, 0.95), lampMat, Math.max(1, lampCount))
     const dummy = new THREE.Object3D()
@@ -2816,7 +2880,7 @@ export class Scenery {
       const nx = -tangent.z
       const nz = tangent.x
       const inv = 1 / Math.hypot(nx, nz)
-      const side = i % 2 === 0 ? 2.4 : -2.4 // staggered rows, like a real bore
+      const side = i % 2 === 0 ? lampOffset : -lampOffset // staggered rows, like a real bore
       dummy.position.set(p.x + nx * inv * side, p.y + CLEAR_H - 0.12, p.z + nz * inv * side)
       dummy.rotation.set(0, Math.atan2(tangent.x, tangent.z), 0)
       dummy.updateMatrix()

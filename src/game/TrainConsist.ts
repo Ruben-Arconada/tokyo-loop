@@ -9,7 +9,7 @@ import { makeScuffedPanelTexture } from './signage.ts'
 import { GFX } from './gfxFlags.ts'
 import { tagGroup } from './worldHash.ts'
 import { exteriorDriverGlass } from './exteriorDriver.ts'
-import { ENAMEL, HEAD, TAIL, finishRoof, lightSaloon, showaAtlas, showaFace, showaLeaf, showaSaloon, showaWaist } from './showaExterior.ts'
+import { ENAMEL, HEAD, TAIL, finishEnamel, finishRoof, lightSaloon, showaAtlas, showaFace, showaLeaf, showaSaloon, showaWaist } from './showaExterior.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The train itself, seen from outside. Until now the player drove a camera:
@@ -858,7 +858,11 @@ export class TrainConsist {
     const bandHeight = BAND_H * 1.65
     const atlas = showa ? showaAtlas() : null
     const panel = makeScuffedPanelTexture(showa ? ENAMEL : '#8fc31f')
-    panel.repeat.set(2, 1)
+    const shell = buildCarShell()
+    const nose = buildNose()
+    const leaves = buildDoorLeaf()
+    if (showa) finishEnamel(panel, shell, nose, leaves, FLOOR_Y)
+    else panel.repeat.set(2, 1)
     const bodyMat = new THREE.MeshStandardMaterial({ color: showa ? 0xffffff : BODY_COLOR, map: panel, roughness: 0.52, metalness: 0.18 })
     const bandMat = new THREE.MeshStandardMaterial({ color: showa ? 0xffffff : BAND_COLOR, map: atlas, roughness: 0.6 })
     this.glassMat = new THREE.MeshStandardMaterial(showa
@@ -870,12 +874,12 @@ export class TrainConsist {
     })
     // Doors a shade paler than the body: on the real thing they are a
     // different panel, and it makes the opening legible at a distance.
-    const doorMat = new THREE.MeshStandardMaterial({ color: showa ? 0x398d71 : 0xa9d84a, roughness: 0.5, metalness: 0.2 })
+    const doorMat = new THREE.MeshStandardMaterial({ color: showa ? 0xffffff : 0xa9d84a, map: showa ? panel : null, roughness: 0.5, metalness: 0.2 })
     this.lampMat = showa ? new THREE.MeshBasicMaterial() : new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffe6b0, emissiveIntensity: 1.2, roughness: 0.4 })
 
-    this.shells = new THREE.InstancedMesh(buildCarShell(), bodyMat, CAR_COUNT)
+    this.shells = new THREE.InstancedMesh(shell, bodyMat, CAR_COUNT)
     this.glass = new THREE.InstancedMesh(buildCarGlass(showa), this.glassMat, CAR_COUNT)
-    this.noses = new THREE.InstancedMesh(buildNose(), bodyMat, 2)
+    this.noses = new THREE.InstancedMesh(nose, bodyMat, 2)
     const eyeToPane = CAR_OFFSETS[0] + CAR_LEN / 2 + WINDSCREEN.z - CAB_OFFSET
     const frontGlass = exteriorDriverGlass(this.glassMat, WINDSCREEN.paneH, eyeToPane, showa ? this.glassNight : undefined)
     if (showa) lightSaloon(this.glassMat)
@@ -916,7 +920,7 @@ export class TrainConsist {
         }
       }
     }
-    this.leaves = new THREE.InstancedMesh(buildDoorLeaf(), doorMat, this.leafDefs.length)
+    this.leaves = new THREE.InstancedMesh(leaves, doorMat, this.leafDefs.length)
     this.doorGlass = new THREE.InstancedMesh(showa ? showaLeaf(LEAF_PANE_T, LEAF_W) : buildDoorGlass(), this.glassMat, this.leafDefs.length)
     // The fixed wall pieces first, then one strip per leaf in leafDefs order.
     this.bands = new THREE.InstancedMesh(

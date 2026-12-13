@@ -322,7 +322,10 @@ test('with ?trainroof=off the car and bogie geometry are the release candidate\'
 // The train itself, built the way Game builds it. Its body texture is a
 // canvas: node has none, so a canvas that accepts every call and draws nothing.
 {
-  const ctx = new Proxy({}, { get: () => () => {}, set: () => true })
+  const ctx = new Proxy({}, {
+    get: (_, key) => key === 'createLinearGradient' ? () => ({ addColorStop() {} }) : () => {},
+    set: () => true,
+  })
   const g = globalThis as unknown as { document?: unknown }
   g.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) }
 }

@@ -31,7 +31,7 @@ export function paintLining(): THREE.CanvasTexture {
   canvas.height = 64
   const ctx = canvas.getContext('2d')!
   ctx.fillStyle = band(ctx, 0, 0, 0, 64, [
-    [0, '#1d2622'], [.23, '#29332e'], [.48, '#303933'], [.78, '#242d28'], [1, '#1d2622'],
+    [0, '#1b231f'], [.23, '#36423a'], [.48, '#485142'], [.78, '#343b32'], [1, '#1b211e'],
   ])
   ctx.fillRect(0, 0, 4, 64)
   const tex = new THREE.CanvasTexture(canvas)
@@ -59,6 +59,40 @@ export function finishEnamel(ctx: Ctx, width: number, X: (metres: number) => num
     ctx.fillRect(rnd() * width, 7 + rnd() * 4, 1 + rnd() * 4, 1)
   }
 
+  // Light from the two hoods. Only touch the panel around the openings.
+  const wash = (x: number, y: number, w: number, h: number, color: string) => {
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.scale(w,h)
+    const light = ctx.createRadialGradient(0,0,0,0,0,1)
+    light.addColorStop(0, color)
+    light.addColorStop(1, 'rgba(255,199,119,0)')
+    ctx.fillStyle = light
+    ctx.fillRect(-1,-1,2,2)
+    ctx.restore()
+  }
+  for(const x of [X(-1.02), X(.94)]) {
+    wash(x,25,142,100,'#dca06566')
+    ctx.fillStyle = band(ctx,x-89,0,178,0,[[0,'#705a3a'],[.11,'#ebc488'],[.34,'#ebd1a1'],[.85,'#d9aa6c'],[1,'#655335']])
+    ctx.fillRect(x-89, 15, 178, 5)
+    ctx.fillStyle='#ffedb9'
+    ctx.fillRect(x-80,19,160,1.4)
+    for (const sign of [-1,1]) {
+      disc(ctx,x+sign*84,17.4,1.5,'#4e4b40')
+      disc(ctx,x+sign*84,16.9,.8,'#ccc398')
+    }
+  }
+  // Old lacquer catches the light on the rolled edge and at fasteners.
+  // Leave the central paint and the printed scales undisturbed.
+  for(const xx of [-1.53,-.68,.58]) {
+    const x=X(xx)
+    for (const y of [26,123]) {
+      for(let j=0;j<21;j++) {
+        const a = rnd()*Math.PI*2, r=6+rnd()*3
+        disc(ctx,x+Math.cos(a)*r,y+Math.sin(a)*r,.35+rnd()*.68,j%3===0?'#ead6a367':'#18201d44')
+      }
+    }
+  }
   // Cartridge seams in the metal. Taller parts shade the pressed steel
   // immediately below them, but the timetable is separate paper.
   for (const [x, y, w] of [[-1.02, 76, 195], [.948, 99, 196], [1.435, 135, 105]]) {
@@ -115,8 +149,8 @@ export function finishEnamel(ctx: Ctx, width: number, X: (metres: number) => num
   // and the two control bases occlude the light from the windshield.
   const { x, y, w, h } = WORKTOP
   ctx.fillStyle = band(ctx, x, y, 0, h, [
-    [0, '#0f201e'], [.19, '#21362f'], [.29, '#283d35'], [.43, '#4d6256'],
-    [.68, '#53695c'], [.94, '#43584d'], [1, '#24372f'],
+    [0, '#101f1b'], [.19, '#22332a'], [.29, '#303e32'], [.43, '#536550'],
+    [.68, '#5e705b'], [.94, '#475745'], [1, '#24372f'],
   ])
   ctx.fillRect(0, 144, 160, 48)
   ctx.fillStyle = band(ctx, x, y, w, 0, [
@@ -124,6 +158,37 @@ export function finishEnamel(ctx: Ctx, width: number, X: (metres: number) => num
     [.86, '#33452a08'], [1, '#000c0b9a'],
   ])
   ctx.fillRect(0, 144, 160, 48)
+  // A soft polish follows the hand travel, stronger at the power handle.
+  for (const side of [-1,1]) {
+    const center = x+w/2+side*25
+    ctx.save()
+    ctx.translate(center,y+26)
+    ctx.scale(side,1)
+    const fade = ctx.createRadialGradient(0,0,0,0,0,22)
+    fade.addColorStop(0,'#ffecbc00')
+    fade.addColorStop(.38,'#f8e4ae08')
+    fade.addColorStop(.53,side<0?'#ead7a824':'#eed0a11b')
+    fade.addColorStop(.72,'#e1d1b40d')
+    fade.addColorStop(1,'#f7d8a300')
+    ctx.fillStyle=fade
+    ctx.fillRect(-5,-19,30,22)
+    ctx.restore()
+  }
+  wash(x+w*.29, y+31, 31, 16, '#ebd4a521')
+  wash(x+w*.78, y+19, 30, 11, '#ffd79c20')
+  wash(x+w*.53, y+16, 26, 13, '#94b9b21a')
+  // Fine, irregular shifts of sheen in the paint, not rows of scratches.
+  for(let i=0;i<980;i++){
+    const u=x+rnd()*w,v=y+rnd()*h
+    const radius=.12+rnd()*.72
+    disc(ctx,u,v,radius,rnd()>.44?'#ffebc204':'#1a251b05')
+  }
+  for(const center of [x+40,x+96]){
+    for(let i=0;i<36;i++){
+      const d=(rnd()-.5)*25
+      disc(ctx,center+d,y+38.5+rnd()*.85,.18+rnd()*.40,i%2===0?'#dbc59b80':'#21251c87')
+    }
+  }
   ctx.restore()
 }
 
@@ -136,6 +201,45 @@ export function paintHandleWell(ctx: Ctx, x: number, y: number, scaleX: number, 
   shadow.addColorStop(.33, '#04100f83')
   shadow.addColorStop(1, '#03160c00')
   disc(ctx, 0, .025, .24, shadow)
+  ctx.restore()
+}
+
+// The spare alpha channel is a lamp mask on this opaque mesh. The
+// coefficients combine with the existing night and tunnel factors.
+export function lampMask(ctx: Ctx, X: (metres:number)=>number) {
+  ctx.save()
+  const wash = (x:number,y:number,w:number,h:number,amount:number)=>{
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.scale(w,h)
+    const ramp=ctx.createRadialGradient(0,0,0,0,0,1)
+    ramp.addColorStop(0,'rgba(0,0,0,'+amount+')')
+    ramp.addColorStop(.43,'rgba(0,0,0,'+amount*.65+')')
+    ramp.addColorStop(1,'transparent')
+    ctx.fillStyle=ramp
+    ctx.fillRect(-1,-1,2,2)
+    ctx.restore()
+  }
+  ctx.globalCompositeOperation='destination-out'
+  ctx.beginPath()
+  ctx.rect(0,0,1024,143)
+  ctx.clip()
+  for (const x of [X(-1.02),X(.94)]) {
+    wash(x,18,119,12,.62)
+    wash(x,29,152,96,.29)
+  }
+  wash(X(1.40), 54, 100,110,.48)
+  ctx.restore()
+  ctx.save()
+  ctx.globalCompositeOperation='destination-out'
+  ctx.beginPath()
+  ctx.rect(0,145,160,47)
+  ctx.clip()
+  const {x,y,w}=WORKTOP
+  wash(x+w*.224,y+18,25,18,.38)
+  wash(x+w*.786,y+18,26,18,.55)
+  wash(x+w*.412,y+14,12,11,.15)
+  wash(x+w*.576,y+14,10,9,.13)
   ctx.restore()
 }
 

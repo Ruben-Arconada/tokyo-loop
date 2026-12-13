@@ -117,6 +117,8 @@ export const en = {
 
   // ——— Adhesion ———
   'rail.wet': '≤{kmh} km/h · wet rail, brake earlier',
+  'rail.wet.short': '≤{kmh} km/h · Wet',
+  'rail.snow.short': '≤{kmh} km/h · Ice',
   'rail.snow': '≤{kmh} km/h · icy rail, brake much earlier',
 
   // ——— Welcome screen ———
@@ -159,6 +161,9 @@ export const en = {
   'menu.cabView.classic': 'Classic',
   'menu.cabView.wide': 'Wide',
   'menu.rideMotion': 'Train sway',
+  'menu.lamp': 'Reading light',
+  'menu.lamp.off': 'Steady',
+  'menu.lamp.on': 'Soft dip and hum',
   'menu.voices': 'Announcements',
   'menu.japaneseVolume': 'Japanese voice volume',
   'menu.japaneseVolume.soft': 'Soft',

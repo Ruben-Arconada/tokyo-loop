@@ -1,6 +1,7 @@
 import { readEnumPref, readFlagPref, writePref } from '../storage.ts'
 
 const MOTION_KEY = 'yamanote-ride-motion'
+const LAMP_KEY = 'yamanote-reading-lamp'
 const HAPTICS_KEY = 'yamanote-ride-haptics'
 
 // Read once on launch. An explicit choice in Pause takes priority over the
@@ -8,6 +9,17 @@ const HAPTICS_KEY = 'yamanote-ride-haptics'
 const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 let motion = Number(readEnumPref(MOTION_KEY, ['0', '0.5', '1'], reduce ? '0' : '1'))
 let haptics = readFlagPref(HAPTICS_KEY, true)
+let lampContact = readFlagPref(LAMP_KEY, !reduce)
+
+/** The left lamp and its ballast share one switch. Steady reading light stays on. */
+export function getLampContact(): boolean {
+  return lampContact
+}
+
+export function setLampContact(enabled: boolean): void {
+  lampContact = enabled
+  writePref(LAMP_KEY, enabled ? '1' : '0')
+}
 
 /** Multiplier for the visual ride only. Vibration is an independent choice. */
 export function getRideMotion(): number {

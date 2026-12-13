@@ -15,6 +15,7 @@ import { perfMark } from './PerfLog'
 import { DRIVER_BOARD, LEGACY_FIXTURES, LEGACY_LAMP_ZS, NAME_BOARD, RETIRED_LEGACY_POOLS, STOPPED_EYE, VENDING, legacyPoolCounts, type StationKitPlanEntry } from './stationKitRecipe'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { GFX } from './gfxFlags'
+import { platformFixtures } from './platformFixtures'
 import { FACADE_STOPS_UNIFORM, FACADE_STOP_COUNT, FACADE_TOKYO_UNIFORM, FACADE_TRACK_UNIFORM, makeFacadeMaterial, bakeFacadeAttributes, setFacadeSeason } from './facadeShader'
 import { FABRIC, FABRIC_COAST, fabricCrossingT, tangentYaw, towerYaw, type FabricObstacle } from './cityFabricLayout.ts'
 import { buildCityFabric, type CityFabric } from './cityFabric'
@@ -602,8 +603,11 @@ export class City {
 
     const benchMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 })
     const bench = legacyPool('platform-benches', () => new THREE.BoxGeometry(0.7, 0.9, 2.4), benchMat, true)
-    const vendingMat = new THREE.MeshStandardMaterial({ color: 0xd7dde3, emissive: 0x6fb8ff, emissiveIntensity: 0.15, roughness: 0.4, metalness: 0.2 })
-    const vending = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 1.9, 1.3), vendingMat, N)
+    const { sign, box, lantern, map: fixtureMap } = platformFixtures(VENDING.size, LOOP_LINE_COLOR, GFX.showa)
+    const vendingMat = new THREE.MeshStandardMaterial(GFX.showa
+      ? { map: fixtureMap, emissiveMap: fixtureMap, emissive: 0xfff1d3, emissiveIntensity: 0.15, roughness: 0.48, metalness: 0.15 }
+      : { color: 0xd7dde3, emissive: 0x6fb8ff, emissiveIntensity: 0.15, roughness: 0.4, metalness: 0.2 })
+    const vending = new THREE.InstancedMesh(box, vendingMat, N)
     this.vendingMat = vendingMat
     const clockPoleMat = new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.5, roughness: 0.4 })
     const clockPole = legacyPool('platform-clock-poles', () => new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), clockPoleMat)
@@ -638,8 +642,11 @@ export class City {
     if (ridges) ridges.castShadow = true
     const lanternPostMat = new THREE.MeshStandardMaterial({ color: 0x3d2f24, roughness: 0.8 })
     const lanternPosts = legacyPool('platform-lantern-posts', () => new THREE.CylinderGeometry(0.05, 0.06, 2.1, 6), lanternPostMat)
-    this.lanternMat = new THREE.MeshStandardMaterial({ color: 0xfff1d8, emissive: 0xffb64a, emissiveIntensity: 0, roughness: 0.6 })
-    const lanterns = new THREE.InstancedMesh(new THREE.SphereGeometry(0.19, 8, 8), this.lanternMat, rusticCount * 2)
+    const paper = GFX.showa ? fixtureMap : null
+    this.lanternMat = new THREE.MeshStandardMaterial({
+      color: 0xfff1d8, map: paper, emissiveMap: paper, emissive: 0xffb64a, emissiveIntensity: 0, roughness: 0.6,
+    })
+    const lanterns = new THREE.InstancedMesh(lantern, this.lanternMat, rusticCount * 2)
 
     // Modern: frosted-glass windbreak panels near the boarding edge and a
     // cool LED strip under the canopy lip.
@@ -654,26 +661,9 @@ export class City {
     // empty slab overhead.
     const beamMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.3, roughness: 0.6 })
     const beams = legacyPool('platform-beams', () => new THREE.BoxGeometry(ROOF_WIDTH - 1.2, 0.14, 0.2), beamMat, true)
-    const hangSignTex = (() => {
-      const canvas = document.createElement('canvas')
-      canvas.width = 128
-      canvas.height = 48
-      const ctx = canvas.getContext('2d')!
-      ctx.fillStyle = '#f4f2ea'
-      ctx.fillRect(0, 0, 128, 48)
-      ctx.fillStyle = '#' + LOOP_LINE_COLOR.toString(16).padStart(6, '0')
-      ctx.fillRect(0, 38, 128, 10)
-      ctx.fillStyle = '#222'
-      ctx.font = '700 20px "Hiragino Sans", sans-serif'
-      ctx.textAlign = 'center'
-      ctx.fillText('のりば', 64, 26)
-      const tex = new THREE.CanvasTexture(canvas)
-      tex.colorSpace = THREE.SRGBColorSpace
-      return tex
-    })()
     // Front/back instance pairs (not DoubleSide) so のりば never mirrors.
-    const hangSignMat = new THREE.MeshStandardMaterial({ map: hangSignTex, emissive: 0xffffff, emissiveMap: hangSignTex, emissiveIntensity: 0.08, roughness: 0.7 })
-    const hangSigns = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.5, 0.55), hangSignMat, N * 4)
+    const hangSignMat = new THREE.MeshStandardMaterial({ map: fixtureMap, emissive: 0xffffff, emissiveMap: fixtureMap, emissiveIntensity: 0.08, roughness: 0.7 })
+    const hangSigns = new THREE.InstancedMesh(sign, hangSignMat, N * 4)
 
     // Each pool carries the name its instances answer to in the semantic
     // fingerprint. Sector pools split off these keep the SAME name — that is

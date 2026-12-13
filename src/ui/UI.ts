@@ -8,7 +8,7 @@ import { SEASONS, WEATHERS, weatherFace, rainPhaseKey, type Season, type Weather
 import { CAMERA_MODES, type CameraMode } from '../game/cameraModes'
 import { getQuality, getQualityPreference, setQualityPreference, type QualityLevel } from '../game/quality'
 import { CAB_VIEWS, CAB_VIEW_EVENT, getCabView, setCabView, type CabView } from '../game/cabView'
-import { getRideMotion, setRideMotion, hasRideHaptics, getRideHaptics, setRideHaptics } from '../game/rideSettings'
+import { getRideMotion, setRideMotion, hasRideHaptics, getRideHaptics, setRideHaptics, getLampContact, setLampContact } from '../game/rideSettings'
 import {
   getVoiceMode, setVoiceMode, VOICE_MODES, type VoiceMode,
   getJapaneseLevel, setJapaneseLevel, JAPANESE_LEVELS, type JapaneseLevel,
@@ -256,6 +256,7 @@ export class UI {
   private railChip!: HTMLDivElement
   private srAnnouncer!: HTMLDivElement
   private lastRailText = ''
+  private railDetailSeconds = 0
   private cctvEl!: HTMLDivElement
   private lastCctvStation = ''
   private occFill!: HTMLDivElement
@@ -630,7 +631,7 @@ export class UI {
         <span class="cam-icon"></span><span class="cam-label"></span>
       </button>
       <button class="mute-chip" aria-pressed="false"></button>
-      <div class="rail-chip hidden"><span class="rail-icon">☔</span><span class="rail-text"></span></div>
+      <div class="rail-chip hidden" role="img"><span class="rail-icon">☔</span><span class="rail-text"></span></div>
       <!-- Keep the classic landscape framing reference. See framing.ts. -->
       <div class="hud-subtitles"></div>
       <div class="sr-announcer" role="status" aria-live="polite"></div>
@@ -1046,6 +1047,10 @@ export class UI {
     const text = cond === 'dry' ? '' : t(cond === 'wet' ? 'rail.wet' : 'rail.snow', { kmh: advisoryKmh })
     if (text === this.lastRailText) return
     this.lastRailText = text
+    // Measure visible driving time. Opening Atmosphere or pausing shouldn't
+    // use up the driver's chance to read a newly lowered recommendation.
+    this.railDetailSeconds = text && GFX.hudLandscape ? 6 : 0
+    this.railChip.setAttribute('aria-label', text)
     this.railChip.classList.toggle('hidden', !text)
     this.railChip.classList.toggle('snow', cond === 'snow')
     if (text) {
@@ -1285,6 +1290,14 @@ export class UI {
             <button data-ride-motion="0.5" aria-pressed="false" ${i18n('menu.rideMotion.gentle')}></button>
             <button data-ride-motion="1" aria-pressed="false" ${i18n('menu.rideMotion.normal')}></button>`,
         })}
+        ${optionGroup({
+          id: 'menu-opt-lamp',
+          titleAttrs: i18n('menu.lamp'),
+          row: 'pa-lang-row ride-row',
+          buttons: `
+            <button data-lamp="0" aria-pressed="false" ${i18n('menu.lamp.off')}></button>
+            <button data-lamp="1" aria-pressed="false" ${i18n('menu.lamp.on')}></button>`,
+        })}
         ${hasRideHaptics() ? optionGroup({
           id: 'menu-opt-haptics',
           titleAttrs: i18n('menu.rideHaptics'),
@@ -1391,13 +1404,19 @@ export class UI {
       paintVoices()
     }))
     const hapticButtons = el.querySelectorAll<HTMLButtonElement>('[data-ride-haptics]')
+    const lampButtons = el.querySelectorAll<HTMLButtonElement>('[data-lamp]')
     const paintRideSettings = () => {
       markPressed(motionButtons, (b) => Number(b.dataset.rideMotion) === getRideMotion())
+      markPressed(lampButtons, b => b.dataset.lamp === (getLampContact() ? '1' : '0'))
       markPressed(hapticButtons, (b) => b.dataset.rideHaptics === (getRideHaptics() ? '1' : '0'))
     }
     paintRideSettings()
     motionButtons.forEach((btn) => btn.addEventListener('click', () => {
       setRideMotion(Number(btn.dataset.rideMotion))
+      paintRideSettings()
+    }))
+    lampButtons.forEach(btn => btn.addEventListener('click', () => {
+      setLampContact(btn.dataset.lamp === '1')
       paintRideSettings()
     }))
     hapticButtons.forEach((btn) => btn.addEventListener('click', () => {
@@ -1801,7 +1820,14 @@ export class UI {
     boardingProgress: number
     /** 0..1 — how far along the current inter-station segment the train is. */
     segmentProgress: number
-  }) {
+  }, dt = 0) {
+    if (this.railDetailSeconds > 0) {
+      this.railDetailSeconds -= dt
+      if (this.railDetailSeconds <= 0) {
+        const key = this.rail.cond === 'wet' ? 'rail.wet.short' : 'rail.snow.short'
+        this.railChip.querySelector('.rail-text')!.textContent = t(key, { kmh: this.rail.advisoryKmh })
+      }
+    }
     // Everything here runs 60 times a second, and almost none of it changes
     // 60 times a second: the speed rounds to the same integer for many frames
     // in a row, the station names hold for a whole segment, and the notch

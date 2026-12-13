@@ -91,8 +91,7 @@ function matrixColumns(name: string): Uint8Array | null {
 /** One path for all the unlit lenses, another for every lit one. Eight
  * texels per cell put four device pixels between centres at 932×430 @2,
  * with enough dark gap for mip-filtering as the cab rocks. */
-function lenses(ctx: CanvasRenderingContext2D, columns: Uint8Array, midY: number, lit: boolean) {
-  const radius = 2.95
+function lenses(ctx: CanvasRenderingContext2D, columns: Uint8Array, midY: number, lit: boolean, radius = 2.95) {
   ctx.beginPath()
   for (let col = 0; col < COLS; col++) {
     for (let row = 0; row < 7; row++) {
@@ -110,66 +109,93 @@ export function paintAmberDisplay(ctx: CanvasRenderingContext2D, name: string, n
   if (!columns) return false
   // Keep the bottom row in view even with the legacy HUD framing.
   const midY = nextLabel ? 78 : 64
-  // The deep, black rubber seat shades the upper edge. Its lower lip
-  // catches a sliver of light from the windshield.
-  const seat = ctx.createLinearGradient(0, 0, 0, 128)
-  seat.addColorStop(0, '#020304')
-  seat.addColorStop(0.13, '#182023')
-  seat.addColorStop((midY - 34) / 128, '#101314')
-  seat.addColorStop((midY - 32) / 128, '#070808')
-  seat.addColorStop((midY + 32) / 128, '#0f0d0a')
-  seat.addColorStop((midY + 36) / 128, '#38352b')
-  seat.addColorStop((midY + 38) / 128, '#0c1112')
-  seat.addColorStop(0.95, '#0b0e0e')
-  seat.addColorStop(0.97, '#62685b')
-  seat.addColorStop(1, '#171917')
-  ctx.fillStyle = seat
-  ctx.fillRect(4, 0, 504, 128)
-  ctx.fillStyle = '#090603'
-  ctx.fillRect(12, midY - 32, 488, 64)
-  lenses(ctx, columns, midY, false)
-  ctx.fillStyle = '#35251a'
+  ctx.save()
+  function wash(x: number, y: number, dx: number, dy: number, stops: [number,string][]) {
+    const g = ctx.createLinearGradient(x,y,x+dx,y+dy)
+    for (const [t,c] of stops) g.addColorStop(t,c)
+    return g
+  }
+
+  // A blackened nickel bezel and the inner edge of the smoked cover.
+  ctx.fillStyle = '#101110'
+  ctx.fillRect(1, 0, 510, 128)
+  ctx.fillStyle = wash(0,0,0,128,[
+    [0,'#1c201c'], [.1,'#080b0c'], [.25,'#2d2721'], [.67,'#130f0c'],
+    [.88,'#482b16'], [.91,'#141716'], [.97,'#716953'], [1,'#10100e'],
+  ])
+  ctx.fillRect(7, 0, 498, 128)
+  ctx.fillStyle = wash(0,0,0,118,[
+    [0,'#040506'], [.12,'#201e1c'], [.40,'#1c1410'], [1,'#100905'],
+  ])
+  ctx.fillRect(7,5,498,113)
+  ctx.fillStyle = '#100604'
+  ctx.fillRect(12,midY-32,488,65)
+
+  // Dark apertures remain visible in the unexcited rows. Diffusion in
+  // the glass spreads further than the orange sheath around each cell.
+  lenses(ctx, columns, midY, false, 2.75)
+  ctx.fillStyle = '#352015'
   ctx.fill()
-  lenses(ctx, columns, midY, true)
-  ctx.shadowColor = '#ff6200cc'
-  ctx.shadowBlur = 5
-  ctx.fillStyle = '#fff49a'
+  lenses(ctx, columns, midY, true, 2.95)
+  ctx.shadowColor = '#ff4a00'
+  ctx.shadowBlur = 21
+  ctx.fillStyle = '#ff5a08'
+  ctx.fill()
+  ctx.shadowColor = '#ff7200'
+  ctx.shadowBlur = 7
+  ctx.fillStyle = '#ff8b23'
   ctx.fill()
   ctx.shadowBlur = 0
-  ctx.lineWidth = 0.75
-  ctx.strokeStyle = '#ff9c20'
+
+  ctx.fillStyle = '#ffefad'
+  ctx.fill()
+  ctx.lineWidth=.85
+  ctx.strokeStyle='#ff8e27'
   ctx.stroke()
 
   if (nextLabel) {
-    ctx.fillStyle = '#a86c24'
-    ctx.fillRect(28, 25, 128, 3)
-    ctx.fillRect(356, 25, 128, 3)
-    ctx.fillStyle = '#ffb74a'
+    // The title is backlit through a brass stencil above the tube.
+    ctx.fillStyle = wash(24,0,464,0,[
+      [0,'#6d4119'], [.28,'#ebac5d'], [.72,'#ebac5d'], [1,'#6d4119'],
+    ])
+    for (const side of [-1,1]) {
+      const x = side < 0 ? 27 : 360
+      ctx.fillRect(x,25,125,2.5)
+      ctx.fillRect(side < 0 ? 157 : 349,22,6,8)
+    }
+    ctx.shadowColor = '#f0740080'
+    ctx.shadowBlur = 5
+    ctx.fillStyle = '#ffbf67'
     ctx.font = `700 30px ${jaFont}`
     ctx.textAlign = 'right'
     ctx.fillText('次は', 246, 26)
     ctx.font = '700 28px Arial, sans-serif'
     ctx.textAlign = 'left'
     ctx.fillText('NEXT', 266, 27)
+    ctx.shadowBlur = 0
   }
 
-  // The pane shares the driver's fixed eye. Catch the window above the
-  // letters, then dim it where it disappears under the raised frame.
-  const glass = ctx.createLinearGradient(0, 0, 14, 118)
-  glass.addColorStop(0, '#bddae300')
-  glass.addColorStop(0.20, '#bddae333')
-  glass.addColorStop(0.52, '#bddae316')
-  glass.addColorStop(0.53, '#bddae300')
-  glass.addColorStop(0.9, '#bddae300')
-  glass.addColorStop(1, '#bddae316')
-  ctx.fillStyle = glass
-  ctx.fillRect(6, 4, 500, 116)
-  const shade = ctx.createLinearGradient(4, 0, 508, 0)
-  shade.addColorStop(0, '#000000ed')
-  shade.addColorStop(0.036, '#00000000')
-  shade.addColorStop(0.96, '#00000000')
-  shade.addColorStop(1, '#000000d6')
-  ctx.fillStyle = shade
-  ctx.fillRect(4, 0, 504, 123)
+  // A high window returns a cool wash over the upper part of the glass.
+  ctx.fillStyle = wash(0,0,15,115,[
+    [0,'#b3d5de00'], [.22,'#bbdde52e'], [.54,'#b5dae614'],
+    [.55,'#acccdb00'], [.91,'#acccdb00'], [1,'#b6ac8b12'],
+  ])
+  ctx.fillRect(0,0,512,128)
+  ctx.save()
+  ctx.translate(256,64)
+  ctx.scale(4.6,1)
+  const smoke = ctx.createRadialGradient(0,0,28,0,0,78)
+  smoke.addColorStop(0,'#08040300')
+  smoke.addColorStop(.49,'#08040300')
+  smoke.addColorStop(.70,'#07030017')
+  smoke.addColorStop(1,'#030201ed')
+  ctx.fillStyle = smoke
+  ctx.fillRect(-60,-65,120,130)
+  ctx.restore()
+  ctx.fillStyle = wash(5,0,502,0,[
+    [0,'#030100f5'], [.034,'#04020100'], [.967,'#04020100'], [1,'#030100f5'],
+  ])
+  ctx.fillRect(0,0,512,128)
+  ctx.restore()
   return true
 }

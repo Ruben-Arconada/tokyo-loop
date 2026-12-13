@@ -154,7 +154,7 @@ class FakeContext {
   }
   createBuffer(channels: number, length: number, sampleRate: number) {
     const data = Array.from({ length: channels }, () => new Float32Array(length))
-    return { length, sampleRate, getChannelData: (channel: number) => data[channel] }
+    return { length, sampleRate, duration: length / sampleRate, getChannelData: (channel: number) => data[channel] }
   }
   resume() {
     this.resumes++
@@ -1522,6 +1522,52 @@ test('rail joints: one sound per axle, no timer or queued echo during silence', 
   ctx.state = 'running'
   engine.updateAmbient(0.9, 0)
   assert.equal(hits.mock.callCount(), 2)
+})
+
+test('ballast hum starts with its rail strike, in the cab only, and never queues across a mute', t => {
+  const { engine, ctx } = boot(t)
+  const { lampHum, master } = priv(engine)
+  const hums = () => ctx.nodes.filter(n => n.buffer === lampHum && n.started)
+  const contact = (strike = 1) => engine.updateAmbient(.7, 0, 12, 0, 0, 0, strike, 0, 0, undefined, 1)
+  contact()
+  engine.setListenerView('platform')
+  contact()
+  engine.setListenerView('cab')
+  contact(0)
+  ctx.state = 'interrupted'
+  contact()
+  ctx.state = 'running'
+  assert.equal(hums().length, 0)
+  advance(t, ctx, 1)
+  contact()
+  const source = hums()[0]
+  assert.equal(source.started!.when, railHits(engine, ctx).at(-1)!.started!.when)
+  assert.equal(source.loop, false)
+  const gain = source.outputs[0] as FakeNode
+  assert.ok(feeds(gain, master))
+  const data = lampHum.getChannelData(0) as Float32Array
+  const peak = Math.max(...data.map(Math.abs)) * gain.gain.value
+  assert.ok(peak >= .005 && peak < .02)
+  assert.ok(Math.abs(data[0]) < .00001 && Math.abs(data.at(-1)!) < .00001)
+  assert.ok(lampHum.duration < .8 && priv(engine).tailUntil >= ctx.currentTime + lampHum.duration)
+  engine.setGamePaused(true)
+  assert.equal(gain.gain.heading, 0)
+  engine.setGamePaused(false)
+  engine.setMuted(true)
+  contact()
+  engine.setMuted(false)
+  engine.updateAmbient(.7, 0)
+  assert.equal(hums().length, 1)
+  advance(t, ctx, 1)
+  contact()
+  engine.setListenerView('exterior')
+  assert.equal((hums()[1].outputs[0] as FakeNode).gain.heading, 0)
+  engine.setListenerView('cab')
+  hide(engine)
+  contact()
+  show(engine)
+  engine.updateAmbient(.7, 0)
+  assert.equal(hums().length, 2)
 })
 
 test('rear bogie reuses the same rail through a quieter filtered path', t => {

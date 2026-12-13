@@ -98,3 +98,23 @@ test('the headlights lead and only the red markers shine at the rear, even round
     assert.ok(front ? pose.elements[10] > 0.99 : pose.elements[10] < -0.99)
   }
 })
+
+test('door thresholds use the body paint sheet without changing the train outline', () => {
+  const { meshes } = fixture(true)
+  const paint = meshes.find(m => m.castShadow)!.material.map as THREE.CanvasTexture<HTMLCanvasElement>
+  const painted = meshes.filter(m => m.material.map === paint)
+  assert.equal(paint.image.width, 256)
+  assert.equal(paint.image.height, 256)
+  assert.equal(painted.length, 3)
+  const legacy = fixture(false)
+  for (const mesh of painted) {
+    const { uv, position } = mesh.geometry.attributes
+    assert.deepEqual(position.array, legacy.meshes[meshes.indexOf(mesh)].geometry.attributes.position.array)
+    const door = mesh.count === CAR_COUNT * 8
+    for (let i = 0; i < uv.count; i++) {
+      const x = 256 * uv.getX(i)
+      assert.ok(door ? x >= 174 && x <= 252 : x >= 5 && x <= 165)
+      assert.ok(uv.getY(i) >= 0 && uv.getY(i) <= 1)
+    }
+  }
+})

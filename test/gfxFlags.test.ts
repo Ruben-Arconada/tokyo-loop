@@ -2,6 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { GFX, GFX_DEFAULTS, activeGfxFlags, gfxToolsAllowed, parseGfxFlags, playerGfxFlags } from '../src/game/gfxFlags.ts'
 
+test('0.3.1 sleeper and tunnel comparisons are independent and development-only', () => {
+  for (const [param, key] of [['plates', 'sleeperPlates'], ['tunnelwash', 'tunnelWash']] as const) {
+    const url = '?' + param + '=off'
+    assert.deepEqual(activeGfxFlags(parseGfxFlags(url, true)), [key + '=false'])
+    assert.equal(playerGfxFlags(url)[key], true)
+    assert.equal(parseGfxFlags('', true)[key], true)
+  }
+})
+
 test('0.3.0 cab and livery comparisons never override player settings in production', () => {
   for (const [param, key] of [['driver','cabDriver'], ['showa','showa'], ['patina','cabPatina'], ['craft','cabCraft']] as const) {
     const url = '?' + param + '=off'

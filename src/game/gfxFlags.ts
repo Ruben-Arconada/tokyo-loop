@@ -346,6 +346,10 @@ export interface GfxFlags {
   readonly showa: boolean
   readonly cabPatina: boolean
   readonly cabCraft: boolean
+  /** `?plates=off` — original plain sleepers, including their original material. */
+  readonly sleeperPlates: boolean
+  /** `?tunnelwash=off` — uniform concrete in the tunnel instead of light under each tube. */
+  readonly tunnelWash: boolean
   /**
    * `?cabceil=legacy` leaves out the non-functional fabrication of the cab's
    * upper third (a cornice, panel joints, the unlit lamp housing, an air
@@ -618,6 +622,8 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   showa: true,
   cabPatina: true,
   cabCraft: true,
+  sleeperPlates: true,
+  tunnelWash: true,
   cabCeil: true,
   cabSky: false,
   trainRoof: true,
@@ -734,6 +740,8 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     showa: params.get('showa') !== 'off',
     cabPatina: params.get('patina') !== 'off',
     cabCraft: params.get('craft') !== 'off',
+    sleeperPlates: params.get('plates') !== 'off',
+    tunnelWash: params.get('tunnelwash') !== 'off',
     cabBake: params.get('cabbake') === 'legacy' ? 'legacy' : params.get('cabbake') === 'on' ? 'on' : GFX_DEFAULTS.cabBake,
     cabCeil: params.get('cabceil') === 'legacy' ? false : params.get('cabceil') === 'on' ? true : GFX_DEFAULTS.cabCeil,
     cabSky: params.get('cabsky') === 'on',

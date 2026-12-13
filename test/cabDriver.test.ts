@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { CabDoorControl } from '../src/game/CabDoorControl.ts'
 import { CabDriver, type Grip } from '../src/game/CabDriver.ts'
 import type { DriverInput } from '../src/game/driverGestures.ts'
@@ -67,6 +68,10 @@ test('crafted cuffs stay static during a check and both finishes follow the same
   const before = driverFixture(false)
   const after = driverFixture()
   const colors = after.driver.right.geometry.getAttribute('color').array.slice()
+  const cloth = after.driver.right.geometry.getAttribute('clothPos') as THREE.BufferAttribute
+  const rest = after.driver.right.geometry.getAttribute('position').array.slice()
+  assert.equal(cloth.usage, THREE.StaticDrawUsage)
+  assert.equal(before.driver.right.geometry.hasAttribute('clothPos'), false)
   assert.equal(before.driver.right.geometry.index!.count / 3, 1176)
   assert.notDeepEqual(colors, before.driver.right.geometry.getAttribute('color').array)
   before.state.notch = after.state.notch = 4
@@ -75,6 +80,8 @@ test('crafted cuffs stay static during a check and both finishes follow the same
     after.step(dt)
     assert.ok(after.driver.right.position.equals(before.driver.right.position))
     assert.ok(after.driver.right.quaternion.equals(before.driver.right.quaternion))
+    assert.deepEqual(cloth.array, rest)
+    assert.equal(cloth.version, 0)
     for (const name of ['position', 'color']) {
       const attr = after.driver.right.geometry.getAttribute(name) as THREE.BufferAttribute
       // Include the opposing thumb and knuckles in the old 288-vertex upload cap.
@@ -88,6 +95,64 @@ test('crafted cuffs stay static during a check and both finishes follow the same
   assert.deepEqual(after.driver.right.geometry.getAttribute('color').array, colors)
   before.driver.dispose()
   after.driver.dispose()
+})
+
+test('both extended index fingers form rounded pads through the last joint', () => {
+  const { driver, master, brake, state } = driverFixture()
+  driver.gestures.pressDoor('open')
+  state.notch = 4
+  driver.update(0.42, state, master, brake, new THREE.Color(), false, new CabDoorControl())
+  for (const hand of [driver.left,driver.right]) {
+    const position = hand.geometry.getAttribute('position')
+    const points = Array.from({length:position.count}, (_,i) => new THREE.Vector3().fromBufferAttribute(position,i))
+    const tip = points.reduce((a,b) => a.z < b.z ? a : b)
+    assert.ok(tip.z < -0.22)
+    // Measure against a rounded cap along the last phalanx. A flat disc
+    // or a single cone reaching the same tip misses the intermediate arc.
+    const axis = new THREE.Vector3(hand === driver.left ? -0.18 : 0.18, 0.11, 1).normalize()
+    const centre = tip.clone().addScaledVector(axis,0.022)
+    const depth = points.map(p => p.dot(axis)-tip.dot(axis))
+    for (const [front, back] of [[0.001,0.006],[0.007,0.014],[0.017,0.026]]) {
+      const arc = points.filter((_,i) => depth[i] > front && depth[i] < back)
+      assert.ok(arc.length >= 6, `missing pad between ${front} and ${back}`)
+      assert.ok(arc.every(p => Math.abs(p.distanceTo(centre)-0.022) < 0.003))
+    }
+  }
+  driver.dispose()
+})
+
+test('the side of the index pad touches the door button without piercing the inclined cap', () => {
+  const { driver, master, brake, state } = driverFixture()
+  const door = new CabDoorControl()
+  const parts: THREE.BufferGeometry[] = []
+  const mount = new THREE.Vector3(-0.05,-0.83,-1.80)
+  door.append(parts,mount,0.38)
+  const normal = door.contact.clone().sub(mount).normalize()
+  const button = mergeGeometries(parts)
+  button.setAttribute('color',button.getAttribute('position').clone())
+  door.bind(button,true)
+  const hand = driver.left
+  const pos = hand.geometry.getAttribute('position')
+  const v = new THREE.Vector3()
+  const light = new THREE.Color()
+  for (const action of ['open','close'] as const) {
+    driver.gestures.pressDoor(action)
+    for (const dt of [0.29,0.035,0.055,0.09,0.06]) {
+      driver.update(dt, state, master, brake, light, false, door)
+      hand.updateMatrix()
+      let closest = Infinity
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos,i).applyMatrix4(hand.matrix).sub(door.contact)
+        closest = Math.min(closest,v.length())
+        assert.ok(v.dot(normal) >= -1e-6, `${action} crosses the button at vertex ${i}`)
+      }
+      assert.ok(closest < 1e-6, 'the contact must stay centred throughout the spring stroke')
+    }
+    driver.update(0.4, state, master, brake, light, false, door)
+  }
+  for (const part of parts) part.dispose()
+  button.dispose()
+  driver.dispose()
 })
 
 test('both gloves are sewn continuously, with only the upper sleeve left open', () => {

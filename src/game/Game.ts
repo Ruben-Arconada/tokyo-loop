@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { Track, TrackOffsetCurve, CatenaryCurve, HILL_PEAK, EMBANKMENT, embankmentSurface, groundHeightAt, terrainRelief, trenchPortalOffset } from './Track'
 import { buildBallastBed, ribbonIndicesPlusFirst, nextWetness, wetMultiplier, SLEEPER_PITCH, SLEEPER_WOOD, SLEEPERS_PER_TILE, WET, type BedSample } from './trackBed'
+import { makeSleeperGeometry, makeSleeperTexture } from './sleeperTexture'
 import { makeBallastBedTexture } from './signage'
 import { arcStarts, arcVisible, SLEEPER_ARCS } from './trackArcs'
 import { focalPixels } from './projectedSize'
@@ -17,7 +18,8 @@ import { timeBuild } from './buildTimes'
 import { Precipitation } from './Precipitation'
 import { TrainConsist, CAB_OFFSET, CAR_OFFSETS, CONTACT_WIRE_Y } from './TrainConsist'
 import { TrainRide } from './trainRide'
-import { getRideMotion } from './rideSettings'
+import { getLampContact, getRideMotion } from './rideSettings'
+import { ReadingLamp } from './readingLamp'
 import { controlHaptic, railHaptic, stopRideHaptics } from './rideHaptics'
 import { interpolateLoopProgress, shortestLoopDelta, stepAlpha } from './renderInterp'
 import { CabInterior, CAB_FRAMING } from './CabInterior'
@@ -247,6 +249,7 @@ export class Game {
   private camera: THREE.PerspectiveCamera
   private track: Track
   private readonly ride: TrainRide
+  private readonly readingLamp = new ReadingLamp()
   private ambience: AmbienceTrack
   private glowCards!: GlowCards
   private train: Train
@@ -1180,6 +1183,7 @@ export class Game {
       this.loop.start()
     } else {
       this.loop.stop()
+      this.readingLamp.settle()
       stopRideHaptics()
     }
   }
@@ -1708,6 +1712,7 @@ export class Game {
     this.train.jumpToApproach(idx, UNITS_BEFORE)
     this.applyRailCondition(idx)
     this.ride.reset()
+    this.readingLamp.settle()
     this.driver.gestures.reset()
     stopRideHaptics()
     // The timetable is told the DISTANCE, not a share of the segment: the
@@ -2025,7 +2030,11 @@ export class Game {
     // little placement/size jitter and its own wood tone — and a warm honey
     // tint inside every station's stop zone so the braking area reads at a
     // glance from the cab.
-    const sleeperMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 })
+    const sleeperMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.95,
+      map: GFX.sleeperPlates ? makeSleeperTexture() : null,
+    })
     // Kept: rain darkens the boards together with the bed (updateTrackView).
     this.sleeperMat = sleeperMat
     // Not one pool but 48, each a contiguous run of boards — i.e. a contiguous
@@ -2039,7 +2048,7 @@ export class Game {
     // the same loop below with the same draws in the same order. Only which
     // mesh an instance lands in changes — the semantic fingerprint cannot
     // tell, and the structural one is supposed to.
-    const sleeperGeo = new THREE.BoxGeometry(3.4, 0.15, 0.95)
+    const sleeperGeo = makeSleeperGeometry(GFX.sleeperPlates)
     const arcStart = arcStarts(sleeperCount, SLEEPER_ARCS)
     const sleeperArcs: THREE.InstancedMesh[] = []
     for (let a = 0; a < SLEEPER_ARCS; a++) {
@@ -2643,6 +2652,7 @@ export class Game {
       doorsOpenAmount: this.train.doorsOpenAmount,
       nightFactor: this.dayNight.nightFactor,
       tunnelFactor: this.tunnelF,
+      lampDip: this.readingLamp.dip,
       // A closed winter sky presses the warmth harder — the amber must
       // survive even a whiteout JPEG (Yui, round 2).
       coldOutside: this.season === 'winter' ? 1 + 0.35 * this.dayNight.overcast : 0,
@@ -3885,9 +3895,13 @@ export class Game {
     // weather at running levels behind the menu. See pauseAudio.ts.
     const strike = this.ride.takeStrike()
     const rear = this.ride.takeRearStrike()
+    const lampContact = this.readingLamp.step(dt,
+      this.running && this.started && !preview && !this.probe && this.cameraMode === 'cab'
+        && GFX.cabCraft && GFX.cabFinish && getLampContact(),
+      this.train.speedKmh, this.ride.strikeTrailing ? 0 : strike, this.ride.strikeJoint)
     if (strike > 0) audio.setRailContact(this.ride.strikeJoint, this.ride.strikeTrailing)
     if (frameDrivesAmbient(this.running)) {
-      perfPhase('f:audio', () => audio.updateAmbient(this.train.speed01, this.train.brakeAmount01, this.dayNight.timeOfDay, this.train.doorsOpenAmount, mix.level, mix.pan, strike, mix.stationDistance, mix.trainDistance, rear))
+      perfPhase('f:audio', () => audio.updateAmbient(this.train.speed01, this.train.brakeAmount01, this.dayNight.timeOfDay, this.train.doorsOpenAmount, mix.level, mix.pan, strike, mix.stationDistance, mix.trainDistance, rear, lampContact))
       if (strike > 0 && !preview && !this.probe && this.cameraMode !== 'platform') railHaptic(this.train.speed01, strike)
     }
     this.controls.syncNotch(this.train.notch)
@@ -3918,7 +3932,7 @@ export class Game {
       o.doorPhase = doorPhase
       o.boardingProgress = this.train.boardingSeconds > 0 ? 1 - this.train.boardingRemaining / this.train.boardingSeconds : 1
       o.segmentProgress = segmentProgress
-      this.ui.updateTrain(o)
+      this.ui.updateTrain(o, this.running && this.started && !preview ? dt : 0)
       if (this.started && !this.probe) this.coach.update(this.train, doorPhase)
     })
   }

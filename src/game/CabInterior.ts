@@ -21,7 +21,7 @@ import { GlassRepaintGate, glassKeyFrost, glassKeyNight } from './glassRepaint'
 import type { CabFraming, CabInstrumentExtent } from './framing'
 import { provideCabInstruments } from './cabView'
 import type { Grip } from './CabDriver'
-import { CHARM, PAPER_WIDTH, WORKTOP, finishEnamel, paintHandleWell, paintLining } from './deskCraft.ts'
+import { CHARM, PAPER_WIDTH, WORKTOP, lampMask, finishEnamel, paintHandleWell, paintLining } from './deskCraft.ts'
 import { CabDoorControl } from './CabDoorControl.ts'
 import { mulberry32 } from './Rng.ts'
 
@@ -350,6 +350,7 @@ function makeDeskFinish(doorButton: boolean, patina: boolean, crafted: boolean):
     for (const x of [-GRIP_X, GRIP_X]) {
       paintHandleWell(ctx, WORKTOP.x + WORKTOP.w / 2 + x * sx, WORKTOP.y + (GRIP_Z - DESK_FAR_Z) * sy, sx, sy)
     }
+    lampMask(ctx, X)
   }
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
@@ -501,6 +502,8 @@ function measureCab0212(group: THREE.Group): Cab0212Report {
 }
 
 export interface CabInstrumentState {
+  /** Transient loss at the left shade only, independent of the instruments. */
+  lampDip?: number
   speedKmh: number
   notch: number
   /** 0 shut, 1 fully open — drives the 戸締 annunciator. */
@@ -730,6 +733,9 @@ export class CabInterior {
   private readonly destinationMat: THREE.MeshBasicMaterial
   private readonly gaugeGlow: THREE.MeshBasicMaterial[] = []
   /** The room's unlit materials, scaled together by one day/night/tunnel term. */
+  private timetableLight?: THREE.MeshBasicMaterial
+  private readonly readingLamp = { value: 0 }
+  private readonly lampDip = { value: 0 }
   private readonly roomMats: THREE.MeshBasicMaterial[] = []
   /**
    * The ones that also take the hour's colour (D3-2): the lining only —
@@ -819,6 +825,26 @@ export class CabInterior {
     // the train's heading, and it is brighter in sunlight than underground.
     const shellMat = new THREE.MeshBasicMaterial({ map: darkTex, vertexColors: true, toneMapped: false })
     const deskMat = new THREE.MeshBasicMaterial({ map: panelTex, vertexColors: true, toneMapped: false })
+    if (satin) {
+      deskMat.onBeforeCompile = shader => {
+        shader.uniforms.uReading = this.readingLamp
+        shader.uniforms.uDip = this.lampDip
+        // The bottom quarter of the atlas holds a separate 139px worktop.
+        // Isolate the left pool in both UV regions. Only the brightest part
+        // of the diffuser loses any of its baked daytime colour.
+        shader.fragmentShader = 'uniform float uReading, uDip;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+          #include <map_fragment>
+          float mask = 1.0 - diffuseColor.a;
+          float split = mix(.054, .5, step(.25, vMapUv.y));
+          float dip = uDip * (1.0 - smoothstep(split - .008, split + .008, vMapUv.x));
+          float lamp = mask * uReading * (1.0 - .42 * dip);
+          diffuseColor.rgb *= 1.0 - .26 * dip * smoothstep(.32, .62, mask);
+          diffuseColor.rgb *= 1.0 + lamp * vec3(3.75, 1.12, 0.18);
+          diffuseColor.rgb += lamp * vec3(.064, .019, .003);
+          diffuseColor.a = 1.0;
+        `)
+      }
+    }
     this.roomMats.push(shellMat, deskMat)
     this.skyMats.push(shellMat)
     this.disposables.push(shellMat, deskMat)
@@ -1329,6 +1355,19 @@ export class CabInterior {
     this.disposables.push(ann.geometry, annMat)
 
     const destMat = new THREE.MeshBasicMaterial({ map: makeDestinationTexture('---', GFX.cabNextLabel, this.flags.cabFinish, this.flags.cabPatina, this.flags.cabCraft), toneMapped: false })
+    if (this.flags.cabFinish && this.flags.cabCraft) {
+      destMat.onBeforeCompile = shader => {
+        shader.uniforms.uReading = this.readingLamp
+        shader.fragmentShader = 'uniform float uReading;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+          #include <map_fragment>
+          vec2 uv0 = vMapUv;
+          float y0 = uv0.y - 0.39*uv0.x + .26*uv0.x*uv0.x;
+          float light = smoothstep(.47,.49,y0)*(1.0-smoothstep(.55,.88,y0));
+          float edge = smoothstep(.02,.09,uv0.x)*(1.0-smoothstep(.78,.97,uv0.x));
+          diffuseColor.rgb += vec3(.022,.028,.032) * light * edge * (1.-.88*uReading);
+        `)
+      }
+    }
     const dest = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.14), destMat)
     const destMount = this.gaugeMount(0.95, BINNACLE_FACE, 0.02)
     dest.position.copy(destMount.pos)
@@ -1424,6 +1463,19 @@ export class CabInterior {
 
       // 段位表示 — seat the inlaid notches ON the drum. The old boxes
       // extended beyond the rim and appeared to float over the desk.
+      if (crafted) {
+        // Worn nickel surrounds on the spindles and contrasting screw heads.
+        for (const sign of [-1, 1]) {
+          const x = baseAt.x + .067 * sign
+          const z = baseAt.z + .061
+          const pin = new THREE.CircleGeometry(.010, 8).rotateX(-Math.PI / 2)
+          pin.userData.detent = sign === 1 ? 0xb9a77d : 0xe7d2a4
+          this.fittings.push(pin.translate(x, baseAt.y + .029, z))
+          const slot = new THREE.PlaneGeometry(.014, .003).rotateX(-Math.PI / 2).rotateY(sign * .6)
+          slot.userData.detent = 0x28251c
+          this.fittings.push(slot.translate(x, baseAt.y + .0298, z))
+        }
+      }
       const marks = sweepOut > 0 ? 6 : 9
       const angle = sweepOut > 0 ? powerAngle : brakeAngle
       for (let i = 0; i < marks; i++) {
@@ -1443,10 +1495,22 @@ export class CabInterior {
       this.group.add(pivot)
 
       const parts: THREE.BufferGeometry[] = []
-      const post = new THREE.CylinderGeometry(0.026, 0.032, spindle, 12)
-      post.translate(0, spindle / 2, 0)
+      const post = crafted ? new THREE.LatheGeometry([
+        new THREE.Vector2(.032, 0), new THREE.Vector2(.029, spindle + .014),
+        new THREE.Vector2(.024, spindle + .024), new THREE.Vector2(.016, spindle + .024),
+      ], 10) : new THREE.CylinderGeometry(0.026, 0.032, spindle, 12).translate(0, spindle / 2, 0)
       parts.push(post)
-      const arm = new THREE.CylinderGeometry(0.022, 0.022, armLen, 10)
+      const postEnd = post.getAttribute('position').count
+      let screwEnd = postEnd
+      let grooveEnd = postEnd
+      if (crafted) {
+        const screw = new THREE.CircleGeometry(.016, 10).rotateX(-Math.PI / 2)
+        const groove = new THREE.PlaneGeometry(.023, .0038).rotateX(-Math.PI / 2).rotateY(-.54)
+        parts.push(screw.translate(0, spindle + .024, 0), groove.translate(0, spindle + .0248, 0))
+        screwEnd += screw.getAttribute('position').count
+        grooveEnd = screwEnd + groove.getAttribute('position').count
+      }
+      const arm = new THREE.CylinderGeometry(0.022, 0.022, armLen, 10, 1, crafted)
       arm.rotateX(Math.PI / 2)
       arm.translate(0, spindle, -armLen / 2)
       parts.push(arm)
@@ -1457,12 +1521,12 @@ export class CabInterior {
             new THREE.Vector2(0.051, -0.024), new THREE.Vector2(0.051, 0.027),
             new THREE.Vector2(0.043, 0.041), new THREE.Vector2(0.034, 0.043),
             new THREE.Vector2(0.032, 0.038), new THREE.Vector2(0, 0.038),
-          ], 14)
+          ], crafted ? 13 : 14)
         : new THREE.SphereGeometry(0.052, 14, 10)
       knob.translate(0, spindle, -armLen)
       parts.push(knob)
 
-      const knobStart = post.getAttribute('position').count + arm.getAttribute('position').count
+      const knobStart = grooveEnd + arm.getAttribute('position').count
       const geo = merge(parts)
       bakeShading(geo, new THREE.Color(tint))
       if (finished) {
@@ -1477,7 +1541,9 @@ export class CabInterior {
           let k = 0.27 + 0.9 * Math.max(0, 0.78 * normal.getY(i) - 0.48 * normal.getX(i) + 0.4 * normal.getZ(i))
           if (crafted && c === steel) {
             const glint = Math.max(0, -.5 * normal.getX(i) + .866 * normal.getZ(i))
-            k = .74 * k + .76 * glint ** 12
+            k = .69 * k + .81 * glint ** 12
+            if (i < postEnd && y < -.06) k *= .57
+            if (i >= postEnd && i < grooveEnd) k = i < screwEnd ? .43 : .065
           }
           color.setXYZ(i, c.r * k, c.g * k, c.b * k)
         }
@@ -1536,10 +1602,10 @@ export class CabInterior {
             // Navy traction, oxblood brake. Two narrow rings of machined
             // alloy around each face catch the light from the windshield.
             if (drum === 'face') {
-              tint.setHex(x < 0 ? 0x3e555b : 0x6e4333)
-              tint.multiplyScalar(.22 + .95 * (dx * dx + dz * dz) + .42 * key)
+              tint.setHex(x < 0 ? 0x2d4648 : 0x69372b)
+              tint.multiplyScalar(.085 + 1.14 * (dx * dx + dz * dz) + .42 * key)
             } else if (drum === 'collar') {
-              tint.setHex(height > .1 ? 0x70685a : height > .095 ? 0xe7dcbf : 0x778784)
+              tint.setHex(height > .1 ? 0x6c5132 : height > .095 ? 0xf1d596 : 0x887556)
               const reflection = Math.max(0, .38 * dx + .924 * dz)
               tint.multiplyScalar(.32 + .46 * key + .91 * key ** 6 + .88 * reflection ** 12)
             } else {
@@ -1692,7 +1758,8 @@ export class CabInterior {
 
     // A dark lip at the near edge makes the desk read as a moulded assembly
     // rather than one uninterrupted horizontal plane.
-    accents.push(box(DESK_HALF_W * 1.98, 0.035, 0.035, 0, DESK_TOP + 0.047, DESK_NEAR_Z - 0.015))
+    const rim = box(DESK_HALF_W * 1.98, 0.035, 0.035, 0, DESK_TOP + 0.047, DESK_NEAR_Z - 0.015, crafted ? [6,1,1] : undefined)
+    accents.push(rim)
 
     if (this.flags.cabDriver) {
       const base = this.gaugeMount(-0.045, BINNACLE_T / 2)
@@ -1718,6 +1785,15 @@ export class CabInterior {
             color.setXYZ(i, k * 0.89, k, k * 1.03)
           }
         }
+        if (crafted && piece === rim) {
+          const pos = accentGeo.getAttribute('position')
+          for (let i = at; i < end; i++) {
+            const t = pos.getX(i)
+            const wear = .69 * Math.exp(-((t + .65) ** 2) / .128) + .50 * Math.exp(-((t - .59) ** 2) / .096)
+            const k = normal.getY(i) > .7 ? 1 : Math.max(0, normal.getZ(i)) * .37
+            color.setXYZ(i, .018 + k * (.055 + .16 * wear), .023 + k * (.048 + .092 * wear), .02 + k * (.036 + .045 * wear))
+          }
+        }
         at = end
       }
     }
@@ -1740,6 +1816,7 @@ export class CabInterior {
       this.group.add(mesh)
       this.roomMats.push(material)
       this.disposables.push(geometry, texture, material)
+      return material
     }
 
     // Switch labels under the annunciators, in the normal driving view.
@@ -1773,7 +1850,7 @@ export class CabInterior {
       patch.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5])
       patch.computeVertexNormals()
       patch.rotateZ(-.055).translate(-INNER_HALF_W + .11, -.18, z + .024)
-      addMappedPlane(merge([sheet, patch]), paperTex, new THREE.Vector3(), new THREE.Euler())
+      this.timetableLight = addMappedPlane(merge([sheet, patch]), paperTex, new THREE.Vector3(), new THREE.Euler())
     } else addMappedPlane(sheet, paperTex, timetable.pos, new THREE.Euler(-BINNACLE_TILT, 0, 0))
 
     // Side-wall line-voltage/speaker/safety assemblies. Both share one merged
@@ -2188,8 +2265,12 @@ export class CabInterior {
     // ONE term for the whole room (cabRoomMultiplier): dimming and winter's
     // warmth; and, under `?cabsky=on`, the hour's colour on the lining —
     // the same luma, so the room still dims and warms as one.
+    const dark = Math.max(s.tunnelFactor, s.nightFactor)
+    this.readingLamp.value = .045 + .955 * dark
+    this.lampDip.value = s.lampDip ?? 0
     cabRoomMultiplier(s, false, ROOM)
     for (const m of this.roomMats) m.color.setRGB(ROOM.r, ROOM.g, ROOM.b)
+    this.timetableLight?.color.setRGB(ROOM.r + .36 * dark, ROOM.g + .18 * dark, ROOM.b + .065 * dark)
     if (this.flags.cabSky) {
       cabRoomMultiplier(s, true, LINING)
       for (const m of this.skyMats) m.color.setRGB(LINING.r, LINING.g, LINING.b)

@@ -43,6 +43,8 @@ La vista **Amplia** muestra el pupitre completo cuando cabe. Puedes cambiarla en
 
 En **Pausa → Balanceo del tren** elige Normal, Suave o Ninguno. Suave reduce el movimiento a la mitad. Si el dispositivo pide reducir el movimiento, el juego empieza en Ninguno hasta que elijas otra opción. Cada coche responde a las curvas y a las irregularidades del trazado. La cabina cabecea al acelerar y al frenar. El ajuste conserva las distancias de frenada, la puntuación y el horario.
 
+En **Pausa → Luz de lectura** elige **Estable** o **Parpadeo y zumbido**. En marcha, al pasar por algunas juntas, baja un instante la luz sobre los interruptores de la izquierda y se oye un zumbido suave. Los instrumentos y el visor mantienen su iluminación. Si el dispositivo pide reducir el movimiento, la luz empieza en Estable. Puedes cambiarla por separado del balanceo y se guarda tu elección.
+
 En **Pausa → Vibración** puedes desactivar los pulsos de la vía, palanca y puertas sin silenciar el sonido. Solo aparece en entornos con una API compatible. En Safari de iPhone, incluido el acceso de la pantalla de inicio, se mantienen el sonido y el balanceo. La [app de prueba para iOS](ios/README.md) incorpora la respuesta táctil nativa para hardware compatible.
 
 El sonido y los pulsos siguen los dos ejes del primer bogie al cruzar juntas espaciadas unas 25 unidades en el circuito. El bogie trasero del primer coche añade un segundo par de golpes amortiguados. La suspensión se integra a 60 Hz por separado en los tres coches. El movimiento del asiento desplaza la vista respecto al pupitre. Puedes reducirlo o desactivarlo en Pausa. Para comparar con la cámara rígida, `?ride=off` desactiva el movimiento visual durante esa visita y conserva la preferencia guardada.
@@ -50,6 +52,8 @@ El sonido y los pulsos siguen los dos ejes del primer bogie al cruzar juntas esp
 Toca el reloj para abrir **Atmósfera**. La conducción y la puntualidad se detienen mientras eliges hora, estación del año o clima. Desde Pausa, «Listo» vuelve a Pausa. **Fijar hora** conserva la luz elegida entre partidas. La meteorología sigue su propio ritmo. El ciclo «Viaje» dura 26 min 40 s, el clásico 8 min y el rápido 2 min.
 
 El horario contempla la pendiente en suelo mojado o nevado y deja completar los embarques largos. Al cambiar el clima en marcha, el nuevo agarre y el horario de conducción se aplican juntos en el siguiente tramo. La indicación de cabina muestra el agarre que realmente tiene el tren.
+
+El aviso de adherencia muestra la instrucción completa durante seis segundos de juego y después conserva la velocidad recomendada y el estado del carril. Vuelve a ampliarse al cambiar la recomendación. En la bajada a Shirakawa-go, por ejemplo, el aviso de hielo indica **≤35 km/h**.
 
 ### Escucha desde cada cámara
 
