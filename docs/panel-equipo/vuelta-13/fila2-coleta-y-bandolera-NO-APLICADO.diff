@@ -1,0 +1,224 @@
+diff -ruN a/src/game/Passengers.ts b/src/game/Passengers.ts
+--- a/src/game/Passengers.ts	2026-12-11 20:40:48
++++ b/src/game/Passengers.ts	2026-12-11 20:40:48
+@@ -224,7 +224,7 @@
+ 
+ // ————— Sprite sheet drawing —————
+ 
+-interface Variant {
++export interface Variant {
+   skin: string
+   hair: string
+   hairStyle: 'short' | 'bob' | 'bun' | 'cap' | 'gray' | 'ponytail'
+@@ -253,7 +253,7 @@
+   umbrella?: string
+ }
+ 
+-const VARIANTS: Variant[] = [
++export const VARIANTS: Variant[] = [
+   // salaryman — navy suit, briefcase
+   { skin: '#f0c8a8', hair: '#26221f', hairStyle: 'short', top: '#2c3444', topShade: '#232a38', collar: '#f2f2ec', bottom: '#2c3444', bottomStyle: 'pants', bag: 'briefcase', bagColor: '#4a3527', build: 1.0, stature: 1.0, umbrella: PASSENGER_UMBRELLAS[0] },
+   // office worker — gray blazer, tote
+@@ -316,6 +316,14 @@
+ 
+ /** Head + hair, shared by both poses. `dir` 0 = facing viewer, 1 = profile facing +x. */
+ function drawHead(ctx: CanvasRenderingContext2D, v: Variant, cx: number, cy: number, r: number, dir: number) {
++  if (v.hairStyle === 'ponytail' && dir === 0) {
++    // Tied at the back, the ponytail the profile shows down to the nape is, from the front, hair BEHIND the head:
++    // dark on both sides of the face from the temples to the neck. It was a knot on the crown over the fringe —
++    // a hat's crown and brim at the size the street is seen (a head is 5–8 px from the cab), and a girl who
++    // looked away and back turned into «un hombre con sombrero» (the blind look, Nara 8:00).
++    ctx.fillStyle = v.hair
++    rr(ctx, cx - r - 2.5, cy - r * 0.1, (r + 2.5) * 2, r * 1.2, 5)
++  }
+   ctx.fillStyle = v.skin
+   ctx.beginPath()
+   ctx.arc(cx, cy, r, 0, Math.PI * 2)
+@@ -358,8 +366,8 @@
+   }
+   if (v.hairStyle === 'ponytail') {
+     ctx.fillStyle = v.hair
+-    if (dir === 0) rr(ctx, cx - 3, cy - r - 4, 6, 5, 2.5)
+-    else rr(ctx, cx - r - 6, cy - r * 0.4, 6, r * 1.6, 3)
++    // In profile, the tail; from the front it hangs behind the head (drawn first, above).
++    if (dir !== 0) rr(ctx, cx - r - 6, cy - r * 0.4, 6, r * 1.6, 3)
+   }
+ }
+ 
+@@ -542,6 +550,16 @@
+   ctx.fillStyle = v.top
+   rr(ctx, -torsoW / 2, -(hipY - shoulderY), torsoW, coatHem - shoulderY, 7)
+   ctx.restore()
++  // A satchel is worn across the body in every view: its strap from the shoulder to the bag at the hip (the front
++  // draws it too — without it the turn swapped a strapped figure for a strapless one).
++  if (v.bag === 'satchel') {
++    ctx.strokeStyle = v.bagColor!
++    ctx.lineWidth = 3.5
++    ctx.beginPath()
++    ctx.moveTo(cx + torsoW * 0.3, shoulderY + 1)
++    ctx.lineTo(cx - torsoW / 2 + 2, hipY - 10)
++    ctx.stroke()
++  }
+   // Near arm over the torso.
+   limb(armNear, 8 * v.build, hipY - shoulderY - 8, v.topShade, false, false)
+   // Hand luggage swings with the near arm.
+@@ -976,7 +994,7 @@
+   return BASE_ROWS + (kids ? KID_ROWS.length : 0)
+ }
+ 
+-function makePassengerSheet(wet = false, bikes = false, kids = false): THREE.CanvasTexture {
++export function makePassengerSheet(wet = false, bikes = false, kids = false): THREE.CanvasTexture {
+   const rows = sheetRows(kids)
+   const canvas = document.createElement('canvas')
+   canvas.width = SPRITE_COLS * CELL_W
+diff -ruN a/test/passengerSheet.test.ts b/test/passengerSheet.test.ts
+--- a/test/passengerSheet.test.ts	1970-01-01 00:00:00
++++ b/test/passengerSheet.test.ts	2026-12-11 20:40:48
+@@ -0,0 +1,147 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { register } from 'node:module'
++import { installRecordingDocument } from './support/recordingCanvas.ts'
++
++// ————————————————————————————————————————————————————————————————
++// A figure that turns is still the same person.
++//
++// A street stander's look (streetLife idle/showLook) and the platform's
++// glances swap a row's front cell (0, 1) for its profile (3, 5) and back, in
++// sight, a few times a minute. Both cells are painted from the same Variant,
++// so the colours always matched; the SHAPES did not. The high-school girl
++// (row 2) wore her ponytail as a knot on the crown of the front cell, over
++// the flat fringe every front head has — a bowler's crown and brim — and her
++// satchel's strap only from the front. Three of five blind judges saw her,
++// at Nara 8:00 from the cab, «cambia de aspecto de golpe … un hombre con
++// sombrero» and back.
++//
++// The sheet is artwork of fixed seed: the fix repaints row 2 and nothing
++// else. Node has no canvas, so the sheet paints into the recording stand-in
++// and the transcript of calls is the picture.
++// ————————————————————————————————————————————————————————————————
++
++// Passengers' imports name their modules without an extension (Vite resolves them): so does this loader.
++register(
++  'data:text/javascript,' +
++    encodeURIComponent(`
++export async function resolve(specifier, context, next) {
++  try { return await next(specifier, context) } catch (error) {
++    if (/^\\.\\.?\\//.test(specifier) && !/\\.[cm]?[jt]s$/.test(specifier)) return next(specifier + '.ts', context)
++    throw error
++  }
++}`),
++)
++const canvases = installRecordingDocument()
++;(globalThis as { window?: unknown }).window = { location: { search: '' } }
++const { makePassengerSheet, VARIANTS } = await import('../src/game/Passengers.ts')
++
++const CELL_W = 128
++const CELL_H = 192
++const PONYTAIL_ROW = VARIANTS.findIndex((v) => v.hairStyle === 'ponytail')
++
++/** The sheet's transcript, cut into its cells (the maker's own save/translate per cell). */
++function cells(wet: boolean, bikes: boolean, kids: boolean) {
++  const first = canvases.length
++  makePassengerSheet(wet, bikes, kids)
++  const [canvas] = canvases.splice(first)
++  const out = new Map<string, string[]>()
++  let depth = 0
++  let cur: string[] | null = null
++  const lines = canvas.lines
++  for (let k = 0; k < lines.length; k++) {
++    const line = lines[k]
++    if (line === 'save()') {
++      depth++
++      const m = depth === 1 ? /^translate\((\d+),(\d+)\)$/.exec(lines[k + 1] ?? '') : null
++      if (m) {
++        cur = []
++        out.set(`${Number(m[2]) / CELL_H},${Number(m[1]) / CELL_W}`, cur)
++        k++
++        continue
++      }
++    } else if (line === 'restore()') {
++      depth--
++      if (depth === 0) {
++        cur = null
++        continue
++      }
++    }
++    cur?.push(line)
++  }
++  return { size: `${canvas.width}x${canvas.height}`, cells: out }
++}
++
++const digestOf = (parts: string[]) => createHash('sha256').update(parts.join('\n')).digest('hex').slice(0, 16)
++
++// Recorded from acbb7ab's makePassengerSheet (the published sheet), every cell but row 2's, in sheet order.
++const PUBLISHED_BUT_ROW_2: Record<string, string> = {
++  'dry,nobikes,nokids': '05476a00c431c99c',
++  'dry,bikes,kids': '6d33cb65822ac949',
++  'wet,bikes,kids': '396e0f64c7958ef7',
++}
++
++test('the fix repaints the ponytail row only: same sheet size, every other cell painted as published', () => {
++  assert.equal(PONYTAIL_ROW, 2)
++  for (const [key, want] of Object.entries(PUBLISHED_BUT_ROW_2)) {
++    const [w, b, k] = key.split(',')
++    const sheet = cells(w === 'wet', b === 'bikes', k === 'kids')
++    assert.equal(sheet.size, `${6 * CELL_W}x${(k === 'kids' ? 11 : 9) * CELL_H}`)
++    const parts: string[] = []
++    for (const [cell, lines] of sheet.cells) if (!cell.startsWith(`${PONYTAIL_ROW},`)) parts.push(cell, ...lines)
++    assert.equal(digestOf(parts), want, `${key}: a row other than the ponytail's painted differently`)
++  }
++})
++
++test('a satchel is worn across the body in every view: its strap is stroked in the front and in the profile cells', () => {
++  const { cells: all } = cells(false, true, true)
++  VARIANTS.forEach((v, row) => {
++    if (v.bag !== 'satchel') return
++    for (let col = 0; col < 6; col++) {
++      const lines = all.get(`${row},${col}`)!
++      const k = lines.indexOf(`strokeStyle=${JSON.stringify(v.bagColor)}`)
++      assert.ok(k >= 0 && lines.indexOf('stroke()', k) > k, `row ${row} col ${col}: the satchel's strap is missing`)
++    }
++  })
++})
++
++/**
++ * How high a head's hair (or cap) reaches above the skull's centre, in one cell: the highest point of every path
++ * filled in the hair's or cap's colour, less the centre of the head (the one full circle of radius 16 in skin).
++ */
++function crownRise(lines: string[], hair: string[], skin: string): number {
++  let fill = ''
++  let pts: number[] = []
++  let top = Infinity
++  let head = NaN
++  const nums = (l: string) => l.slice(l.indexOf('(') + 1, -1).split(',').map(Number)
++  for (const l of lines) {
++    if (l.startsWith('fillStyle=')) fill = JSON.parse(l.slice('fillStyle='.length))
++    else if (l === 'beginPath()') pts = []
++    else if (l.startsWith('moveTo(') || l.startsWith('lineTo(')) pts.push(nums(l)[1])
++    else if (l.startsWith('arcTo(')) pts.push(nums(l)[1], nums(l)[3])
++    else if (l.startsWith('arc(')) {
++      const [, cy, r, a0, a1, ccw] = nums(l)
++      if (r === 16 && a0 === 0 && Math.abs(a1 - Math.PI * 2) < 1e-9 && fill === skin) head = cy
++      // Sample the arc as drawn (anticlockwise when its last argument says so).
++      const end = ccw ? (a1 > a0 ? a1 - Math.PI * 2 : a1) : a1 < a0 ? a1 + Math.PI * 2 : a1
++      for (let s = 0; s <= 64; s++) pts.push(cy + r * Math.sin(a0 + ((end - a0) * s) / 64))
++      // …and its top exactly, when the arc passes over it (angle 3π/2 in canvas terms).
++      const [lo, hi] = end > a0 ? [a0, end] : [end, a0]
++      for (let k = -2; k <= 2; k++) if (lo <= Math.PI * 1.5 + k * Math.PI * 2 && Math.PI * 1.5 + k * Math.PI * 2 <= hi) pts.push(cy - r)
++    } else if (l === 'fill()' && hair.includes(fill)) for (const y of pts) top = Math.min(top, y)
++  }
++  assert.ok(Number.isFinite(head) && Number.isFinite(top))
++  return head - top
++}
++
++test('nothing on a head stands higher from the front than in profile (a ponytail is no knot on the crown)', () => {
++  const { cells: all } = cells(false, true, true)
++  VARIANTS.forEach((v, row) => {
++    const hair = [v.hair, ...(v.capColor ? [v.capColor] : [])]
++    const front = Math.max(...[0, 1].map((c) => crownRise(all.get(`${row},${c}`)!, hair, v.skin)))
++    const profile = Math.min(...[2, 3, 4, 5].map((c) => crownRise(all.get(`${row},${c}`)!, hair, v.skin)))
++    assert.ok(front <= profile + 1e-6, `row ${row} (${v.hairStyle}): from the front the head rises ${front.toFixed(2)} over its centre, in profile ${profile.toFixed(2)}`)
++  })
++})

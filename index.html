@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="es">
+<!-- lang="en" is only the static default; the game sets the real language at runtime. -->
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#0a0a12" />
-    <meta name="description" content="Japan Loop — conduce un tren por un Japón en miniatura: templos, aldeas, neón y mar en un solo anillo 3D, con ciclo día/noche completo y melodías originales en cada estación. Juego de fans, sin afiliación con ninguna compañía ferroviaria." />
+    <meta name="description" lang="en" content="Japan Loop — drive a train round a miniature Japan: temples, villages, neon and sea on a single 3D loop, with a full day and night cycle and an original melody at every station. An independent game with an original world and original music; not affiliated with any railway company." />
     <link rel="manifest" href="./manifest.webmanifest" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -15,16 +15,285 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Japan Loop — ジャパンループ Driver" />
-    <meta property="og:description" content="Un paseo por Japón en un solo anillo: de Kiyomizu a la costa de Kamakura, del neón de Dōtonbori al túnel bajo la ciudad." />
+    <meta property="og:description" lang="en" content="One loop round Japan: from Kiyomizu to the coast at Kamakura, from the neon of Dōtonbori to the tunnel under the city." />
     <meta property="og:url" content="https://ruben-arconada.github.io/tokyo-loop/" />
     <meta property="og:image" content="https://ruben-arconada.github.io/tokyo-loop/icons/ogimage.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <title>Japan Loop — ジャパンループ Driver</title>
+    <!--
+      The boot shell's styles, inline on purpose. They dress what is on screen
+      BEFORE the stylesheet and the bundle arrive (the splash), and what is on
+      screen when they never do or the game cannot run (the error screens,
+      built by src/boot). Neither may depend on a file that might not load.
+      Old-engine CSS only in the parts the static failure message needs: that
+      message exists precisely for browsers too old to run the game.
+    -->
+    <style>
+      html, body { margin: 0; height: 100%; background: #05060a; }
+      .boot-screen {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        padding: 24px;
+        overflow-y: auto;
+        /* style.css turns touch gestures off page-wide for the game; a long
+           message on a small phone still has to scroll. */
+        touch-action: pan-y;
+        background: #05060a;
+        color: #f5f5f5;
+        font-family: 'Hiragino Sans', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+        text-align: center;
+        -webkit-text-size-adjust: 100%;
+      }
+      .boot-done { opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+      .boot-card { width: 100%; max-width: 420px; margin: auto; }
+      .boot-title { margin: 0 0 22px; font-size: 26px; line-height: 1.25; font-weight: 700; }
+      .boot-title-en { display: block; margin-top: 4px; font-size: 14px; font-weight: 400; letter-spacing: 0.08em; color: #b9b9bd; }
+      .boot-error .boot-title { margin-bottom: 12px; font-size: 20px; }
+      .boot-bar { max-width: 220px; height: 3px; margin: 0 auto 14px; overflow: hidden; border-radius: 3px; background: #23252e; }
+      .boot-bar i { display: block; width: 40%; height: 100%; border-radius: 3px; background: #8fc31f; animation: boot-slide 1.1s ease-in-out infinite alternate; }
+      @keyframes boot-slide { from { transform: translateX(-30%); } to { transform: translateX(180%); } }
+      @media (prefers-reduced-motion: reduce) { .boot-bar i { width: 100%; opacity: 0.55; animation: none; } }
+      .boot-status { margin: 0; font-size: 13px; line-height: 1.5; color: #b9b9bd; }
+      .boot-text { margin: 0 0 14px; font-size: 14px; line-height: 1.6; color: #d2d2d6; }
+      .boot-btn {
+        display: inline-block;
+        min-width: 200px;
+        min-height: 48px;
+        margin-top: 8px;
+        padding: 12px 20px;
+        border: 0;
+        border-radius: 12px;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        background: #ffce4a;
+        color: #201a00;
+        cursor: pointer;
+      }
+      .boot-detail { margin: 20px 0 0; font: 600 10px/1.5 ui-monospace, 'SF Mono', monospace; color: #7d7d84; word-break: break-word; -webkit-user-select: text; user-select: text; }
+      .boot-fail { display: none; }
+      .boot-failed .boot-bar, .boot-failed .boot-status { display: none; }
+      .boot-failed .boot-fail { display: block; }
+      .boot-notice {
+        position: fixed;
+        z-index: 90;
+        top: 12px;
+        top: max(12px, env(safe-area-inset-top));
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        box-sizing: border-box;
+        width: max-content;
+        max-width: 92vw;
+        padding: 8px 8px 8px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 12px;
+        background: rgba(14, 16, 24, 0.95);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+        color: #f5f5f5;
+        font: 13px/1.4 'Hiragino Sans', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+        text-align: left;
+      }
+      .boot-notice-btn { flex: none; min-height: 36px; padding: 6px 12px; border: 0; border-radius: 8px; font: inherit; font-weight: 700; background: #ffce4a; color: #201a00; cursor: pointer; }
+      .boot-notice-x { padding: 6px 10px; background: transparent; color: #b9b9bd; font-size: 18px; line-height: 1; }
+      /* Shared railway title. Kept in the shell so the first frame and
+         the playable title screen use the same art, even before JS arrives. */
+      #boot-splash, .start-overlay.overlay { background: #060a15; padding: 0; touch-action: pan-y; }
+      #boot-splash { -webkit-user-select: none; user-select: none; }
+      .jl-departure {
+        display: grid;
+        width: 100%;
+        max-width: 1280px;
+        min-height: 100%;
+        box-sizing: border-box;
+        margin: auto;
+        grid-template-columns: 54% 46%;
+        align-items: center;
+        overflow: hidden;
+        color: #f7f8fb;
+        text-align: center;
+        background: radial-gradient(ellipse at 38% 50%, #12213b66, transparent 70%);
+      }
+      .jl-illustration {
+        width: 114%;
+        position: relative;
+        margin: 0 -7%;
+        aspect-ratio: 1;
+        background: url('/icons/icon-512.png') center / cover no-repeat;
+        -webkit-mask-image: radial-gradient(ellipse 51% 51% at 50% 50%, #000 61%, transparent 98%);
+        mask-image: radial-gradient(ellipse 51% 51% at 50% 50%, #000 61%, transparent 98%);
+        pointer-events: none;
+      }
+      .jl-departure-body {
+        z-index: 1;
+        width: min(390px, 100%);
+        box-sizing: border-box;
+        justify-self: center;
+        padding: max(14px, env(safe-area-inset-top)) 24px max(14px, env(safe-area-inset-bottom)) 10px;
+      }
+      .jl-brand {
+        font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+        margin: 0;
+        font-size: clamp(38px, 6vw, 62px);
+        font-weight: 900;
+        letter-spacing: -.043em; word-spacing: .06em;
+        line-height: 1.08;
+        white-space: nowrap;
+      }
+      .jl-brand b { font-weight: inherit; }
+      .jl-brand span {
+        font: 800 clamp(12px, 1.6vw, 15px)/1.45 'Hiragino Sans', sans-serif;
+        letter-spacing: .24em;
+        color: #c0ef66;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin-bottom: .42em;
+      }
+      .jl-brand span::before, .jl-brand span::after {
+        content: ''; width: 2em; height: 2px; background: currentColor;
+      }
+      #boot-splash .boot-bar { margin: 28px auto 12px; height: 4px; background: #28334a; }
+      #boot-splash .boot-bar i { background: #c0ef66; }
+      #boot-splash .boot-status { color: #cad3e2; }
+      #boot-splash.boot-failed .jl-illustration { display: none; }
+      #boot-splash.boot-failed .jl-departure { display: flex; padding: 24px; }
+      #boot-splash.boot-failed .jl-departure-body { margin: auto; padding: 0; }
+      #boot-splash.boot-failed .jl-brand { font-size: 30px; margin-bottom: 22px; }
+      @media (min-aspect-ratio: 1/1) and (orientation: landscape) {
+        .jl-departure { padding-right: env(safe-area-inset-right); padding-left: env(safe-area-inset-left); }
+        .jl-illustration {
+          justify-self: center; margin: 0; width: min(114%, 100vh, 760px);
+        }
+      }
+      @media (max-aspect-ratio: 1/1) {
+        .jl-departure { grid-template-columns: 100%; grid-template-rows: 1fr auto; align-content: center; }
+        .jl-illustration {
+          grid-row: 1; align-self: stretch; justify-self: center; width: min(124%, 78vh, 700px);
+          margin: 0; aspect-ratio: auto; min-height: 145px;
+          background-size: cover; background-position: center 54%;
+          -webkit-mask-image: linear-gradient(transparent, black 12%, black 70%, transparent);
+          mask-image: linear-gradient(transparent, black 12%, black 70%, transparent);
+        }
+        .jl-departure-body { grid-row: 2; padding: 0 24px max(16px, env(safe-area-inset-bottom)); margin-top: -28px; }
+        .jl-brand { font-size: clamp(42px, 13vw, 62px); }
+        #boot-splash .jl-departure-body { padding-bottom: 17vh; }
+      }
+      @media (max-aspect-ratio: 1/1) and (min-aspect-ratio: 3/4) {
+        .jl-illustration { background-size: contain; -webkit-mask-image: radial-gradient(closest-side, black 68%, transparent); mask-image: radial-gradient(closest-side, black 68%, transparent); }
+        .jl-departure-body { margin-top: 0; }
+      }
+      @media (orientation: landscape) and (max-width: 720px) {
+        .jl-brand { font-size: clamp(29px, 5vw, 35px); }
+      }
+      @media (max-height: 470px) and (min-aspect-ratio: 1/1) {
+        .jl-brand { font-size: clamp(32px, 11vh, 52px); }
+        .jl-brand span { margin-bottom: .18em; }
+        .jl-departure-body { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(5px, env(safe-area-inset-bottom)); }
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>
+
+    <!--
+      Splash. Static HTML, so it is on screen while ~900 kB of script download
+      and while the world is built (synchronously, several seconds on a modest
+      phone) — where there used to be a black page. src/boot removes it when
+      Game has drawn its first frame. The position is a style ATTRIBUTE so no
+      CSS minifier can rewrite it into something an old WebView cannot read.
+    -->
+    <div id="boot-splash" class="boot-screen" style="position: fixed; top: 0; right: 0; bottom: 0; left: 0">
+      <div class="jl-departure">
+        <div class="jl-illustration" aria-hidden="true"></div>
+        <div class="jl-departure-body">
+        <h1 class="jl-brand"><span lang="ja">ジャパンループ</span><b lang="en">Japan Loop</b></h1>
+        <div class="boot-bar" aria-hidden="true"><i></i></div>
+        <p id="boot-status" class="boot-status" role="status">Loading… · <span lang="ja">読み込み中…</span> · <span lang="es">Cargando…</span></p>
+        <!-- Shown by the script below when the bundle never runs. All three
+             languages at once: that script is deliberately too small to carry
+             a way of choosing one. -->
+        <div class="boot-fail">
+          <p class="boot-text">Japan Loop could not start. Check your connection and reload. If it keeps failing, this browser may be too old for the game, which needs WebGL 2.</p>
+          <p class="boot-text" lang="ja">Japan Loop を起動できませんでした。通信環境を確認して、再読み込みしてください。解決しない場合は、このブラウザが古く、ゲームに必要な WebGL 2 に対応していない可能性があります。</p>
+          <p class="boot-text" lang="es">Japan Loop no ha podido arrancar. Comprueba la conexión y recarga. Si sigue fallando, puede que este navegador sea demasiado antiguo para el juego, que necesita WebGL 2.</p>
+          <button type="button" id="boot-reload" class="boot-btn">Reload · <span lang="ja">再読み込み</span> · <span lang="es">Recargar</span></button>
+        </div>
+        </div>
+      </div>
+    </div>
+    <noscript>
+      <div class="boot-screen" style="position: fixed; top: 0; right: 0; bottom: 0; left: 0">
+        <div class="boot-card">
+          <h1 class="boot-title"><span lang="ja">ジャパンループ</span><span class="boot-title-en">Japan Loop</span></h1>
+          <p class="boot-text">Japan Loop needs JavaScript to run.</p>
+          <p class="boot-text" lang="ja">Japan Loop の実行には JavaScript が必要です。</p>
+          <p class="boot-text" lang="es">Japan Loop necesita JavaScript para funcionar.</p>
+        </div>
+      </div>
+    </noscript>
+
+    <!--
+      The last net, for the one failure no module can report: the bundle not
+      running at all — the download failed, or the engine is too old to parse
+      it (or to load modules in the first place). Classic script and ES5 on
+      purpose, so that exactly those engines can still run THIS.
+      Once src/main.ts starts it sets phase to 'module' and this stands down.
+    -->
+    <script>
+      (function () {
+        var boot = (window.__jlBoot = { phase: 'html' })
+        function fail() {
+          if (boot.phase !== 'html') return
+          boot.phase = 'failed'
+          var splash = document.getElementById('boot-splash')
+          if (splash) splash.className += ' boot-failed'
+        }
+        // The guarantee: 'load' fires only after the module script has run or
+        // has failed for good — a missing file, a syntax this engine cannot
+        // parse, an engine with no modules at all. If the bundle has not taken
+        // over by then, it never will.
+        window.addEventListener('load', fail)
+        // The same verdict sooner, when the browser says why. Capturing: a
+        // script that fails to DOWNLOAD fires 'error' on its own element and
+        // never bubbles; an exception while the bundle is evaluated targets
+        // window instead.
+        // Only OUR files count. On a slow connection this page sits here for
+        // seconds, and a browser extension's script failing in that time (its
+        // own file, or one it injected) used to put «could not start» on
+        // screen over a download that was going fine. "Script error." from
+        // another origin arrives with neither a file nor an object, and says
+        // nothing about us either. Whatever this is too strict about, 'load'
+        // above still catches.
+        var origin = location.origin || location.protocol + '//' + location.host
+        function ours(url) {
+          return typeof url === 'string' && url.indexOf(origin) === 0
+        }
+        window.addEventListener('error', function (e) {
+          var t = e.target
+          if (t && t !== window) {
+            if (t.tagName === 'SCRIPT' && ours(t.src)) fail()
+          } else if (e.filename ? ours(e.filename) : e.error) {
+            fail()
+          }
+        }, true)
+        var reload = document.getElementById('boot-reload')
+        if (reload) reload.onclick = function () { location.reload() }
+      })()
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

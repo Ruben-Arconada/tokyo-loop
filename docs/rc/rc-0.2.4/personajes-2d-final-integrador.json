@@ -1,0 +1,461 @@
+{
+ "que": "Lo que hizo el integrador después de la medida final de los personajes 2D: la batería con el cambio de vite.config.ts y la verificación adversarial del informe antes del panel",
+ "fecha": "2026-12-11",
+ "codigoQueSeJuzga": "61b47a6",
+ "publicado": "3e39ec6",
+ "cambioDespuesDeLaMedida": {
+  "fichero": "vite.config.ts",
+  "que": "buildStamp pide el commit al propio árbol (cwd = directorio de la config) en vez de al directorio desde el que se lanzó vite; dos líneas de código y su comentario. No toca src ni test.",
+  "porQue": "El verificador de coste encontró que los dos servidores de desarrollo llevaban la etiqueta eb38a2b (ver personajes-2d-final-coste.json → _verificacion.defectosNuevos)."
+ },
+ "bateria": [
+  {
+   "arbol": "61b47a6",
+   "tsc": 0,
+   "npmTest": "1205/1205",
+   "duration_ms": 55361,
+   "reloj_s": 59.15,
+   "fuente": "personajes-2d-remate.json → integrador"
+  },
+  {
+   "arbol": "61b47a6 + vite.config.ts (primera pasada)",
+   "tsc": 0,
+   "npmTest": "1205/1205",
+   "duration_ms": 54427,
+   "reloj_s": 57.91
+  },
+  {
+   "arbol": "61b47a6 + vite.config.ts (árbol que se confirma)",
+   "tsc": 0,
+   "npmTest": "1205/1205",
+   "duration_ms": 54147,
+   "reloj_s": 57.65,
+   "build": "npm run build correcto"
+  }
+ ],
+ "verificacionDelInforme": {
+  "que": "Cuatro verificadores adversariales (solo lectura) contrastaron el informe, SISTEMAS-0.2.4.md §23, AGENTS.md (Personajes 13–17 y 0.2.4 punto 12), el LEEME de las hojas y el comentario de vite.config.ts con sus fuentes.",
+  "afirmacionesComprobadas": 406,
+  "discrepancias": 32,
+  "omisiones": 27,
+  "marcadasFalsas": 3,
+  "estado": "Todas las discrepancias y las omisiones que importaban están corregidas en el informe, §23, AGENTS.md, el LEEME y el comentario de vite.config.ts antes de confirmar.",
+  "tramos": [
+   {
+    "tramo": "Cabecera, §0, §1 (tabla), §2 (16 commits + shortstat), §3 (fusibles), §5, §7; más comprobaciones de árbol (diff src/test, antepasado, versión, cita de Rubén, ×4/×3)",
+    "afirmacionesComprobadas": 58,
+    "discrepancias": [
+     {
+      "donde": "informe-personajes-2d.md, §1, fila «Bullicioso en ciudad, sosegado en lo rural», columna La prueba",
+      "dice": "Cabina a las 8:00: ciudad 15–34 vistos y **19,1–36,7** movimientos/s; rural 5–15 y **2,9–10,9**",
+      "deberiaDecir": "Esos rangos son de cabina a las 8:00 Y a las 13:00 juntas (n = 2). Solo a las 8:00 salen ciudad 15–33 vistos y 19,1–36,7 mov/s; rural 6–14 vistos y 4,4–8,7 mov/s. El 34, el 5–15 y el 2,9–10,9 vienen de los casos de las 13:00",
+      "fuente": "personajes-2d-final-partida.json → ciudadVsRural.resumen.cabina (rural_int.calleVista [5,15], seMuevenPorSegundo [2,9,10,9]) agrega los 12 casos *-8-cab y *-13-cab de ciudadVsRural.porCaso; recalculado con node solo sobre *-8-cab: ciudad 15–33 / 19,1–36,7, rural 6–14 / 4,4–8,7; a las 13:00 rural 5–15 / 2,9–10,9",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "informe-personajes-2d.md, §5, primera fila de la tabla (y §1, fila «Todo en 2D»)",
+      "dice": "§4.2 mallas 3D, §4.3 calle, … §4.9 coste | `61b47a6` | Sí: es el código que se publica  /  en §1: «12 poses con 6 draws menos (§4.2)», bajo la cabecera «medida final sobre `61b47a6`, salvo que se diga»",
+      "deberiaDecir": "Lo de «12 poses con 6 draws menos» de §4.2 se midió sobre `eb38a2b` (medida del andén), no sobre `61b47a6`; sobre `61b47a6` solo hay Nara 136→130 draws (medidor de coste) y Susukino andén 154→148 (verificador). El propio §4.2 lo dice, pero §1 no lo avisa y §5 asigna todo §4.2 a `61b47a6`",
+      "fuente": "personajes-2d-anden.json → p5_draws.resultado («72 poses … 12 con 6 menos (Susukino y Nishiki…)»), integrado = eb38a2b; personajes-2d-final-coste.json → _informe.resumen («en nara, de 136 a 130 draws»)",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "informe-personajes-2d.md, §1, fila «Todo en 2D», columna La prueba",
+      "dice": "**0** mallas 3D de persona recorriendo el grafo, en 4 de 4 arranques reales, en el viaje, en producción y con cada fusible",
+      "deberiaDecir": "0 mallas por defecto y con npclife=off, kids=off y walkaround=on; con `?npc3d=on` hay 6 (hybrid-passengers-021), como en lo publicado. «con cada fusible» no se sostiene tal cual",
+      "fuente": "personajes-2d-final-partida.json → fusibles.porVariante['fus-npc3d'].mallas3dPersona = 6; el _informe dice «en los fusibles» refiriéndose a la configuración por defecto",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "informe-personajes-2d.md, §1, fila «Que se muevan más», columna La prueba",
+      "dice": "Fracción … arranque real, n = 4: … Caminantes quietos más de 20 s en la calle: **0** frente a 23 (§4.5)",
+      "deberiaDecir": "El 0 frente a 23 es de la medida de la calle (30 casos del arnés, 5 estaciones × 8:00/13:00 × n = 3), no del arranque real cuyo n = 4 encabeza la celda. La medida de la partida da para lo mismo 0 frente a 39. Hay que decir de qué medida es o dar las dos",
+      "fuente": "personajes-2d-final-calle.json → p5_totales.pub.caminantesQuietos20s = 23 (leyenda: 30 casos); personajes-2d-final-partida.json → _informe.resumen: «Caminantes quietos más de 20 s en la calle: 0 frente a 39»",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "informe-personajes-2d.md, §1, fila «Los colegiales…», columna La prueba",
+      "dice": "3–9 alumnos vivos a las 7:30, 8:30, 15:00 y 16:30",
+      "deberiaDecir": "Entre 3 y 9 en Tokio, Nagoya, Takayama, Nara e Hiroshima. En Kamakura varias cargas dan 0 a esas horas (7:30: 3/0/3; 8:30: 3/3/0; 15:00: 0/3/3; 16:30: 3/0/0). La frase copia el resumen del medidor, pero sus propios datos no la sostienen para las 6 zonas",
+      "fuente": "personajes-2d-final-calle.json → p4_colegialesPorHora.kamakura['7.5'] = '3/0/0/0 0/0/0/0 3/0/0/0', etc.",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "informe-personajes-2d.md, §3, fila `npclife`",
+      "dice": "Apagado, la calle es la publicada al número (`test/fixtures/streetLife-5d231f7.ts`) y el arranque vuelve a 104,3 ms",
+      "deberiaDecir": "La equivalencia «al número» y los 104,3 ms son con `npclife` Y `kids` apagados a la vez (&npclife=off&kids=off), no con npclife solo",
+      "fuente": "personajes-2d-final-coste.json → _informe.resumen: «Con &npclife=off&kids=off: 104,3 ms de mediana»; AGENTS.md y SISTEMAS-0.2.4.md §23: «Con npcLife y schoolKids apagados la calle es la publicada al número»",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "informe-personajes-2d.md, cabecera, párrafo 2",
+      "dice": "Lo que hay después en la rama son este informe, las cifras, las hojas y una línea de `vite.config.ts` … `git diff 61b47a6 HEAD -- src test` está vacío",
+      "deberiaDecir": "HEAD sigue siendo 61b47a6: no hay nada commiteado después. Lo que hay sin commit es el informe, los JSON, las hojas, el cambio de vite.config.ts (1 línea de código y 6 de comentario) y además AGENTS.md (+64 líneas: la sección «Personajes» pasa de 9 a 17 puntos) y docs/SISTEMAS-0.2.4.md (+230). Que src y test no se tocan sí es verdad",
+      "fuente": "git rev-parse --short HEAD = 61b47a6; git status --short (M AGENTS.md, M docs/SISTEMAS-0.2.4.md, M vite.config.ts, más los ?? de docs); git diff --stat; git show 61b47a6:AGENTS.md tiene 9 puntos en «Personajes»",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "informe-personajes-2d.md, cabecera, párrafo 3",
+      "dice": "(×2,2 clásica / ×3,0 amplia a ciegas, `SISTEMAS-0.2.4.md` §2.5)",
+      "deberiaDecir": "SISTEMAS-0.2.4.md no tiene §2.5 (su §2 es «Instrumentos») ni recoge esas cifras; el «§2.5» que cita SISTEMAS es del acta. El ×2,2 / ×3,0 sale de docs/panel-equipo/aceptacion-tanda5.md (línea 31)",
+      "fuente": "grep «×2,2|×3,0» en docs/SISTEMAS-0.2.4.md: sin resultados; docs/panel-equipo/aceptacion-tanda5.md:31 «×2,2 en la vista clásica y ×3,0 en la amplia»",
+      "gravedad": "errata"
+     },
+     {
+      "donde": "informe-personajes-2d.md, §3, fila `walkaround`",
+      "dice": "Construido y medido (0 fotogramas dentro de columnas, embarque exacto 24/24)",
+      "deberiaDecir": "Junta dos commits sin decirlo: los 0 fotogramas son de 61b47a6 (partida, n = 1, Susukino 14/14 + Nishiki 2/2) y el 24/24 es de la medida del andén sobre eb38a2b",
+      "fuente": "personajes-2d-final-partida.json → fusibles.porVariante['fus-walkon']; personajes-2d-anden.json → p3_obstaculos.walkaroundOn «embarque exacto 24/24» (integrado eb38a2b)",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "informe-personajes-2d.md, §0, viñeta «Qué gana Rubén»",
+      "dice": "las zonas tranquilas dejan de estar vacías",
+      "deberiaDecir": "Kiyomizu y Shirakawa-gō siguen sin nadie en la calle (§6 lo declara); el «dejan de estar vacías» vale para las rurales medidas (Karuizawa, Takayama, Nara, Kōyasan…), no para todas",
+      "fuente": "personajes-2d-final-calle.json → _informe.resumen §1: «Kiyomizu y Shirakawa-go: 0 / 0 en todas las cargas»",
+      "gravedad": "impreciso"
+     }
+    ],
+    "omisiones": [
+     {
+      "que": "§1/§0 citan el 2 frente a 11 de pares superpuestos sin decir lo que corrigió el verificador: es una cuenta ACUMULADA (≥ 5 s no seguidos); con 5 s seguidos sale 0 frente a 4. Y el verificador midió 0 frente a 19 en 18 casos",
+      "fuente": "personajes-2d-final-calle.json → _verificacion.correcciones[0] y _verificacion.resumen",
+      "importa": "sí"
+     },
+     {
+      "que": "El coste del arranque: el verificador mide +116 ms (225,0 frente a 108,7) y el medidor +122; §0 dice «unos 120 ms» sin la horquilla. Es un redondeo razonable, pero un juez podría pedir la horquilla 116–122",
+      "fuente": "personajes-2d-final-coste.json → _verificacion.correcciones[2]",
+      "importa": "poco"
+     },
+     {
+      "que": "La fila de colegiales de §1 no dice que Nagoya a las 8:30 da 0 alumnos vistos solo por la ventana de llegada de 14 s; parado en el andén se ven 2–3 (corrección del verificador)",
+      "fuente": "personajes-2d-final-calle.json → _verificacion.correcciones[3]",
+      "importa": "poco"
+     },
+     {
+      "que": "La celda de bullicio de §1 no da la cifra de lo publicado en ciudad (11–27 vistos, 6,6–13,9 mov/s), que es la referencia para decir que la ciudad es «bulliciosa» respecto a antes",
+      "fuente": "personajes-2d-final-partida.json → ciudadVsRural.resumen.cabina.ciudad_pub",
+      "importa": "poco"
+     }
+    ],
+    "sinFuente": [
+     "La cita literal de Rubén (§1): el comienzo «por ahora gráficos queda bien,» y el final «por cierto» no aparecen en ningún fichero del repo. SISTEMAS-0.2.4.md §23 y AGENTS.md solo la parafrasean con fragmentos («aparecen ambos», «están estáticos», «bullicioso en ciudad y algo más sosegado en rurales»), y son coherentes con ella. La versión de la memoria del proyecto (fuera del repo) coincide en el tramo central, pero empieza en «hay que dejar» y termina en «colegiales». El sentido no cambia",
+     "§0 y §7.4: «la fila de gente junto a la valla de Kōyasan» que podría parecer demasiado. Ninguno de los JSON finales ni LEEME.md describe esa fila; solo hay cifras de Kōyasan (ciudadVsRural, noche)",
+     "§7.5: «qué hacer con los worktrees y las ramas locales» como pendiente. No sale en ninguna fuente del repo revisada"
+    ],
+    "resumen": "Comprobaciones de árbol, todas bien:\n- HEAD = 61b47a6.\n- `git diff 61b47a6 HEAD -- src test` está vacío, y lo que hay sin commit no toca src ni test.\n- 3e39ec6 es antepasado de 61b47a6, y origin/main = 3e39ec6.\n- package.json dice 0.2.4.\n- Ningún texto da «×4» ni «×3» como conseguido. El «≈ ×3» de §4.9/D15 es de coste de CPU, no del objetivo gráfico.\n\nLo que coincide exactamente:\n- Las dieciséis filas de §2: hashes, fechas y descripciones fieles a git log.\n- El recuento de §2: 30 ficheros +16.265/−547; src 11 ficheros +6.915/−530, casi todo en streetLife.ts y Passengers.ts.\n- Los cuatro fusibles de §3 contra gfxFlags.ts: npc3d=false/?npc3d=on, npcLife=true/?npclife=off, schoolKids=true/?kids=off, walkAround=false/?walkaround=on. La tabla usa el nombre de URL, no el de la interfaz.\n- §1: las fracciones de movimiento del arranque real.\n- §1: los 3–6 niños desde cabina en el arranque.\n- §1: las 6 mallas de lo publicado.\n- §5: la salvedad del andén después de eb38a2b (los cambios de Passengers.ts son solo el relevo de ropa).\n- Batería, mundo y plan sobre 61b47a6.\n\nLo que hay que corregir antes del panel:\n1. La cifra de bullicio de §1 se presenta como «a las 8:00» y en realidad mezcla las 8:00 y las 13:00. Solo a las 8:00, lo rural da 6–14 vistos y 4,4–8,7 mov/s, no 5–15 y 2,9–10,9.\n2. Los «6 draws menos en 12 poses» son de eb38a2b. §5 los atribuye a 61b47a6.\n3. «0 mallas con cada fusible» es falso con npc3d=on, que da 6.\n4. El «0 frente a 23» viene de la calle del arnés, no del arranque real. La partida da 0 frente a 39.\n5. «3–9 alumnos» lo contradice Kamakura, con cargas a 0.\n6. La equivalencia «al número» y los 104,3 ms de §3 necesitan npclife Y kids apagados.\n7. La cabecera calla que AGENTS.md (de 9 a 17 puntos) y SISTEMAS §23 están modificados sin commit.\n8. Errata: la cita «SISTEMAS-0.2.4.md §2.5» para ×2,2/×3,0 no existe. La fuente es aceptacion-tanda5.md.\n\nPor último, la cita de Rubén tiene palabras al principio y al final sin fuente en el repo, aunque el sentido es el mismo."
+   },
+   {
+    "tramo": "§4.1 Quién midió y cómo; §4.3 La calle: cuánta gente se ve; §4.4 Los colegiales, hora a hora; §4.5 Vida, y gente encima de gente; §4.6 «A un niño se le ve entero o no se le ve» (docs/panel-equipo/informe-personajes-2d.md, líneas 90-260)",
+    "afirmacionesComprobadas": 152,
+    "discrepancias": [
+     {
+      "donde": "informe-personajes-2d.md §4.4, primera viñeta bajo la tabla (línea 176-177)",
+      "dice": "«Se ven (por rayo, máximo por carga) en Takayama, Nara e Hiroshima a casi todas sus horas y en Tokio a las 7:30 (3, 3, 3) y a las 8:30 (4, 0, 6).»",
+      "deberiaDecir": "En Tokio también se ven a las 16:30 (3, 3, 4) y a las 15:00 (0, 3, 0), además de a las 7:30 y las 8:30. Tal como está escrita, la frase da a entender que en Tokio solo se ven por la mañana. Lo mismo pasa con Takayama, Nara e Hiroshima: se ven en todas las cargas de todas sus horas con alumnos, no en «casi todas».",
+      "fuente": "personajes-2d-final-calle.json → p4_colegialesPorHora.tokyo: \"16.5\": \"8/3/0/0 8/3/0/0 7/4/0/0\", \"15\": \"7/0/0/0 9/3/0/0 8/0/0/0\" (el segundo número es alumnos vistos por rayo)",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "informe-personajes-2d.md §4.4, viñeta «Tamaño en un teléfono» (línea 185)",
+      "dice": "«Tamaño en un teléfono (844×390, DSF 3): un niño mide 22,2–23,7 px reales a 60 u…»",
+      "deberiaDecir": "Las cifras coinciden, pero salen de emular el viewport de un teléfono (844×390, DSF 3) en Chrome headless, con n = 2. No se midieron en un teléfono real. Debería decir «viewport de teléfono emulado».",
+      "fuente": "personajes-2d-final-partida.json → _informe.noMedido: «Sondas en un iPhone real: solo emulé el viewport 844×390.» y «n=2 en ciudad/rural, teléfono y arnés»; telefono.c1/c2.medidoPxDispositivo",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "informe-personajes-2d.md §4.4, última viñeta (líneas 188-190)",
+      "dice": "«0 cambios en el encuadre en 8 llegadas en marcha (Nara y Nagoya, cabina y exterior, salida 18:57 y 19:57)»",
+      "deberiaDecir": "Solo las 4 llegadas en cabina tenían un colegial que juzgar. En las 4 con cámara exterior los niños ya habían cambiado de ropa a las 17:19, fuera de vista, así que no hubo colegial que juzgar. El «0 en 8» incluye 4 casos vacíos.",
+      "fuente": "personajes-2d-final-partida.json → relevoColegiales.a_llegadaEnMarcha.detalle: «Exterior: los niños a 205 u ya estaban fuera de vista a las 17:19 y cambiaron entonces (no hubo colegial que juzgar)»",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "informe-personajes-2d.md §4.1, primer párrafo (líneas 92-94)",
+      "dice": "«…siempre Chrome headless por CDP con `--mute-audio`, perfil nuevo en cada carga y cola intercalada integrado/publicado.»",
+      "deberiaDecir": "Es así en la calle y en la partida. El medidor de coste usó un solo Chrome y abrió cada pasada en una pestaña nueva después de Storage.clearDataForOrigin, en parejas alternando el orden (P-I / I-P), no con un perfil nuevo. La memoria de producción se sirvió por turnos en localhost:5466, no en 5400/5403 a la vez, y la producción de la partida se sirvió en 5460.",
+      "fuente": "personajes-2d-final-coste.json → metodo.comun: «Un único chrome-headless-shell… Cada pasada va en una pestaña NUEVA (Target.createTarget) tras Storage.clearDataForOrigin»; metodo.memoria: «se sirve por turnos en localhost:5466/tokyo-loop/»; personajes-2d-final-partida.json → produccion.url localhost:5460",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "informe-personajes-2d.md §4.5, primera tabla, fila de la vuelta 6 (línea 208)",
+      "dice": "«`917c411` (vuelta 6) | escéptico de la vuelta | 30 | 4 | 107 (`2413d75`)»",
+      "deberiaDecir": "El escéptico midió una copia de 59691ad servida en :5462. 917c411 es el squash de esa rama. La cifra (4 frente a 107 en 30 casos) es correcta, pero el árbol medido es 59691ad, y convendría nombrarlo así o añadir «squash de 59691ad».",
+      "fuente": "personajes-2d-vuelta6.json → integradoEn.A: «917c411 (squash de rc/npc-superposiciones @ 59691ad)»; A_superposiciones.revisiones[1].esceptico.resumen: «copia de 59691ad servida en :5462 contra 2413d75 … 4 en 30 casos, frente a 107»",
+      "gravedad": "errata"
+     }
+    ],
+    "omisiones": [
+     {
+      "que": "§4.4: lo publicado tiene n = 1 en la tabla de colegiales, no n = 3. Además, cada caso hace avanzar el reloj 0,7 h, así que la columna «6:00» cubre de 6:00 a 6:42 (y así cada una). La cabecera solo dice «n = 3 cargas».",
+      "fuente": "personajes-2d-final-calle.json → p4_colegialesPorHora.leyenda: «la hora avanza 0,7 h (6:00 → 6:42); n = 3 integrado, n = 1 publicado»",
+      "importa": "poco"
+     },
+     {
+      "que": "§4.4: la tabla da Tokio a las 12:00 = 0, pero el verificador vio 3 alumnos sin maestro vivos durante 30 s en 1 de 3 cargas. Está declarado en §6 como D11, pero §4.4 no lo cita junto a la celda.",
+      "fuente": "personajes-2d-final-calle.json → _verificacion.defectosNuevos[0] y contrastes «Colegiales a las 12:00» (coincide: false)",
+      "importa": "poco"
+     },
+     {
+      "que": "§4.5: la segunda tabla (resto de la vida) da solo las cifras del medidor de la calle (7 deslizamientos y 2 caminantes que no avanzan en 30 casos). La partida, en su propia tanda, midió 13 deslizamientos y 7 caminantes que no avanzan en 40 casos, y 1 aparición a la vista en lo publicado. Están en §6 (D2, D3), pero un juez que lea solo la tabla vería las cifras más bajas.",
+      "fuente": "personajes-2d-final-partida.json → historia.a_superposicionesCalle.otros: caminantesQueNoAvanzan20s int 7 (Nara 6, Takayama 1), deslizamientos int 13 / pub 0, aparicionesALaVista int 0 / pub 1",
+      "importa": "sí"
+     },
+     {
+      "que": "§4.5: el verificador da como par más largo del integrado 3,4 s acumulados y 1,0 s seguidos, frente a los 5,6 s del medidor. El documento solo cita los 5,6 s.",
+      "fuente": "personajes-2d-final-calle.json → _verificacion.contrastes «Par más largo, integrado»: miValor «3,4 s acumulado y 1,0 s seguido»",
+      "importa": "poco"
+     },
+     {
+      "que": "§4.6: el «solo gorra» por rayo del arranque de Tokio subió de 3,5 % en 2413d75 a 8,1 %. Aunque es un artefacto de la sonda, la subida no se menciona.",
+      "fuente": "personajes-2d-final-calle.json → _informe.resumen §6: «441 de 5419 muestras (8,1 %; antes 3,5 %)»; p6_ninosTresRayosYPixeles.leyenda «arranque Tokio 263/7550 (3,48 %)»",
+      "importa": "poco"
+     },
+     {
+      "que": "§4.3, noche: «lo publicado no ve a nadie» es cierto, pero en Karuizawa lo publicado sí tiene unas 5 personas vivas (5,03; 5,01; 4,92; 5,11) que no se ven. No es lo mismo que una calle vacía.",
+      "fuente": "personajes-2d-final-calle.json → p2_noche22h_n4.karuizawa: «pub [0, 0, 0, 0] máx 0 vivos [5.03, 5.01, 4.92, 5.11]»",
+      "importa": "poco"
+     }
+    ],
+    "sinFuente": [
+     "§4.1 «2026-12-10/11»: los tres ficheros finales llevan fecha 2026-12-11 y ninguno dice que se midiera el 10. Solo el verificador de coste da una hora (01:36), sin día. Las mtime de los ficheros son del 11 de diciembre de 2026.",
+     "§4.1 «Cinco agentes»: ningún fichero da el número. Se deduce de contar medidor y verificador de la calle, medidor de la partida, y medidor y verificador del coste."
+    ],
+    "resumen": "El tramo se sostiene casi entero. Coinciden exactamente con sus fuentes: las 14 celdas de la tabla de la calle (p1_calle13h_n4), las cifras con n = 8 (p1b_n8), la corrección del verificador (Tokio 14,44/6,56 ×2,2; Nagoya 5,39/4,64 ×1,16 frente a ×1,73; Fukuoka 3,44/3,52; Kamakura 0,58/0,27; Kiyomizu 0/0), la noche (0,71–1,71 y máximo 2; Kamakura 10,7–12,6 frente a 39,8–41,8 vivos y 0,64–1,79 frente a 1,07–1,57 vistos), los fusibles apagados (de −1,13 a +0,36, rangos solapados en 6 de 6) y ciudad frente a rural. Las 60 celdas de colegiales coinciden con p4_colegialesPorHora, incluidos todos los «+ 2 maestros». También coinciden el arranque real (3–6 niños, 9 en producción), los tamaños en px, el relevo (5,3–11,7 u, 20:04 con 0 px, 23:00 con 0 niños) y las dos tablas de §4.5 (123/11, 4/107, 3/15, 2/11, 0/19 con 7 seguidos, 8/15; 0,48/0,29, 0/23, 0,6 s/3,8 s, 7/13, 2/6). En §4.6 coinciden 441/5.419, 0,728·h, 3.371 siluetas, 25 de 26 recortes, 19 de 1.001 px y 18,15 % frente a 22,72 %. No encontré ninguna cifra falsa. Hay cuatro imprecisiones y una errata: la frase de §4.4 sobre cuándo se ven niños en Tokio omite las 16:30 y las 15:00; «Tamaño en un teléfono» es un viewport emulado con n = 2; el «0 cambios en 8 llegadas» incluye 4 llegadas exteriores sin colegial que juzgar; «perfil nuevo en cada carga» no vale para el medidor de coste (pestaña nueva con el almacenamiento vaciado); y la fila «917c411» de la vuelta 6 se midió sobre 59691ad, la rama que se fusionó como 917c411 (errata). La omisión que más pesa es que la segunda tabla de §4.5 solo da las cifras de vida del medidor de la calle (7 deslizamientos, 2 caminantes que no avanzan) y no las de la partida (13 y 7 en 40 casos), aunque estas aparecen en §6."
+   },
+   {
+    "tramo": "§4.2 Nada en 3D, §4.7 El andén, §4.8 La partida real, §4.9 Coste (las dos tablas, el texto y la batería), §6 Lo que queda declarado (entero, con prueba de completitud)",
+    "afirmacionesComprobadas": 118,
+    "discrepancias": [
+     {
+      "donde": "informe-personajes-2d.md §6, D13 (líneas 426-427)",
+      "dice": "Y la cola de Nara ya no pasea con las cajas del pase de arte puestas (se aparta 0,58–1,23 m de su plaza).",
+      "deberiaDecir": "En Nara la cola pasea rara vez con las cajas de arte puestas. El verificador del andén vio paseos de 3,5 a 5,4 m en 4 de 12 cargas a mediodía, y en 0 de 6 a las 7:00. Los 0,58–1,23 m del medidor salen de solo 3 cargas por hora.",
+      "fuente": "personajes-2d-anden.json → verificacion.contrastes, fila de Nara: coincide false, 'Nara sí pasea, aunque poco: 4 de 12 cargas a mediodía'. Y verificacion.correcciones[0]: cambiar 'Nara ya no pasea' por 'en Nara pasea rara vez'",
+      "gravedad": "falso"
+     },
+     {
+      "donde": "informe-personajes-2d.md §6, D13 (líneas 424-426)",
+      "dice": "En el andén, «más vida en ciudad» se cumple en total pero no por persona a las 8:00: los niños de Takayama se mueven más que los adultos de ciudad.",
+      "deberiaDecir": "No hay datos suficientes para afirmarlo. El medidor lo saca de unos 2 niños visibles (54 figura·pareja) y el verificador no lo reproduce: Takayama 0,178 por figura, frente a 0,211 en Tokio y 0,244 en Susukino. El verificador pidió retirar o rebajar este defecto, y el informe lo da como hecho. Además, §4.1 dice que las correcciones de los verificadores están aplicadas en el informe, y esta y la anterior del andén no lo están.",
+      "fuente": "personajes-2d-anden.json → verificacion.contrastes, fila 'Cambios por figura visible, Takayama a las 8:00': coincide false, 'no se reproduce'. Y verificacion.correcciones[1]",
+      "gravedad": "falso"
+     },
+     {
+      "donde": "informe-personajes-2d.md §6, 'Igual que en lo publicado', 2.º punto (líneas 449-451)",
+      "dice": "los paseos del andén solo se ven con la cámara de andén y el tren lejos",
+      "deberiaDecir": "Esto no es 'igual que en lo publicado'. En lo publicado la cola no tiene vida (0,00 cambios por pareja) y no hay paseos que ver. Que los paseos solo se vean por la CCTV con el tren a 600 u es una limitación de lo NUEVO y va en la lista de lo nuevo. Sí son iguales en los dos árboles 'parado en cabina la cola no se ve' y 'desde la CCTV y la exterior la cola apenas se distingue'.",
+      "fuente": "personajes-2d-anden.json → p1_vidaAlLlegar.publicado ('0,00 cambios por pareja (0 %) en las 12 combinaciones') y p6_queSeVe.paseos ('solo pasan con el tren a 600 u y mirando por la CCTV')",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "informe-personajes-2d.md §6, D14 (líneas 430-432)",
+      "dice": "el grupo de colegiales del arranque de Tokio espera junto (集合場所) en vez de salir en fila cuando no tiene un camino que la cabina vea entero",
+      "deberiaDecir": "En el arranque real de Tokio el grupo espera junto en 2 de 4 cargas (1 y 3). En las otras dos (2 y 4) anda: un grupo de 3 recorre 18,6 u y uno de 5 recorre 28,1 u. Tal como está escrito, parece que espera siempre.",
+      "fuente": "personajes-2d-final-partida.json → arranqueReal.gruposDeNinosEnCabina: 'cargas 1 y 3: el grupo (5 niños, 56–63 u) espera junto ...; cargas 2 y 4: un grupo de 3 y de 5 anda 18,6 y 28,1 u'",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "informe-personajes-2d.md §4.7, último punto (línea 285)",
+      "dice": "0 visibles en 72 de 72 paradas, en los dos árboles",
+      "deberiaDecir": "0 visibles en 36 de 36 paradas en cada árbol (72 en total). Tal como está escrito, se puede leer como 72 por árbol.",
+      "fuente": "personajes-2d-anden.json → p2_embarque.colaVisibleDesdeCabinaParado ('en los dos árboles (36 + 36)'); medidas: 'integrado 0 figuras en 36 de 36 paradas; publicado 0 en 36 de 36'",
+      "gravedad": "errata"
+     },
+     {
+      "donde": "informe-personajes-2d.md §4.2, 2.º punto (líneas 119-120)",
+      "dice": "El medidor de coste lo repite en 61b47a6: +60 triángulos por pose, Nara de 136 a 130 draws.",
+      "deberiaDecir": "La medida del andén pone los −6 draws SOLO en Susukino y Nishiki, y en todas las demás poses solo +60 triángulos. El −6 que da la pose de coste 'nara' a las 13:00 no 'repite' eso: es otra pose, donde lo publicado actualiza figuras 3D (nara-13 es también la única pose más barata en CPU). Conviene decir por qué esa pose de Nara ve las figuras híbridas, o citar en su lugar la cifra del verificador que sí repite lo del andén: Susukino en andén, de 154 a 148.",
+      "fuente": "personajes-2d-anden.json → p5_draws.resultado ('12 con 6 menos (Susukino y Nishiki ...); triángulos +60 en el resto'); personajes-2d-final-coste.json → gpuMediodia.trianguloYDraws ('nara 13:00 136→130 draws') y _verificacion.contrastes, fila de draws ('susukino en andén de 154 a 148 draws')",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "informe-personajes-2d.md §6, D12 (líneas 421-423), dentro de 'Nuevo en esta entrega (lo publicado no lo tenía)'",
+      "dice": "D12. El bullicio ciudad/rural se nota poco a simple vista ... Y el mercado de Nishiki se ve tranquilo",
+      "deberiaDecir": "El medidor de la partida marca este defecto con yaEstabaEnLoPublicado: true, así que el encabezado 'lo publicado no lo tenía' contradice la fuente. Hay que moverlo, o decir por qué el informe no sigue la marca del medidor. Lo publicado tampoco tiene a nadie moviéndose en Nishiki: 0 vistos al parar.",
+      "fuente": "personajes-2d-final-partida.json → _informe.defectos[4] ('El bullicio ciudad/rural se nota poco a simple vista, y el mercado de Nishiki está tranquilo', yaEstabaEnLoPublicado: true)",
+      "gravedad": "impreciso"
+     }
+    ],
+    "omisiones": [
+     {
+      "que": "El verificador del andén pidió aclarar que 'sube exactamente quien esperaba' compara a quien se muestra en la cola con quien sube, no a quien se ve por rayo: desde la cabina, al abrir puertas, se ven 0 por rayo. También aportó su propia comprobación por rayo durante la aproximación: 0 figuras vistas que no subieran. §4.7 no hace la aclaración.",
+      "fuente": "personajes-2d-anden.json → verificacion.correcciones[2]",
+      "importa": "poco"
+     },
+     {
+      "que": "Defecto nuevo del verificador del andén: una plaza de la cola de Susukino queda a menos de 0,2 u de una caja de obstáculo, en 1 de 3 cargas de cada árbol, durante 1.863–6.643 fotogramas. Nunca entra, y es igual en lo publicado. No sale en §6 ('Igual que en lo publicado') ni en ningún otro sitio.",
+      "fuente": "personajes-2d-anden.json → verificacion.defectosNuevos[0]",
+      "importa": "poco"
+     },
+     {
+      "que": "Con ?walkaround=on, quien sube y baja anda más rápido que en lo publicado: máximo 2,10 u/s en Nara y 2,02 u/s en Susukino, frente a 1,87–1,88 u/s. Queda por debajo del tope de diseño de 2,44 u/s. Lo pertinente es la decisión de Rubén de encender el rodeo (§7.3), y ni §6 ni §7 lo dicen.",
+      "fuente": "personajes-2d-anden.json → defectos[2] y p3_obstaculos.walkaroundOn",
+      "importa": "sí"
+     },
+     {
+      "que": "Las superposiciones, los deslizamientos y los caminantes que no avanzan (D1–D3) solo se midieron en 5 estaciones y a las 8:00 y las 13:00. Las dos medidas de calle declaran sin medir la vida fuera de esas estaciones y horas. §6 'No medido' no lo dice.",
+      "fuente": "personajes-2d-final-calle.json → _informe.noMedido[3] ('Vida y superposiciones fuera de las 5 estaciones y las 2 horas pedidas') y noMedido[3]",
+      "importa": "sí"
+     },
+     {
+      "que": "Los juicios por píxeles de la calle son automáticos, y a ojo solo se revisaron los recortes raros y la hoja del arranque. §6 'No medido' no lo dice.",
+      "fuente": "personajes-2d-final-calle.json → _informe.noMedido[2]",
+      "importa": "poco"
+     },
+     {
+      "que": "La memoria de producción no es la memoria total del proceso ni la de la GPU. Sale de la instantánea del heap (JSArrayBufferData) y de Runtime.getHeapUsage, porque measureUserAgentSpecificMemory no existe en chrome-headless-shell. Además, el verificador de coste NO repitió la memoria, y aun así la tabla de §4.1 da el coste por verificado sin salvedad.",
+      "fuente": "personajes-2d-final-coste.json → _informe.noMedido[5] y _verificacion.resumen ('Memoria, tanto en dev como en producción: no la repetí')",
+      "importa": "poco"
+     },
+     {
+      "que": "El verificador de coste avisa de que la 'media de 9 poses' de CPU del medidor usa todos los frames (all.meanUs), sin quitar los 60 primeros, mientras que el p99 y el máximo sí los quitan. Las filas de la tabla de CPU mezclan los dos criterios sin decirlo.",
+      "fuente": "personajes-2d-final-coste.json → _verificacion.contrastes, fila de las 8 cifras al azar, nota",
+      "importa": "poco"
+     },
+     {
+      "que": "Coste no medido que el informe no menciona: la CPU fuera de Passengers.update, y el arranque y la GPU de 2413d75 (de ese árbol solo se midió la CPU).",
+      "fuente": "personajes-2d-final-coste.json → _informe.noMedido[6] y [7]",
+      "importa": "poco"
+     },
+     {
+      "que": "El escéptico del remate declaró un artefacto del arnés: el slot 0 salta unos 135 u unos 4 s después de cada __pose y cuenta como 'aparición a la vista', en los dos árboles. No sale en el informe.",
+      "fuente": "personajes-2d-remate.json → revisiones[0].esceptico.hallazgos[2]",
+      "importa": "poco"
+     },
+     {
+      "que": "La partida declara que el arranque con el bucle real en el teléfono emulado se hizo con 2 cargas, no con 4, y que ciudad/rural, teléfono y arnés tienen n = 2. §6 'No medido' solo menciona los casos de n = 1.",
+      "fuente": "personajes-2d-final-partida.json → noMedido[2] y _informe.noMedido[5]",
+      "importa": "poco"
+     },
+     {
+      "que": "D3: en el remate, en la misma tanda, los deslizamientos dieron 16 en la rama frente a 15 en 852f05e, los dos por encima de la referencia anterior de 8–9. Es decir, los deslizamientos no los introdujo el remate. El informe no da ese contexto.",
+      "fuente": "personajes-2d-remate.json → revisiones[0].esceptico.hallazgos[3]",
+      "importa": "poco"
+     }
+    ],
+    "sinFuente": [
+     "§4.9, batería: 'repetida con la línea de vite.config.ts, 1.205 de 1.205 en 54,4 s (57,9 s de reloj)'. No aparece en ningún JSON de docs/rc/rc-0.2.4 ni en SISTEMAS-0.2.4.md. La única batería con fuente es la de remate.integrador: 55.361 ms y 59,15 s.",
+     "§4.9: 'los servidores del panel se han reiniciado'. No hay registro en el repo (el cambio de vite.config.ts sí está en el árbol de trabajo).",
+     "§6, 'Igual que en lo publicado': 'Dos adultos que se cruzan andando se atraviesan'. No encontré ninguna fuente que lo declare. Además, las medidas dan menos pares en el integrado que en lo publicado: en la calle, caminante+caminante 1 frente a 6; en la partida, 0 frente a 15 fuera de Nara. Así que 'igual' no lo sostiene ninguna cifra.",
+     "§6, 'Igual que en lo publicado': 'El rumor de calle no sigue la nueva densidad de gente'. No lo dice ninguna medida de personajes. Lo más cercano es la deuda de audio de SISTEMAS-0.2.4.md, 'la calle llena sigue muda', que es de otro paquete."
+    ],
+    "resumen": "Todas las cifras de §4.8 y §4.9 coinciden con sus fuentes al dígito. Eso incluye cada celda de las dos tablas de coste, frente a gpuMediodia, gpuNoche, gpuLlegada (con y sin tokyo-40), cpu, arranque, memoria y _verificacion. También cuadran las cuentas que hace el propio informe: 25,17 µs son el 0,15 % de 16,7 ms; 0,86 ms son el 5,1 %; 1.390,2 + 110,3 = 1.500,5 y 1.391,5 + 232,3 = 1.623,8, un +8,2 %. Y la batería coincide con remate.integrador (1205/1205, 55.361 ms, 59,15 s, tsc 0, checkWorld en 4 estaciones, plan 12/12). §4.2 y §4.7 reproducen bien personajes-2d-anden.json. Además, git confirma que desde eb38a2b el andén solo cambió en el relevo de ropa (368f624, 917c411, 61b47a6). Los fallos están en §6. D13 da como hechos dos defectos del andén que el verificador corrigió y pidió retirar o rebajar: 'Nara ya no pasea' (en realidad pasea rara vez, 4 de 12 cargas) y lo de que los niños de Takayama se mueven más por persona (no se reproduce). Eso desmiente que §4.1 diga que las correcciones de los verificadores están aplicadas. Otro error de §6 es que pone 'los paseos del andén solo se ven con la CCTV' como 'igual que en lo publicado', cuando lo publicado no tiene paseos. Además, D14 generaliza a 'siempre' el 集合場所 de Tokio, que se dio en 2 de 4 cargas. Hay tres imprecisiones menores: '72 de 72 paradas' son 36 + 36; el 'Nara 136→130 draws' del coste no 'repite' lo del andén, que pone los −6 draws solo en Susukino y Nishiki; y D12 está en 'nuevo' aunque la partida lo marca yaEstabaEnLoPublicado. En la prueba de completitud faltan, entre otros, la velocidad del rodeo encendido (2,10 frente a 1,87 u/s), que pesa en la decisión de Rubén de §7.3; que la vida y las superposiciones solo se midieron en 5 estaciones y a dos horas; la plaza de Susukino a menos de 0,2 u de una caja que encontró el verificador del andén; y que la memoria no la repitió el verificador y no incluye la memoria de GPU. No tienen fuente la segunda batería (54,4 s y 57,9 s), el reinicio de los servidores, y dos puntos de 'igual que en lo publicado' (los adultos que se atraviesan al cruzarse y el rumor de calle)."
+   },
+   {
+    "tramo": "(a) personajes-2d-material/LEEME.md y 10 hojas abiertas; (b) SISTEMAS-0.2.4.md §23: «Nadie se dibuja encima de nadie», «El plan cuesta un quinto menos», «Remate», «Medida final»; (c) AGENTS.md, Personajes 13–17 y 0.2.4 punto 12, con sus identificadores comprobados en streetLife.ts y Passengers.ts; (d) vite.config.ts buildStamp y el párrafo de §4.9 que lo describe",
+    "afirmacionesComprobadas": 78,
+    "discrepancias": [
+     {
+      "donde": "docs/SISTEMAS-0.2.4.md §23, viñeta «Nadie se dibuja encima de nadie», 2.ª frase",
+      "dice": "La medida final sobre `2413d75` encontró gente superpuesta en la calle: pares a menos de 0,4 u durante 5 s o más, 107 en 30 casos de 60 s, contra 11 en lo publicado.",
+      "deberiaDecir": "La medida final sobre 2413d75 encontró 123 pares frente a 11 de lo publicado. 107 es la cifra con la que el escéptico de la vuelta 6 volvió a medir 2413d75 en otra tanda (4 frente a 107).",
+      "fuente": "personajes-2d-calle.json → superposiciones.datos.int.pairs = 123, pub.pairs = 11, y _verificacion «123/11 pares». personajes-2d-final-calle.json → p5_totales.antes_2413d75.int.pares04_5s = 123. personajes-2d-vuelta6.json → A_superposiciones.revisiones[1].esceptico.resumen «4 en 30 casos, frente a 107»",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "AGENTS.md, «🧍 Personajes», punto 13",
+      "dice": "la medida final encontró gente dibujada encima de gente (107 pares en 30 casos; lo publicado, 11)",
+      "deberiaDecir": "la medida final encontró 123 pares en 30 casos (lo publicado, 11). Al volver a medir 2413d75, el escéptico de la vuelta 6 dio 107",
+      "fuente": "personajes-2d-calle.json superposiciones.datos.int.pairs = 123 / pub.pairs = 11; personajes-2d-vuelta6.json escéptico vuelta 2: 107",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "AGENTS.md, «🧍 Personajes», punto 13",
+      "dice": "pasa por las guardas de `STREET_LIFE` (`followGap`, `stopRoom`, `narrowRun`, `groupWalk`, `sideTaken`, `keptAhead`)",
+      "deberiaDecir": "followGap, stopRoom, narrowRun y groupWalk son campos de STREET_LIFE. sideTaken y keptAhead son métodos privados de la clase StreetLife (narrowRun es a la vez campo y método), no guardas de STREET_LIFE",
+      "fuente": "src/game/streetLife.ts: STREET_LIFE contiene followGap: 0.9 (l. 241), narrowRun: 6 (l. 259), stopRoom: 0.9 (l. 261) y groupWalk: 2 (l. 263). En cambio `private sideTaken(...)` está en la l. 5159, `private keptAhead(...)` en la 5185 y `private narrowRun(run)` en la 5564",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "docs/SISTEMAS-0.2.4.md §23, viñeta «Nadie se dibuja encima de nadie»",
+      "dice": "un camino de menos de `narrowRun` (6 u) sin lado libre no se pasea, […] un grupo no nace en un camino más corto que el grupo más `groupWalk` (2 u)",
+      "deberiaDecir": "narrowRun = 6 sitios y groupWalk = 2 sitios, no unidades de mundo. Un sitio es STREET.pitch = 2,5 u, así que son 15 u y 5 u. followGap y stopRoom (0,9 u) sí van en u",
+      "fuente": "src/game/streetLife.ts: l. 254 «shorter than this (spots)» narrowRun: 6; l. 262 «this much (spots)» groupWalk: 2; uso `s.runLength[run] >= STREET_LIFE.narrowRun` (l. 5566) y `runLength[run] - 1 - (hi - lo) < STREET_LIFE.groupWalk` (l. 4832); STREET.pitch: 2.5 (l. 57). El ingeniero de la vuelta 6 lo escribe bien: «no le deja 2 sitios más»",
+      "gravedad": "falso"
+     },
+     {
+      "donde": "docs/SISTEMAS-0.2.4.md §23, viñeta «El plan cuesta un quinto menos», última frase",
+      "dice": "**El plan publicado en `2413d75` queda congelado en `test/support/streetPlanReference.ts`**",
+      "deberiaDecir": "Queda congelado el plan tal como lo calculaba 2413d75. 2413d75 no es lo publicado (lo publicado es 3e39ec6); es la base de la vuelta 6",
+      "fuente": "test/support/streetPlanReference.ts l. 1: «The street's plan and obstacle grid exactly as 2413d75 computed them». El publicado es 3e39ec6 en todos los JSON (vuelta6.publicado = \"3e39ec6\")",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "docs/SISTEMAS-0.2.4.md §23, «Medida final», 2.ª subviñeta",
+      "dice": "Lo que queda en la calle está en Nara: caminantes que van y vienen en un tramo corto (2 de 30 casos; 7 de 40 en la partida)",
+      "deberiaDecir": "En la calle los 2 de 30 están en Nara. En la partida son 7 caminantes en 40 casos: 6 en Nara y 1 en Takayama",
+      "fuente": "personajes-2d-final-partida.json → _informe.defectos «Caminantes que no avanzan»: «7 en 40 casos (Nara 6, Takayama 1)»",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "docs/SISTEMAS-0.2.4.md §23, «Medida final», subviñeta GPU",
+      "dice": "ninguna diferencia supera el ruido en mediodía, noche, llegada con la calle llena ni con la cámara de andén (medianas de −0,12 a +1,1 %)",
+      "deberiaDecir": "El rango deja fuera la mediana del medidor en la llegada con las 12 poses (−1,53 %), que solo pasa a +0,39 % si se quita tokyo-40. El verificador dice que esa exclusión no hace falta. Sería «de −1,53 a +1,1 %», o decir qué se excluye",
+      "fuente": "personajes-2d-final-coste.json → _informe.resumen «Con las 12 poses: −1,53 %… Sin tokyo-40… +0,39 %»; _verificacion.correcciones[1] «No hace falta excluir tokyo ni tokyo-40»",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "docs/panel-equipo/personajes-2d-material/LEEME.md, 4.ª viñeta",
+      "dice": "Son JPEG de 1560–1600 px de ancho",
+      "deberiaDecir": "La mayoría miden 1560 o 1600 px. Ocho no: los dos capcheck y los dos relevo miden 960, telefono-cab-ninos-56u-zoom4 1200, los dos viaje-*-1-yokohama-zoom 1400, ciudad-vs-rural-8-cab-zoom 1520 y calle-recortes-arranque-tokio-dpr2 1593",
+      "fuente": "sips -g pixelWidth sobre la carpeta: partida-capcheck-* 960×480, partida-relevo-* 960×480, partida-telefono-cab-ninos-56u-zoom4 1200×1200, partida-viaje-{int,pub}-1-yokohama-zoom 1400×520, partida-ciudad-vs-rural-8-cab-zoom-dotonbori-karuizawa 1520×1120, calle-recortes-arranque-tokio-dpr2 1593×1170",
+      "gravedad": "errata"
+     },
+     {
+      "donde": "LEEME.md, tabla «La partida real», fila partida-viaje-int-2-susukino.jpg",
+      "dice": "Parada de Susukino del mismo viaje, seis fotogramas con las puertas abiertas",
+      "deberiaDecir": "Seis fotogramas de 12:43 a 12:55. En el primero el botón dice «▶ OPEN», así que las puertas aún no están abiertas; en los cinco siguientes dice «CLOSE NOW»",
+      "fuente": "Lectura de la hoja partida-viaje-int-2-susukino.jpg: HUD 12:43 con «▶ OPEN» y ON BOARD 37; de 12:44 a 12:55 con «◂ CLOSE NOW»",
+      "gravedad": "impreciso"
+     },
+     {
+      "donde": "informe-personajes-2d.md, cabecera (l. 7–9), y por extensión el último párrafo de §4.9 («Ahora `vite.config.ts` pregunta al propio árbol»)",
+      "dice": "Lo que hay después en la rama son este informe, las cifras, las hojas y una línea de `vite.config.ts`",
+      "deberiaDecir": "Después de 61b47a6 la rama no tiene ningún commit: el cambio de vite.config.ts, el informe, las hojas y los JSON finales están sin confirmar en el árbol de trabajo. Además, el cambio no es una línea: son 2 líneas de código (const here… y el cwd) más 5 de comentario",
+      "fuente": "git log: HEAD = 61b47a6; git status: « M vite.config.ts», «?? docs/panel-equipo/informe-personajes-2d.md», «?? …personajes-2d-material/», «?? docs/rc/rc-0.2.4/personajes-2d-final-*.json»; git diff vite.config.ts: +7/−1",
+      "gravedad": "impreciso"
+     }
+    ],
+    "omisiones": [
+     {
+      "que": "El LEEME no dice que las hojas anden-… llevan el integrado eb38a2b arriba y el publicado 3e39ec6 abajo (lo dice la propia hoja y la fuente). Sí lo dice de las calle-llegada-…",
+      "fuente": "personajes-2d-anden.json → hojas: «anden-*.jpg (integrado arriba, publicado abajo; 4 fotogramas a 1 s)»; rótulos INTEGRADO/PUBLICADO dentro de anden-tokyo-cab.jpg",
+      "importa": "poco"
+     },
+     {
+      "que": "En partida-arranque-int-c1-cab.jpg (último fotograma, 8:53) y en el fotograma exterior de partida-prod-arranque-cab-exterior-anden.jpg tapa parte de la escena el aviso del tutorial «The sky is yours». Un juez puede tomarlo por un defecto",
+      "fuente": "Lectura de las dos hojas",
+      "importa": "poco"
+     },
+     {
+      "que": "El LEEME dice «de 7:33 a 8:53» y la hoja lo confirma, pero la medida de cabina dura 40 s y llega hasta las 9:02 (horas 7,56→9,03). La hoja enseña 6 de esos fotogramas, no «un fotograma por segundo durante 40 s» como dice _informe.hojas",
+      "fuente": "personajes-2d-final-partida.json → arranqueReal.url «cabina 7:33–9:02» e integrado.cab.horas[0] = [7.56, 9.03]; _informe.hojas[0]",
+      "importa": "poco"
+     },
+     {
+      "que": "La «Medida final» de §23 no recoge los defectos declarados por el medidor de la calle: Nagoya con menos colegiales a la vista que en 2413d75 (a las 8:30, 0/0/0 frente a 5/3/6), Kamakura con algo menos de gente a la vista dentro del ruido, y maestro a menos de 0,9 u de un niño en la excursión. Tampoco recoge, de la partida, los 13 deslizamientos ni las gorras de 1–3 px a 134–152 u",
+      "fuente": "personajes-2d-final-calle.json → _informe.defectos; personajes-2d-final-partida.json → _informe.defectos",
+      "importa": "poco"
+     },
+     {
+      "que": "§23 da «≈ ×3 en poses de ciudad (10,09 → 29,13 µs)» sin decir que es del verificador (4 poses, n = 3). La cifra de nueve poses (10,65 → 25,17) es del medidor",
+      "fuente": "personajes-2d-final-coste.json → _verificacion.resumen «Media de las 4 poses: P … 10,09 … I … 29,13»",
+      "importa": "poco"
+     },
+     {
+      "que": "El arreglo de buildStamp solo nombra bien el commit si el árbol servido tiene .git propio o es un worktree. Si es una copia de git archive dentro de una carpeta que pertenece a otro repositorio, git sube por los directorios y vuelve a dar el commit de ese otro repositorio. Fuera de cualquier repositorio da «desconocido». El verificador de coste sirvió 2413d75 desde una copia de git archive",
+      "fuente": "vite.config.ts buildStamp (cwd: here); personajes-2d-final-coste.json → aviso «sirviendo 2413d75 en dev desde una copia git archive en localhost:5468»",
+      "importa": "poco"
+     }
+    ],
+    "sinFuente": [
+     "informe §4.9, último párrafo: «los servidores del panel se han reiniciado». Ningún JSON ni log lo registra, y ningún servidor posterior a la medida enseña ya la etiqueta 61b47a6",
+     "informe, cabecera: «repetida con la línea de vite.config.ts, 1.205 de 1.205 en 54,4 s (57,9 s de reloj)». La clave integrador de remate.json solo tiene la pasada sobre 61b47a6 (duration_ms 55361; 59,15 s de reloj)",
+     "SISTEMAS §23, Arranque: «+8 % sobre la construcción del mundo entero». Es un cálculo propio y es correcto: (1390,2+110,3) → (1391,5+232,3) da +8,2 %; ningún medidor lo da"
+    ],
+    "resumen": "Casi todo el material de mi tramo coincide con sus fuentes, pero hay 10 discrepancias. Las más graves:\n\n**Errores de cifra o de unidad**\n- **107 pares (SISTEMAS §23 y AGENTS punto 13):** los dos textos atribuyen «107 pares en 30 casos contra 11» a la medida final sobre 2413d75. Esa medida dio 123 (personajes-2d-calle.json, superposiciones.datos.int.pairs). 107 es el número con el que el escéptico de la vuelta 6 volvió a medir 2413d75.\n- **Unidades de narrowRun y groupWalk:** SISTEMAS les pone «(6 u)» y «(2 u)». En el código son sitios de STREET.pitch = 2,5 u, es decir 15 u y 5 u.\n- **Identificadores de AGENTS punto 13:** pone sideTaken y keptAhead entre las «guardas de STREET_LIFE». Existen con ese nombre y hacen lo que dice el texto, pero son métodos privados de la clase StreetLife, no campos de STREET_LIFE. Todos los demás identificadores existen con ese nombre exacto: followGap, stopRoom, narrowRun, groupWalk, schoolLate (20:00), KID_DRESS_SIGHT (220), ObstacleGrid.asked = null antes del return, turnGroups, passBy/passByAgain, asideOf y test/support/streetPlanReference.ts.\n\n**Imprecisiones menores en §23 y el LEEME**\n- «El plan publicado en 2413d75»: 2413d75 no es lo publicado; lo publicado es 3e39ec6.\n- «7 de 40 en la partida» se presenta como si estuviera todo en Nara; son 6 en Nara y 1 en Takayama.\n- El rango de GPU «de −0,12 a +1,1 %» deja fuera el −1,53 % del medidor con las 12 poses.\n- LEEME: «1560–1600 px» no vale para 8 de las 51 hojas.\n- LEEME: «seis fotogramas con las puertas abiertas» en Susukino: en el primero las puertas aún no están abiertas.\n\n**El resto de §23 cuadra con los JSON:** vuelta6, remate y los tres finales. Entre otras cifras: 4/107, 6–9, 295,9→233,2 ms, −19,8 %, 109,6 ms, 625.000 sondas, 1.020.000 consultas, 39,9→25,1 MiB, 3/15, 2/6, −7,7 a +10,9 %, 288+288 recorridos, 17 de 18 mutantes, 4 y 15 pares de 852f05e, 32,2/36,0 (−10,5 %), 71,0/74,0 (−3,9 %), 2/11 y 0/4, 0/19 en 18 casos, 8/15 en 40 casos, 0 en 6 cargas frente a 3–4, 10,65→25,17 µs, 10,09→29,13 µs, 0,86 ms, +0,73 %, +13 %, 110,3→232,3 ms, plan 32,4→143,8 ms, 104,3 ms, +0,19 MiB, 0,728·h/0,94·h, 25 de 26 y eb38a2b.\n\n**AGENTS puntos 14–17 y 12:** cuadran (15 MiB, 8 %, 25/26, acumulado frente a seguido, 2–3 u, D1/D2, etiqueta eb38a2b de un tercero).\n\n**LEEME, (a):** las 51 imágenes de la carpeta están nombradas (algunas con «…»), todos los ficheros que nombra existen y sus descripciones coinciden con _informe.hojas de calle y partida. Abrí 10 hojas y enseñan lo que dicen:\n- arranque int c1 cabina: HUD de 07:33 a 08:53, seis fotogramas en Tokio.\n- teléfono a 56 u: cuatro colegiales con gorra amarilla.\n- recortes del arranque: 26 recortes, 25 «casiEntero» y 1 «parcial».\n- lo-más-raro: pares en Nara a 52,9 y 107 u, niño a 12 u tras el montante y niño de Nagoya a 102 u con 1 px.\n- producción: cabina, exterior, andén y «Acerca de» con v0.2.4 · 61b47a6.\n- relevo c Nara: dos mitades idénticas.\n- también Susukino, Takayama, capcheck de cabina y andén de Tokio (8,06–8,21 h, integrado arriba y publicado abajo).\n\nLa única diferencia interna de las fuentes es que el niño de Nagoya está a 102 u en la hoja y a 103 u en el resumen.\n\n**vite.config.ts, (d):** el comentario y el cwd son correctos. read(), en la misma función, ya resolvía ./package.json con new URL(p, import.meta.url). Vite 8.4.0, al empaquetar la configuración (bundleConfigFile), sustituye import.meta.url por __vite_injected_original_import_meta_url = pathToFileURL(id) del fichero de configuración real. Y loadConfigFromFile recibe config.root, el directorio pasado a vite. Por tanto, aunque se lance desde otro directorio, import.meta.url apunta al vite.config.ts del worktree y git rev-parse se ejecuta en ese árbol.\n\nEl último párrafo de §4.9 describe bien la causa: la etiqueta se calculaba al arrancar y en el directorio de lanzamiento. Dos cosas no se sostienen: que «los servidores del panel se han reiniciado» no tiene fuente, y la cabecera presenta como contenido de la rama lo que está sin confirmar en el árbol de trabajo (HEAD = 61b47a6)."
+   }
+  ]
+ }
+}

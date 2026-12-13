@@ -38,12 +38,174 @@ export interface SeasonReference {
  * Re-captured the same day when polylines joined the walk: the utility wires
  * and the bridge cables are `LineSegments`, which the traversal used to skip,
  * so the first table described the world minus its wires.
+ *
+ * Re-captured 2026-07-30 after the GROUNDING BATCH — a deliberate world
+ * change in one sweep (Rubén's lap report + the full grounding audit):
+ * · neon signs down to earth via groundHeightAt + a real pylon per banner
+ *   (new group `neon-sign-poles`) — they hung at an absolute height until
+ *   the night halos exposed them as levitating lights;
+ * · Kobe tower and the Kanazawa spire read the rolling relief instead of a
+ *   flat-earth −0.58 (the noise swings ±11.5/±14 out there);
+ * · platform slabs grew a 0.6 foundation (they ended at rail height, a
+ *   ribbon of daylight under all 30 platforms);
+ * · the platform map board became a floor-standing totem (it hovered 0.85
+ *   over the slab with no leg).
+ * Same recipe, all four seasons re-taken in one clean `?canon` load.
+ *
+ * Re-captured 2026-07-30 for the deliberate 0.2.1 visual slice:
+ * · two authored, merged stations and near-track districts at Susukino/Nishiki;
+ * · the legacy skyline pushed into the far layer there, with the district
+ *   hand-off occurring before Nishiki instead of carrying 130 m towers to it;
+ * · the four new snow meshes participate only in winter.
+ * Hybrid passengers are dynamic by contract and therefore do not enter these
+ * static references. Captured through `?canon&checkWorld`.
+ *
+ * Re-captured 2026-08-18 for 0.2.3's deliberate green vertical slice:
+ * · Nara gains the fused timber/kawara station shell and park edge;
+ * · ten loose trunks + ten loose crowns are removed from the legacy landmark;
+ * · the new winter batch participates only in winter.
+ * The thirty city-stream draws previously consumed by those trees remain in
+ * place, so landmarks after Nara keep their historical deterministic layout.
+ * Captured twice through `?canon&checkWorld` before accepting this table.
+ *
+ * Re-captured 2026-11-30 for the first train of the release candidate
+ * (savings and track). Every group that moved was declared beforehand and the
+ * per-group diff against 0.2.3 lists exactly these and nothing else:
+ * · `catenary-wire` — four chords a span instead of eight;
+ * · `house-walls`, `sakura-shadow`, `hill-shadow` — geometry nobody could see
+ *   (108 → 22 triangles a wall, 20-triangle shadow proxies);
+ * · the twelve `house-*` groups — 15 of 458 procedural houses removed from on
+ *   top of the authored districts of Susukino and Nara (the house stream keeps
+ *   its draw order: the rolls are burnt, not skipped);
+ * · `neon-sign-poles`, `neon-signs-2/-4/-5` — pylons that stood inside the
+ *   platforms of Nagoya, Himeji and Dotonbori;
+ * · `station-landmarks` — Tokyo keeps two domes, not three.
+ * The sleepers cut into 48 arcs move only the STRUCTURAL hash: same set of
+ * planks, different partition. Two clean loads agreed before this was written.
+ *
+ * Re-captured 2026-12-01 at the close of the 0.2.4 release candidate
+ * («stations and corridor»). The per-group diff against the table above
+ * lists exactly what the packages declared and nothing else:
+ * · NEW `stationkit-terminal/-market/-urban/-green/-bay/-youth/-substrate` —
+ *   the 27 station shells and the three substrates (StationKit);
+ * · GONE the sixteen legacy platform pools the shells replace
+ *   (`platform-roof`, `-fascia`, `-columns`, `-column-bands`, `-struts`,
+ *   `-beams`, `-lamp-housings`, `-sign-frames`, `-sign-rods`, `-benches`,
+ *   `-clock-poles`, `-clock-faces`, `-map-boards`, `-windbreaks`, `-ridges`,
+ *   `-lantern-posts`); the eight live-wired pools stay, and four of them move
+ *   with the shells' anchors (`platform-lamp-bodies`, `-lanterns`,
+ *   `-led-strips`, `-hanging-signs`);
+ * · NEW `veg-corridor` — fences, cable trough and hectometre posts (Trackside);
+ * · `catenary-poles/-arms`, `utility-poles/-arms/-wires` — no post inside a
+ *   platform, no pole or span through a station shell (same counts);
+ * · scenery that stood where a shell now stands is not planted, its dice still
+ *   rolled: `sakura-trunks/-shadow`, `canopy-cards`, `petal-carpet`,
+ *   `pine-trunks/-foliage`, `hill-trunks/-shadow/-walls`, eight `house-*`
+ *   groups (3 houses), `neon-sign-poles` and `neon-signs-0/-1/-3/-4` (6 pylons);
+ * · `station-landmarks` — Fushimi Inari's torii stands 21 u past the
+ *   platform's outer edge instead of 10;
+ * · NEW `neon-sign-shadow` — one shadow proxy for the six banner designs.
+ * Light, air, sky, terrain, ground tone, facades and houses changed materials
+ * and attributes only: none of them moved a hash. Two clean loads — a headless
+ * Chrome and the app's browser pane, different viewports — agreed on all eight.
+ *
+ * Re-captured the same day after the team's first review round; against the
+ * capture just above, two groups differ and nothing else:
+ * · `station-landmarks` 91 → 93 — one shadow proxy each for Nagoya's six
+ *   towers and for Fushimi's gate and pines (they cast as one draw, not
+ *   fourteen);
+ * · `stationkit-bay` — the roofing panels of Kamakura and Kobe, a value closer
+ *   to the sheet (vertex colour only; lowered once more after the second
+ *   round, which moved this group alone).
+ * Two clean loads agreed on all eight.
+ *
+ * Re-captured 2026-12-01 after the team's blind test; three groups differ
+ * from the capture just above and nothing else:
+ * · `scrub` 520 → 310 — no bush on mineral ground (a bush on paving, with no
+ *   contact shadow, was the «spindle floating over the ground» seven judges
+ *   saw from Fukuoka's platform camera); every die still rolled;
+ * · `stationkit-urban`, `stationkit-youth` — the pieces that tell the two
+ *   canopies apart from below, and Dōtonbori's end wall.
+ * The hours, the seasons and the kit's bounce light are uniforms and
+ * keyframes: no hash. Two clean loads agreed on all eight.
+ *
+ * Re-captured 2026-12-01 as the second design meeting's packages were merged,
+ * one capture per merge. With every fuse of a package off
+ * (`?neonatlas=off&groves=off&ridge=legacy&crowns=legacy`, and so on) the
+ * world is the table just above, eight of eight — that is how each package
+ * was accepted. D2-1 (shop signs) is a layer of the facade program: no hash.
+ * · D2-3 — `neon-signs` NEW and `neon-signs-0…5` GONE (six banner pools merged
+ *   into one mesh over an atlas); `grove-crowns` NEW (261 crowns on the quiet
+ *   stretches); `horizon-peaks` (a three-layer far range in the same pool);
+ *   `pine-foliage` and `canopy-cards` (cones seated on their trunks, cherry
+ *   crowns closed underneath — no tree added or removed).
+ *   The package's own load and the integrator's agreed on all eight.
+ * · D2-2 — the six `city-buildings-*` groups (towers on a grid: the same die
+ *   read as a turn of at most 8° off the track's tangent, and the lots the
+ *   fabric takes); `city-fabric-business` and `city-fabric-youth` NEW (638 low
+ *   blocks between the corridor fence and the towers); `pine-foliage` and
+ *   `pine-trunks` (13 pines that would have stood inside a block are not
+ *   planted — every die still rolled). Taken on the integrated tree, where
+ *   D2-3 is already in: `?fabric=off&towergrid=legacy` gives the D2-3 capture.
+ * · D2-4 — `stationkit-terminal` (the bench repainted, the skylight's slopes
+ *   reaching the ridge: same boxes, same triangles). The night ground and the
+ *   green tone are a material colour and a terrain attribute: no hash.
+ *   `?terminalfix=legacy` gives the D2-2 capture. Two clean loads agreed.
+ *
+ * Re-captured 2026-12-01 for the fourth design meeting's train, again one
+ * capture per merge. D4-3 (finish families, signs) is uniforms and a varying
+ * of the facade program and D4-5 (parcels) lines of the terrain shader: no
+ * hash. The acceptance fix of the far range repaints a texture: no hash.
+ * · D4-2 — `city-fabric-business` and `city-fabric-youth`: the street front
+ *   tall and stepped (a one-storey podium from 9 u in front of a tower of 7
+ *   to 14 storeys on the camera's flank, a wall of 4 to 8 on the other, a
+ *   taller second row; the station's neon window is now the posts' own
+ *   ground rather than a blanket 190 × 30 u), and `pine-foliage`/`-trunks`
+ *   (pines that would stand in a podium are not planted; dice still rolled).
+ *   `?fabrictall=off` gives the capture just above. The package's own load
+ *   and the integrator's agreed on all eight.
+ * · D4-4 — NEW `near-row-houses` and `near-row-pieces` (nearRow.ts): the
+ *   lineside strip, 1,633 pieces between 8.5 and 14 u from the track (18 u
+ *   on quiet stretches) — houses, sheds, kura, barns, walls, hedges, gardens,
+ *   carports, vending machines, bicycle racks — on its own 'near-row' stream.
+ *   Taken on the integrated tree, after D4-2: the strip reads the fabric's
+ *   plan and stands aside for its podiums. `?nearrow=off` gives the D4-2
+ *   capture. Two clean loads agreed on all eight.
+ * · Integrated measurement — `near-row-houses` and `near-row-pieces` again:
+ *   past each platform's end on its door side, for 95 u, the strip wears
+ *   the sign side's dark dress and stands no taller than 3 u (no house, 蔵
+ *   or barn): that stretch is what the stopped driver's 駅名標 is read
+ *   against, and a white house there had taken Dōtonbori's board under the
+ *   acta's contrast floor (NEAR_ROW.driverBackdrop). The shelter roofs' new
+ *   grey and the approach boards' sign box are a vertex colour of a fused
+ *   mesh and a uniform: no hash. Two clean loads agreed on all eight.
+ *
+ * Re-captured 2026-12-01 for the fifth design meeting's train, ONCE, on the
+ * integrated tree with the defaults the integrated build decided (the row's
+ * dress, its cars and the declared lots ship off: they move nothing here).
+ * Three things move, each with the fuse that gives the capture above:
+ * · D5-3 — the terrain's two materials now publish the parcels' occupancy
+ *   table (`userData.worldBytes`, 4,096 bytes each) to both fingerprints. It
+ *   always was world — it used to travel inside the shader's text, where no
+ *   hash saw it — and it is published on BOTH of its paths, so
+ *   `?parcelfast=legacy` gives these same eight. `?parcels=off`: none.
+ * · D5-2 — `city-fabric-business` and `city-fabric-youth` gain one instance
+ *   per first-row balcony (78 on the tall plan, after the orbit's gate), and
+ *   Susukino's authored edge is the finished one. `?facdepth=off`: neither.
+ *   (`aFacStatic`, the per-building answer, is marked `derived` and is in no
+ *   hash; the painted reveal, `?facreveal`, is a program.)
+ * · D5-4 — `neon-signs`: the 袖看板 fused into the neon mesh, on their own
+ *   'neon-sode' stream. `?sode=off`: none. The people of the pavements are
+ *   dynamic and in no hash.
+ * `?parcels=off&facdepth=off&sode=off` gives the capture above, eight of
+ * eight, and so does the published tree under `?parcels=off`: outside those
+ * three the world is the published one. Two clean loads agreed on all eight.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '494d8caa', structural: 'dfce1556' },
-  summer: { semantic: '5cd79b31', structural: '087e9d3f' },
-  autumn: { semantic: 'fe5b2886', structural: 'ddeaf5c7' },
-  winter: { semantic: '312b1646', structural: '1346d80c' },
+  spring: { semantic: 'd828c361', structural: 'f245ae62' },
+  summer: { semantic: '3cfe20f8', structural: 'b068acbc' },
+  autumn: { semantic: '7f43edff', structural: '36bb4ec7' },
+  winter: { semantic: 'bd9dbb62', structural: '1d4d64f9' },
 }
 
 // ————————————————————————————————————————————————————————————————
@@ -67,8 +229,9 @@ export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
 // ————————————————————————————————————————————————————————————————
 
 export const CAPTURE_RECIPE =
-  'Carga limpia con ?canon en dev y ejecuta __checkWorld() en la consola. ' +
-  'Para RE-capturar tras un cambio deliberado del mundo, copia la tabla que imprime en worldReferences.ts.'
+  'Arranca dev (http://localhost:5173 — en el Mac de Rubén 127.0.0.1:5173 puede ser otro proyecto), ' +
+  'vacía localStorage/sessionStorage y abre http://localhost:5173/?canon&checkWorld. El mundo completo se mide en ' +
+  'spring→summer→autumn→winter; repite la carga y copia los ocho valores calculados a worldReferences.ts.'
 
 export interface ReferenceResult {
   season: Season

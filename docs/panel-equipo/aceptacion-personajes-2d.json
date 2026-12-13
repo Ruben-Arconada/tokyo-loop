@@ -1,0 +1,731 @@
+{
+ "que": "Panel de aceptación de la entrega «personajes 2D»: los siete perfiles juzgan el código 61b47a6 (rama en c021629) contra lo publicado 3e39ec6",
+ "fecha": "2026-12-11",
+ "codigo": "61b47a6",
+ "rama": "c021629",
+ "publicado": "3e39ec6",
+ "nota": "Las rutas scratchpad/… son de la carpeta temporal de la sesión: no están en el repositorio.",
+ "panel": [
+  {
+   "nombre": "Aiko Tanabe — Dirección creativa e inmersión",
+   "nota": 8,
+   "veredicto": "Se publica. Con el reloj corriendo la gente está viva donde el ojo llega a verla, y no he encontrado nada que avergüence. En el campo, que antes estaba vacío, el cambio se ve a la primera. Los colegiales de Takayama, en fila con gorra amarilla y ランドセル roja, son la mejor imagen de la entrega. En el arranque de Tokio desde la cabina, en cambio, la mejora no se aprecia a simple vista. La diferencia entre ciudad y campo se nota bien entre Nagoya y Kōyasan, pero en Dōtonbori, a escala de pantalla, la calle no se ve más bulliciosa que en lo publicado. Es lo declarado en D12 y no es peor que lo que hay.",
+   "loQuePidioRuben": [
+    {
+     "peticion": "todos en 2D, ninguna figura 3D a la vez",
+     "cumple": "sí",
+     "porque": "En ninguna de mis 22 series (integrado y publicado, 11 escenas) hay una figura que no sea un sprite de la hoja. El recorrido del grafo del informe da 0 mallas de persona contra 6 en lo publicado. Las mallas no las recorrí yo; lo que sí comprobé es que no se ve ninguna en las series de Nagoya, Dōtonbori, Takayama y Kōyasan."
+    },
+    {
+     "peticion": "se mueven más, no están estáticos",
+     "cumple": "sí",
+     "porque": "Cámara de andén de Tokio a las 7:30, 24 fotogramas a 1 s (h-tokio-plat.jpg): en el integrado un pasajero de camisa roja se acerca a la cámara (t6) y luego vuelve a su plaza (t12–t18); en lo publicado, la única figura no se mueve de su sitio. En Takayama y Kōyasan la gente camina con zancada de verdad (h-koyasan-zoom.jpg: piernas en paso, un anciano de pelo blanco). El matiz es que, desde la cabina en el arranque de Tokio, en el integrado la gente apenas cambia en 20 s: un hombre de azul marino de pie todo el rato y un trío quieto (h-tokio-cab-der.jpg, columna izquierda). En lo publicado, en ese mismo tramo, hay caminantes que cruzan. En la vista que se abre primero, por tanto, no se nota."
+    },
+    {
+     "peticion": "bullicioso en ciudad y más sosegado en rurales",
+     "cumple": "en parte",
+     "porque": "Calle vista desde la cabina en mi serie (data-npc, aLaVista por fotograma). Nagoya a las 8:00, de 18 bajando a 0 al acercarse; Kōyasan, de 9 a 0; Takayama, de 6 a 0; Dōtonbori, solo 3–4 y después 0, porque el corredor se hunde. Nagoya contra Kōyasan se lee bien: ciudad llena y un camino junto a la valla con cuatro o cinco caminantes lentos (h-nagoya-08.jpg, h-koyasan-08.jpg). En Dōtonbori la plaza del integrado tiene más o menos la misma gente que la publicada (h-dotonbori-08.jpg, h-dotonbori-13.jpg), y en el fotograma 0 de las 8:00 incluso menos (una sola carga, así que es ruido). Desde la cabina, Kōyasan llega a enseñar más figuras que Dōtonbori. El campo ha pasado de vacío a sosegado, y eso se ve. Que la ciudad sea más bulliciosa que antes no se aprecia a simple vista (D12)."
+    },
+    {
+     "peticion": "colegiales de mochila y gorrito amarillo",
+     "cumple": "sí",
+     "porque": "Takayama a las 8:00: una fila de cinco colegiales sobre la hierba junto a la valla, con gorra amarilla, ランドセル roja, camisa blanca y falda azul marino (h-taka08-kids.jpg). Takayama a las 13:00: el 遠足 con un maestro delante y otro detrás (h-taka13-kids.jpg). En la cola del andén de Nagoya a las 8:00 se distinguen tres gorras amarillas sin necesidad de zoom (h-nagoya-08.jpg, fila 6). En lo publicado no hay ningún niño. La excepción es el arranque de Tokio desde la cabina: el grupo que espera en el 集合場所, detrás de la barandilla, ocupa entre 3 y 5 píxeles amarillos en una ventana de 1280 px (yellow.py sobre int-x-tokio-cab/f00.png). Solo con ×5 se ve que son niños (h-tokio-kids5.jpg). En esa primera imagen se leen como manchas amarillas."
+    }
+   ],
+   "valoresPorDefecto": [
+    {
+     "fusible": "npc3d apagado",
+     "voto": "de acuerdo",
+     "porque": "Es lo que pidió Rubén, y apagado no se construye."
+    },
+    {
+     "fusible": "npclife encendido",
+     "voto": "de acuerdo",
+     "porque": "El campo deja de estar vacío y en la cámara de andén la vida se ve. La calle no queda más vacía que la publicada."
+    },
+    {
+     "fusible": "kids encendido",
+     "voto": "de acuerdo",
+     "porque": "Es lo mejor de la entrega. Las filas de Takayama y Kōyasan se leen como colegiales japoneses, y no he visto gorras flotando sobre un muro."
+    },
+    {
+     "fusible": "walkaround apagado",
+     "voto": "de acuerdo",
+     "porque": "Nadie lo ha mirado a ojo y cambia la coreografía publicada. Apagado, atravesar columnas al subir o bajar sigue igual que en lo publicado, no empeora. Que lo encienda Rubén después de verlo en Susukino."
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "Arranque de Tokio desde la cabina, 7:30 (h-tokio-cab-z.jpg, h-tokio-cab-der.jpg, h-tokio-kids5.jpg)",
+     "que": "Lo primero que ve el jugador no enseña la mejora. Los colegiales son un racimo de 3–5 px amarillos tras la barandilla y la gente de la acera derecha está de pie, quieta, durante 20 s. En lo publicado, en ese mismo tramo, se ven caminantes cruzando. Nadie hace nada mal, pero la primera mirada no dice que esto haya cambiado.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "Dōtonbori, llegada a las 8:00 y a las 13:00 (h-dotonbori-08.jpg, h-dotonbori-13.jpg)",
+     "que": "La ciudad con más bullicio del juego no se ve más poblada que en lo publicado (aLaVista 3–4 y después 0, porque el corredor va hundido). Desde la cabina Kōyasan enseña más figuras. Es D12, declarado.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": true
+    },
+    {
+     "donde": "Dōtonbori a las 13:00, plaza de la derecha, fotograma 0 (h-doto13-plaza.jpg)",
+     "que": "Un grupo apretado de unas nueve figuras con dos gorras amarillas en medio de adultos, uno de ellos de camisa roja tapando en parte a un niño. Se lee como multitud, no como un fallo. Lo anoto porque es el tipo de solapamiento que vigila D1.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "Arranque de Tokio desde la cabina, acera izquierda y bloques oscuros (h-tokio-cab-z.jpg, h-tokio-kids5.jpg)",
+     "que": "Cabezas de adulto asomando sobre bloques bajos y una forma oscura en el suelo junto a la esquina de un bloque, en los dos árboles. Igual que en lo publicado; sigue siendo lo menos inmersivo del arranque.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": true
+    },
+    {
+     "donde": "Takayama a las 13:00, 遠足 (h-taka13-kids.jpg)",
+     "que": "Matiz cultural: los niños de la excursión llevan la ランドセル del colegio. En un 遠足 lo normal es la mochila de excursión (リュック). Solo lo notaría alguien que conozca el detalle.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "Ya no hay figuras 3D: todo son sprites. La gente se mueve, y en el campo ahora hay caminantes tranquilos junto a la valla donde antes no había nadie. Los colegiales de gorra amarilla y mochila roja, sobre todo en Takayama, quedan como los imaginabas. Donde menos se nota es justo en lo primero que verás. En Tokio, parado en cabina a las 7:30, los niños son puntitos amarillos detrás de la barandilla. En Dōtonbori la calle no parece más llena que antes. La vida del andén se ve con la cámara de andén, no desde la cabina. Para juzgarlo, juégalo en el móvil llegando a Takayama o Kōyasan a las 8:00 y a Nagoya a mediodía. Así verás también si esa hilera de gente junto a la vía es el «sosegado» que tenías en la cabeza.",
+   "comprobado": [
+    "Servidores: 5400 dice «v0.2.4 · c021629» y 5403 «v0.2.4 · 3e39ec6», leído de la pantalla de inicio en cada carga.",
+    "Series con el reloj corriendo (dayNight.paused = false, un fotograma por segundo con __advance(60, dt 1/60)), con el mismo guion en los dos árboles: Tokio a las 7:30 parado en cabina, cámara de andén y exterior (24 s cada una). Llegadas en cabina a 36 km/h desde 200 u (16 s) a Dōtonbori, Nagoya, Takayama y Kōyasan, a las 8:00 y a las 13:00.",
+    "Fotogramas en scratchpad/aceptacion-personajes/aiko/out/{int,pub}-x-*/ y conteos de data-npc en los .json de al lado. Las hojas emparejadas (integrado a la izquierda, publicado a la derecha) son h-*.jpg en .../aiko/.",
+    "Píxeles amarillos de los colegiales en el arranque de Tokio desde la cabina, a 1280 px de ancho: 3–5 px (aiko/yellow.py).",
+    "Leídos entero el informe, §23 de SISTEMAS-0.2.4.md, la sección «Personajes» de AGENTS.md y las hojas de referencia: arranque en cabina, zoom ciudad/rural, teléfono a ×4 y llegada a Takayama.",
+    "Todos los Chrome fueron headless-shell con --mute-audio en los puertos 9931–9939. Los terminé todos y borré sus perfiles. No medí GPU ni CPU, y no escribí nada en el repositorio."
+   ],
+   "notaDeVersion": [
+    "Todos los personajes son sprites 2D; se retiran las figuras 3D de prueba.",
+    "La gente del andén y de la calle se mueve: mira, se gira, da pasos y pasea, con más bullicio en la ciudad que en el campo.",
+    "En las zonas tranquilas ya no está la calle vacía: hay unos pocos caminantes por el camino junto a la valla.",
+    "Colegiales con gorra amarilla y ランドセル de 6:45 a 9:15 y de 14:00 a 17:15, y una excursión con dos maestros a mediodía en parte de las zonas.",
+    "Declarado: el contraste ciudad/campo se nota poco a escala de pantalla en algunas ciudades, como Dōtonbori."
+   ],
+   "siguiente": [
+    "Que lo primero que se ve tenga vida: en el arranque de Tokio desde la cabina, una fila de colegiales andando entera y a la vista a 40–60 u, no un 集合場所 tras la barandilla. Y caminantes en la acera derecha.",
+    "Bullicio de ciudad que se vea donde el corredor va hundido o tapado (Dōtonbori): gente en los pasos elevados o en el borde visible, no solo en la plaza lejana.",
+    "Revisar Nara (D1, D2) y cambiar la ランドセル por una mochila de excursión en el 遠足."
+   ]
+  },
+  {
+   "nombre": "Marco Ferretti — Rendimiento, presupuesto y solidez técnica",
+   "nota": 8,
+   "veredicto": "Se publica. Contrasté la sección de coste del informe (§4.9) cifra a cifra con personajes-2d-final-coste.json y cuadra todo. GPU: +0,20 %, +1,1 % y +0,39 % (−1,53 % con las 12 poses), y el verificador da +0,15 %, −0,02 % y +0,76 %. CPU: 10,65 → 25,17 µs; la calle, 7,88 → 22,73 µs; p99 de 25 a 60 µs y máximo de 365 a 860 µs. Arranque: 110,3 → 232,3 ms; plan 32,4 → 143,8 ms; rejilla 44,5 → 54,9 ms; resto 1.390,2 frente a 1.391,5 ms; con los fusibles apagados, 104,3 ms. Memoria: 23,41 → 23,60 MiB y 17,05 → 17,31 MiB. Todas las cifras del informe salen del JSON. La corrección «≈ ×3 en ciudad» del verificador está aplicada en D15.\n\nEn el código no hay asignaciones por fotograma en StreetLife (después del constructor solo hay typed arrays y escalares) ni en la vida del andén. Toda escritura de aOffset/aData/aMisc marca su rango: place/placeAtSpot/walkToLink pasan por wroteOffset; dress/draw/release/resolvePhases ponen dataDirty y setFlip/dress ponen miscDirty; en el andén, writeLocal/setMode/pose/idle/settleStation/dressPlatformKids pasan por UploadRanges.place. updateStreet marca solo el bloque [TOTAL, total) y el rango de la calle crece si no ha subido.\n\nPor defecto el plan suelta la rejilla: en dev comprobé ObstacleGrid.asked = null tras el arranque. Solo la retiene a propósito Passengers.occluder, que en producción no existe (Game.ts:1499).\n\nEl coste nuevo es real pero pequeño y está declarado: unos +15–20 µs de CPU por frame en un Mac, picos sueltos de 0,8 ms y +120 ms de arranque. No lo veo como un daño sin proteger: con npclife=off&kids=off vuelve a lo publicado al número, y lo cubre un test.\n\nEncontré un defecto nuevo, menor y fuera de los valores por defecto: con ?street=off la rejilla (unos 15 MiB) queda retenida por el estático ObstacleGrid.asked, que pone el bloqueo de los 袖看板 y nadie limpia. Lo publicado no tiene ese estático.\n\nLa batería pasa (1.205 de 1.205), pero bajo la carga de hoy tardó 63,8 s (67,7 s de reloj): ya no «cabe en un minuto». No bloquea, pero es la siguiente deuda.",
+   "loQuePidioRuben": [
+    {
+     "peticion": "todos en 2D, ninguna figura 3D a la vez",
+     "cumple": "sí",
+     "porque": "Lo comprobé yo recorriendo el grafo: mallas bajo 'hybrid-passengers-021' en Susukino a las 13:00. Integrado por defecto, 0; con ?npc3d=on, 6; publicado (5403), 6. También 0 con npclife=off&kids=off y con street=off. Coincide con §4.2 y con partida-fusible-npc3d/def-susukino-nishiki.jpg."
+    },
+    {
+     "peticion": "se mueven más, no están estáticos",
+     "cumple": "sí",
+     "porque": "Fracción de gente en encuadre que se mueve de un segundo al siguiente: cabina 0,557–0,584 frente a 0,441–0,548; andén 0,578–0,607 frente a 0,301–0,398. Caminantes quietos más de 20 s: 0 frente a 23 (calle) y 0 frente a 39 (partida). En mi serie de Tokio a las 8:00 (shots/crop-tokyo-00 y -05) el colegial pasa de frente a perfil y entra otra figura junto a la del andén en 5 s. Coste: updatePlatformLife ≈ 1 µs por frame."
+    },
+    {
+     "peticion": "bullicioso en ciudad y más sosegado en rurales",
+     "cumple": "en parte",
+     "porque": "En cifras sí: en cabina, ciudad 15–34 vistos y 19,1–36,7 movimientos/s; rural 5–15 y 2,9–10,9; lo publicado, rural 0. En mi carga, Tokio a las 8:00 tenía 73–78 vivos y Nara a las 8:00, 14. A simple vista se nota poco, y Nishiki se ve tranquilo (D12, declarado). No es mi área juzgarlo a ojo; me quedo con «en parte», como el propio informe."
+    },
+    {
+     "peticion": "colegiales de mochila y gorrito amarillo",
+     "cumple": "sí",
+     "porque": "Tablas del §4.4: de 3 a 9 alumnos vivos a las horas de escuela en 5 zonas y 0 de 18:00 a 22:00. En mis capturas (shots/I-tokyo8-00.png, crop-tokyo-00.png) hay dos colegiales de gorra amarilla en el andén de Tokio a las 8:00; la calle de Tokio tenía 6 niños vivos y la de Nara, 6. Con ?kids=off, 0 niños (lo comprobé: kids 0, cap 105). Quedan Nagoya llegando y Kamakura (D8 y D9), declarados."
+    }
+   ],
+   "valoresPorDefecto": [
+    {
+     "fusible": "npc3d apagado",
+     "voto": "de acuerdo",
+     "porque": "Es lo que pidió Rubén. Apagado no se construye (0 mallas, lo comprobé) y quita 6 draws en Susukino y Nishiki: de 154 a 148 en el andén de Susukino."
+    },
+    {
+     "fusible": "npclife encendido",
+     "voto": "de acuerdo",
+     "porque": "El coste está medido y verificado: GPU dentro del ruido; CPU de +15–20 µs por frame (el 0,1 % de un frame de 16,7 ms en un Mac) y +120 ms de arranque. Apagado junto con kids, la calle es la publicada al número (test en npcLife.test.ts:2384) y el plan baja a 104,3 ms: es un freno real."
+    },
+    {
+     "fusible": "kids encendido",
+     "voto": "de acuerdo",
+     "porque": "Lo pidió Rubén. Cuesta dos filas de la hoja y slots dentro del mismo draw. Apagado da 0 niños y vuelve a cap 105."
+    },
+    {
+     "fusible": "walkaround apagado",
+     "voto": "de acuerdo",
+     "porque": "Cambia la coreografía publicada, sube la velocidad máxima de los andantes a 2,10 u/s (D18) y nadie lo ha mirado a ojo. Si se enciende, que sea después de que lo vea Rubén, en una tanda propia y con su medida de CPU de walkRoute."
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "src/game/streetLife.ts:2342 (blocked fija ObstacleGrid.asked = this) + src/game/Game.ts:1442-1484 (con ?street=off solo hangSodeSigns llama a grid.blocked y nadie pone asked = null). Comprobado: con http://localhost:5400/?canon&capture&street=off, el módulo da ObstacleGrid.asked = RETENIDA; por defecto, null (scratchpad …/marco/marco.mjs, salida GLOBAL)",
+     "que": "Con el fusible street=off la rejilla de obstáculos (unos 14,7 MiB de arrays medidos en dev) queda viva para siempre en el estático. Lo publicado no tiene ese estático y la soltaba al morir las closures. Se arregla con una línea en Game: ObstacleGrid.asked = null tras construir los 袖看板.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "npm test sobre c021629 (código = 61b47a6): duration_ms 63.849, real 67,7 s, con carga de 12–13 por los compañeros (scratchpad …/marco/npmtest.log y npmtest.time)",
+     "que": "La batería pasa (1.205 de 1.205), pero bajo carga ya supera el minuto que exige AGENTS.md («Personajes», 12). El informe da 55,4 s en reposo y lo declara «al borde». El despliegue la ejecuta antes de construir.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "src/game/streetLife.ts:4933-5113 (makeWay: por cada adulto con un niño cerca, sideTaken :5159 y keptAhead :5185 recorren los 120 slots), :5119 holdOver (dos pasadas por todo cap), :4534-4536 (rank de un niño que vuelve a casa, O(cap) por niño)",
+     "que": "Bucles O(cap²) en el paso de la calle cuando hay colegiales. Encajan con los picos sueltos de Passengers.update de 0,81–0,86 ms en nagoya-8 (coste.json, cpu.maxNota; el verificador lo reproduce), frente a ≤ 65 µs del publicado en esa pose. Es una hipótesis de causa, no medida, y está declarado en D15. En un teléfono no se ha medido.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "coste.json → arranque (planStreetSpots: plan 32,4 → 143,8 ms, el velo con lowAcross)",
+     "que": "+116–122 ms de arranque en un Mac (+8 % del mundo). Bajo la carga de hoy, en mi carga el plan dio 161 ms (data-street-night; no es una medida). En un iPhone puede ser 2–3 veces más. Está declarado y lo acepto, pero el objetivo de 200 ms no se cumplió.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "informe-personajes-2d.md §4.9 «Memoria» y coste.json → _verificacion.noMedido",
+     "que": "La memoria de producción (+0,19 MiB en typed arrays) es de un solo medidor; el verificador no la repitió. Por código y por mi comprobación en dev, la rejilla se suelta por defecto, así que la cifra es creíble, pero no está verificada.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "Rubén: en rendimiento esto se puede publicar. La gente viva no cuesta nada medible en GPU. En CPU cuesta unos 15–20 microsegundos más por fotograma, con algún pico suelto de casi un milisegundo en Nagoya a las 8:00 con colegiales, y el mundo tarda unos 120 ms más en arrancar. Todo eso medido en un Mac y verificado por otro agente; en tu iPhone no lo ha medido nadie. Si en el móvil notas tirones al llegar a una ciudad por la mañana, el freno es ?npclife=off&kids=off, que deja la calle exactamente como la tienes ahora. Hay dos deudas pequeñas que no afectan a lo que juegas: los tests ya rozan el minuto que tarda el despliegue, y un fusible que no se usa (?street=off) se deja 15 MB de memoria sin soltar.",
+   "comprobado": [
+    "Las cifras de §4.9 contra personajes-2d-final-coste.json, una a una (GPU de mediodía, noche y llegada del medidor y del verificador; CPU media, calle, p99, máximo y frame del arnés; arranque con su desglose plan/rejilla/resto y con los fusibles apagados; memoria en typed arrays y heap): todas coinciden. La corrección del verificador (≈ ×3 en ciudad) está aplicada en D15.",
+    "La cifra histórica de 297 ms de 2413d75 está en cierre-calle.json y en vuelta6.json (295,9 ms).",
+    "StreetLife: step, passBy, passByAgain, listWalkers, makeWay, holdOver, swerveStep, place/placeAtSpot/walkToLink, release, resolvePhases. No hay asignaciones después del constructor (solo positionOf, que es de tests y del informe). Toda escritura de offsets pasa por wroteOffset y toda escritura de data/misc pone dataDirty/miscDirty.",
+    "Passengers: update, updateStreet (marca el bloque de la calle, un streetRange reutilizado que crece si no ha subido), UploadRanges (pool de 12, onUpload limpia y whole() limpia también el rango de la calle), updatePlatformLife/live/pose/idle/home/settleStation y dressPlatformKids (solo en un corte o cada DENSITY_REFRESH, y marca con place). No encontré ninguna escritura sin marcar.",
+    "La rejilla: streetLife.ts:1375-1378, 1614 (releaseLow) y 1737 (asked = null al terminar el plan); Game.ts:1499 solo pasa el occluder en DEV. En dev, por defecto, ObstacleGrid.asked = null; con ?street=off queda RETENIDA (defecto nuevo).",
+    "Fusibles en vivo (Chrome headless propio con --mute-audio, puertos 9941–9943): 0 mallas 3D por defecto; 6 con npc3d=on y 6 en lo publicado; npclife=off&kids=off da cap 105, 0 niños y plan de 32,1 ms (publicado 32,5); kids encendido da cap 120 y 6 niños en Tokio a las 8:00.",
+    "Test de igualdad al número de npclife=off&kids=off con lo publicado: test/npcLife.test.ts:2384.",
+    "npm test: 1.205 de 1.205, 63,8 s internos y 67,7 s de reloj con carga de 12–13; npx tsc --noEmit limpio (2,6 s). El árbol de trabajo seguía limpio después.",
+    "git diff 61b47a6 c021629 -- src test: vacío (git diff --stat sin salida).",
+    "Series con el reloj corriendo (__advance de 60 frames entre capturas) en Tokio y Nara a las 8:00 y en Takayama a las 13:00: shots/I-*.png y crop-tokyo-*.png en scratchpad/aceptacion-personajes/marco/. Consola: solo el aviso de THREE.Clock.",
+    "Hojas miradas: calle-llegada-nara-8h.jpg y partida-fusible-def-susukino-nishiki.jpg.",
+    "Al terminar no queda ningún Chrome mío; no toqué los servidores 5400 y 5403 ni el repo, y no medí ningún tiempo de GPU ni de CPU."
+   ],
+   "notaDeVersion": [
+    "Todas las personas son sprites (sin figuras 3D de prueba); la gente del andén y de la calle se mueve según el ritmo de su distrito; colegiales de gorra amarilla y ランドセル en horario escolar.",
+    "Coste declarado: GPU sin cambio medible; CPU de Passengers.update ×2,4 de media y ≈ ×3 en ciudad (unos +20 µs por frame en un Mac, picos sueltos de 0,8 ms); arranque unos +120 ms; nada medido en un teléfono.",
+    "Freno: ?npclife=off&kids=off devuelve la calle publicada al número."
+   ],
+   "siguiente": [
+    "Quitar los O(cap²) de makeWay/sideTaken/keptAhead/holdOver usando las listas por plaza (spotHead) que ya existen, y medir en el iPhone la llegada a Nagoya y a Tokio a las 8:00 con colegiales: el pico de 0,86 ms es lo único de CPU que me preocupa en un teléfono.",
+    "Poner ObstacleGrid.asked = null en Game tras hangSodeSigns (fuga con ?street=off) y bajar el plan de la calle de 144 ms (el velo) por debajo del objetivo de 200 ms de street total que no se cumplió.",
+    "Devolver la batería por debajo del minuto con margen (hoy 55 s en reposo y 64 s con carga): sacar a un guion de medida el barrido más largo de npcLife.test.ts, y medir la memoria de producción con verificador independiente."
+   ]
+  },
+  {
+   "nombre": "Yui Sakamoto — Arte, paleta y jerarquía",
+   "nota": 8,
+   "veredicto": "Se publica. Las dos filas nuevas están bien dibujadas y casan con el estilo plano de los adultos. La gorra amarilla es lo primero que se lee del niño y no tapa ni la vía, ni el borde del andén, ni el 駅名標. En mis series con el reloj corriendo no vi nada que parpadee, salte de fotograma o aparezca a la vista. Lo que queda es de matiz: en la calle el niño se lee a partir de unos 60 u, todos los niños de un sexo llevan la misma ropa, y en Nara vi tres adultos idénticos juntos. Nada de eso avergüenza en los primeros minutos, y no es peor que lo publicado.",
+   "loQuePidioRuben": [
+    {
+     "peticion": "todos en 2D, ninguna figura 3D a la vez",
+     "cumple": "sí",
+     "porque": "data-npc da modelos3d: 0 en las 20 poses que tomé en 5400 (cabina, andén y exterior; Tokio, Nagoya, Nara y Dōtonbori). La hoja de sprites sacada del juego (yui/hoja-sprites.jpg) tiene 9 filas de adulto y empleado más las 2 de niños, sin ninguna malla."
+    },
+    {
+     "peticion": "se mueven más, no están estáticos",
+     "cumple": "sí",
+     "porque": "Lo vi en series de 1 s. En el andén, el anciano y la señora de la cola se giran y dan medio paso (int/A-tokyo0730-cab-parado.jpg fotogramas 0→7, int/F-tokyo1700-cab-parado.jpg 0→4, int/K2-nagoya0800-cab-parado-zoom.jpg). En la calle de Tokio hay caminantes y ciclistas que cambian de sitio en cada fotograma (int/K-tokyo0730-ninos-zoom.jpg). Lo publicado (pub/A-…) muestra la cola en el mismo sitio. Cuadra con la fracción en movimiento del informe: 0,48 frente a 0,29."
+    },
+    {
+     "peticion": "bullicioso en ciudad y más sosegado en rurales",
+     "cumple": "en parte",
+     "porque": "En cifras sí: Tokio 7:30 tiene 113 vivos y 25 a la vista desde la exterior; Nara 8:00, 17 vivos. A la vista, la diferencia se nota poco a escala de pantalla, sobre todo desde la cámara de andén a las 13:00 (partida-ciudad-vs-rural-13-anden-int.jpg: los seis andenes parecen casi igual de vacíos). En Nara 8:00, data-npc da 8 parados y 0 andando a la vista: la calma rural se lee más como gente quieta en grupo que como gente paseando despacio. Está declarado como D12."
+    },
+    {
+     "peticion": "colegiales de mochila y gorrito amarillo",
+     "cumple": "sí",
+     "porque": "La hoja (yui/hoja-ninos-x2.png) lleva el 通学帽 de ala redonda, la ランドセル negra o roja visible de frente y de perfil, calcetín blanco y cabeza grande. En Tokio 7:30, a unos 60 u, se ven en fila o en grupo junto a los bloques (yui/k-zoom.png). En teléfono 844×390 a DSF 3 se reducen a motas amarillas sin la ampliación (tel/T2-…), pero con ×4 se distinguen (partida-telefono-cab-ninos-56u-zoom4.jpg). A las 17:06 y a las 22:00 no aparece ninguno, como debe."
+    }
+   ],
+   "valoresPorDefecto": [
+    {
+     "fusible": "npc3d apagado",
+     "voto": "de acuerdo",
+     "porque": "Es literalmente lo que pidió Rubén, y con ?npc3d=on vuelve la mezcla de dos lenguajes gráficos, que era justo la queja."
+    },
+    {
+     "fusible": "npclife encendido",
+     "voto": "de acuerdo",
+     "porque": "Sin la vida, la cola queda como en lo publicado. Con ella, las colas se giran y dan pasos sin romper la composición."
+    },
+    {
+     "fusible": "kids encendido",
+     "voto": "de acuerdo",
+     "porque": "El dibujo está a la altura de los adultos y el amarillo no compite con nada ferroviario."
+    },
+    {
+     "fusible": "walkaround apagado",
+     "voto": "me abstengo: no es mi área",
+     "porque": "No lo miré a ojo en el andén. Cambia la coreografía publicada y eso es cosa de quien juzga el embarque."
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "src/game/Passengers.ts:748-753 (KIDS: dos variantes) y sin tinte por instancia (uDayTint es un uniforme, línea 1582)",
+     "que": "Todos los niños son iguales y todas las niñas también: camisa blanca, abajo azul marino, ランドセル negra o roja. En una fila de 6–9 se ve el patrón de clon, y además se lee como uniforme de colegio privado, cuando el colegial público típico va con ropa variada y lo que lleva igual son la gorra y la mochila.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "yui/zoom-nara-f8f9.png (int/D-nara0800-cab-llegada.jpg, fotogramas 8–9, a la derecha)",
+     "que": "Tres adultos idénticos (la fila del viajero de gorra verde y mochila roja) juntos en la calle de Nara. En el fotograma 9 dos de ellos casi se tapan. La fila sale de un dado no sembrado, así que es azar, pero con 8 filas de adulto y sin tinte los clones vecinos van a salir. Puede ser parte de D1/D2.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "src/game/signage.ts:434 (#c9a227, el pavimento podotáctil) frente a Passengers.ts:742 (gorra #f6c818)",
+     "que": "La gorra y la línea de borde del andén tienen casi el mismo tono. Solo las separan el valor y la forma. Un niño de la cola pegado a la línea (partida-ciudad-vs-rural-8-cab-zoom-dotonbori-karuizawa.jpg, Karuizawa) se funde algo con ella a 60 u o más. La línea sigue leyéndose a la primera; no es un daño.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "calle-recortes-arranque-tokio-dpr2.jpg; partida-capcheck-cabina-0730-nino-63u-con-sin-x8.jpg",
+     "que": "A más de 60 u, en escritorio, el niño mide unos 10 px. La gorra se lee como una mancha amarilla, casi como pelo rubio, y el grupo del 集合場所 se apiña en un racimo de gorras. La escala 0,70–0,76 se lee como niño solo cuando hay un adulto a la misma profundidad; a 100 u o más se confunde con un adulto lejano.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "Ya no hay figuras 3D, la gente se mueve y los colegiales de gorra amarilla y ランドセル están bien dibujados, a juego con los adultos. Sin tapar la vía, el borde del andén ni los carteles. De cerca se ven niños de verdad; de lejos y en el móvil se quedan en motas amarillas. La diferencia entre ciudad y campo está en las cifras, pero a simple vista se nota poco. Para la siguiente vuelta pediría más variedad de ropa en los niños, porque ahora todos los chicos van iguales.",
+   "siguiente": [
+    "Variar la ropa de los niños: 3–4 colores de camisa o chaqueta y algún pantalón distinto; dejar iguales solo la gorra y la ランドセル. Probarlo antes como columnas de hoja o un tinte barato por instancia.",
+    "Evitar que dos adultos vecinos salgan con la misma fila (rechazar la fila del vecino más cercano al nacer), sobre todo en las calles rurales con poca gente.",
+    "Hacer visible el sosiego rural a escala de pantalla: menos gente quieta en grupo, algún paseante lento que se vea desde la cabina."
+   ],
+   "comprobado": [
+    "Leí el informe entero, el LEEME de las hojas y KID_ROWS, drawKidHat, drawKidFront y drawKidSide en Passengers.ts:718-1000.",
+    "Saqué del juego la hoja de sprites real (5400): yui/hoja-sprites.jpg y yui/hoja-ninos-x2.png.",
+    "Tomé series con __advance (1 s por fotograma) en 5400 y 5403: Tokio 7:30 en cabina parado, andén, exterior y salida; Nagoya 8:00 llegando y parado; Nara 8:00 llegando y en andén; Dōtonbori 22:00 llegando y en andén; Tokio 15:30 y 17:00–17:06; Nagoya 17:00 en andén. Están en scratchpad/aceptacion-personajes/yui/{int,pub}/.",
+    "Repetí Tokio 7:30 en DSF 2 ampliado (yui/k-zoom.png) y en teléfono 844×390 con DSF 3 (yui/tel/).",
+    "modelos3d = 0 en todas las poses de 5400; ningún niño a las 17:06 ni a las 22:00.",
+    "Revisé el material archivado: el zoom de teléfono, los recortes por píxeles, el capcheck, la noche, ciudad frente a rural, el andén de Tokio y Nara.",
+    "Ningún error de consola, solo el aviso de THREE.Clock. Todos los Chrome iban con --mute-audio en los puertos 9951–9959 y los cerré todos.",
+    "Limitación: el arnés congela la hora (timeOfDay no avanza con __advance). Por eso las series enseñan la vida, no el paso de las horas, y no medí escalas exactas a 20/40/70/100 u: las estimé por la profundidad de las capturas."
+   ],
+   "notaDeVersion": [
+    "Todas las personas son ya figuras 2D (sprites); se acabaron las figuras 3D de prueba.",
+    "La gente se mueve: las colas miran, se giran y dan pasos; la calle anda, se para y cede el paso según su barrio.",
+    "Colegiales de gorra amarilla y ランドセル por la mañana y por la tarde; de noche, ninguno.",
+    "La calle es más tranquila en lo rural; en Kiyomizu y Shirakawa-go sigue sin haber gente."
+   ]
+  },
+  {
+   "nombre": "Diego Reyes — Sonido y sincronía con lo que se ve",
+   "nota": 8,
+   "veredicto": "Se publica. La entrega no toca el audio: `git diff 3e39ec6 c021629 -- src/audio` está vacío, no cambian ni los tests de audio y jingles ni las líneas de audio de Game.ts, y `npm test` pasa 1205 de 1205. Hay un desajuste real de sincronía entre el rumor de calle y la gente que se ve. Ya existía en lo publicado y esta entrega lo hace más visible en Tokio, en las zonas de negocios y en Nishiki. Ningún sitio suena a multitud estando vacío, y en las zonas tranquilas el silencio cuadra con lo que se ve. No da vergüenza en los primeros minutos. Lo dejo para la siguiente tanda y lo declaro en la nota de versión. Las cuatro peticiones: tres se cumplen y la del bullicio, en parte, tal como el informe dice de sí mismo.",
+   "loQuePidioRuben": [
+    {
+     "peticion": "todos en 2D, ninguna figura 3D a la vez",
+     "cumple": "sí",
+     "porque": "data-npc de mi serie (scratchpad/aceptacion-personajes/diego/tokyo8-int/npc.json) da \"modelos3d\": 0. Game.ts ya solo llama a setHybridModelFocal con GFX.npc3d encendido. El informe da 0 mallas en 4 de 4 arranques, en el viaje y en producción, frente a 6 (hybrid-passengers-021) en lo publicado."
+    },
+    {
+     "peticion": "se mueven más, no están estáticos",
+     "cumple": "sí",
+     "porque": "En mi serie de Tokio a las 8:00 desde la cabina (tokyo8-int-sheet.png, 8 fotogramas, uno por segundo) los colegiales del andén cambian de sitio y de postura entre fotogramas. En lo publicado (tokyo8-pub-sheet.png) los mismos adultos siguen en su sitio. El mismo informe da andenesTodos vida 7 de 11 y 47,5 cambios/min. Las cifras de la medida: andén 0,578–0,607 frente a 0,301–0,398, y caminantes quietos más de 20 s, 0 frente a 23 y 0 frente a 39."
+    },
+    {
+     "peticion": "bullicioso en ciudad y más sosegado en rurales",
+     "cumple": "en parte",
+     "porque": "En cifras se cumple: en cabina, ciudad 19,1–36,7 movimientos/s y rural 2,9–10,9. A simple vista se nota poco (D12): en partida-ciudad-vs-rural-8-cab-int.jpg la gente de ciudad mide unos pocos píxeles, y en partida-viaje-int-3-nishiki.jpg el mercado se ve casi vacío desde la cabina. Lo que suena tampoco acompaña: el rumor de calle sigue la urbanidad de siempre (Tokio 0,5, un 32 % del pico) y no el bullicio nuevo (0,9)."
+    },
+    {
+     "peticion": "colegiales de mochila y gorrito amarillo",
+     "cumple": "sí",
+     "porque": "En partida-telefono-cab-ninos-56u-zoom4.jpg las gorras amarillas y las mochilas se distinguen a 56 u en formato de teléfono emulado, y en mi serie de Tokio a las 8:00 hay dos colegiales en el andén desde el primer fotograma. La tabla hora a hora da 0 niños a las 6:00, 18:00, 20:00 y 22:00. Quedan declarados Nagoya llegando (D8) y Kamakura, donde no se ven nunca (D9)."
+    }
+   ],
+   "valoresPorDefecto": [
+    {
+     "fusible": "npc3d apagado",
+     "voto": "de acuerdo",
+     "porque": "Es lo que pidió Rubén. Apagadas no se construyen: 0 mallas y 6 draws menos en Susukino y Nishiki."
+    },
+    {
+     "fusible": "npclife encendido",
+     "voto": "de acuerdo",
+     "porque": "Es lo que pidió. En la medida intercalada hay menos gente dibujada encima de gente que en lo publicado (2 frente a 11 y 0 frente a 19), y no toca el audio."
+    },
+    {
+     "fusible": "kids encendido",
+     "voto": "de acuerdo",
+     "porque": "Es lo que pidió. Respetan su horario y por la noche hay 0. A esa distancia no piden un sonido propio."
+    },
+    {
+     "fusible": "walkaround apagado",
+     "voto": "de acuerdo",
+     "porque": "Nadie lo ha mirado a ojo, cambia la coreografía de embarque publicada (y con ella el ritmo puertas-anuncio que se oye) y hace andar más rápido a quien sube y baja (D18). Lo tiene que decidir Rubén mirándolo."
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "src/game/Game.ts:3786 (audio.setStreet(this.zoneUrbanity)) frente a src/game/streetLife.ts:572-595 (STREET_BUSTLE / streetBustle) y src/audio/AudioEngine.ts:2600-2606 (STREET_SOUND, streetGainFor)",
+     "que": "El rumor de calle sigue la urbanidad de zoneAmbience (business 0,5 y bay 0,5 dan un 32 % del pico; shitamachi y green, 0), no el bullicio nuevo. El comentario de STREET_BUSTLE ya lo reconoce: «la calle de 東京 es de ciudad». Desajustes por zona, con la tabla delante: (a) Tokio, Yokohama, Kawasaki, Ginza, Sendai, Otaru, Shizuoka, Himeji y Shinsekai tienen bullicio 0,9 y hasta 106 plazas; en Tokio se ve el doble de gente que en lo publicado (23,39 frente a 10,73 por fotograma) con el mismo rumor del 32 %. Mi data-npc de Tokio da urbanidad 0,5 y bullicio 0,9. (b) Nishiki: bullicio 0,85 y 100 plazas, pero urbanidad 0, así que el rumor está a 0. Un mercado con gente y sin sonido de calle. Atenúa que desde la cabina apenas se ven 1–8 personas (partida-viaje-int-3-nishiki.jpg). (c) Zonas tranquilas de día (14 plazas) y de noche (2 plazas), Kiyomizu y Shirakawa-go (0): rumor 0. Ahí lo que se ve y lo que se oye coinciden. No hay ningún sitio con rumor y sin gente.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": true
+    },
+    {
+     "donde": "src/audio/AudioEngine.ts:958-987 (updateStreet no recibe la hora)",
+     "que": "El rumor de calle suena igual a las 3:00 que a mediodía en el centro y en las zonas de negocios. Con la calle de ciudad pasa lo mismo, porque su número de plazas tampoco depende de la hora, así que hoy la imagen y el sonido no se contradicen. Pero las zonas tranquilas sí siguen la noche y el sonido nunca lo ha hecho.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": true
+    },
+    {
+     "donde": "scratchpad/aceptacion-personajes/diego/npmtest.log («# duration_ms 65749»)",
+     "que": "En mi ejecución la batería duró 65,7 s: pasa del minuto que fija AGENTS.md, «Personajes», 12. Había otros seis compañeros usando la máquina a la vez, así que no lo atribuyo a la entrega. El informe ya lo declara al borde del minuto (D15).",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "El audio y los jingles están como en producción: esta entrega no los toca y sus tests pasan. Lo que no acompaña todavía es el rumor de calle: sigue la medida antigua, así que en Tokio ves el doble de gente con el mismo murmullo de antes, y el mercado de Nishiki no suena a calle. En lo rural el silencio sí cuadra con la poca gente que se ve. No lo bloqueo porque ya era así en lo publicado y no queda feo, pero es lo primero que arreglaría. Para el teléfono, en una frase: con auriculares, llega a Tokio a las 8:00, escucha parado y luego en marcha, y dime si el murmullo de la calle te parece poco para la gente que ves; haz lo mismo en Nishiki, que hoy suena callado.",
+   "comprobado": [
+    "git diff 3e39ec6 c021629 -- src/audio: vacío. Tampoco cambian test/audioEngine.test.ts, test/jingle*.test.ts, test/jingles.test.ts ni public/. Las líneas de audio de Game.ts (murmurLevel, setStreet, updateAmbient) siguen igual. 3e39ec6 es antepasado de c021629.",
+    "git diff 61b47a6 c021629 -- src test: vacío.",
+    "npm test sobre c021629: 1205 de 1205, 0 fallos, incluidos los de jingles y audioEngine. 65,7 s con la máquina cargada. Registro en scratchpad/aceptacion-personajes/diego/npmtest.log",
+    "Tabla por estación de urbanidad de audio, % del pico del rumor, bullicio y plazas, calculada con STATIONS y las constantes reales (scratchpad/.../diego/tabla.ts): urbanas 100 % del rumor y bullicio 1; negocios 32 % y 0,9; bahía 32 % y 0,45; Nishiki 0 % y 0,85; tranquilas 0 % y 14 plazas de día, 2 de noche.",
+    "Serie propia de 8 fotogramas, uno por segundo, en Tokio a las 8:00, cabina a 70 u, integrado (5400) y publicado (5403) a la vez, Chrome headless con --mute-audio en los puertos 9961 y 9962: scratchpad/aceptacion-personajes/diego/tokyo8-int-sheet.png y tokyo8-pub-sheet.png. data-npc: modelos3d 0, urbanidad 0,5, bullicio 0,9, 8 niños vivos en la calle. Los Chrome están cerrados (sin escucha en 9961 ni 9962).",
+    "Hojas revisadas a ojo: partida-viaje-int-3-nishiki.jpg, partida-ciudad-vs-rural-8-cab-int.jpg, partida-telefono-cab-ninos-56u-zoom4.jpg.",
+    "Leído entero el informe docs/panel-equipo/informe-personajes-2d.md. En §6, «No medido», el informe ya reconoce que nadie comprobó el audio con la nueva densidad de gente: es verdad, y aquí queda medido sobre el código."
+   ],
+   "notaDeVersion": [
+    "Todas las personas son ahora sprites 2D, y se mueven: en el andén miran, se giran y pasean; en la calle andan al ritmo de su distrito.",
+    "Llegan los colegiales de gorra amarilla y ランドセル de 6:45 a 9:15 y de 14:00 a 17:15, con alguna excursión a mediodía.",
+    "Audio sin cambios: el murmullo de calle todavía no sigue a la gente nueva (Tokio y Nishiki suenan como antes)."
+   ],
+   "siguiente": [
+    "Detrás de un fusible nuevo (por ejemplo ?streetsound=bustle), y con el sampler de zoneAmbience como fuente única como pide su contrato, que el rumor de calle tome max(urbanidad, bullicio) cuando la vida está encendida. Así Tokio y las zonas de negocios suben del 32 % a cerca del 90 % y Nishiki deja de estar callado. Test sobre streetGainFor por zona y escucha en el iPhone.",
+    "Que el rumor de calle siga la hora: más bajo de madrugada, igual que las zonas tranquilas ya vacían la calle de noche.",
+    "Valorar un murmullo infantil muy bajo, solo en la cámara de andén y con colegiales en la cola entre 6:45–9:15 y 14:00–17:15. Desde la cabina, a 5–15 px y tras el cristal, no se echa de menos: no lo pediría antes que lo anterior."
+   ]
+  },
+  {
+   "nombre": "Haruto Endo — Rigor ferroviario y japonesidad",
+   "nota": 8,
+   "veredicto": "Se publica. En lo ferroviario no hay nada que avergüence: nadie pisa hacia el borde ni cruza la línea amarilla mientras llega el tren, no hay nadie en la vía, en un 踏切 ni dentro del corredor, y el empleado sigue en su sitio. Los colegiales son reconocibles y salen a horas creíbles; de noche no hay niños. Lo que queda (Nara, y que el bullicio apenas se nota) está medido y declarado, y no es peor que lo publicado, donde esas calles estaban vacías. Le pongo 8 y no más porque el contraste ciudad/rural todavía no se ve a simple vista, y por dos matices de japonesidad que no bloquean.",
+   "loQuePidioRuben": [
+    {
+     "peticion": "todos en 2D, ninguna figura 3D a la vez",
+     "cumple": "sí",
+     "porque": "El informe da 0 mallas de persona en el grafo en 4 de 4 arranques, en el viaje y en producción; lo publicado tiene 6. En mis 12 llegadas con el reloj corriendo (integrado, scratchpad/aceptacion-personajes/haruto/int/) todo personaje es un sprite de la misma hoja, y ninguna figura sale duplicada en 3D en Tokio, Nagoya, Takayama ni Kōyasan. En el código, el fusible npc3d sale apagado y no construye nada."
+    },
+    {
+     "peticion": "se mueven más, no están estáticos",
+     "cumple": "sí",
+     "porque": "Visto en serie a 1 fps en z-tokyo-stack.png (Tokio, 8:00, frames 9 a 11): la cola cambia de pose y de orientación de un segundo al siguiente. En la calle de Takayama (z-tak.png, frames 17 y 20) la gente anda junto a la valla y cambia de sitio. Las cifras del informe dicen lo mismo: 0 caminantes quietos más de 20 s, frente a 23 y 39 en lo publicado; y en la cola del andén, 1,3–2,1 cambios por pareja de fotogramas frente a 0. Matiz declarado: parado en cabina, la cola queda detrás del maquinista."
+    },
+    {
+     "peticion": "bullicioso en ciudad y más sosegado en rurales",
+     "cumple": "en parte",
+     "porque": "En cifras la diferencia es clara: ciudad 19,1–36,7 movimientos/s y rural 2,9–10,9. En mi serie, Tokio a las 8:00 tiene 97 vivos y hasta 57 a la vista, y a las 22:00 Takayama tiene 2 vivos. Pero a escala de pantalla se nota poco: compárese z-nagoya-int-pub.png con z-tak.png. Además, la «calma» rural es una hilera de 7 u 8 personas pegadas a la valla en 60 u, y el mercado de Nishiki se ve tranquilo (D12, declarado). No es peor que lo publicado, donde lo rural estaba vacío."
+    },
+    {
+     "peticion": "colegiales de mochila y gorrito amarillo",
+     "cumple": "sí",
+     "porque": "z-tokyo-stack.png, frame 9: dos colegiales con 通学帽 amarillo, camisa blanca y ランドセル (la niña roja, el niño negro), en la cola detrás de la línea amarilla y sobre las marcas verdes de embarque. Proporción infantil, a unas 0,72 de un adulto. En la cifra horaria, 0 niños a las 22:00 en Tokio, Takayama y Nagoya; a las 18:36 hay 0 en el andén y en la calle de Nagoya; el 遠足 de Takayama a las 10:30 tiene 3–4 alumnos vivos. A 56 u, en formato de teléfono, las gorras se distinguen (partida-telefono-cab-ninos-56u-zoom4.jpg)."
+    }
+   ],
+   "valoresPorDefecto": [
+    {
+     "fusible": "npc3d apagado",
+     "voto": "de acuerdo",
+     "porque": "Es lo que pidió Rubén, y apagado no construye nada."
+    },
+    {
+     "fusible": "npclife encendido",
+     "voto": "de acuerdo",
+     "porque": "La vida del andén nunca va hacia el borde. Por código, stepOut y halfStep solo alejan del borde (Passengers.ts:1055-1068, 2539-2620), y en la medida la distancia mínima al borde de toda figura de cola fue 1,67 u en las 12 llegadas, igual que lo publicado (1,68). El tren a menos de 150 u devuelve a todos a su plaza."
+    },
+    {
+     "fusible": "kids encendido",
+     "voto": "de acuerdo",
+     "porque": "Horas creíbles, ninguno de noche, y no cambian de ropa a la vista. Los matices son de japonesidad, no de vergüenza (ver defectos)."
+    },
+    {
+     "fusible": "walkaround apagado",
+     "voto": "de acuerdo",
+     "porque": "Atravesar columnas al subir y bajar ya pasa en lo publicado (5–7 en Susukino). El rodeo cambia la coreografía de embarque, acelera a los andantes hasta 2,10 u/s y nadie lo ha mirado a ojo. Que Rubén lo vea en Susukino antes de encenderlo."
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "Calle de Nara, 8:00 y 13:00 (calle-lo-mas-raro-vida-y-ninos.jpg; informe D1/D2)",
+     "que": "Dos adultos superpuestos andando a 56–107 u, y caminantes que van y vienen en un tramo corto sin avanzar.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "Andén rural, Takayama 8:15, cabina (scratchpad/aceptacion-personajes/haruto/int/takayama8-cab-10.png); Karuizawa, en partida-ciudad-vs-rural-8-cab-zoom-dotonbori-karuizawa.jpg",
+     "que": "Un colegial de 通学帽 amarillo solo en la cola del andén, a veces la única persona de la estación. No es impropio de verdad: los niños de primaria viajan solos en Japón. Pero el gorro amarillo es del alumno de la escuela pública que va andando en 集団登校; el que va en tren suele ser de escuela privada, con su propio uniforme y gorra. Matiz de japonesidad.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "Zonas tranquilas, camino junto a la valla: Takayama y Kōyasan, 8:00 (z-tak.png, z-koya.png en el scratchpad)",
+     "que": "La «calma» rural se lee como una hilera de 7 u 8 personas alineadas a lo largo de la valla del corredor en unos 60 u, muchas con la misma chaqueta roja. Se parece más a gente mirando pasar trenes que a un pueblo sosegado. Es creíble como 線路沿いの道, pero demasiado ordenada.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "Contraste ciudad/rural a simple vista (partida-ciudad-vs-rural-8-cab-zoom-dotonbori-karuizawa.jpg; z-nagoya-int-pub.png)",
+     "que": "A 80 u la gente de ciudad mide 5–15 px y queda tras vallas y casas: el bullicio se nota poco, y Nishiki parece tranquilo (D12, declarado).",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": true
+    },
+    {
+     "donde": "src/game/streetLife.ts:71-72 (crossingClear 39)",
+     "que": "Nadie a menos de 39 u de un 踏切. Es correcto para la seguridad, pero ahí falta una escena muy japonesa: gente y colegiales esperando a que suba la barrera. No es un defecto, es una oportunidad.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": true
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "Lo que pediste está dentro y no se ha roto nada del ferrocarril. Ya no hay figuras 3D. La gente se mueve. Los colegiales llevan gorra amarilla y ランドセル roja o negra, salen a sus horas y de noche no hay ninguno. En el andén nadie pasa la línea amarilla ni se acerca al borde cuando entra el tren, y el empleado no se mueve de su sitio. Lo que todavía no está: la diferencia entre ciudad y campo se ve en los números, pero en pantalla se nota poco, y en lo rural la gente forma una hilera pegada a la valla que quizá no es la calma que imaginabas. En la calle de Nara, a veces, dos personas andan una encima de la otra. Juégalo en tu móvil y dinos si los niños y la hilera rural son lo que tenías en la cabeza.",
+   "comprobado": [
+    "Leídos enteros informe-personajes-2d.md, SISTEMAS-0.2.4.md §23 y la sección «Personajes» de AGENTS.md.",
+    "Código de PLATFORM_LIFE (Passengers.ts:1048-1110 y 2520-2640): stepOut, halfStep y paseo siempre alejan del borde (side * positivo). La cabeza de cola está a QUEUE_X0 1,75 u del borde. zMax 29,5 queda antes del empleado (STAFF_STAND 34,1).",
+    "streetLife.ts: los carriles empiezan detrás de la valla del corredor (7,0 / −6,6); en las zonas tranquilas el camino va 0,8 u detrás de la valla, solo donde hay valla; crossingClear 39 u alrededor de cada 踏切. Nadie en la vía ni en el corredor.",
+    "Colegiales en el código (Passengers.ts:718-790): gorra #f6c818 con visera, ランドセル negra (niño) y roja (niña), camisa blanca, pantalón corto o falda azul marino. Ventanas, noche y leaveBy 20 en SCHOOL; relevo de ropa en el andén con KID_DRESS_SIGHT 220.",
+    "Medida propia: 12 llegadas con el reloj corriendo (0,05 h por s) a 1 fps, en el integrado (5400) y en lo publicado (5403) intercalados. Casos: Tokio 8:00 cabina y andén; Nara, Takayama, Nagoya, Karuizawa y Kōyasan a las 8:00; Nagoya andén 8:00; Nara 12:30 exterior; Takayama y Tokio a las 22:00; Takayama 10:30 (遠足); Nagoya 18:36. Distancia mínima al borde de toda figura de cola mostrada durante la aproximación: integrado 1,67–1,78 u; publicado 1,68–1,82 u. Nadie hacia el borde.",
+    "Niños: 0 a las 22:00 en Tokio y Takayama, 0 en Nagoya de 18:36 a 19:36; a las 8:00 hay colegiales en el andén y en la calle de Tokio, Takayama, Kōyasan y Nara.",
+    "Hojas y recortes propios en scratchpad/aceptacion-personajes/haruto/ (sh-int-*.jpg, sh-pub-*.jpg, z-tokyo-stack.png, z-tak.png, z-koya.png, z-t10.png, z-nagoya-int-pub.png); logs en log-int.txt, log-pub.txt y log-int2.txt.",
+    "Revisadas las hojas del material: partida-telefono-cab-ninos-56u-zoom4, calle-llegada-takayama-8h, calle-lo-mas-raro-vida-y-ninos, partida-ciudad-vs-rural (8 cabina con zoom, 13 andén) y partida-noche-dotonbori-22-llegada-int.",
+    "Chrome headless con --mute-audio en los puertos 9971–9974; todos cerrados al terminar (0 procesos vivos). Sin escribir en el repo ni medir GPU ni CPU."
+   ],
+   "notaDeVersion": [
+    "Todas las personas del juego son ya figuras 2D: desaparecen las figuras 3D de prueba.",
+    "La gente del andén y de la calle se mueve: mira, se gira, da un paso y pasea. En el andén nadie se acerca al borde cuando llega el tren.",
+    "Las ciudades tienen más vida y los pueblos dejan de estar vacíos: poca gente, despacio, por el camino junto a la vía.",
+    "Colegiales con gorra amarilla y ランドセル de camino a la escuela (6:45–9:15) y de vuelta a casa (14:00–17:15), con alguna excursión a mediodía. Ninguno de noche.",
+    "Conocido: en la calle de Nara, a veces, dos personas se solapan; la diferencia ciudad/pueblo todavía se nota poco a simple vista."
+   ],
+   "siguiente": [
+    "Nara (D1/D2): arreglar el confinamiento del tramo que produce las superposiciones y el ir y venir sin avanzar.",
+    "Que lo rural se vea sosegado y no alineado: menos gente seguida pegada a la valla, más huecos y paradas, ropa más variada (no tanta chaqueta roja), y alguna escena junto a un 踏切, con la barrera bajada y la gente esperando detrás.",
+    "Japonesidad de los niños en el andén: en tren, colegial de escuela privada (gorra y uniforme propios); el 通学帽 amarillo, para los que van andando. Y que Rubén juzgue el rodeo (walkaround) en Susukino."
+   ]
+  },
+  {
+   "nombre": "Lena Vogt — UX móvil, idiomas y accesibilidad",
+   "nota": 8,
+   "veredicto": "Se publica. A tamaño de teléfono la entrega se ve, y no solo en escritorio. Desde la cabina, en la serie a 1 s de Tokio a las 8:00 a 844×390 DSF 3, los colegiales del andén se giran, dan pasos y cambian de pose. En la misma serie, lo publicado es una estampa fija. A 667×375 con quality=low los colegiales se siguen distinguiendo por la gorra amarilla y la mochila, a unas 45 u. No he encontrado ningún texto nuevo, ningún cambio de interfaz ni de idiomas, ni nada que parpadee cerca del centro del cuadro. Los fusibles se leen de la URL, viajan en activeGfxFlags y no escriben en localStorage. Hay una petición que se cumple solo en parte: el bullicio de ciudad frente a lo rural se ve poco a escala de móvil. Está medido y declarado (D12). Lo de Nara (D1 y D2) también está declarado, pasa a 56–107 u y no avergüenza en los primeros minutos. Publicar esto es mejor para Rubén que dejar 3e39ec6.",
+   "loQuePidioRuben": [
+    {
+     "peticion": "todos en 2D, ninguna figura 3D a la vez",
+     "cumple": "sí",
+     "porque": "Lo he comprobado recorriendo la escena en 5400 (probe.mjs). Por defecto: 0 nodos 'hybrid', activeGfxFlags() = [] y data-npc con modelos3d 0 en Tokio y en Nara. Con ?npc3d=on aparece el grupo híbrido (1 nodo) y la cabecera lleva 'npc3d=true'. Código: las figuras solo se construyen con GFX.npc3d (Game.ts, setHybridModelFocal tras `if (GFX.npc3d)`)."
+    },
+    {
+     "peticion": "se mueven más, no están estáticos",
+     "cumple": "sí",
+     "porque": "Captura: scratchpad/aceptacion-personajes/lena/int844-tokyo-cab-serie.jpg, frente a pub844-tokyo-cab-serie.jpg en la misma carpeta. Son 8 fotogramas a 1 s en cabina, a 60 u del andén de Tokio. En el integrado los dos colegiales se giran, uno da un paso con las piernas abiertas y cambian de perfil. En lo publicado, las dos figuras de cerca son idénticas en los 8 fotogramas. Llegando a Nagoya a 25 km/h a 667×375 en low (intlow-nagoya-arr-serie.jpg) se ve gente andando en la calle. data-npc daba andando 5–6 de 7 a la vista."
+    },
+    {
+     "peticion": "bullicioso en ciudad y más sosegado en rurales",
+     "cumple": "en parte",
+     "porque": "En cifras sí: en cabina, ciudad 19,1–36,7 movimientos/s y rural 2,9–10,9, según el informe §4.3. data-npc me da bullicio 0,9 en Tokio, 0 en Nara, 76 vivos frente a 16, y en Nagoya 51 vivos con 6 andando. A simple vista en el móvil casi no se distingue: en partida-ciudad-vs-rural-8-cab-int.jpg las seis estaciones se ven parecidas. A 100 u un adulto mide unos 6–7 px CSS a 844×390 y unos 5 a 667×375 en low. El propio informe lo declara (D12)."
+    },
+    {
+     "peticion": "colegiales de mochila y gorrito amarillo",
+     "cumple": "sí",
+     "porque": "Gorra amarilla y ランドセル reconocibles en el andén de Tokio a las 8:00, tanto a 844×390 DSF 3 (int844-tokyo-cab-00.jpg) como a 667×375 en low (hud-solape-667-int-vs-pub.jpg, donde se ven gorra, mochila y falda). En Nara hay un colegial solo en el andén y se mueve (int844-nara-cab-serie.jpg). La hoja del material, partida-telefono-cab-ninos-56u-zoom4.jpg, enseña la fila de cuatro gorras a 56 u. Medido: 0 niños de 18:00 a 22:00."
+    }
+   ],
+   "valoresPorDefecto": [
+    {
+     "fusible": "npc3d apagado",
+     "voto": "de acuerdo",
+     "porque": "Es lo que pidió Rubén. Apagado no construye nada. Encendido se lee de la URL y queda declarado en la cabecera."
+    },
+    {
+     "fusible": "npclife encendido",
+     "voto": "de acuerdo",
+     "porque": "Es lo único que hace visible la entrega en el móvil. No he visto nada que tiemble cerca del centro. Los deslizamientos (D3) son de menos de 0,5 u a unas 100 u: subpíxel a ese tamaño."
+    },
+    {
+     "fusible": "kids encendido",
+     "voto": "de acuerdo",
+     "porque": "Se distinguen incluso en quality=low. Medido: 0 de noche y 0 cambios de ropa a la vista."
+    },
+    {
+     "fusible": "walkaround apagado",
+     "voto": "de acuerdo",
+     "porque": "Nadie lo ha juzgado a ojo y cambia la coreografía publicada (regla 13). Atravesar columnas ya pasaba en lo publicado. Que lo mire Rubén en Susukino."
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "docs/panel-equipo/informe-personajes-2d.md:217-220 (§4.4, «Tamaño en formato de teléfono emulado»); en el JSON, personajes-2d-final-partida.json → telefono.analitico usa H=1170",
+     "que": "Los píxeles del niño y del adulto (22,2–23,7 px a 60 u, etc.) son píxeles físicos de una pantalla DSF 3, y el informe no lo dice. En puntos CSS son un tercio: un niño mide unos 7,5–8,5 pt a 60 u. Además, el canvas se renderiza con dprCap 2 (búfer de 1688×780, medido con __game.renderer). La GPU dibuja al niño con unos 15–17 px reales, que luego se escalan a 23. No cambia ninguna conclusión, pero hace que el niño parezca más grande de lo que es.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "Vista de cabina clásica a 667×375: scratchpad/aceptacion-personajes/lena/hud-solape-667-int-vs-pub.jpg (izquierda el integrado, derecha lo publicado), zona del panel «A BORDO / MEJOR»",
+     "que": "El panel translúcido «A BORDO» tapa el borde izquierdo del parabrisas, que es justo donde está la plaza más cercana de la cola. Allí un colegial queda medio debajo del panel. Lo publicado tiene en la misma plaza a un adulto igual de tapado. En la vista amplia el panel baja y no tapa a nadie (intwide-tokyo-00.jpg); a 844×390 clásica tampoco.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": true
+    },
+    {
+     "donde": "Cámara de andén (CCTV), 844×390: int844-tokyo-plat-serie.jpg en la misma carpeta",
+     "que": "Desde la CCTV en gris no se distingue a ninguna persona a tamaño de teléfono, aunque data-npc da 6 visibles con vida. La vida del andén que el informe dice que «se ve desde la cámara de andén» apenas existe en un móvil. Ya está declarado como igual que en lo publicado.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": true
+    },
+    {
+     "donde": "src/game/streetLife.ts (calle de Nara), informe §6 D1–D2",
+     "que": "Hay adultos superpuestos y caminantes que van y vienen en la calle de Nara, a 56–107 u. A esa distancia, en el móvil, son 3–7 pt. No los he reproducido en mis series (n pequeño), pero los acepto como declarados.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "Rubén: es lo que pediste, salvo el contraste ciudad/rural. Ya no hay figuras 3D, la gente del andén se mueve y hay colegiales con gorra amarilla y mochila por la mañana y por la tarde. A tamaño de móvil se nota sobre todo en el andén y en las aceras cercanas. Lo de «bullicioso en ciudad, tranquilo en el campo» está en los números, pero a simple vista en el teléfono se ve poco. En Nara a veces hay dos personas una encima de otra a lo lejos. Nada de esto se ha probado en un iPhone de verdad. Para juzgarlo en dos minutos en tu móvil: (1) Abre el juego, comprueba en «Acerca de» que la versión acaba en el commit nuevo y no arranques todavía. Mira el andén de Tokio a la izquierda durante 10 s: los niños de gorra amarilla tienen que girarse y dar pasitos, no quedarse quietos. (2) Arranca hasta Yokohama mirando la acera de la derecha. Tienen que verse colegiales en fila o en grupo y gente andando. Al llegar, cambia a la cámara exterior un momento y mira la cola. (3) Pausa → elegir estación → Susukino: comprueba que no aparecen figuras dobles (3D y dibujo a la vez), que era tu queja original. Luego elige Nara y mira si lo tranquilo te parece «sosegado» o vacío.",
+   "comprobado": [
+    "Leídos enteros el informe, §23 de SISTEMAS-0.2.4.md, la sección «Personajes» de AGENTS.md y el LEEME de las hojas; vistas partida-telefono-cab-arranque.jpg, partida-telefono-cab-ninos-56u-zoom4.jpg y partida-ciudad-vs-rural-8-cab-int.jpg.",
+    "Chrome headless propio con --mute-audio (puertos 9981–9986), mobile y touch emulados. 844×390 DSF 3 en 5400 y 5403; 667×375 DSF 2 con quality=low en los dos; 844×390 con cabview=wide. Series de 8 fotogramas a 1 s con __advance(30,{dt:1/30}) en Tokio (cabina y andén, 8:00), Nara (cabina, 8:00) y llegada a Nagoya a 25 km/h.",
+    "Etiquetas: 5400 «v0.2.4 · c021629», 5403 «v0.2.4 · 3e39ec6».",
+    "Cámara y búfer: classic a 844×390 con fov 53,01 y búfer 1688×780 (DPR 2); wide con fov 51,65; low a 667×375 con fov 62,49 y búfer 1000×562 (DPR 1,5).",
+    "Alturas (SPRITE_H 1,72 × escala; adulto 0,92–1,06, niño 0,70–0,76), en pt CSS a 844×390: adulto 20,6–23,7 / 10,3–11,9 / 6,2–7,1 a 30 / 60 / 100 u; niño 15,6–17,1 / 7,8–8,5 / 4,7–5,1. En píxeles físicos DSF 3: adulto 62–71 / 31–36 / 19–21; niño 47–51 / 23–26 / 14–15, lo que concuerda con la medida del informe.",
+    "Alturas a 667×375 en low, en pt CSS: adulto 16,3–18,7 / 8,1–9,4 / 4,9–5,6; niño 12,4–13,5 / 6,2–6,7 / 3,7–4,0. En píxeles renderizados (×1,5): niño unos 19 / 10 / 6.",
+    "Fusibles en 5400 con ?npc3d=on&npclife=off&kids=off&walkaround=on: activeGfxFlags() = [npc3d=true, npcLife=false, schoolKids=false, walkAround=true] y 1 nodo híbrido en escena. Por defecto: [] y 0 nodos. En los dos casos localStorage solo tiene 'yamanote-camera' (que también escribe lo publicado) antes y después. Game.ts:1074 pasa activeGfxFlags() al PerfLog. test/gfxFlags.test.ts cubre los cuatro fusibles en sus dos posiciones.",
+    "git diff 3e39ec6 61b47a6 sobre src/i18n, src/ui, src/boot, src/tester.ts, index.html y src/storage.ts está vacío: Pausa, idiomas y elegir estación no cambian y no hay ningún texto nuevo. En Game.ts los cambios no añaden cadenas visibles. data-npc es solo de dev.",
+    "Parpadeo o temblor cerca del centro: ninguno en las series de Tokio, Nara y Nagoya. El único artefacto es la pantalla de inicio desvaneciéndose en el primer fotograma de intlow (arnés, no juego).",
+    "Consola: solo el aviso de THREE.Clock, en los dos árboles.",
+    "No he medido GPU ni CPU, como pedía el encargo."
+   ],
+   "notaDeVersion": [
+    "Todos los personajes son ahora sprites 2D: las figuras 3D de prueba ya no aparecen.",
+    "La gente del andén y de la calle se mueve (mira, se gira, da pasos, pasea), con más ritmo en ciudad que en el campo.",
+    "Colegiales con gorra amarilla y ランドセル de 6:45 a 9:15 y de 14:00 a 17:15, y excursión con maestros a media mañana.",
+    "Conocido: la diferencia ciudad/campo se aprecia poco a tamaño de móvil, y en la calle de Nara pueden verse a lo lejos dos personas superpuestas."
+   ],
+   "siguiente": [
+    "Una sonda en el iPhone de Rubén con el arranque de Tokio y el viaje hasta Yokohama, para confirmar que el movimiento y las gorras se leen en pantalla real y que el +20 µs de Passengers.update y los +120 ms de arranque no se notan.",
+    "Hacer legible el bullicio a escala de móvil: más gente y más movimiento en los primeros 30–60 u de la acera en ciudad, en vez de más gente a 100 u, y cerrar D1/D2 en Nara.",
+    "Escribir las alturas del informe en pt CSS y en píxeles de render (dprCap) además de en píxeles físicos, y revisar el solape del panel «A BORDO» con la plaza más cercana de la cola en la vista clásica estrecha (667 de ancho)."
+   ]
+  },
+  {
+   "nombre": "Sam Okafor — Producción, cohesión y verdad del release",
+   "nota": 8,
+   "veredicto": "Se publica. El informe dice la verdad en todo lo que contrasté: diez cifras, todas exactas con su fuente. Cada medida está atribuida al commit correcto. Publicar es un fast-forward, la versión sigue en 0.2.4 y ningún texto afirma «×4». Tres de las cuatro peticiones se cumplen y la cuarta (el bullicio) se cumple en cifras pero se nota poco en pantalla, y el informe lo dice. Lo que queda (Nara, deslizamientos, coste de CPU en microsegundos, +120 ms de arranque, nada medido en iPhone) está medido y declarado, y casi todo ocurre en calles que en lo publicado estaban vacías. Publicar esto es mejor para Rubén que dejar 3e39ec6. Encontré dos omisiones menores en el informe y una observación mía con n = 2. No bloquean.",
+   "loQuePidioRuben": [
+    {
+     "peticion": "todos en 2D, ninguna figura 3D a la vez",
+     "cumple": "sí",
+     "porque": "gfxFlags.ts:623 deja npc3d en false por defecto, y Game.ts:425/2703 solo construye HybridPassengers021 con ?npc3d=on. La partida midió 0 mallas 3D en 4 de 4 arranques, en el viaje y en producción, frente a las 6 de lo publicado (final-partida.json). No lo recorrí yo en el grafo: lo confirmé leyendo el código."
+    },
+    {
+     "peticion": "se mueven más, no están estáticos",
+     "cumple": "sí",
+     "porque": "Fracción de gente que se mueve: 0,48 frente a 0,29 en la calle (final-calle.json p5_totales). En el arranque real, cabina 0,557–0,584 frente a 0,441–0,548 (final-partida.json). Caminantes quietos más de 20 s: 0 frente a 23 y 0 frente a 39. En mi serie de Nagoya (exterior, 8:00, cada 2 s; out/int-ng1.png) la fila de colegiales avanza entre fotogramas. Precio declarado: 7 a 13 deslizamientos frente a 0 en lo publicado (D3)."
+    },
+    {
+     "peticion": "bullicioso en ciudad y más sosegado en rurales",
+     "cumple": "en parte",
+     "porque": "En cifras sí: en cabina, ciudad 19,1–36,7 movimientos/s y rural 2,9–10,9; Tokio 23,39 frente a 10,73 vistos y Takayama/Nara 11–12 frente a 0. A simple vista se nota poco, y así lo dice el propio informe (D12). En partida-ciudad-vs-rural-8-cab-int.jpg y en mi out/int-a.png la gente de Takayama son puntos blancos junto a la valla. Además, mi exterior de Nagoya a las 13:00 enseña la plaza más vacía que la publicada (unas 5–7 figuras frente a 8–10, n = 2, out/int-ng1-2.png frente a out/pub-ng1-2.png), con la gente pegada al borde."
+    },
+    {
+     "peticion": "colegiales de mochila y gorrito amarillo",
+     "cumple": "sí",
+     "porque": "Hay de 3 a 9 alumnos a las 7:30, 8:30, 15:00 y 16:30, y 0 a las 6:00, 18:00, 20:00 y 22:00 (final-calle.json p4, contrastado con la tabla del informe). Las gorras se distinguen a 56 u en formato de teléfono (partida-telefono-cab-ninos-56u-zoom4.jpg), y en mi exterior de Nagoya a las 8:00 se ve una fila de 6–8 gorras amarillas que avanza. Huecos declarados: Kamakura nunca se ven, Nagoya llegando se ven menos, Uji y Shirakawa-gō no tienen."
+    }
+   ],
+   "valoresPorDefecto": [
+    {
+     "fusible": "npc3d apagado",
+     "voto": "de acuerdo",
+     "porque": "Es literalmente lo que pidió Rubén. Apagado no se construye: cero coste y cero mallas."
+    },
+    {
+     "fusible": "npclife encendido",
+     "voto": "de acuerdo",
+     "porque": "Es lo que pidió. Apagado junto con kids, la calle vuelve a la publicada al número: el freno existe y está probado."
+    },
+    {
+     "fusible": "kids encendido",
+     "voto": "de acuerdo",
+     "porque": "Es lo que pidió. Salen a sus horas (0 de noche en las 6 zonas medidas) y la regla de verlos enteros está defendida por píxeles."
+    },
+    {
+     "fusible": "walkaround apagado",
+     "voto": "de acuerdo",
+     "porque": "Nadie lo ha mirado a ojo, cambia la coreografía de embarque publicada y acelera a los andantes (2,10 frente a 1,87 u/s). Apagado deja lo que ya había: atravesar columnas, que ya estaba en lo publicado. Lo decide Rubén mirándolo."
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "Calle de Nara, 8:00 y 13:00 (final-partida.json defectos[0]; hoja calle-lo-mas-raro-vida-y-ninos.jpg)",
+     "que": "Dos adultos andando superpuestos a 56–107 u: 8 pares en 40 casos, el más largo de 14,2 s. Más caminantes que van y vienen sin avanzar (D1/D2). Lo publicado no tiene a nadie en esa calle. Está declarado.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "docs/panel-equipo/informe-personajes-2d.md §4.4 y §4.6 frente a final-calle.json p6_ninosTresRayosYPixeles «todasLas14_8h_dpr1 · hiroshima 8h»",
+     "que": "Omisión: en Hiroshima a las 8:00, por rayo, solo 18 de 278 muestras de niño visto son de cuerpo entero; 175 son medio cuerpo tras near-row-pieces y 79 solo gorra. Por píxeles, de 27 recortes, 7 son casi enteros y 20 sin silueta o nada. El informe dice que en Hiroshima «se ven» en todas las cargas y en §4.6 solo habla de Tokio. No parece una infracción de la regla 11 (los píxeles no enseñan gorras solas), pero «se ven» en Hiroshima es más débil de lo escrito y el caso no se menciona.",
+     "gravedad": "arreglar antes de publicar si es barato",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "Exterior de Nagoya a las 13:00, plaza junto a la vía (scratchpad/aceptacion-personajes/sam/out/int-ng1.png, int-ng2.png frente a pub-ng1.png, pub-ng2.png, fila de abajo)",
+     "que": "Observación mía con n = 2 por árbol y recuento a ojo: el integrado enseña unas 5–7 figuras en la plaza, agrupadas hacia el borde, frente a 8–10 repartidas en lo publicado. El informe solo midió la calle desde la cabina; la promesa «ninguna calle más vacía» no está medida en la cámara exterior.",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "npm test sobre c021629 (scratchpad/aceptacion-personajes/sam/npmtest.log)",
+     "que": "1205 de 1205 en 63,0 s de duración y 70,7 s de reloj, con otros seis compañeros capturando a la vez. Pasa el minuto que fija AGENTS.md, «Personajes» 12. Con la máquina en reposo daba 54–59 s, y está declarado en D15 («al borde del minuto»).",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "Passengers.update y la construcción de la calle (final-coste.json)",
+     "que": "El update cuesta ≈ ×3 en ciudad (+20 µs por frame, picos de 0,86 ms) y el arranque +120 ms (110,3 → 232,3 ms). Sin efecto en la GPU de un Mac y sin medir en un iPhone. Está declarado (D15).",
+     "gravedad": "siguiente tanda",
+     "yaEstabaEnLoPublicado": false
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "Ganas que ya no hay figuras 3D, que la gente se mueve en el andén y en la calle, que las zonas tranquilas dejan de estar vacías y que hay colegiales de gorra amarilla a la hora de ir y volver del cole. No se ha conseguido que el contraste ciudad/pueblo se note de verdad en pantalla, y en la calle de Nara quedan a ratos dos personas una encima de otra o alguien que va y viene sin avanzar. Nada de esto se ha probado en un iPhone. Tienes que jugarlo en tu móvil y decidir tres cosas: si el rodeo de columnas (?walkaround=on) se enciende, si la hilera de gente junto a la valla es tu idea de «sosegado» y si Nara se arregla ahora o en la siguiente tanda.",
+   "comprobado": [
+    "git log 3e39ec6..c021629: 18 commits, 16 hasta 61b47a6 más 28ab5ad y c021629; coinciden con la tabla de §2",
+    "git diff 61b47a6 c021629 -- src test: vacío. vite.config.ts cambia solo la llamada a git (cwd: here) más un comentario",
+    "origin/main = 3e39ec6 y es antepasado de c021629 (merge-base --is-ancestor): publicar es un fast-forward",
+    "package.json 0.2.4 y package-lock 0.2.4 en la raíz y en el paquete \"\"",
+    "npm test: 1205 de 1205, 0 fallos (63 s de duración con carga ajena). npx tsc --noEmit: limpio",
+    "Etiquetas de inicio leídas en mis cargas: 5400 «v0.2.4 · c021629», 5403 «v0.2.4 · 3e39ec6»",
+    "Ningún «×4» ni «×3» como logro: lo de src/i18n, src/boot e index.html está limpio; en el informe y en §23, «×3» solo es coste de CPU; SISTEMAS:306 es un «×3» condicional que ya estaba antes (de2bd72d)",
+    "Cifra 1: calle de Tokio a las 13:00, 23,39 frente a 10,73 (final-calle p1). Exacta",
+    "Cifra 2: pares de 0,4 u durante 5 s, 2 frente a 11 en 30 casos; quietos 0/23; deslizamientos 7/0; fracción que se mueve 0,48/0,29 (final-calle p5_totales). Exactas",
+    "Cifra 3: «solo gorra» por rayo en el arranque de Tokio, 441 de 5419 = 8,1 % (final-calle p6). Exacta",
+    "Cifra 4: fracción que se mueve en cabina, 0,557–0,584, y quietos 0 frente a 39 (final-partida). Exactas",
+    "Cifra 5: 8 pares en Nara (8:00: 0/2/3/0; 13:00: 0/1/0/2), el más largo de 14,2 s (final-partida defectos[0]). Exacta; Yokohama 63 frente a 39, también",
+    "Cifra 6: Passengers.update 10,65 → 25,17 µs, +139,5 %; máximo 860 µs; 22,22 → 25,77 µs a tres árboles (final-coste). Exactas",
+    "Cifra 7: buildMs.street 110,3 → 232,3 ms y plan 32,4 → 143,8 ms (final-coste). Exactas",
+    "Cifra 8: vuelta 6, 4 pares frente a 107 y Tokio a las 8:00 32,2 frente a 36,0 (vuelta6.json); andén Tokio 1,68, 36/36, subidas 1,57–1,60 KB y 13,0–13,5 % (anden.json, integrado = eb38a2b, como dice §5); plan 12/12 (remate.json). Exactas",
+    "Atribución por commit: las tres medidas finales dicen 61b47a6 y 3e39ec6; el andén dice eb38a2b; el verificador del coste comprobó por hash de fuentes lo servido, cuando la etiqueta de dev decía eb38a2b",
+    "Lista de lo declarado contra los defectos de los ficheros de partida, calle y coste y sus verificaciones: todo está en §6 salvo el detalle de Hiroshima (medio cuerpo por rayo)",
+    "Código: GFX_DEFAULTS npc3d false, npcLife true, schoolKids true, walkAround false (gfxFlags.ts:623-627)",
+    "Juego, series propias con Chrome headless --mute-audio en 9991–9996: andén de Tokio, llegada a Takayama, Nara, llegada a Tokio y exterior de Nagoya a las 8:00 y 13:00, integrado frente a publicado, dos cargas por árbol en Nagoya. 0 excepciones en consola. Mis Chrome están cerrados"
+   ],
+   "notaDeVersion": [
+    "Todos los personajes son 2D: las figuras 3D de prueba ya no aparecen.",
+    "La gente del andén y de la calle se mueve: mira, se gira, da pasos y pasea; la calle lleva el ritmo de su barrio.",
+    "Las zonas tranquilas ya no están vacías: poca gente, despacio, y casi nadie de noche.",
+    "Colegiales con gorra amarilla y ランドセル a la hora de ir y volver del cole, y alguna excursión con dos maestros a media mañana.",
+    "Conocido: en la calle de Nara, a ratos, dos peatones se superponen o uno va y viene sin avanzar; la diferencia ciudad/pueblo aún se nota poco en pantalla; Kiyomizu y Shirakawa-go siguen sin gente en la calle."
+   ],
+   "siguiente": [
+    "Nara: deshacer el confinamiento entre el final del camino y la fila de niños en reposo (D1/D2/D3) y medir también la calle desde la cámara exterior (Nagoya a las 13:00), no solo desde la cabina",
+    "Rubén en su iPhone: las dos sondas y una partida con reloj corriendo para juzgar el bullicio y el rodeo; con eso, decidir walkaround y la hilera junto a la valla",
+    "Devolver la batería a menos de un minuto con margen y recortar el plan de la calle (143,8 ms) antes de añadir nada a la calle"
+   ]
+  }
+ ]
+}

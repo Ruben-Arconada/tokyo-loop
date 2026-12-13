@@ -37,7 +37,9 @@ shader (uTime + fase por instancia): coste CPU cero en crucero.
 - Coreografía: `beginBoarding(estación, segundos)` — bajan 2-4 viajeros, los que
   esperan caminan por waypoints (primero a la Z de su puerta, luego al borde) y
   desaparecen al «subir»; `endBoarding()` al cerrar puertas embarca a los
-  rezagados. El andén se repuebla 2 estaciones después (`lastBoardedStation`).
+  rezagados. El andén se repuebla 2 estaciones después (`RestockLedger`, en
+  `platformRestock.ts`; hasta 0.2.3 era una sola variable `lastBoardedStation`,
+  que la parada siguiente pisaba: los andenes servidos no se reponían nunca).
 - Visibilidad ambiental por `crowdDensityForHour` con refresco cada 1,6 s.
 - **LECCIÓN DURA**: en `ShaderMaterial` custom NO usar `cameraPosition` (no se
   refresca de forma fiable — los sprites no se dibujaban). La base del billboard
@@ -281,6 +283,17 @@ hitches[][tSec, ms, renderMs, prevTickMs, gapMs, progress‰, station, draws,
 costs    { tag: [veces, msTotal, msPeor] }                            ← bloqueo SÍNCRONO en el móvil
 ```
 
+**v6** (release candidate 0.2.4) añade `seed` y `head` (`muted`, `frame`,
+`quality` y `flags`: los fusibles gráficos que difieren del defecto, como
+`nombre=valor`) y, dentro de la misma v6, `buildMs`
+(`{ cabBake, fabric, groves, ridge }`, ms, `null` = no construido): lo que
+tardaron en ESTE dispositivo el horneado de la cabina, el tejido urbano, los
+bosquetes y la cordillera, medido una vez con `performance.now()` alrededor de
+cada constructor y en todos los builds (`src/game/buildTimes.ts`). Va al lado
+de `head`, no dentro: `head` son las condiciones que dos vueltas deben
+compartir y estos son medidas. No sube el número porque ninguna otra clave
+cambia de significado y un log sin `buildMs` no se puede leer como «cero».
+
 ### ⚠️ `ms` y `renderMs` NO miden el mismo fotograma (y por eso están los dos)
 
 `ms` es el intervalo, y se toma **al principio** del tick: cubre el trabajo del
@@ -369,9 +382,14 @@ CUATRO condiciones y cualquiera invalida la tanda:
    tablilla de destino y esa hipótesis queda sin probar.
 2. **Vista de CABINA**. La tablilla cuelga de `cabRig`, oculto en exterior y
    andén: se recrearía sin llegar nunca a subirse a la GPU.
-3. **Llegar al anuncio**. `ARRIVING_ANNOUNCE_DISTANCE` es 260 y el salto
-   aterriza a 300: saltando en el acto se prueban los recursos visuales y
-   nunca la ruta de audio.
+3. **Llegar al anuncio**. El salto aterriza 40 unidades por DETRÁS del umbral
+   de aviso de esa estación (300 frente al 260 habitual): saltando en el acto
+   se prueban los recursos visuales y nunca la ruta de audio. Lo que importa
+   es el colchón, no el par de números — una estación puede mover su propio
+   umbral con `announceUnitsBefore` (Otaru lo tiene en 450, así que su salto
+   aterriza a 490), y si el aterrizaje cayera DENTRO de la ventana el aviso
+   saltaría en el primer paso de física, con el tren parado y antes de que
+   `step()` haya pedido siquiera el sprite de voz.
 4. **No pausar en medio**. `setRunning(false)` dibuja un fotograma que nadie
    registra y calienta recursos fuera del log — si se pausa, la prueba **se
    cancela sola** y lo dice, en vez de devolver una tanda que parece buena.

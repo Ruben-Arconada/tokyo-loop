@@ -1,0 +1,111 @@
+diff --git a/src/game/streetLife.ts b/src/game/streetLife.ts
+index b28105a..4680d3d 100644
+--- a/src/game/streetLife.ts
++++ b/src/game/streetLife.ts
+@@ -4609,7 +4609,8 @@ export class StreetLife {
+               if (this.nextPause[i] <= 0) {
+                 this.nextPause[i] = this.byUrbanity(STREET_LIFE.pauseEveryRural, STREET_LIFE.pauseEveryUrban)
+                 // (Not on top of someone: a stop there lasts seconds — stopRoom. It walks on and stops a moment later.)
+-                if (!this.alone(i, this.wx[i], this.wz[i], STREET_LIFE.stopRoom)) this.nextPause[i] = 1
++                // (Nor in the way of one walking up its walkway where nobody could pass it — comingThrough.)
++                if (!this.alone(i, this.wx[i], this.wz[i], STREET_LIFE.stopRoom) || this.comingThrough(i)) this.nextPause[i] = 1
+                 else if (!this.inWalkOnly(i)) {
+                   this.pauseT[i] = this.byUrbanity(STREET_LIFE.pauseRural, STREET_LIFE.pauseUrban)
+                   this.idleT[i] = 0
+@@ -5566,6 +5567,27 @@ export class StreetLife {
+     return (p - was) * d <= room ? p : was + d * Math.max(0, room)
+   }
+ 
++  /**
++   * Would walker i, stopping a moment where the plan left no side free to pass it (StreetSpots.aside), be reached
++   * before its stop is over by a grown-up walking its walkway at it — from behind, or coming the other way? Then it
++   * walks on (step): nobody could pass it but through it (Takayama 13:00 in the game: a walker through one stopped,
++   * 0.23 u, on the no-side stretch of a long walkway pointing at the cab; 11 pairs ≥ 5 s in 300 cases, all of it).
++   */
++  private comingThrough(i: number): boolean {
++    const run = this.run[i]
++    if (this.asideAt(run, this.pos[i]) !== 0) return false
++    // (The longest stop, rural or urban, and a body: whoever is nearer than that walks into it.)
++    const longest = Math.max(STREET_LIFE.pauseRural[1], STREET_LIFE.pauseUrban[1])
++    const body = STREET_LIFE.followGap / STREET.pitch
++    for (let j = 0; j < this.cap; j++) {
++      if (j === i || this.kind[j] !== WALK || this.run[j] !== run || this.kid[j] === 1 || this.teacher[j] === 1) continue
++      // How far i is ahead of j on j's way (spots): behind j, or level, it is not in j's way.
++      const ahead = (this.pos[i] - this.pos[j]) * this.dir[j]
++      if (ahead > 0 && ahead < this.speed[j] * longest + body) return true
++    }
++    return false
++  }
++
+   /** Nobody but slot i (a bicycle neither) within `r` of (x, z)? */
+   private alone(i: number, x: number, z: number, r: number): boolean {
+     const r2 = r * r
+diff --git a/test/streetOverlap.test.ts b/test/streetOverlap.test.ts
+index 7ec2088..63eb47a 100644
+--- a/test/streetOverlap.test.ts
++++ b/test/streetOverlap.test.ts
+@@ -514,3 +514,64 @@ test('calle con vida: al pasar a uno quieto se desvía al otro lado si el suyo n
+   const c = overlapCase('tokyo', 13, 1, inner, ' (inner)')
+   assert.ok(c.swerveIn > 0, `${c.swerveIn} fotogramas de un desvío hacia dentro`)
+ })
++
++/**
++ * A lone walker whose stop falls due half way along a long walkway, a second walking up behind it its way `behind`
++ * spots back (Infinity: nobody), in `plan`: 1 s on, did the first stop (and how near did the two come, u)?
++ */
++function stopAhead(plan: typeof spots, behind: number): { stopped: boolean; nearest: number } {
++  const si = STATIONS.findIndex((s) => s.id === 'tokyo')
++  const life = new StreetLife(plan, makeSink(120), mulberry(5), { life: true, kids: false })
++  const X = life as unknown as Record<string, unknown> & { kind: Int8Array; run: Int32Array; pos: Float32Array; dir: Int8Array; grp: Int32Array; pauseT: Float32Array; nextPause: Float32Array; speed: Float32Array; wx: Float32Array; wz: Float32Array }
++  const cam = new THREE.PerspectiveCamera(55, 800 / 370, 0.3, 9000)
++  const p = new THREE.Vector3()
++  const tg = new THREE.Vector3()
++  const eyeT = markers[si] + CAB_OFFSET / L
++  track.pointAt(eyeT, p)
++  track.tangentAt(eyeT, tg)
++  cam.position.set(p.x, p.y + 3.15, p.z)
++  cam.lookAt(p.x + tg.x, p.y + 3.1, p.z + tg.z)
++  cam.updateMatrixWorld()
++  const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0)
++  const fwd = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 2)
++  const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
++  const frame = (k: number): StreetFrame => ({ dt: 1 / 60, eye: cam.position, eyeT, urbanity: ambience.sample(eyeT).urbanity, frustum, rightX: right.x, rightZ: right.z, fwdX: -fwd.x, fwdZ: -fwd.z, night: 0, hour: 12 + k / 72000, bustle: streetBustle(si) })
++  for (let k = 0; k < 60; k++) life.update(frame(k))
++  const walkers: number[] = []
++  for (let i = 0; i < life.cap; i++) if (X.kind[i] === 0 && X.grp[i] < 0 && X.speed[i] > 0) walkers.push(i)
++  const a = walkers.find((i) => plan.runLength[X.run[i]] >= 16)
++  assert.ok(a !== undefined && walkers.length >= 2, 'dos que andan solos')
++  const b = walkers.find((i) => i !== a)!
++  // Nobody else on a's walkway: the two are alone on it.
++  for (let j = 0; j < life.cap; j++) if (j !== a && j !== b && X.kind[j] >= 0 && X.run[j] === X.run[a]) (life as unknown as { release(j: number): void }).release(j)
++  X.pos[a] = (plan.runLength[X.run[a]] - 1) / 2
++  for (const k of ['kind', 'spot', 'run', 'pos', 'dir', 'speed', 'phase', 'flip', 'wx', 'wz', 'gait', 'fpu', 'cyc', 'aside', 'swerve', 'look', 'swayPh'])
++    (X[k] as Float32Array)[b] = (X[k] as Float32Array)[a]
++  if (behind === Infinity) (life as unknown as { release(j: number): void }).release(b)
++  else X.pos[b] = X.pos[a] - X.dir[a] * behind
++  X.pauseT[a] = 0
++  X.pauseT[b] = 0
++  X.nextPause[a] = 0.001
++  X.nextPause[b] = 99
++  let stopped = false
++  let nearest = Infinity
++  for (let k = 60; k < 120; k++) {
++    life.update(frame(k))
++    if (X.pauseT[a] > 0) stopped = true
++    if (behind !== Infinity) nearest = Math.min(nearest, Math.hypot(X.wx[a] - X.wx[b], X.wz[a] - X.wz[b]))
++  }
++  return { stopped, nearest }
++}
++
++test('calle con vida: nadie se para donde no hay lado libre si alguien viene por su camino — tendría que atravesarlo (comingThrough)', () => {
++  // (Takayama 13:00 in the game's plan: a walker through one stopped a moment, 0.23 u, on the no-side stretch of a
++  // long walkway pointing at the cab; in 300 cases of a minute, 11 pairs under 0.4 u for 5 s and more, all of it.)
++  // No side free anywhere, one walking up 2 spots behind: the stop is put off. (Without the guard it stops, and the
++  // other walks into it.)
++  const coming = stopAhead(noSide, 2)
++  assert.equal(coming.stopped, false, `se paró con otro viniendo detrás (a ${coming.nearest.toFixed(2)} u)`)
++  // …but alone on its walkway it stops where it would, and with its sides free it stops though one is coming: the
++  // other swerves past it.
++  assert.equal(stopAhead(noSide, Infinity).stopped, true, 'solo en su camino, sin lado libre, no se paró')
++  assert.equal(stopAhead(spots, 2).stopped, true, 'con lado libre no se paró')
++})

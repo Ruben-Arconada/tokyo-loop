@@ -1,0 +1,69 @@
+{
+ "final": {
+  "10": {
+   "pose": "kiyomizu-exterior-dusk",
+   "x": "off",
+   "y": "on"
+  },
+  "11": {
+   "pose": "tokyo-cab-day-4x3",
+   "x": "on",
+   "y": "off"
+  },
+  "12": {
+   "pose": "fukuoka-cab-day-4x3",
+   "x": "on",
+   "y": "off"
+  },
+  "13": {
+   "pose": "tokyo-platform-cctv",
+   "x": "on",
+   "y": "off"
+  },
+  "01": {
+   "pose": "nishiki-cab-day",
+   "x": "off",
+   "y": "on"
+  },
+  "02": {
+   "pose": "kamakura-cab-day-4x3",
+   "x": "on",
+   "y": "off"
+  },
+  "03": {
+   "pose": "enoshima-exterior-day",
+   "x": "on",
+   "y": "off"
+  },
+  "04": {
+   "pose": "nara-cab-day",
+   "x": "on",
+   "y": "off"
+  },
+  "05": {
+   "pose": "susukino-cab-day",
+   "x": "on",
+   "y": "off"
+  },
+  "06": {
+   "pose": "nagoya-cab-night",
+   "x": "on",
+   "y": "off"
+  },
+  "07": {
+   "pose": "dotonbori-cab-night",
+   "x": "on",
+   "y": "off"
+  },
+  "08": {
+   "pose": "nagoya-cab-day",
+   "x": "off",
+   "y": "on"
+  },
+  "09": {
+   "pose": "takayama-cab-day-4x3",
+   "x": "on",
+   "y": "off"
+  }
+ }
+}

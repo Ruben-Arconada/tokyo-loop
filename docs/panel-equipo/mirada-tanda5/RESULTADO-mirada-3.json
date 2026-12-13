@@ -1,0 +1,283 @@
+{
+ "final": {
+  "on": 45,
+  "off": 0,
+  "igual": 20,
+  "medianaGlobal": 11,
+  "poses": {
+   "nishiki-cab-day": {
+    "on": 5,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     12,
+     12,
+     11,
+     11,
+     11
+    ],
+    "mediana": 11,
+    "seVeALaPrimera": 1,
+    "porque": [
+     "ON arte: Misma calle de casas bajas. En y hay un grupo de peatones en la explanada de la derecha y una figura junto a la valla de la izquierda; en x esa explanada gris está vacía. La arquitectura, la luz y la vía son idénticas. Lo único que añade y es vida en un espacio que en x se ve abandonado.",
+     "ON jugador: En y la explanada gris de la derecha tiene un grupo de peatones y alguno en el borde de la vía; en x esa explanada está vacía y parece un solar muerto. El resto (casas, catenaria, cartel 250) es idéntico.",
+     "ON ferro: Misma escena; en y hay gente en la explanada gris de la derecha (un par de grupos) que da algo de vida a un espacio que en x está vacío. Vía, casas y carteles idénticos.",
+     "ON ux: La única diferencia es que y tiene gente en la explanada gris de la derecha. En x esa explanada está vacía y parece un solar sin terminar. Con gente gana algo de vida. El resto no cambia: vía, cartel 250 y casas.",
+     "ON productor: Mismo decorado píxel a píxel; la única diferencia es que en y hay un grupo de figuras en la explanada de la derecha y en x está vacía. Le da algo de vida, pero son solo personas."
+    ]
+   },
+   "kamakura-cab-day-4x3": {
+    "on": 5,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     12,
+     11,
+     10.5,
+     10.5,
+     10.5
+    ],
+    "mediana": 10.5,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: Estación con marquesina. En x hay viajeros esperando en el andén de la izquierda y una figura al fondo; en y el andén solo tiene al jefe de estación. Lo demás es idéntico. El andén de x se lee como estación en uso.",
+     "ON jugador: En x hay gente detrás del andén y en la calle de la izquierda; en y solo queda el jefe de estación. La estación se siente algo más viva en x, pero hay que buscarlo.",
+     "ON ferro: Casi idénticas; x tiene algunas figuras más al fondo del andén izquierdo. Andén, marquesina y cartel iguales. Diferencia mínima.",
+     "ON ux: Casi igual. En x hay algunas figuras más en la plaza, detrás del andén de la izquierda, y en y un par de bultos grises. El andén, la vía y el cartel de estación no cambian.",
+     "ON productor: Idénticas salvo algunas figuras más en el andén y la plaza de x. No encuentro diferencias de materia ni de luz."
+    ]
+   },
+   "enoshima-exterior-day": {
+    "on": 5,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     12,
+     13,
+     11,
+     11,
+     10.5
+    ],
+    "mediana": 11,
+    "seVeALaPrimera": 1,
+    "porque": [
+     "ON arte: Vista aérea del tren verde junto a la playa. x tiene gente repartida por la explanada de la derecha, por el aparcamiento de la izquierda y junto a la vía; y está desierta. Además, en y la barca varada en la arena es una mancha casi negra, mientras que en x se lee más clara. x se ve más habitada.",
+     "ON jugador: En x hay pasajeros en el andén, en la plaza de la derecha y en el paseo junto al tren; en y todo está desierto. Con gente, la vista aérea parece una ciudad habitada.",
+     "ON ferro: Vista aérea del tren junto a la costa. x tiene gente repartida por la plaza de la derecha y a lo largo de la vía; y se ve más deshabitada. El resto es igual.",
+     "ON ux: En x hay gente repartida por la plaza y la calle de la derecha y junto a la vía. En y la plaza queda casi vacía. El objeto alargado de la playa de la izquierda se ve más oscuro y pesado en y. Tren, mar y casas son iguales.",
+     "ON productor: Casi idénticas. x tiene gente en la plaza de la derecha y en el camino junto a la vía. En la playa de y, el objeto de la izquierda es una mancha oscura y plana; en x se lee como algo gris más claro y se integra mejor."
+    ]
+   },
+   "nara-cab-day": {
+    "on": 0,
+    "off": 0,
+    "igual": 5,
+    "magnitudes": [
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: No encuentro ninguna diferencia: misma estación de madera sobre el río, la misma luz y el mismo cielo.",
+     "EQ jugador: No encuentro ninguna diferencia. Son el mismo río, la misma estación cubierta y el mismo cielo.",
+     "EQ ferro: No encuentro diferencia: arrozales, río y estación de madera de Nara iguales en las dos.",
+     "EQ ux: No encuentro ninguna diferencia: el río, la estación de madera, el cielo y la cabina son idénticos.",
+     "EQ productor: No encuentro diferencias: la estación de madera, el río, el cielo y la cabina son iguales."
+    ]
+   },
+   "susukino-cab-day": {
+    "on": 5,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     16,
+     15,
+     14,
+     15,
+     16
+    ],
+    "mediana": 15,
+    "seVeALaPrimera": 5,
+    "porque": [
+     "ON arte: La diferencia más clara de la tanda. En x las fachadas tienen ventanas con marco y alféizar, toldos de tienda (rosa a la izquierda, verde azulado a la derecha) y peatones en las aceras: se lee como una calle comercial. En y las ventanas son rectángulos beis planos sin marco, no hay toldos (solo queda una raya magenta suelta) y las aceras están vacías: parece un bloque gris sin terminar.",
+     "ON jugador: En x los bajos tienen tiendas con toldos rosa y turquesa, escaparates, ventanas con marco y peatones en las aceras. En y las fachadas son bloques con ventanas beige planas y enormes, el toldo rosa se reduce a una raya y no hay gente: parece una maqueta sin terminar.",
+     "ON ferro: Es la diferencia más clara. En x los bajos de los edificios son comercios: toldo rosa, toldos verdeazulados, escaparates con cristal, ventanas con marco y gente en la acera, como una calle de barrio japonés junto a la vía. En y las fachadas son paneles beis lisos sin ventanas ni comercios y parecen texturas sin cargar, sin vida en la acera. y se ve claramente más pobre.",
+     "ON ux: En x hay plantas bajas con escaparates, toldos (uno rosa), ventanas con marco y gente en la acera. Se lee como una calle comercial viva. En y las fachadas son planos beis con rectángulos lisos que parecen texturas que no han cargado, y la calle está vacía. y se ve claramente peor y más pobre.",
+     "ON productor: Es la diferencia más clara. En x las plantas bajas son comercios con toldos rosa y turquesa, escaparates, ventanas con marco y mobiliario de calle, y la acera tiene gente. En y las fachadas son paños beis lisos y vacíos, como bloques sin acabar, y la calle se ve muerta. x tiene materia y vida y y parece un boceto."
+    ]
+   },
+   "nagoya-cab-night": {
+    "on": 5,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     11,
+     11,
+     10.5,
+     10.5,
+     11
+    ],
+    "mediana": 11,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: Noche en la ciudad, casi idénticas. En x el cartel de neón rosa de la derecha lleva un grafismo (una X o una cruz) y se lee como rótulo; en y es un panel rosa liso de bloques. Hay que buscarlo.",
+     "ON jugador: Son casi idénticas. x tiene un neón rosa con símbolo legible a la derecha, un resplandor al fondo de la vía y algunas figuras en el andén; en y el neón es un rectángulo rosa sin dibujo.",
+     "ON ferro: Escena nocturna casi idéntica; x tiene un rótulo de neón con glifo legible en el edificio de la derecha y algo más de luz y gente al fondo del andén. y tiene el panel rosa sin glifo. Hay que buscarlo.",
+     "ON ux: Casi idénticas. x lleva un rótulo de neón con un signo dibujado a la derecha y alguna figura más en el andén. En y el neón es un bloque de color sin signo. La diferencia es mínima.",
+     "ON productor: Escena nocturna casi igual. A la derecha, x tiene un rótulo de neón magenta con un símbolo que remata la fachada, donde y solo muestra paneles rosas y lilas. También hay un leve brillo de luz al fondo del túnel. Es pequeño, pero añade vida nocturna."
+    ]
+   },
+   "dotonbori-cab-night": {
+    "on": 5,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     15,
+     14,
+     14,
+     14,
+     14
+    ],
+    "mediana": 14,
+    "seVeALaPrimera": 5,
+    "porque": [
+     "ON arte: Noche en un barrio de ocio. x tiene los rótulos verticales de neón パチンコ y カラオケ, rosa y cian, que dan identidad y punto focal a la derecha, más peatones en ambas aceras. En y esos rótulos no están (quedan las fachadas con ventanas de colores) y no hay gente: es mucho más genérica. x es claramente mejor imagen.",
+     "ON jugador: En x se ven dos rótulos verticales de neón (パチンコ y カラオケ) que dan identidad de barrio de ocio nocturno, además de algún peatón. En y esos rótulos no están y el lado derecho queda como fachadas genéricas iluminadas.",
+     "ON ferro: En x aparecen rótulos verticales de neón legibles, パチンコ y カラオケ, que hacen reconocible Dotonbori de noche al instante. En y en ese sitio solo hay ventanas de colores, sin carteles: se pierde la identidad del barrio. x es mucho mejor.",
+     "ON ux: x tiene rótulos verticales de neón con texto legible (パチンコ, カラオケ) y un par de figuras en la calle. Así la escena se convierte en un barrio de ocio nocturno reconocible. En y el neón se queda en ventanas de color sin rótulos y pierde carácter.",
+     "ON productor: x tiene los neones verticales パチンコ y カラオケ, encendidos y legibles, más otro rótulo vertical. Convierten la calle en un barrio de ocio japonés reconocible. En y esa fachada es una cuadrícula de ventanas de colores, sin rótulos. La identidad del sitio la da x."
+    ]
+   },
+   "nagoya-cab-day": {
+    "on": 5,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     12,
+     11,
+     10.5,
+     10.5,
+     10.5
+    ],
+    "mediana": 10.5,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: Estación urbana de día. En y hay viajeros en el andén del fondo a la izquierda y el panel magenta del edificio de la derecha lleva grafismo; en x el andén está vacío y el panel es un bloque de color liso. y tiene más vida y más señalética.",
+     "ON jugador: En y hay pasajeros esperando en el andén izquierdo y un cartel con símbolo en el edificio de la derecha; en x el andén está vacío salvo por el jefe de estación. Es una diferencia pequeña.",
+     "ON ferro: Casi idénticas; y tiene algunas figuras más en el andén del fondo y un trozo de rótulo de neón en el edificio de la derecha. Diferencia pequeña.",
+     "ON ux: y lleva figuras junto al andén y en el fondo y un rótulo rosa con signo en el edificio de la derecha. En x ese mismo rótulo es un bloque liso. Es una diferencia pequeña y no se ve a la primera.",
+     "ON productor: Casi idénticas. y tiene un rótulo magenta en el edificio de la derecha y gente en el andén lejano. x tiene esa fachada lisa en rosa y lila."
+    ]
+   },
+   "takayama-cab-day-4x3": {
+    "on": 0,
+    "off": 0,
+    "igual": 5,
+    "magnitudes": [
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: No encuentro diferencia: misma estación de marquesina roja con montañas al fondo y el mismo viajero en el andén.",
+     "EQ jugador: No veo diferencias. El andén con marquesina, la figura y el fondo con montaña son iguales.",
+     "EQ ferro: No encuentro diferencia en el andén de Takayama, la marquesina ni el entorno.",
+     "EQ ux: No encuentro ninguna diferencia: la marquesina, el andén, la vía y las casas son idénticos.",
+     "EQ productor: No encuentro diferencias más allá de la posición de una figura."
+    ]
+   },
+   "kiyomizu-exterior-dusk": {
+    "on": 0,
+    "off": 0,
+    "igual": 5,
+    "magnitudes": [
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Atardecer naranja con niebla, vista aérea del tren. No encuentro ninguna diferencia.",
+     "EQ jugador: Son idénticas: mismo atardecer naranja, mismo tren y mismas casas.",
+     "EQ ferro: Atardecer con bruma naranja; no encuentro diferencia entre las dos.",
+     "EQ ux: No encuentro ninguna diferencia en el atardecer: el tren, las casas y la niebla naranja son idénticos.",
+     "EQ productor: Atardecer idéntico: tren, casas iluminadas, árboles y niebla naranja iguales."
+    ]
+   },
+   "tokyo-cab-day-4x3": {
+    "on": 5,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     11,
+     11,
+     11,
+     10.5,
+     10.5
+    ],
+    "mediana": 11,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: Llegada a la estación con el jefe de estación a la derecha. x tiene algunos peatones más en la calle de la izquierda y en la plaza del árbol de la derecha; y está algo más vacía. La diferencia es pequeña.",
+     "ON jugador: x tiene peatones en la plaza del árbol y alguno en el andén izquierdo; y está casi vacía. Es poca diferencia.",
+     "ON ferro: x tiene más gente en la plaza junto a la estación y a lo largo de la vía izquierda; y se ve más vacía. El resto es igual.",
+     "ON ux: x tiene algunas figuras más en la plaza del árbol y junto a la vía de la izquierda. Fuera de eso no cambia nada: andén, cartel y edificios son iguales.",
+     "ON productor: Idénticas salvo algunas figuras en la acera izquierda y en la plaza de la estación de x."
+    ]
+   },
+   "fukuoka-cab-day-4x3": {
+    "on": 5,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     12,
+     12,
+     11.5,
+     11.5,
+     11
+    ],
+    "mediana": 11.5,
+    "seVeALaPrimera": 1,
+    "porque": [
+     "ON arte: Barrio mixto de casas antiguas y torres. En x hay un grupo de personas en la explanada gris de la izquierda y una figura junto a las casas de la derecha; en y la explanada es una losa gris vacía que se ve inacabada. Lo demás es idéntico.",
+     "ON jugador: En x hay un grupo de personas en la explanada de la izquierda y una figura junto a las casas de la derecha; en y la explanada es una losa gris vacía.",
+     "ON ferro: En x hay un grupo de personas en la gran explanada gris de la izquierda; en y está completamente vacía y parece un descampado sin terminar. Más vida en x.",
+     "ON ux: En x hay un grupo de personas en la explanada gris de la izquierda y otra a la derecha. En y la explanada está vacía y parece un aparcamiento sin uso. La gente le da vida. Vía y cartel 250 son iguales.",
+     "ON productor: El decorado es el mismo. x tiene un grupo de peatones en la explanada gris de la izquierda y una figura junto a las casas de la derecha; en y la explanada está vacía y se ve más desangelada. Son solo personas."
+    ]
+   },
+   "tokyo-platform-cctv": {
+    "on": 0,
+    "off": 0,
+    "igual": 5,
+    "magnitudes": [
+     10,
+     10,
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Andén bajo la marquesina. Solo cambia la posición o la ropa de la figura junto a la línea amarilla, y eso no cuenta. El resto es idéntico.",
+     "EQ jugador: Solo cambia la posición de una figura en el andén; la escena es la misma.",
+     "EQ ferro: Vista desde el andén con のりば: solo cambian de sitio las figuritas; el resto es idéntico.",
+     "EQ ux: Solo cambian de sitio un par de figuras en el andén, y eso no cuenta. La marquesina, el cartel のりば y la vía son iguales.",
+     "EQ productor: Vista desde el andén idéntica; solo cambia el aspecto de una figura sobre el andén."
+    ]
+   }
+  }
+ }
+}

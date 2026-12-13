@@ -1,0 +1,35 @@
+--- scratch/v0/src/game/streetLife.ts
++++ scratch/v2/src/game/streetLife.ts
+@@ -4610,12 +4610,16 @@
+                 this.nextPause[i] = this.byUrbanity(STREET_LIFE.pauseEveryRural, STREET_LIFE.pauseEveryUrban)
+                 // (Not on top of someone: a stop there lasts seconds — stopRoom. It walks on and stops a moment later.)
+                 // (Nor in the way of one walking up its walkway where nobody could pass it — comingThrough.)
+-                if (!this.alone(i, this.wx[i], this.wz[i], STREET_LIFE.stopRoom) || this.comingThrough(i)) this.nextPause[i] = 1
++                if (!this.alone(i, this.wx[i], this.wz[i], STREET_LIFE.stopRoom)) this.nextPause[i] = 1
+                 else if (!this.inWalkOnly(i)) {
+-                  this.pauseT[i] = this.byUrbanity(STREET_LIFE.pauseRural, STREET_LIFE.pauseUrban)
++                  const stop = this.byUrbanity(STREET_LIFE.pauseRural, STREET_LIFE.pauseUrban)
++                  if (this.comingThrough(i, stop)) this.nextPause[i] = 1
++                  else {
++                  this.pauseT[i] = stop
+                   this.idleT[i] = 0
+                   this.show(i, 0)
+                   this.setFlip(i, 1)
++                  }
+                 }
+               }
+             }
+@@ -5573,11 +5577,10 @@
+    * walks on (step): nobody could pass it but through it (Takayama 13:00 in the game: a walker through one stopped,
+    * 0.23 u, on the no-side stretch of a long walkway pointing at the cab; 11 pairs ≥ 5 s in 300 cases, all of it).
+    */
+-  private comingThrough(i: number): boolean {
++  private comingThrough(i: number, stop: number): boolean {
+     const run = this.run[i]
+     if (this.asideAt(run, this.pos[i]) !== 0) return false
+-    // (The longest stop, rural or urban, and a body: whoever is nearer than that walks into it.)
+-    const longest = Math.max(STREET_LIFE.pauseRural[1], STREET_LIFE.pauseUrban[1])
++    const longest = stop
+     const body = STREET_LIFE.followGap / STREET.pitch
+     for (let j = 0; j < this.cap; j++) {
+       if (j === i || this.kind[j] !== WALK || this.run[j] !== run || this.kid[j] === 1 || this.teacher[j] === 1) continue

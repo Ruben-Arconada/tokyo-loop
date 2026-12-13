@@ -1,0 +1,272 @@
+{
+ "jueces": 7,
+ "horas": {
+  "takayama": [
+   {
+    "juez": "Sam Okafor",
+    "orden": [
+     13,
+     10.5,
+     16,
+     7.5,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Lena Vogt",
+    "orden": [
+     10.5,
+     13,
+     7.5,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Yui Sakamoto",
+    "orden": [
+     10.5,
+     13,
+     16,
+     7.5,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Marco Ferretti",
+    "orden": [
+     16,
+     13,
+     10.5,
+     7.5,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Diego Reyes",
+    "orden": [
+     10.5,
+     13,
+     16,
+     7.5,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Haruto Endo",
+    "orden": [
+     10.5,
+     13,
+     16,
+     7.5,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Aiko Tanabe",
+    "orden": [
+     13,
+     10.5,
+     16,
+     7.5,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   }
+  ],
+  "nagoya": [
+   {
+    "juez": "Sam Okafor",
+    "orden": [
+     10.5,
+     13,
+     16,
+     7.5,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Lena Vogt",
+    "orden": [
+     10.5,
+     13,
+     16,
+     7.5,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Yui Sakamoto",
+    "orden": [
+     10.5,
+     13,
+     16,
+     7.5,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Marco Ferretti",
+    "orden": [
+     7.5,
+     10.5,
+     13,
+     16,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": true
+   },
+   {
+    "juez": "Diego Reyes",
+    "orden": [
+     13,
+     10.5,
+     16,
+     7.5,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Haruto Endo",
+    "orden": [
+     13,
+     10.5,
+     16,
+     7.5,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   },
+   {
+    "juez": "Aiko Tanabe",
+    "orden": [
+     10.5,
+     13,
+     16,
+     7.5,
+     17.5,
+     18.75,
+     21.5
+    ],
+    "ok": false
+   }
+  ]
+ },
+ "arranque": [
+  {
+   "juez": "Sam Okafor",
+   "bajoLaVia": "balasto de grava marrón rojizo, con traviesas claras",
+   "plantasContables": true,
+   "ladoDelSol": "izquierda",
+   "porQue": "El cielo está más brillante y cálido, casi blanco anaranjado, cerca del horizonte a la izquierda, y por la derecha se va al gris. Las caras de los rascacielos que miran a la izquierda salen algo más claras. Con sombras arrojadas débiles no lo puedo asegurar del todo.",
+   "impresion": "Una tarde neblinosa y tranquila saliendo de Tokio, con rascacielos de bandas legibles pero un llano marrón grisáceo bastante vacío alrededor de la vía.",
+   "grava": true,
+   "solOk": true
+  },
+  {
+   "juez": "Lena Vogt",
+   "bajoLaVia": "balasto/grava marrón rojiza, con traviesas claras; se lee como tierra más que como piedra",
+   "plantasContables": false,
+   "ladoDelSol": "no se lee",
+   "porQue": "El cielo tiene un degradado cálido, melocotón, bastante uniforme a lo largo de todo el horizonte. No veo sombras proyectadas claras en el suelo ni una fachada claramente más iluminada que su vecina. Los rascacielos grises tienen caras casi iguales y no hay ningún brillo en el cielo que señale un lado.",
+   "impresion": "Un atardecer o amanecer brumoso y algo vacío: llanura parda, rascacielos grises lisos a lo lejos, se lee como tren y ciudad pero sin un punto que atrape la mirada.",
+   "grava": true,
+   "solOk": false
+  },
+  {
+   "juez": "Yui Sakamoto",
+   "bajoLaVia": "Balasto de grava marrón rojizo, con traviesas marcadas; se distingue bien del suelo plano de alrededor",
+   "plantasContables": false,
+   "ladoDelSol": "izquierda",
+   "porQue": "Lo leo con poca seguridad. El cielo está más cálido y brillante (beige-melocotón) junto al horizonte de la izquierda y más frío a la derecha, y la torre alta de la izquierda tiene la cara más clara. Las sombras de las casetas son cortas y blandas y casi no indican dirección.",
+   "impresion": "Una llanura gris-oliva casi vacía con torres sueltas y difusas al fondo en luz de bruma de mañana: limpia, pero se siente desierta y algo deslavada para ser lo primero que se ve.",
+   "grava": true,
+   "solOk": true
+  },
+  {
+   "juez": "Marco Ferretti",
+   "bajoLaVia": "Balasto de grava marrón-rojiza con traviesas; a los lados, tierra lisa de color oliva-caqui",
+   "plantasContables": false,
+   "ladoDelSol": "izquierda",
+   "porQue": "El horizonte está más cálido y luminoso a la izquierda (melocotón) y se enfría hacia la derecha. Las caras de las torres y casas que miran a la izquierda salen algo más claras. Aun así, el contraste de las sombras es débil y la pista es floja.",
+   "impresion": "Una llanura vacía y neblinosa al atardecer, con torres sueltas al fondo: se lee como Tokio en maqueta, ordenado pero sin vida.",
+   "grava": true,
+   "solOk": true
+  },
+  {
+   "juez": "Diego Reyes",
+   "bajoLaVia": "Balasto o tierra marrón rojiza, un tono plano y uniforme. Bajo las traviesas se lee como grava apisonada, pero no veo piedras sueltas.",
+   "plantasContables": false,
+   "ladoDelSol": "izquierda",
+   "porQue": "El horizonte izquierdo es el más cálido, color melocotón y crema. Las torres grises parecen algo más claras por la cara izquierda. Ninguna sombra en el suelo marca la dirección, así que es una lectura floja: la saco del brillo del cielo, no de las sombras.",
+   "impresion": "Una tarde neblinosa a las afueras de una ciudad. Las torres lejanas son bloques lisos sin ventanas ni plantas, y el primer plano se ve vacío, como una maqueta sin terminar.",
+   "grava": true,
+   "solOk": true
+  },
+  {
+   "juez": "Haruto Endo",
+   "bajoLaVia": "Balasto pardo-rojizo, como tierra o grava, con traviesas claras. Fuera de la vía el suelo es una explanada gris oliva y lisa.",
+   "plantasContables": true,
+   "ladoDelSol": "izquierda",
+   "porQue": "El horizonte se ve más cálido y claro a la izquierda, entre crema y rosado, y a la derecha se enfría hacia el gris azulado. Las caras de las casas bajas que miran a la izquierda parecen algo más iluminadas. Las sombras en el suelo son muy flojas, así que la lectura es débil.",
+   "impresion": "Una tarde tranquila y algo neblinosa a la salida de Tokio: se lee bien, pero el suelo está vacío y es muy plano, más de maqueta que de ciudad.",
+   "grava": true,
+   "solOk": true
+  },
+  {
+   "juez": "Aiko Tanabe",
+   "bajoLaVia": "Balasto de grava marrón rojizo con traviesas; se lee como piedra suelta, no como hormigón",
+   "plantasContables": false,
+   "ladoDelSol": "izquierda",
+   "porQue": "El cielo brilla más y tira a crema y rosa en el horizonte izquierdo, mientras que a la derecha es más frío y gris. Las caras de los rascacielos que miran a la izquierda se ven algo más claras. No distingo sombras proyectadas con claridad, así que es una lectura de brillo del cielo más que de sombras.",
+   "impresion": "Una tarde tranquila y algo apagada saliendo de Tokio: se lee bien la vía y el cielo cálido, pero los edificios son bloques lisos y el suelo parece una explanada vacía.",
+   "grava": true,
+   "solOk": true
+  }
+ ],
+ "resumen": {
+  "horasTakayamaOk": 0,
+  "horasNagoyaOk": 1,
+  "arranque": {
+   "grava": 7,
+   "plantas": 2,
+   "sol": 6
+  }
+ }
+}

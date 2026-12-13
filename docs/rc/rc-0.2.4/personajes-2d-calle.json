@@ -1,0 +1,2101 @@
+{
+ "que": "Medidor independiente de LA CALLE vista desde la cabina: árbol integrado (2413d75, localhost:5400) contra publicado (3e39ec6, localhost:5403), mismo guion para los dos. Solo recuentos y geometría; sin tiempos.",
+ "fecha": "2026-12-10T17:25:22.767Z",
+ "arboles": {
+  "A-int-1": {
+   "url": "http://localhost:5400/?canon&capture",
+   "meta": {
+    "version": null,
+    "commit": null,
+    "hasLife": true,
+    "cap": 120,
+    "base": 580,
+    "hasKidApi": true,
+    "kidRows": [
+     9,
+     10
+    ],
+    "three": "http://localhost:5400/node_modules/.vite/deps/three.js?v=d65c18be",
+    "canvas": [
+     844,
+     390
+    ]
+   }
+  },
+  "A-pub-1": {
+   "url": "http://localhost:5403/?canon&capture",
+   "meta": {
+    "version": null,
+    "commit": null,
+    "hasLife": true,
+    "cap": 105,
+    "base": 580,
+    "hasKidApi": false,
+    "kidRows": null,
+    "three": "http://localhost:5403/node_modules/.vite/deps/three.js?v=c9626285",
+    "canvas": [
+     844,
+     390
+    ]
+   }
+  }
+ },
+ "metodo": {
+  "navegador": "chrome-headless-shell (playwright 1228) por CDP, --mute-audio, ventana 844×390 DPR 1, perfil nuevo y vacío en cada carga (sin localStorage), URL http://localhost:<puerto>/?canon&capture (+ &npclife=off&kids=off en B).",
+  "carga": "n = número de cargas (página nueva, perfil nuevo). Cada carga ejecuta una lista fija de casos en el mismo orden para los dos árboles (tools/jobs.mjs, jobs.txt). Quién pasea es Math.random: dos cargas no dan el mismo reparto.",
+  "llegada": "Llegada en cabina de 14 s: __pose({station, distance: 100,8 u, camera: cab, hour, settle: 2}), reloj del juego en marcha (dayNight.paused = false) y el tren movido A MANO con deceleración constante 45→0 km/h en 14 s (SPEED_SCALE 0,32), parando en el marcador de la estación; 60 pasos/s de game.step(1/60) (el mismo recorrido de cámara en los dos árboles, sin física). Con «stand» el tren sigue parado ese tiempo con el reloj corriendo.",
+  "arranque": "Arranque de Tokio: __pose({station: tokyo, distance: 0, state: departed, hour: 7,5, camera: cab}) (la pose D-tokyo-start), tren quieto, reloj corriendo 40 s.",
+  "persona": "Persona de la calle = hueco de Passengers.streetLife con kindOf ≠ null y ≠ bike, modo de aData ≠ oculto (2) y escala de aMisc > 0; posición = aOffset del bloque de la calle (sink.base + i). Niño = streetLife.isKid(i) (el publicado no tiene la función: 0 niños); maestro = isTeacher(i).",
+  "seVe": "Por rayo desde el ojo de la cámara a dos puntos del cuerpo (0,94·h «gorra/cabeza» y 0,40·h «cintura», h = 1,72·escala): se ve si al menos uno de los dos está dentro del parabrisas (CabInterior.windscreenNdc) y su rayo no corta ninguna malla opaca (Mesh/InstancedMesh visibles en toda su cadena, material no transparente, con depthWrite, no aditivo; excluidas las propias hojas de sprites y dos mallas de radio > 3000 que no son instanciadas: horizon-peaks y ground-plane). Además distancia horizontal ojo–pie ≤ 110 u. El rayo es el de three (Raycaster/Mesh.raycast) con aceleración propia (esferas por instancia y rejilla XZ de triángulos en las mallas de radio > 300); con la versión final del guion se comparó contra Raycaster.intersectObjects sin acelerar (distancia 40 u, cabeza/cintura/pies de cada persona ≤ 110 u): integrado 57 + 24 + 51 + 45 = 177 rayos (tokyo 8, takayama 8, nagoya 13, hiroshima 8) y publicado 75 + 105 = 180 rayos (tokyo 8, nagoya 13), 0 discrepancias en la malla tapadora (runs/test/check-int-final.txt, check-pub-final.txt).",
+  "tresRayos": "Gorra 0,94·h, cintura 0,40·h, pies 0,12·h (en un niño de escala ≈0,72 son ≈1,17 / 0,50 / 0,15 u, las alturas de SCHOOL.veilCap/veilWaist/veilFeet). «Solo gorra»: gorra libre y cintura y pies tapados (por malla o fuera del parabrisas «frame»). «Medio cuerpo»: gorra y cintura libres, pies tapados. Se anota el grupo (userData.semanticGroup) de la primera malla que tapa; «cab-interior» = la cabina.",
+  "perfilYRecortes": "En cada niño a la vista: perfil de 10 rayos (0,05…0,95·h) = cuántas alturas tienen rayo libre. Para cada caso «solo gorra»/«medio cuerpo» (uno por niño y clase cada 3 s): recorte 48×48 px del fotograma real ampliado ×6 (mitad superior), y debajo el mismo recorte con los píxeles REALES del niño en magenta: el fotograma dibujado otra vez con la escala del niño a 0 y diferenciado (umbral 12 en suma RGB); visibleRowsTop/Mid/Low = fracción de filas con píxeles del niño en el 0–25 %, 25–60 % y 60–100 % de su altura en pantalla.",
+  "vida": "Muestras a 5 Hz durante 60 s (14 s de llegada + 46 s parado). Congelado = visto en dos muestras seguidas, en pose fija (modo 3) y sin cambiar posición (<0,005 u), fila, fotograma, sentido: el modo balanceo (0) del sombreador cuenta como vivo; el modo paseo (1) anima las piernas en el sombreador y se cuenta aparte si no se mueve («paso en el sitio»). Deslizamiento = en modo 3 con el mismo fotograma y sentido acumula > 0,3 u visto en alguna de las dos muestras. Pares adulto–niño < 0,9 u y cualquier par < 0,4 u («se atraviesan») con al menos uno de los dos a la vista (maestros aparte). Aparición/desaparición a la vista = a la vista en una muestra y en la anterior/siguiente el hueco no existe o saltó > 3 u.",
+  "conteo1Hz": "Los recuentos del punto 1, 2 y 3 usan las muestras de t = 1…14 s (un fotograma por segundo, 14 por llegada)."
+ },
+ "consola": {
+  "cargas": 64,
+  "cargasCompletas": 64,
+  "erroresTotal": 0,
+  "avisosNoClockTotal": 0,
+  "casosConError": [],
+  "cargasConAlgo": [],
+  "nota": "Se registran console.error/console.warn y excepciones por CDP; el aviso «THREE.Clock … deprecated» no cuenta. Fuera de esta cuenta: la carga C-int-1 primera, abortada por el vigilante (runs/old/hang), ver noMedido."
+ },
+ "p1_calle13h_n4": {
+  "dotonbori": {
+   "int": {
+    "media": 8.36,
+    "mediasPorCarga": [
+     7.57,
+     8.5,
+     7,
+     10.36
+    ],
+    "rangoFotograma": [
+     0,
+     21
+    ],
+    "pctConAlguien": 92.86,
+    "n": 4
+   },
+   "pub": {
+    "media": 8.39,
+    "mediasPorCarga": [
+     8.71,
+     8.14,
+     8.93,
+     7.79
+    ],
+    "rangoFotograma": [
+     0,
+     20
+    ],
+    "pctConAlguien": 92.86,
+    "n": 4
+   },
+   "intMenosPub": -0.03,
+   "intMasVacio_media": true,
+   "intMasVacio_sinSolapeEntreCargas": false
+  },
+  "nagoya": {
+   "int": {
+    "media": 11.66,
+    "mediasPorCarga": [
+     9.29,
+     12.43,
+     12.07,
+     12.86
+    ],
+    "rangoFotograma": [
+     0,
+     29
+    ],
+    "pctConAlguien": 91.07,
+    "n": 4
+   },
+   "pub": {
+    "media": 6.98,
+    "mediasPorCarga": [
+     4.86,
+     7.21,
+     7.64,
+     8.21
+    ],
+    "rangoFotograma": [
+     0,
+     16
+    ],
+    "pctConAlguien": 92.86,
+    "n": 4
+   },
+   "intMenosPub": 4.68,
+   "intMasVacio_media": false,
+   "intMasVacio_sinSolapeEntreCargas": false
+  },
+  "susukino": {
+   "int": {
+    "media": 21.93,
+    "mediasPorCarga": [
+     22.57,
+     20.64,
+     23.21,
+     21.29
+    ],
+    "rangoFotograma": [
+     0,
+     38
+    ],
+    "pctConAlguien": 92.86,
+    "n": 4
+   },
+   "pub": {
+    "media": 21.75,
+    "mediasPorCarga": [
+     21.57,
+     22.14,
+     21.14,
+     22.14
+    ],
+    "rangoFotograma": [
+     0,
+     42
+    ],
+    "pctConAlguien": 91.07,
+    "n": 4
+   },
+   "intMenosPub": 0.18,
+   "intMasVacio_media": false,
+   "intMasVacio_sinSolapeEntreCargas": false
+  },
+  "tokyo": {
+   "int": {
+    "media": 24.18,
+    "mediasPorCarga": [
+     24.57,
+     22.5,
+     23.43,
+     26.21
+    ],
+    "rangoFotograma": [
+     0,
+     40
+    ],
+    "pctConAlguien": 92.86,
+    "n": 4
+   },
+   "pub": {
+    "media": 10.29,
+    "mediasPorCarga": [
+     11.93,
+     9.5,
+     7.86,
+     11.86
+    ],
+    "rangoFotograma": [
+     0,
+     17
+    ],
+    "pctConAlguien": 92.86,
+    "n": 4
+   },
+   "intMenosPub": 13.89,
+   "intMasVacio_media": false,
+   "intMasVacio_sinSolapeEntreCargas": false
+  },
+  "hiroshima": {
+   "int": {
+    "media": 9.66,
+    "mediasPorCarga": [
+     9.07,
+     10.43,
+     8.71,
+     10.43
+    ],
+    "rangoFotograma": [
+     1,
+     19
+    ],
+    "pctConAlguien": 100,
+    "n": 4
+   },
+   "pub": {
+    "media": 9,
+    "mediasPorCarga": [
+     9.36,
+     8.86,
+     8.14,
+     9.64
+    ],
+    "rangoFotograma": [
+     1,
+     16
+    ],
+    "pctConAlguien": 100,
+    "n": 4
+   },
+   "intMenosPub": 0.66,
+   "intMasVacio_media": false,
+   "intMasVacio_sinSolapeEntreCargas": false
+  },
+  "kawasaki": {
+   "int": {
+    "media": 15.89,
+    "mediasPorCarga": [
+     17.07,
+     14.43,
+     14.21,
+     17.86
+    ],
+    "rangoFotograma": [
+     0,
+     28
+    ],
+    "pctConAlguien": 92.86,
+    "n": 4
+   },
+   "pub": {
+    "media": 7.36,
+    "mediasPorCarga": [
+     5.57,
+     6.57,
+     9.07,
+     8.21
+    ],
+    "rangoFotograma": [
+     0,
+     15
+    ],
+    "pctConAlguien": 92.86,
+    "n": 4
+   },
+   "intMenosPub": 8.53,
+   "intMasVacio_media": false,
+   "intMasVacio_sinSolapeEntreCargas": false
+  },
+  "fukuoka": {
+   "int": {
+    "media": 4.3,
+    "mediasPorCarga": [
+     4.36,
+     4.5,
+     5.14,
+     3.21
+    ],
+    "rangoFotograma": [
+     0,
+     9
+    ],
+    "pctConAlguien": 96.43,
+    "n": 4
+   },
+   "pub": {
+    "media": 5.46,
+    "mediasPorCarga": [
+     5.86,
+     5.64,
+     5.5,
+     4.86
+    ],
+    "rangoFotograma": [
+     0,
+     10
+    ],
+    "pctConAlguien": 98.21,
+    "n": 4
+   },
+   "intMenosPub": -1.16,
+   "intMasVacio_media": true,
+   "intMasVacio_sinSolapeEntreCargas": false
+  },
+  "nishiki": {
+   "int": {
+    "media": 1.14,
+    "mediasPorCarga": [
+     1.14,
+     1.14,
+     1.14,
+     1.14
+    ],
+    "rangoFotograma": [
+     0,
+     3
+    ],
+    "pctConAlguien": 42.86,
+    "n": 4
+   },
+   "pub": {
+    "media": 0,
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "rangoFotograma": [
+     0,
+     0
+    ],
+    "pctConAlguien": 0,
+    "n": 4
+   },
+   "intMenosPub": 1.14,
+   "intMasVacio_media": false,
+   "intMasVacio_sinSolapeEntreCargas": false
+  },
+  "kamakura": {
+   "int": {
+    "media": 1,
+    "mediasPorCarga": [
+     0.43,
+     1.93,
+     1,
+     0.64
+    ],
+    "rangoFotograma": [
+     0,
+     4
+    ],
+    "pctConAlguien": 58.93,
+    "n": 4
+   },
+   "pub": {
+    "media": 1.04,
+    "mediasPorCarga": [
+     1.36,
+     1.21,
+     0.64,
+     0.93
+    ],
+    "rangoFotograma": [
+     0,
+     3
+    ],
+    "pctConAlguien": 75,
+    "n": 4
+   },
+   "intMenosPub": -0.04,
+   "intMasVacio_media": true,
+   "intMasVacio_sinSolapeEntreCargas": false
+  },
+  "karuizawa": {
+   "int": {
+    "media": 9.79,
+    "mediasPorCarga": [
+     9.79,
+     9.79,
+     9.57,
+     10
+    ],
+    "rangoFotograma": [
+     0,
+     14
+    ],
+    "pctConAlguien": 92.86,
+    "n": 4
+   },
+   "pub": {
+    "media": 0,
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "rangoFotograma": [
+     0,
+     0
+    ],
+    "pctConAlguien": 0,
+    "n": 4
+   },
+   "intMenosPub": 9.79,
+   "intMasVacio_media": false,
+   "intMasVacio_sinSolapeEntreCargas": false
+  },
+  "takayama": {
+   "int": {
+    "media": 11.59,
+    "mediasPorCarga": [
+     11.57,
+     11.14,
+     10.43,
+     13.21
+    ],
+    "rangoFotograma": [
+     0,
+     20
+    ],
+    "pctConAlguien": 92.86,
+    "n": 4
+   },
+   "pub": {
+    "media": 0,
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "rangoFotograma": [
+     0,
+     0
+    ],
+    "pctConAlguien": 0,
+    "n": 4
+   },
+   "intMenosPub": 11.59,
+   "intMasVacio_media": false,
+   "intMasVacio_sinSolapeEntreCargas": false
+  },
+  "nara": {
+   "int": {
+    "media": 11.75,
+    "mediasPorCarga": [
+     11.86,
+     11.07,
+     12.36,
+     11.71
+    ],
+    "rangoFotograma": [
+     0,
+     18
+    ],
+    "pctConAlguien": 96.43,
+    "n": 4
+   },
+   "pub": {
+    "media": 0,
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "rangoFotograma": [
+     0,
+     0
+    ],
+    "pctConAlguien": 0,
+    "n": 4
+   },
+   "intMenosPub": 11.75,
+   "intMasVacio_media": false,
+   "intMasVacio_sinSolapeEntreCargas": false
+  },
+  "kiyomizu": {
+   "int": {
+    "media": 0,
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "rangoFotograma": [
+     0,
+     0
+    ],
+    "pctConAlguien": 0,
+    "n": 4
+   },
+   "pub": {
+    "media": 0,
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "rangoFotograma": [
+     0,
+     0
+    ],
+    "pctConAlguien": 0,
+    "n": 4
+   },
+   "intMenosPub": 0,
+   "intMasVacio_media": false,
+   "intMasVacio_sinSolapeEntreCargas": false
+  },
+  "shirakawa-go": {
+   "int": {
+    "media": 0,
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "rangoFotograma": [
+     0,
+     0
+    ],
+    "pctConAlguien": 0,
+    "n": 4
+   },
+   "pub": {
+    "media": 0,
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "rangoFotograma": [
+     0,
+     0
+    ],
+    "pctConAlguien": 0,
+    "n": 4
+   },
+   "intMenosPub": 0,
+   "intMasVacio_media": false,
+   "intMasVacio_sinSolapeEntreCargas": false
+  }
+ },
+ "p1b_repeticion13h_n8": {
+  "fukuoka": {
+   "int": {
+    "media": 5.59,
+    "mediasPorCarga": [
+     3.29,
+     6.43,
+     5.29,
+     9.07,
+     5.64,
+     5.5,
+     6,
+     3.5
+    ],
+    "rangoFotograma": [
+     0,
+     17
+    ],
+    "pctConAlguien": 95.54,
+    "n": 8
+   },
+   "pub": {
+    "media": 5.04,
+    "mediasPorCarga": [
+     5.5,
+     4.71,
+     4.57,
+     5.36,
+     5.71,
+     4.71,
+     4.86,
+     4.93
+    ],
+    "rangoFotograma": [
+     0,
+     13
+    ],
+    "pctConAlguien": 94.64,
+    "n": 8
+   }
+  },
+  "kamakura": {
+   "int": {
+    "media": 0.63,
+    "mediasPorCarga": [
+     0.29,
+     1.79,
+     0.43,
+     1.14,
+     0.36,
+     0.29,
+     0.5,
+     0.29
+    ],
+    "rangoFotograma": [
+     0,
+     4
+    ],
+    "pctConAlguien": 44.64,
+    "n": 8
+   },
+   "pub": {
+    "media": 0.79,
+    "mediasPorCarga": [
+     0.79,
+     0.71,
+     0.29,
+     0.14,
+     1.36,
+     0.93,
+     1,
+     1.07
+    ],
+    "rangoFotograma": [
+     0,
+     2
+    ],
+    "pctConAlguien": 58.04,
+    "n": 8
+   }
+  },
+  "dotonbori": {
+   "int": {
+    "media": 10.18,
+    "mediasPorCarga": [
+     10.57,
+     9.36,
+     10,
+     10.43,
+     11.21,
+     10.5,
+     9.5,
+     9.86
+    ],
+    "rangoFotograma": [
+     0,
+     24
+    ],
+    "pctConAlguien": 92.86,
+    "n": 8
+   },
+   "pub": {
+    "media": 8.25,
+    "mediasPorCarga": [
+     8.57,
+     8.79,
+     7.93,
+     7.21,
+     7.64,
+     8.86,
+     7.86,
+     9.14
+    ],
+    "rangoFotograma": [
+     0,
+     20
+    ],
+    "pctConAlguien": 92.86,
+    "n": 8
+   }
+  }
+ },
+ "p2_noche22h_n4": {
+  "karuizawa": {
+   "int": {
+    "mediasPorCarga": [
+     1.29,
+     1.36,
+     1.71,
+     1.57
+    ],
+    "maxFotograma": 2,
+    "pctConAlguienPorCarga": [
+     71.43,
+     85.71,
+     92.86,
+     92.86
+    ],
+    "vivosMediaPorCarga": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "aparicionesALaVista": 0,
+    "desaparicionesALaVista": 0
+   },
+   "pub": {
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "maxFotograma": 0,
+    "pctConAlguienPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "vivosMediaPorCarga": [
+     5,
+     5.14,
+     5.1,
+     4.96
+    ],
+    "aparicionesALaVista": 0,
+    "desaparicionesALaVista": 0
+   }
+  },
+  "takayama": {
+   "int": {
+    "mediasPorCarga": [
+     1.43,
+     1.21,
+     0.93,
+     1.36
+    ],
+    "maxFotograma": 2,
+    "pctConAlguienPorCarga": [
+     78.57,
+     64.29,
+     64.29,
+     71.43
+    ],
+    "vivosMediaPorCarga": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "aparicionesALaVista": 0,
+    "desaparicionesALaVista": 0
+   },
+   "pub": {
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "maxFotograma": 0,
+    "pctConAlguienPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "vivosMediaPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "aparicionesALaVista": 0,
+    "desaparicionesALaVista": 0
+   }
+  },
+  "nara": {
+   "int": {
+    "mediasPorCarga": [
+     1.29,
+     1.29,
+     1.29,
+     1.36
+    ],
+    "maxFotograma": 2,
+    "pctConAlguienPorCarga": [
+     64.29,
+     64.29,
+     64.29,
+     71.43
+    ],
+    "vivosMediaPorCarga": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "aparicionesALaVista": 0,
+    "desaparicionesALaVista": 0
+   },
+   "pub": {
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "maxFotograma": 0,
+    "pctConAlguienPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "vivosMediaPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "aparicionesALaVista": 0,
+    "desaparicionesALaVista": 0
+   }
+  },
+  "kamakura": {
+   "int": {
+    "mediasPorCarga": [
+     1.86,
+     0.86,
+     0.36,
+     1.86
+    ],
+    "maxFotograma": 4,
+    "pctConAlguienPorCarga": [
+     92.86,
+     50,
+     35.71,
+     71.43
+    ],
+    "vivosMediaPorCarga": [
+     12.46,
+     11.38,
+     10.83,
+     12.56
+    ],
+    "aparicionesALaVista": 0,
+    "desaparicionesALaVista": 0
+   },
+   "pub": {
+    "mediasPorCarga": [
+     1,
+     1.21,
+     1.64,
+     1.07
+    ],
+    "maxFotograma": 3,
+    "pctConAlguienPorCarga": [
+     71.43,
+     85.71,
+     78.57,
+     78.57
+    ],
+    "vivosMediaPorCarga": [
+     40.97,
+     40.27,
+     40.08,
+     39.27
+    ],
+    "aparicionesALaVista": 0,
+    "desaparicionesALaVista": 0
+   }
+  },
+  "kanazawa": {
+   "int": {
+    "mediasPorCarga": [
+     1,
+     0.57,
+     1.29,
+     1.57
+    ],
+    "maxFotograma": 2,
+    "pctConAlguienPorCarga": [
+     50,
+     42.86,
+     71.43,
+     78.57
+    ],
+    "vivosMediaPorCarga": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "aparicionesALaVista": 0,
+    "desaparicionesALaVista": 0
+   },
+   "pub": {
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "maxFotograma": 0,
+    "pctConAlguienPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "vivosMediaPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "aparicionesALaVista": 0,
+    "desaparicionesALaVista": 0
+   }
+  },
+  "koyasan": {
+   "int": {
+    "mediasPorCarga": [
+     1,
+     1.21,
+     1.14,
+     1.29
+    ],
+    "maxFotograma": 2,
+    "pctConAlguienPorCarga": [
+     57.14,
+     64.29,
+     64.29,
+     71.43
+    ],
+    "vivosMediaPorCarga": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "aparicionesALaVista": 0,
+    "desaparicionesALaVista": 0
+   },
+   "pub": {
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "maxFotograma": 0,
+    "pctConAlguienPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "vivosMediaPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "aparicionesALaVista": 0,
+    "desaparicionesALaVista": 0
+   }
+  }
+ },
+ "p3_fusiblesApagados13h_n4": {
+  "tokyo": {
+   "intOff": {
+    "media": 9.95,
+    "mediasPorCarga": [
+     10.5,
+     10.86,
+     7.71,
+     10.71
+    ],
+    "rangoFotograma": [
+     0,
+     17
+    ],
+    "pctConAlguien": 92.86,
+    "n": 4
+   },
+   "pub": {
+    "media": 9.11,
+    "mediasPorCarga": [
+     10.21,
+     9.43,
+     8.93,
+     7.86
+    ],
+    "rangoFotograma": [
+     0,
+     17
+    ],
+    "pctConAlguien": 92.86,
+    "n": 4
+   },
+   "diferencia": 0.84,
+   "rangosPorCargaSeSolapan": true
+  },
+  "nagoya": {
+   "intOff": {
+    "media": 6.59,
+    "mediasPorCarga": [
+     5.71,
+     5.79,
+     7,
+     7.86
+    ],
+    "rangoFotograma": [
+     0,
+     16
+    ],
+    "pctConAlguien": 91.07,
+    "n": 4
+   },
+   "pub": {
+    "media": 5.89,
+    "mediasPorCarga": [
+     4.64,
+     5.29,
+     7.29,
+     6.36
+    ],
+    "rangoFotograma": [
+     0,
+     14
+    ],
+    "pctConAlguien": 89.29,
+    "n": 4
+   },
+   "diferencia": 0.7,
+   "rangosPorCargaSeSolapan": true
+  },
+  "dotonbori": {
+   "intOff": {
+    "media": 8.54,
+    "mediasPorCarga": [
+     8.64,
+     7.86,
+     9,
+     8.64
+    ],
+    "rangoFotograma": [
+     0,
+     20
+    ],
+    "pctConAlguien": 92.86,
+    "n": 4
+   },
+   "pub": {
+    "media": 8.5,
+    "mediasPorCarga": [
+     6.86,
+     8.79,
+     9.93,
+     8.43
+    ],
+    "rangoFotograma": [
+     0,
+     21
+    ],
+    "pctConAlguien": 92.86,
+    "n": 4
+   },
+   "diferencia": 0.04,
+   "rangosPorCargaSeSolapan": true
+  },
+  "takayama": {
+   "intOff": {
+    "media": 0,
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "rangoFotograma": [
+     0,
+     0
+    ],
+    "pctConAlguien": 0,
+    "n": 4
+   },
+   "pub": {
+    "media": 0,
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "rangoFotograma": [
+     0,
+     0
+    ],
+    "pctConAlguien": 0,
+    "n": 4
+   },
+   "diferencia": 0,
+   "rangosPorCargaSeSolapan": true
+  },
+  "nara": {
+   "intOff": {
+    "media": 0,
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "rangoFotograma": [
+     0,
+     0
+    ],
+    "pctConAlguien": 0,
+    "n": 4
+   },
+   "pub": {
+    "media": 0,
+    "mediasPorCarga": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "rangoFotograma": [
+     0,
+     0
+    ],
+    "pctConAlguien": 0,
+    "n": 4
+   },
+   "diferencia": 0,
+   "rangosPorCargaSeSolapan": true
+  },
+  "kamakura": {
+   "intOff": {
+    "media": 0.98,
+    "mediasPorCarga": [
+     1.07,
+     1,
+     1.29,
+     0.57
+    ],
+    "rangoFotograma": [
+     0,
+     3
+    ],
+    "pctConAlguien": 67.86,
+    "n": 4
+   },
+   "pub": {
+    "media": 1.14,
+    "mediasPorCarga": [
+     1.07,
+     1.07,
+     1.29,
+     1.14
+    ],
+    "rangoFotograma": [
+     0,
+     3
+    ],
+    "pctConAlguien": 69.64,
+    "n": 4
+   },
+   "diferencia": -0.16,
+   "rangosPorCargaSeSolapan": true
+  }
+ },
+ "p4_colegialesPorHora": {
+  "leyenda": "por hora: int = «vivosMax/vistosMax/maestrosVivosMax» de cada carga (n = 3); pub = niños vivos máx (n = 1)",
+  "tokyo": {
+   "6": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "10": {
+    "int": "5/0/2 6/0/2 5/0/2",
+    "pub": "0"
+   },
+   "12": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "15": {
+    "int": "6/6/0 9/1/0 9/1/0",
+    "pub": "0"
+   },
+   "18": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "20": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "22": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "7.5": {
+    "int": "8/3/0 6/3/0 8/6/0",
+    "pub": "0"
+   },
+   "8.5": {
+    "int": "6/0/0 6/3/0 9/6/0",
+    "pub": "0"
+   },
+   "16.5": {
+    "int": "6/0/0 9/1/0 8/3/0",
+    "pub": "0"
+   }
+  },
+  "nagoya": {
+   "6": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "10": {
+    "int": "7/4/2 7/2/2 7/4/2",
+    "pub": "0"
+   },
+   "12": {
+    "int": "7/3/2 7/2/2 7/5/2",
+    "pub": "0"
+   },
+   "15": {
+    "int": "6/4/0 7/1/0 8/2/0",
+    "pub": "0"
+   },
+   "18": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "20": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "22": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "7.5": {
+    "int": "5/0/0 7/2/0 5/0/0",
+    "pub": "0"
+   },
+   "8.5": {
+    "int": "5/5/0 5/3/0 6/6/0",
+    "pub": "0"
+   },
+   "16.5": {
+    "int": "6/4/0 6/0/0 6/4/0",
+    "pub": "0"
+   }
+  },
+  "takayama": {
+   "6": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "10": {
+    "int": "6/4/2 5/3/2 5/3/2",
+    "pub": "0"
+   },
+   "12": {
+    "int": "5/3/2 6/4/2 6/3/2",
+    "pub": "0"
+   },
+   "15": {
+    "int": "6/4/0 4/4/0 5/5/0",
+    "pub": "0"
+   },
+   "18": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "20": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "22": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "7.5": {
+    "int": "6/4/0 6/5/0 5/5/0",
+    "pub": "0"
+   },
+   "8.5": {
+    "int": "6/6/0 6/6/0 5/5/0",
+    "pub": "0"
+   },
+   "16.5": {
+    "int": "6/3/0 6/6/0 6/4/0",
+    "pub": "0"
+   }
+  },
+  "nara": {
+   "6": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "10": {
+    "int": "5/3/2 5/3/2 5/3/2",
+    "pub": "0"
+   },
+   "12": {
+    "int": "5/3/2 5/3/2 5/3/2",
+    "pub": "0"
+   },
+   "15": {
+    "int": "4/4/0 4/4/0 5/5/0",
+    "pub": "0"
+   },
+   "18": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "20": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "22": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "7.5": {
+    "int": "5/5/0 6/6/0 5/5/0",
+    "pub": "0"
+   },
+   "8.5": {
+    "int": "6/6/0 6/6/0 6/6/0",
+    "pub": "0"
+   },
+   "16.5": {
+    "int": "5/5/0 4/4/0 6/6/0",
+    "pub": "0"
+   }
+  },
+  "kamakura": {
+   "6": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "10": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "12": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "15": {
+    "int": "0/0/0 3/0/0 4/0/0",
+    "pub": "0"
+   },
+   "18": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "20": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "22": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "7.5": {
+    "int": "3/0/0 4/0/0 0/0/0",
+    "pub": "0"
+   },
+   "8.5": {
+    "int": "3/0/0 4/0/0 0/0/0",
+    "pub": "0"
+   },
+   "16.5": {
+    "int": "0/0/0 3/0/0 3/0/0",
+    "pub": "0"
+   }
+  },
+  "hiroshima": {
+   "6": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "10": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "12": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "15": {
+    "int": "6/3/0 6/6/0 6/6/0",
+    "pub": "0"
+   },
+   "18": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "20": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "22": {
+    "int": "0/0/0 0/0/0 0/0/0",
+    "pub": "0"
+   },
+   "7.5": {
+    "int": "6/6/0 6/6/0 3/3/0",
+    "pub": "0"
+   },
+   "8.5": {
+    "int": "6/6/0 6/6/0 6/3/0",
+    "pub": "0"
+   },
+   "16.5": {
+    "int": "3/3/0 6/6/0 3/3/0",
+    "pub": "0"
+   }
+  }
+ },
+ "p5_vida60s_n3": {
+  "leyenda": "cada campo: un valor por carga (n = 3), int | pub. congelado_s = máximo visto sin ningún cambio en pose fija; pasoEnSitio_s = modo paseo del sombreador sin moverse; deslizamientos = >0,3 u con el mismo fotograma; adultoNino09 = muestras adulto–niño < 0,9 u (sin maestros); maestroNino09 = lo mismo con maestro; pares04 = pares distintos < 0,4 u; pares04_5s = pares < 0,4 u durante ≥ 5 s; noAvanzan = caminantes adultos vistos 20 s seguidos dentro de 3 u; apar/desap = a la vista",
+  "dotonbori 8h": {
+   "congelado_s": "0.6,0.4,0.4 | 0,0,0",
+   "pasoEnSitio_s": "0,0,0 | 0,0.2,0.2",
+   "deslizamientos": "0,0,1 | 0,0,0",
+   "adultoNino09": "0,0,0 | 0,0,0",
+   "maestroNino09": "0,0,0 | 0,0,0",
+   "pares04": "55,32,93 | 18,32,23",
+   "pares04_5s": "2,0,0 | 0,2,0",
+   "par04MasLargo_s": "8.4,3,4.4 | 2,43.6,2.2",
+   "noAvanzan": "0,0,0 | 0,0,0",
+   "apar": "0,0,0 | 0,0,0",
+   "desap": "0,0,0 | 0,0,0"
+  },
+  "dotonbori 13h": {
+   "congelado_s": "0.4,0.4,0.4 | 0,0,0",
+   "pasoEnSitio_s": "0,0,0 | 0.2,0,0",
+   "deslizamientos": "0,2,1 | 0,0,0",
+   "adultoNino09": "0,0,0 | 0,0,0",
+   "maestroNino09": "0,0,0 | 0,0,0",
+   "pares04": "51,75,96 | 17,19,14",
+   "pares04_5s": "1,4,1 | 2,0,0",
+   "par04MasLargo_s": "7.8,10.8,5.2 | 32.2,1,1.2",
+   "noAvanzan": "0,0,0 | 0,0,0",
+   "apar": "0,0,0 | 0,0,0",
+   "desap": "0,0,0 | 0,0,0"
+  },
+  "nagoya 8h": {
+   "congelado_s": "0.4,0.6,0.6 | 0,0,0",
+   "pasoEnSitio_s": "0,0,0 | 0.2,0.2,0.2",
+   "deslizamientos": "0,1,0 | 0,0,0",
+   "adultoNino09": "0,0,0 | 0,0,0",
+   "maestroNino09": "0,0,0 | 0,0,0",
+   "pares04": "38,31,31 | 5,7,7",
+   "pares04_5s": "6,5,6 | 0,0,0",
+   "par04MasLargo_s": "15,11.4,12.4 | 2.2,3.8,3.4",
+   "noAvanzan": "0,0,0 | 0,0,0",
+   "apar": "0,0,0 | 0,0,0",
+   "desap": "0,0,0 | 0,0,0"
+  },
+  "nagoya 13h": {
+   "congelado_s": "0.4,0.4,0.4 | 0,0,0",
+   "pasoEnSitio_s": "0,0,0 | 0.2,0.2,0.2",
+   "deslizamientos": "1,1,0 | 0,0,0",
+   "adultoNino09": "0,0,0 | 0,0,0",
+   "maestroNino09": "0,0,0 | 0,0,0",
+   "pares04": "25,38,24 | 5,8,6",
+   "pares04_5s": "5,9,4 | 1,0,1",
+   "par04MasLargo_s": "13.2,19.4,12.6 | 10.2,2.2,5.4",
+   "noAvanzan": "0,0,0 | 0,0,0",
+   "apar": "0,0,0 | 0,0,0",
+   "desap": "0,0,0 | 0,0,0"
+  },
+  "tokyo 8h": {
+   "congelado_s": "0.4,0.6,0.4 | 0,0,0",
+   "pasoEnSitio_s": "0,0,0 | 0.2,0,0.2",
+   "deslizamientos": "0,1,0 | 0,0,0",
+   "adultoNino09": "0,0,0 | 0,0,0",
+   "maestroNino09": "0,0,0 | 0,0,0",
+   "pares04": "47,50,38 | 5,4,4",
+   "pares04_5s": "6,14,7 | 0,2,2",
+   "par04MasLargo_s": "11,17.8,10 | 2,11.2,10.4",
+   "noAvanzan": "0,1,0 | 0,0,0",
+   "apar": "0,0,0 | 0,0,0",
+   "desap": "0,0,0 | 0,0,0"
+  },
+  "tokyo 13h": {
+   "congelado_s": "0.4,0.4,0.4 | 0,0,0",
+   "pasoEnSitio_s": "0,0,0 | 0.2,0.2,0.2",
+   "deslizamientos": "1,2,0 | 0,0,0",
+   "adultoNino09": "0,0,0 | 0,0,0",
+   "maestroNino09": "0,0,0 | 0,0,0",
+   "pares04": "27,41,37 | 2,6,1",
+   "pares04_5s": "7,7,8 | 1,0,0",
+   "par04MasLargo_s": "10,9.8,10.6 | 10.4,3.6,0.6",
+   "noAvanzan": "0,1,0 | 0,0,0",
+   "apar": "0,0,0 | 0,0,0",
+   "desap": "0,0,0 | 0,0,0"
+  },
+  "takayama 8h": {
+   "congelado_s": "0.4,0.4,3.8 | 0,0,0",
+   "pasoEnSitio_s": "0,0,0 | 0,0,0",
+   "deslizamientos": "1,0,0 | 0,0,0",
+   "adultoNino09": "0,0,0 | 0,0,0",
+   "maestroNino09": "0,0,0 | 0,0,0",
+   "pares04": "32,35,25 | 0,0,0",
+   "pares04_5s": "1,3,1 | 0,0,0",
+   "par04MasLargo_s": "7,11.2,5.8 | 0,0,0",
+   "noAvanzan": "0,0,0 | 0,0,0",
+   "apar": "0,0,0 | 0,0,0",
+   "desap": "0,0,0 | 0,0,0"
+  },
+  "takayama 13h": {
+   "congelado_s": "0.4,0.4,0.4 | 0,0,0",
+   "pasoEnSitio_s": "0,0,0 | 0,0,0",
+   "deslizamientos": "0,1,0 | 0,0,0",
+   "adultoNino09": "0,0,0 | 0,0,0",
+   "maestroNino09": "0,10,123 | 0,0,0",
+   "pares04": "24,37,14 | 0,0,0",
+   "pares04_5s": "8,1,1 | 0,0,0",
+   "par04MasLargo_s": "20.6,14.2,5.8 | 0,0,0",
+   "noAvanzan": "0,0,0 | 0,0,0",
+   "apar": "0,0,0 | 0,0,0",
+   "desap": "0,0,0 | 0,0,0"
+  },
+  "nara 8h": {
+   "congelado_s": "0.4,0.4,0.4 | 0,0,0",
+   "pasoEnSitio_s": "0,0,0 | 0,0,0",
+   "deslizamientos": "0,0,0 | 0,0,0",
+   "adultoNino09": "0,0,0 | 0,0,0",
+   "maestroNino09": "0,0,0 | 0,0,0",
+   "pares04": "7,9,7 | 0,0,0",
+   "pares04_5s": "5,6,2 | 0,0,0",
+   "par04MasLargo_s": "16.2,24.8,10 | 0,0,0",
+   "noAvanzan": "0,4,0 | 0,0,0",
+   "apar": "0,0,0 | 0,0,0",
+   "desap": "0,0,0 | 0,0,0"
+  },
+  "nara 13h": {
+   "congelado_s": "0.4,0.4,0.4 | 0,0,0",
+   "pasoEnSitio_s": "0,0,0 | 0,0,0",
+   "deslizamientos": "0,0,0 | 0,0,0",
+   "adultoNino09": "0,0,0 | 0,0,0",
+   "maestroNino09": "83,75,84 | 0,0,0",
+   "pares04": "4,5,7 | 0,0,0",
+   "pares04_5s": "0,1,2 | 0,0,0",
+   "par04MasLargo_s": "3.2,6.8,11.4 | 0,0,0",
+   "noAvanzan": "0,0,0 | 0,0,0",
+   "apar": "0,0,0 | 0,0,0",
+   "desap": "0,0,0 | 0,0,0"
+  }
+ },
+ "p6_ninos8h_tresRayos_n3": {
+  "dotonbori": {
+   "n": 3,
+   "muestrasNinoVisto": 0,
+   "entero": 0,
+   "soloGorra": 0,
+   "medioCuerpo": 0,
+   "porMalla": {},
+   "recortes": 0
+  },
+  "nagoya": {
+   "n": 3,
+   "muestrasNinoVisto": 1176,
+   "entero": 681,
+   "soloGorra": 495,
+   "medioCuerpo": 0,
+   "porMalla": {
+    "soloGorra:near-row-pieces|near-row-pieces": 1,
+    "soloGorra:veg-corridor|veg-corridor": 494
+   },
+   "recortes": 13
+  },
+  "susukino": {
+   "n": 3,
+   "muestrasNinoVisto": 567,
+   "entero": 567,
+   "soloGorra": 0,
+   "medioCuerpo": 0,
+   "porMalla": {},
+   "recortes": 0
+  },
+  "tokyo": {
+   "n": 3,
+   "muestrasNinoVisto": 2035,
+   "entero": 1635,
+   "soloGorra": 289,
+   "medioCuerpo": 1,
+   "porMalla": {
+    "soloGorra:veg-corridor|veg-corridor": 37,
+    "soloGorra:near-row-pieces|near-row-pieces": 251,
+    "medioCuerpo:frame": 1,
+    "soloGorra:stationkit-terminal|stationkit-terminal": 1
+   },
+   "recortes": 24
+  },
+  "hiroshima": {
+   "n": 3,
+   "muestrasNinoVisto": 781,
+   "entero": 253,
+   "soloGorra": 126,
+   "medioCuerpo": 174,
+   "porMalla": {
+    "soloGorra:veg-corridor|veg-corridor": 53,
+    "soloGorra:stationkit-youth|near-row-pieces": 1,
+    "medioCuerpo:stationkit-youth": 12,
+    "medioCuerpo:near-row-pieces": 162,
+    "soloGorra:stationkit-youth|stationkit-youth": 7,
+    "soloGorra:near-row-pieces|near-row-pieces": 65
+   },
+   "recortes": 35
+  },
+  "kawasaki": {
+   "n": 3,
+   "muestrasNinoVisto": 140,
+   "entero": 130,
+   "soloGorra": 1,
+   "medioCuerpo": 1,
+   "porMalla": {
+    "soloGorra:veg-corridor|frame": 1,
+    "medioCuerpo:veg-corridor": 1
+   },
+   "recortes": 2
+  },
+  "fukuoka": {
+   "n": 3,
+   "muestrasNinoVisto": 29,
+   "entero": 29,
+   "soloGorra": 0,
+   "medioCuerpo": 0,
+   "porMalla": {},
+   "recortes": 0
+  },
+  "nishiki": {
+   "n": 3,
+   "muestrasNinoVisto": 0,
+   "entero": 0,
+   "soloGorra": 0,
+   "medioCuerpo": 0,
+   "porMalla": {},
+   "recortes": 0
+  },
+  "kamakura": {
+   "n": 3,
+   "muestrasNinoVisto": 0,
+   "entero": 0,
+   "soloGorra": 0,
+   "medioCuerpo": 0,
+   "porMalla": {},
+   "recortes": 0
+  },
+  "karuizawa": {
+   "n": 3,
+   "muestrasNinoVisto": 807,
+   "entero": 631,
+   "soloGorra": 139,
+   "medioCuerpo": 13,
+   "porMalla": {
+    "soloGorra:veg-corridor|veg-corridor": 139,
+    "medioCuerpo:stationkit-green": 13
+   },
+   "recortes": 21
+  },
+  "takayama": {
+   "n": 3,
+   "muestrasNinoVisto": 3802,
+   "entero": 3280,
+   "soloGorra": 518,
+   "medioCuerpo": 4,
+   "porMalla": {
+    "soloGorra:veg-corridor|veg-corridor": 518,
+    "medioCuerpo:frame": 4
+   },
+   "recortes": 36
+  },
+  "nara": {
+   "n": 3,
+   "muestrasNinoVisto": 4223,
+   "entero": 3441,
+   "soloGorra": 688,
+   "medioCuerpo": 5,
+   "porMalla": {
+    "soloGorra:frame|frame": 4,
+    "medioCuerpo:frame": 4,
+    "soloGorra:veg-corridor|veg-corridor": 684,
+    "medioCuerpo:catenary-poles": 1
+   },
+   "recortes": 36
+  },
+  "kiyomizu": {
+   "n": 3,
+   "muestrasNinoVisto": 0,
+   "entero": 0,
+   "soloGorra": 0,
+   "medioCuerpo": 0,
+   "porMalla": {},
+   "recortes": 0
+  },
+  "shirakawa-go": {
+   "n": 3,
+   "muestrasNinoVisto": 0,
+   "entero": 0,
+   "soloGorra": 0,
+   "medioCuerpo": 0,
+   "porMalla": {},
+   "recortes": 0
+  }
+ },
+ "p6p7_arranqueTokio_n10": {
+  "integrado": {
+   "n": 10,
+   "kids": {
+    "samplesSeen": 7550,
+    "whole": 6827,
+    "soloGorra": 263,
+    "medioCuerpo": 0,
+    "byOccluder": {
+     "soloGorra:veg-corridor|veg-corridor": 222,
+     "soloGorra:near-row-pieces|near-row-pieces": 41
+    },
+    "loadsWithSoloGorra": 4,
+    "loadsWithSoloGorraVegCorridor": 2,
+    "loadsWithMedioCuerpo": 0,
+    "pctSoloGorra": 3.48,
+    "pctMedioCuerpo": 0
+   },
+   "adults": {
+    "samplesSeen": 48608,
+    "whole": 10728,
+    "soloCabeza": 10038,
+    "medioCuerpo": 10137,
+    "byOccluder": {
+     "soloCabeza:veg-corridor|veg-corridor": 888,
+     "medioCuerpo:near-row-pieces": 6542,
+     "soloCabeza:near-row-pieces|near-row-pieces": 7046,
+     "medioCuerpo:veg-corridor": 3595,
+     "soloCabeza:stationkit-terminal|stationkit-terminal": 257,
+     "soloCabeza:near-row-pieces|veg-corridor": 1847
+    },
+    "pctSoloCabeza": 20.65,
+    "pctMedioCuerpo": 20.85
+   },
+   "kidsAliveMaxPerLoad": [
+    8,
+    6,
+    8,
+    8,
+    9,
+    6,
+    9,
+    10,
+    9,
+    10
+   ],
+   "recortes": 29
+  },
+  "publicado": {
+   "n": 10,
+   "kids": {
+    "samplesSeen": 0,
+    "whole": 0,
+    "soloGorra": 0,
+    "medioCuerpo": 0,
+    "byOccluder": {},
+    "loadsWithSoloGorra": 0,
+    "loadsWithSoloGorraVegCorridor": 0,
+    "loadsWithMedioCuerpo": 0,
+    "pctSoloGorra": 0,
+    "pctMedioCuerpo": 0
+   },
+   "adults": {
+    "samplesSeen": 44483,
+    "whole": 13530,
+    "soloCabeza": 7858,
+    "medioCuerpo": 8067,
+    "byOccluder": {
+     "medioCuerpo:near-row-pieces": 5471,
+     "soloCabeza:near-row-pieces|near-row-pieces": 5308,
+     "medioCuerpo:veg-corridor": 2596,
+     "soloCabeza:near-row-pieces|veg-corridor": 1492,
+     "soloCabeza:veg-corridor|veg-corridor": 920,
+     "soloCabeza:stationkit-terminal|stationkit-terminal": 138
+    },
+    "pctSoloCabeza": 17.67,
+    "pctMedioCuerpo": 18.14
+   },
+   "kidsAliveMaxPerLoad": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "recortes": 0
+  }
+ },
+ "superposiciones": {
+  "fuente": "tools/ovkinds.mjs → runs/ovkinds.json",
+  "definicion": "pares a < 0,4 u durante ≥ 5 s acumulados con al menos uno a la vista, en los 30 casos de vida (5 estaciones × 2 horas × 3 cargas) de cada árbol; screenOverlapFrac = |Δx en pantalla| / ancho del sprite (solo donde hay px, casos 8:00)",
+  "datos": {
+   "int": {
+    "pairs": 123,
+    "kinds": {
+     "stand+walk": 30,
+     "walk+walk": 92,
+     "?+stand": 1,
+     "?+walk": 23
+    },
+    "sameRow": 18,
+    "screenOverlapFrac": {
+     "n": 64,
+     "max": 0.12,
+     "media": 0.032
+    },
+    "nearestDmin": 26.9,
+    "nearestDmedian": 50.5
+   },
+   "pub": {
+    "pairs": 11,
+    "kinds": {
+     "walk+walk": 8,
+     "stand+walk": 2,
+     "stand+stand": 2,
+     "?+walk": 2
+    },
+    "sameRow": 0,
+    "screenOverlapFrac": {
+     "n": 6,
+     "max": 0.13,
+     "media": 0.047
+    },
+    "nearestDmin": 27.2,
+    "nearestDmedian": 52.1
+   }
+  }
+ },
+ "recortesJuicioPixeles": {
+  "criterio": "sinSilueta: el niño no pinta ni un píxel aun sin nada delante (4–7 px de alto, 64–110 u: no se ve); nada: pinta pero todo tapado; soloArriba: solo filas del 25 % superior de su silueta; arribaYcentro: sin filas del 40 % inferior; casiEntero: ≥ 80 % de los píxeles de su silueta a la vista",
+  "fuente": "tools/crops.mjs → runs/crops-juicio.json",
+  "ninos8h": {
+   "casiEntero(>=80%px) [soloGorra]": 78,
+   "sinSilueta [soloGorra]": 38,
+   "arribaYcentro(sinPiernas) [medioCuerpo]": 6,
+   "nada [soloGorra]": 11,
+   "sinSilueta [medioCuerpo]": 12,
+   "casiEntero(>=80%px) [medioCuerpo]": 11,
+   "nada [medioCuerpo]": 1,
+   "arribaYcentro(sinPiernas) [soloGorra]": 5,
+   "parcial [medioCuerpo]": 5
+  },
+  "arranque": {
+   "casiEntero(>=80%px) [soloGorra]": 20,
+   "sinSilueta [soloGorra]": 1,
+   "nada [soloGorra]": 6,
+   "parcial [soloGorra]": 2
+  },
+  "altoPxNinos8h": {
+   "min": 4.4,
+   "max": 53.3
+  },
+  "altoPxArranque": {
+   "min": 6.7,
+   "max": 8
+  }
+ },
+ "revisionVisual": {
+  "quien": "el medidor, mirando los PNG",
+  "hojas": [
+   "hojas/recortes-arranque-tokio.png",
+   "hojas/recortes-ninos-8h-veg-corridor.png"
+  ],
+  "arranqueTokio_vegCorridor": "Los 23 casos «solo gorra por rayo» sobre veg-corridor (cargas E-int-1 y E-int-9) son el mismo grupo de 3–5 colegiales a 62–64 u, de 7,5–8 px de alto, de pie en la franja clara delante de los bloques oscuros. En el recorte se ven gorra amarilla, cara y camisa blanca; las piernas no se distinguen a ese tamaño. No hay seto visible delante de ellos: el rayo corta la malla veg-corridor pero en la imagen no tapa el cuerpo (20 de 23 recortes con ≥ 80 % de los píxeles de la silueta visibles). Se lee como niños pequeños y lejanos, no como gorras flotando.",
+  "arranqueTokio_nearRowPieces": "Los 6 casos sobre near-row-pieces (E-int-1, E-int-10, E-int-2; 72–73 u, ~7 px) no pintan ni un píxel visible: el bloque oscuro los tapa enteros. El rayo de la gorra pasa rozando, la imagen no enseña nada.",
+  "nara8h": "nara-h8 i17 t20 (35 u, 14 px): niño entero (gorra, camisa, piernas) detrás de un poste de la valla."
+ },
+ "ficheros": {
+  "detalle": "runs/calle-detalle.json",
+  "recortes": "runs/recortes.json",
+  "crudos": "runs/<carga>.json (muestras a 5 Hz: todos los vivos y los vistos con sus rayos)",
+  "imagenes": "runs/img/<carga>/",
+  "hojas": "hojas/",
+  "guiones": "tools/ (calle.js en página; run.mjs, queue*.sh, jobs.mjs, metrics.mjs, agg.mjs, compact.mjs, ovkinds.mjs, crops.mjs, sheet.mjs, cropsheet.mjs)"
+ },
+ "_informe": {
+  "arbolMedido": "2413d75",
+  "publicado": "3e39ec6",
+  "veredicto": "«se puede publicar con lo declarado»: lo medido se cumple. Ninguna calle queda más vacía fuera del ruido, Kiyomizu y Shirakawa-go dan 0, los niños salen a su hora, los fusibles apagados igualan a lo publicado, nadie aparece ni desaparece a la vista y la consola está limpia. Pero hay que declarar las personas superpuestas, unas diez veces más frecuentes que en lo publicado, y el borde de Kamakura.",
+  "resumen": "Medí la calle vista desde la cabina con el mismo guion por CDP en los dos árboles: integrado 2413d75 en localhost:5400 y publicado 3e39ec6 en localhost:5403. Usé Chrome headless con --mute-audio, un perfil nuevo en cada carga y ?canon&capture. Fueron 64 cargas válidas. Llegada: el tren baja a mano de 45 a 0 km/h en 14 s con el reloj corriendo. «Se ve» = rayo de three a la cabeza (0,94·h) o la cintura (0,40·h), dentro del parabrisas, a ≤ 110 u y contra mallas opacas. Contrasté mi aceleración de rayos con Raycaster.intersectObjects: 177 rayos en el integrado y 180 en el publicado, 0 discrepancias.\n\n1) Calle a las 13:00, 14 estaciones, n = 4, personas vistas por fotograma (integrado / publicado):\n- Tokio 24,18 / 10,29\n- Nagoya 11,66 / 6,98\n- Kawasaki 15,89 / 7,36\n- Susukino 21,93 / 21,75\n- Hiroshima 9,66 / 9,00\n- Dotonbori 8,36 / 8,39\n- Fukuoka 4,30 / 5,46\n- Nishiki 1,14 / 0\n- Kamakura 1,00 / 1,04\n- Karuizawa 9,79 / 0\n- Takayama 11,59 / 0\n- Nara 11,75 / 0\n- Kiyomizu y Shirakawa-go 0 / 0 en todas las cargas, como se pedía.\n\nNinguna calle del integrado queda más vacía fuera del ruido: los rangos por carga se solapan siempre. Repetí Fukuoka, Kamakura y Dotonbori con n = 8 más. Fukuoka da 5,59 / 5,04 y Dotonbori 10,18 / 8,25. Kamakura da 0,63 / 0,79. Juntando n = 12, Kamakura tiene alguien a la vista en 83 de 168 fotogramas frente a 107 de 168 en el publicado: lo declaro.\n\n2) Noche (22:00): en Karuizawa, Takayama, Nara, Kanazawa y Koyasan el integrado tiene 2 personas vivas y se ven entre 0,57 y 1,71 por fotograma, con un máximo de 2. El publicado ve 0. En Kamakura la calle tiene 11–13 personas vivas frente a 40 y se ven 0,36–1,86 frente a 1,0–1,64. Nadie aparece ni desaparece a la vista en ningún árbol.\n\n3) Fusibles apagados (&npclife=off&kids=off) contra el publicado, 6 estaciones, n = 4: diferencias de -0,16 a +0,84 personas por fotograma. Los rangos por carga se solapan en las 6, así que no hay diferencia más allá del ruido.\n\n4) Colegiales por hora (n = 3; publicado n = 1, siempre 0 niños):\n- A las 6:00, 18:00, 20:00 y 22:00 no hay ninguno en las 6 zonas.\n- A las 7:30, 8:30, 15:00 y 16:30 hay de 3 a 9 vivos.\n- A las 10:00 y 12:00 hay excursión de 5–7 niños con 2 maestros en parte de las zonas: Nagoya, Takayama y Nara a las dos horas, Tokio solo a las 10:00. Kamakura e Hiroshima no tienen excursión.\n- En Kamakura hay niños vivos pero nunca se ve ninguno.\n\n5) Vida (60 s, 5 Hz, n = 3):\n- Nadie aparece ni desaparece a la vista en ningún árbol.\n- Ningún par adulto–niño a menos de 0,9 u. Maestro–niño a menos de 0,9 u: hasta 123 muestras en Takayama y Nara a las 13:00.\n- Congelado máximo 0,4–0,6 s, salvo un caso de 3,8 s.\n- 13 deslizamientos de 0,31–0,47 u en el integrado, 0 en el publicado.\n- 6 caminantes que en 20 s no salen de 3 u en el integrado, 0 en el publicado.\n- El hallazgo principal: personas superpuestas, a menos de 0,4 u durante 5 s o más con una de ellas a la vista. Son 123 pares en el integrado frente a 11 en el publicado, en 30 casos cada uno, y 92 de los 123 son dos caminantes. En pantalla quedan separados de media un 3 % del ancho del sprite: se dibujan una encima de otra.\n\n6) Niños con tres rayos a las 8:00 (n = 3): por rayo hay muchas muestras «solo gorra» sobre veg-corridor (Nara 684, Takayama 518, Nagoya 494). Los píxeles reales lo desmienten: dibujé cada fotograma con y sin el niño. De 167 recortes, 89 tienen a la vista el 80 % o más de los píxeles de su silueta. Otros 50 no pintan ni un píxel aunque no haya nada delante: miden 4–7,5 px y están a 64–110 u. Otros 12 están tapados del todo.\nEn el arranque de Tokio (7:30, n = 10) el rayo marca «solo gorra» sobre veg-corridor en 2 de 10 cargas (222 muestras, 2,9 % de las muestras de niño vistas). Así que el rayo reproduce lo de la revisión anterior, pero la imagen lo desmiente. Son 3–5 niños a 62–64 u y de 7,5–8 px de alto. En 20 de los 23 recortes se ve el 80 % o más de su silueta: gorra amarilla, cara y camisa; las piernas no se distinguen a ese tamaño. No se ve seto delante: se leen como niños pequeños y lejanos, no como gorras flotando. Los 6 recortes sobre near-row-pieces no enseñan ni un píxel.\n\n7) Cabezas de adulto por rayo en el arranque de Tokio: «solo cabeza» 20,65 % en el integrado frente a 17,67 % en el publicado; «medio cuerpo» 20,85 % frente a 18,14 %. Lo que más tapa es near-row-pieces. No lo comprobé con píxeles.\n\n8) Consola: 0 errores y 0 avisos aparte de THREE.Clock en las 64 cargas.\n\nHojas de contacto: llegada a Tokio, Nagoya, Takayama y Nara a las 8:00, integrado arriba y publicado abajo, con 4 fotogramas a t = 8–11 s. Además, dos hojas de recortes ×6.\n\nTodas las cifras salen de calle.json (compacto), runs/calle-detalle.json, runs/ovkinds.json, runs/crops-juicio.json, runs/recortes.json y los crudos runs/<carga>.json.",
+  "defectos": [
+   {
+    "titulo": "Personas superpuestas en la calle (< 0,4 u durante ≥ 5 s): unas diez veces más que en lo publicado",
+    "gravedad": "importante",
+    "donde": "src/game/streetLife.ts (vida de la calle); Tokio, Nagoya, Dotonbori, Takayama y Nara, a las 8:00 y a las 13:00",
+    "evidencia": "En los 30 casos de vida de cada árbol (60 s a 5 Hz): integrado 123 pares, publicado 11 (runs/ovkinds.json). De los 123, 92 son dos caminantes, 30 caminante con parado y 18 llevan la misma fila de ropa. Por caso, pares a < 0,4 u: integrado 4–96, publicado 0–32; de ellos ≥ 5 s: integrado 0–14 por caso. Ejemplos en runs/C-int-2.json, Tokio 8:00. Los ids 90 y 108 son dos caminantes que pasan unos 50 s a 0,07–0,6 u, dentro de 1,2 u del mismo sitio, a 30 u del ojo. Los ids 29 (caminante) y 101 (parado) llevan la misma fila de ropa y están a 0,06–0,43 u durante 55 s; el caminante va y viene cerca de un grupo de niños parados a 3,6–4 u. En pantalla, la separación horizontal media es del 3,2 % del ancho del sprite (máximo 12 %): las dos figuras se dibujan una encima de otra. El publicado también tiene algún caso (un par de 43,6 s en Dotonbori 8:00), pero muchos menos.",
+    "yaEstabaEnLoPublicado": false
+   },
+   {
+    "titulo": "Kamakura a las 13:00: menos fotogramas con alguien a la vista que en lo publicado",
+    "gravedad": "declarar",
+    "donde": "calle de Kamakura vista desde la cabina, llegada de 14 s",
+    "evidencia": "Con n = 4: media 1,00 frente a 1,04 por fotograma y 58,9 % frente a 75,0 % de fotogramas con alguien. Con n = 8 más: 0,63 frente a 0,79 y 44,6 % frente a 58,0 %. Juntando n = 12: 83 de 168 frente a 107 de 168 fotogramas con alguien. Los rangos por carga se solapan ([0,29–1,93] frente a [0,14–1,36]), así que no supera el ruido en la media, pero la dirección se repite en las dos tandas. De noche Kamakura tiene 11–13 personas vivas frente a 40, aunque se ven en número parecido (calle.json p1, p1b y p2).",
+    "yaEstabaEnLoPublicado": false
+   },
+   {
+    "titulo": "«Solo gorra» por rayo sobre el seto del corredor (veg-corridor): se reproduce con el rayo, pero los píxeles no lo confirman",
+    "gravedad": "declarar",
+    "donde": "arranque de Tokio a las 7:30 y llegadas a las 8:00 (Nara, Takayama, Nagoya, Karuizawa)",
+    "evidencia": "Arranque de Tokio, n = 10: el rayo da «solo gorra» sobre veg-corridor en 2 de 10 cargas (E-int-1 y E-int-9, 222 muestras) y sobre near-row-pieces en otras 2 (41 muestras); en total, 3,48 % de las muestras de niño vistas. Los píxeles reales (el fotograma dibujado con y sin el niño) dicen otra cosa. En 20 de los 23 recortes sobre veg-corridor se ve el 80 % o más de la silueta; son niños de 7,5–8 px a 62–64 u y se distinguen gorra, cara y camisa, no las piernas. En los 6 recortes sobre near-row-pieces se ven 0 píxeles. A las 8:00 pasa igual: de 167 recortes, 89 tienen ≥ 80 % de silueta visible y 50 no pintan nada ni sin obstáculos (4–7,5 px, 64–110 u). Ningún recorte que miré enseña una gorra flotando, pero a 7–8 px lo tiene que juzgar un humano en hojas/recortes-arranque-tokio.png.",
+    "yaEstabaEnLoPublicado": false
+   },
+   {
+    "titulo": "Caminantes que no avanzan y deslizamientos cortos",
+    "gravedad": "menor",
+    "donde": "vida de la calle en el integrado",
+    "evidencia": "Caminantes adultos vistos 20 s seguidos sin salir de 3 u: 6 casos en el integrado (Nara 8:00 con extensión 2,37–2,67 u; Tokio 8:00 con 1,39 u; Tokio 13:00 con 1,94 u), 0 en el publicado. Deslizamientos (más de 0,3 u con el mismo fotograma en pose fija): 13 en el integrado, de 0,31 a 0,47 u, y 0 en el publicado, que usa el ciclo de paseo del sombreador. Congelado visto: 0,4–0,6 s, salvo un adulto de Takayama 8:00 a 91,7 u que pasa 3,8 s sin ningún cambio (C-int-3).",
+    "yaEstabaEnLoPublicado": false
+   },
+   {
+    "titulo": "Cabezas de adulto sobre los bloques bajos al arrancar en Tokio, un poco más que en lo publicado (por rayo)",
+    "gravedad": "menor",
+    "donde": "arranque de Tokio, 7:30, 40 s, n = 10",
+    "evidencia": "«Solo cabeza»: 20,65 % de 48 608 muestras en el integrado frente a 17,67 % de 44 483 en el publicado. «Medio cuerpo»: 20,85 % frente a 18,14 %. Lo que tapa sobre todo es near-row-pieces y, después, veg-corridor. Solo lo midió el rayo: no lo comprobé con píxeles.",
+    "yaEstabaEnLoPublicado": true
+   },
+   {
+    "titulo": "Maestro a menos de 0,9 u de un niño en la excursión",
+    "gravedad": "declarar",
+    "donde": "Takayama y Nara, 13:00",
+    "evidencia": "Muestras con un maestro a menos de 0,9 u de un niño: Takayama 0, 10 y 123; Nara 83, 75 y 84 (n = 3). Ningún adulto que no sea maestro se acerca a menos de 0,9 u de un niño en ningún caso. El hueco previsto en la fila es SCHOOL.gap = 1,1.",
+    "yaEstabaEnLoPublicado": false
+   },
+   {
+    "titulo": "En Kamakura nunca se ve a ningún colegial",
+    "gravedad": "declarar",
+    "donde": "Kamakura, a las 7:30, 8:00, 8:30, 15:00 y 16:30",
+    "evidencia": "Hay 3–4 niños vivos en parte de las cargas, pero 0 vistos a cualquier hora (p4) y 0 muestras de niño a la vista a las 8:00 (p6). Coherente con el 集合場所 o con las calles tapadas por casas, pero desde la cabina en Kamakura no hay niños.",
+    "yaEstabaEnLoPublicado": false
+   }
+  ],
+  "noMedido": [
+   "Tiempos de GPU y de CPU: por encargo, los hará otro agente con la máquina en reposo.",
+   "Los fusibles ?npc3d=on y ?walkaround=on no se probaron. Los fusibles apagados (npclife=off y kids=off) se midieron solo juntos, nunca uno a uno.",
+   "Cabezas de adulto (punto 7): solo con tres rayos, sin el juicio por píxeles que sí tienen los niños.",
+   "La llegada de 14 s mueve el tren a mano con deceleración constante, no con la física ni con el bucle real del juego. Es el mismo recorrido de cámara en los dos árboles.",
+   "Vida (punto 5): n = 3 por estación y hora, solo en la cabina; no se miraron la cámara de andén ni la exterior.",
+   "Colegiales por hora: el publicado tiene n = 1 por hora y estación, no n = 3; no tiene código de niños y dio 0 en las 60 combinaciones.",
+   "La noche se midió en llegadas de 14 s (n = 4). En zonas tranquilas no hubo una observación larga, de 60 s o más, a las 22:00.",
+   "Hojas de contacto: una sola carga por árbol (G-int-1 y G-pub-1), en una carga aparte. En la carga C del integrado que juntaba capturas y recortes, el caso de Tokio a las 8:00 se quedó colgado dos veces sin ningún error de consola, y el vigilante de 12 min lo abortó (runs/old/hang). Se repitió sin capturas y con las capturas en otra carga. No lo atribuyo al juego: capturas solas y recortes solos funcionaron en el mismo caso.",
+   "El rayo trata como opacas las mallas de vegetación con recorte alfa o con vértices animados en el sombreador. Por eso la verdad de los niños dudosos se dio con píxeles y no con rayos. Los recuentos de «se ve» de los puntos 1–4 son por rayo y pueden contar de menos a alguien detrás de veg-corridor.",
+   "Quedan fuera del rayo horizon-peaks y ground-plane (radio > 3000, no instanciadas), y también Points, Line y lo transparente.",
+   "La superposición en pantalla solo se midió en los casos de las 8:00 (64 pares con posición en píxeles en el integrado, 6 en el publicado)."
+  ]
+ },
+ "_verificacion": {
+  "veredicto": "se sostienen con correcciones",
+  "resumen": "Usé guiones propios en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/npc/final6/calle-verif/ (tools/v.js, run.mjs, agg.py, recheck.py). Hice 21 cargas válidas: Chrome headless con --mute-audio, un perfil nuevo en cada carga, puerto 9845 y una sola instancia a la vez en la tanda final. El método es distinto del suyo en cuatro cosas:\n- El tren lo muevo con el __advance del propio arnés.\n- «Se ve» = Raycaster.intersectObjects SIN acelerar, con rayos a 0,85·h y 0,50·h (no a 0,94 y 0,40), dentro del parabrisas y a ≤ 110 u.\n- La verdad por píxel es la diferencia del lienzo entero (con y sin el niño; con y sin todas las mallas opacas).\n- Los recortes los hice además a DPR 2, que es el tope del juego en móvil. Él solo los miró a DPR 1, donde un niño mide 4–8 px.\n\nMis resultados (todo está en verif.json):\n- (a) Calle a las 13:00. Tokio, Takayama, Fukuoka y Kiyomizu reproducen su dirección y su magnitud. En Kamakura vuelve a salir el integrado un poco más vacío, dentro del ruido.\n- (b) Colegiales. A las 20:00 hay 0 niños en las tres estaciones. A las 8:30 los niños vivos y vistos caen en su rango. A las 12:00 Nagoya y Takayama tienen excursión con 2 maestros.\n- (c) Congelado en pose fija: 0,4–0,6 s, igual que él. No reproduje su caso aislado de 3,8 s (n = 2). Nadie aparece ni desaparece a la vista.\n- (d) Arranque de Tokio, n = 8. El rayo «solo gorra» sobre veg-corridor aparece en 3 de 8 cargas (5,58 % de las muestras de niño vistas, frente a su 2,94 %). En píxeles, 38 de 39 comprobaciones de esos casos tienen ≥ 80 % de la silueta a la vista. En los recortes a DPR 2 se ven niños enteros, de gorra amarilla, camisa blanca y piernas, detrás de la valla del corredor: la barandilla les cruza a la altura de la cintura y un poste fino tapa la línea central, que es justo por donde pasan los rayos. Se lee con naturalidad; no hay ninguna gorra flotando.\n- (e) Recalculé 6 cifras directamente de sus crudos y coinciden exactamente: 24,18, 1,04, 83/168 frente a 107/168, 263/7550 (3,48 %) con 222 sobre veg-corridor, 20,65 % y 17,67 %, y 123/11 pares.\n\nCorrecciones:\n- Su «5–7 niños con 2 maestros» en la excursión cuenta a los maestros dentro de los niños.\n- Su descripción de los recortes omite la barandilla y los postes que sí están delante.\n- El hallazgo de superposiciones se sostiene, pero la razón ×11 está inflada: en Takayama y Nara el publicado no tiene calle.\n\nLo que no medí: noche, fusibles apagados, adultos «solo cabeza» por píxel, Nara y Dotonbori.",
+  "contrastes": [
+   {
+    "cifra": "Calle 13:00 Tokio, personas vistas por fotograma (int/pub), 1 Hz t=1–14 s",
+    "suValor": "24,18 / 10,29 (n=4; por carga int 22,5–26,21, pub 7,86–11,93)",
+    "miValor": "22,93 / 10,40 (n=3; por carga int 22,29–23,86, pub 9,36–11,86); rayos 0,85/0,50·h sin acelerar; verif.json a_calle13",
+    "coincide": true,
+    "nota": "Misma dirección y magnitud. Mis rayos son algo más estrictos (0,85 en vez de 0,94 de la altura)."
+   },
+   {
+    "cifra": "Calle 13:00 Kamakura (int/pub)",
+    "suValor": "1,00 / 1,04 (n=4); 58,9 % frente a 75,0 % de fotogramas con alguien; con n=12, 83/168 frente a 107/168",
+    "miValor": "1,19 / 1,31 (n=3; int 1,14–1,29, pub 1,00–1,57); 69,0 % frente a 76,2 % de fotogramas con alguien",
+    "coincide": true,
+    "nota": "La dirección se repite (el integrado un poco más vacío) y los rangos se solapan. Declararlo sin llamarlo defecto es correcto."
+   },
+   {
+    "cifra": "Calle 13:00 Kiyomizu",
+    "suValor": "0 / 0",
+    "miValor": "0 / 0 en las 3 cargas de cada árbol",
+    "coincide": true
+   },
+   {
+    "cifra": "Calle 13:00 Takayama",
+    "suValor": "11,59 / 0",
+    "miValor": "12,45 / 0 (n=3; int 12,0–12,79)",
+    "coincide": true
+   },
+   {
+    "cifra": "Calle 13:00 Fukuoka",
+    "suValor": "4,30 / 5,46 (n=4); 5,59 / 5,04 (n=8 más)",
+    "miValor": "4,79 / 4,86 (n=3; int 4,21–5,36, pub 4,5–5,07)",
+    "coincide": true,
+    "nota": "Paridad dentro del ruido, como concluyó él."
+   },
+   {
+    "cifra": "Colegiales a las 8:30 (vivos / vistos máx, int)",
+    "suValor": "Tokio 6,6,9 / 0,3,6; Nagoya 5,5,6 / 5,3,6; Takayama 6,6,5 / 6,6,5",
+    "miValor": "Tokio 9,6,6 / 2,3,6; Nagoya 6,9,9 / 2,5,3; Takayama 6,6,6 / 6,4,6 (n=3); publicado 0 (n=3)",
+    "coincide": true
+   },
+   {
+    "cifra": "Colegiales a las 12:00 (excursión)",
+    "suValor": "Nagoya 7/3/2, 7/2/2, 7/5/2; Takayama 5/3/2, 6/4/2, 6/3/2 («5–7 niños con 2 maestros»); Tokio 0",
+    "miValor": "Nagoya: censo kidCount 7,6,7, de ellos niños de verdad (isKid) 5,4,5, más 2 maestros. Takayama: censo 5,5,6, niños 3,3,4, más 2 maestros. Tokio: 0 desde t = 2 s (en t = 0, 3 y 6 niños vivos que vienen del caso anterior por el teletransporte; ninguno visto desapareciendo)",
+    "coincide": false,
+    "nota": "Su «vivos» es kidCount = kidsLive, y kidsLive incluye a los maestros (streetLife.ts:2590 frente a isKid en :2610). La excursión lleva 3–5 niños más 2 maestros, no 5–7 niños más 2 maestros."
+   },
+   {
+    "cifra": "Colegiales a las 20:00",
+    "suValor": "0 en todas",
+    "miValor": "0 vivos y 0 vistos en Tokio, Nagoya y Takayama, n=3 en cada árbol",
+    "coincide": true
+   },
+   {
+    "cifra": "Vida: tiempo máximo visto sin ningún cambio en pose fija (modo 3)",
+    "suValor": "0,4–0,6 s, salvo un caso de 3,8 s (Takayama 8:00, C-int-3)",
+    "miValor": "Tokio 13: 0,4 y 0,4 s. Takayama 8: 0,6 y 0,4 s. Takayama 13: 0,4 y 0,4 s (n=2, a 5 Hz durante 54 s). Publicado: 0, sin poses fijas",
+    "coincide": true,
+    "nota": "No reproduje el de 3,8 s; con n=2 no puedo descartarlo. Los parados (modo 0) quedan sin cambio en los datos hasta 49 s en el publicado y 30,6 s en el integrado, pero el sombreador los balancea: no es congelado."
+   },
+   {
+    "cifra": "Apariciones y desapariciones a la vista",
+    "suValor": "0 en ningún árbol",
+    "miValor": "0 y 0 en los 12 casos de vida (verif.json c_vida)",
+    "coincide": true
+   },
+   {
+    "cifra": "Arranque de Tokio 7:30: «solo gorra» por rayo sobre veg-corridor",
+    "suValor": "2 de 10 cargas; 222 muestras (2,94 % de las de niño vistas); 3,48 % sumando near-row-pieces",
+    "miValor": "3 de 8 cargas (D-int-4, -5 y -6); 363 de 6.510 muestras de niño vistas (5,58 %), todas sobre veg-corridor. Más 67 muestras «solo gorra» sobre near-row-pieces que mis rayos 0,85/0,50 ni siquiera cuentan como vistas",
+    "coincide": true,
+    "nota": "El artefacto del rayo se reproduce y es algo más frecuente con mi muestra. Con n=8–10 la frecuencia por carga es ruidosa (de 0 a 164 muestras)."
+   },
+   {
+    "cifra": "Arranque de Tokio: píxeles en los casos «solo gorra» sobre veg-corridor",
+    "suValor": "20 de 23 recortes con ≥ 80 % de la silueta a la vista; «no hay seto visible delante»; se leen como niños pequeños y lejanos",
+    "miValor": "38 de 39 comprobaciones con ≥ 80 % de la silueta a la vista y 1 parcial; los de near-row-pieces, 8 de 8 sin ningún píxel. A DPR 2 (10–12 px de silueta) se ve a los niños enteros con gorra, camisa y piernas, detrás de la barandilla del corredor; un poste fino tapa su eje central",
+    "coincide": true,
+    "nota": "Su conclusión se sostiene: no hay gorras flotando. Su descripción no es del todo fiel: SÍ hay algo delante (barandilla a la altura de la cintura y poste), y eso explica el rayo. Mira img/Dx2-int-1/tokyo-h7.5-t0-i2-SOLO.png y img/Dx2-int-2/tokyo-h7.5-t6-i1-SOLO.png."
+   },
+   {
+    "cifra": "Arranque de Tokio: píxeles de todos los niños comprobados",
+    "suValor": "(su p6 a las 8:00) 167 recortes: 89 con ≥ 80 %, 50 sin silueta, 12 tapados",
+    "miValor": "1.113 comprobaciones a DPR 1: 660 con ≥ 80 %, 326 tapados del todo, 113 sin silueta, 3 «solo arriba» (lo visible no baja del 35 % superior), 11 parciales",
+    "coincide": true,
+    "nota": "Los 3 «solo arriba» son de 2–3 px de silueta a 80–84 u (D-int-5) y no se leen como gorra."
+   },
+   {
+    "cifra": "Recálculo desde sus crudos (6 cifras)",
+    "suValor": "Tokio int 24,18; Kamakura pub 1,04; Kamakura n=12 83/168 frente a 107/168; arranque niños 263/7.550 (3,48 %), 222 sobre veg-corridor y 4 cargas; adultos 20,65 % de 48.608 frente a 17,67 % de 44.483, y medio cuerpo 20,85 % frente a 18,14 %; superposiciones 123/11",
+    "miValor": "Idénticas en todas (runs/recheck-their-figures.json, recheck.py)",
+    "coincide": true
+   },
+   {
+    "cifra": "Superposiciones < 0,4 u durante ≥ 5 s",
+    "suValor": "123 pares en el integrado frente a 11 en el publicado (30 casos cada uno); «unas diez veces más»",
+    "miValor": "Con mis datos (6 casos por árbol): Tokio 13, 9+4 frente a 1+0; Takayama 8 y 13, 17 frente a 0 (el publicado no tiene calle). Desglosando sus crudos por estación: en las estaciones con calle en los dos árboles (Tokio, Nagoya y Dotonbori), 92 frente a 11; en Dotonbori, 2 frente a 2 y 6 frente a 2",
+    "coincide": true,
+    "nota": "El defecto se sostiene, pero la razón ×11 mezcla Takayama y Nara, donde el publicado no tiene a nadie en la calle. Comparando donde los dos tienen calle sale unas 8 veces."
+   },
+   {
+    "cifra": "Consola",
+    "suValor": "0 errores y 0 avisos aparte de THREE.Clock en 64 cargas",
+    "miValor": "0 errores y 0 avisos aparte de THREE.Clock en mis 21 cargas",
+    "coincide": true
+   }
+  ],
+  "correcciones": [
+   "Excursión de las 10:00 y las 12:00: «5–7 niños con 2 maestros» es en realidad el censo kidCount, que incluye a los maestros. Hay 3–5 niños más 2 maestros (streetLife.ts: kidsLive frente a isKid/isTeacher; mis datos en Nagoya 12: censo 7,6,7 frente a 5,4,5 niños).",
+   "Recortes «solo gorra» del arranque de Tokio: no es cierto que no haya nada delante. Los niños están detrás de la valla del corredor (malla veg-corridor): una barandilla les cruza a la cintura y un poste fino tapa su eje central. Esa es la causa del rayo. La conclusión (no se lee como gorra flotando) sí se sostiene, y a DPR 2 se ven hasta las piernas.",
+   "Juzgar los recortes solo a DPR 1 (niños de 4–8 px) es poco para decidir «se lee con naturalidad»: el juego en móvil pinta a DPR 2. Mis recortes a DPR 2 confirman su juicio, pero su frase «las piernas no se distinguen» es por la resolución de la captura, no por el juego.",
+   "Superposiciones: la razón 123/11 («unas diez veces») incluye Takayama y Nara, donde el publicado no tiene calle. Comparando solo Tokio, Nagoya y Dotonbori sale 92 frente a 11 (unas 8 veces), y en Dotonbori hay casi paridad (8 frente a 4).",
+   "En el desglose de las superposiciones, «92 de 123 son dos caminantes» suma tipos que no se excluyen entre sí (30+92+1+23 = 146 > 123): un mismo par puede contar en varios tipos.",
+   "Con el teletransporte de un caso a otro en la misma carga quedan niños vivos en t = 0 que vienen del caso anterior (Tokio a las 12:00: 3 y 6 en t = 0, 0 desde t = 2 s). Él no lo vio por el orden de sus casos. Es un artefacto del arnés, no del juego; ninguno se vio desaparecer.",
+   "El congelado de 3,8 s descansa en un solo caso (n = 1 de 3); con n = 2 no lo reproduje."
+  ],
+  "defectosNuevos": [
+   {
+    "titulo": "El rayo «solo gorra» sobre veg-corridor es un poste o barandilla fina de la valla del corredor delante de un grupo de colegiales; no es un defecto visual",
+    "gravedad": "declarar",
+    "evidencia": "De 39 comprobaciones de píxeles sobre veg-corridor, 38 tienen ≥ 80 % de la silueta a la vista (runs/D-int-*.json, campo px). Las imágenes img/Dx2-int-1/tokyo-h7.5-t0-i2-SOLO.png y img/Dx2-int-2/tokyo-h7.5-t6-i1-SOLO.png (DPR 2) muestran a los niños enteros detrás de la barandilla, con un poste negro en su eje. Si un medidor por rayo vuelve a marcarlo, hay que confirmarlo siempre con píxeles."
+   },
+   {
+    "titulo": "El censo kidCount cuenta a los maestros como niños",
+    "gravedad": "menor",
+    "evidencia": "streetLife.ts:2590: kidCount devuelve kidsLive, y en kidsLive están también los maestros, mientras que isKid los excluye (:2610). En Nagoya 12:00: kidCount 7, 6 y 7 frente a 5, 4 y 5 niños con isKid, más 2 maestros (runs/AB-int-*.json). No afecta a lo que se ve en pantalla, pero confunde a cualquier informe que use kidCount como número de niños."
+   }
+  ]
+ }
+}

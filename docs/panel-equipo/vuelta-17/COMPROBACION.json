@@ -1,0 +1,661 @@
+{
+ "serviceWorkerNavegando": {
+  "resumen": "Los 8 casos pasan con el service worker nuevo (sin confirmar) en Chrome headless (chrome-headless-shell 1228, --mute-audio, conducido por CDP). El caso 6 cumple lo que promete el cambio: el .m4a, privacy/index.html y el manifest seguían frescos en la caché HTTP. Aun así, al instalarse B llegaron al servidor con If-None-Match y volvieron 200 (los tres cambiados) o 304 (los otros 17 .m4a); los tres bundles no llegaron. La caché «tokyo-loop-37639110» (B) guarda los bytes de B. Sin red, privacy muestra «MARCA-BUILD-B». El control (caso 7, sw-template.js y vite.config.ts de HEAD) sí discrimina: durante la actualización solo pidió sw.js e index.html, y la generación B0 («tokyo-loop-df204f0f») guardó los bytes VIEJOS de A en los tres ficheros. Sin red, privacy mostró el título viejo. Montaje: carpeta <scratch>/sw17/ con fotos del árbol A, B, C (B más una línea en main.ts para que cambie el hash de un bundle, solo para el caso 4), A0 y B0. Cada build se hizo con «nice -n 10 npx vite build»: es el script «build» sin el tsc previo, que solo comprueba tipos. Servidor: server.mjs (max-age=600, ETag sha256, 304, log, ruta /__ctl para cambiar build, fallar con 500 o cortar, y colgar). Conductor: lib.mjs, check.mjs, c1238.mjs, c67.mjs y c45.mjs. Resultados en res-*.json. Generaciones: A=tokyo-loop-3636aea9, B=tokyo-loop-37639110, C=tokyo-loop-9beaf05e, A0=tokyo-loop-e097073c, B0=tokyo-loop-df204f0f. sha256 en A y en B: en-name0.m4a e4325394…3264 → 78b92943…ed0b (copia de en-name1); privacy/index.html 12068979…9aa4 → d04793ff…5576; manifest.webmanifest f45c063e…477d → ac3060cd…6c0. La plantilla nueva se comporta como dice el comentario del diff: los ficheros de nombre fijo se revalidan con ETag y los bundles con hash no se vuelven a descargar.",
+  "casos": [
+   {
+    "caso": "1. Instalación",
+    "pasa": true,
+    "pasos": "Perfil limpio p1, servidor en A, Page.navigate a /tokyo-loop/, espera a controlled y registration activa; volcado de CacheStorage con sha256 de cada entrada comparado con dist/ de A.",
+    "visto": "Registro activo «activated» y la página controlada. Hay UNA caché de proyecto, tokyo-loop-3636aea9, con 25 entradas y 0 que falten, sobren o difieran: 3 bundles, 18 .m4a, privacy/index.html, «/tokyo-loop/» e «/tokyo-loop/index.html» (mismo hash) y el manifest. En el worker, CACHE = tokyo-loop-3636aea9. En el log del servidor la primera instalación pidió todo con 200."
+   },
+   {
+    "caso": "2. Sin red",
+    "pasa": true,
+    "pasos": "Servidor matado; Page.navigate a /tokyo-loop/, a /tokyo-loop/privacy/ y a /tokyo-loop/?seed=x. Repetido en p4a y p4b tras Network.clearBrowserCache, para que la pata de red del worker no pueda salir de la caché HTTP.",
+    "visto": "/tokyo-loop/ abre sin errorText. Los tres bundles llegan con 200 y fromServiceWorker=true, se crean 2 canvas y aparece el HUD (Tokyo/Yokohama). privacy/ abre con el h1 «Privacy Policy — Japan Loop». ?seed=x abre el mismo documento (mismo script de módulo index-BQJlAmZi.js, mismos bundles desde el worker, 2 canvas). Tras vaciar la caché HTTP, / sigue abriendo con sus bundles desde el worker."
+   },
+   {
+    "caso": "3. Actualización",
+    "pasa": true,
+    "pasos": "Mismo perfil p1: servidor en B y Page.navigate a /tokyo-loop/; espera a la generación B sin A y sin worker en installing/waiting; después, servidor muerto y navegación a privacy/ y a /.",
+    "visto": "La plantilla usa skipWaiting en install y clients.claim en activate: B toma el mando sin otra carga. Queda tokyo-loop-37639110 con las 25 entradas idénticas a dist/ de B; tokyo-loop-3636aea9 fue borrada y CACHE del worker vale tokyo-loop-37639110. Sin red, privacy muestra «Privacy Policy — Japan Loop MARCA-BUILD-B» y el juego carga sus bundles desde el worker. Nota: el worker nuevo no se pidió hasta unos 52 s después de la navegación (ver cosasRaras)."
+   },
+   {
+    "caso": "4a. Actualización interrumpida: bundle con 500",
+    "pasa": true,
+    "pasos": "Perfil p4a con A instalado; servidor en C (bundle nuevo index-CziVkTYl.js) devolviendo 500 en ese bundle; Page.navigate; muestreo de CacheStorage cada 200 ms durante 8 s; luego servidor muerto y navegación a / con y sin caché HTTP.",
+    "visto": "Log: 200 sw.js y 500 assets/index-CziVkTYl.js, nada más. En ninguna muestra apareció tokyo-loop-9beaf05e. Las cachés quedan en [tokyo-loop-3636aea9], con A completa (25/25 sha correctos), el registro activo y la página controlada. El worker informa «Failed to execute 'addAll' on 'Cache': Request failed» y «ServiceWorker failed to install». Sin red se sirve A entero: documento con index-BQJlAmZi.js y los tres bundles con 200 desde el worker, 2 canvas, también tras vaciar la caché HTTP."
+   },
+   {
+    "caso": "4b. Actualización interrumpida: .m4a cortado",
+    "pasa": true,
+    "pasos": "Perfil p4b con A instalado; servidor en B cortando el socket (destroy) en audio/pa/en-name0.m4a; resto como en 4a.",
+    "visto": "Log: el .m4a llega con If-None-Match y se corta; Chrome lo reintenta una vez y vuelve a cortarse. Los demás .m4a dan 304. En ninguna muestra aparece tokyo-loop-37639110; quedan solo [tokyo-loop-3636aea9], con A completa y el registro activo. Sin red se sirve A con sus bundles desde el worker (con y sin caché HTTP)."
+   },
+   {
+    "caso": "5. Conexión colgada",
+    "pasa": true,
+    "pasos": "Perfil p5 con A instalado; servidor en modo colgado (acepta y no contesta). Page.navigate a /tokyo-loop/?seed=colgado, URL que la caché HTTP no tiene, así que la red del worker sí llega al servidor colgado. Después, / tras Network.clearBrowserCache, y privacy/.",
+    "visto": "?seed=colgado: commit a 3013 ms y DCL/load a 4095 ms; documento y bundles desde el worker, 2 canvas. / sin caché HTTP: commit a 3008 ms y load a 3520 ms. privacy/: commit a 3009 ms, con su h1. El servidor registró HANG en las peticiones de red del worker (documento y bundles en segundo plano). Se abre a unos 3 s, no al minuto."
+   },
+   {
+    "caso": "6. Caché HTTP con el worker nuevo",
+    "pasa": true,
+    "pasos": "Perfil limpio p6, servidor en A, instalación. La página pide dos veces con fetch normal el .m4a, privacy/index.html y el manifest; tras marcar el log, la segunda tanda no llegó al servidor (estaban frescos). A los 22 s del inicio, servidor en B y Page.navigate; espera a la generación B; servidor muerto y navegación a privacy/.",
+    "visto": "(a) Durante la instalación de B llegaron, todos con If-None-Match: sw.js 200, en-name0.m4a 200, privacy/index.html 200, manifest 200, los otros 17 .m4a 304 e index.html 304. Ningún assets/*.js|css llegó. (b) En tokyo-loop-37639110 los tres ficheros tienen los sha de B; el resto de fijos y los bundles también coinciden con dist/ de B, y A fue borrada. (c) Sin red, privacy/ muestra «Privacy Policy — Japan Loop MARCA-BUILD-B» (captura p6-offline-privacy.png). Todo dentro de 75 s desde la primera visita, muy por debajo de max-age=600."
+   },
+   {
+    "caso": "7. Control con el worker de HEAD",
+    "pasa": true,
+    "pasos": "Igual que el 6 con A0/B0 (sw-template.js y vite.config.ts de HEAD), perfil p7.",
+    "visto": "La segunda petición normal tampoco llegó al servidor. Durante la actualización solo llegaron sw.js (200, con If-None-Match) e index.html (304); ningún .m4a, ni privacy ni el manifest. En tokyo-loop-df204f0f los tres ficheros tienen los sha de A (OLD/OLD/OLD). Sin red, privacy muestra «Privacy Policy — Japan Loop» (el viejo). El control guarda los bytes viejos, así que el caso 6 discrimina."
+   },
+   {
+    "caso": "8. Vecinos del origen",
+    "pasa": true,
+    "pasos": "En p1, antes de actualizar a B, la página creó abismo-v1 (/abismo/prueba.txt = 'abismo-uno') y abismo2-v1 (/abismo-2/prueba.txt = 'abismo-dos'); después se actualizó a B y se volcaron las cachés.",
+    "visto": "Tras activarse tokyo-loop-37639110 y borrarse tokyo-loop-3636aea9, siguen abismo-v1 y abismo2-v1, cada una con su entrada; caches.match devuelve 'abismo-uno' y 'abismo-dos'."
+   }
+  ],
+  "erroresDeConsola": [
+   "Worker (4a): «Failed to update a ServiceWorker for scope ('http://localhost:5431/tokyo-loop/') … ServiceWorker failed to install: ServiceWorker failed to handle event (event.waitUntil Promise rejected)» y «Uncaught (in promise) TypeError: Failed to execute 'addAll' on 'Cache': Request failed». Lo mismo en 4b. Es lo esperado al fallar la instalación: la plantilla relanza el error tras borrar la caché.",
+   "Página (caso 5, solo con ?seed=colgado): console.error «poleLayout(utility): 1 vanos de hilo atraviesan la carcasa de una estación».",
+   "Página (todos los casos): avisos «THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.» y «GPU stall due to ReadPixels» del driver GL de headless. Filtrados de los informes por ser ruido; ninguno es del worker.",
+   "En los casos 1, 2, 3, 6 y 7 no hubo ningún error del worker."
+  ],
+  "capturas": [
+   {
+    "ruta": "<scratch>/sw17/c2-offline-juego.png",
+    "que": "Caso 2: el juego abierto sin red desde la caché A"
+   },
+   {
+    "ruta": "<scratch>/sw17/p6-offline-privacy.png",
+    "que": "Caso 6(c): privacy sin red con el texto de B («MARCA-BUILD-B»)"
+   },
+   {
+    "ruta": "<scratch>/sw17/p7-offline-privacy.png",
+    "que": "Caso 7 (control): privacy sin red con el texto VIEJO de A"
+   },
+   {
+    "ruta": "<scratch>/sw17/p4a-offline.png",
+    "que": "Caso 4a: el juego A sin red tras la actualización fallida (bundle con 500)"
+   },
+   {
+    "ruta": "<scratch>/sw17/p4b-offline.png",
+    "que": "Caso 4b: el juego A sin red tras la actualización fallida (.m4a cortado)"
+   },
+   {
+    "ruta": "<scratch>/sw17/p5-hang.png",
+    "que": "Caso 5: privacy abierta desde la copia con el servidor colgado"
+   }
+  ],
+  "atajosDeclarados": [
+   "Las cachés abismo-v1 y abismo2-v1 (caso 8) se crearon evaluando JS en la página (caches.open/put), tal como pedía el caso.",
+   "En los casos 4 y 5 usé Network.clearBrowserCache (CDP) antes de algunas navegaciones para vaciar la caché HTTP (no CacheStorage). Así la pata de red del worker no se responde desde la caché HTTP y se ejerce de verdad el camino de respaldo y de tiempo límite. En el caso 5, la primera medida (?seed=colgado) no usa este atajo.",
+   "Los fetch normales del caso 6/7 que llenan la caché HTTP y comprueban su frescura se lanzaron desde la página con Runtime.evaluate, como permitía el enunciado. Todas las navegaciones fueron Page.navigate reales.",
+   "Los builds se hicieron con «npx vite build» sin el «tsc» que antepone el script «build» de package.json (solo comprueba tipos, no cambia la salida)."
+  ],
+  "sinComprobar": [
+   "Solo se probó en Chromium headless (chrome-headless-shell 1228). Ni Safari/iOS (WebKit), donde vive la PWA instalada, ni Firefox: el modo de caché 'no-cache' de un Request dentro de cache.addAll no está comprobado ahí.",
+   "No se probó con GitHub Pages real (su ETag, su CDN ni el max-age servido de verdad); el servidor imitaba max-age=600 con ETag propio.",
+   "No ejecuté npm test, tsc ni el build de tienda sobre el árbol con el cambio.",
+   "Una actualización interrumpida en el manifest o en privacy/index.html (solo se probaron un bundle con 500 y un .m4a cortado), ni un 500 sobre index.html.",
+   "No se ejerció una caducidad de más de 10 min; todos los casos 6/7 ocurrieron dentro de la ventana de frescura, que es precisamente el escenario del fallo."
+  ],
+  "cosasRaras": [
+   "No es del cambio: también pasa con el worker de HEAD (caso 7, 56,7 s). En los cinco casos con actualización, Chrome headless tardó unos 50-57 s tras el Page.navigate en pedir sw.js (52,0 s en 3 y 6, 56,7 s en 7, 49,6 s en 4a, 52,5 s en 4b). Seguramente el navegador retrasa la comprobación de actualización mientras el worker activo está ocupado. Cuenta para quien mida «la actualización llega en la siguiente carga».",
+   "Comportamiento anterior al cambio, no del diff: la navegación del worker («fetch(event.request)» con modo por defecto) puede responderse desde la caché HTTP. Durante la actualización del caso 3, la navegación a /tokyo-loop/ no llegó al servidor: el index.html seguía fresco con max-age=600. Con el index.html real, un despliegue tampoco «aterriza al instante» en la navegación durante esos 10 minutos (el worker nuevo sí se instala bien, porque su install pide index.html con no-cache). Además, eso enmascara los casos «sin red» y «colgado» si no se vacía la caché HTTP o se usa una URL nueva, que es lo que hice.",
+   "En la recarga del caso 3 el DCL llegó a 2,9 s, y a 1,7 s en el 6 (131 ms en el 7), con el servidor vivo. Los bundles llegaron del worker a la vez, unos 2,9 s después del documento. No lo aislé; puede ser el arranque del worker bajo nice.",
+   "Con ?seed=colgado el juego registra console.error «poleLayout(utility): 1 vanos de hilo atraviesan la carcasa de una estación»: un fallo de trazado del tendido con esa semilla, ajeno al service worker.",
+   "El indicador fromDiskCache de CDP sale true en toda respuesta servida por el worker, incluso tras vaciar la caché HTTP: no sirve para saber si algo vino de la caché HTTP. Por eso usé el log del servidor.",
+   "Chrome reintenta una vez por su cuenta una petición cuyo socket se corta (dos «CUT» seguidos del mismo .m4a en 4b)."
+  ],
+  "limpieza": "Cada servidor (nice -n 10 node server.mjs) y cada Chrome (nice -n 10 chrome-headless-shell) se arrancó como hijo del conductor y se mató por su PID con SIGKILL, esperando su salida. Registro completo en <scratch>/sw17/pids.log. Servidores: 14141, 14220, 14472, 14655, 15389, 15768, 16309. Chrome: 14152, 14481, 14664, 15398, 15777, 16318. Todos constan como «killed». Comprobación final: «pgrep -fl chrome-headless-shell» no devuelve nada; «lsof -iTCP:5431 -iTCP:9431» no devuelve nada (código 1); «pgrep -fl sw17» no devuelve nada. El único server.mjs vivo en la máquina es el del ChatGPT.app (PID 51581), que no es mío y no se tocó. No se editó el repo ni se hizo nada en git salvo lecturas (diff y show)."
+ },
+ "hudParadaActualJugado (el cambio que se retiró)": {
+  "resumen": "Probé el cambio del HUD (hudStations.ts y Game.ts) en una copia del árbol, con vite en localhost:5432 y un Chrome headless silenciado por CDP. Los rótulos se muestrearon en cada llamada a ui.updateTrain (8.014 + 6.490 + 11.840 + 12.470 fotogramas). Ningún fotograma tuvo «actual» = «siguiente», un rótulo vacío, puntos de la tira distintos de las píldoras ni la barra por encima de 0 en el andén. Pasan los casos 1-10, el vertical del 11 y el 12. Falla el apaisado del 11: en 844×390 solo queda visible la píldora NEXT, que ahora dice «次は JL11 白川郷» parado en Kioto/Kiyomizu (JL10). El andén actual solo se ve como el punto naranja de la tira. Al cambio le acompañan dos contradicciones visibles que no son de su código. (1) La pantalla diegética de la cabina «次は NEXT KIYOMIZU» (Game.ts:2664-2669, lee train.targetStationIndex) choca durante toda la parada con la píldora NEXT «Shirakawa-go». Se ve en escritorio y en apaisado. (2) El chip de carril mojado dice ≤65 (la cifra de Kiyomizu) mientras NEXT ya dice Shirakawa-go, cuya cifra es 45, y salta a 45 al arrancar. Antes del cambio las tres cosas coincidían porque todas nombraban la estación del andén. Sin errores ni excepciones de consola en toda la sesión.",
+  "casos": [
+   {
+    "caso": "1. Arranque en Tokio",
+    "pasa": true,
+    "pasos": "?canon, en, clic real en «Step into the cab 🚃», leer DOM.",
+    "visto": "state 'running' (no 'stopped'), cur 0 → tgt 1, dist 428; «CURRENT STOP JL01 Tokyo / NEXT JL02 Yokohama», puntos 0/1, barra 0%."
+   },
+   {
+    "caso": "2. Tramo A→B",
+    "pasa": true,
+    "pasos": "↑ hasta P3 con teclas reales, leer a los 4 s y a los 6 s.",
+    "visto": "JL01 Tokyo / JL02 Yokohama; barra 1% → 3% (dist 422,6 → 415,8). Siguió subiendo hasta 99% justo antes de parar."
+   },
+   {
+    "caso": "3. Llegada, fotograma a fotograma",
+    "pasa": true,
+    "pasos": "Conducir Tokio→Yokohama y frenar con teclas reales; grabación en cada updateTrain.",
+    "visto": "f5782 running 0→1, 3,06 km/h, JL01/JL02, barra 99%. f5783 stopped: JL02 Yokohama / JL03 Susukino, puntos 1/2, barra 0%. Es un solo fotograma de transición, sin fotogramas intermedios raros. En 8.014 fotogramas: 0 incoherencias (actual=siguiente, vacío, puntos o barra). La barra pasa de 99% a 0% de golpe al parar, como pide el diseño."
+   },
+   {
+    "caso": "4. Puertas, embarque y cierre (D)",
+    "pasa": true,
+    "pasos": "D con tecla real, esperar a boardingComplete, D otra vez.",
+    "visto": "stopped → doors_open → doors_closing, siempre «JL02 Yokohama / JL03 Susukino», barra 0%. Aviso de transbordo: «Yokohama ↑36 · On-time departure!». Aviso de llegada: «Yokohama — Good stop +60». El de puntualidad («Cutting it fine — +6s») no nombra estación. Lo mismo en Nishiki, Kiyomizu, Ginza y Tokio."
+   },
+   {
+    "caso": "5. Salida",
+    "pasa": true,
+    "pasos": "Fin de doors_closing y P3 durante 5 s.",
+    "visto": "f7409 doors_closing → f7410 running con cur 1 → tgt 2; los rótulos no cambian (JL02/JL03) y los puntos siguen 1/2. Barra en 0% y luego 1% a los 5 s, sin bajar nunca. Megafonía de salida: «next … susukino»."
+   },
+   {
+    "caso": "6. Parado fuera de zona",
+    "pasa": true,
+    "pasos": "Frenar para quedar a unas 70 u de la marca (la zona es ±26).",
+    "visto": "state 'running', 0 km/h, dist 71,6: «JL02 Yokohama / JL03 Susukino», barra 82%, puntos 1/2."
+   },
+   {
+    "caso": "7. Estación saltada",
+    "pasa": true,
+    "pasos": "Pasar Susukino a unos 35 km/h sin frenar.",
+    "visto": "Un solo cambio, de JL02/JL03 a «JL03 Susukino / JL04 Nishiki» (barra 6%), al dejarla atrás. Aviso «Susukino skipped … −103». 6.490 fotogramas con 0 incoherencias."
+   },
+   {
+    "caso": "8. Salto con la hoja desde el andén con puertas abiertas",
+    "pasa": true,
+    "pasos": "Parar en Nishiki (JL04) y abrir con D; ☰ → «Go to a station» → JL10, todo con clics reales.",
+    "visto": "Antes del salto, doors_open con JL04 Nishiki / JL05 Nara. En el fotograma siguiente: running 8→9, «JL09 Uji / JL10 Kiyomizu», barra 35%; el juego queda sin pausa. Al parar en JL10: «JL10 Kiyomizu / JL11 Shirakawa-go», barra 0%. 11.840 fotogramas con 0 incoherencias."
+   },
+   {
+    "caso": "9. Final de vuelta",
+    "pasa": true,
+    "pasos": "Salto por la hoja a JL30 (hecho en marcha, no parado), conducir y parar, ciclo de puertas, salir y conducir hasta Tokio.",
+    "visto": "Parado en JL30: «JL30 Ginza / JL01 Tokyo», puntos 29/0, barra 0%. Tras salir no cambia nada (cur 29 → tgt 0). Parado en Tokio: «JL01 Tokyo / JL02 Yokohama», puntos 0/1. 12.470 fotogramas con 0 incoherencias y sin errores."
+   },
+   {
+    "caso": "10. Idiomas y cambio en caliente",
+    "pasa": true,
+    "pasos": "Partidas nuevas en es y en ja paradas en Kiyomizu. En Tokio con puertas abiertas, cambio es → ja → en → es desde el menú de Pausa con clics reales.",
+    "visto": "es: «PARADA ACTUAL JL10 Kiyomizu / PRÓXIMA JL11 Shirakawa-go». ja: «ただいま JL10 清水 / 次は JL11 白川郷». En caliente: PARADA ACTUAL/ただいま/CURRENT STOP con JL01 Tokyo/東京 y PRÓXIMA/次は/NEXT con JL02 Yokohama/横浜; nunca volvió a la estación anterior. Avisos traducidos: «Kiyomizu — Parada correcta +30» y «清水：まずまずの停車です +30»."
+   },
+   {
+    "caso": "11a. Móvil vertical 390×844 (es)",
+    "pasa": true,
+    "pasos": "Emulation mobile:true, parado en Kiyomizu con puertas abiertas.",
+    "visto": "La píldora actual queda solo con el código JL10 (nombre oculto); la siguiente dice «JL11 Shirakawa-go». No hay desbordamiento ni solapes. Las píldoras se desplazan 28 px a la izquierda porque «Shirakawa-go» es más largo que «Kiyomizu»."
+   },
+   {
+    "caso": "11b. Apaisado 844×390 (ja)",
+    "pasa": false,
+    "pasos": "Lo mismo en 844×390, en japonés.",
+    "visto": "La píldora «ただいま» está oculta (display none) y solo se ve la de «次は»: ahora «次は JL11 白川郷» parado en Kioto/Kiyomizu (antes «次は JL10 清水»). Lo visible no es el andén actual; este solo se ve como el punto naranja de la tira. No hay desbordamiento; la tira encoge 14 px (486 → 472) por el nombre más largo. Además, en el panel de la cabina se ve a la vez «次は NEXT KIYOMIZU»."
+   },
+   {
+    "caso": "12. Lo que no debe moverse",
+    "pasa": true,
+    "pasos": "Parado en Kiyomizu: setWeatherAuto(false) y applyWeather('rain'), ciclo de puertas y salida. Megafonía leída de audio.announce.",
+    "visto": "Indices de Train sin cambios durante la parada (cur 8, tgt 9 en Kiyomizu). Chip parado: «≤65 km/h · wet rail» (cifra de Kiyomizu, el target de Train); tras salir, «≤45 km/h» (Shirakawa-go). Megafonía: arriving nombra la estación del andén, closing y luego depart «next … shirakawa-go»/«susukino»/«tokyo». Sin errores de consola. El valor del chip en ANTES no lo medí: el código del chip no está en el diff."
+   }
+  ],
+  "erroresDeConsola": [],
+  "capturas": [
+   {
+    "ruta": "<scratch>/hud17/capturas/antes-escritorio-llegada-en.png",
+    "que": "ANTES (HEAD), escritorio 1000×600, inglés, Kiyomizu (idx 9) recién parado, puertas cerradas, 10:06, primavera despejado, cabina: «CURRENT STOP JL09 Uji / NEXT JL10 Kiyomizu», barra 98%"
+   },
+   {
+    "ruta": "<scratch>/hud17/capturas/despues-escritorio-llegada-en.png",
+    "que": "DESPUÉS, mismo momento: «JL10 Kiyomizu / JL11 Shirakawa-go», barra 0%"
+   },
+   {
+    "ruta": "<scratch>/hud17/capturas/antes-escritorio-llegada-en-hud.png",
+    "que": "Recorte de las píldoras y la tira de la captura de llegada ANTES"
+   },
+   {
+    "ruta": "<scratch>/hud17/capturas/despues-escritorio-llegada-en-hud.png",
+    "que": "Recorte de las píldoras y la tira de la captura de llegada DESPUÉS"
+   },
+   {
+    "ruta": "<scratch>/hud17/capturas/antes-escritorio-puertas-en.png",
+    "que": "ANTES, escritorio, inglés, Kiyomizu con puertas abiertas, 10:15: JL09 Uji / JL10 Kiyomizu, barra 98%"
+   },
+   {
+    "ruta": "<scratch>/hud17/capturas/despues-escritorio-puertas-en.png",
+    "que": "DESPUÉS, mismo momento: JL10 Kiyomizu / JL11 Shirakawa-go, barra 0%; en la cabina, el panel diegético sigue diciendo «次は NEXT KIYOMIZU»"
+   },
+   {
+    "ruta": "<scratch>/hud17/capturas/antes-escritorio-puertas-en-hud.png",
+    "que": "Recorte HUD de las puertas abiertas en escritorio, ANTES"
+   },
+   {
+    "ruta": "<scratch>/hud17/capturas/despues-escritorio-puertas-en-hud.png",
+    "que": "Recorte HUD de las puertas abiertas en escritorio, DESPUÉS"
+   },
+   {
+    "ruta": "<scratch>/hud17/capturas/antes-movil-vertical-es.png",
+    "que": "ANTES, móvil vertical 390×844, español, Kiyomizu con puertas abiertas: JL09 (solo código) / JL10 Kiyomizu"
+   },
+   {
+    "ruta": "<scratch>/hud17/capturas/despues-movil-vertical-es.png",
+    "que": "DESPUÉS, mismo momento: JL10 (solo código) / JL11 Shirakawa-go"
+   },
+   {
+    "ruta": "<scratch>/hud17/capturas/antes-movil-vertical-es-hud.png",
+    "que": "Recorte HUD del móvil vertical, ANTES"
+   },
+   {
+    "ruta": "<scratch>/hud17/capturas/despues-movil-vertical-es-hud.png",
+    "que": "Recorte HUD del móvil vertical, DESPUÉS"
+   },
+   {
+    "ruta": "<scratch>/hud17/capturas/antes-apaisado-ja.png",
+    "que": "ANTES, apaisado 844×390, japonés, Kiyomizu con puertas abiertas: solo se ve «次は JL10 清水»"
+   },
+   {
+    "ruta": "<scratch>/hud17/capturas/despues-apaisado-ja.png",
+    "que": "DESPUÉS, mismo momento: solo se ve «次は JL11 白川郷», y el panel de la cabina dice «次は NEXT KIYOMIZU»"
+   },
+   {
+    "ruta": "<scratch>/hud17/capturas/antes-apaisado-ja-hud.png",
+    "que": "Recorte HUD del apaisado, ANTES (barra casi llena)"
+   },
+   {
+    "ruta": "<scratch>/hud17/capturas/despues-apaisado-ja-hud.png",
+    "que": "Recorte HUD del apaisado, DESPUÉS (barra a 0)"
+   }
+  ],
+  "atajosDeclarados": [
+   "Capturas: __game.teleportToStation(9) para dejar el tren a 300 u de Kiyomizu; desde ahí se condujo y se paró con teclas reales.",
+   "Caso 12: __game.setWeatherAuto(false) y __game.applyWeather('rain'); después applyWeather('clear').",
+   "Idioma inicial fijado con localStorage 'yamanote-lang' antes de cargar, más localStorage/sessionStorage.clear() y ?canon en todas las cargas.",
+   "Instrumentación de solo lectura en la página: envolví g.ui.updateTrain (llama al original y después lee el DOM y __game.train), audio.announce (registra kind y piezas) y un MutationObserver sobre .toast.",
+   "En la hoja de estaciones, el botón JL30 quedaba fuera del viewport: lo llevé a la vista con scrollIntoView por JS y después hice el clic real. El primer intento (clic en y=762, fuera de pantalla) dejó la hoja abierta y el juego en pausa varios minutos; lo recuperé así. Ese salto a JL30 se hizo con el tren en marcha, no parado en un andén.",
+   "El menú de Pausa del caso 10 se cerró con la tecla Escape real (el botón Reanudar había quedado fuera del viewport)."
+  ],
+  "sinComprobar": [
+   "Teléfono real y entrada táctil: la emulación móvil se hizo con Emulation.setDeviceMetricsOverride y clics de ratón.",
+   "Audio audible: la megafonía se leyó de las llamadas a audio.announce, no se escuchó.",
+   "Fotogramas de física entre dos repintados: el muestreo es por llamada a updateTrain (un fotograma pintado, a unos 110 fps en headless).",
+   "El chip de carril en el árbol ANTES no lo medí; se da por igual porque su código no está en el diff.",
+   "Cambio de idioma en caliente solo en escritorio, y móvil/apaisado solo en Kiyomizu.",
+   "Caso 7 solo a unos 35 km/h y en Susukino; caso 6 solo a unas 70 u de la marca.",
+   "Caso 8 solo con el salto desde doors_open; no probé el salto desde 'stopped' ni desde 'doors_closing'."
+  ],
+  "cosasRaras": [
+   "Pantalla diegética de la cabina (Game.ts:2664-2669, cab.setDestination con train.targetStationIndex): durante toda la parada dice «次は NEXT KIYOMIZU» mientras la píldora NEXT del HUD dice Shirakawa-go. No es código del cambio, pero el cambio crea la contradicción (antes coincidían). Se ve en despues-escritorio-puertas-en.png y despues-apaisado-ja.png.",
+   "El chip de carril mojado da durante la parada la cifra de la estación del andén (≤65 en Kiyomizu) mientras NEXT ya nombra Shirakawa-go (≤45); el 45 solo aparece al arrancar. Antes del cambio el chip y NEXT nombraban la misma estación.",
+   "En apaisado la única píldora visible es la de «siguiente», así que el andén actual ya no aparece escrito en el HUD parado (antes aparecía, aunque bajo la etiqueta «次は»).",
+   "En el árbol ANTES, el 🚃 de la barra al 98% hace scrollWidth > clientWidth en .segment-progress y .hud-stations. Es cosmético y desaparece con la barra a 0.",
+   "La foto del árbol no tiene .git: vite.config.ts imprime «fatal: no es un repositorio git» al arrancar (la etiqueta de commit sale desconocida). Es propio de la foto, no del juego.",
+   "El tras-salto a Kiyomizu marcó «Late +20s» al parar, aunque el horario se resincroniza al saltar. No lo investigué.",
+   "Tras applyWeather('clear') el chip seguía en «≤45 km/h · wet rail» a los 0,5 s (el carril tarda en secarse). No lo seguí."
+  ],
+  "limpieza": "Arranqué cuatro procesos: vite DESPUÉS (npm 16925 y node 16951), vite ANTES (npm 19467 y node 19518), Chrome headless 16929 (puerto 9432, perfil en hud17/profile) y el conductor node drv.mjs (17025 murió al arrancar por la longitud de ruta del socket; el bueno fue 17097, que escuchaba en el socket unix hud17/drv.sock). Los guiones c2_5/c6_8/c9/c10/cap.mjs terminaron solos; c9.mjs (primer intento) y su bucle de espera los maté por nombre. Al final hice kill de 17097, 16929, 19518 y 19467 (16951 y 16925 se mataron antes de cambiar a ANTES). Después, «pgrep -fl 'hud17|--remote-debugging-port=9432|vite --port 5432'» no devolvió nada y «lsof -iTCP:5432 -iTCP:9432 -sTCP:LISTEN» tampoco (rc=1). El repo no se tocó; en la foto del árbol Game.ts quedó otra vez en la versión DESPUÉS."
+ },
+ "dialogosJugados": {
+  "resumen": "Probé (b) y (c) en la foto del árbol: servidor de desarrollo en localhost:5433 y un solo Chrome headless con --mute-audio, conducido por CDP con clics y teclas reales. Pasan los trece casos, de b1 a b7 y de c1 a c6. Con Atmósfera abierta las teclas de conducción llegan al tren y no pulsan el botón enfocado. La Pausa abierta por código, al ocultar la página o perder el contexto WebGL, cierra debajo Atmósfera y la hoja abierta desde el HUD. Si la hoja se abrió desde la Pausa, la deja arriba. En ningún momento hubo un diálogo de más ni un Escape «mudo», y el juego nunca se reanudó por detrás. En toda la sesión no salió ningún error de consola ni ninguna excepción.",
+  "casos": [
+   {
+    "caso": "b1",
+    "pasa": true,
+    "pasos": "Con almacenamiento limpio, clic real en «Step into the cab 🚃». P5 con ↑ hasta 60,1 km/h. Clic real en .hud-clock. Space con keyDown y keyUp reales, leyendo __s() justo después de cada uno.",
+    "visto": "Atmósfera se abre y el juego no se pausa (running true, paused false). El foco queda en el primer botón del panel, el preset de hora «🌅 Sunrise» (data-hour 6.2). Justo tras el keyDown la palanca está en -8 (EB) y la hora sigue en 8,461. Tras el keyUp, la palanca sigue en -8 y la hora en 8,462, que es solo el avance normal del reloj. Las 6:12 no aparecen. A los 600 ms la velocidad ha bajado de 60,73 a 57,03 y el panel sigue abierto. Los presets de hora no tienen aria-pressed; en estación del año y clima siguen marcados solo spring y clear. No hubo ninguna llamada a setPaused."
+   },
+   {
+    "caso": "b2",
+    "pasa": true,
+    "pasos": "A 40 km/h y en neutro, abro el panel con un clic en el reloj. Teclas reales: ↑, W, ↑, ↓, S, S, S, N, W.",
+    "visto": "La muesca pasa por 1, 2, 3, 2, 1, 0, -1, 0 y 1, en ese orden. El foco no se mueve de «Sunrise» y la hora solo avanza con el reloj."
+   },
+   {
+    "caso": "b3",
+    "pasa": true,
+    "pasos": "Atajo declarado: __game.teleportToStation(2). Desde ahí conduzco y paro con teclas reales (state stopped, a 5,9 u de la marca). Abro el panel con clic. D y otra D inmediata. Espero 2 s y pulso D otra vez. Para mantener D, otra parada (atajo teleportToStation(4)), panel abierto, un keyDown D, 12 keyDown D con autoRepeat cada 50 ms y un keyUp.",
+    "visto": "La primera D abre (doors_open). La segunda, inmediata, no hace nada: durante 2 s el estado es siempre doors_open. Pasada la ventana de guarda, otra D cierra (doors_closing), que es lo esperado al cerrar a mitad de embarque. Con D mantenida, los 14 estados leídos son todos doors_open, y siguen así 1 s después: abre una vez y no cierra."
+   },
+   {
+    "caso": "b4",
+    "pasa": true,
+    "pasos": "Con el panel abierto y en marcha: 22 Tab y un Shift+Tab reales. Llevo el foco al preset Sunset con focus() y dos Tab, y pulso Enter real. Escape real.",
+    "visto": "Tab recorre en ciclo solo los 15 botones visibles del panel (5 horas, 4 estaciones del año, Auto, 4 climas y Done) y vuelve a Sunrise. Shift+Tab retrocede dentro del panel. Enter sobre «🌇 Sunset» (17.6) cambia la hora de 8,19 a 17,6 ya en el keyDown, con el panel abierto y el juego corriendo. Escape cierra el panel: el foco vuelve a button.hud-clock y el juego sigue en marcha."
+   },
+   {
+    "caso": "b5",
+    "pasa": true,
+    "pasos": "Con el panel abierto y en marcha: KeyP con modificador Ctrl (2), luego KeyP con Meta (4), en keyDown y keyUp reales.",
+    "visto": "No cambia nada en el juego: muesca 0 en los dos, panel abierto, foco en el mismo botón, running true y la hora solo avanza con el reloj. Las cosas de tester están apagadas (sin ?tester=1), así que P tampoco haría nada sin modificador. No vi un diálogo de impresión, pero en headless no puede salir."
+   },
+   {
+    "caso": "b6",
+    "pasa": true,
+    "pasos": "Pantalla de inicio: ↑, ↑, W, Space, D, N. «About» desde la pantalla de inicio, otra tanda de teclas y Escape. Ya en el juego: Pausa con ☰, teclas ↑, ↑, ↓, W, S, N, foco en «Resume» y Space completo. Hoja con clic en la tira de la línea, a unos 22 km/h, y Space. Pausa y después «About» (con scrollIntoView, porque el botón está por debajo del pliegue), teclas y dos Escape.",
+    "visto": "En la pantalla de inicio la muesca sigue en 0 y el juego no arranca; con About abierto encima, lo mismo. Con la Pausa abierta, la muesca se queda en 3 con todas las teclas. Space sobre Resume: tras el keyDown sigue en pausa, tras el keyUp se reanuda, con P3 intacta. Con la hoja abierta, Space NO frena: la muesca no pasa a -8. Pero activa el botón enfocado, que es la primera fila (JL01 Tokyo), y el tren se teletransporta a Tokio, parado (más en cosasRaras). Con About abierto sobre la Pausa ninguna tecla mueve nada; el primer Escape cierra About (el foco vuelve a su botón en el menú) y el segundo reanuda."
+   },
+   {
+    "caso": "b7",
+    "pasa": true,
+    "pasos": "En marcha, panel abierto. keyDown de Space sin keyUp: EB, y keysToTrain = [Space]. Cierro el panel con un clic en «Done» y hago el keyUp. Abro Pausa con ☰, pongo el foco en Resume y pulso Space completo.",
+    "visto": "Tras el keyUp, keysToTrain queda vacío. Space sobre Resume reanuda: paused false tras el keyUp, setPaused(false) registrado. La tecla que quedó apuntada no se come esta pulsación. Variante extra que no pedía el guion: si el keyUp huérfano cae ya con la Pausa abierta y el foco en Resume, no reanuda (más en cosasRaras). La siguiente Space completa sí reanuda."
+   },
+   {
+    "caso": "c1",
+    "pasa": true,
+    "pasos": "En marcha a P3, clic en el reloj (Atmósfera abierta). Página oculta (atajo declarado: redefino document.hidden/visibilityState y despacho visibilitychange), y vuelta a visible. Escape y otro Escape.",
+    "visto": "Al ocultar: stack [menu-overlay], solo menu-overlay visible, atmoOpen false, running false y el foco en «Resume». Al volver, igual; a los 0,5 s sigue retenido, sin moverse a 17,82 km/h. La única llamada a setPaused(true) se hizo con [menu, atmo] abiertos en el mismo instante, y no hubo un false intermedio. El primer Escape cierra la Pausa, reanuda y el foco vuelve a button.hud-clock. El segundo Escape no hace nada (no queda diálogo). Captura: capturas/c1-vuelta.png."
+   },
+   {
+    "caso": "c2",
+    "pasa": true,
+    "pasos": "En marcha, clic en .line-diagram (hoja abierta desde el HUD). Ocultar, volver, Escape. Leo __game.running en cada requestAnimationFrame desde antes de abrir. Variante con clic en la píldora .hud-station-next.",
+    "visto": "Al ocultar y al volver: solo menu-overlay en el stack y visible, teleportOpen false, foco en Resume. Muestras de running por frame desde que se abre la hoja hasta antes del Escape: 1 una vez y luego 0 en 113 frames seguidos, sin ningún 1. setPaused: solo true al abrir la hoja y false al pulsar Escape. Un Escape reanuda. Con la píldora, lo mismo. Tras el Escape el foco queda en body, porque la píldora y la tira son DIV no enfocables. Captura: capturas/c2-vuelta.png."
+   },
+   {
+    "caso": "c3",
+    "pasa": true,
+    "pasos": "Ronda 1: ☰ y luego «Go to a station» dentro de la Pausa, ocultar, volver, Escape, Escape. Ronda 2: lo mismo, pero al volver clic en la estación data-tp=5.",
+    "visto": "Al ocultar y al volver: stack [menu, teleport], los dos visibles, la hoja arriba (elementFromPoint da teleport-overlay) y el foco en JL01 dentro de la hoja. openPauseMenu no tocó nada: ninguna llamada extra a setPaused. Primer Escape: se cierra la hoja, queda la Pausa, sigue retenido y el foco vuelve al botón «Go to a station». Segundo Escape: reanuda, con el foco en ☰. Por frame, running fue 0 todo el tiempo hasta el último Escape. Ronda 2: el clic en JL06 aterriza en tgt 5 a 300 u, running true, stack vacío y nada visible. Captura: capturas/c3-vuelta.png."
+   },
+   {
+    "caso": "c4",
+    "pasa": true,
+    "pasos": "Primero, solo la Pausa abierta: ocultar y volver. Después, nada abierto: ocultar y volver.",
+    "visto": "Con solo la Pausa, no cambia nada: el mismo stack y el mismo foco (Resume), y ninguna llamada a setPaused. Con nada abierto, al ocultar se abre la Pausa (setPaused(true) con [menu-overlay]) y al volver sigue la Pausa, con el foco en Resume. Un Escape reanuda."
+   },
+   {
+    "caso": "c5",
+    "pasa": true,
+    "pasos": "En marcha, Atmósfera abierta. renderer.getContext().getExtension('WEBGL_lose_context').loseContext(). Captura. restoreContext() y espera de 1,5 s. Escape.",
+    "visto": "Al perder el contexto: solo la Pausa en el stack y visible, Atmósfera cerrada, running false y el foco en Resume. Arriba sale el aviso .boot-notice «Recovering graphics… / Reload» (captura c5-perdido.png). Tras restaurar: contextLost false, el aviso desaparece y el juego sigue retenido en la Pausa. Escape reanuda: la hora avanza de 8,037 a 8,087 y la velocidad de 20,83 a 22,93 en 1 s, con la escena bien dibujada (c5-reanudado.png). El foco vuelve al reloj."
+   },
+   {
+    "caso": "c6",
+    "pasa": true,
+    "pasos": "Viewport de 390×844 con mobile:true y deviceScaleFactor 2. c1 y c2 como arriba (la hoja abierta desde .hud-station-now), y otra pasada cerrando con un clic en Resume para tres puntos de apertura: reloj, píldora siguiente y tira.",
+    "visto": "En los tres casos, al volver solo está la Pausa, retenida y con el foco en Resume; un toque en Resume reanuda, y setPaused solo da true y luego false. La tarjeta del menú va de y=42 a y=802 de 844: se ve entera, arriba, y desplazable por dentro. Capturas: c6-c1-vuelta.png y c6-c2-vuelta.png."
+   }
+  ],
+  "erroresDeConsola": [
+   "Ningún error ni excepción en toda la sesión (window.__errs vacío y nada de Runtime.exceptionThrown).",
+   "Solo 30 avisos «THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.», dos por cada carga del juego.",
+   "Esperado en c5: logs «THREE.WebGLRenderer: Context Lost.» y «Context Restored.»"
+  ],
+  "capturas": [
+   {
+    "ruta": "<scratch>/juego17/a/capturas/c1-vuelta.png",
+    "que": "c1 al volver: solo el menú de Pausa, sin Atmósfera, 1000×600"
+   },
+   {
+    "ruta": "<scratch>/juego17/a/capturas/c2-vuelta.png",
+    "que": "c2 al volver: solo la Pausa, sin la hoja abierta desde la tira"
+   },
+   {
+    "ruta": "<scratch>/juego17/a/capturas/c3-vuelta.png",
+    "que": "c3 al volver: la hoja «Go to a station» sigue arriba, sobre la Pausa"
+   },
+   {
+    "ruta": "<scratch>/juego17/a/capturas/c5-perdido.png",
+    "que": "c5 con el contexto perdido: Pausa arriba y aviso «Recovering graphics… Reload»"
+   },
+   {
+    "ruta": "<scratch>/juego17/a/capturas/c5-reanudado.png",
+    "que": "c5 tras restaurar y reanudar: la escena se dibuja y el tren avanza"
+   },
+   {
+    "ruta": "<scratch>/juego17/a/capturas/c6-c1-vuelta.png",
+    "que": "c6 en móvil 390×844: c1 al volver, menú entero y arriba"
+   },
+   {
+    "ruta": "<scratch>/juego17/a/capturas/c6-c2-vuelta.png",
+    "que": "c6 en móvil 390×844: c2 al volver, menú entero y arriba"
+   }
+  ],
+  "atajosDeclarados": [
+   "__game.teleportToStation(2) y (4) en b3 para no conducir tramos enteros; la parada se hizo después con teclas reales.",
+   "Página oculta simulada redefiniendo document.hidden/visibilityState y despachando visibilitychange; para volver, borro las redefiniciones y despacho otra vez.",
+   "Envolví __game.setPaused para registrar las llamadas (no cambia su efecto) y añadí un bucle requestAnimationFrame que lee __game.running cada frame en c2 y c3.",
+   "Pérdida de contexto forzada con la extensión WEBGL_lose_context sobre el contexto del renderer, y restoreContext() después.",
+   "focus() por código para poner el foco en «Resume» (b6, b7) y en un preset o una fila concretos (b4, b6b); las pulsaciones fueron siempre reales.",
+   "scrollIntoView antes de hacer clic en botones que quedaban por debajo del pliegue: «Done» de Atmósfera en y=611 y «About» de la Pausa en y=1431, con viewport de 600.",
+   "Almacenamiento limpio y yamanote-lang='en' antes de cada carga, con ?canon."
+  ],
+  "sinComprobar": [
+   "b5: no puedo ver si el navegador abre el diálogo de impresión con Ctrl/Cmd+P, porque en headless no existe. Solo comprobé que el juego no reacciona y que el código no cancela el defecto con modificador.",
+   "Solo probé en Chromium headless (Metal). Safari/WebKit e iOS (pagehide, contexto «interrupted») quedan sin probar.",
+   "La página oculta fue simulada, no real: sin pagehide ni bfcache, y rAF no se paraba de verdad.",
+   "En c6 los toques son eventos de ratón con emulación mobile:true, no eventos táctiles.",
+   "No ejercí la Pausa abierta por fin de sonda, el tercer camino de openPauseMenu, porque no entraba en mis casos."
+  ],
+  "cosasRaras": [
+   "Con la hoja «Ir a una estación» abierta desde el HUD, Space no frena, como pide la valla, pero sí activa el botón enfocado. Como el foco inicial es la primera fila (JL01 Tokyo), un jugador que pulsa Space por instinto para frenar con la hoja abierta acaba teletransportado a Tokio y parado. No es de este cambio: la valla deja a propósito el defecto del botón enfocado. Lo apunto por si Rubén quiere que el foco inicial de la hoja sea «Cancel».",
+   "b7, variante que no pedía el guion: un keyUp de Space huérfano, que empezó con Atmósfera abierta, cae ya con la Pausa abierta y el foco en Resume. keysToTrain lo cancela y Resume no se pulsa. Es inofensivo (un botón no se activa sin su keydown) y la siguiente Space completa reanuda.",
+   "Al cerrar la Pausa en c2 y c6, si la hoja se abrió desde la tira o desde una píldora, el foco vuelve a body y no al control que la abrió: los dos son DIV sin tabindex ni role. Con el reloj (c1) sí vuelve a button.hud-clock.",
+   "Durante unos 0,18 s tras elegir una estación, document.activeElement sigue siendo la fila de la hoja ya oculta (visibility con retardo de transición); después pasa a body. No conseguí que una tecla la reactivara.",
+   "A 1000×600 el botón «Done» de Atmósfera (y=611) y casi todo el menú de Pausa quedan por debajo del pliegue y hace falta desplazar dentro de la tarjeta. Es diseño publicado, no de este cambio.",
+   "En móvil vertical, la píldora «parada actual» solo muestra el código (JL01), sin el nombre; parece el diseño publicado.",
+   "El anillo de foco de «Resume» sale en unas capturas sí y en otras no (heurística de :focus-visible según la última entrada); el foco estaba en Resume en todas."
+  ],
+  "limpieza": "Paré por PID todo lo que arranqué: el conductor node (21475), npx vite (21319) con su hijo node vite (21351) y chrome-headless-shell (21321), cuyos procesos hijos cayeron con él. Después ps no muestra nada de juego17/a y no queda nada escuchando en 5433 ni en 9433. No toqué el repo (todo se hizo en la foto juego17/a/arbol), ni el Chrome del usuario ni ningún otro proceso o ajuste. Los guiones y los registros quedan en <scratch>/juego17/a/."
+ },
+ "juegoJugado": {
+  "resumen": "Probé (d), (e), (f), (g) y el cambio retirado en una foto del árbol (<scratch>/juego17/b/arbol). Servidor de desarrollo en localhost:5434 y un único Chrome headless con --mute-audio en 9434, a 1000×600, en inglés y con el almacenamiento vacío. Pasan TODOS los casos pedidos: d1, d2 completo (estación del año, hora, clima, Automático y cámara), d3, d4, d5, e1 (con penalización >0 y =0), f1, f2, g1, g2, g3, h1 y z. El cambio retirado de las píldoras no está vivo: parado en Yokohama viniendo de Tokio dicen «JL01 Tokyo / JL02 Yokohama», la pantalla de la cabina dice «次は NEXT YOKOHAMA» y al salir pasan a «Yokohama / Susukino». Ninguna excepción ni error de consola en toda la sesión; solo el aviso de que THREE.Clock está obsoleto, dos veces por carga. Al principio no había nada escuchando en 5433/9433/5434/9434. Al terminar maté mis procesos por PID (driver, Chrome, npx y vite) y no queda ninguno ni ningún puerto mío abierto.",
+  "casos": [
+   {
+    "caso": "d1 · cambiar la estación del año durante la sonda de sectores",
+    "pasa": true,
+    "pasos": "?tester=1. Clic real en ☰ y luego en «Sector A/B probe» (antes desplacé el menú con scrollIntoView, ver atajos). Esperé 4 s (tramo 1 de 8, barra visible). Clic en el reloj del HUD y después en [data-season=summer] (estaba en spring). Cerré el panel con su botón y esperé 1,5 s.",
+    "visto": "Justo después: __game.probe=null y la barra .probe-progress sin la clase show. Aparece una hint-card «Probe cancelled» con el texto «The scene or the camera was changed midway: the log would no longer match the scene it declares…», no el de «paused midway». season=summer y localStorage yamanote-season=summer. Juego sin pausar: paused=false, running=true, el tren sigue rodando (8→5 km/h, en N). Tras cerrar el panel sigue en summer y sin pausa. Captura: d1-aviso-cancelada.png."
+   },
+   {
+    "caso": "d2 · hora, clima, Automático y cámara (una sonda nueva cada vez)",
+    "pasa": true,
+    "pasos": "Mismo patrón con una sonda nueva en cada caso: hora (preset más lejano, 22 h), clima (cloudy), Automático (pulsado después del clima, con weatherAuto=false) y chip de cámara (clic real en .cam-chip).",
+    "visto": "En los cuatro: probe=null, la barra desaparece, sale el aviso «scene or camera», paused=false, running=true y el cambio queda aplicado y se mantiene tras cerrar el panel y 1,5 s después. Hora 8,1→22,03. Clima cloudy con auto=false. Auto pasa de false a true. Cámara cab→exterior."
+   },
+   {
+    "caso": "d3 · pausar (☰) durante la sonda",
+    "pasa": true,
+    "pasos": "Sonda nueva, 4 s, clic real en ☰.",
+    "visto": "probe=null, la barra desaparece y sale el texto de siempre: «It was paused midway, and that leaves resources loaded outside the record…». Menú abierto, paused=true, gamePaused=true en el audio y motor 0,004→0,0002 (fundido)."
+   },
+   {
+    "caso": "d4 · sonda de sectores dejada en paz",
+    "pasa": true,
+    "pasos": "Carga limpia, la lanzo desde Pausa y no toco nada.",
+    "visto": "Recorre los 8 tramos (16 s cada uno) y termina sola a los 119 s, sin cancelarse ni al arrancar ni al acabar. Acaba en el menú de Pausa (la cima de modalStack es menu-overlay y el foco está en btn-resume). El log está listo: titular «1:59 · 120 fps average · p95 10.3 ms · 0 hitches…» y botón «Copy log». Ningún hint de cancelación. Retenido: running=false, paused=true. Audio: ctx running, gamePaused=true; motor 0,040 en el instante de la pausa, ya fundiéndose, y 0 a los 2 s; ruido 0; sin bucle de melodía. Captura: d4-fin-sonda.png."
+   },
+   {
+    "caso": "d5 · abrir Atmósfera durante la sonda sin cambiar nada",
+    "pasa": true,
+    "pasos": "Sonda nueva. A los 3 s, clic en el reloj, y dejé el panel abierto hasta el final.",
+    "visto": "Con el panel abierto la sonda sigue: probe en el tramo 0 a los 2 s, los 8 tramos con atmoOpen=true y paused=false, sin avisos. Termina sola a los 115 s: la Pausa queda arriba (modalStack=[menu-overlay]), atmoOpen=false, el panel oculto y el foco en Resume. Audio retenido, motor 0 a los 2 s. Captura: d5-fin-sonda.png, con el menú de Pausa visible y sin el panel."
+   },
+   {
+    "caso": "e1 · la racha desaparece al saltarse una estación, con penalización >0",
+    "pasa": true,
+    "pasos": "Atajo: __game.perfectStreak=3 y __game.commitScore(). Marcador «BEST 520 · 🔥x3». Paso Yokohama de largo a P5 con teclas reales (40 esperando, 16 querían bajar).",
+    "visto": "Nada más saltarla: score 479→432, toast «Yokohama skipped — 45 on the platform, 16 wanted to get off −47», marcador «BEST 520» sin 🔥 y perfectStreak=0."
+   },
+   {
+    "caso": "e1 · la racha desaparece al saltarse una estación, con penalización 0",
+    "pasa": true,
+    "pasos": "Atajos: teleportToStation(2), racha 3 con commitScore, y en cada fotograma (rAF) flow.waiting[2]=0 y flow.destinations[2]=0. Paso Susukino a P5.",
+    "visto": "score 432→432 (sin cambio), toast «Susukino skipped» sin cifra, marcador «BEST 520» sin 🔥 y perfectStreak=0."
+   },
+   {
+    "caso": "f1 · Enter con el botón de EB enfocado; el clic de ratón frena al apretar",
+    "pasa": true,
+    "pasos": "Palanca en N. blur() del elemento activo (atajo) y Tab real: un solo Tab dejó el foco en .controller-eb. Enter real (keyDown y keyUp). Después N, y mousePressed real sobre el botón, leído antes de soltar; luego mouseReleased.",
+    "visto": "Enter: notch 0→-8 (EB) con un click de detail=0. Al apretar con el ratón: -8 antes de soltar. Al soltar llega un click con detail=1 y la palanca sigue en -8."
+   },
+   {
+    "caso": "f2 · soltar el ratón tras mover la palanca no la devuelve a EB",
+    "pasa": true,
+    "pasos": "N. mousePressed en EB (sin soltar), N real, ↑ real, mouseReleased sobre el botón.",
+    "visto": "Al apretar -8; con N 0; con ↑ 1 (P1). Al soltar llega un click con detail=1 y notch=1. A los 500 ms sigue en 1, no vuelve a EB."
+   },
+   {
+    "caso": "g1 · notas de la tira hasta salir de Tokio",
+    "pasa": true,
+    "pasos": "Conduciendo con teclas reales: paro en Yokohama (good), salto con la hoja real a Susukino (idx 3) y paro (good), salto con la hoja a Tokio y paro (good). Abro puertas (D), espero el fin del embarque (16 s), cierro (D) y salgo.",
+    "visto": "Parado en Tokio: puntos [0:good, 1:good, 3:good]. Siguen igual con las puertas abiertas y durante doors_closing. En cuanto el tren vuelve a 'running' saliendo de Tokio la tira queda vacía. Capturas: g1-tokio-parado.png y g1-tokio-salida.png."
+   },
+   {
+    "caso": "g2 · pasar Tokio de largo con notas pintadas",
+    "pasa": true,
+    "pasos": "Paro en Yokohama (perfect, punto 1), salto con la hoja a Tokio y paso a P5.",
+    "visto": "Justo después y 1,5 s más tarde: la tira solo tiene [0:miss]. La de Yokohama se borró y Tokio queda en rojo. Toast «Tokyo skipped — 80 on the platform −40»."
+   },
+   {
+    "caso": "g3 · un salto con la hoja no borra notas; el arranque está limpio",
+    "pasa": true,
+    "pasos": "Leo la tira al arrancar y antes y después de cada uno de los tres saltos con la hoja real (clic en .line-diagram y luego en [data-tp]).",
+    "visto": "Al arrancar no hay ningún grade-* y las píldoras dicen Tokyo/Yokohama. [1:good] sigue igual después de saltar a 3. [1:good, 3:good] sigue igual después de saltar a 0. [1:perfect] sigue igual después del segundo salto a 0. La hoja se cierra y el juego no queda pausado."
+   },
+   {
+    "caso": "h1 · el retirado: píldoras parado en el andén",
+    "pasa": true,
+    "pasos": "Desde el inicio en Tokio conduzco y paro en Yokohama con teclas reales, abro puertas, cierro y salgo.",
+    "visto": "Parado y con las puertas abiertas: «CURRENT STOP JL01 Tokyo / NEXT JL02 Yokohama» y __game.lastDestinationIdx=1. La pantalla de la cabina muestra «次は NEXT YOKOHAMA» (se ve en la captura). Al salir: «JL02 Yokohama / JL03 Susukino» con destino de cabina 2. No se ve «B / C» estando parado. Capturas: h1-parado-yokohama-puertas.png y h1-salida-yokohama.png."
+   },
+   {
+    "caso": "z · humo de una parada entera",
+    "pasa": true,
+    "pasos": "Tokio→Yokohama: llegar, abrir, embarque (8 s), cerrar, salir. Repetido en Tokio en g1.",
+    "visto": "Melodía: con las puertas abiertas __audio.melodyLoop está activo (handle activo, platformPass presente). En doors_closing melodyLoop=null y handle=null. La pasada que ya sonaba sigue en platformPass y termina sola, como dice el código. Contexto de audio running. Ningún error ni excepción en la consola en toda la sesión."
+   }
+  ],
+  "erroresDeConsola": [
+   "Ninguno. Lo único fuera de los info: «THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.» (warning, dos veces por carga de página)"
+  ],
+  "capturas": [
+   {
+    "ruta": "<scratch>/juego17/b/capturas/d1-aviso-cancelada.png",
+    "que": "d1: el aviso «Probe cancelled» con el texto de escena/cámara, encima del panel de Atmósfera, tras elegir summer"
+   },
+   {
+    "ruta": "<scratch>/juego17/b/capturas/d4-fin-sonda.png",
+    "que": "d4: fin de la sonda dejada en paz; menú de Pausa arriba"
+   },
+   {
+    "ruta": "<scratch>/juego17/b/capturas/d5-fin-sonda.png",
+    "que": "d5: fin de la sonda con Atmósfera abierto; Pausa arriba y el panel cerrado"
+   },
+   {
+    "ruta": "<scratch>/juego17/b/capturas/g1-tokio-parado.png",
+    "que": "g1: parado en Tokio con las notas de Tokio, Yokohama y Susukino pintadas (píldoras Ginza/Tokyo)"
+   },
+   {
+    "ruta": "<scratch>/juego17/b/capturas/g1-tokio-salida.png",
+    "que": "g1: tras salir de Tokio, la tira limpia (píldoras Tokyo/Yokohama)"
+   },
+   {
+    "ruta": "<scratch>/juego17/b/capturas/h1-parado-yokohama-puertas.png",
+    "que": "h1: parado en Yokohama con las puertas abiertas; píldoras «CURRENT STOP JL01 Tokyo / NEXT JL02 Yokohama» y la cabina «次は NEXT YOKOHAMA»"
+   },
+   {
+    "ruta": "<scratch>/juego17/b/capturas/h1-salida-yokohama.png",
+    "que": "h1: justo al salir de Yokohama; píldoras Yokohama/Susukino"
+   }
+  ],
+  "atajosDeclarados": [
+   "Antes de pulsar «Sector A/B probe», scrollIntoView del botón dentro del menú de Pausa: está en y≈1168 con un viewport de 600, y sin desplazar el clic real caía fuera. El clic posterior sí es real.",
+   "Para cerrar las hint-card entre casos les hice .click() desde JS (sintético).",
+   "e1: escribí __game.perfectStreak = 3 y llamé a __game.commitScore() (dos veces, una por subcaso).",
+   "e1 con penalización 0: __game.teleportToStation(2), y en cada requestAnimationFrame, hasta saltarme la estación, __game.flow.waiting[2] = 0 y __game.flow.destinations[2] = 0.",
+   "f1: document.activeElement.blur() antes de los Tab reales. Un solo Tab llegó al botón EB.",
+   "Instrumentación de solo lectura (obs.js de hud17): envoltorio de ui.updateTrain y de __audio.announce y un MutationObserver sobre .toast. No cambia el estado.",
+   "El resto de saltos (a Susukino y a Tokio) los hice con la hoja «Ir a una estación» de verdad (clic en la tira y en la fila). Todas las paradas, puertas y potencia con teclas reales."
+  ],
+  "sinComprobar": [
+   "Solo con ratón: no probé toque ni lápiz en el botón EB, ni Space sobre el botón enfocado (solo Enter).",
+   "Que la melodía se OIGA: Chrome iba silenciado, así que lo leí del estado del motor de audio (melodyLoop, platformPass, gamePaused, ganancias).",
+   "Solo en inglés: no miré el texto de probe.cancelled.scene en japonés ni en español.",
+   "No toqué las sondas largas (gráfica 0.2.3 y mediodía): la cancelación por escena solo está probada con la de sectores, que no fija escena. No comprobé que endProbe restaure la escena de las sondas largas después de una cancelación del jugador.",
+   "No comprobé que el aviso desaparece solo a los 11 s.",
+   "h1: el texto de la pantalla de la cabina lo vi en la captura y por __game.lastDestinationIdx, no leyendo la textura."
+  ],
+  "cosasRaras": [
+   "La sonda de sectores acaba y deja el juego en Pausa con el tren a 45 km/h en N (velocímetro 45 en d4 y d5): al reanudar sigue rodando a esa velocidad. Viene de endProbe, que pone notch 0 pero no la velocidad; no lo toca este árbol.",
+   "El aviso de cancelación sale centrado encima del panel de Atmósfera abierto y tapa la fila de estaciones del año y parte de la de clima hasta que se pulsa «Got it» (se ve en d1-aviso-cancelada.png). Es cosmético, pero el jugador acaba de tocar justo ese panel.",
+   "Con el menú de Pausa abierto, un clic en las coordenadas de ☰ no lo cierra: el overlay lo tapa. Visto al final de d3. Probablemente intencionado.",
+   "Tras cerrar las puertas, platformPass sigue presente: la pasada en el aire suena hasta el final. Así lo describe el código; no es un fallo.",
+   "El MutationObserver del toast juntó una vez dos textos («…−47Jumped to 300 m short of Susukino»), porque la tira muestra dos toasts a la vez. Es un artefacto de la medida, no del juego.",
+   "Un solo Tab tras blur() llevó el foco directamente al botón EB: el punto de partida de la navegación por foco quedó junto a él. No es un fallo, pero no demuestra el orden de tabulación completo."
+  ],
+  "limpieza": "Maté por PID solo lo que arranqué: driver node 22684, chrome-headless-shell 22589 (sus hijos murieron con él), npx 22585 y vite 22615. Comprobado con ps: ninguno vivo. lsof: nada escuchando en 5434 ni en 9434. Al empezar tampoco había nada en 5433/9433. No toqué el repo: todo el trabajo está en <scratch>/juego17/b/ (la foto arbol/, los guiones d.mjs, d45.mjs y rest.mjs, sus .out, console.log y capturas/)."
+ },
+ "revisionFinalDelDiff": {
+  "veredicto": "PUBLICABLE CON CAMBIOS MENORES",
+  "hallazgos": [
+   {
+    "gravedad": "menor",
+    "fichero": "AGENTS.md",
+    "que": "El diff borra, sin que tenga que ver con (a)…(g), la frase que cerraba el párrafo del consejo de carril (en HEAD, línea 263-265): «Detalle y lo que quedó sin tocar (el tren siempre lleno, la cola que sube entera, el cielo de la sonda) en `docs/panel-equipo/vuelta-16/`.» Ahora el párrafo termina en la línea 282 con «usar, no calculada una vez en llano.»",
+    "porQue": "Era el único sitio de AGENTS.md que apuntaba a las tres decisiones de la vuelta 16 que siguen pendientes de Rubén. Solo queda la referencia de docs/SISTEMAS-0.2.4.md:1578. Se perdió al reescribir el párrafo para añadir el de la vuelta 17.",
+    "comoArreglarlo": "Volver a poner la frase tal cual al final del párrafo del consejo de carril (antes de «**Los índices de `Train` no son «dónde estoy»**»)."
+   },
+   {
+    "gravedad": "menor",
+    "fichero": "AGENTS.md",
+    "que": "Línea 285: «`currentStationIndex`/`targetStationIndex` solo se mueven al SALIR de un andén o al saltárselo». No es cierto tal cual: también se mueven con el salto de la hoja. `Train.jumpToApproach` (src/game/Train.ts:185-186) pone `currentStationIndex = idx-1` y `targetStationIndex = idx`.",
+    "porQue": "La regla nueva promete que los índices solo se mueven en dos casos y omite el tercero, el mismo salto del que el párrafo habla dos líneas más abajo («el salto con la hoja no borra nada»). Quien se fíe de ella al tocar el HUD o la megafonía se olvidará del teletransporte.",
+    "comoArreglarlo": "Poner «solo se mueven al SALIR de un andén, al saltárselo o al saltar con la hoja (`jumpToApproach`)»."
+   },
+   {
+    "gravedad": "nota",
+    "fichero": "AGENTS.md",
+    "que": "Punto 8 del cascarón (línea 238): «Tres consecuencias que viven en el mismo fichero», pero la primera (`openPauseMenu`) vive en src/ui/UI.ts. En src/ui/pauseHold.ts solo están `removeDialog` y `routeDriveKey`.",
+    "porQue": "Quien la busque en pauseHold.ts no la encuentra.",
+    "comoArreglarlo": "Poner «Tres consecuencias: la Pausa abierta por código (`UI.openPauseMenu`)… y dos más en `pauseHold.ts`…», o nombrar el fichero de cada una."
+   },
+   {
+    "gravedad": "nota",
+    "fichero": "src/game/skipScore.ts",
+    "que": "`skipRefreshesScore` devuelve `penalty > 0 || streakBefore > 0`, pero el HUD solo pinta la llama con racha ≥ 2 (`UI.paintBest`: `this.streak >= 2 ? ' · 🔥x…'`). Con racha 1 y penalización 0, el chip de puntos late ('bump') sin que cambie nada en pantalla. El comentario del fichero dice justo que eso es lo que se quería evitar («Refreshing on EVERY skip would also pulse the score chip for a skip that changed nothing on it»).",
+    "porQue": "Es cosmético (un latido de 160 ms) y no deja nada mal pintado, pero el código no cumple lo que dice su comentario.",
+    "comoArreglarlo": "Dejarlo y matizar el comentario, o usar `streakBefore >= 2` y añadir el caso racha 1 en test/skipScore.test.ts."
+   },
+   {
+    "gravedad": "nota",
+    "fichero": "src/i18n/tester.ts",
+    "que": "El texto en/es de 'probe.cancelled.scene' pide «leave the clock and the camera alone» / «no toques el reloj ni la cámara», pero la sonda también se cancela al tocar la estación del año, el clima o el automático. El japonés sí lo dice entero (時刻・季節・天気またはカメラ).",
+    "porQue": "Un tester que cambie el clima a mitad recibe un aviso que no nombra lo que ha hecho. Las tres lenguas tienen las mismas claves; solo difiere el alcance de la frase.",
+    "comoArreglarlo": "Opcional: en en/es, «leave the Atmosphere panel and the camera alone» / «no toques el panel de Atmósfera ni la cámara»."
+   },
+   {
+    "gravedad": "nota",
+    "fichero": "src/ui/UI.ts",
+    "que": "En onModalKey (línea 492) sigue la frase «Propagation stops but the default does NOT, so the key still does whatever the browser or the focused control meant by it.». Detrás de Atmósfera ya no es así: ahí se cancela el default en keydown y en keyup. La excepción se cuenta en la frase siguiente, pero la anterior se lee como una regla general.",
+    "porQue": "Es un comentario que ya solo es verdad para los diálogos que retienen el juego.",
+    "comoArreglarlo": "Añadir «(behind a dialog that holds the game)» a esa frase."
+   },
+   {
+    "gravedad": "nota",
+    "fichero": "docs/panel-equipo/vuelta-17/",
+    "que": "La carpeta está sin seguimiento (??). AGENTS.md remite a ella («parche y capturas en `docs/panel-equipo/vuelta-17/`»), y también lo están los cinco src/test nuevos.",
+    "porQue": "AGENTS.md prohíbe `git add -A`. Si alguien añade solo los ficheros modificados, el commit sale sin lapResults/probeGuard/skipScore/ebrakeActivation y el deploy rompe en tsc, o sale sin la carpeta y la referencia queda colgando.",
+    "comoArreglarlo": "Añadirlos con nombre: los 5 ficheros nuevos de src, los 5 de test y docs/panel-equipo/vuelta-17/."
+   }
+  ],
+  "comprobado": [
+   "Diff entero leído de corrido (src, vite.config.ts, tests y AGENTS.md) y los 9 ficheros nuevos: no hay console.log, debugger ni TODO. No queda nada del cambio retirado del HUD (grep de hudStations/hudStation en src y test vacío; UI.ts no toca las píldoras). El parche retirado solo está en docs/panel-equipo/vuelta-17/hud-parada-actual.patch.",
+   "Todo el diff de código pertenece a (a)…(g). Lo único ajeno es el borrado en AGENTS.md de la referencia a vuelta-16 (hallazgo 1).",
+   "(b)+(c): Space pulsado detrás de Atmósfera y página oculta antes del keyup. La entrada que se queda en keysToTrain no se come el siguiente Space en Pausa: el keydown con 'holding' da cancelDefault=false y hace keysToTrain.delete(e.code) antes de su keyup. Un keyup huérfano después (Atmósfera cerrada) solo cancela un default que ya no tenía efecto.",
+   "(c): openPauseMenu → toggleMenu (holdGame antes de setModalOpen) → toggleTeleport(false) y toggleAtmo(false). removeDialog pasa al menú el returnFocus del diálogo cerrado debajo y devuelve null, así que el foco se queda en el menú. Con el menú ya abierto (hoja desde Pausa, «Acerca de», jukebox) sale sin tocar nada. «Acerca de» y la jukebox solo se abren desde el menú (o desde la bienvenida, donde onHidden exige started).",
+   "(c)+(d): una sonda no puede terminar con la hoja del HUD abierta, porque la hoja retiene el juego y la pausa ya la habría abortado. Si termina con Atmósfera abierta: endProbe → openPauseMenu → Atmósfera se cierra debajo y luego sale showHint. Cancelar desde Atmósfera: abortProbe('scene') → endProbe restaura y después se aplica lo elegido; Atmósfera sigue abierta sin retener, que es correcto porque es 'live'. showHint no es un diálogo de la pila, así que no queda retención sin diálogo ni diálogo sin retención.",
+   "(d): setCameraMode, timeOfDay, season y applyWeather solo se escriben en init, startProbe, endProbe, el director de clima y los cinco callbacks envueltos. No hay atajo de teclado de cámara (Game.keydown solo maneja P y D). Velocidad del reloj y vista de cabina están en el menú de Pausa, que ya aborta. Ningún camino de la propia sonda pasa por byPlayer.",
+   "(e)+(g): orden en onMissed: streakBefore → racha a 0 → skip → penalización → commitScore según skipRefreshesScore → toast → borrado si es Tokio → rojo. Es coherente. clearStationResults se llama solo en dos sitios y el salto con la hoja no borra.",
+   "(a): vite.config.ts hornea CONTENT_NAMED con los .js/.css del bundle de Rollup, que llevan hash por defecto (no hay entryFileNames ni assetFileNames fijos). sw.js no está en esa lista. El guard de placeholders incluye __CONTENT_NAMED__.",
+   "Reglas de AGENTS.md: abortProbe/endProbe conservan el guard de VITE_STORE_BUILD, y tt() solo se usa donde ya estaba. No hay localStorage nuevo (onSeasonSet sigue con writePref). Las tres lenguas de tester.ts tienen la clave nueva (lo obliga el tipo TesterMessages). No hay Math.random nuevo: el de frontTimer ya estaba y es dinámico. No hay campos numéricos nuevos en objetos calientes (keysToTrain es un Set; streakBefore es local). No hay escritura de DOM por fotograma: clearStationResults va por evento. El cascarón (src/boot) no se toca.",
+   "Copia en el scratchpad: `tsc --noEmit` y `tsc -p tsconfig.test.json --noEmit` pasan los dos.",
+   "Tests nuevos y modificados, uno a uno y con nice: dialogKeys 5/5 (0,40 s), ebrakeActivation 5/5 (0,61 s), lapResults 5/5 (0,66 s), probeGuard 5/5 (0,43 s), skipScore 4/4 (0,35 s), pauseHold 10/10 (0,38 s), serviceWorker 17/17 (0,40 s), buildFlavours 3/3 (1,28 s). Suman unos 4,5 s, así que la batería sigue cabiendo en el minuto.",
+   "Azar y tiempo en los tests: lapResults usa el Train real, que no tiene Math.random, con pasos fijos de 1/60, así que es determinista. Ningún test nuevo depende del reloj real.",
+   "Cada test nuevo falla si se quita su arreglo: lapResults y skipScore por la regla pura más el cableado leído del fuente; probeGuard por los cinco callbacks con byPlayer, exactamente cinco; dialogKeys por la ruta y el keyup; ebrakeActivation por los dos listeners. probeGuard.ts y routeDriveKey son casi triviales y su test se apoya en una maqueta, pero la parte de cableado sí muerde.",
+   "AGENTS.md: el punto 8 y el párrafo de los índices coinciden con el código (z-index compartido, menú antes en el DOM, removeDialog, routeDriveKey, keyup en captura, las píldoras como en lo publicado), salvo las dos imprecisiones de los hallazgos 2 y 3."
+  ],
+  "sinComprobar": [
+   "No he ejecutado `npm test` entero ni `npm run build` (prohibido en el encargo): la duración total de la batería y el build real de los dos sabores fuera de buildFlavours.test.ts no están medidos aquí.",
+   "No he probado nada en navegador. No sé si `preventDefault` en el keyup evita de verdad el click de Space en un <button> enfocado en Safari/WebKit y Firefox: la lógica es la esperada, pero no está medida.",
+   "Que `new Request(..., { cache: 'no-cache' })` dentro de `cache.addAll` del service worker respete el modo en Safari/iOS: el encargo dice que se probó navegando, presumiblemente en Chrome.",
+   "Que en iOS, VoiceOver active el botón EB con un click de detail 0 (o con pointerdown) no está comprobado: la regla isNonPointerClick supone detail === 0 para la activación por tecnología asistiva.",
+   "No he medido en el juego real si cerrar Atmósfera al ocultar la página resulta molesto al volver. Es decisión de diseño y no un fallo."
+  ]
+ }
+}

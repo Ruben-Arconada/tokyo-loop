@@ -1,0 +1,1408 @@
+{
+ "que": "Mirada a ciegas sobre la pista de la calle (el adulto acorralado de Nara): la rama rc/npc-v12-integ (5c75ed4) contra la base (el código publicado), 14 escenas con los mismos dados, cinco jueces que solo ven imágenes X/Y",
+ "fecha": "2026-12-11",
+ "rama": "5c75ed4",
+ "base": "9dd221a (mismo src que lo publicado, bae384b)",
+ "nota": "«calle» = la rama; «base» = lo publicado. S = carpeta temporal de la sesión (no está en el repositorio). El material entero (252 imágenes, 482 MB) no se guarda en el repositorio; aquí hay tres hojas de muestra.",
+ "regla": "La pista de la calle sigue (otra vuelta de arreglos y después el panel entero) solo si en las escenas de Nara la prefieren más votos y más escenas que a la base, y en el resto no la prefieren menos que a la base. Fijada antes de mirar.",
+ "sigueSegunLaRegla": true,
+ "lectura": "63 de 70 votos son «no veo diferencia»; las 7 preferencias (6 por la rama, 1 por la base) llevan la seguridad más baja (1 de 3). La regla se cumple a la letra por 3 votos contra 1 de 30 en Nara: no es una preferencia.",
+ "clave": [
+  {
+   "k": 1,
+   "estacion": "Nara",
+   "hora": 8,
+   "semilla": 11,
+   "calleEsX": true
+  },
+  {
+   "k": 2,
+   "estacion": "Nara",
+   "hora": 8,
+   "semilla": 12,
+   "calleEsX": false
+  },
+  {
+   "k": 3,
+   "estacion": "Nara",
+   "hora": 8.2,
+   "semilla": 13,
+   "calleEsX": false
+  },
+  {
+   "k": 4,
+   "estacion": "Nara",
+   "hora": 8.4,
+   "semilla": 14,
+   "calleEsX": true
+  },
+  {
+   "k": 5,
+   "estacion": "Nara",
+   "hora": 13,
+   "semilla": 21,
+   "calleEsX": false
+  },
+  {
+   "k": 6,
+   "estacion": "Nara",
+   "hora": 14.5,
+   "semilla": 22,
+   "calleEsX": true
+  },
+  {
+   "k": 7,
+   "estacion": "Tokio",
+   "hora": 8,
+   "semilla": 31,
+   "calleEsX": true
+  },
+  {
+   "k": 8,
+   "estacion": "Tokio",
+   "hora": 13,
+   "semilla": 32,
+   "calleEsX": false
+  },
+  {
+   "k": 9,
+   "estacion": "Nagoya",
+   "hora": 8,
+   "semilla": 41,
+   "calleEsX": false
+  },
+  {
+   "k": 10,
+   "estacion": "Nagoya",
+   "hora": 14.5,
+   "semilla": 42,
+   "calleEsX": true
+  },
+  {
+   "k": 11,
+   "estacion": "Takayama",
+   "hora": 13,
+   "semilla": 51,
+   "calleEsX": true
+  },
+  {
+   "k": 12,
+   "estacion": "Dōtonbori",
+   "hora": 22,
+   "semilla": 61,
+   "calleEsX": false
+  },
+  {
+   "k": 13,
+   "estacion": "Kawasaki",
+   "hora": 8,
+   "semilla": 71,
+   "calleEsX": true
+  },
+  {
+   "k": 14,
+   "estacion": "Shinsekai",
+   "hora": 13,
+   "semilla": 81,
+   "calleEsX": false
+  }
+ ],
+ "nara": {
+  "escenas": 6,
+  "votosCalle": 3,
+  "votosBase": 1,
+  "votosIgual": 26,
+  "escenasCalle": 2,
+  "escenasBase": 1,
+  "quietosCalle": 21,
+  "quietosBase": 21,
+  "encimadosCalle": 31,
+  "encimadosBase": 33,
+  "vaivenCalle": 62,
+  "vaivenBase": 62
+ },
+ "resto": {
+  "escenas": 8,
+  "votosCalle": 3,
+  "votosBase": 0,
+  "votosIgual": 37,
+  "escenasCalle": 2,
+  "escenasBase": 0,
+  "quietosCalle": 100,
+  "quietosBase": 99,
+  "encimadosCalle": 26,
+  "encimadosBase": 29,
+  "vaivenCalle": 19,
+  "vaivenBase": 18
+ },
+ "porEscena": [
+  {
+   "k": 1,
+   "estacion": "Nara",
+   "hora": 8,
+   "votos": {
+    "calle": 0,
+    "base": 0,
+    "igual": 5
+   },
+   "gana": "empate",
+   "recuentos": {
+    "quietosCalle": 0,
+    "quietosBase": 0,
+    "encimadosCalle": 6,
+    "encimadosBase": 6,
+    "vaivenCalle": 13,
+    "vaivenBase": 13,
+    "n": 5
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En los dos lados hay dos corros de colegiales que se mueven sin parar dentro de un tramo corto junto al poste y a la derecha. El carácter es el mismo.",
+     "defectosCalle": [
+      "Los niños del grupo de la derecha van y vienen sin avanzar (15-34 s)",
+      "Hay niños tapados por el poste y unos encima de otros junto a él (17-23 s)"
+     ],
+     "defectosBase": [
+      "Los niños del grupo de la derecha van y vienen sin avanzar (15-34 s)",
+      "Hay niños encimados junto al poste (17-20 s)"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Los dos lados muestran el mismo carácter: grupos de colegiales que se apelotonan junto al poste y a la derecha, y se tapan a ratos. Ningún lado tiene claramente menos solapes.",
+     "defectosCalle": [
+      "t=27-29: dos niños del grupo derecho encimados",
+      "t=33-34: fila de tres niños a la izquierda pegados unos a otros"
+     ],
+     "defectosBase": [
+      "t=17-18: niños del grupo derecho encimados",
+      "t=29-31: grupo derecho, dos niños uno encima de otro"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Nara, 8:00: en los dos lados hay dos grupitos de colegiales con gorra amarilla y ランドセル que se recolocan junto a la valla. El carácter es el mismo, aunque en los dos el grupo de la derecha da vueltas en muy poco sitio.",
+     "defectosCalle": [
+      "t=15-34 s: el grupo de la derecha va y viene en 1-2 cuerpos sin ir a ninguna parte",
+      "t=17-21 s: los niños de la izquierda se solapan detrás del poste"
+     ],
+     "defectosBase": [
+      "t=15-34 s: lo mismo, el grupo de la derecha se agita en el sitio",
+      "t=31-33 s: los niños de la izquierda se apelotonan"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "En la serie, los dos lados muestran los mismos grupitos de colegiales junto a la valla con la misma actividad. Ni en el zoom veo un carácter distinto.",
+     "defectosCalle": [
+      "Colegiales que se tapan entre sí junto al poste de la valla (t=17-23 s)",
+      "Niños que dan pasitos adelante y atrás en el mismo tramo corto durante todo el zoom"
+     ],
+     "defectosBase": [
+      "Colegiales que se tapan entre sí junto al poste de la valla (t=17-23 s)",
+      "Niños que dan pasitos adelante y atrás en el mismo tramo corto durante todo el zoom"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "En los dos lados hay dos grupitos de colegiales que se arremolinan cerca de un poste y avanzan poco a poco. Algunos se tapan junto al poste en los dos. El cine es idéntico.",
+     "defectosCalle": [
+      "Los niños se tapan unos a otros junto al poste (s 25-28)"
+     ],
+     "defectosBase": [
+      "Los niños se tapan unos a otros junto al poste (s 17-20)"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 2,
+   "estacion": "Nara",
+   "hora": 8,
+   "votos": {
+    "calle": 0,
+    "base": 0,
+    "igual": 5
+   },
+   "gana": "empate",
+   "recuentos": {
+    "quietosCalle": 9,
+    "quietosBase": 9,
+    "encimadosCalle": 5,
+    "encimadosBase": 5,
+    "vaivenCalle": 2,
+    "vaivenBase": 2,
+    "n": 5
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Los dos lados son casi idénticos: el adulto de delante, el del cartel y los dos niños junto al poste no se mueven de sitio en todo el tramo.",
+     "defectosCalle": [
+      "Todos plantados: el adulto de primer plano no se mueve (25-34 s)",
+      "Los dos niños, pegados uno al otro (25-34 s)"
+     ],
+     "defectosBase": [
+      "Todos plantados: el adulto de primer plano no se mueve (25-34 s)",
+      "Los dos niños, pegados uno al otro (25-34 s)"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Prácticamente idénticos: dos niños juntos tras la valla y un adulto quieto al fondo. Los dos lados comparten los mismos defectos.",
+     "defectosCalle": [
+      "t=29-30: el mismo cambio de aspecto del adulto de la izquierda",
+      "t=25-34: los dos niños van pegados, casi encimados"
+     ],
+     "defectosBase": [
+      "t=29-30: el adulto del borde izquierdo cambia de aspecto de golpe (hombre con sombrero → mujer)",
+      "t=25-34: los dos niños van pegados, casi encimados"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Recortes casi idénticos: dos colegiales junto a la valla, un adulto lejos y una chica de uniforme en primer plano que solo se gira.",
+     "defectosCalle": [
+      "t=15-24 s: lo mismo"
+     ],
+     "defectosBase": [
+      "t=15-24 s: los dos niños pegados, casi superpuestos"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados se ven prácticamente iguales: dos colegiales pegados junto a la valla, un adulto quieto al fondo y una persona en primer plano.",
+     "defectosCalle": [
+      "La persona del borde izquierdo cambia de aspecto en t=20 s",
+      "Dos colegiales casi superpuestos todo el zoom"
+     ],
+     "defectosBase": [
+      "La persona del borde izquierdo cambia de aspecto de golpe en t=21 s (parece otra persona en el mismo sitio)",
+      "Dos colegiales casi superpuestos todo el zoom"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Las secuencias son prácticamente iguales: dos niños pegados que caminan junto a la valla y un adulto quieto al fondo.",
+     "defectosCalle": [
+      "Los dos niños van superpuestos durante varios segundos (s 36-41)"
+     ],
+     "defectosBase": [
+      "Los dos niños van superpuestos durante varios segundos (s 35-41)"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 3,
+   "estacion": "Nara",
+   "hora": 8.2,
+   "votos": {
+    "calle": 0,
+    "base": 1,
+    "igual": 4
+   },
+   "gana": "base (sin mayoría)",
+   "recuentos": {
+    "quietosCalle": 0,
+    "quietosBase": 0,
+    "encimadosCalle": 7,
+    "encimadosBase": 4,
+    "vaivenCalle": 12,
+    "vaivenBase": 12,
+    "n": 5
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En los dos lados una fila de niños se aleja hacia el fondo y otro grupo da vueltas a la derecha. No hay diferencia de carácter.",
+     "defectosCalle": [
+      "El grupo de la derecha va y viene en el sitio y a ratos se apila (28-29 s)"
+     ],
+     "defectosBase": [
+      "El grupo de la derecha va y viene en el sitio (25-34 s)"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "base",
+     "seguridad": 1,
+     "porque": "En Y el grupo derecho se encima más a menudo (dos o tres niños fundidos en t=26, 28, 31 y 33). En X ese grupo va algo más espaciado.",
+     "defectosCalle": [
+      "t=26: dos niños del grupo derecho fundidos en uno",
+      "t=28-29: dos niños solapados",
+      "t=31-33: pareja encimada en el grupo derecho"
+     ],
+     "defectosBase": [
+      "t=28-29: dos niños del grupo derecho solapados"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Los mismos dos corrillos de colegiales. En los dos lados se mueven en poco espacio, sin diferencia de carácter clara.",
+     "defectosCalle": [
+      "t=15-24 s: lo mismo"
+     ],
+     "defectosBase": [
+      "t=15-24 s: los niños se mueven de un lado a otro en un tramo corto"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "La misma escena de colegiales en el prado con el mismo movimiento. A simple vista no hay nada que separe un lado del otro.",
+     "defectosCalle": [
+      "Niños tapándose junto al poste (t=17-22 s)"
+     ],
+     "defectosBase": [
+      "Niños tapándose junto al poste (t=16-21 s)"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "En los dos lados el carácter es el mismo: una fila de niños que se aleja y un grupito que da vueltas en el sitio, con algún solapamiento breve.",
+     "defectosCalle": [
+      "Un grupito de niños va y viene en el mismo tramo (s 35-44)",
+      "Dos niños superpuestos (s 43)"
+     ],
+     "defectosBase": [
+      "Un grupito de niños va y viene en el mismo tramo (s 35-44)"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 4,
+   "estacion": "Nara",
+   "hora": 8.4,
+   "votos": {
+    "calle": 1,
+    "base": 0,
+    "igual": 4
+   },
+   "gana": "calle (sin mayoría)",
+   "recuentos": {
+    "quietosCalle": 0,
+    "quietosBase": 0,
+    "encimadosCalle": 4,
+    "encimadosBase": 6,
+    "vaivenCalle": 11,
+    "vaivenBase": 11,
+    "n": 5
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Es la misma estructura en los dos lados: una fila que entra por la izquierda y tres niños que dan vueltas a la derecha. En Y se apilan un poco más, pero es marginal.",
+     "defectosCalle": [
+      "El trío de la derecha va y viene sin rumbo (25-34 s)",
+      "Hay solapes puntuales (26 y 29 s)"
+     ],
+     "defectosBase": [
+      "El trío de la derecha va y viene sin rumbo (25-34 s)",
+      "Hay niños apilados (29 y 31 s)"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "calle",
+     "seguridad": 1,
+     "porque": "Y tiene apilamientos de tres niños en el grupo derecho (t=29 y t=31). X también solapa, pero menos.",
+     "defectosCalle": [
+      "t=26: dos niños encimados a la derecha",
+      "t=29-31: pareja solapada a la derecha"
+     ],
+     "defectosBase": [
+      "t=29: tres niños apilados a la derecha",
+      "t=31-32: dos o tres niños encimados",
+      "t=33: dos niños pegados"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Un grupo lejano y otro de tres o cuatro niños a la derecha que se recolocan. Es equivalente en los dos.",
+     "defectosCalle": [
+      "t=15-24 s: el grupo de la derecha se agita en el sitio"
+     ],
+     "defectosBase": [
+      "t=15-24 s: lo mismo"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los colegiales dispersos se ven igual en los dos lados, con el mismo ritmo y el mismo reparto.",
+     "defectosCalle": [
+      "Grupo de niños apiñado en la esquina izquierda que casi no avanza"
+     ],
+     "defectosBase": [
+      "Grupo de niños apiñado en la esquina izquierda que casi no avanza",
+      "Dos niños solapados en t=17 y t=19-20 s"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Son muy parecidos. En Y el grupo de la derecha se amontona algo más, pero es marginal.",
+     "defectosCalle": [
+      "Grupo de niños apiñado en el poste (s 38-41)"
+     ],
+     "defectosBase": [
+      "Niños amontonados a la derecha (s 29-31)",
+      "Grupo apiñado en el poste (s 40-41)"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 5,
+   "estacion": "Nara",
+   "hora": 13,
+   "votos": {
+    "calle": 0,
+    "base": 0,
+    "igual": 5
+   },
+   "gana": "empate",
+   "recuentos": {
+    "quietosCalle": 12,
+    "quietosBase": 12,
+    "encimadosCalle": 5,
+    "encimadosBase": 5,
+    "vaivenCalle": 12,
+    "vaivenBase": 12,
+    "n": 5
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los recortes de zoom de X y de Y son idénticos fotograma a fotograma.",
+     "defectosCalle": [
+      "Lo mismo que en X: el grupo de la izquierda va y viene, dos adultos están plantados y la pareja del fondo está superpuesta (25-44 s)"
+     ],
+     "defectosBase": [
+      "El grupo de cuatro adultos de la izquierda va y viene en pocos metros (25-44 s)",
+      "Los dos adultos del centro, plantados (25-44 s)",
+      "La pareja del fondo a la derecha, superpuesta (28-40 s)"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Las secuencias son idénticas fotograma a fotograma, con los mismos defectos en los dos lados.",
+     "defectosCalle": [
+      "mismos defectos que X: vaivén del grupo izquierdo y solape en t=32-34"
+     ],
+     "defectosBase": [
+      "t=25-34: el grupo de la izquierda entra y sale del borde y se reorganiza: va y viene",
+      "t=32-34: tres adultos a la izquierda que se tapan entre sí",
+      "dos adultos del centro, quietos todo el rato"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los recortes salen prácticamente idénticos píxel a píxel.",
+     "defectosCalle": [
+      "t=15-24 s: lo mismo"
+     ],
+     "defectosBase": [
+      "t=15-24 s: el trío de adultos en primer plano camina pero apenas avanza"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Las imágenes de los dos lados parecen idénticas fotograma a fotograma.",
+     "defectosCalle": [
+      "Mismo trío que «anda» sin avanzar (t=15-24 s)"
+     ],
+     "defectosBase": [
+      "Trío de adultos que mueve las piernas como si andara pero casi no cambia de sitio (t=15-24 s), en ambos lados igual",
+      "Adulto del fondo detrás del poste de la valla"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los recortes de X e Y son idénticos fotograma a fotograma.",
+     "defectosCalle": [
+      "Los mismos que en X (s 25-44)"
+     ],
+     "defectosBase": [
+      "Tres o cuatro adultos van y vienen en un tramo corto junto a la valla (s 25-44)",
+      "Pareja del fondo a la derecha dibujada una encima de otra (s 28-44)"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 6,
+   "estacion": "Nara",
+   "hora": 14.5,
+   "votos": {
+    "calle": 2,
+    "base": 0,
+    "igual": 3
+   },
+   "gana": "calle (sin mayoría)",
+   "recuentos": {
+    "quietosCalle": 0,
+    "quietosBase": 0,
+    "encimadosCalle": 4,
+    "encimadosBase": 7,
+    "vaivenCalle": 12,
+    "vaivenBase": 12,
+    "n": 5
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "calle",
+     "seguridad": 1,
+     "porque": "Los dos lados tienen un trío de niños dando vueltas, pero en Y se apilan más veces unos encima de otros. En X se ven más separados y se lee mejor que andan.",
+     "defectosCalle": [
+      "El trío va y viene en el sitio (25-34 s)"
+     ],
+     "defectosBase": [
+      "Niños apilados (25, 27 y 32 s)",
+      "El trío va y viene en el sitio (25-34 s)"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "calle",
+     "seguridad": 1,
+     "porque": "En zoom-2 Y apila a los niños del grupo derecho varias veces (t=25, 27, 32, 34). En zoom-3 los dos lados se igualan, así que la diferencia es pequeña.",
+     "defectosCalle": [
+      "t=29: pareja de niños solapada",
+      "t=38-40: niños del grupo derecho encimados"
+     ],
+     "defectosBase": [
+      "t=25: tres niños apilados",
+      "t=27: dos niños en uno",
+      "t=32: niños encimados",
+      "t=43-44: dos niños encimados junto al poste"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Tres colegiales que se recolocan cerca de la valla. Es equivalente en los dos lados.",
+     "defectosCalle": [
+      "t=15-24 s: el grupito va y viene sin desplazarse"
+     ],
+     "defectosBase": [
+      "t=19-20 s y t=24 s: dos niños se solapan"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "El mismo grupo de tres colegiales que va y viene en el prado. Nada distinto a simple vista.",
+     "defectosCalle": [
+      "Tres colegiales que se reagrupan una y otra vez en el mismo trozo (t=15-24 s)"
+     ],
+     "defectosBase": [
+      "Tres colegiales que se reagrupan una y otra vez en el mismo trozo (t=15-24 s)",
+      "Dos niños solapados en t=17 y t=19 s"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "En los dos hay niños que dan vueltas en grupitos de tres y una fila que pasa. El carácter es equivalente.",
+     "defectosCalle": [
+      "Niños solapados en el grupo derecho (s 38-39)"
+     ],
+     "defectosBase": [
+      "Niños solapados (s 32, s 44)"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 7,
+   "estacion": "Tokio",
+   "hora": 8,
+   "votos": {
+    "calle": 0,
+    "base": 0,
+    "igual": 5
+   },
+   "gana": "empate",
+   "recuentos": {
+    "quietosCalle": 23,
+    "quietosBase": 21,
+    "encimadosCalle": 5,
+    "encimadosBase": 5,
+    "vaivenCalle": 2,
+    "vaivenBase": 2,
+    "n": 5
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Los dos ancianos, el hombre de rojo, el de azul marino y la mujer de granate siguen en su sitio en los dos lados. Los niños se apiñan igual.",
+     "defectosCalle": [
+      "Cinco adultos plantados todo el tramo (25-44 s)",
+      "Hay niños apiñados unos encima de otros (25-30 s)"
+     ],
+     "defectosBase": [
+      "Cinco adultos plantados todo el tramo (25-44 s)",
+      "Hay niños apiñados unos encima de otros (26-33 s)"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Los adultos del primer plano están clavados en los dos lados, y en ambos los colegiales del fondo se apelotonan pegados a un adulto.",
+     "defectosCalle": [
+      "t=27-29: adulto granate pegado a los niños",
+      "t=25-34: niños amontonados al fondo"
+     ],
+     "defectosBase": [
+      "t=25 y 28: adulto pegado a los niños",
+      "t=31-33: niños amontonados al fondo"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Tokio, 8:00: cuatro adultos quietos en primer plano y, en los dos lados, un adulto de morado de pie pegado al grupo de colegiales. Eso extraña un poco, pero pasa igual en X que en Y.",
+     "defectosCalle": [
+      "t=17 s y t=22 s: el adulto de morado aparece metido entre los niños",
+      "t=35-40 s: los cuatro adultos del primer plano no se mueven"
+     ],
+     "defectosBase": [
+      "t=17-18 s y t=36-39 s: el adulto de morado está pegado a los niños",
+      "t=35-40 s: lo mismo con los adultos del primer plano"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Los cuatro adultos de primer plano están quietos en los dos lados y el grupo de colegiales del fondo es igual. Solo cambia un poco el paseo de la persona morada, y en la serie no se nota.",
+     "defectosCalle": [
+      "Colegiales apelotonados unos encima de otros al fondo (t=15-24 s)"
+     ],
+     "defectosBase": [
+      "Colegiales apelotonados unos encima de otros al fondo (t=15-24 s)"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Son casi iguales: dos ancianos y una pareja quietos en primer plano, y una fila de niños que se apelotona junto a un poste al fondo.",
+     "defectosCalle": [
+      "Niños apelotonados y superpuestos al fondo (s 25-44)"
+     ],
+     "defectosBase": [
+      "Niños apelotonados y superpuestos al fondo (s 25-44)"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 8,
+   "estacion": "Tokio",
+   "hora": 13,
+   "votos": {
+    "calle": 1,
+    "base": 0,
+    "igual": 4
+   },
+   "gana": "calle (sin mayoría)",
+   "recuentos": {
+    "quietosCalle": 15,
+    "quietosBase": 16,
+    "encimadosCalle": 4,
+    "encimadosBase": 4,
+    "vaivenCalle": 2,
+    "vaivenBase": 1,
+    "n": 5
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "calle",
+     "seguridad": 1,
+     "porque": "En Y el hombre de la mochila del centro se ve caminando en más recortes y el de primer plano gira. En X ese hombre pasa más tiempo de pie. La diferencia es pequeña.",
+     "defectosCalle": [
+      "El hombre de la mochila va y viene en un tramo corto (25-32 s)",
+      "El adulto de la gorra verde, plantado (25-34 s)"
+     ],
+     "defectosBase": [
+      "Los adultos de primer plano y el de la gorra verde, plantados (25-34 s)"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Mismo carácter: dos adultos quietos delante y gente que pasa por detrás del hombre de gorra verde. En los dos lados hay cruces parecidos.",
+     "defectosCalle": [
+      "t=26-27 y t=32-33: el peatón se solapa con el hombre de gorra verde"
+     ],
+     "defectosBase": [
+      "t=32-33: el peatón pasa por encima del hombre de gorra verde"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los recortes salen prácticamente idénticos.",
+     "defectosCalle": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Mismo andén con mucha gente: los mismos que caminan y los mismos que esperan, en los dos lados.",
+     "defectosCalle": [
+      "Pareja del fondo a la derecha muy pegada (t=18-24 s)"
+     ],
+     "defectosBase": [
+      "Pareja del fondo a la derecha muy pegada (t=18-24 s)"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "En los dos lados hay gente parada y alguno que pasea delante. En Y una persona de blanco se mueve algo más, pero no cambia la impresión.",
+     "defectosCalle": [
+      "Grupo del fondo solapado (s 32-34)"
+     ],
+     "defectosBase": [
+      "Grupo del fondo solapado (s 32-34)"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 9,
+   "estacion": "Nagoya",
+   "hora": 8,
+   "votos": {
+    "calle": 0,
+    "base": 0,
+    "igual": 5
+   },
+   "gana": "empate",
+   "recuentos": {
+    "quietosCalle": 8,
+    "quietosBase": 8,
+    "encimadosCalle": 3,
+    "encimadosBase": 3,
+    "vaivenCalle": 0,
+    "vaivenBase": 0,
+    "n": 5
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Es casi lo mismo. El hombre de rojo no se mueve de sitio en ninguno de los dos lados; en Y gira la cabeza un poco más.",
+     "defectosCalle": [
+      "El hombre de rojo, plantado (25-34 s)",
+      "Un grupo superpuesto en la puerta del fondo (33-34 s)"
+     ],
+     "defectosBase": [
+      "El hombre de rojo, plantado como un poste (25-34 s)",
+      "Un grupo superpuesto en la puerta del fondo (33-34 s)"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Las dos secuencias son casi idénticas. Hay un hombre de rojo clavado y un grupo que se amontona detrás del muro al final, en los dos lados.",
+     "defectosCalle": [
+      "t=33-34: el mismo grupo encimado"
+     ],
+     "defectosBase": [
+      "t=33-34: grupo de tres o cuatro personas encimadas junto al muro"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los recortes salen prácticamente idénticos. El adulto de rojo está quieto en los dos.",
+     "defectosCalle": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "El tren entra moviéndose y la calle se ve igual en los dos lados.",
+     "defectosCalle": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Son prácticamente idénticos: una persona de rojo quieta que solo se gira y gente que pasa al fondo.",
+     "defectosCalle": [
+      "Grupo que se amontona tras el panel (s 33-34)"
+     ],
+     "defectosBase": [
+      "Grupo que se amontona tras el panel (s 33-34)"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 10,
+   "estacion": "Nagoya",
+   "hora": 14.5,
+   "votos": {
+    "calle": 0,
+    "base": 0,
+    "igual": 5
+   },
+   "gana": "empate",
+   "recuentos": {
+    "quietosCalle": 12,
+    "quietosBase": 12,
+    "encimadosCalle": 0,
+    "encimadosBase": 0,
+    "vaivenCalle": 0,
+    "vaivenBase": 1,
+    "n": 5
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "El hombre del traje y el anciano no cambian de sitio en ninguno de los dos lados. Solo cambia hacia dónde mira el del traje.",
+     "defectosCalle": [
+      "Hombre del traje y anciano plantados (25-34 s)"
+     ],
+     "defectosBase": [
+      "Hombre del traje y anciano plantados (25-34 s)"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Son prácticamente iguales: un hombre de traje y un anciano casi inmóviles, y poca gente al fondo.",
+     "defectosCalle": [
+      "el hombre de traje y el anciano no cambian de sitio en todo el tramo"
+     ],
+     "defectosBase": [
+      "el hombre de traje y el anciano no cambian de sitio en todo el tramo"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Prácticamente idénticos; solo cambia el momento en que gira el hombre del traje.",
+     "defectosCalle": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "La calle tiene la misma gente quieta y los mismos que pasan. Solo cambian detalles de la orientación del señor de traje, que en la serie no se aprecian.",
+     "defectosCalle": [
+      "El señor de traje cambia de figura de golpe (de perfil a de frente con sombrero) en t=18 s"
+     ],
+     "defectosBase": [
+      "El señor de traje cambia de figura en t=16 s y vuelve en t=24 s"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Las secuencias son casi idénticas: un hombre de traje y un anciano quietos, y poco movimiento.",
+     "defectosCalle": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 11,
+   "estacion": "Takayama",
+   "hora": 13,
+   "votos": {
+    "calle": 2,
+    "base": 0,
+    "igual": 3
+   },
+   "gana": "calle (sin mayoría)",
+   "recuentos": {
+    "quietosCalle": 6,
+    "quietosBase": 6,
+    "encimadosCalle": 4,
+    "encimadosBase": 7,
+    "vaivenCalle": 10,
+    "vaivenBase": 9,
+    "n": 5
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "calle",
+     "seguridad": 1,
+     "porque": "En Y la pareja que camina acaba superpuesta con otra persona varios recortes seguidos. En X se mantienen separados, aunque también se mueven poco del sitio.",
+     "defectosCalle": [
+      "La pareja de rojo y blanco anda sin avanzar apenas (25-34 s)",
+      "El adulto de primer plano, plantado (25-34 s)"
+     ],
+     "defectosBase": [
+      "Persona de rojo encima de otra (31-34 s)",
+      "El adulto de primer plano, plantado (25-34 s)"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "calle",
+     "seguridad": 1,
+     "porque": "Al final de Y (t=31-34) tres personas se funden en el centro. En X las parejas van juntas pero se distinguen.",
+     "defectosCalle": [
+      "t=26-28: pareja del fondo derecho solapada"
+     ],
+     "defectosBase": [
+      "t=31-34: tres personas encimadas en el centro",
+      "t=25: pareja del fondo solapada"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Takayama: en los dos lados un trío de adultos (blanco, rojo, morado) camina junto a la valla, pero va y viene en un tramo corto y la figura roja se solapa con la morada. En Y entra además una persona por la izquierda y se suma, lo que no cambia el juicio.",
+     "defectosCalle": [
+      "t=15-34 s: el trío va y viene en 2-3 cuerpos",
+      "t=26-34 s: la figura roja y la morada se solapan"
+     ],
+     "defectosBase": [
+      "t=15-34 s: el trío va y viene en poco sitio",
+      "t=25-29 s y t=31-34 s: la figura roja y la morada se solapan"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En los dos lados, un grupo de tres camina junto a la valla y se queda en un tramo corto. En Y se apiñan un poco más, pero en la serie, a tamaño de teléfono, no lo noto.",
+     "defectosCalle": [
+      "Grupo de tres que va y viene en pocos metros junto a la valla (t=15-34 s)",
+      "Rojo y morado solapados en t=25 s"
+     ],
+     "defectosBase": [
+      "Grupo de tres que va y viene en pocos metros junto a la valla (t=15-34 s)",
+      "Rojo y morado montados uno sobre otro en t=22, t=25-26 y t=31-34 s"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "En los dos, una pareja va junta por el camino y un grupo con carrito sigue al fondo. En Y la pareja se solapa un poco más al final, pero es leve.",
+     "defectosCalle": [
+      "La pareja avanza y retrocede en un tramo corto (s 25-34)"
+     ],
+     "defectosBase": [
+      "La pareja aparece superpuesta (s 31-34)"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 12,
+   "estacion": "Dōtonbori",
+   "hora": 22,
+   "votos": {
+    "calle": 0,
+    "base": 0,
+    "igual": 5
+   },
+   "gana": "empate",
+   "recuentos": {
+    "quietosCalle": 11,
+    "quietosBase": 11,
+    "encimadosCalle": 5,
+    "encimadosBase": 5,
+    "vaivenCalle": 5,
+    "vaivenBase": 5,
+    "n": 5
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Es de noche y oscuro. En los dos lados un corro se mueve en un tramo corto con solapes parecidos.",
+     "defectosCalle": [
+      "Un corro apiñado que va y viene (25-34 s)"
+     ],
+     "defectosBase": [
+      "Un corro apiñado que va y viene (25-34 s)"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Es de noche y oscuro, y en los dos lados hay un grupo denso que se solapa de forma parecida. No distingo diferencia de carácter.",
+     "defectosCalle": [
+      "t=26-28: grupo central encimado",
+      "t=32-33: solape en el grupo izquierdo"
+     ],
+     "defectosBase": [
+      "t=26-28: grupo central de cuatro o cinco personas encimadas",
+      "t=32-33: solape en el grupo izquierdo"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Dōtonbori de noche: los recortes son casi idénticos y oscuros.",
+     "defectosCalle": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Es de noche y en la serie apenas se distingue a nadie. En el zoom, los dos lados son prácticamente iguales.",
+     "defectosCalle": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Hay la misma multitud nocturna, que se cruza y se apelotona de forma muy parecida en los dos lados.",
+     "defectosCalle": [
+      "Grupo central muy apiñado (s 26-28)"
+     ],
+     "defectosBase": [
+      "Grupo central muy apiñado (s 26-28)"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 13,
+   "estacion": "Kawasaki",
+   "hora": 8,
+   "votos": {
+    "calle": 0,
+    "base": 0,
+    "igual": 5
+   },
+   "gana": "empate",
+   "recuentos": {
+    "quietosCalle": 15,
+    "quietosBase": 15,
+    "encimadosCalle": 5,
+    "encimadosBase": 5,
+    "vaivenCalle": 0,
+    "vaivenBase": 0,
+    "n": 5
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "En los dos lados hay tres adultos que solo giran en su sitio y un grupo de niños inmóvil al fondo.",
+     "defectosCalle": [
+      "Tres adultos plantados (25-34 s)",
+      "Niños amontonados e inmóviles al fondo (25-34 s)"
+     ],
+     "defectosBase": [
+      "Tres adultos plantados (25-34 s)",
+      "Niños amontonados e inmóviles al fondo (25-34 s)"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Casi idénticos: tres adultos clavados delante y la fila de colegiales apelotonados al fondo, en los dos lados.",
+     "defectosCalle": [
+      "t=25-34: los colegiales del fondo, apilados en un bloque",
+      "tres adultos que solo giran sin moverse"
+     ],
+     "defectosBase": [
+      "los mismos defectos que X"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Tres adultos de pie y un grupo de niños apretados al fondo. Son idénticos en los dos lados.",
+     "defectosCalle": [
+      "t=15-24 s: los niños del fondo están muy apiñados, casi uno encima de otro"
+     ],
+     "defectosBase": [
+      "t=15-24 s: lo mismo"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Tres adultos de pie que se giran y una fila de colegiales pegados, igual en los dos lados.",
+     "defectosCalle": [
+      "Colegiales al fondo completamente solapados entre sí todo el zoom"
+     ],
+     "defectosBase": [
+      "Colegiales al fondo completamente solapados entre sí todo el zoom"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Son iguales: tres adultos de pie que solo se giran y un corro de niños quieto al fondo.",
+     "defectosCalle": [
+      "Corro de niños solapados y quietos (s 25-34)"
+     ],
+     "defectosBase": [
+      "Corro de niños solapados y quietos (s 25-34)"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 14,
+   "estacion": "Shinsekai",
+   "hora": 13,
+   "votos": {
+    "calle": 0,
+    "base": 0,
+    "igual": 5
+   },
+   "gana": "empate",
+   "recuentos": {
+    "quietosCalle": 10,
+    "quietosBase": 10,
+    "encimadosCalle": 0,
+    "encimadosBase": 0,
+    "vaivenCalle": 0,
+    "vaivenBase": 0,
+    "n": 5
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los recortes son idénticos. Las dos personas de primer plano están quietas todo el tiempo.",
+     "defectosCalle": [
+      "Dos personas plantadas que solo giran (25-34 s)"
+     ],
+     "defectosBase": [
+      "Dos personas plantadas que solo giran (25-34 s)"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Los recortes son idénticos en los dos lados.",
+     "defectosCalle": [
+      "t=26-27: el mismo cambio de aspecto de golpe"
+     ],
+     "defectosBase": [
+      "t=26-27: las dos personas de primer plano cambian de aspecto de golpe (relevo de sprite a la vista)"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Dos estudiantes de pie en primer plano que solo se giran. Los recortes son idénticos.",
+     "defectosCalle": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Las imágenes parecen idénticas: dos chicas de uniforme quietas en primer plano y poca gente más.",
+     "defectosCalle": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los recortes son idénticos: dos personas quietas en primer plano y casi nadie más.",
+     "defectosCalle": [],
+     "defectosBase": []
+    }
+   ]
+  }
+ ],
+ "enGeneral": [
+  {
+   "juez": "vida",
+   "enGeneral": "No veo nada que distinga claramente a un lado del otro: en 11 de 14 escenas no veo diferencia, y en dos (la 5 y la 14) los recortes de zoom son idénticos. He preferido X en las escenas 6 y 11 porque ahí Y apila más gente una encima de otra, y Y en la 8 porque el peatón central camina más. Las tres preferencias son de seguridad 1. El defecto común a ambos lados es el mismo: corros de niños que van y vienen en pocos metros sin ir a ningún sitio, y adultos plantados que solo giran.",
+   "material": "Los recuentos salen sobre todo del zoom-2 (t=25-34 s) de cada lado; en las escenas 1, 5 y 7 miré también el zoom-1 o el zoom-3. No abrí las imágenes de «serie» ni de «cine». En la escena 12, de noche, la gente se distingue mal y los recuentos son aproximados. Las figuras lejanas, sobre todo los niños apiñados, son pequeñas y no siempre se puede saber si dos están superpuestas o solo juntas."
+  },
+  {
+   "juez": "defectos",
+   "enGeneral": "En la mayoría de escenas (2, 5, 7-10, 12-14) los dos lados son prácticamente idénticos, o sin diferencia de carácter, y comparten los mismos defectos: adultos clavados, grupos de niños apelotonados y relevos de sprite a la vista. Donde sí he preferido un lado (las escenas 3, 4, 6 y 11, siempre con seguridad baja), el elegido encima menos a los colegiales en el grupo que espera a la derecha. Ninguna diferencia es grande.",
+   "material": "No he visto todo el material. Sobre todo he mirado el zoom central (t=25-34) de cada escena. En la escena 1 vi además zoom-1 y cine (el cine es idéntico en los dos lados, porque cubre los primeros 6 s), y en la escena 6, zoom-3. No abrí las series completas. Los recuentos son estimaciones sobre esos recortes. En la escena 12 (noche) cuesta separar a las personas del grupo denso. A la resolución del zoom, los niños lejanos son figuras de pocos píxeles: distinguir un solape real de una simple cercanía en profundidad es aproximado."
+  },
+  {
+   "juez": "calle japonesa",
+   "enGeneral": "No he preferido ningún lado. En las 14 escenas X e Y se parecen mucho, y en varias (5, 8, 9, 10, 13 y 14) los recortes salen prácticamente iguales píxel a píxel. Los defectos que veo están en los dos lados por igual. Los corrillos de colegiales van y vienen en muy poco sitio. En Tokio, a las 8:00, un adulto se queda pegado a los niños. En Takayama, un trío de adultos se solapa y oscila sin avanzar.",
+   "material": "El material sí me dejó juzgar el carácter, aunque los niños son figuras muy pequeñas y en grupo cuesta separarlos. Las cifras salen sobre todo de zoom-1 (t=15-24 s), así que son aproximadas: en las escenas 1 y 11 vi también zoom-2 y en la 7 el cine, pero no abrí zoom-3. Tampoco miré las imágenes «serie» ni el resto de los «cine». Como en casi todas las escenas los dos lados salían casi idénticos ya en zoom-1, no me pareció que mirar más fuera a cambiar el voto. En Dōtonbori, de noche, cuesta distinguir a la gente."
+  },
+  {
+   "juez": "teléfono",
+   "enGeneral": "No he preferido ningún lado. Mirando la serie a tamaño de teléfono, la gente ocupa pocos píxeles y los dos lados de cada escena se ven iguales. En varias escenas (5, 9, 12, 13, 14) las imágenes parecen idénticas. Las únicas diferencias que vi en el zoom son pequeñas: en la 11, Y apiña algo más al grupo junto a la valla, y en la 7 y la 10 cambia algún paseo o el giro de una persona. Ninguna se nota en la serie. Los defectos que vi (niños solapados, grupos que van y vienen en un tramo corto, una persona que cambia de figura) aparecen igual en ambos lados.",
+   "material": "Como juez de teléfono miré sobre todo la serie-1. Abrí el zoom-1 de los dos lados en todas las escenas, y el zoom-2 solo en las escenas 1 y 11. De la serie no abrí la serie-2 a serie-5 salvo la serie-3 de la escena 10, y en las escenas 10 a 13 ni siquiera abrí la serie-1 de algún lado. El cine solo lo abrí en el lado X de la escena 1. Por eso los recuentos son aproximados y salen de unos 10 a 20 recortes del zoom, no de los 30. En la escena 12 (noche) la gente apenas se distingue en la serie. En la escena 9 el tren se mueve durante la serie y el encuadre cambia, así que la calle solo se juzga bien en el zoom."
+  },
+  {
+   "juez": "sin contexto",
+   "enGeneral": "No veo diferencias que distingan a un lado del otro. En muchas escenas (5, 9, 10, 14 y casi la 2 y la 13) X e Y son prácticamente idénticos. En el resto, las diferencias son las propias del azar y no forman un carácter distinto. Los defectos que sí veo aparecen igual en los dos lados: niños que se apelotonan o se tapan junto a un poste, grupitos que dan vueltas en el mismo tramo y una pareja lejana dibujada una encima de otra (Nara, 13 h).",
+   "material": "No he visto todas las imágenes. Miré las tiras zoom-2 y zoom-3 (s 25-44) de las escenas 2 a 7; solo zoom-2 (s 25-34) de las escenas 8 a 14; y en la escena 1 zoom-1, zoom-2 y los dos cine, que eran idénticos. No miré ninguna serie salvo X/serie-1 de la escena 1, ni ningún cine fuera de la escena 1. Por eso los recuentos son aproximados y casi todos se apoyan en uno o dos tramos de unos 10 s, no en los 30 s enteros. Las figuras son de pocos píxeles: los niños de los fondos de Nara y la escena nocturna de Dōtonbori (oscura) se distinguen mal, y cuesta seguir a cada persona de un recorte al siguiente."
+  }
+ ],
+ "preparador": {
+  "carpeta": "S/npc/final12/ciegas/material",
+  "comoSeHizo": "Copié 5c75ed4 con git archive en S/npc/final12/ciegas/tree, con node_modules enlazado, y la serví con vite en localhost:5406. Comprobé por contenido qué sirve cada puerto con curl de /src/game/streetLife.ts: «penned» aparece 0 veces en :5400 y 65 en :5406. Entre 9dd221a y 5c75ed4, en src/ solo cambia src/game/streetLife.ts; el resto son tests y docs (git diff --stat).\n\nCaptura: chrome-headless-shell por CDP, siempre con --mute-audio, puertos 9801 y 9802 (dos a la vez como mucho), perfil nuevo en cada carga. URL http://localhost:<puerto>/?canon&capture, ventana de 960×540 con DPR 2 (lienzo de 1920×1080).\n\nSiembra: antes de cargar la página, con Page.addScriptToEvaluateOnNewDocument, pongo mulberry32(semilla) como Math.random. Además los UUID de three (generateUUID, detectado por la pila) sacan sus números de un flujo aparte, requestAnimationFrame queda congelado y vuelvo a sembrar justo antes del __pose.\n\nGuion por lado (privado/tools/cap.mjs + b.js):\n- __pose({station, distance 0, camera 'cab', hour, settle 2, hud: false}), que es la pose del medidor de la calle: la cabina parada en el andén. Después dayNight.paused = false.\n- Por cada 1/60 s: updateCameraFromTrain y __advance(1, {dt: 1/60}). Primero 8 s (480 pasos) de arranque y luego 60 s, guardando __shot() cada 0,5 s (121 fotogramas).\n- En cada fotograma apunto quién de la calle se ve. Uso el trazado de rayos del medidor (copia de calle.js, que solo lee) para tener en cuenta lo que tapa.\n- Nagoya 8:00 es una llegada: pose a 172,8 u, 30 km/h constantes durante los 8 s previos y luego frenada de 30 a 0 hasta parar en t = 20 s.\n\nElección de recortes (privado/tools/pick.mjs): un único rectángulo por escena, el mismo en X y en Y. Es el que reúne a más gente visible de los dos lados en los 30 s centrales, con la condición de que un adulto mida al menos 60 px una vez ampliado (el 10 % más pequeño de los que hay dentro). La ampliación máxima es 3× (5× donde nadie era tan grande, que fue Dōtonbori de noche). Luego recentré el rectángulo sobre la gente que contiene. El cine son las 12 tomas seguidas de 0,5 s con más gente dentro del rectángulo, sumando los dos lados, y es la misma ventana de tiempo en X y en Y.\n\nMontaje (privado/tools/compose.mjs) en una página about:blank de otro headless con --mute-audio, sin el juego cargado:\n- serie: 5 hojas de 2 columnas × 3 filas de 960×540, 1928×1636 px.\n- zoom: 3 hojas de 5 × 2 recortes de 380×285 sin suavizado, 1924×582 px.\n- cine: 4 × 3, 1540×871 px.\nCada imagen lleva el segundo rotulado arriba a la izquierda (t = 0, 2, 4…; en el cine con medios segundos). LEEME.txt dice solo estación, hora y «cámara de cabina; 60 s de juego; el mismo guion en X y en Y».\n\nLa clave y los registros están en S/npc/final12/ciegas/privado (clave.json, registro.txt, params.json, raw/ con los fotogramas en bruto, tools/).\n\nLimpieza: paré mi vite de :5406 (pid 13132) y mis Chrome. lsof confirma que no queda nada escuchando en 5406 ni en 9801–9806 y que :5400 y :5403 siguen arriba.",
+  "arbolesDemostrados": "Lo demostré por contenido, con curl de http://localhost:<puerto>/src/game/streetLife.ts y contando «penned»:\n- :5400 → 0 apariciones. Es el árbol base: el proceso 9786 tiene como cwd ., en rc-0.2.4 limpio.\n- :5406 → 65 apariciones. Es mi copia de 5c75ed4 sacada con git archive.\nPor git diff --stat 9dd221a 5c75ed4, la única diferencia en src/ es src/game/streetLife.ts.\n\nEn las 14 escenas el primer fotograma tras la pose es idéntico en los dos lados (all0 igual) y luego divergen. Los primeros instantes en que difiere la gente apuntada (posiciones sin comprobar oclusión) son:\n- 1: t = 4 s\n- 2: t = 0,5 s\n- 3: t = 5,5 s\n- 4: t = 1 s\n- 6: t = 1,5 s\n- 7: t = 3,5 s\n- 8: t = 5,5 s\n- 9: t = 16 s\n- 10: t = 11 s\n- 11: t = 1,5 s\n- 12: t = 9 s\n- 13: t = 15,5 s\n- 14: t = 34 s\n- 5: nunca.",
+  "cegueraComprobada": "Revisé la ceguera de varias formas:\n\n1. Una auditoría con script (privado/tools/audit.py) sobre las 252 PNG y los 14 LEEME:\n   - Las PNG solo tienen los bloques IHDR, IDAT e IEND: nada de tEXt, iTXt, zTXt, eXIf ni tIME.\n   - Ninguna pasa de 2000 px en su lado largo.\n   - Ningún nombre ni texto contiene puertos, «localhost», ramas, commits, «base», «calle», «árbol», «nuevo», «viejo», «penned», «int» o «pub».\n   - No hay ficheros inesperados: 266 en total, que son 252 PNG, 14 LEEME y nada más.\n2. El único atributo extendido es com.apple.provenance, vacío, el mismo en todos los ficheros.\n3. Las capturas usan hud:false, que oculta todo lo que no es el lienzo (etiqueta de versión y commit incluidas). Lo comprobé a ojo: no sale ni versión ni HUD de desarrollo. El cuadro de mandos que se ve es la cabina 3D, igual en los dos lados.\n4. X e Y salen del mismo guion, con la misma semilla, la misma pose, el mismo rectángulo de zoom y la misma ventana de cine. El reparto X/Y sigue la clave (calleEsX) y la clave solo está en privado/.\n\nAbrí y comparé a ojo estas imágenes:\n- 01 X serie-1\n- 07 X y 07 Y zoom-1: mismo encuadre, cada persona se distingue y se ve quién se mueve de un recorte al siguiente.\n- 09 X serie-1 (llegada)\n- 09 X y 09 Y zoom-1: mismo encuadre.\n- 12 Y cine\n- 03 X zoom-1, 11 X zoom-2 y 14 Y serie-3, abiertas antes del recentrado final.\n- 11 Y zoom-2 y 04 X cine, en la versión final.",
+  "problemas": [
+   "Con Math.random sembrado a secas, dos cargas del mismo árbol con la misma semilla NO daban la misma gente: 20 de 20 personas en otro sitio, hasta 115 u de diferencia. La causa es que los UUID de three consumen Math.random en momentos que dependen de la carga (rcLoad 47769 contra 47809). Lo arreglé mandando generateUUID a un flujo aparte, congelando rAF y volviendo a sembrar antes del __pose. Después: 20 de 20 personas idénticas en t = 0 y t = 8 s (base, Nara, semilla 11). Repetí además las 28 cargas enteras y la gente apuntada salió idéntica en 121 de 121 fotogramas en todas.",
+   "Las PNG repetidas no siempre son idénticas byte a byte. En la escena 03 X, fotograma 0, difieren 19 píxeles de 2.073.600 (diferencia máxima de 16 niveles, junto al punto de fuga). Es ruido de rasterizado de la GPU, no de la gente.",
+   "La escena 5 (Nara, 13:00) sale idéntica en X e Y durante los 60 s: la pista no se dispara. Sirve de control, pero no aporta comparación.",
+   "El reloj corre a 0,05 h por segundo, así que los 68 s suben 3,4 h la hora del juego (8:00 → 11:24). Los colegiales de las 8:00 se van hacia las 9:15. El LEEME da la hora inicial.",
+   "El zoom sigue el criterio pedido (donde más gente visible hay), no donde difieren los lados. En las escenas 2, 8, 12, 13 y 14 caen pocas de las diferencias dentro del recorte; por ejemplo, en la 13 son 6 de 213 muestras. En la serie completa sí se ven. En Nara (1, 3, 4, 6) el recorte cae en el grupo de colegiales.",
+   "Dōtonbori a las 22:00 no tiene a nadie lo bastante grande. Para que un adulto mida 60 px hubo que ampliar 4,7×, así que el zoom sale muy pixelado.",
+   "No cambié la distancia en ninguna escena: en todas entra gente en cuadro (en la serie, de 6 a 42 personas visibles según la escena).",
+   "Llegada de Nagoya: la tarea decía unos 30 km/h y lo apliqué así: 30 km/h constantes durante los 8 s previos y frenada lineal de 30 a 0 en 20 s, parando en t = 20 s de la captura. El medidor anterior usaba 45→0 en 14 s.",
+   "Las hojas de serie van en 2 columnas × 3 filas, no en 3 columnas × 2 filas, para que quepan los fotogramas de 960×540 sin pasar de 2000 px (1928×1636).",
+   "En privado/raw quedan unos 6,5 GB de fotogramas en bruto (1920×1080 cada 0,5 s), por si hay que volver a montar."
+  ],
+  "notasPorEscena": [
+   {
+    "k": 1,
+    "nota": "Nara, 8:00. Cámara de cabina parada en el andén (distancia 0). El recorte del zoom cae en el grupo de colegiales de la derecha (6 por fotograma); los adultos que cambian entre los lados quedan en parte fuera del recorte."
+   },
+   {
+    "k": 2,
+    "nota": "Nara, 8:00. El zoom cae en el lado izquierdo, ampliado 3×. Solo 36 de las 176 muestras visibles que difieren entre X e Y caen dentro del recorte."
+   },
+   {
+    "k": 3,
+    "nota": "Nara, 8:12. El zoom cae en el grupo de colegiales, ampliado 1,3×."
+   },
+   {
+    "k": 4,
+    "nota": "Nara, 8:24. Zoom sobre los colegiales, ampliado 1,4×. El cine va de t = 0 a 5,5 s."
+   },
+   {
+    "k": 5,
+    "nota": "Nara, 13:00. X e Y son IDÉNTICOS: la posición de toda la gente coincide en los 121 fotogramas. La pista no se disparó en esta escena, así que funciona como control."
+   },
+   {
+    "k": 6,
+    "nota": "Nara, 14:30. Zoom sobre el grupo de colegiales, ampliado 1,3×."
+   },
+   {
+    "k": 7,
+    "nota": "Tokio, 8:00. Zoom 3× con unas 13 personas por fotograma. Revisé zoom-1 de X y de Y: el encuadre es el mismo y se distingue a cada persona."
+   },
+   {
+    "k": 8,
+    "nota": "Tokio, 13:00. Zoom 3×. Solo 39 de las 283 muestras que difieren caen dentro del recorte."
+   },
+   {
+    "k": 9,
+    "nota": "Nagoya, 8:00, LLEGADA. El tren va a 30 km/h constantes durante los 8 s previos (en t = 0 está a 96 u del andén) y luego frena de 30 a 0 hasta parar en t = 20 s. El zoom es un rectángulo fijo de pantalla, así que en t = 15–20 s el fondo todavía se mueve, igual en los dos lados."
+   },
+   {
+    "k": 10,
+    "nota": "Nagoya, 14:30, parado en el andén. Zoom 3×."
+   },
+   {
+    "k": 11,
+    "nota": "Takayama, 13:00. Zoom 3× recentrado. Revisé zoom-2 de Y: se ve gente andando junto a la valla."
+   },
+   {
+    "k": 12,
+    "nota": "Dōtonbori, 22:00, de noche. Ningún adulto pasaba de unos 20 px, así que el zoom se amplía 4,7× (adultos de unos 14 px de origen). La imagen sale pixelada, pero se distingue a cada persona y su movimiento (revisé cine de Y)."
+   },
+   {
+    "k": 13,
+    "nota": "Kawasaki, 8:00. Zoom 2,3×. Solo 6 de las 213 muestras que difieren caen dentro del recorte."
+   },
+   {
+    "k": 14,
+    "nota": "Shinsekai, 13:00. Poca gente a la vista (6–14 personas) y los lados divergen tarde (t ≈ 34 s); solo 21 muestras visibles difieren en los 30 s centrales."
+   }
+  ]
+ }
+}

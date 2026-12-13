@@ -9,7 +9,7 @@
 // stations feel related in style yet none repeats identically or sounds
 // perfectly mechanical.
 
-import { mulberry32 } from '../game/Rng'
+import { mulberry32 } from '../game/Rng.ts'
 
 const MAJOR_PENTATONIC = [0, 2, 4, 7, 9] // bright, "ekimelo"-style scale
 const PASSING_SEMITONES = [5, 11] // color tones used sparingly, off the main scale, on weak beats

@@ -1,0 +1,1304 @@
+{
+ "que": "Coste de la entrega «personajes 2D» en su commit definitivo: integrado 61b47a6 (localhost:5400) contra publicado 3e39ec6 (localhost:5403), servidos a la vez, en parejas alternando el orden. Más una tanda de CPU a tres árboles con 2413d75 (la base de la medida anterior) servido aparte.",
+ "fecha": "2026-12-11",
+ "integrado": "61b47a6 (rc-0.2.4), dev en localhost:5400",
+ "publicado": "3e39ec6 (main, en producción), dev en localhost:5403 desde .claude/worktrees/pub-5d231f7",
+ "metodo": {
+  "comun": "Un único chrome-headless-shell (Playwright 1228) por CDP en 127.0.0.1:9861 (9862 para memoria de producción), con --mute-audio, --use-angle=metal y ventana 800×370 a DPR 1. Cada pasada va en una pestaña NUEVA (Target.createTarget) tras Storage.clearDataForOrigin, con la URL ?canon&capture. Orden P-I en rondas pares, I-P en impares (con tres variantes, rotación). Son los guiones de final6/coste/tools copiados, sin cambios de medida salvo lo que se dice abajo (tools/run.mjs, s_gpu_noon.js, s_gpu_night.js, s_gpu_arr.js, s_cpu.js, s_boot.js, s_mem.js, prodsnap.mjs, devsnap.mjs, agg9.py, agg_cpu3.py, compose.py). Crudos en raw/<serie>/rN-<P|I|Ioff|B>.json; carga en raw/carga.txt.",
+  "gpuMediodia": "__table(): cabina, 13:00, 11 estaciones, 9 muestras por pose (gpuMs = la muestra más rápida); suma de las 11 poses; 8 parejas.",
+  "gpuNoche": "__table(): cabina, 22:00, 6 paradas de ciudad, 15 muestras; suma; 8 parejas.",
+  "gpuLlegada": "__measure con __pose({station, distance: 40 y 55, camera: cab, hour: 8, hud: false}) en tokyo, nagoya, susukino, dotonbori, hiroshima y takayama (12 poses). Primero una pasada de enlace (pose + __advance(60)) y después pose + __advance(300) + __measure({samples: 15}). Por pose se anotan las personas presentes, las que caen en el frustum y los niños (filas 9 y 10) en el frustum, sin oclusión. La suma se da con las 12 poses y sin tokyo-40, que es bimodal en los dos árboles.",
+  "cpu": "Passengers.update envuelto en la página, y también updateStreet y updatePlatformLife. Por pose: __pose y 600 × __advance(1); 9 poses; 6 pasadas por árbol alternando. NOVEDAD frente a la serie de 2413d75: la página va crossOriginIsolated (COOP/COEP inyectados por CDP Fetch solo al documento, sin tocar el repo), así que performance.now tiene 5 µs de resolución. El p99 y el máximo ya no salen en escalones de 100 µs. Se dan también sin los 60 primeros frames tras __pose.",
+  "arranque": "(await import('/src/game/buildTimes.ts')).buildTimes() 2 s después del arnés, más data-street-night → ms. 8 rondas rotando P, I e I con &npclife=off&kids=off.",
+  "memoria": "Dev: arrays de __game.passengers.occluder (tools/mem.js ampliado en s_mem.js), 3 parejas. Producción: build del repo /Users/clickcom/tokyo-loop/dist (61b47a6) copiado a prod/serveI/tokyo-loop. Publicado: build de 3e39ec6 hecho con vite build desde un git archive en prod/src-3e39ec6 (node_modules clonado; nada escrito en el repo), en prod/serveP/tokyo-loop. Cada uno se sirve por turnos en localhost:5466/tokyo-loop/?canon con python http.server, en un contexto de navegador nuevo por pasada: en la primera tanda el service worker de un build servía al otro y se descartó. Se esperan 20 s tras el canvas, HeapProfiler.collectGarbage ×2 y una instantánea del heap, sumando los nodos «system / JSArrayBufferData» (memoria de los typed arrays) más Runtime.getHeapUsage. 4 parejas. El método se validó en dev (devsnap.mjs): ve la rejilla retenida a propósito."
+ },
+ "detalle": "Por pose, por pasada y por clave: agregado.json y cpu-3arboles.json, en esta misma carpeta. Crudos en raw/.",
+ "gpuMediodia": {
+  "parejas": 8,
+  "orden": [
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P"
+  ],
+  "publicado": [
+   6.652,
+   6.537,
+   6.748,
+   6.697,
+   6.692,
+   6.695,
+   6.572,
+   6.693
+  ],
+  "integrado": [
+   6.564,
+   6.933,
+   6.689,
+   6.725,
+   6.72,
+   6.553,
+   6.751,
+   6.692
+  ],
+  "diferenciaPorPareja%": [
+   -1.32,
+   6.06,
+   -0.87,
+   0.42,
+   0.42,
+   -2.12,
+   2.72,
+   -0.01
+  ],
+  "medianaDiferencia%": 0.2,
+  "rangoDiferencia%": [
+   -2.12,
+   6.06
+  ],
+  "integradoMasCaroEn": "4 de 8 parejas",
+  "dispersionPublicado": {
+   "min": 6.537,
+   "max": 6.748,
+   "mediana": 6.692,
+   "rangoRelativo%": 3.2
+  },
+  "dispersionIntegrado": {
+   "min": 6.553,
+   "max": 6.933,
+   "mediana": 6.706,
+   "rangoRelativo%": 5.7
+  },
+  "unidad": "ms de GPU, suma de poses",
+  "sinTokyo": "tokyo es la primera pose medida en cada página y es bimodal en los dos árboles (P 0,564–0,766; I 0,583–0,769 ms). Sin ella: diferencias por pareja [1,3, 4,09, −0,84, 0,64, 0,52, −1,11, −0,43, 0,34] %, mediana +0,43 %, más caro en 5 de 8.",
+  "trianguloYDraws": "+60 triángulos por pose en el integrado; nara 13:00 136→130 draws (agregado.json gpuMediodia.drawsYTriangulos_r0)"
+ },
+ "gpuNoche": {
+  "parejas": 8,
+  "orden": [
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P"
+  ],
+  "publicado": [
+   3.125,
+   3.127,
+   3.231,
+   3.24,
+   3.192,
+   3.138,
+   3.133,
+   3.175
+  ],
+  "integrado": [
+   3.111,
+   3.159,
+   3.134,
+   3.184,
+   3.242,
+   3.258,
+   3.17,
+   3.238
+  ],
+  "diferenciaPorPareja%": [
+   -0.45,
+   1.02,
+   -3,
+   -1.73,
+   1.57,
+   3.82,
+   1.18,
+   1.98
+  ],
+  "medianaDiferencia%": 1.1,
+  "rangoDiferencia%": [
+   -3,
+   3.82
+  ],
+  "integradoMasCaroEn": "5 de 8 parejas",
+  "dispersionPublicado": {
+   "min": 3.125,
+   "max": 3.24,
+   "mediana": 3.156,
+   "rangoRelativo%": 3.6
+  },
+  "dispersionIntegrado": {
+   "min": 3.111,
+   "max": 3.258,
+   "mediana": 3.177,
+   "rangoRelativo%": 4.6
+  },
+  "unidad": "ms de GPU, suma de poses",
+  "porPoseMayorDiferencia": "dotonbori +3,8 % de mediana, pero bimodal en los dos árboles (P 0,499–0,661; I 0,503–0,679 ms)"
+ },
+ "gpuLlegada": {
+  "parejas": 8,
+  "orden": [
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P"
+  ],
+  "publicado": [
+   6.863,
+   6.926,
+   7.056,
+   7.158,
+   7.04,
+   7.083,
+   7.047,
+   7.102
+  ],
+  "integrado": [
+   6.932,
+   6.9,
+   6.84,
+   7.05,
+   7.096,
+   6.841,
+   6.938,
+   6.921
+  ],
+  "diferenciaPorPareja%": [
+   1.01,
+   -0.38,
+   -3.06,
+   -1.51,
+   0.8,
+   -3.42,
+   -1.55,
+   -2.55
+  ],
+  "medianaDiferencia%": -1.53,
+  "rangoDiferencia%": [
+   -3.42,
+   1.01
+  ],
+  "integradoMasCaroEn": "2 de 8 parejas",
+  "dispersionPublicado": {
+   "min": 6.863,
+   "max": 7.158,
+   "mediana": 7.051,
+   "rangoRelativo%": 4.2
+  },
+  "dispersionIntegrado": {
+   "min": 6.84,
+   "max": 7.096,
+   "mediana": 6.927,
+   "rangoRelativo%": 3.7
+  },
+  "unidad": "ms de GPU, suma de poses",
+  "sinTokyo40": {
+   "parejas": 8,
+   "orden": [
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P"
+   ],
+   "publicado": [
+    6.255,
+    6.247,
+    6.293,
+    6.252,
+    6.253,
+    6.31,
+    6.275,
+    6.298
+   ],
+   "integrado": [
+    6.232,
+    6.315,
+    6.257,
+    6.266,
+    6.315,
+    6.236,
+    6.342,
+    6.334
+   ],
+   "diferenciaPorPareja%": [
+    -0.37,
+    1.09,
+    -0.57,
+    0.22,
+    0.99,
+    -1.17,
+    1.07,
+    0.57
+   ],
+   "medianaDiferencia%": 0.39,
+   "rangoDiferencia%": [
+    -1.17,
+    1.09
+   ],
+   "integradoMasCaroEn": "5 de 8 parejas",
+   "dispersionPublicado": {
+    "min": 6.247,
+    "max": 6.31,
+    "mediana": 6.265,
+    "rangoRelativo%": 1
+   },
+   "dispersionIntegrado": {
+    "min": 6.232,
+    "max": 6.342,
+    "mediana": 6.29,
+    "rangoRelativo%": 1.7
+   }
+  },
+  "tokyo40": {
+   "publicadoMs": [
+    0.608,
+    0.679,
+    0.763,
+    0.906,
+    0.787,
+    0.773,
+    0.772,
+    0.804
+   ],
+   "integradoMs": [
+    0.7,
+    0.585,
+    0.583,
+    0.784,
+    0.781,
+    0.605,
+    0.596,
+    0.587
+   ],
+   "nota": "bimodal en los dos árboles (≈0,58–0,61 o ≈0,77–0,91 ms); fuera de la mediana"
+  },
+  "enCuadro": "Personas en el frustum por pose (mediana de 8 cargas, sin oclusión), P→I: tokyo-55 58,5→106,5; nagoya-40 74,5→99,5; susukino-40 64,5→73; dotonbori-55 97→108,5; hiroshima-40 74→81; takayama-55 51→66. Niños en el frustum en el integrado: 8–15 por pose (0 en lo publicado). Por pose: agregado.json gpuLlegada.personas_presentes_enFrustum_ninosEnFrustum."
+ },
+ "cpu": {
+  "reloj": "crossOriginIsolated, resolución 5 µs",
+  "mediaDeLas9PosesUs": {
+   "parejas": 6,
+   "orden": [
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P"
+   ],
+   "publicado": [
+    10.09,
+    10.82,
+    10.9,
+    10.93,
+    10.35,
+    10.49
+   ],
+   "integrado": [
+    24.41,
+    24.59,
+    26.18,
+    26.09,
+    25.76,
+    24.13
+   ],
+   "diferenciaPorPareja%": [
+    141.89,
+    127.32,
+    140.17,
+    138.85,
+    148.85,
+    130.03
+   ],
+   "medianaDiferencia%": 139.51,
+   "rangoDiferencia%": [
+    127.32,
+    148.85
+   ],
+   "integradoMasCaroEn": "6 de 6 parejas",
+   "dispersionPublicado": {
+    "min": 10.092,
+    "max": 10.925,
+    "mediana": 10.653,
+    "rangoRelativo%": 7.8
+   },
+   "dispersionIntegrado": {
+    "min": 24.125,
+    "max": 26.179,
+    "mediana": 25.174,
+    "rangoRelativo%": 8.2
+   }
+  },
+  "calle_updateStreet_mediaDe9PosesUs": {
+   "parejas": 6,
+   "orden": [
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P"
+   ],
+   "publicado": [
+    7.45,
+    8,
+    8.18,
+    8.18,
+    7.69,
+    7.76
+   ],
+   "integrado": [
+    21.96,
+    22.13,
+    23.6,
+    23.55,
+    23.32,
+    21.36
+   ],
+   "diferenciaPorPareja%": [
+    194.99,
+    176.79,
+    188.44,
+    188.06,
+    203.31,
+    175.41
+   ],
+   "medianaDiferencia%": 188.25,
+   "rangoDiferencia%": [
+    175.41,
+    203.31
+   ],
+   "integradoMasCaroEn": "6 de 6 parejas",
+   "dispersionPublicado": {
+    "min": 7.445,
+    "max": 8.183,
+    "mediana": 7.876,
+    "rangoRelativo%": 9.4
+   },
+   "dispersionIntegrado": {
+    "min": 21.362,
+    "max": 23.604,
+    "mediana": 22.725,
+    "rangoRelativo%": 9.9
+   }
+  },
+  "vidaAnden_updatePlatformLife_integradoUs_porPasada": [
+   0.94,
+   0.92,
+   1.07,
+   0.97,
+   0.96,
+   1.14
+  ],
+  "frameArnesMedianaMs_mediaDe9Poses": {
+   "parejas": 6,
+   "orden": [
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P"
+   ],
+   "publicado": [
+    0.595,
+    0.5989,
+    0.5961,
+    0.605,
+    0.6072,
+    0.6089
+   ],
+   "integrado": [
+    0.5983,
+    0.6039,
+    0.6067,
+    0.6089,
+    0.6133,
+    0.6122
+   ],
+   "diferenciaPorPareja%": [
+    0.56,
+    0.83,
+    1.77,
+    0.64,
+    1.01,
+    0.55
+   ],
+   "medianaDiferencia%": 0.73,
+   "rangoDiferencia%": [
+    0.55,
+    1.77
+   ],
+   "integradoMasCaroEn": "6 de 6 parejas",
+   "dispersionPublicado": {
+    "min": 0.595,
+    "max": 0.609,
+    "mediana": 0.602,
+    "rangoRelativo%": 2.3
+   },
+   "dispersionIntegrado": {
+    "min": 0.598,
+    "max": 0.613,
+    "mediana": 0.608,
+    "rangoRelativo%": 2.5
+   }
+  },
+  "p99Us_sin60primeros_min_mediana_max": {
+   "P": [
+    10,
+    25,
+    50
+   ],
+   "I": [
+    30,
+    60,
+    120
+   ]
+  },
+  "maxUs_sin60primeros_min_mediana_max": {
+   "P": [
+    10,
+    35,
+    365
+   ],
+   "I": [
+    40,
+    85,
+    860
+   ]
+  },
+  "maxNota": "El máximo del integrado llega a 860 µs (nagoya-8, una pasada); en nagoya-8 y tokyo-8 suele estar entre 95 y 405 µs. El publicado tiene picos sueltos de 305–365 µs (uno por pasada en distintas poses), probablemente GC.",
+  "porPoseMedianaUs": {
+   "nagoya-8": {
+    "P": 14.5,
+    "I": 42.8,
+    "calleP": 13.1,
+    "calleI": 37.8,
+    "masCaro": "6 de 6 parejas"
+   },
+   "nagoya-13": {
+    "P": 11.3,
+    "I": 30,
+    "calleP": 10.4,
+    "calleI": 26.6,
+    "masCaro": "6 de 6 parejas"
+   },
+   "tokyo-8": {
+    "P": 9.3,
+    "I": 34.9,
+    "calleP": 8.4,
+    "calleI": 31.9,
+    "masCaro": "6 de 6 parejas"
+   },
+   "dotonbori-22": {
+    "P": 9.1,
+    "I": 21.1,
+    "calleP": 8.5,
+    "calleI": 19.4,
+    "masCaro": "6 de 6 parejas"
+   },
+   "susukino-13": {
+    "P": 7.7,
+    "I": 25.7,
+    "calleP": 7.1,
+    "calleI": 23.5,
+    "masCaro": "6 de 6 parejas"
+   },
+   "nishiki-13": {
+    "P": 7.4,
+    "I": 13.1,
+    "calleP": 6.8,
+    "calleI": 11.5,
+    "masCaro": "6 de 6 parejas"
+   },
+   "takayama-8": {
+    "P": 2.4,
+    "I": 25.7,
+    "calleP": 1.7,
+    "calleI": 23.6,
+    "masCaro": "6 de 6 parejas"
+   },
+   "nara-13": {
+    "P": 24,
+    "I": 10.3,
+    "calleP": 6.4,
+    "calleI": 8.3,
+    "masCaro": "0 de 6 parejas"
+   },
+   "kawasaki-16": {
+    "P": 8.7,
+    "I": 27.2,
+    "calleP": 7.9,
+    "calleI": 25.5,
+    "masCaro": "6 de 6 parejas"
+   }
+  },
+  "notaPoses": "nara-13 es la única pose más barata en el integrado (24,0→10,3 µs: lo publicado actualiza ahí las figuras híbridas 3D). takayama-8 del integrado es bimodal (2 de 6 pasadas en 13,1 y 10,8 µs).",
+  "frente2413d75_mismaTanda": {
+   "nota": "Misma tanda: 6 rondas rotando P,I,B (P=3e39ec6 en 5403, I=61b47a6 en 5400, B=2413d75 servido en dev desde una copia git archive en localhost:5468). Reloj fino (crossOriginIsolated, 5 µs). Media de las 9 poses, µs por frame.",
+   "update": {
+    "P": [
+     11.359,
+     10.769,
+     10.447,
+     10.508,
+     10.298,
+     10.713
+    ],
+    "P_mediana": 10.61,
+    "I": [
+     26.891,
+     26.089,
+     25.39,
+     24.581,
+     26.785,
+     25.46
+    ],
+    "I_mediana": 25.774,
+    "B": [
+     23.868,
+     21.888,
+     22.305,
+     22.142,
+     21.274,
+     22.706
+    ],
+    "B_mediana": 22.224,
+    "I_vs_B_%": [
+     12.7,
+     19.2,
+     13.8,
+     11,
+     25.9,
+     12.1
+    ],
+    "I_vs_B_mediana%": 13.2,
+    "I_vs_P_%": [
+     136.7,
+     142.3,
+     143,
+     133.9,
+     160.1,
+     137.7
+    ],
+    "I_vs_P_mediana%": 140,
+    "B_vs_P_%": [
+     110.1,
+     103.3,
+     113.5,
+     110.7,
+     106.6,
+     112
+    ],
+    "B_vs_P_mediana%": 110.4
+   },
+   "updateStreet": {
+    "P": [
+     8.654,
+     7.997,
+     7.767,
+     7.742,
+     7.521,
+     8.025
+    ],
+    "P_mediana": 7.882,
+    "I": [
+     24.448,
+     23.224,
+     22.397,
+     21.996,
+     24.14,
+     22.832
+    ],
+    "I_mediana": 23.028,
+    "B": [
+     21.065,
+     19.339,
+     19.818,
+     19.741,
+     18.802,
+     20.32
+    ],
+    "B_mediana": 19.779,
+    "I_vs_B_%": [
+     16.1,
+     20.1,
+     13,
+     11.4,
+     28.4,
+     12.4
+    ],
+    "I_vs_B_mediana%": 14.6,
+    "I_vs_P_%": [
+     182.5,
+     190.4,
+     188.4,
+     184.1,
+     221,
+     184.5
+    ],
+    "I_vs_P_mediana%": 186.4,
+    "B_vs_P_%": [
+     143.4,
+     141.8,
+     155.2,
+     155,
+     150,
+     153.2
+    ],
+    "B_vs_P_mediana%": 151.6
+   },
+   "frameArnesMs": {
+    "P": [
+     0.601,
+     0.604,
+     0.602,
+     0.603,
+     0.616,
+     0.603
+    ],
+    "P_mediana": 0.603,
+    "I": [
+     0.612,
+     0.653,
+     0.609,
+     0.616,
+     0.614,
+     0.648
+    ],
+    "I_mediana": 0.615,
+    "B": [
+     0.606,
+     0.609,
+     0.619,
+     0.609,
+     0.607,
+     0.611
+    ],
+    "B_mediana": 0.609,
+    "I_vs_B_%": [
+     1,
+     7.1,
+     -1.7,
+     1.1,
+     1.3,
+     6.1
+    ],
+    "I_vs_B_mediana%": 1.2,
+    "I_vs_P_%": [
+     1.8,
+     8.1,
+     1.1,
+     2.2,
+     -0.2,
+     7.5
+    ],
+    "I_vs_P_mediana%": 2,
+    "B_vs_P_%": [
+     0.7,
+     0.9,
+     2.9,
+     1.1,
+     -1.4,
+     1.3
+    ],
+    "B_vs_P_mediana%": 1
+   }
+  }
+ },
+ "arranque": {
+  "publicado": {
+   "streetMs": [
+    111.1,
+    109.3,
+    112,
+    110.2,
+    110.3,
+    110.3,
+    107.3,
+    111.9
+   ],
+   "streetMediana": 110.3,
+   "streetNight_plan_street_Ms": [
+    32.5,
+    31.9,
+    33.8,
+    32.3,
+    31.6,
+    31.5,
+    33,
+    32.9
+   ],
+   "planMediana": 32.4,
+   "streetNight_rejilla_grid_Ms": [
+    43.7,
+    43.5,
+    48.1,
+    44.2,
+    44.3,
+    44.7,
+    45.1,
+    44.7
+   ],
+   "rejillaMediana": 44.5,
+   "frontsMediana": 19.7,
+   "sodeMediana": 14.3,
+   "restoMediana": 1390.2,
+   "buildMsPorClave_mediana": {
+    "cabBake": 0.2,
+    "fabric": 797.5,
+    "groves": 83.3,
+    "ridge": 34.7,
+    "nearRow": 121.1,
+    "parcels": 348.6,
+    "facStatic": 3.2,
+    "street": 110.3
+   }
+  },
+  "integrado": {
+   "streetMs": [
+    225.8,
+    231.1,
+    237.8,
+    230.9,
+    242.3,
+    229.5,
+    233.5,
+    241.5
+   ],
+   "streetMediana": 232.3,
+   "streetNight_plan_street_Ms": [
+    143.6,
+    144.2,
+    146,
+    143.2,
+    144.9,
+    142.2,
+    144.1,
+    143
+   ],
+   "planMediana": 143.8,
+   "streetNight_rejilla_grid_Ms": [
+    53.9,
+    53.7,
+    57.1,
+    54.5,
+    62.8,
+    53.8,
+    55.3,
+    64.1
+   ],
+   "rejillaMediana": 54.9,
+   "frontsMediana": 19.7,
+   "sodeMediana": 14.1,
+   "restoMediana": 1391.5,
+   "buildMsPorClave_mediana": {
+    "cabBake": 0.3,
+    "fabric": 801.5,
+    "groves": 79.8,
+    "ridge": 34.2,
+    "nearRow": 120.6,
+    "parcels": 350.9,
+    "facStatic": 3.2,
+    "street": 232.3
+   }
+  },
+  "integradoVidaYNinosApagados": {
+   "streetMs": [
+    103.6,
+    104.1,
+    106.2,
+    104.2,
+    105.5,
+    104.4,
+    99.9,
+    123.3
+   ],
+   "streetMediana": 104.3,
+   "streetNight_plan_street_Ms": [
+    30.6,
+    31.3,
+    31.1,
+    31.9,
+    32.2,
+    31.7,
+    32.6,
+    39
+   ],
+   "planMediana": 31.8,
+   "streetNight_rejilla_grid_Ms": [
+    40.4,
+    38.9,
+    41.2,
+    38.8,
+    39.7,
+    38.4,
+    38.6,
+    45.4
+   ],
+   "rejillaMediana": 39.3,
+   "frontsMediana": 19.5,
+   "sodeMediana": 14.2,
+   "restoMediana": 1382.8,
+   "buildMsPorClave_mediana": {
+    "cabBake": 0.2,
+    "fabric": 798.8,
+    "groves": 82.3,
+    "ridge": 34.2,
+    "nearRow": 120.5,
+    "parcels": 344.8,
+    "facStatic": 3.3,
+    "street": 104.3
+   }
+  },
+  "street_integrado_vs_publicado": {
+   "parejas": 8,
+   "orden": [
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P"
+   ],
+   "publicado": [
+    111.1,
+    109.3,
+    112,
+    110.2,
+    110.3,
+    110.3,
+    107.3,
+    111.9
+   ],
+   "integrado": [
+    225.8,
+    231.1,
+    237.8,
+    230.9,
+    242.3,
+    229.5,
+    233.5,
+    241.5
+   ],
+   "diferenciaPorPareja%": [
+    103.24,
+    111.44,
+    112.32,
+    109.53,
+    119.67,
+    108.07,
+    117.61,
+    115.82
+   ],
+   "medianaDiferencia%": 111.88,
+   "rangoDiferencia%": [
+    103.24,
+    119.67
+   ],
+   "integradoMasCaroEn": "8 de 8 parejas",
+   "dispersionPublicado": {
+    "min": 107.3,
+    "max": 112,
+    "mediana": 110.3,
+    "rangoRelativo%": 4.3
+   },
+   "dispersionIntegrado": {
+    "min": 225.8,
+    "max": 242.3,
+    "mediana": 232.3,
+    "rangoRelativo%": 7.1
+   }
+  },
+  "street_integradoOff_vs_publicado": {
+   "parejas": 8,
+   "orden": [
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P"
+   ],
+   "publicado": [
+    111.1,
+    109.3,
+    112,
+    110.2,
+    110.3,
+    110.3,
+    107.3,
+    111.9
+   ],
+   "integrado": [
+    103.6,
+    104.1,
+    106.2,
+    104.2,
+    105.5,
+    104.4,
+    99.9,
+    123.3
+   ],
+   "diferenciaPorPareja%": [
+    -6.75,
+    -4.76,
+    -5.18,
+    -5.44,
+    -4.35,
+    -5.35,
+    -6.9,
+    10.19
+   ],
+   "medianaDiferencia%": -5.26,
+   "rangoDiferencia%": [
+    -6.9,
+    10.19
+   ],
+   "integradoMasCaroEn": "1 de 8 parejas",
+   "dispersionPublicado": {
+    "min": 107.3,
+    "max": 112,
+    "mediana": 110.3,
+    "rangoRelativo%": 4.3
+   },
+   "dispersionIntegrado": {
+    "min": 99.9,
+    "max": 123.3,
+    "mediana": 104.3,
+    "rangoRelativo%": 22.4
+   }
+  }
+ },
+ "memoria": {
+  "dev_occluderArraysMiB": {
+   "integrado": [
+    14.748,
+    14.748,
+    14.748
+   ],
+   "publicado": "sin occluder (no existe)",
+   "desglose": {
+    "start": 3.753,
+    "refs": 2.657,
+    "boxes": 4.126,
+    "tris": 0.095,
+    "shapes": 4.117,
+    "lowRef": null,
+    "lowTop": null,
+    "lowReady": null
+   },
+   "nota": "En dev la rejilla la retiene a propósito Passengers.occluder (medidor por rayo)."
+  },
+  "prod_arrayBufferDataMiB": {
+   "parejas": 4,
+   "orden": [
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P"
+   ],
+   "publicado": [
+    23.41,
+    23.41,
+    23.41,
+    23.41
+   ],
+   "integrado": [
+    23.6,
+    23.6,
+    23.6,
+    23.6
+   ],
+   "diferenciaPorPareja%": [
+    0.81,
+    0.81,
+    0.81,
+    0.81
+   ],
+   "medianaDiferencia%": 0.81,
+   "rangoDiferencia%": [
+    0.81,
+    0.81
+   ],
+   "integradoMasCaroEn": "4 de 4 parejas",
+   "dispersionPublicado": {
+    "min": 23.41,
+    "max": 23.41,
+    "mediana": 23.41,
+    "rangoRelativo%": 0
+   },
+   "dispersionIntegrado": {
+    "min": 23.6,
+    "max": 23.6,
+    "mediana": 23.6,
+    "rangoRelativo%": 0
+   }
+  },
+  "prod_heapUsedMiB": {
+   "parejas": 4,
+   "orden": [
+    "P-I",
+    "I-P",
+    "P-I",
+    "I-P"
+   ],
+   "publicado": [
+    17.05,
+    17.06,
+    17.05,
+    17.06
+   ],
+   "integrado": [
+    17.32,
+    17.31,
+    17.31,
+    17.32
+   ],
+   "diferenciaPorPareja%": [
+    1.58,
+    1.47,
+    1.52,
+    1.52
+   ],
+   "medianaDiferencia%": 1.52,
+   "rangoDiferencia%": [
+    1.47,
+    1.58
+   ],
+   "integradoMasCaroEn": "4 de 4 parejas",
+   "dispersionPublicado": {
+    "min": 17.05,
+    "max": 17.06,
+    "mediana": 17.055,
+    "rangoRelativo%": 0.1
+   },
+   "dispersionIntegrado": {
+    "min": 17.31,
+    "max": 17.32,
+    "mediana": 17.315,
+    "rangoRelativo%": 0.1
+   }
+  },
+  "prod_scripts": {
+   "P": [
+    "index-CWzm2qT1.js",
+    ""
+   ],
+   "I": [
+    "index-K2ktvt2C.js",
+    ""
+   ]
+  },
+  "validacionDelMetodoEnDev": {
+   "I": {
+    "arrayBufferDataMiB": 38.36,
+    "arrayBufferCount": 2330,
+    "mayoresDe1MiB": [
+     4.13,
+     4.12,
+     3.75,
+     2.66
+    ]
+   },
+   "P": {
+    "arrayBufferDataMiB": 23.43,
+    "arrayBufferCount": 2240,
+    "mayoresDe1MiB": []
+   }
+  }
+ },
+ "aviso": "Antes de empezar no quedaba ningún chrome-headless-shell de otro agente (pgrep vacío). En los logs, «otros chrome-headless: …» con una línea de zsh es mi propio pgrep, que se encuentra a sí mismo; no era un Chrome. Carga a 1 min al empezar cada serie (raw/carga.txt): mediodía 5,15, se esperó hasta 3,70; noche 3,35; llegada 4,15 → 3,13; cpu 6,55 con pico de 12,65 a las 01:08:03, entre series y sin Chrome mío vivo, se esperó hasta 3,85 a las 01:10:03; arranque 3,73; memoria dev 3,08; memoria de producción 3,35; cpu a tres árboles 2,45. La carga de 5,15 del principio coincide con mis dos `vite build`, hechos ANTES de las series. Durante las series la carga osciló entre 2 y 4: la máquina no estaba en reposo absoluto. La primera pose de cada página (tokyo en mediodía y tokyo-40 en llegada) es bimodal en LOS DOS árboles, como en la serie anterior. En CPU, takayama-8 del integrado sale bimodal (13,1 y 10,8 µs en 2 de 6 pasadas frente a 25–28 en las demás). La comparación con 2413d75 se hizo en la MISMA tanda, sirviendo 2413d75 en dev desde una copia git archive en localhost:5468. Ese servidor lo arranqué yo y lo paré al terminar. GPU de un Mac (Metal por ANGLE en headless), no de un teléfono. Todo en dev, salvo la memoria de producción.",
+ "_informe": {
+  "resumen": "Medí el coste del commit definitivo 61b47a6 (integrado, localhost:5400) contra lo publicado, 3e39ec6 (localhost:5403). Los dos se sirvieron a la vez y se midieron en parejas alternando el orden (P-I / I-P), cada pasada en una página nueva, con un solo chrome-headless-shell con --mute-audio. Comprobé antes que HEAD era 61b47a6. Antes de empezar no había ningún otro Chrome headless vivo.\n\nGPU (ms, suma de poses; ficheros raw/gpu*/, agregado.json):\n- Mediodía (11 estaciones, 8 parejas): publicado 6,537–6,748 ms, integrado 6,553–6,933 ms.\n  - Mediana de la diferencia +0,20 % (de −2,12 a +6,06 %); el integrado sale más caro en 4 de 8 parejas.\n  - El ruido dentro del mismo árbol es mayor: 3,2 % en el publicado y 5,7 % en el integrado.\n  - El +6,06 % sale de tokyo, la primera pose de cada página, que es bimodal en los dos árboles. Sin ella: +0,43 %, más caro en 5 de 8.\n- Noche (6 paradas de ciudad): mediana +1,1 % (de −3,0 a +3,82 %), más caro en 5 de 8. El ruido es del 3,6 % (P) y 4,6 % (I).\n- Llegada a las 8:00, 40 y 55 u antes del marcador, en 6 estaciones:\n  - Con las 12 poses: −1,53 %, más caro en 2 de 8.\n  - Sin tokyo-40, que es bimodal en los dos árboles (0,58–0,91 ms): +0,39 % (de −1,17 a +1,09 %), más caro en 5 de 8. El ruido aquí es del 1,0 % (P) y 1,7 % (I).\n  - Los sprites sí llenan el cuadro: en tokyo-55 hay 58,5 personas en el frustum en lo publicado y 106,5 en el integrado (mediana de 8 cargas, sin oclusión), con 8–15 niños en el frustum por pose.\n- Conclusión de GPU: ninguna diferencia supera el ruido. Draws y triángulos: +60 triángulos por pose; en nara, de 136 a 130 draws.\n\nCPU de Passengers.update (reloj fino de 5 µs con crossOriginIsolated; 9 poses × 600 frames; 6 pasadas por árbol):\n- Media de las 9 poses: publicado 10,09–10,93 µs (mediana 10,65), integrado 24,13–26,18 µs (mediana 25,17).\n  - Diferencia +127 a +149 %, mediana +139,5 %; más caro en 6 de 6 parejas.\n  - Unos +14,5 µs por frame, muy por encima del ruido (7,8 % y 8,2 %).\n- Casi todo es la calle (updateStreet): de 7,88 a 22,73 µs de mediana (+188 %). La vida del andén cuesta 0,92–1,14 µs.\n- Frente a 2413d75, en la misma tanda a tres árboles (cpu-3arboles.json, n=6):\n  - update: 2413d75 22,22 µs → 61b47a6 25,77 µs, +13,2 % de mediana (de +11,0 a +25,9 %), más caro en 6 de 6.\n  - Calle: 19,78 → 23,03 µs (+14,6 %).\n  - Es decir, la sexta vuelta y el remate encarecieron el update un 13 % sobre los 10,8 → 21,9 µs de entonces. Lo publicado en esa tanda dio 10,61 µs de mediana.\n- p99 sin los 60 primeros frames: publicado 10–50 µs (mediana 25), integrado 30–120 µs (mediana 60).\n- Máximo por frame: publicado hasta 365 µs, con picos sueltos; integrado hasta 860 µs (nagoya-8, una pasada).\n- Frame del arnés: 0,602 → 0,608 ms, +0,73 % de mediana (6 de 6), dentro del rango del propio árbol (2,3–2,5 %).\n- nara-13 es la única pose más barata en el integrado (24,0 → 10,3 µs), porque allí lo publicado anima las figuras 3D.\n\nArranque (buildMs.street, 8 pasadas por árbol):\n- Publicado: 107,3–112,0 ms (mediana 110,3). Integrado: 225,8–242,3 ms (mediana 232,3).\n  - +103 a +120 %, mediana +111,9 %; más caro en 8 de 8.\n  - Quedan unos 122 ms sobre lo publicado; no cambió frente a los ~233 ms de la sexta vuelta.\n- Desglose de data-street-night:\n  - Plan («street»): 32,4 → 143,8 ms.\n  - Rejilla («grid»): 44,5 → 54,9 ms.\n- Con &npclife=off&kids=off: 104,3 ms de mediana (−5,3 %, más caro en 1 de 8).\n- El resto de constructores no cambia (1390,2 frente a 1391,5 ms).\n\nMemoria:\n- En dev, el integrado retiene 14,748 MiB de arrays de la rejilla a propósito, en Passengers.occluder (3 de 3 cargas).\n- En el build de producción (dist del repo contra un build de 3e39ec6 hecho fuera del repo; instantánea del heap tras GC, 4 parejas):\n  - Búferes de typed arrays: 23,41 → 23,60 MiB (+0,19 MiB, +0,81 %).\n  - Heap JS: 17,05 → 17,31 MiB.\n  - La rejilla ya no queda retenida en producción.\n  - El método la detecta: en dev, la misma instantánea da 23,43 → 38,36 MiB.\n\nDe las tres cosas de la medida anterior, a mí solo me toca la (b), el arranque: 297,0 → 232,3 ms, frente a 110,3 publicado. La (a), superposiciones, y la (c), la colegiala de Nara, no son de coste y no las medí. Lo único que antes era más barato y ahora cuesta más es el update de la calle: +13 % sobre 2413d75.",
+  "veredicto": "«se puede publicar con lo declarado»: no hay coste de GPU medible en ninguna de las tres series, pero hay que declarar +122 ms de arranque (232,3 frente a 110,3 ms) y que Passengers.update pasa de ~10,7 a ~25,2 µs por frame (+139 %; +13 % sobre 2413d75), con picos de hasta 0,86 ms.",
+  "defectos": [
+   {
+    "titulo": "El arranque de la calle sigue costando el doble que lo publicado: +122 ms",
+    "gravedad": "declarar",
+    "donde": "src/game/streetLife.ts (planStreetSpots y ObstacleGrid), medido con buildMs.street",
+    "evidencia": "coste.json → arranque. Publicado 107,3–112,0 ms (mediana 110,3); integrado 225,8–242,3 ms (mediana 232,3). Mediana de la diferencia +111,9 % (de +103 a +120 %), más caro en 8 de 8 parejas; ruido dentro del árbol 4,3 % y 7,1 %. Plan («street») 32,4 → 143,8 ms; rejilla («grid») 44,5 → 54,9 ms. Con npclife=off&kids=off: 104,3 ms (−5,3 %). Sin cambio desde la sexta vuelta (~233 ms).",
+    "yaEstabaEnLoPublicado": false
+   },
+   {
+    "titulo": "Passengers.update cuesta ×2,4 lo publicado, y un 13 % más que 2413d75",
+    "gravedad": "declarar",
+    "donde": "Passengers.updateStreet / StreetLife.update (seguimiento y desvío, passBy)",
+    "evidencia": "coste.json → cpu. Media de las 9 poses: publicado 10,65 µs, integrado 25,17 µs de mediana; +139,5 % (de +127 a +149 %), más caro en 6 de 6. La calle: 7,88 → 22,73 µs. Misma tanda a tres árboles (cpu-3arboles.json): 2413d75 22,22 → 61b47a6 25,77 µs, +13,2 % (de +11,0 a +25,9 %), más caro en 6 de 6. El frame del arnés solo sube un 0,73 %, dentro del ruido (2,3–2,5 %).",
+    "yaEstabaEnLoPublicado": false
+   },
+   {
+    "titulo": "Picos por frame de update de hasta 0,86 ms en el integrado",
+    "gravedad": "menor",
+    "donde": "nagoya-8 y tokyo-8 a las 8:00 (calle con colegiales)",
+    "evidencia": "agregado.json → cpu.porPose: máximo sin los 60 primeros frames del integrado entre 40 y 860 µs (mediana 85); nagoya-8 da 120–860 y tokyo-8 95–405. El publicado da 10–365 µs (mediana 35), con picos sueltos de ~300–365. p99 del integrado 30–120 µs frente a 10–50.",
+    "yaEstabaEnLoPublicado": false
+   }
+  ],
+  "noMedido": [
+   "(a) La gente dibujada una encima de otra en la calle (pares a < 0,4 u ≥ 5 s): no es una medida de coste y no la repetí. Ningún dato mío sobre lo que queda de ella.",
+   "(c) La colegiala del andén de Nara que cambiaba a adulto al cruzar las 19:00: no la medí.",
+   "Visibilidad por rayo y confirmación por píxeles: el recuento de personas y niños «en el cuadro» de la serie de llegada es solo por frustum, sin oclusión.",
+   "Teléfono: toda la GPU y la CPU son de un Mac (Metal por ANGLE en Chrome headless).",
+   "GPU, CPU y arranque en el build de producción: solo la memoria se midió en producción.",
+   "measureUserAgentSpecificMemory no está disponible en chrome-headless-shell; la memoria de producción sale de la instantánea del heap (JSArrayBufferData) y de Runtime.getHeapUsage, no de la memoria total del proceso ni de la de la GPU.",
+   "Coste de CPU fuera de Passengers.update (por ejemplo el informe data-npc, que solo existe en dev).",
+   "Arranque y GPU de 2413d75 en esta tanda: solo se midió su CPU (cpu-3arboles.json)."
+  ]
+ },
+ "_verificacion": {
+  "veredicto": "se sostienen con correcciones",
+  "resumen": "Lo comprobé antes de medir: HEAD = 61b47a6. No había ningún chrome-headless-shell vivo de otro agente; mi runner lo anota en el log de cada serie (otrosChrome=[]). Usé un solo Chrome headless, siempre con --mute-audio, en 127.0.0.1:9863, y cada pasada en una pestaña nueva con el almacenamiento vaciado. Las parejas alternan P-I / I-P. Los guiones son míos, en t/ (vrun.mjs, g_common.js, g_noon.js, g_night.js, g_arr.js, g_platform.js, c_cpu.js, b_boot.js, agg.py). En las series de GPU el método es distinto del suyo:\n- mi pose avanza el reloj 120–300 frames antes de medir (ellos usan __table con la hora congelada);\n- cada página tira primero una medida de descarte.\nCrudos en raw/<serie>/pN-<P|I>.json, agregado en agregado-verif.json y carga en raw/carga.txt. Durante las series la carga a 1 min fue de 2 a 5; a las 01:36 había un backup de Time Machine en curso y en la segunda mitad de gpuLlegada2 llegó a 6,5. Paré solo mis Chrome; no queda ninguno vivo. No toqué los servidores.\n\nLo que se cae: el comprobante de commit. Los dos servidores dev dicen commit eb38a2b en __measure().context, porque vite calcula buildStamp al arrancar (10-dic 13:20) con cwd en el repo principal. Lo verifiqué por hash con ?raw de Passengers.ts, streetLife.ts, Game.ts y gfxFlags.ts (codigo-servido.txt): lo servido SÍ es 61b47a6 en 5400 y 3e39ec6 en 5403. Sus cifras valen; la etiqueta interna de dev no.\n\nGPU: lo confirmo, no hay coste medible. Con n=8 parejas:\n- Mediodía: +0,15 % de mediana de la diferencia (de −0,78 a +1,02), más caro en 5 de 8; ruido propio 0,7 % (P) y 2,4 % (I).\n- Noche: −0,02 % (de −0,68 a +0,85), 4 de 8.\n- Llegada a las 8:00 (tokyo, nagoya y dotonbori a 50 y 30 u): +0,76 % (de −0,66 a +2,09), 5 de 8, con ruido de 1,7–1,8 %. Hay una ligera tendencia positiva, dentro del ruido, igual que su +0,39 %.\n- Serie extra adversaria con la cámara de andén a las 8:00 en 5 estaciones, donde los sprites llenan el cuadro: −0,12 % (4 de 8), con 114–154 personas en el frustum en el integrado frente a 82–141 en el publicado.\n- Draws y triángulos, igual que ellos: +60 triángulos por pose; nara de 136 a 130 draws; susukino en andén de 154 a 148.\n- La «primera pose bimodal» que ellos excluyen es un artefacto de ser la primera __measure de la página. Con una medida de descarte, tokyo-13 da 0,545–0,575 (P) y 0,551–0,571 (I), sin bimodalidad. No cambia la conclusión.\n\nCPU de Passengers.update: lo confirmo, el coste es claro.\n- Mismo reloj de 5 µs con crossOriginIsolated. Medí 4 poses (nagoya-8, tokyo-8, susukino-13, kawasaki-16), 600 frames tras 60 de asentamiento, n=3.\n- Media de las 4 poses: P 9,90–10,30 µs (mediana 10,09), I 28,79–29,25 µs (mediana 29,13). Diferencia de +179 a +196 %, mediana +188,8 %; 3 de 3.\n- Calle: 9,07 → 26,68 µs.\n- p99: P 20–40 µs (mediana 25), I 50–105 µs (mediana 70).\n- Máximo: P hasta 355 µs; I hasta 810 µs, en nagoya-8 y en una de 3 pasadas (ellos, 860 µs, también en nagoya-8).\n- Frame del arnés: +1,79 % de mediana (3 de 3), dentro de unos 2 %.\n- Su +139,5 % es real para su mezcla de 9 poses, pero la diluyen nara-13 (donde el integrado es más barato) y las poses rurales. En poses de ciudad el aumento es de 2,9 a 3,2 veces lo publicado: unos +19–22 µs por frame, y nagoya-8 llega a 33–43 µs. Con sus propios crudos, en mis 4 poses: 9,97 → 32,21 µs (+223 %).\n\nArranque (buildMs.street, n=4 por árbol): lo confirmo.\n- Publicado 105,2–127,8 ms (mediana 108,7); integrado 222,5–234,5 ms (mediana 225,0). Diferencia de +74 a +115 %, mediana +110,6 %; 4 de 4. Quedan unos 116 ms (ellos dicen ~122).\n- Desglose: plan 31,6 → 139,2 ms, rejilla 43,7 → 53,4 ms; fronts y sode iguales. El resto de constructores no cambia (−0,65 %).\n\nLas 8 cifras de su JSON que elegí salen exactamente de sus crudos (comprobacion-8-cifras.txt), y también sus cifras de cpu-3arboles.json (P 10,61, B 22,22, I 25,77 µs).\n\nNo medido (noMedido):\n- Memoria, tanto en dev como en producción: no la repetí.\n- 2413d75 en CPU: no lo serví; solo recalculé sus crudos.\n- (a) superposiciones y (c) la colegiala de Nara: no son de coste.\n- En la serie de CPU no medí updatePlatformLife por separado.\n- Todo es GPU y CPU de un Mac en dev (Metal por ANGLE), no de un teléfono.\n\nConclusión sin rodeos: «sin coste de GPU medible» se sostiene. «+122 ms de arranque» se sostiene (yo mido +116 ms). «+139 % en Passengers.update» se sostiene solo como media de su mezcla de poses: hay que declarar que en ciudad es aproximadamente ×3, unos +20 µs por frame, con picos sueltos de unos 0,8 ms.",
+  "contrastes": [
+   {
+    "cifra": "GPU mediodía, mediana de la diferencia (11 estaciones, cabina, 13:00, 9 muestras)",
+    "suValor": "+0,20 % (de −2,12 a +6,06), más caro en 4 de 8; n=8",
+    "miValor": "+0,15 % (de −0,78 a +1,02), más caro en 5 de 8; n=8 (dos tandas de 4)",
+    "coincide": true,
+    "nota": "Ruido propio: P 0,7 %, I 2,4 %. Su método (__table, hora congelada, sin pose de descarte) es más ruidoso (3,2 / 5,7 %). Fichero: agregado-verif.json → gpuMediodia+gpuMediodia2"
+   },
+   {
+    "cifra": "GPU mediodía, suma de las poses (ms)",
+    "suValor": "P 6,537–6,748, I 6,553–6,933",
+    "miValor": "P 6,506–6,552 (mediana 6,527), I 6,458–6,617 (mediana 6,534)",
+    "coincide": true,
+    "nota": "Mis sumas salen algo más bajas y mucho más estrechas: no hay primera pose lenta. Misma conclusión"
+   },
+   {
+    "cifra": "GPU, «primera pose bimodal» (tokyo)",
+    "suValor": "bimodal en los dos árboles; la excluyen",
+    "miValor": "tokyo-13: P 0,545–0,575, I 0,551–0,571; tokyo-8-50: P 0,582–0,598, I 0,575–0,603 (n=8 cada uno), sin bimodalidad",
+    "coincide": false,
+    "nota": "Con una __measure de descarte al principio de cada página desaparece: es un artefacto de ser la primera medida de la página, no de tokyo. No cambia la conclusión de GPU"
+   },
+   {
+    "cifra": "GPU noche, mediana de la diferencia (6 paradas de ciudad, 22:00, 15 muestras)",
+    "suValor": "+1,1 % (de −3,0 a +3,82), 5 de 8; n=8",
+    "miValor": "−0,02 % (de −0,68 a +0,85), 4 de 8; n=8",
+    "coincide": true,
+    "nota": "Ruido propio: P 1,7 %, I 1,3 %. agregado-verif.json → gpuNoche+gpuNoche2"
+   },
+   {
+    "cifra": "GPU llegada a las 8:00, mediana de la diferencia",
+    "suValor": "+0,39 % sin tokyo-40 (de −1,17 a +1,09), 5 de 8 (6 estaciones a 40/55 u); n=8",
+    "miValor": "+0,76 % (de −0,66 a +2,09), 5 de 8 (tokyo, nagoya y dotonbori a 50/30 u, avanzando 300 frames); n=8",
+    "coincide": true,
+    "nota": "Ruido propio de 1,7–1,8 %: dentro del ruido, aunque con una ligera tendencia positiva en las dos medidas. En la segunda tanda la carga llegó a 6,5. agregado-verif.json → gpuLlegada+gpuLlegada2"
+   },
+   {
+    "cifra": "GPU con la cámara de andén a las 8:00 (serie extra mía: 5 estaciones donde los sprites llenan el cuadro)",
+    "suValor": "no medido",
+    "miValor": "−0,12 % (de −1,64 a +1,32), 4 de 8; personas en el frustum: I 114–154, P 82–141; n=8",
+    "coincide": true,
+    "nota": "Refuerza «sin coste de GPU» precisamente donde más gente hay en pantalla. agregado-verif.json → gpuAnden+gpuAnden2"
+   },
+   {
+    "cifra": "Draws y triángulos",
+    "suValor": "+60 triángulos por pose; nara de 136 a 130 draws",
+    "miValor": "+60 triángulos en todas las poses; nara-13 de 136 a 130 draws; susukino en andén de 154 a 148 draws",
+    "coincide": true
+   },
+   {
+    "cifra": "CPU de Passengers.update, media (µs por frame)",
+    "suValor": "P 10,65 → I 25,17 de mediana, +139,5 % (de +127 a +149), 6 de 6 (9 poses)",
+    "miValor": "P 10,09 → I 29,13 de mediana, +188,8 % (de +179 a +196), 3 de 3 (4 poses de ciudad o grandes: nagoya-8, tokyo-8, susukino-13, kawasaki-16)",
+    "coincide": false,
+    "nota": "Distinta mezcla de poses. Con sus crudos y en mis 4 poses: 9,97 → 32,21 µs (+223 %); mi I sale un 9,6 % más bajo que el suyo (su rango propio en esas poses: 29,55–32,82). El publicado coincide (10,09 frente a 9,97). Su +139 % está diluido por nara-13 y las poses rurales: en ciudad es aproximadamente ×3"
+   },
+   {
+    "cifra": "CPU de la calle (updateStreet)",
+    "suValor": "7,88 → 22,73 µs (+188 %)",
+    "miValor": "9,07 → 26,68 µs (+194 %), 3 de 3",
+    "coincide": true,
+    "nota": "Otras poses; la proporción coincide"
+   },
+   {
+    "cifra": "p99 de update sin asentamiento",
+    "suValor": "P 10–50 µs (mediana 25), I 30–120 µs (mediana 60)",
+    "miValor": "P 20–40 µs (mediana 25), I 50–105 µs (mediana 70)",
+    "coincide": true,
+    "nota": "Mis poses son de ciudad: no tengo el mínimo rural de 30"
+   },
+   {
+    "cifra": "Máximo de update por frame",
+    "suValor": "P hasta 365 µs, I hasta 860 µs (nagoya-8, una pasada)",
+    "miValor": "P hasta 355 µs (tokyo-8), I hasta 810 µs (nagoya-8, 1 de 3 pasadas; las otras 95 y 240 µs)",
+    "coincide": true
+   },
+   {
+    "cifra": "Frame del arnés",
+    "suValor": "+0,73 % (6 de 6), dentro de un ruido de 2,3–2,5 %",
+    "miValor": "+1,79 % de mediana (de +0,4 a +2,18), 3 de 3; ruido de 0,6 % (P) y 1,8 % (I)",
+    "coincide": true,
+    "nota": "Mis poses son más caras en update; la diferencia sigue siendo de unos 2 %"
+   },
+   {
+    "cifra": "Arranque, buildMs.street",
+    "suValor": "P 110,3 → I 232,3 ms de mediana, +111,9 %, 8 de 8",
+    "miValor": "P 108,7 (105,2–127,8) → I 225,0 (222,5–234,5) ms de mediana; +110,6 % de mediana de la diferencia, 4 de 4; n=4",
+    "coincide": true,
+    "nota": "Quedan unos 116 ms frente a sus ~122; dentro del ruido (P tiene un valor atípico de 127,8, con un rango del 20,8 %)"
+   },
+   {
+    "cifra": "Desglose del arranque: plan (streetNight.street)",
+    "suValor": "32,4 → 143,8 ms",
+    "miValor": "31,6 → 139,2 ms (I 137,1–144,2)",
+    "coincide": true
+   },
+   {
+    "cifra": "Desglose del arranque: rejilla (streetNight.grid)",
+    "suValor": "44,5 → 54,9 ms",
+    "miValor": "43,7 → 53,4 ms",
+    "coincide": true
+   },
+   {
+    "cifra": "Resto de constructores",
+    "suValor": "1390,2 frente a 1391,5 ms",
+    "miValor": "1376,1 frente a 1367,1 ms (−0,65 %)",
+    "coincide": true
+   },
+   {
+    "cifra": "8 cifras al azar de su agregado.json contra sus crudos",
+    "suValor": "gpuMediodia P[1]=6,537, I[1]=6,933; gpuNoche I[5]=3,258; llegada sin tokyo-40 P[2]=6,293; cpu I[2]=26,18; calle P[3]=8,18; arranque I streetMs[4]=242,3 y plan de mediana 143,8; Ioff streetMs[7]=123,3",
+    "miValor": "Todas idénticas, recalculadas desde raw/ (el plan sale 143,85). Extras: tokyo-55 con 58,5 / 106,5 personas en el frustum y máximo de 860 µs, también idénticos. cpu-3arboles: P 10,61, B 22,22, I 25,77",
+    "coincide": true,
+    "nota": "comprobacion-8-cifras.txt. Ojo: su «media de 9 poses» de CPU usa todos los frames (all.meanUs), sin quitar los 60 primeros"
+   }
+  ],
+  "correcciones": [
+   "CPU: hay que declarar el +139 % de Passengers.update como media de una mezcla de 9 poses que incluye nara-13, donde el integrado es más barato porque lo publicado anima figuras 3D, y poses rurales. En poses de ciudad (nagoya-8, tokyo-8, susukino-13, kawasaki-16) es aproximadamente ×2,9–3,2: 10,1 → 29,1 µs en mi medida (n=3) y 10,0 → 32,2 µs con sus crudos (n=6), es decir +19–22 µs por frame; nagoya-8 llega a 33–43 µs de media.",
+   "GPU: no hace falta excluir tokyo ni tokyo-40 por «bimodales». La bimodalidad es un efecto de ser la primera __measure de la página. Con una medida de descarte desaparece (tokyo-13 en 0,545–0,575 ms en los dos árboles, n=8). Su ruido de 3–6 % entre pasadas sale en buena parte de ahí; el mío es de 0,7–2,4 %. La conclusión no cambia.",
+   "Arranque: lo que queda es 116–122 ms según la tanda (yo mido 225,0 frente a 108,7 ms; ellos 232,3 frente a 110,3). Se puede declarar «unos +120 ms», no una cifra exacta a la décima.",
+   "El contexto de commit de __measure en estos dev dice eb38a2b en LOS DOS servidores, no 61b47a6 ni 3e39ec6. Lo servido sí es 61b47a6 y 3e39ec6 (hash de 4 fuentes vía ?raw, codigo-servido.txt). Quien use data-render-info, __measure().context o PerfLog de estos servidores como prueba del build tendrá la etiqueta equivocada; la identidad del árbol hay que demostrarla por contenido, no por esa etiqueta."
+  ],
+  "defectosNuevos": [
+   {
+    "titulo": "La etiqueta de commit de dev está desfasada y es la misma en los dos árboles",
+    "gravedad": "baja (herramienta de medida, no juego publicado)",
+    "evidencia": "__measure().context.commit = 'eb38a2b' en 5400 y en 5403 (raw/gpuMediodia/p*-P.json y p*-I.json, campo r.commit). vite.config.ts:101 hace buildStamp con execFileSync('git', ['rev-parse','--short','HEAD']) sin cwd, una sola vez al arrancar. Los dos vite arrancaron el 10-dic a las 13:20/13:22 con cwd /Users/clickcom/tokyo-loop (lsof), cuando HEAD era eb38a2b; el de 5403 sirve el worktree pero lee git del repo principal. El código servido coincide por hash con 61b47a6 y 3e39ec6 (codigo-servido.txt). En el build de producción no afecta si se construye desde su propio árbol."
+   },
+   {
+    "titulo": "Pico de Passengers.update de unos 0,8 ms en nagoya-8 en el integrado (reproducido, no nuevo)",
+    "gravedad": "baja a media (ya declarado por ellos como 0,86 ms)",
+    "evidencia": "raw/cpu/p*-I.json: el máximo en nagoya-8 es 95, 810 y 240 µs en 3 pasadas; el publicado no pasa de 65 µs en esa pose. Es un pico suelto, no sostenido (p99 85–105 µs). agregado-verif.json → cpu.porPose.nagoya-8"
+   }
+  ]
+ }
+}

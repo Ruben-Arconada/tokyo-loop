@@ -1,0 +1,69 @@
+{
+ "pares": {
+  "10": {
+   "pose": "kamakura-cab-day-4x3",
+   "x": "tanda4",
+   "y": "tanda2"
+  },
+  "11": {
+   "pose": "takayama-cab-day-4x3",
+   "x": "tanda4",
+   "y": "tanda2"
+  },
+  "12": {
+   "pose": "kiyomizu-exterior-dusk",
+   "x": "tanda4",
+   "y": "tanda2"
+  },
+  "13": {
+   "pose": "nishiki-cab-day",
+   "x": "tanda4",
+   "y": "tanda2"
+  },
+  "01": {
+   "pose": "tokyo-cab-day-4x3",
+   "x": "tanda2",
+   "y": "tanda4"
+  },
+  "02": {
+   "pose": "susukino-cab-day",
+   "x": "tanda2",
+   "y": "tanda4"
+  },
+  "03": {
+   "pose": "tokyo-platform-cctv",
+   "x": "tanda2",
+   "y": "tanda4"
+  },
+  "04": {
+   "pose": "dotonbori-cab-night",
+   "x": "tanda4",
+   "y": "tanda2"
+  },
+  "05": {
+   "pose": "nara-cab-day",
+   "x": "tanda4",
+   "y": "tanda2"
+  },
+  "06": {
+   "pose": "enoshima-exterior-day",
+   "x": "tanda4",
+   "y": "tanda2"
+  },
+  "07": {
+   "pose": "fukuoka-cab-day-4x3",
+   "x": "tanda4",
+   "y": "tanda2"
+  },
+  "08": {
+   "pose": "nagoya-cab-day",
+   "x": "tanda4",
+   "y": "tanda2"
+  },
+  "09": {
+   "pose": "nagoya-cab-night",
+   "x": "tanda2",
+   "y": "tanda4"
+  }
+ }
+}

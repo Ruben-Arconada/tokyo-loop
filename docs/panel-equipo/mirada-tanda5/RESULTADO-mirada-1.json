@@ -1,0 +1,1299 @@
+{
+ "todo": {
+  "on": 27,
+  "off": 8,
+  "igual": 4,
+  "medianaGlobal": 11,
+  "poses": {
+   "kiyomizu-exterior-dusk": {
+    "on": 2,
+    "off": 0,
+    "igual": 1,
+    "magnitudes": [
+     10.5,
+     10,
+     10.5
+    ],
+    "mediana": 10.5,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: Casi idénticas. En x las cajas del primer plano (bloques de los tejados o de los patios) son de un gris claro que brilla demasiado para el atardecer y parecen bloques blancos pegados; en y son oscuras y se integran en la luz.",
+     "EQ jugador: Casi idénticas. Solo cambian unas cajas o armarios junto a la vía (grises claros en x, oscuros en y) y una casa de la izquierda que en y tiene la fachada más clara. No pesa en ninguna dirección.",
+     "ON ferro: Casi iguales. En x las cajas de la calle son blancas y llaman la atención como bloques sin acabar, y hay una mancha morada en el suelo a la izquierda. En y las cajas son oscuras y se integran mejor en el atardecer."
+    ]
+   },
+   "fukuoka-cab-day-4x3": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     11.5,
+     12,
+     11.5
+    ],
+    "mediana": 11.5,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: Misma vista de cabina; y tiene peatones en las aceras a ambos lados, lo que da algo de vida a una calle por lo demás vacía. Lo demás es igual.",
+     "ON jugador: y tiene peatones en la explanada de la izquierda y en la acera de la derecha. x está vacía. La ciudad parece algo más viva y el resto es igual.",
+     "ON ferro: En y hay peatones en las aceras de los dos lados de la vía y el solar de la izquierda tiene pavimento gris. El barrio parece más vivo y la vía queda igual de legible."
+    ]
+   },
+   "nishiki-cab-day": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     12.5,
+     12.5,
+     12.5
+    ],
+    "mediana": 12.5,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "ON arte: En y la explanada de la derecha es un aparcamiento con plazas pintadas y varias personas, y hay figuras al fondo; en x es una losa gris vacía. Gana en vida y en materia.",
+     "ON jugador: En y, el aparcamiento de la derecha tiene rayas pintadas y gente andando, y hay figuras al fondo de la vía. En x es una losa gris vacía.",
+     "ON ferro: En y la explanada gris de la derecha es un aparcamiento con plazas marcadas y gente andando. En x es una losa gris vacía."
+    ]
+   },
+   "enoshima-exterior-day": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     11,
+     11,
+     12
+    ],
+    "mediana": 11,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "ON arte: y tiene aparcamiento con líneas, gente en las calles y alrededor de la vía, más vida. Pero sus casas son de un gris pizarra más apagado y oscuro, mientras que las de x son blancas con algún tejado marrón, más alegres y variadas. Gana y por poco.",
+     "ON jugador: y añade rayas de aparcamiento y mucha gente por calles y andén. A cambio, sus casas son gris azulado apagado en vez del blanco con tejado marrón de x, que estaba más limpio. Gana un poco la vida que da y.",
+     "ON ferro: En y hay gente por las calles y el andén, el aparcamiento tiene marcas y las casas tienen tejados variados: el barrio parece habitado. Como contra, las casas de y son más grises y apagadas que las blancas de tejado rojo de x."
+    ]
+   },
+   "susukino-cab-day": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     14.5,
+     14,
+     14.5
+    ],
+    "mediana": 14.5,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "ON arte: En x hay un toldo rosa, escaparates y ventanas con cristal, plazas pintadas y peatones. En y las fachadas tienen ventanas como rectángulos beige planos sin textura y no hay gente, así que parece un nivel sin acabar.",
+     "ON jugador: x tiene toldo rosa, escaparates con cristal, puertas y peatones. En y las ventanas son bloques beis planos que parecen sin textura, no hay toldo ni gente, y la calle se ve a medio hacer.",
+     "ON ferro: x tiene bajos comerciales con toldo rosa y toldos verdes, escaparates acristalados, peatones y detalles de calle. En y las fachadas son rectángulos beige lisos, como texturas sin cargar, y no hay ni gente ni toldos."
+    ]
+   },
+   "takayama-cab-day-4x3": {
+    "on": 1,
+    "off": 0,
+    "igual": 2,
+    "magnitudes": [
+     10,
+     10,
+     10.5
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Solo cambia el edificio de la derecha: blanco y liso en x, más oscuro y con ventanas en y. Una diferencia mínima que no inclina la balanza.",
+     "EQ jugador: Solo cambia el edificio de la derecha: blanco liso en x, gris con ventana en y. y tiene un pelo más de detalle, x es más luminoso. Es inapreciable.",
+     "ON ferro: Solo cambia el edificio de la derecha: blanco y liso en x, más oscuro y con ventanas en y. La diferencia es mínima y no afecta al andén ni a la vía."
+    ]
+   },
+   "nagoya-cab-day": {
+    "on": 1,
+    "off": 2,
+    "igual": 0,
+    "magnitudes": [
+     9.5,
+     9.1,
+     11
+    ],
+    "mediana": 9.5,
+    "seVeALaPrimera": 1,
+    "porque": [
+     "OFFarte: x tiene las casas de la derecha blancas con tejado marrón, limpias y legibles. En y son de un gris lavanda más sucio, aunque hay algo más de gente y un rótulo rosa. Prefiero x por claridad, con muy poca distancia.",
+     "OFFjugador: x tiene casas blancas con tejado rojo, nítidas y luminosas. En y esas casas pasan a gris apagado y el lado derecho se oscurece, aunque hay más peatones en el andén y la acera. Prefiero la claridad de x.",
+     "ON ferro: y añade peatones por la calle y junto al andén y tiene más variedad de edificios. x tiene casas blancas de tejado rojo más limpias y luminosas, así que y gana poco."
+    ]
+   },
+   "kamakura-cab-day-4x3": {
+    "on": 0,
+    "off": 3,
+    "igual": 0,
+    "magnitudes": [
+     9.1,
+     8.3,
+     9.1
+    ],
+    "mediana": 9.1,
+    "seVeALaPrimera": 2,
+    "porque": [
+     "OFFarte: y llena la derecha con una fila continua de casas blancas con tejado rojizo, un frente de calle creíble. x pone una casa gris oscura y un aparcamiento abierto con gente: más vida, pero más vacío y triste.",
+     "OFFjugador: y tiene una fila continua de casas blancas con tejado rojo que acompaña a la vía y da más fachada urbana. x tiene una casa azul oscuro suelta y un descampado, aunque con gente en el aparcamiento.",
+     "OFFferro: y tiene una hilera continua de casas bajas pegadas a la vía, que es lo típico de un barrio ferroviario japonés. x tiene un solo edificio oscuro y un aparcamiento abierto con gente: más vida, pero menos tejido urbano."
+    ]
+   },
+   "tokyo-platform-cctv": {
+    "on": 2,
+    "off": 1,
+    "igual": 0,
+    "magnitudes": [
+     8.7,
+     11,
+     11
+    ],
+    "mediana": 11,
+    "seVeALaPrimera": 2,
+    "porque": [
+     "OFFarte: En x a la izquierda hay un campo con surcos y a la derecha naves claras, con variedad de materia. En y la izquierda es una gran losa de asfalto gris con líneas y a la derecha hay una casa marrón oscura: más plano y más oscuro.",
+     "ON jugador: En y, la explanada de la izquierda es asfalto oscuro con marcas viales y a la derecha hay una casa granate con tejado. Hay más variedad que en los almacenes grises claros y el suelo lavado de x.",
+     "ON ferro: En x hay un campo de cultivo a rayas pegado a una estación rodeada de oficinas, cosa que desentona. En y ese lado es un aparcamiento marcado y al otro lado de la vía hay casas de madera oscura, todo más coherente. Como contra, y es algo más oscura."
+    ]
+   },
+   "dotonbori-cab-night": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     14,
+     14,
+     14
+    ],
+    "mediana": 14,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "ON arte: La noche en x tiene el gran rótulo vertical de neón rosa パチンコ, peatones y una bici a la izquierda. En y no está el rótulo y el edificio gris de la derecha queda plano y sin luz. x tiene mucho más ambiente.",
+     "ON jugador: x tiene el gran rótulo vertical de neón パチンコ, ventanas iluminadas, una bici y peatones, y se lee como un barrio de neón de noche. y pierde el neón y pone un edificio gris claro sin luz que parece de día dentro de la escena nocturna.",
+     "ON ferro: De noche, x tiene un letrero vertical de neón パチンコ, gente y una bicicleta, y su escena se lee como Dōtonbori. En y la fachada de la derecha es gris pálida y sin luces, como si fuera de día, y apaga el ambiente nocturno."
+    ]
+   },
+   "tokyo-cab-day-4x3": {
+    "on": 1,
+    "off": 2,
+    "igual": 0,
+    "magnitudes": [
+     9.1,
+     9.1,
+     11
+    ],
+    "mediana": 9.1,
+    "seVeALaPrimera": 2,
+    "porque": [
+     "OFFarte: y tiene casas blancas con tejado azul y rojo, más luminosas y legibles. En x son gris oscuro y algo sombrías, aunque haya algo más de gente en la plaza. Gana y por luz y variedad.",
+     "OFFjugador: y tiene casas blancas con tejado azul, más limpias y luminosas. En x son gris pizarra y oscuras, aunque con algo más de gente en la plaza. y se ve más agradable.",
+     "ON ferro: x tiene peatones en la plaza y en la calle junto a la vía, con bloques de pisos grises. y tiene casas blancas de tejado azul más vistosas pero la plaza está vacía. La vida de x pesa un poco más."
+    ]
+   },
+   "nagoya-cab-night": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     10.5,
+     12.5,
+     13
+    ],
+    "mediana": 12.5,
+    "seVeALaPrimera": 2,
+    "porque": [
+     "ON arte: De noche, x tiene más gente en el andén y el rótulo rosa en forma de X. y muestra las casas beige de la derecha más visibles. Están muy parejas y x tiene un poco más de vida.",
+     "ON jugador: De noche, x tiene a la derecha edificios oscuros con ventanas encendidas y un rótulo fucsia. y pone casas beis que parecen iluminadas por el día y no encajan con el ambiente nocturno.",
+     "ON ferro: En x los edificios de la derecha tienen ventanas encendidas y hay un rótulo de neón. En y son casas beige claras, sin ninguna luz y como iluminadas de día, que no casan con la noche."
+    ]
+   },
+   "nara-cab-day": {
+    "on": 2,
+    "off": 0,
+    "igual": 1,
+    "magnitudes": [
+     10,
+     10.5,
+     10.5
+    ],
+    "mediana": 10.5,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Solo cambian los peatones (en x hay dos figuras paseando junto a los arrozales). El escenario, la estación y el agua son iguales.",
+     "ON jugador: Igual salvo dos peatones en los caminos junto a los arrozales en x, que dan algo de vida. El resto es idéntico.",
+     "ON ferro: x tiene dos personas andando por los caminos junto a los arrozales inundados. En y el agua es de un azul más vivo pero no hay nadie. La diferencia es pequeña."
+    ]
+   }
+  }
+ },
+ "barrio": {
+  "on": 9,
+  "off": 15,
+  "igual": 12,
+  "medianaGlobal": 10.0,
+  "poses": {
+   "dotonbori-cab-night": {
+    "on": 0,
+    "off": 3,
+    "igual": 0,
+    "magnitudes": [
+     9.1,
+     9.1,
+     9.1
+    ],
+    "mediana": 9.1,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "OFFarte: En y el bloque bajo de la derecha tiene fachada clara con ventanas y se lee como casa; en x es una silueta oscura casi sin detalle. Por lo demás, las dos son iguales.",
+     "OFFjugador: Casi idénticas. En y la casa baja de la derecha es más grande y con más fachada, y el lado derecho se ve algo más lleno. En x hay una bici en la acera, pero el barrio se ve un poco más vacío.",
+     "OFFferro: Noche de neones. En y la casa de la derecha tiene una tapia y más volumen junto a la vía, y la acera tiene algo más de vida. En x esa zona es una masa oscura con una bici suelta. Hay que buscarlo."
+    ]
+   },
+   "nagoya-cab-day": {
+    "on": 0,
+    "off": 3,
+    "igual": 0,
+    "magnitudes": [
+     8.3,
+     8.3,
+     8.3
+    ],
+    "mediana": 8.3,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "OFFarte: Las casas de la derecha en x son blancas y con tejado marrón, limpias y alegres a pleno día. En y son gris-malva y apagadas, más sucias y menos legibles.",
+     "OFFjugador: En x las casas de la derecha son blancas con tejado marrón: limpias, luminosas, se leen como viviendas. En y son gris lavanda y más apagadas, y la escena de día queda algo más sucia y triste.",
+     "OFFferro: De día, x tiene las casas de la derecha blancas y soleadas, y se leen como viviendas japonesas limpias. En y son grises y malva, apagadas y algo sucias contra la luz del mediodía."
+    ]
+   },
+   "nara-cab-day": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Solo cambian de sitio las figuras de personas. No encuentro ninguna otra diferencia.",
+     "EQ jugador: No encuentro ninguna diferencia aparte de la posición de las personas.",
+     "EQ ferro: Arrozales y estación de Nara idénticos. Solo cambian de sitio las figuras de personas."
+    ]
+   },
+   "tokyo-platform-cctv": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     11,
+     11,
+     11
+    ],
+    "mediana": 11,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "ON arte: Al otro lado de la vía, x tiene una casa de madera granate y volúmenes oscuros con contraste y carácter. En y esos edificios son gris claro, lavados y planos. Prefiero x, aunque su bloque oscuro del extremo derecho pesa un poco.",
+     "ON jugador: Al otro lado de la vía, en x hay una casa de tejado marrón rojizo con carácter. En y son cajas gris claro planas que parecen naves. Eso sí, el edificio de la derecha en x es casi negro.",
+     "ON ferro: Desde el andén, x pone casas de madera marrón oscuro con tejado negro al otro lado de la vía, que dan calidez y variedad de material. En y son grises claras y se funden con el hormigón."
+    ]
+   },
+   "takayama-cab-day-4x3": {
+    "on": 1,
+    "off": 0,
+    "igual": 2,
+    "magnitudes": [
+     10.5,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: El edificio de la derecha es en x gris con zócalo oscuro (bicolor) y en y blanco liso. x tiene algo más de materia, pero casi no se nota.",
+     "EQ jugador: Solo cambia un poco el tono de la caseta de la derecha (algo más clara en y). A la vista dan lo mismo.",
+     "EQ ferro: La casa de la derecha cambia un poco de tono: más blanca en y, algo más gris en x. Por lo demás la escena es la misma y no prefiero ninguna."
+    ]
+   },
+   "nagoya-cab-night": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     13,
+     13,
+     13
+    ],
+    "mediana": 13,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "ON arte: De noche, las casas de la derecha en x brillan beige claro como si fuera de día y desentonan con la escena. En y son oscuras con ventanas encendidas, coherentes con la luz nocturna y con más vida.",
+     "ON jugador: De noche, en x las casas de la derecha salen beis y lisas, como iluminadas de día, y desentonan con el neón. En y son oscuras y tienen ventanas encendidas: se integran en la noche y dan sensación de vida.",
+     "ON ferro: De noche, en x las casas de la derecha brillan en beige como si las alumbrara un foco, y desentonan. En y quedan oscuras con ventanas encendidas: un barrio de noche creíble que deja destacar el neón."
+    ]
+   },
+   "fukuoka-cab-day-4x3": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Solo cambia el tono de la caseta lejana de la izquierda (más parda en x, más gris en y) y la posición de las figuras. No elijo ninguna.",
+     "EQ jugador: Prácticamente idénticas. Solo se mueven las personas.",
+     "EQ ferro: Prácticamente iguales. Solo se mueven las figuras."
+    ]
+   },
+   "tokyo-cab-day-4x3": {
+    "on": 0,
+    "off": 3,
+    "igual": 0,
+    "magnitudes": [
+     7.7,
+     8.3,
+     7.7
+    ],
+    "mediana": 7.7,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "OFFarte: En x las casas de la izquierda son blancas con tejado azul, luminosas y propias de un barrio a pleno sol. En y son gris oscuro azulado y se ven pesadas y lúgubres, como mal iluminadas de día.",
+     "OFFjugador: En x las casas de la izquierda son blancas con tejado azul: alegres y bien recortadas contra el cielo. En y son gris oscuro y la parte izquierda de la imagen se ve más pesada y lúgubre.",
+     "OFFferro: En x las casas de la izquierda son blancas con tejado azul y se ven iluminadas por el sol. En y son gris violáceo y oscuras: la calle pierde luz, se ve más triste y deja de parecer mediodía."
+    ]
+   },
+   "kamakura-cab-day-4x3": {
+    "on": 0,
+    "off": 3,
+    "igual": 0,
+    "magnitudes": [
+     7.1,
+     7.7,
+     7.1
+    ],
+    "mediana": 7.1,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "OFFarte: x tiene a la derecha una hilera continua de casas blancas con tejado rojo que da frente de calle y densidad. En y casi toda esa hilera ha desaparecido: queda una casa oscura y una explanada vacía con gente suelta, más pobre y yerma.",
+     "OFFjugador: En x la derecha de la vía es una fila de casas blancas con tejado rojo: un barrio lleno y con variedad. En y hay una sola casa oscura y un solar vacío, mucho más pobre.",
+     "OFFferro: x tiene una hilera densa de casas blancas con tejado rojo pegada a la vía, el típico barrio junto a la línea. En y queda una casa gris sola y un solar vacío: más pobre y menos japonés."
+    ]
+   },
+   "kiyomizu-exterior-dusk": {
+    "on": 2,
+    "off": 0,
+    "igual": 1,
+    "magnitudes": [
+     10.5,
+     10,
+     11
+    ],
+    "mediana": 10.5,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: Casi idénticas. En x las cajas junto a la vía son gris claro y saltan a la vista como bloques sin sombrear contra el atardecer. En y son azul oscuro y se integran mejor.",
+     "EQ jugador: Solo cambia el tono de los cubos junto al muro (más claros en x, más oscuros en y) y algún detalle de las casas. A primera vista no se distingue.",
+     "ON ferro: Al atardecer, los bloques junto a la vía (casetas o contenedores) son gris claro en x y parecen recortados. En y son azul oscuro y se integran mejor en la luz naranja."
+    ]
+   },
+   "nishiki-cab-day": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Solo cambian de sitio y de número las figuras del aparcamiento. El escenario es el mismo.",
+     "EQ jugador: Idénticas salvo las personas del aparcamiento.",
+     "EQ ferro: Escena idéntica. Solo cambian de sitio las personas del aparcamiento."
+    ]
+   },
+   "enoshima-exterior-day": {
+    "on": 0,
+    "off": 3,
+    "igual": 0,
+    "magnitudes": [
+     7.7,
+     8.3,
+     7.7
+    ],
+    "mediana": 7.7,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "OFFarte: En x las casas son blancas con tejados marrón y azul: hay variedad y se ven bien en la vista aérea de día. En y todas son gris azulado con tejado gris oscuro, más monótonas y apagadas.",
+     "OFFjugador: En x las casas son blancas con tejado marrón o gris: limpias y luminosas junto a la playa. En y son azul grisáceo, una casi negra, y la escena soleada se ve más fría y apagada, aunque tenga algo más de variedad de tonos.",
+     "OFFferro: En la vista aérea, x tiene casas blancas con tejados marrones y azules, con variedad y luz de playa. En y todas son gris azulado, oscuras y uniformes, y apagan la escena soleada."
+    ]
+   }
+  }
+ },
+ "coches": {
+  "on": 5,
+  "off": 0,
+  "igual": 25,
+  "medianaGlobal": 10.0,
+  "poses": {
+   "nishiki-cab-day": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Misma escena. Solo cambian de sitio y de número las figuritas del aparcamiento de la derecha, y eso no cuenta. No veo cambio de materia, luz ni de lo ferroviario.",
+     "EQ jugador: La misma escena. Solo cambia el reparto de personas en el aparcamiento de la derecha; en y quizá asoma algo más en el borde derecho, pero no se distingue como vehículo. No hay cambio de materia ni de luz.",
+     "EQ ferro: Misma escena de casas machiya y aparcamiento a la derecha; solo cambian de sitio las figuras de personas. El aparcamiento sigue vacío de coches en las dos."
+    ]
+   },
+   "kamakura-cab-day-4x3": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: El andén, el cartel, el jefe de estación y la ciudad son idénticos. Solo se recolocan los peatones de la calle de la derecha.",
+     "EQ jugador: Andén, carteles y edificios idénticos. Solo se mueven las figuras de personas; en y hay una figura roja más en el solar de la derecha, pero no cuenta.",
+     "EQ ferro: Andén, jefe de estación y barrio idénticos; solo se mueven peatones. No veo ningún vehículo añadido."
+    ]
+   },
+   "dotonbori-cab-night": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     10.5,
+     10.5,
+     10.5
+    ],
+    "mediana": 10.5,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: Y tiene una bicicleta aparcada en la acera oscura de la izquierda, junto a la señal de 250. Es un detalle de vida mínimo que hay que buscar; el resto, neón y vía incluidos, es idéntico.",
+     "ON jugador: Lo único nuevo es una bicicleta en la acera de la izquierda en y, un poco de vida callejera. Es diminuta: buscándola se ve, a la primera no.",
+     "ON ferro: En y aparece una bicicleta aparcada en la acera de la izquierda, un detalle muy japonés junto a la vía, pero es diminuta y en la penumbra casi no se ve. Lo demás es igual."
+    ]
+   },
+   "nara-cab-day": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Los arrozales, el andén de Nara y el cielo son iguales. Solo se mueven las dos figuras de los bordes.",
+     "EQ jugador: Arrozales, estación de Nara y vía iguales. Solo cambian de sitio las figuras de los caminos.",
+     "EQ ferro: Arrozales y estación de Nara idénticos; solo cambian de postura los peatones."
+    ]
+   },
+   "fukuoka-cab-day-4x3": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Mismos edificios, mismo cartel y misma vía. Las únicas diferencias son la posición de los peatones de la plaza de la izquierda y del de la derecha.",
+     "EQ jugador: Ciudad y vía iguales. Solo cambian las personas en la explanada de la izquierda y en la acera de la derecha.",
+     "EQ ferro: La explanada gris de la izquierda sigue vacía en las dos; la única diferencia son las personas."
+    ]
+   },
+   "susukino-cab-day": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Mismo barrio y misma luz. Y tiene alguna figura más en la acera de la derecha y una junto a la vía al fondo, pero solo es reparto de peatones.",
+     "EQ jugador: Las calles de Susukino están igual de vacías de tráfico en las dos. Solo se reparten distinto los peatones; no veo coches en ninguna.",
+     "EQ ferro: Calle de bloques de Susukino idéntica; solo se recolocan los peatones."
+    ]
+   },
+   "nagoya-cab-night": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Escena nocturna idéntica en ventanas, neón y andén. Solo cambian los puntitos de gente del fondo.",
+     "EQ jugador: Escena nocturna idéntica. En y hay quizá una figura más junto al andén izquierdo. Nada más.",
+     "EQ ferro: Escena nocturna de Nagoya idéntica; solo cambian figuras en el andén."
+    ]
+   },
+   "tokyo-cab-day-4x3": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Andén, árbol, rótulo y edificio de ladrillo iguales. Solo se recolocan los pasajeros de la derecha.",
+     "EQ jugador: Andén de Tokyo y edificios iguales. Solo hay más figuras junto al revisor en y, que no cuentan.",
+     "EQ ferro: Llegada a Tokio igual en las dos; cambian solo peatones en el andén y en la calle."
+    ]
+   },
+   "nagoya-cab-day": {
+    "on": 2,
+    "off": 0,
+    "igual": 1,
+    "magnitudes": [
+     10,
+     10.5,
+     10.5
+    ],
+    "mediana": 10.5,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Sin diferencias de arte. Solo se mueve la gente del andén y de la acera.",
+     "ON jugador: En y aparecen un par de bultos grises tras la valla del andén izquierdo (¿vehículos o atrezzo?), que añaden un poco de densidad. Son difíciles de leer y no se notan sin buscarlos.",
+     "ON ferro: En y, junto a la valla de la izquierda, parece haber un par de bultos grises que podrían ser vehículos o mobiliario, y algo más de ocupación; pero es tan pequeño que hay que buscarlo y no sé decir qué es."
+    ]
+   },
+   "enoshima-exterior-day": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: La vista aérea del tren, la playa y los campos es idéntica. Cambia la distribución de las personas en el aparcamiento de la derecha, y en ninguna de las dos variantes veo coches aparcados en él.",
+     "EQ jugador: Vista aérea idéntica: el tren, la playa y las casas son lo mismo. Los aparcamientos con líneas blancas siguen vacíos de coches en las dos; solo cambian las personas, más numerosas en el aparcamiento de la derecha en y.",
+     "EQ ferro: Vista aérea del tren verde junto a la playa idéntica; el aparcamiento de la derecha y el del fondo siguen sin coches en las dos, solo cambian los peatones."
+    ]
+   }
+  }
+ },
+ "fachada": {
+  "on": 14,
+  "off": 0,
+  "igual": 16,
+  "medianaGlobal": 10.0,
+  "poses": {
+   "susukino-cab-day": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     14,
+     14,
+     14
+    ],
+    "mediana": 14,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "ON arte: En y la fila junto a la vía gana un toldo rosa con escaparate a la izquierda, toldos verdes y ventanas con marco a la derecha. Se lee como calle comercial habitada. En x son cajas con huecos beis planos y sin escala.",
+     "ON jugador: En y los bajos de los edificios tienen tiendas con toldo rosa y escaparate de cristal, marquesinas verdes a la derecha y ventanas con marco; en x las fachadas son planos con rectángulos beige lisos. y tiene mucha más calle y vida.",
+     "ON ferro: En y la fila junto a la vía tiene escaparate acristalado con toldo rosa a la izquierda, toldos verdes a la derecha y ventanas con marco; en x las fachadas son paños beis planos sin aberturas. y parece una calle comercial japonesa de verdad."
+    ]
+   },
+   "nagoya-cab-night": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     11,
+     10.5,
+     10.5
+    ],
+    "mediana": 10.5,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: Son casi idénticas. El letrero rosa de neón de la derecha lleva letras en x y en y es un rectángulo vacío. Es un detalle pequeño, pero el letrero con texto se lee como un cartel de verdad.",
+     "ON jugador: Casi idénticas de noche; en x el panel rosa de la derecha lleva un símbolo de neón y en y es un rectángulo rosa liso. Diferencia mínima.",
+     "ON ferro: Casi idénticas. En x el cartel magenta de la derecha lleva un glifo y las ventanas del bloque gris cambian un poco; en y es un panel rosa liso. Le da a x un poco más de vida, pero hay que buscarlo."
+    ]
+   },
+   "tokyo-cab-day-4x3": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     11,
+     11,
+     11.5
+    ],
+    "mediana": 11,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: En y las ventanas de los bloques bajos de la izquierda tienen montantes y más definición, y la fachada parece menos plana. Lo demás (andén, cartel, vía) es igual.",
+     "ON jugador: En y las ventanas de las casas de la izquierda tienen marco y montantes; en x son huecos oscuros lisos. Hay que buscarlo.",
+     "ON ferro: Los bloques grises de la izquierda tienen en y más ventanas y un ritmo de pisos más claro; en x hay muros más desnudos. Es un cambio pequeño en un lateral."
+    ]
+   },
+   "enoshima-exterior-day": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: No encuentro diferencias aparte de la posición de las personas.",
+     "EQ jugador: Vista aérea de la costa idéntica; solo cambian de sitio las personas.",
+     "EQ ferro: En la vista aérea de la costa no veo ninguna diferencia, salvo la posición de las personas."
+    ]
+   },
+   "nagoya-cab-day": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     11,
+     10.5,
+     10.3
+    ],
+    "mediana": 10.5,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: El letrero rosa del borde derecho lleva texto en y y está en blanco en x. Diferencia mínima y en el borde del encuadre.",
+     "ON jugador: En y el edificio rosa-violeta de la derecha lleva un rótulo con letras; en x está liso. Por lo demás iguales.",
+     "ON ferro: Casi iguales. El cartel magenta del borde derecho muestra un trazo de letra en y y es liso en x. Es un detalle mínimo."
+    ]
+   },
+   "nara-cab-day": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Son idénticas salvo las figuras.",
+     "EQ jugador: Paisaje rural con la estación de Nara idéntico; solo se mueven las figuras.",
+     "EQ ferro: Entre arrozales y la estación de madera no hay ninguna diferencia visible, aparte de las personas."
+    ]
+   },
+   "dotonbori-cab-night": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "EQ arte: Cambia el rótulo vertical de neón de la derecha: カラオケ en azul en x y パチンコ en rosa en y. Los dos se leen bien y dan ambiente nocturno. El rosa de y se funde algo más con el resto del neón y el azul de x contrasta mejor, así que es cuestión de gusto, no de calidad.",
+     "EQ jugador: Cambia el rótulo vertical de la derecha (カラオケ en azul en x, パチンコ en rosa en y) y el color de ese edificio. Se ve, pero ninguna es mejor: el azul de x da algo más de contraste de color y el rosa de y casa con el resto.",
+     "EQ ferro: Cambia el rótulo vertical de neón: カラオケ en azul en x y パチンコ en magenta en y. Los dos se leen bien y encajan en un barrio nocturno. Es otro contenido, no mejor calidad."
+    ]
+   },
+   "kamakura-cab-day-4x3": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Solo cambian las personas de sitio. La escena es idéntica.",
+     "EQ jugador: Idénticas salvo la posición de las personas.",
+     "EQ ferro: Son la misma imagen salvo la posición de los peatones."
+    ]
+   },
+   "nishiki-cab-day": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: La única variación son las figuras del aparcamiento de la derecha. Fachadas y vía iguales.",
+     "EQ jugador: Idénticas salvo las personas del aparcamiento de la derecha.",
+     "EQ ferro: Las casas machiya y el aparcamiento no cambian; solo se reparten de otra forma las figuras."
+    ]
+   },
+   "tokyo-platform-cctv": {
+    "on": 2,
+    "off": 0,
+    "igual": 1,
+    "magnitudes": [
+     10,
+     11,
+     11
+    ],
+    "mediana": 11,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Vista de andén idéntica. No veo cambios en las fachadas.",
+     "ON jugador: Desde el andén, en x la casa roja y el edificio oscuro de la derecha tienen ventanas visibles; en y esas fachadas salen más lisas y apagadas. Diferencia pequeña.",
+     "ON ferro: Desde el andén, el edificio granate y el bloque oscuro de la derecha muestran en x ventanas con más definición. En y esas fachadas se ven más oscuras y planas."
+    ]
+   }
+  }
+ },
+ "solares": {
+  "on": 15,
+  "off": 3,
+  "igual": 18,
+  "medianaGlobal": 10.0,
+  "poses": {
+   "nara-cab-day": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Solo cambian de sitio las figuras; agua, campos, andén y cielo son idénticos.",
+     "EQ jugador: No veo diferencia de escenario; solo cambian de sitio las figuritas de personas junto a la vía.",
+     "EQ ferro: No encuentro diferencias de escenario. Solo cambian de sitio las figuras junto al agua, y eso no cuenta."
+    ]
+   },
+   "kamakura-cab-day-4x3": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Misma escena. La única diferencia son peatones en otras posiciones, y eso no cuenta.",
+     "EQ jugador: Misma estación de Kamakura en las dos; la única diferencia que encuentro es la posición de los peatones en el solar de la derecha.",
+     "EQ ferro: Misma estación de Kamakura con el mismo andén. Solo cambia el reparto de personas en el andén y en la explanada de la derecha."
+    ]
+   },
+   "nishiki-cab-day": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     12,
+     12,
+     11
+    ],
+    "mediana": 12,
+    "seVeALaPrimera": 2,
+    "porque": [
+     "ON arte: En x el solar de la derecha es un aparcamiento de asfalto oscuro con plazas pintadas: tiene materia y se entiende qué es. En y es una losa gris clara lisa que parece sin terminar.",
+     "ON jugador: En x el solar gris de la derecha tiene líneas de aparcamiento pintadas y se lee como un parking; en y es una explanada lisa sin nada. x tiene más materia, aunque la mejora es pequeña.",
+     "ON ferro: En x, el solar a la derecha de la vía es un aparcamiento de asfalto oscuro con plazas pintadas, como un 月極駐車場 junto a la vía. En y es una losa gris clara lisa que se lee como un hueco sin terminar."
+    ]
+   },
+   "tokyo-platform-cctv": {
+    "on": 0,
+    "off": 3,
+    "igual": 0,
+    "magnitudes": [
+     9.1,
+     9.1,
+     9.1
+    ],
+    "mediana": 9.1,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "OFFarte: En x el primer plano izquierdo es una gran explanada gris uniforme y monótona. En y aparece un campo labrado a franjas y un solar más claro, que dan textura y variedad. Lo malo es que un huerto en pleno centro choca un poco.",
+     "OFFjugador: En x el primer plano de la izquierda es una gran explanada gris de asfalto con rayas, apagada y vacía. En y parte de esa zona es un campo de surcos marrones que da color y variedad. Aun así, los surcos pegados al andén urbano quedan algo raros, así que la preferencia es débil.",
+     "OFFferro: En x, todo el lado izquierdo es una gran explanada de asfalto gris con rayas, muerta y monótona. En y el aparcamiento es más pequeño y hay una parcela de cultivo con surcos, que da variedad y color, aunque un huerto pegado a una estación urbana resulta algo raro."
+    ]
+   },
+   "nagoya-cab-night": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: No encuentro ninguna diferencia en la escena nocturna.",
+     "EQ jugador: Escena nocturna idéntica a simple vista; solo se mueven algunas personas.",
+     "EQ ferro: Escena nocturna de Nagoya idéntica en las dos. No veo ningún cambio."
+    ]
+   },
+   "fukuoka-cab-day-4x3": {
+    "on": 2,
+    "off": 0,
+    "igual": 1,
+    "magnitudes": [
+     11,
+     10,
+     10.5
+    ],
+    "mediana": 10.5,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: El solar de la izquierda es de asfalto más oscuro en y, así que asienta mejor el suelo. En x se ve gris claro, lavado y algo plano.",
+     "EQ jugador: Las dos iguales salvo la posición de los peatones del solar izquierdo y de la acera derecha.",
+     "ON ferro: En y, el solar de la izquierda tiene un asfalto algo más oscuro, con marcas, y se lee como un aparcamiento. En x es una superficie pálida y uniforme. La diferencia es muy leve."
+    ]
+   },
+   "enoshima-exterior-day": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     13,
+     12,
+     12
+    ],
+    "mediana": 12,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "ON arte: En y el solar de la derecha es un aparcamiento oscuro con líneas y gente, y junto a la playa aparecen parcelas de cultivo de varios tonos. En x ambos son superficies gris claro vacías. y tiene más vida y más variedad de suelo.",
+     "ON jugador: En y los solares (a la derecha y detrás del tren, junto a la playa) son de asfalto más oscuro con plazas de aparcamiento marcadas, y los campos del fondo tienen tonos más variados. En x son losas gris claro lisas. y tiene más textura y más vida.",
+     "ON ferro: En la vista aérea, y tiene aparcamientos de asfalto oscuro con plazas pintadas a la derecha y detrás del tren, y un mosaico de parcelas variado hacia la playa. En x esas zonas son explanadas grises claras y planas. y se parece más a un barrio de verdad."
+    ]
+   },
+   "susukino-cab-day": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     11,
+     11,
+     10.5
+    ],
+    "mediana": 11,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: En x el solar del primer plano izquierdo tiene marcas de plazas de aparcamiento que lo explican. En y es una losa pálida lisa.",
+     "ON jugador: En x el solar de la izquierda, junto a la tienda del toldo rosa, tiene marcas de aparcamiento; en y es gris liso y más claro. La diferencia es pequeña y hay que buscarla.",
+     "ON ferro: En x, el solar de la izquierda tiene líneas de aparcamiento que le dan uso. En y es una plaza clara lisa. Hay que buscarlo para verlo."
+    ]
+   },
+   "tokyo-cab-day-4x3": {
+    "on": 1,
+    "off": 0,
+    "igual": 2,
+    "magnitudes": [
+     10,
+     11,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Prácticamente idénticas; solo se mueven las figuras.",
+     "ON jugador: En x la plaza de la derecha, tras el andén, es un asfalto algo más oscuro y con más definición; en y es gris claro plano. Mejora leve, no salta a la vista.",
+     "EQ ferro: Prácticamente idénticas. Como mucho cambia levemente el tono de la explanada de la derecha."
+    ]
+   },
+   "kiyomizu-exterior-dusk": {
+    "on": 2,
+    "off": 0,
+    "igual": 1,
+    "magnitudes": [
+     11,
+     11,
+     10
+    ],
+    "mediana": 11,
+    "seVeALaPrimera": 1,
+    "porque": [
+     "ON arte: En y aparece detrás del tren, a la izquierda, una mancha plana lila/violeta que no se lee como nada concreto y desentona con el atardecer naranja. x, con campo oscuro, queda más coherente.",
+     "ON jugador: En y aparece una losa lila o violeta a la izquierda, bajo los árboles, que no encaja con la luz del atardecer y parece un fallo de color. En x esa zona es un terreno oscuro coherente con la escena.",
+     "EQ ferro: Al atardecer, y tiene a la izquierda del tren un parche lila-azulado (solar o aparcamiento) donde x tiene terreno oscuro. No mejora la escena y el lila queda algo fuera de tono."
+    ]
+   },
+   "dotonbori-cab-night": {
+    "on": 1,
+    "off": 0,
+    "igual": 2,
+    "magnitudes": [
+     10,
+     10,
+     10.5
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Misma escena nocturna. x tiene una bicicleta aparcada y y peatones en el solar de la izquierda; es atrezo menor y la diferencia es despreciable.",
+     "EQ jugador: Escena nocturna prácticamente idéntica. En x hay una bicicleta en el solar de la izquierda y en y unos peatones; no cambia la calidad.",
+     "ON ferro: En x, el solar oscuro de la izquierda tiene una bicicleta aparcada, un detalle de 駐輪場 muy japonés. En y es una plaza más clara con gente. Son muy parecidas."
+    ]
+   },
+   "nagoya-cab-day": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: No veo cambios aparte de la posición de los peatones.",
+     "EQ jugador: Sin diferencias visibles aparte de las figuras de personas en el andén y la acera.",
+     "EQ ferro: Sin diferencias apreciables más allá de la posición de los peatones."
+    ]
+   }
+  }
+ },
+ "rotulos": {
+  "on": 3,
+  "off": 0,
+  "igual": 9,
+  "medianaGlobal": 10.0,
+  "poses": {
+   "susukino-cab-day": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Misma vista de cabina en Susukino: edificios, vía, cartel 250 y andenes idénticos. Solo cambian de sitio las figuras de personas, y eso no cuenta. No veo ningún rótulo ni luz que cambie.",
+     "EQ jugador: Misma calle de bloques grises con la vía, el cartel 250 y los mismos edificios. Solo cambian de sitio las figuritas de la acera, y eso no cuenta. No encuentro ninguna diferencia en los carteles ni en la luz.",
+     "EQ ferro: Misma calle de Susukino. Aparte de que las figuras están en otro sitio, solo veo algún punto rojo pequeño en la calle de la izquierda de y que podría ser un cartel, pero no lo confirmo. En la práctica son iguales."
+    ]
+   },
+   "nishiki-cab-day": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Vista de Nishiki prácticamente idéntica: casas bajas, nubes, catenaria y aparcamiento iguales. Solo cambian de posición los peatones.",
+     "EQ jugador: Casas bajas tradicionales, aparcamiento y nubes idénticos en las dos. Lo único que cambia es la posición de los peatones del aparcamiento de la derecha. No veo ninguna mejora en los rótulos.",
+     "EQ ferro: Nishiki. Las casas tradicionales, las nubes y la vía son idénticas en las dos. Solo cambian las personas del aparcamiento de la derecha, y eso no cuenta."
+    ]
+   },
+   "dotonbori-cab-night": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     14,
+     13,
+     14
+    ],
+    "mediana": 14,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "ON arte: En y aparece un gran rótulo vertical de neón magenta (パチンコ) en el edificio de la derecha, además de más letreros rosados encendidos a lo lejos a ambos lados de la vía. La calle nocturna gana carácter de distrito de ocio, color y profundidad. En x la misma fachada es un bloque de ventanas sin letras y la escena parece más genérica. No veo que nada empeore.",
+     "ON jugador: En la noche de neón, y añade un gran cartel vertical rosa con letras (パチンコ) en el edificio de la derecha y rótulos rosas pequeños al fondo, junto a la vía. La calle se lee más viva y más de barrio de ocio japonés. x tiene las mismas fachadas iluminadas pero sin esos carteles, y se ve más genérica.",
+     "ON ferro: En y aparece un gran rótulo vertical de neón magenta «パチンコ» en el edificio de la derecha, y hay más puntos de neón rosa en el fondo, junto a la vía. Ahora el barrio nocturno de Dotonbori se lee como una zona de ocio japonesa de verdad y tiene un punto de luz que atrae la mirada. En x esa fachada es solo una cuadrícula de ventanas."
+    ]
+   },
+   "enoshima-exterior-day": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Vista aérea del tren verde junto a la playa idéntica en las dos: casas, campos, mar y tren iguales. Solo se recolocan las personas.",
+     "EQ jugador: Vista aérea del tren verde junto a la playa, sin cambios visibles en edificios, vía ni carteles. Solo se mueven las personas.",
+     "EQ ferro: Vista aérea de la costa con el tren verde. Edificios, playa, campos y tren no cambian. Solo varía dónde están las figuras."
+    ]
+   }
+  }
+ },
+ "calle": {
+  "on": 30,
+  "off": 0,
+  "igual": 6,
+  "medianaGlobal": 12.0,
+  "poses": {
+   "takayama-cab-day-4x3": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: No encuentro diferencia: misma estación, mismo andén, mismo único pasajero en el andén.",
+     "EQ jugador: No encuentro diferencia: estación de andén con marquesina de madera, la misma figura en el andén y el mismo paisaje.",
+     "EQ ferro: No encuentro diferencias: el andén, el pasajero, los edificios y la vía coinciden."
+    ]
+   },
+   "nara-cab-day": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     11,
+     11,
+     11
+    ],
+    "mediana": 11,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: y añade un par de peatones en los caminos entre arrozales; da algo de vida a un paisaje vacío, pero son figuras diminutas y no cambian la lectura.",
+     "ON jugador: En y hay dos peatones en los caminos entre los arrozales, a los lados de la vía. Le dan algo de vida a un paisaje vacío, pero son pequeños y apenas se ven.",
+     "ON ferro: En y hay dos peatones en los caminos entre arrozales, uno a cada lado. Dan algo de vida al campo. Por lo demás, las dos imágenes son iguales."
+    ]
+   },
+   "nagoya-cab-night": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     11.5,
+     11,
+     11.5
+    ],
+    "mediana": 11.5,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: En y la calle de la izquierda tiene coches y gente bajo los neones; la ciudad nocturna parece habitada. Solo se ve si se busca.",
+     "ON jugador: Escena nocturna de ciudad. En y se ven unas pocas figuras y luces más en las aceras del fondo, junto a la vía. La diferencia es mínima y hay que buscarla.",
+     "ON ferro: En y aparecen figuras pequeñas en las aceras de la calle nocturna, a izquierda y derecha al fondo. El barrio parece habitado, pero solo se nota si se busca."
+    ]
+   },
+   "dotonbori-cab-night": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     12,
+     12,
+     12
+    ],
+    "mediana": 12,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: y pone peatones y una bicicleta en la acera de la izquierda; en x esa calle está muerta. Rellena un hueco oscuro de la escena.",
+     "ON jugador: En y la calle de la izquierda tiene peatones y una bicicleta aparcada. La ciudad nocturna parece habitada, mientras que en x la acera está vacía.",
+     "ON ferro: En y hay peatones y una bicicleta aparcada en la calle de la izquierda, junto al cartel de 250. Es el detalle de calle japonesa que faltaba en x, donde la calle está vacía."
+    ]
+   },
+   "tokyo-cab-day-4x3": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     11.5,
+     12,
+     11.5
+    ],
+    "mediana": 11.5,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: x tiene gente en la acera de la izquierda y en la plaza de la derecha; en y la calle está casi vacía. Más vida en x.",
+     "ON jugador: En x hay gente en la calle de la izquierda y en la plaza de la derecha, junto al andén. En y esas aceras salen casi vacías, así que x parece una ciudad más viva.",
+     "ON ferro: En x hay gente en la acera de la izquierda y en la plaza de la derecha, junto al árbol. En y la calle está casi vacía."
+    ]
+   },
+   "enoshima-exterior-day": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     13,
+     13,
+     13
+    ],
+    "mediana": 13,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "ON arte: En la vista aérea y llena de gente el aparcamiento, el paseo marítimo y la calle de abajo; x parece una maqueta vacía. Es la diferencia más clara.",
+     "ON jugador: En la vista aérea, y llena de gente el aparcamiento, los caminos y el borde de la vía, y la escena gana mucha vida. Algunas figuras parecen estar en sitios raros (campos labrados, junto a muros), pero en conjunto se ve más habitada.",
+     "ON ferro: En la vista aérea, y tiene decenas de personas por calles, aparcamiento y entre las casas, y el barrio cobra vida. x se ve como una maqueta vacía. Algunas figuras de y parecen estar sobre el campo arado."
+    ]
+   },
+   "tokyo-platform-cctv": {
+    "on": 0,
+    "off": 0,
+    "igual": 3,
+    "magnitudes": [
+     10,
+     10,
+     10
+    ],
+    "mediana": 10,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "EQ arte: Andén e imagen idénticos; solo cambian de sitio un par de figuras, lo que no cuenta.",
+     "EQ jugador: Vista del andén bajo la marquesina: es la misma escena y solo cambia de sitio una figura del andén. Eso no cuenta como diferencia.",
+     "EQ ferro: Solo se ha movido el pasajero del andén. Marquesina, edificios y vía son idénticos."
+    ]
+   },
+   "susukino-cab-day": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     13,
+     13,
+     13
+    ],
+    "mediana": 13,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "ON arte: x tiene peatones repartidos por las dos aceras de la calle comercial; y está desierta. Con ellos el barrio parece habitado.",
+     "ON jugador: En x hay peatones en las dos aceras de la avenida junto a la vía: una mujer a la izquierda y varias personas a la derecha. Es una calle con vida. En y las mismas aceras están completamente vacías y la ciudad parece abandonada.",
+     "ON ferro: En x hay varios peatones en las aceras de ambos lados (Susukino), y la calle comercial tiene vida. En y las aceras están desiertas."
+    ]
+   },
+   "fukuoka-cab-day-4x3": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     12,
+     12,
+     12
+    ],
+    "mediana": 12,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: x pone gente en la explanada de la izquierda y en la acera de la derecha; en y el barrio de casas tradicionales está vacío.",
+     "ON jugador: En x hay peatones en la explanada de la izquierda y una persona en el paseo de la derecha, junto a las casas tradicionales. En y esas zonas están vacías.",
+     "ON ferro: En x hay peatones en la explanada de la izquierda y una figura junto a las casas de la derecha. y es igual pero sin gente."
+    ]
+   },
+   "nishiki-cab-day": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     12.5,
+     13,
+     12.5
+    ],
+    "mediana": 12.5,
+    "seVeALaPrimera": 3,
+    "porque": [
+     "ON arte: En y hay un grupo de personas en el aparcamiento de la derecha y gente al fondo de la calle; en x es una explanada gris vacía.",
+     "ON jugador: En y hay un grupo de gente en el aparcamiento de la derecha y figuras en el camino junto a las casas machiya. En x el aparcamiento está vacío y la escena es más estéril.",
+     "ON ferro: En y hay un grupo de personas en el aparcamiento de la derecha y algunas más al fondo de la calle. x tiene el aparcamiento vacío y se ve más muerto."
+    ]
+   },
+   "nagoya-cab-day": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     11,
+     11,
+     11.5
+    ],
+    "mediana": 11,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: x tiene unos pocos peatones en la acera de la izquierda y junto a la vía de la derecha; la diferencia es mínima.",
+     "ON jugador: En x se ven algunas figuras más en la acera derecha del fondo y junto al andén izquierdo. La diferencia es pequeña.",
+     "ON ferro: En x hay gente en la calle de la izquierda tras el andén y en la acera de la derecha. y tiene menos figuras. Por lo demás, son iguales."
+    ]
+   },
+   "kamakura-cab-day-4x3": {
+    "on": 3,
+    "off": 0,
+    "igual": 0,
+    "magnitudes": [
+     12,
+     12,
+     12.5
+    ],
+    "mediana": 12,
+    "seVeALaPrimera": 0,
+    "porque": [
+     "ON arte: x tiene gente en la plaza de la derecha, junto al edificio y en el andén izquierdo; en y la explanada de la derecha está vacía.",
+     "ON jugador: En x hay peatones en la explanada de la derecha y en el lado izquierdo, detrás del andén. En y esas zonas están casi vacías.",
+     "ON ferro: En x hay peatones a ambos lados de la vía, en la explanada de la derecha y en el pueblo de la izquierda. y está prácticamente vacío fuera del andén."
+    ]
+   }
+  }
+ }
+}

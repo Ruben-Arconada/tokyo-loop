@@ -1,0 +1,921 @@
+{
+ "_nota": "Segundos de par (cada muestra vale 0,5 s) contados sobre los volcados de posiciones de las once escenas de la segunda mirada a ciegas (un volcado cada 0,5 s, 181 por escena y lado). Solo personas a menos de radioU (en x,z) del extremo del camino 1018 (x 1604,7; z −705,7). aa04 = dos adultos a < 0,4 u; ak06, ak095, ak15 = un adulto y un niño a < 0,6, < 0,95 (kidRoom) y < 1,5 u. «candidato» = 1f57099 (rc/npc-v15b); «publicado» = f724d6c. Los volcados no se guardan en el repo. Un verificador independiente recalculó la tabla principal (radio 35 u, desde el giro) con un script propio y coincide al decimal.",
+ "principal": {
+  "radioU": 35,
+  "desde": "el giro",
+  "totalOchoEscenas": {
+   "publicado": {
+    "aa04": 57.5,
+    "ak06": 0,
+    "ak095": 119.0,
+    "ak15": 864.0
+   },
+   "candidato": {
+    "aa04": 35.5,
+    "ak06": 0,
+    "ak095": 87.5,
+    "ak15": 924.5
+   }
+  },
+  "porEscena": [
+   {
+    "escena": 1,
+    "tipo": "difiere",
+    "semilla": 503,
+    "giroEnS": 29.5,
+    "desdeS": 29.5,
+    "candidato": {
+     "aa04": 5.5,
+     "ak06": 0,
+     "ak095": 11.5,
+     "ak15": 116.5
+    },
+    "publicado": {
+     "aa04": 5.5,
+     "ak06": 0,
+     "ak095": 16.5,
+     "ak15": 101.0
+    }
+   },
+   {
+    "escena": 2,
+    "tipo": "difiere",
+    "semilla": 517,
+    "giroEnS": 20,
+    "desdeS": 20,
+    "publicado": {
+     "aa04": 14.5,
+     "ak06": 0,
+     "ak095": 19.0,
+     "ak15": 132.5
+    },
+    "candidato": {
+     "aa04": 8.5,
+     "ak06": 0,
+     "ak095": 14.0,
+     "ak15": 134.5
+    }
+   },
+   {
+    "escena": 3,
+    "tipo": "control",
+    "semilla": 501,
+    "giroEnS": -1,
+    "desdeS": 0,
+    "publicado": {
+     "aa04": 3.0,
+     "ak06": 0,
+     "ak095": 20.0,
+     "ak15": 174.0
+    },
+    "candidato": {
+     "aa04": 3.0,
+     "ak06": 0,
+     "ak095": 20.0,
+     "ak15": 174.0
+    }
+   },
+   {
+    "escena": 4,
+    "tipo": "difiere",
+    "semilla": 530,
+    "giroEnS": 57.5,
+    "desdeS": 57.5,
+    "publicado": {
+     "aa04": 3.5,
+     "ak06": 0,
+     "ak095": 5.5,
+     "ak15": 56.5
+    },
+    "candidato": {
+     "aa04": 3.5,
+     "ak06": 0,
+     "ak095": 0,
+     "ak15": 66.0
+    }
+   },
+   {
+    "escena": 5,
+    "tipo": "difiere",
+    "semilla": 533,
+    "giroEnS": 28,
+    "desdeS": 28,
+    "candidato": {
+     "aa04": 7.5,
+     "ak06": 0,
+     "ak095": 10.0,
+     "ak15": 123.0
+    },
+    "publicado": {
+     "aa04": 10.5,
+     "ak06": 0,
+     "ak095": 23.5,
+     "ak15": 119.5
+    }
+   },
+   {
+    "escena": 6,
+    "tipo": "difiere",
+    "semilla": 535,
+    "giroEnS": 22.5,
+    "desdeS": 22.5,
+    "candidato": {
+     "aa04": 0,
+     "ak06": 0,
+     "ak095": 7.0,
+     "ak15": 136.0
+    },
+    "publicado": {
+     "aa04": 0,
+     "ak06": 0,
+     "ak095": 15.0,
+     "ak15": 126.5
+    }
+   },
+   {
+    "escena": 7,
+    "tipo": "control",
+    "semilla": 502,
+    "giroEnS": -1,
+    "desdeS": 0,
+    "candidato": {
+     "aa04": 4.5,
+     "ak06": 0,
+     "ak095": 11.0,
+     "ak15": 173.5
+    },
+    "publicado": {
+     "aa04": 4.5,
+     "ak06": 0,
+     "ak095": 11.0,
+     "ak15": 173.5
+    }
+   },
+   {
+    "escena": 8,
+    "tipo": "difiere",
+    "semilla": 538,
+    "giroEnS": 17,
+    "desdeS": 17,
+    "publicado": {
+     "aa04": 11.0,
+     "ak06": 0,
+     "ak095": 11.5,
+     "ak15": 130.0
+    },
+    "candidato": {
+     "aa04": 7.0,
+     "ak06": 0,
+     "ak095": 19.0,
+     "ak15": 144.5
+    }
+   },
+   {
+    "escena": 9,
+    "tipo": "difiere",
+    "semilla": 546,
+    "giroEnS": 58,
+    "desdeS": 58,
+    "candidato": {
+     "aa04": 0.5,
+     "ak06": 0,
+     "ak095": 12.0,
+     "ak15": 65.5
+    },
+    "publicado": {
+     "aa04": 2.5,
+     "ak06": 0,
+     "ak095": 5.5,
+     "ak15": 60.5
+    }
+   },
+   {
+    "escena": 10,
+    "tipo": "control",
+    "semilla": 504,
+    "giroEnS": -1,
+    "desdeS": 0,
+    "publicado": {
+     "aa04": 1.5,
+     "ak06": 0,
+     "ak095": 15.0,
+     "ak15": 174.0
+    },
+    "candidato": {
+     "aa04": 1.5,
+     "ak06": 0,
+     "ak095": 15.0,
+     "ak15": 174.0
+    }
+   },
+   {
+    "escena": 11,
+    "tipo": "difiere",
+    "semilla": 547,
+    "giroEnS": 19.5,
+    "desdeS": 19.5,
+    "publicado": {
+     "aa04": 10.0,
+     "ak06": 0,
+     "ak095": 22.5,
+     "ak15": 137.5
+    },
+    "candidato": {
+     "aa04": 3.0,
+     "ak06": 0,
+     "ak095": 14.0,
+     "ak15": 138.5
+    }
+   }
+  ]
+ },
+ "variantes": [
+  {
+   "radioU": 20,
+   "desde": "el giro",
+   "totalOchoEscenas": {
+    "publicado": {
+     "aa04": 44.5,
+     "ak06": 0,
+     "ak095": 82.0,
+     "ak15": 747.5
+    },
+    "candidato": {
+     "aa04": 21.0,
+     "ak06": 0,
+     "ak095": 34.5,
+     "ak15": 760.0
+    }
+   },
+   "porEscena": [
+    {
+     "escena": 1,
+     "tipo": "difiere",
+     "semilla": 503,
+     "giroEnS": 29.5,
+     "desdeS": 29.5,
+     "candidato": {
+      "aa04": 3.5,
+      "ak06": 0,
+      "ak095": 6.5,
+      "ak15": 98.0
+     },
+     "publicado": {
+      "aa04": 4.0,
+      "ak06": 0,
+      "ak095": 13.0,
+      "ak15": 81.0
+     }
+    },
+    {
+     "escena": 2,
+     "tipo": "difiere",
+     "semilla": 517,
+     "giroEnS": 20,
+     "desdeS": 20,
+     "publicado": {
+      "aa04": 13.5,
+      "ak06": 0,
+      "ak095": 13.5,
+      "ak15": 111.5
+     },
+     "candidato": {
+      "aa04": 7.5,
+      "ak06": 0,
+      "ak095": 2.0,
+      "ak15": 107.0
+     }
+    },
+    {
+     "escena": 3,
+     "tipo": "control",
+     "semilla": 501,
+     "giroEnS": -1,
+     "desdeS": 0,
+     "publicado": {
+      "aa04": 0,
+      "ak06": 0,
+      "ak095": 13.5,
+      "ak15": 156.0
+     },
+     "candidato": {
+      "aa04": 0,
+      "ak06": 0,
+      "ak095": 13.5,
+      "ak15": 156.0
+     }
+    },
+    {
+     "escena": 4,
+     "tipo": "difiere",
+     "semilla": 530,
+     "giroEnS": 57.5,
+     "desdeS": 57.5,
+     "publicado": {
+      "aa04": 1.5,
+      "ak06": 0,
+      "ak095": 5.5,
+      "ak15": 56.5
+     },
+     "candidato": {
+      "aa04": 1.5,
+      "ak06": 0,
+      "ak095": 0,
+      "ak15": 66.0
+     }
+    },
+    {
+     "escena": 5,
+     "tipo": "difiere",
+     "semilla": 533,
+     "giroEnS": 28,
+     "desdeS": 28,
+     "candidato": {
+      "aa04": 3.0,
+      "ak06": 0,
+      "ak095": 2.5,
+      "ak15": 104.5
+     },
+     "publicado": {
+      "aa04": 7.5,
+      "ak06": 0,
+      "ak095": 15.0,
+      "ak15": 101.0
+     }
+    },
+    {
+     "escena": 6,
+     "tipo": "difiere",
+     "semilla": 535,
+     "giroEnS": 22.5,
+     "desdeS": 22.5,
+     "candidato": {
+      "aa04": 0,
+      "ak06": 0,
+      "ak095": 3.5,
+      "ak15": 117.0
+     },
+     "publicado": {
+      "aa04": 0,
+      "ak06": 0,
+      "ak095": 7.0,
+      "ak15": 108.5
+     }
+    },
+    {
+     "escena": 7,
+     "tipo": "control",
+     "semilla": 502,
+     "giroEnS": -1,
+     "desdeS": 0,
+     "candidato": {
+      "aa04": 0.5,
+      "ak06": 0,
+      "ak095": 9.5,
+      "ak15": 162.0
+     },
+     "publicado": {
+      "aa04": 0.5,
+      "ak06": 0,
+      "ak095": 9.5,
+      "ak15": 162.0
+     }
+    },
+    {
+     "escena": 8,
+     "tipo": "difiere",
+     "semilla": 538,
+     "giroEnS": 17,
+     "desdeS": 17,
+     "publicado": {
+      "aa04": 7.5,
+      "ak06": 0,
+      "ak095": 7.5,
+      "ak15": 111.5
+     },
+     "candidato": {
+      "aa04": 2.5,
+      "ak06": 0,
+      "ak095": 5.0,
+      "ak15": 112.5
+     }
+    },
+    {
+     "escena": 9,
+     "tipo": "difiere",
+     "semilla": 546,
+     "giroEnS": 58,
+     "desdeS": 58,
+     "candidato": {
+      "aa04": 0.5,
+      "ak06": 0,
+      "ak095": 7.5,
+      "ak15": 47.0
+     },
+     "publicado": {
+      "aa04": 2.5,
+      "ak06": 0,
+      "ak095": 5.5,
+      "ak15": 60.5
+     }
+    },
+    {
+     "escena": 10,
+     "tipo": "control",
+     "semilla": 504,
+     "giroEnS": -1,
+     "desdeS": 0,
+     "publicado": {
+      "aa04": 1.0,
+      "ak06": 0,
+      "ak095": 7.0,
+      "ak15": 157.0
+     },
+     "candidato": {
+      "aa04": 1.0,
+      "ak06": 0,
+      "ak095": 7.0,
+      "ak15": 157.0
+     }
+    },
+    {
+     "escena": 11,
+     "tipo": "difiere",
+     "semilla": 547,
+     "giroEnS": 19.5,
+     "desdeS": 19.5,
+     "publicado": {
+      "aa04": 8.0,
+      "ak06": 0,
+      "ak095": 15.0,
+      "ak15": 117.0
+     },
+     "candidato": {
+      "aa04": 2.5,
+      "ak06": 0,
+      "ak095": 7.5,
+      "ak15": 108.0
+     }
+    }
+   ]
+  },
+  {
+   "radioU": 50,
+   "desde": "el giro",
+   "totalOchoEscenas": {
+    "publicado": {
+     "aa04": 83.0,
+     "ak06": 0,
+     "ak095": 119.0,
+     "ak15": 864.0
+    },
+    "candidato": {
+     "aa04": 65.0,
+     "ak06": 0,
+     "ak095": 87.5,
+     "ak15": 924.5
+    }
+   },
+   "porEscena": [
+    {
+     "escena": 1,
+     "tipo": "difiere",
+     "semilla": 503,
+     "giroEnS": 29.5,
+     "desdeS": 29.5,
+     "candidato": {
+      "aa04": 18.5,
+      "ak06": 0,
+      "ak095": 11.5,
+      "ak15": 116.5
+     },
+     "publicado": {
+      "aa04": 17.5,
+      "ak06": 0,
+      "ak095": 16.5,
+      "ak15": 101.0
+     }
+    },
+    {
+     "escena": 2,
+     "tipo": "difiere",
+     "semilla": 517,
+     "giroEnS": 20,
+     "desdeS": 20,
+     "publicado": {
+      "aa04": 15.5,
+      "ak06": 0,
+      "ak095": 19.0,
+      "ak15": 132.5
+     },
+     "candidato": {
+      "aa04": 11.0,
+      "ak06": 0,
+      "ak095": 14.0,
+      "ak15": 134.5
+     }
+    },
+    {
+     "escena": 3,
+     "tipo": "control",
+     "semilla": 501,
+     "giroEnS": -1,
+     "desdeS": 0,
+     "publicado": {
+      "aa04": 10.5,
+      "ak06": 0,
+      "ak095": 20.0,
+      "ak15": 174.0
+     },
+     "candidato": {
+      "aa04": 10.5,
+      "ak06": 0,
+      "ak095": 20.0,
+      "ak15": 174.0
+     }
+    },
+    {
+     "escena": 4,
+     "tipo": "difiere",
+     "semilla": 530,
+     "giroEnS": 57.5,
+     "desdeS": 57.5,
+     "publicado": {
+      "aa04": 4.5,
+      "ak06": 0,
+      "ak095": 5.5,
+      "ak15": 56.5
+     },
+     "candidato": {
+      "aa04": 4.5,
+      "ak06": 0,
+      "ak095": 0,
+      "ak15": 66.0
+     }
+    },
+    {
+     "escena": 5,
+     "tipo": "difiere",
+     "semilla": 533,
+     "giroEnS": 28,
+     "desdeS": 28,
+     "candidato": {
+      "aa04": 8.5,
+      "ak06": 0,
+      "ak095": 10.0,
+      "ak15": 123.0
+     },
+     "publicado": {
+      "aa04": 12.0,
+      "ak06": 0,
+      "ak095": 23.5,
+      "ak15": 119.5
+     }
+    },
+    {
+     "escena": 6,
+     "tipo": "difiere",
+     "semilla": 535,
+     "giroEnS": 22.5,
+     "desdeS": 22.5,
+     "candidato": {
+      "aa04": 3.0,
+      "ak06": 0,
+      "ak095": 7.0,
+      "ak15": 136.0
+     },
+     "publicado": {
+      "aa04": 3.5,
+      "ak06": 0,
+      "ak095": 15.0,
+      "ak15": 126.5
+     }
+    },
+    {
+     "escena": 7,
+     "tipo": "control",
+     "semilla": 502,
+     "giroEnS": -1,
+     "desdeS": 0,
+     "candidato": {
+      "aa04": 6.5,
+      "ak06": 0,
+      "ak095": 11.0,
+      "ak15": 173.5
+     },
+     "publicado": {
+      "aa04": 6.5,
+      "ak06": 0,
+      "ak095": 11.0,
+      "ak15": 173.5
+     }
+    },
+    {
+     "escena": 8,
+     "tipo": "difiere",
+     "semilla": 538,
+     "giroEnS": 17,
+     "desdeS": 17,
+     "publicado": {
+      "aa04": 12.5,
+      "ak06": 0,
+      "ak095": 11.5,
+      "ak15": 130.0
+     },
+     "candidato": {
+      "aa04": 9.5,
+      "ak06": 0,
+      "ak095": 19.0,
+      "ak15": 144.5
+     }
+    },
+    {
+     "escena": 9,
+     "tipo": "difiere",
+     "semilla": 546,
+     "giroEnS": 58,
+     "desdeS": 58,
+     "candidato": {
+      "aa04": 3.0,
+      "ak06": 0,
+      "ak095": 12.0,
+      "ak15": 65.5
+     },
+     "publicado": {
+      "aa04": 4.0,
+      "ak06": 0,
+      "ak095": 5.5,
+      "ak15": 60.5
+     }
+    },
+    {
+     "escena": 10,
+     "tipo": "control",
+     "semilla": 504,
+     "giroEnS": -1,
+     "desdeS": 0,
+     "publicado": {
+      "aa04": 17.0,
+      "ak06": 0,
+      "ak095": 15.0,
+      "ak15": 174.0
+     },
+     "candidato": {
+      "aa04": 17.0,
+      "ak06": 0,
+      "ak095": 15.0,
+      "ak15": 174.0
+     }
+    },
+    {
+     "escena": 11,
+     "tipo": "difiere",
+     "semilla": 547,
+     "giroEnS": 19.5,
+     "desdeS": 19.5,
+     "publicado": {
+      "aa04": 13.5,
+      "ak06": 0,
+      "ak095": 22.5,
+      "ak15": 137.5
+     },
+     "candidato": {
+      "aa04": 7.0,
+      "ak06": 0,
+      "ak095": 14.0,
+      "ak15": 138.5
+     }
+    }
+   ]
+  },
+  {
+   "radioU": 35,
+   "desde": "t = 0",
+   "totalOchoEscenas": {
+    "publicado": {
+     "aa04": 73.0,
+     "ak06": 0,
+     "ak095": 135.0,
+     "ak15": 1324.0
+    },
+    "candidato": {
+     "aa04": 51.0,
+     "ak06": 0,
+     "ak095": 103.5,
+     "ak15": 1384.5
+    }
+   },
+   "porEscena": [
+    {
+     "escena": 1,
+     "tipo": "difiere",
+     "semilla": 503,
+     "giroEnS": 29.5,
+     "desdeS": 0,
+     "candidato": {
+      "aa04": 7.0,
+      "ak06": 0,
+      "ak095": 11.5,
+      "ak15": 168.5
+     },
+     "publicado": {
+      "aa04": 7.0,
+      "ak06": 0,
+      "ak095": 16.5,
+      "ak15": 153.0
+     }
+    },
+    {
+     "escena": 2,
+     "tipo": "difiere",
+     "semilla": 517,
+     "giroEnS": 20,
+     "desdeS": 0,
+     "publicado": {
+      "aa04": 15.5,
+      "ak06": 0,
+      "ak095": 19.0,
+      "ak15": 164.5
+     },
+     "candidato": {
+      "aa04": 9.5,
+      "ak06": 0,
+      "ak095": 14.0,
+      "ak15": 166.5
+     }
+    },
+    {
+     "escena": 3,
+     "tipo": "control",
+     "semilla": 501,
+     "giroEnS": -1,
+     "desdeS": 0,
+     "publicado": {
+      "aa04": 3.0,
+      "ak06": 0,
+      "ak095": 20.0,
+      "ak15": 174.0
+     },
+     "candidato": {
+      "aa04": 3.0,
+      "ak06": 0,
+      "ak095": 20.0,
+      "ak15": 174.0
+     }
+    },
+    {
+     "escena": 4,
+     "tipo": "difiere",
+     "semilla": 530,
+     "giroEnS": 57.5,
+     "desdeS": 0,
+     "publicado": {
+      "aa04": 9.5,
+      "ak06": 0,
+      "ak095": 14.0,
+      "ak15": 162.5
+     },
+     "candidato": {
+      "aa04": 9.5,
+      "ak06": 0,
+      "ak095": 8.5,
+      "ak15": 172.0
+     }
+    },
+    {
+     "escena": 5,
+     "tipo": "difiere",
+     "semilla": 533,
+     "giroEnS": 28,
+     "desdeS": 0,
+     "candidato": {
+      "aa04": 8.5,
+      "ak06": 0,
+      "ak095": 10.0,
+      "ak15": 171.0
+     },
+     "publicado": {
+      "aa04": 11.5,
+      "ak06": 0,
+      "ak095": 23.5,
+      "ak15": 167.5
+     }
+    },
+    {
+     "escena": 6,
+     "tipo": "difiere",
+     "semilla": 535,
+     "giroEnS": 22.5,
+     "desdeS": 0,
+     "candidato": {
+      "aa04": 0,
+      "ak06": 0,
+      "ak095": 7.0,
+      "ak15": 180.0
+     },
+     "publicado": {
+      "aa04": 0,
+      "ak06": 0,
+      "ak095": 15.0,
+      "ak15": 170.5
+     }
+    },
+    {
+     "escena": 7,
+     "tipo": "control",
+     "semilla": 502,
+     "giroEnS": -1,
+     "desdeS": 0,
+     "candidato": {
+      "aa04": 4.5,
+      "ak06": 0,
+      "ak095": 11.0,
+      "ak15": 173.5
+     },
+     "publicado": {
+      "aa04": 4.5,
+      "ak06": 0,
+      "ak095": 11.0,
+      "ak15": 173.5
+     }
+    },
+    {
+     "escena": 8,
+     "tipo": "difiere",
+     "semilla": 538,
+     "giroEnS": 17,
+     "desdeS": 0,
+     "publicado": {
+      "aa04": 13.5,
+      "ak06": 0,
+      "ak095": 11.5,
+      "ak15": 163.0
+     },
+     "candidato": {
+      "aa04": 9.5,
+      "ak06": 0,
+      "ak095": 19.0,
+      "ak15": 177.5
+     }
+    },
+    {
+     "escena": 9,
+     "tipo": "difiere",
+     "semilla": 546,
+     "giroEnS": 58,
+     "desdeS": 0,
+     "candidato": {
+      "aa04": 3.0,
+      "ak06": 0,
+      "ak095": 19.5,
+      "ak15": 172.5
+     },
+     "publicado": {
+      "aa04": 5.0,
+      "ak06": 0,
+      "ak095": 13.0,
+      "ak15": 167.5
+     }
+    },
+    {
+     "escena": 10,
+     "tipo": "control",
+     "semilla": 504,
+     "giroEnS": -1,
+     "desdeS": 0,
+     "publicado": {
+      "aa04": 1.5,
+      "ak06": 0,
+      "ak095": 15.0,
+      "ak15": 174.0
+     },
+     "candidato": {
+      "aa04": 1.5,
+      "ak06": 0,
+      "ak095": 15.0,
+      "ak15": 174.0
+     }
+    },
+    {
+     "escena": 11,
+     "tipo": "difiere",
+     "semilla": 547,
+     "giroEnS": 19.5,
+     "desdeS": 0,
+     "publicado": {
+      "aa04": 11.0,
+      "ak06": 0,
+      "ak095": 22.5,
+      "ak15": 175.5
+     },
+     "candidato": {
+      "aa04": 4.0,
+      "ak06": 0,
+      "ak095": 14.0,
+      "ak15": 176.5
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,394 @@
+{
+ "que": "Remate antes de la medida final de los personajes 2D: los menores que dejaron los escépticos de la vuelta 6 (dos retenidos en el mismo punto, zancada congelada, caminantes solos que van y vienen, mutantes vivos), el relevo del andén a las 20:00 y los dos menores del plan (rejilla retenida, empates exactos)",
+ "fecha": "2026-12-10",
+ "base": "852f05e",
+ "rama": "rc/npc-remate @ d8345c3",
+ "integradoEn": "61b47a6",
+ "integrador": {
+  "tsc": "npx tsc --noEmit: 0",
+  "npmTest": "1205 tests, 1205 pass, 0 fail; duration_ms 55361; 59,15 s de reloj",
+  "build": "npm run build OK; dist dice 61b47a6",
+  "checkWorld": "Idéntico a la referencia en las cuatro estaciones, semántico y estructural (spring d828c361/f245ae62, summer 3cfe20f8/b068acbc, autumn 7f43edff/36bb4ec7, winter bd9dbb62/1d4d64f9)",
+  "plan": "30 campos idénticos en 12/12 configuraciones (4 semillas × {—, kids=off, npclife=off}) frente al volcado de referencia"
+ },
+ "nota": "Las cifras del navegador del ingeniero y del escéptico difieren para el MISMO árbol base (pares a <0,4 u ≥5 s en 852f05e: 4 según el ingeniero, 15 según el escéptico, 30 casos cada uno): con 3 cargas por caso la varianza entre tandas es grande. Lo que se sostiene es la comparación dentro de una misma tanda intercalada (escéptico: 3 frente a 15).",
+ "ingeniero": {
+  "rama": "rc/npc-remate",
+  "sha": "d8345c3",
+  "worktree": "/Users/clickcom/tokyo-loop/.claude/worktrees/wf_feb0c024-a3f-1",
+  "resumen": "Un commit (d8345c3) sobre 852f05e en la rama rc/npc-remate. Sin push, y sin tocar main, rc-0.2.4, los docs, gfxFlags ni Game.ts. Arreglados: M1 (dos adultos que esperan a la misma fila ya no se apartan al mismo punto), M2 (el adulto apartado espera de pie con el balanceo, mirando a cámara), R (el tope de la vestimenta en el andén pasa a schoolLate, las 20:00), B1 (se suelta ObstacleGrid.asked), los empates exactos de B2 en lowAcrossBoth y capAcross, y M4. M3 queda arreglado en parte: las parejas estiradas se separan y los que reptaban se paran, pero sigue el confinamiento de Nara entre el fin del camino y una fila de niños en reposo. M5 no está hecho: la caída sale de las guardas groupWalk y narrowRun, y quitarlas sube los solapes. El caso de nearAt en B2 no se hizo: el mutante sobrevive y el plan da exactamente lo mismo con él, así que parece equivalente. El plan es idéntico en 12 configuraciones × 30 campos, checkWorld da idéntico en las cuatro estaciones, las trazas off y kids-only no divergen en ninguno de los 288 recorridos, y update() cuesta lo mismo medido por parejas. npm test pasa dos veces: 1205/1205, 56,0 s y 56,2 s (59,8 s y 60,1 s de reloj, justo en el límite del minuto).",
+  "porPunto": [
+   {
+    "punto": "M1 dos adultos de la misma fila al mismo punto",
+    "estado": "arreglado",
+    "como": "makeWay: un lado que ya ocupa otro adulto apartado a menos de followGap no cuenta como libre (sideTaken: se lo queda el que está más fuera y, si empatan, la ranura menor). Un caminante que avanza apartado espera un cuerpo detrás del que está parado en su lado (keptAhead).",
+    "causa": "Los dos elegían el mismo lado con los mismos bits de asideAt, y ninguno miraba al otro.",
+    "prueba": "streetOverlap: keptPairs sumado ≤2 en los casos y nara@13#4 === 0. Falla con los mutantes sideTaken_off y keptAhead_off."
+   },
+   {
+    "punto": "M2 zancada congelada o perfil 3/5 del adulto apartado y retenido",
+    "estado": "arreglado",
+    "como": "Al terminar el paso al lado, si está quieto o retenido y apartado: show(i,0) y setFlip(i,1). En la rama hold de step, apartado y sin easing, se queda de pie con el balanceo del sombreador (MODE_IDLE) y sin facing.",
+    "prueba": "streetOverlap: el peor keptPose y nagoya@13#6 ≤0,6 s. Falla con easeEnd_off y con holdStood_off. Navegador: congelado máximo a la vista 0,6 s en los 10 casos ×3 cargas."
+   },
+   {
+    "punto": "M3 caminantes solos yendo y viniendo",
+    "estado": "arreglado en parte",
+    "como": "turnGroups: un grupo solo de adultos estirado por su camino (le queda por andar menos de groupWalk) se separa en vez de girar como uno. Un seguidor que avanzaría menos de una décima de su paso se queda parado (creep). Se mantiene el plan; con npclife=off no cambia nada (trazas idénticas).",
+    "causa": "Lo que sigue en Nara: caminantes del run 999 encerrados entre el final del camino y una fila de niños que descansa (7 de los 11 restantes en node). Y en dotonbori13#4, un grupo retenido esperando a una fila que va y viene por su tramo.",
+    "prueba": "streetOverlap: bornStrung===0, y una pareja estirada construida a mano: la cola pasa de 1,05 a los 3 s. Falla con strung_off y con groupWalk_off. Test de creep: twins(0,true) followerMode===0, falla con creep_off."
+   },
+   {
+    "punto": "M4 tests de mutantes swerveStill_off y groupWalk_off",
+    "estado": "arreglado",
+    "como": "Test de swerve con el plan interno tokyo@13#1 (swerveIn>0) y el test de groupWalk/strung de arriba.",
+    "prueba": "swerveStill_off rompe el test 12 y groupWalk_off rompe el test 11 (mut2.py)."
+   },
+   {
+    "punto": "M5 Tokio 8:00 −10,5 % de vistos frente a 2413d75",
+    "estado": "no hecho",
+    "como": "Diagnóstico en node: Tokio, horas 8 y 13, semillas 1–8. Vistos a las 8:00: 2413d75 73,95, 852f05e 71,03. Sin groupWalk 72,43, sin narrowRun 72,78, sin las dos 73,91 (pero ov5 sube a 28 y pacing a 14).",
+    "causa": "Las dos guardas de 852f05e/917c411 (groupWalk y narrowRun) explican la caída. Revertirlas devuelve solapes y paseos en el sitio, así que no es barato. En el navegador, con esta rama, Tokio 8:00 queda en 35,27 frente a 33,67 de 5400 (n=3): no baja."
+   },
+   {
+    "punto": "R vestimenta de niño en el andén hasta las 20:00",
+    "estado": "arreglado",
+    "como": "Passengers.dressPlatformKids: el respaldo con el ojo quieto usa schoolLate(this.hour) en vez de schoolNight.",
+    "prueba": "platformLife: a las 19:10, llegando y parado, sigue siendo niño; a las 20:10 parado cambia; llegando nunca cambia a la vista. Falla con el mutante R_late_off. Dura 33 ms."
+   },
+   {
+    "punto": "B1 liberar ObstacleGrid.asked",
+    "estado": "arreglado",
+    "como": "ObstacleGrid.asked = null justo antes del return de planStreetSpots.",
+    "causa": "En producción era el único que retenía la rejilla. Los cierres de Game mueren con la construcción, y Passengers solo recibe la rejilla en DEV para la línea de visión. Nada fuera de planStreetSpots lee asked. No he medido los MiB del heap.",
+    "prueba": "streetLife (test del plan con velo): assert ObstacleGrid.asked === null. Falla con B1_off."
+   },
+   {
+    "punto": "B2 empates exactos",
+    "estado": "arreglado en parte",
+    "como": "Nuevo test en streetLife: una caja cuyo techo ES la línea la cruza (lowAcrossBoth top<=lo, capAcross top<=ya). Dura 0,1 ms.",
+    "causa": "El caso de nearAt (saltarse el último cubo) no está hecho: el mutante o<reachB sobrevive a streetLife y npcLife, y con él linkRun, linkSpot, linkEnd, kidLo y kidHi del plan abierto dan el mismo hash en 3 semillas de flujo (nearat.ts). Probablemente es equivalente: el último cubo es margen.",
+    "prueba": "lowBoth_le y cap_le fallan en el test nuevo."
+   }
+  ],
+  "medidas": [
+   {
+    "que": "node, 60 casos (tokyo, nagoya, dotonbori, takayama, nara × 8 y 13 h × semillas 1–6), plan real: ov5 (pares a <0,4 u durante ≥5 s)",
+    "antes": "41 (30 de ellos retenidos)",
+    "despues": "12 (1 retenido)",
+    "n": "60",
+    "fuente": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/npc/final8/remate/node/before.json y after.json"
+   },
+   {
+    "que": "node, caminantes que van y vienen en el sitio (pacing)",
+    "antes": "13",
+    "despues": "11 (7 en Nara run 999, 3 en dotonbori13#4, 1 en tokyo13#1)",
+    "n": "60",
+    "fuente": "node/before.json, after.json"
+   },
+   {
+    "que": "node, congelado máximo a la vista",
+    "antes": "1 caso >0,6 s (máx. 1,2 s)",
+    "despues": "0 casos (máx. 0,6 s)",
+    "n": "60",
+    "fuente": "node/after.json"
+   },
+   {
+    "que": "node, media de vistos",
+    "antes": "45,78",
+    "despues": "45,69",
+    "n": "60",
+    "fuente": "node/after.json"
+   },
+   {
+    "que": "navegador (medidor del escéptico), 10 casos V × 3 cargas, rama (5461) frente a 852f05e (5400): totales",
+    "antes": "int: ov5 4, pacing 8, slides 12, aparecer/desaparecer 0/0, adulto–niño <0,9 u 0",
+    "despues": "mine: ov5 7 (4 de ellos en una sola carga de nara@8, 1 par de 25,6 s), pacing 5, slides 4, aparecer/desaparecer 0/0, adulto–niño <0,9 u 0",
+    "n": "30 casos por árbol",
+    "fuente": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/npc/final8/remate/m/runs/V-*-{1,2,3}.json (node tools/sum.mjs)"
+   },
+   {
+    "que": "navegador, media de vistos a las 13:00 (rama / 5400)",
+    "antes": "tokyo 32,83 · nagoya 21,37 · takayama 17,03 · nara 15,93 · kawasaki 23,5 · susukino 35,77",
+    "despues": "tokyo 29,73 (−9,4 %, n=6) · nagoya 21,5 (+0,6 %) · takayama 17,17 (+0,8 %) · nara 15,03 (−5,6 %) · kawasaki 22,83 (−2,9 %) · susukino 33,17 (−7,3 %)",
+    "n": "3 cargas; tokyo@13 6 cargas",
+    "fuente": "m/runs V-*, S-*, W-* (sum.mjs, sumS.mjs, sumW.mjs)"
+   },
+   {
+    "que": "navegador, vistos en Tokio 8:00",
+    "antes": "33,67 (5400)",
+    "despues": "35,27",
+    "n": "3 cargas",
+    "fuente": "m/runs/V-*"
+   },
+   {
+    "que": "navegador, congelado máximo a la vista",
+    "antes": "0,6",
+    "despues": "0,6",
+    "n": "30+6 casos",
+    "fuente": "m/runs"
+   },
+   {
+    "que": "update() en node, por parejas alternando el orden (36 recorridos × 1800 frames, 3 repeticiones, 4 parejas)",
+    "antes": "base: 0,0223–0,0248 ms/frame (sin contar la primera repetición)",
+    "despues": "mine: 0,0225–0,0248 ms/frame; checksum idéntico (8796)",
+    "n": "4 parejas",
+    "fuente": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/npc/final8/remate/bench.log"
+   },
+   {
+    "que": "npm test",
+    "despues": "1205/1205; 56,0 s y 56,2 s (59,75 s y 60,07 s de reloj)",
+    "n": "2 pasadas",
+    "fuente": "remate/npmtestA.log, npmtestB.log"
+   }
+  ],
+  "comprobaciones": [
+   {
+    "que": "npx tsc --noEmit",
+    "resultado": "exit 0"
+   },
+   {
+    "que": "npm test ×2",
+    "resultado": "1205 pass, 0 fail; duration_ms 56005 y 56202 (/usr/bin/time real 59,75 s y 60,07 s)"
+   },
+   {
+    "que": "npm run build",
+    "resultado": "rc=0, built (remate/build.log)"
+   },
+   {
+    "que": "checkWorld (shoot.mjs 9874, http://localhost:5461/?canon&capture&checkWorld)",
+    "resultado": "Idéntico a la referencia en las cuatro estaciones, semántico y estructural (spring d828c361/f245ae62 … winter bd9dbb62/1d4d64f9)"
+   },
+   {
+    "que": "Identidad del plan, 12 configuraciones (4 semillas × {—, kids=off, npclife=off}) frente a pd-new",
+    "resultado": "30 campos idénticos en las 12; fail=0 (remate/plan/ident.log)"
+   },
+   {
+    "que": "Trazas de búfer frente a 852f05e (fnv de offsets/data/misc por frame, 2400 frames, 12 estaciones × 6 horas × 2 velocidades × 2 semillas)",
+    "resultado": "npclife=off&kids=off: 288 recorridos, 0 divergentes; solo kids: 288, 0 divergentes (remate/tr/result.txt)"
+   },
+   {
+    "que": "Matar cada guarda (mut2.py)",
+    "resultado": "Fallan con su mutante: sideTaken_off, keptAhead_off, easeEnd_off, holdStood_off, strung_off, groupWalk_off, swerveStill_off, asideTol_off, creep_off, R_late_off, lowBoth_le, cap_le, B1_off. Sobrevive nearAt_last (mismo plan)."
+   },
+   {
+    "que": "Limpieza",
+    "resultado": "vite 5461 parado por su id de tarea; no queda ningún Chrome en los puertos 9871–9874; árbol limpio tras el commit"
+   }
+  ],
+  "ficherosTocados": [
+   "/Users/clickcom/tokyo-loop/.claude/worktrees/wf_feb0c024-a3f-1/src/game/streetLife.ts",
+   "/Users/clickcom/tokyo-loop/.claude/worktrees/wf_feb0c024-a3f-1/src/game/Passengers.ts",
+   "/Users/clickcom/tokyo-loop/.claude/worktrees/wf_feb0c024-a3f-1/test/streetOverlap.test.ts",
+   "/Users/clickcom/tokyo-loop/.claude/worktrees/wf_feb0c024-a3f-1/test/platformLife.test.ts",
+   "/Users/clickcom/tokyo-loop/.claude/worktrees/wf_feb0c024-a3f-1/test/streetLife.test.ts"
+  ],
+  "noHecho": [
+   "M5: no se recupera el −10,5 % de Tokio 8:00 frente a 2413d75. La causa son groupWalk y narrowRun, y revertirlas devuelve solapes y paseos en el sitio. Aun así, en el navegador Tokio 8:00 no baja frente a 852f05e.",
+   "M3: sigue el confinamiento de Nara (caminantes entre el final del camino y una fila de niños en reposo) y la espera larga de dotonbori13#4.",
+   "B2: no hay test para el caso de nearAt en el último cubo. El mutante es probablemente equivalente: el plan da lo mismo con él.",
+   "No he medido los MiB de heap que libera B1.",
+   "Queda un par retenido en tokyo8#4 (node) que el depurador no explicó."
+  ],
+  "paraElIntegrador": [
+   "En el navegador, ov5 queda peor que 852f05e (7 frente a 4 en 30 casos) y se pasa del máximo de 1 por caso: 4 caen en una sola carga de nara@8, con un par de 25,6 s. Lo más probable es que sea el mismo confinamiento de Nara de M3. En node el total baja de 41 a 12.",
+   "Tokio 13:00 queda a −9,4 % de vistos (n=6), al borde del ±10 %. Susukino −7,3 %, Nara 13 −5,6 %. En node Tokio 13 da −0,6 %. Vale la pena una lectura más del escéptico.",
+   "npm test roza el minuto de reloj (59,8 s y 60,1 s). La suma de duration_ms queda en 56 s.",
+   "Los tests nuevos de streetOverlap usan planes reales: la batería de ese fichero tarda unos 3 s.",
+   "Mutantes, scripts y medidores en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/npc/final8/remate/."
+  ]
+ },
+ "revisiones": [
+  {
+   "vuelta": 1,
+   "sha": "d8345c3",
+   "esceptico": {
+    "veredicto": "integrar",
+    "resumen": "No encuentro nada que impida integrar d8345c3. Medí en el navegador con el medidor de la vuelta anterior (10 casos de 60 s a 5 Hz × 3 cargas por árbol, intercaladas en la misma sesión) contra 852f05e en :5400, y la rama sale igual o mejor en todo lo que pide el objetivo:\n- Pares a menos de 0,4 u durante 5 s o más: 3 frente a 15, como mucho 1 por caso y el más largo de 5,2 s. Ninguno es del tipo «dos retenidos por la misma fila» (base: 6 de ese tipo).\n- Caminantes que no avanzan: 2 frente a 6.\n- Congelado máximo a la vista: 0,6 s.\n- Adulto no maestro a menos de 0,9 u de un niño: 0.\n- Nadie se va a la vista. Las apariciones son un artefacto del arnés que también sale en base (abajo).\n- No hay andantes parados más de 20 s, y la fracción de adultos vistos que se mueve no baja (0,483 frente a 0,462).\n- Gente vista a las 13:00 por rayo: entre −7,7 % y +10,9 % en las seis estaciones con gente. Tokio a las 8:00 sale +0,7 %.\n\nContratos:\n- Trazas con la vida apagada y con solo niños idénticas byte a byte (288 recorridos cada una).\n- Plan idéntico en 12 configuraciones × 30 campos.\n- Rejilla: 878.118 consultas sembradas sin ninguna diferencia.\n- checkWorld idéntico en las cuatro estaciones del año.\n\nMutantes: caen todos menos nearAt_last, que el propio ingeniero declara sin test.\n\nB1 es cierto y lo he medido en el build de producción: tras GC el almacenamiento de búferes baja de 39,9 a 25,1 MiB (−14,8 MiB, 2 cargas por árbol, idéntico entre cargas). En dev la rejilla la sigue reteniendo Passengers.occluder, a propósito, para el medidor por rayo.\n\nQuedan cuatro menores: el empate de nearAt sin test, la batería rozando el minuto (igual que en base), los deslizamientos en 16 (base 15 en la misma tanda, ambos por encima de la referencia de 8–9) y la comprobación de R en el navegador, que no salió concluyente.",
+    "hallazgos": [
+     {
+      "titulo": "B2 incompleto: el empate del último cubo de nearAt sigue sin test (el mutante sobrevive)",
+      "gravedad": "menor",
+      "evidencia": "El mutante nearAt_last (`o <= reachB` cambiado a `o < reachB` en el bucle de linkRun/linkSpot) pasa streetOverlap, streetLife, platformLife y npcLife (/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/npc/final8/remate-esc-1/mut/mut.log). Que sea equivalente no está demostrado: reachB lleva un +1 de margen, pero un plan con el único candidato en ±reachB cambiaría. El ingeniero lo declara «no hecho».",
+      "arreglo": "Añadir a test/streetLife.test.ts un planStreetSpots con un mundo sintético donde el único candidato de enlace quede exactamente en el cubo o = +reachB y comprobar su linkRun. Si no se puede construir, dejarlo anotado como «mutante equivalente» en el informe.",
+      "donde": "src/game/streetLife.ts:1653 (bucle de reachB); test/streetLife.test.ts"
+     },
+     {
+      "titulo": "npm test roza el minuto de reloj (ya pasaba en base)",
+      "gravedad": "menor",
+      "evidencia": "Rama: 1205 tests, duration_ms 55.868 / 57.056 / 56.384 y real 59,64 / 60,79 / 60,09 s (npmtest1-3.log). Base 852f05e en la misma máquina: 1199 tests, 56.031 ms y real 59,78 s (npmtest-base.log). Los seis tests nuevos suman unos 0,5 s (el más caro, 181 ms). La rama no empeora apreciablemente, pero una de tres pasadas pasa de 60 s de reloj.",
+      "arreglo": "Nada en esta rama. El integrador debería abrir aparte el recorte de los dos tests más caros de la calle («nadie atraviesa una fila…» 7,8–8,1 s y «sin ningún lado libre…» 5,4 s) antes de que la batería se pase del minuto.",
+      "donde": "test/streetOverlap.test.ts"
+     },
+     {
+      "titulo": "Apariciones a la vista: artefacto del arnés que sale en los dos árboles",
+      "gravedad": "declarar",
+      "evidencia": "4 eventos, todos el slot 0 saltando unos 135 u a t ≈ 3,6–4 s y a d ≈ 109 u, justo tras __pose. En la rama: V takayama@13 carga 1 (una maestra, solo la cabeza sobre veg-corridor), A nara@20 carga 2 y A takayama@22 carga 2. En base: A nara@22 carga 2. Detalle con m/tools/app.mjs sobre m/runs/. No lo toca el diff (ni maestros ni nacimientos).",
+      "arreglo": "Ninguno en esta rama. Si se quiere cerrar, ver por qué el slot 0 se recoloca unos 4 s después de un __pose (probablemente estado del caso anterior).",
+      "donde": "medidor (calle.js tras __pose)"
+     },
+     {
+      "titulo": "Deslizamientos en 16 frente a 15 de base, ambos por encima de la referencia de 8–9",
+      "gravedad": "declarar",
+      "evidencia": "m/sum.txt: TOTAL mine slides 16, int slides 15 en 30 casos por árbol, en la misma tanda. La referencia de 8–9 venía de otra tanda; con n=3 la varianza entre cargas es grande (en esta tanda base dio 15 pares de solape frente a los 4 que midió el ingeniero para el mismo código).",
+      "arreglo": "Nada en esta rama, que no sube frente a base. Si el integrador quiere el 8–9, es otra vuelta.",
+      "donde": "m/sum.txt"
+     },
+     {
+      "titulo": "R: en el navegador no se pudo forzar un colegial a la vista entre las 19:00 y las 20:10; la garantía la dan el test y los mutantes",
+      "gravedad": "declarar",
+      "evidencia": "r/rcheck.js y rcheck2.js: en Tokio, Nagoya, Nara y Takayama, llegando en cabina de 18:55 a 19:37 y parado (cabina y cámara de andén) a 18:54, 19:10, 19:30, 19:57, 20:10 y 23:00: 0 cambios a la vista y 0 niños en el andén a partir de las 18:54, igual en base. Ningún niño seguía a la vista a esas horas, así que esta prueba no ejerce la rama. El test de platformLife lo cubre: caen R_night (19:00), R_never, R_always y R_ignoreStill. Pasadas las 20:00 sí cambia parado, así que a las 23:00 no puede quedar ningún niño (0 en las 4 estaciones).",
+      "arreglo": "Ninguno. El cambio de Passengers es una línea (schoolNight → schoolLate) y está bien probado.",
+      "donde": "src/game/Passengers.ts:2661,2671"
+     }
+    ],
+    "medidas": [
+     {
+      "que": "Navegador, 10 casos V (Tokio, Nagoya, Dotonbori, Takayama y Nara a las 8 y 13 h, 14 s de llegada + 46 s parado, 5 Hz): pares a <0,4 u durante ≥5 s",
+      "valor": "rama 3 (como mucho 1 por caso; el más largo 5,2 s; ninguno quieto junto a niños, en los 3 alguno de los dos se mueve en cada muestra)",
+      "antes": "852f05e 15 (6 de ellos quietos junto a niños: el tipo «dos retenidos por la misma fila»)",
+      "n": "30 casos por árbol (3 cargas)",
+      "fuente": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/npc/final8/remate-esc-1/m/sum.txt y m/extra.txt (runs/V-*.json)"
+     },
+     {
+      "que": "Navegador V: caminantes que no avanzan (20 s a la vista sin salir de 3 u)",
+      "valor": "rama 2 (nara@8, carga 1)",
+      "antes": "852f05e 6",
+      "n": "30 casos por árbol",
+      "fuente": "m/sum.txt"
+     },
+     {
+      "que": "Navegador V: congelado máximo a la vista",
+      "valor": "0,6 s (rama)",
+      "antes": "0,6 s (852f05e)",
+      "n": "30 casos por árbol",
+      "fuente": "m/sum.txt"
+     },
+     {
+      "que": "Navegador V: deslizamientos / apariciones:desapariciones / adulto no maestro–niño <0,9 u",
+      "valor": "rama 16 / 1:0 / 0",
+      "antes": "852f05e 15 / 0:0 / 0",
+      "n": "30 casos por árbol",
+      "fuente": "m/sum.txt; m/tools/app.mjs"
+     },
+     {
+      "que": "Navegador V: andantes parados >20 s a la vista (esperas sin tope)",
+      "valor": "rama 0",
+      "antes": "852f05e 0",
+      "n": "30 casos por árbol",
+      "fuente": "m/extra.txt"
+     },
+     {
+      "que": "Navegador V: fracción de adultos vistos que se mueven (>0,1 u por segundo)",
+      "valor": "rama 0,483",
+      "antes": "852f05e 0,462",
+      "n": "30 casos por árbol",
+      "fuente": "m/extra.txt"
+     },
+     {
+      "que": "Navegador A, vistos por fotograma por rayo a las 13:00 (rama frente a 852f05e)",
+      "valor": "Tokio 22,93 (+0,3 %) · Nagoya 11,70 (−3,8 %) · Kawasaki 14,83 (+3,7 %) · Susukino 21,43 (−7,7 %) · Takayama 12,27 (+9,9 %) · Nara 12,20 (+10,9 %) · Kamakura 0,73 (−27 %, menos de 1,1 persona por fotograma en los dos árboles)",
+      "antes": "22,87 · 12,17 · 14,30 · 23,23 · 11,17 · 11,00 · 1,00",
+      "n": "3 cargas por árbol",
+      "fuente": "m/runs/A-*.json (resumen en m/summary.json)"
+     },
+     {
+      "que": "Navegador, vistos en Tokio a las 8:00 (V) y Tokio a las 8:30 (A)",
+      "valor": "32,23 (+0,7 %) y 23,43 (−3,0 %)",
+      "antes": "32,00 y 24,17",
+      "n": "3 cargas por árbol",
+      "fuente": "m/summary.json"
+     },
+     {
+      "que": "Colegiales vivos como máximo: Tokio, Nara y Takayama a las 8:30 / a las 20:00 / 22:00 en 4 estaciones",
+      "valor": "rama 7–9, 5–6 y 4–6 / 0 / 0",
+      "antes": "852f05e 7, 4–6 y 6 / 0 / 0",
+      "n": "3 cargas",
+      "fuente": "m/sum.txt (líneas A)"
+     },
+     {
+      "que": "Arranque de Tokio (7:30, parado, 60 s)",
+      "valor": "rama: vistos 27,47 de media, ov5 0, caminantes que no avanzan 0, apariciones 0",
+      "antes": "852f05e 27,23, 0, 0, 0",
+      "n": "4 cargas por árbol",
+      "fuente": "m/sum.txt (línea E)"
+     },
+     {
+      "que": "Trazas de búferes en node (fnv por fotograma, 2400 fotogramas, 12 estaciones × 6 horas × 2 velocidades × 2 semillas, plan abierto) frente a 852f05e",
+      "valor": "npclife=off&kids=off y solo niños: ficheros idénticos byte a byte (cmp)",
+      "n": "288 recorridos cada una",
+      "fuente": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/npc/final8/remate-esc-1/tr/"
+     },
+     {
+      "que": "Plan frente a pd-new",
+      "valor": "30 campos idénticos en las 12 configuraciones",
+      "n": "12",
+      "fuente": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/npc/final8/remate-esc-1/plan/ident.log"
+     },
+     {
+      "que": "Rejilla: consultas sembradas (gq.js) en :5462 frente a :5400",
+      "valor": "0 diferencias; boxCount 135188 / 135816 iguales",
+      "n": "439.082 + 439.036 consultas (por defecto y seed=yamanote-b&kids=off)",
+      "fuente": "plan/ident.log, plan/o/gq-*.json"
+     },
+     {
+      "que": "checkWorld en :5462",
+      "valor": "idéntico en las cuatro estaciones, semántico y estructural (spring d828c361/f245ae62 … winter bd9dbb62/1d4d64f9)",
+      "n": "1 carga",
+      "fuente": "plan/o/cw.json"
+     },
+     {
+      "que": "B1: almacenamiento de búferes tras GC en el build de producción, servido bajo /tokyo-loop/",
+      "valor": "rama 25,1 MiB (heap JS 17,3 MiB)",
+      "antes": "852f05e 39,9 MiB (heap JS 17,4 MiB): −14,8 MiB",
+      "n": "2 cargas por árbol × 3 lecturas",
+      "fuente": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/npc/final8/remate-esc-1/b1/heap-base.jsonl, heap-tree.jsonl"
+     },
+     {
+      "que": "npm test",
+      "valor": "1205/1205; duration_ms 55.868 / 57.056 / 56.384; real 59,64 / 60,79 / 60,09 s",
+      "antes": "852f05e: 1199/1199; 56.031 ms; real 59,78 s",
+      "n": "3 pasadas rama, 1 base",
+      "fuente": "remate-esc-1/npmtest1-3.log, npmtest-base.log"
+     },
+     {
+      "que": "Mutantes (streetOverlap, streetLife, platformLife y npcLife)",
+      "valor": "17 de 18 caen: sideTaken_off, keptAhead_off, easeEnd_off, holdStood_off, M2_both_off, strung_off, groupWalk_off, swerveStill_off, R_night, R_never, R_always, R_ignoreStill, asideTol_off, creep_off, lowBoth_le, cap_le, B1_off. Sobrevive nearAt_last.",
+      "n": "18",
+      "fuente": "remate-esc-1/mut/mut.log, mut/result.json"
+     },
+     {
+      "que": "Asignaciones de update() en node (heapUsed por fotograma, ruidoso)",
+      "valor": "rama 312–4427 B por fotograma",
+      "antes": "852f05e 1275–4415 B por fotograma: ningún caso sube por encima del ruido",
+      "n": "10 casos × 3600 fotogramas",
+      "fuente": "remate-esc-1/alloc/alloc.log"
+     }
+    ],
+    "comprobado": [
+     "git diff 852f05e d8345c3 --stat: solo src/game/streetLife.ts, src/game/Passengers.ts, test/streetOverlap.test.ts, test/platformLife.test.ts y test/streetLife.test.ts. No toca test/support/streetPlanReference.ts, ni docs, gfxFlags.ts o Game.ts.",
+     "En Passengers.ts el único cambio es dressPlatformKids, schoolNight → schoolLate (más el import).",
+     "B1: en el bundle de producción Game llama a enableStreet(t, void 0, null), así que en producción la rejilla queda en una variable local de la construcción, y planStreetSpots ahora termina con `asked = null`. Medido: −14,8 MiB de búferes tras GC. En dev la retiene Passengers.occluder a propósito: gq.js la consulta con normalidad (878k consultas idénticas), así que el medidor por rayo y sightBlocked siguen funcionando.",
+     "El código nuevo (sideTaken, keptAhead, strung, creep, stood) no crea objetos, arrays ni cierres por fotograma. show/setFlip solo escriben si el valor cambia.",
+     "Trazas con la vida apagada y con solo niños idénticas byte a byte a 852f05e (288 + 288 recorridos).",
+     "Plan idéntico en 12 configuraciones; rejilla idéntica en 878k consultas; checkWorld idéntico en las cuatro estaciones.",
+     "Medidor del navegador, 30 casos por árbol: el objetivo se cumple en pares a <0,4 u (3 frente a 15; máx. 1 por caso; ninguno de «retenidos por la misma fila»), congelado (≤0,6 s), caminantes que no avanzan (2), adulto–niño (0), esperas >20 s (0) y gente vista (Tokio a las 8:00 +0,7 %).",
+     "Arranque de Tokio, 4 cargas por árbol: sin solapes, sin caminantes que no avanzan y sin apariciones.",
+     "Colegiales a su hora: 8:30 sí, 20:00 y 22:00 no.",
+     "18 mutantes: caen todos menos nearAt_last. Los tests de R distinguen 19:10 de 20:10 (caen R_night, R_never, R_always y R_ignoreStill).",
+     "npm test 3 veces: 1205/1205, duration_ms 55,9–57,1 s, igual que base (56,0 s).",
+     "Limpieza: paré mi vite de :5462 y el servidor estático de producción, no queda ningún Chrome en 9875–9878 y no he tocado :5400 ni :5403."
+    ],
+    "noComprobado": [
+     "Recortes ampliados de los 3 pares que quedan en la rama: no los he hecho. Por los datos, en los tres alguno de los dos se mueve en cada muestra y no hay niños cerca.",
+     "R en el navegador con un colegial forzado a la vista entre las 19:00 y las 20:10: no hubo ninguno a la vista a esas horas en ninguno de los dos árboles. Lo cubren el test unitario y sus 4 mutantes.",
+     "Que nearAt_last sea de verdad equivalente.",
+     "Cuánto aguantan las cifras del navegador con n=3: en esta tanda base dio 15 pares de solape donde el ingeniero midió 4 para el mismo código. Con 6 cargas por árbol juntando las suyas y las mías, rama 10 frente a base 19.",
+     "Las comparaciones con la vida apagada en el navegador (O-*) no sirven: quién ocupa cada plaza sale de Math.random en cada carga. El contrato se comprobó en node con semilla fija.",
+     "Asignaciones por fotograma con un contador exacto: la medida de heapUsed es ruidosa y solo descarta un aumento grande."
+    ]
+   }
+  }
+ ],
+ "revisadoElUltimoCommit": true
+}

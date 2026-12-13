@@ -1,11 +1,12 @@
 {
   "name": "tokyo-loop",
   "private": true,
-  "version": "0.1.8",
+  "version": "0.2.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:store": "tsc && VITE_STORE_BUILD=1 vite build",
     "preview": "vite preview",
     "test": "tsc -p tsconfig.test.json --noEmit && node --experimental-strip-types --test test/*.test.ts"
   },
@@ -16,6 +17,6 @@
     "vite": "^8.1.1"
   },
   "dependencies": {
-    "three": "^0.185.1"
+    "three": "0.185.1"
   }
 }

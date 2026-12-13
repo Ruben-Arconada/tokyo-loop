@@ -1,16 +1,100 @@
 import * as THREE from 'three'
-import { mulberry32 } from './Rng'
+import { STATIONS } from '../data/stations.ts'
+// Explicit `.ts` on this one specifier, as worldHash.ts does: node's ESM
+// resolver will not guess an extension, and test/signageArtwork.test.ts runs
+// these makers for real (against a recording canvas) to pin their output.
+import { hashString, mulberry32 } from './Rng.ts'
+import { BALLAST_ATLAS, paintBallastAtlas } from './trackBed.ts'
 
 // Everything in this file bakes ARTWORK — grime, window grids, tile noise —
-// so it runs on a fixed seed rather than a world stream: the textures should
+// so it runs on fixed seeds rather than a world stream: the textures should
 // look the same in every world, and identical between two loads so screenshot
-// comparisons mean something. One shared sequence for the module keeps the
-// old behaviour exactly (two calls to the same maker still differ, which is
-// what gives the ground plane and the embankment their own grain).
-const rnd = mulberry32(0x51_6e_a6)
+// comparisons mean something.
+//
+// Every texture owns its seed. Up to 0.2.3 the whole module shared ONE
+// sequence, so a texture's grain depended on how many numbers every maker
+// called BEFORE it had drawn. Retiring the facade grids, or painting a
+// texture on demand instead of at load, would have silently re-grained the
+// ballast, the ground and the cab — invisible to the world hash (textures are
+// not in it) and fatal to any before/after comparison.
+//
+// The seeds below are not fresh picks. Each one is the state that shared
+// generator was in at the moment its maker used to be entered, in the game's
+// real build order: City → Scenery → TrainConsist → the track bed → the cab.
+// mulberry32's whole state is a single 32-bit counter, so a new generator
+// seeded with that state RESUMES the old sequence: every texture is pixel for
+// pixel what it was, and now stays that way whatever is built around it.
+// The trailing number is the count of draws the old sequence had dealt by
+// then (seed = 0x516ea6 + draws · 0x6d2b79f5, mod 2³²).
+//
+// Checked twice: test/signageArtwork.test.ts replays the old order and
+// compares each maker's canvas calls against digests recorded at 5fd2cbf, and
+// `__artworkHash()` (src/dev/artworkHash.ts) hashes the real pixels in the
+// browser.
+//
+// A NEW texture takes a new literal of its own. Never reuse one of these, and
+// never derive a seed from the order things happen to be built in.
+export const ARTWORK_SEEDS = Object.freeze({
+  windowsBusiness: 0x00516ea6, //      0 — City's six district facades…
+  windowsDowntown: 0xe6bdcf50, //    450
+  windowsShitamachi: 0xe11fb953, //  729
+  windowsGreen: 0x7e7c086d, //       843
+  windowsYouth: 0x50c00cd1, //       927
+  windowsBay: 0x65cf9eef, //        1157
+  platformTile: 0x79f7fb35, //      1523
+  windowsSkyline: 0xc4d67875, //    1587 — …and Scenery's distant tower belt
+  roofTile: 0xff1b7bbd, //          1883
+  trainBodyPanel: 0xe3fa38b6, //    2000
+  ballast: 0x72619a52, //           5500
+  groundPlane: 0x5681f1aa, //      16500
+  groundEmbankment: 0xb57ec87a, // 27140
+  tracksideWear: 0x147b9f4a, //    37780
+  cabWallPanel: 0x7784f60a, //     38740
+  cabDarkPanel: 0x05ec57a6, //     42240
+})
+
+// Three makers are called more than once, and each call has to find ITS seed
+// without knowing what was built before it. Two of them can tell from their
+// own arguments which texture they are painting — the seven facade grids all
+// differ in `cols×rows`, the three scuffed panels in their base colour — so
+// those look themselves up, and the callers did not have to change. (The
+// ground cannot: see `makeGroundTexture`.)
+//
+// A signature nobody has registered gets a seed hashed from that signature:
+// still fixed, still independent of build order, just not one of the grains
+// captured above. Mind the consequence — re-tinting a cab panel changes its
+// key and so its scratches. Pass the old seed explicitly to keep them.
+const WINDOW_GRID_SEEDS = new Map<string, number>([
+  ['12x20', ARTWORK_SEEDS.windowsBusiness],
+  ['9x15', ARTWORK_SEEDS.windowsDowntown],
+  ['6x10', ARTWORK_SEEDS.windowsShitamachi],
+  ['6x9', ARTWORK_SEEDS.windowsGreen],
+  ['8x13', ARTWORK_SEEDS.windowsYouth],
+  ['11x18', ARTWORK_SEEDS.windowsBay],
+  ['10x16', ARTWORK_SEEDS.windowsSkyline],
+])
+
+const SCUFFED_PANEL_SEEDS = new Map<string, number>([
+  ['#8fc31f', ARTWORK_SEEDS.trainBodyPanel],
+  ['#3d4440', ARTWORK_SEEDS.cabWallPanel],
+  ['#272c28', ARTWORK_SEEDS.cabDarkPanel],
+])
+
+/** The seed a facade grid of this shape paints with, unless its caller names another. */
+export function windowGridSeed(cols: number, rows: number): number {
+  const key = `${cols}x${rows}`
+  return WINDOW_GRID_SEEDS.get(key) ?? hashString(`artwork:window-grid:${key}`)
+}
+
+/** The seed a scuffed panel of this base colour paints with, unless its caller names another. */
+export function scuffedPanelSeed(base: string): number {
+  const key = base.toLowerCase()
+  return SCUFFED_PANEL_SEEDS.get(key) ?? hashString(`artwork:scuffed-panel:${key}`)
+}
 
 /** Worn metal/plastic panel texture for the cab console and pillars. */
-export function makeScuffedPanelTexture(base = '#1c1f26'): THREE.CanvasTexture {
+export function makeScuffedPanelTexture(base = '#1c1f26', seed = scuffedPanelSeed(base)): THREE.CanvasTexture {
+  const rnd = mulberry32(seed)
   const size = 256
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -68,7 +152,7 @@ function drawTracked(ctx: CanvasRenderingContext2D, text: string, cx: number, y:
   ctx.textAlign = prevAlign
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath()
   ctx.moveTo(x + r, y)
   ctx.arcTo(x + w, y, x + w, y + h, r)
@@ -79,13 +163,27 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 /** Draws a stylized JR-style station sign (kanban) — original artwork, not a reproduction of real JR signage files. */
+/**
+ * The board's Japanese faces, most specific first. Han unification means the
+ * same code point draws as a Chinese or a Japanese glyph depending on the font
+ * and the LANGUAGE the text is shaped in — and the page is `lang="es"`, so a
+ * phone without a Japanese UI fell through to its Chinese face (戸, 清 drawn
+ * the wrong way). Android ships "Noto Sans CJK JP"; Apple "Hiragino"; Windows
+ * "Yu Gothic". All local: no webfont, so nothing to wait for before painting.
+ */
+export const JA_FONT_STACK = '"Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif'
+
 export function makeStationSignTexture(opts: StationSignOptions): THREE.CanvasTexture {
   const W = 1024
   const H = 384
   const canvas = document.createElement('canvas')
   canvas.width = W
   canvas.height = H
+  // Shaping language for the kanji (see JA_FONT_STACK): the element's own
+  // `lang`, and the context's where the browser has it.
+  canvas.lang = 'ja'
   const ctx = canvas.getContext('2d')!
+  if ('lang' in ctx) (ctx as { lang: string }).lang = 'ja'
   const lineHex = '#' + LOOP_LINE_COLOR.toString(16).padStart(6, '0')
 
   ctx.fillStyle = '#f5f3ec'
@@ -112,16 +210,21 @@ export function makeStationSignTexture(opts: StationSignOptions): THREE.CanvasTe
   const textCenterX = badgeX + badgeW + (W - (badgeX + badgeW)) / 2
 
   ctx.fillStyle = '#4a4a4a'
-  ctx.font = '500 28px "Hiragino Sans", "Noto Sans JP", sans-serif'
+  ctx.font = `500 28px ${JA_FONT_STACK}`
   ctx.fillText(opts.nameKana, textCenterX, 84)
 
   ctx.fillStyle = '#161616'
-  ctx.font = '700 98px "Hiragino Sans", "Noto Sans JP", sans-serif'
+  ctx.font = `700 98px ${JA_FONT_STACK}`
   ctx.fillText(opts.nameJa, textCenterX, 192)
 
-  ctx.fillStyle = '#333333'
-  ctx.font = '600 42px "Frutiger LT Std", "Myriad Pro", "Segoe UI", Arial, sans-serif'
-  drawTracked(ctx, opts.nameEn.toUpperCase(), textCenterX, 252, 3)
+  // The Latin name is what most players READ: at 42 px it was under five
+  // pixels tall on the driver's board from a stopped cab — "the signs do not
+  // say the stations' names" (Rubén). 58 px bold is still well under the
+  // kanji's 98, as on a real board, and the longest name on the ring
+  // (SHIRAKAWA-GO) fits the field beside the badge with room on both sides.
+  ctx.fillStyle = '#222222'
+  ctx.font = '700 58px "Frutiger LT Std", "Myriad Pro", "Segoe UI", Arial, sans-serif'
+  drawTracked(ctx, opts.nameEn.toUpperCase(), textCenterX, 262, 3)
 
   ctx.fillStyle = '#ffffff'
   ctx.font = '600 30px Arial, sans-serif'
@@ -136,19 +239,104 @@ export function makeStationSignTexture(opts: StationSignOptions): THREE.CanvasTe
   return tex
 }
 
-/** LED-style destination roll sign, used on the cab dashboard's "next stop" readout. */
-export function makeDestinationTexture(text: string): THREE.CanvasTexture {
+/**
+ * The stand-in every station board wears while its real texture is not
+ * resident (signResidency.ts): the board's own colours at 64×24 — cream
+ * field, the line-green bands at their real proportions, and a grey bar where
+ * the name's ink averages out. Past ~150 units a board is under 26 px wide
+ * and this is what it looked like anyway. Shared by all thirty; no dice.
+ */
+export function makeStationSignPlaceholderTexture(): THREE.CanvasTexture {
+  const W = 64
+  const H = 24
+  const canvas = document.createElement('canvas')
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext('2d')!
+  const lineHex = '#' + LOOP_LINE_COLOR.toString(16).padStart(6, '0')
+  ctx.fillStyle = '#f5f3ec'
+  ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = lineHex
+  ctx.fillRect(0, 0, W, 3) // 44 / 384
+  ctx.fillRect(0, H - 4, W, 4) // 56 / 384
+  ctx.fillRect(2, 4, 9, 9) // the station-number badge
+  ctx.fillStyle = '#9a9894'
+  ctx.fillRect(20, 8, 34, 7) // the kanji name, averaged
+  ctx.fillStyle = '#c4c2bc'
+  ctx.fillRect(24, 16, 26, 2) // the romaji line
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+/**
+ * LED-style destination roll sign, used on the cab dashboard's "next stop" readout.
+ *
+ * `nextLabel` adds the 次は / NEXT the real panels carry at their left edge.
+ * Without it the very first frame of the game showed 東京 on the platform
+ * board and YOKOHAMA on the desk, and five of seven blind judges read the
+ * pair as an incoherence: nothing said the desk names the NEXT stop. Both
+ * languages, like the panels on the line; baked signage is diegetic and is
+ * not translated. Painted once per destination (CabInterior.setDestination),
+ * never per frame.
+ */
+export function makeDestinationTexture(text: string, nextLabel = false, finished = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = 512
   canvas.height = 128
   const ctx = canvas.getContext('2d')!
   ctx.fillStyle = '#080808'
   ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.fillStyle = '#ffb703'
-  ctx.font = '700 56px Arial, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 4)
+  if (finished) {
+    // Smoked glass. Paint only when the destination changes, in the same map.
+    const glass = ctx.createLinearGradient(0, 0, 12, 128)
+    glass.addColorStop(0, '#101719')
+    glass.addColorStop(0.13, '#243137')
+    glass.addColorStop(0.37, '#131c1e')
+    glass.addColorStop(0.38, '#0c1112')
+    glass.addColorStop(1, '#070a0c')
+    ctx.fillStyle = glass
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.fillStyle = '#86531a'
+    if (nextLabel) {
+      ctx.fillRect(27, 24, 126, 4)
+      ctx.fillRect(359, 24, 126, 4)
+    }
+  }
+  let nameY = canvas.height / 2 + 4
+  let px = 56
+  if (nextLabel) {
+    // A small centred line over the name, in a dimmer amber so the eye lands
+    // on the station. Centred, not at the panel's left edge as on the line's
+    // own LEDs: from the driver's seat the brake handle covers the left
+    // quarter of this panel, and a label there was half hidden.
+    ctx.fillStyle = finished ? '#ffb444' : '#c98a10'
+    ctx.font = `700 30px ${JA_FONT_STACK}`
+    ctx.textAlign = 'right'
+    ctx.fillText('次は', canvas.width / 2 - 10, 26)
+    ctx.font = '700 26px Arial, sans-serif'
+    ctx.textAlign = 'left'
+    ctx.fillText('NEXT', canvas.width / 2 + 10, 27)
+    ctx.textAlign = 'center'
+    nameY = 84
+    px = finished ? 63 : 52
+  }
+  if (finished) {
+    ctx.shadowColor = '#f7790088'
+    ctx.shadowBlur = 9
+  }
+  ctx.fillStyle = finished ? '#ffca55' : '#ffb703'
+  // Shrink to fit: no name is wider than the panel today, but one must never be clipped.
+  const room = canvas.width - 24
+  ctx.font = `700 ${px}px Arial, sans-serif`
+  const w = ctx.measureText(text).width
+  if (w > room) {
+    px = Math.max(30, Math.floor((px * room) / w))
+    ctx.font = `700 ${px}px Arial, sans-serif`
+  }
+  ctx.fillText(text, canvas.width / 2, nameY)
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
   return tex
@@ -156,6 +344,7 @@ export function makeDestinationTexture(text: string): THREE.CanvasTexture {
 
 /** Generates a tileable platform floor texture: light tile grid + subtle tonal variation. */
 export function makePlatformTileTexture(): THREE.CanvasTexture {
+  const rnd = mulberry32(ARTWORK_SEEDS.platformTile)
   const size = 256
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -191,6 +380,7 @@ export function makePlatformTileTexture(): THREE.CanvasTexture {
 
 /** Tileable ballast (crushed gravel) texture + matching roughness map for the track bed. */
 export function makeBallastTexture(): { map: THREE.CanvasTexture; roughnessMap: THREE.CanvasTexture } {
+  const rnd = mulberry32(ARTWORK_SEEDS.ballast)
   const size = 256
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -230,6 +420,31 @@ export function makeBallastTexture(): { map: THREE.CanvasTexture; roughnessMap: 
   return { map, roughnessMap }
 }
 
+/**
+ * The ballast bed's artwork: the two-tile atlas (bare gravel | the same bed
+ * under snow) painted by trackBed.ts, which owns the pixels, the palette and
+ * its own fixed seed — nothing here touches this module's shared `rnd`.
+ *
+ * A DataTexture, not a canvas: the painter already produces raw sRGB bytes,
+ * so there is no second copy in a canvas backing store. No roughness map —
+ * gravel is simply rough.
+ */
+export function makeBallastBedTexture(): THREE.DataTexture {
+  const tex = new THREE.DataTexture(paintBallastAtlas(), BALLAST_ATLAS.width, BALLAST_ATLAS.height)
+  tex.colorSpace = THREE.SRGBColorSpace
+  // u addresses one tile of the atlas and must never wrap into the other;
+  // v runs along the track and repeats every five sleepers.
+  tex.wrapS = THREE.ClampToEdgeWrapping
+  tex.wrapT = THREE.RepeatWrapping
+  // Seen at grazing angles from 3 units up: mipmaps are what keep the gravel
+  // from boiling, and the caller adds anisotropy so they do not blur it away.
+  tex.generateMipmaps = true
+  tex.minFilter = THREE.LinearMipmapLinearFilter
+  tex.magFilter = THREE.LinearFilter
+  tex.needsUpdate = true
+  return tex
+}
+
 /** Raised-dot tactile paving strip texture (also used as a pseudo bump map). */
 export function makeTactilePavingTexture(): THREE.CanvasTexture {
   const size = 128
@@ -263,11 +478,19 @@ export interface WindowGridOptions {
   litChance?: number
   /** Pool of lit-window colors — mostly warm whites, sometimes a colorful one. */
   litColors?: string[]
+  /**
+   * Which windows are lit, and when each switches on. Defaults to the seed
+   * registered for this `cols×rows` (see `windowGridSeed`); name one to keep
+   * a facade's pattern while changing its grid, or to give two grids of the
+   * same shape different evenings.
+   */
+  seed?: number
 }
 
 /** Procedural window-lit texture for building facades: a grid of rectangles, some randomly "lit". */
 export function makeWindowGridTexture(cols: number, rows: number, opts: WindowGridOptions = {}): { map: THREE.CanvasTexture; emissiveMap: THREE.CanvasTexture } {
   const { glass = '#3d4552', facade = '#2a2e36', litChance = 0.4, litColors = ['#fff6da', '#fff6da', '#fff6da', '#ffe9b0'] } = opts
+  const rnd = mulberry32(opts.seed ?? windowGridSeed(cols, rows))
   // 256² is indistinguishable at the distances facades are ever seen from,
   // and a quarter of the VRAM of the old 512² canvases.
   const size = 256
@@ -326,6 +549,7 @@ export function makeWindowGridTexture(cols: number, rows: number, opts: WindowGr
  * tint colors it. Mapped up the slope (v) and along the eave (u).
  */
 export function makeRoofTileTexture(): THREE.CanvasTexture {
+  const rnd = mulberry32(ARTWORK_SEEDS.roofTile)
   const size = 256
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -364,6 +588,7 @@ export function makeRoofTileTexture(): THREE.CanvasTexture {
  * plane without a visible seam.
  */
 export function makeTracksideWearTexture(): THREE.CanvasTexture {
+  const rnd = mulberry32(ARTWORK_SEEDS.tracksideWear)
   const w = 256
   const h = 256
   const canvas = document.createElement('canvas')
@@ -533,6 +758,205 @@ export function makeCloudTexture(): THREE.DataTexture {
   return tex
 }
 
+/** Fixed grain of the cumulus atlas — its own literal, like every new texture (see ARTWORK_SEEDS). */
+const CUMULUS_SEED = 0x3c0a11d5
+
+/** Layout of the cumulus atlas: a 2×2 grid of cloud variants. The cloud shader picks one per instance. */
+export const CUMULUS_ATLAS = Object.freeze({ width: 512, height: 256, cols: 2, rows: 2 })
+
+/**
+ * The volume clouds' atlas (WP-31): four cumulus variants, each a union of
+ * spheres seen from the side — big bodies along a flat base, smaller
+ * cauliflower heads riding their upper rims. It is a NORMAL map with an
+ * alpha, not a picture: the cloud shader lights it with the real sun, so the
+ * top facing the light is bright, the belly is in shade, and a cloud at dusk
+ * is lit from the side the sun is actually on.
+ *
+ *   R, G  the surface normal's screen x / y (0.5 = 0), from the winning sphere
+ *   B     the coverage blurred into a soft blob: low near the outline, where
+ *         a sun behind the cloud shines through the thin edge, and the
+ *         rounded silhouette a storm lid melts the cauliflower back to
+ *   A     coverage, its rim eroded by fixed-seed value noise so the edge is
+ *         wispy rather than a row of perfect circles
+ *
+ * Same size and format as the flat blob it sits beside (512×256 RGBA, no
+ * mips — 0.5 MiB), so the sky costs no more memory than it did. Linear data
+ * on purpose (NoColorSpace): an sRGB decode would bend the normals. Raw bytes
+ * for the reason makeCloudTexture gives: no canvas premultiplication.
+ */
+export function makeCumulusAtlas(): THREE.DataTexture {
+  const { width: W, height: H, cols, rows } = CUMULUS_ATLAS
+  const tw = W / cols
+  const th = H / rows
+  const rnd = mulberry32(CUMULUS_SEED)
+  const data = new Uint8Array(W * H * 4)
+  // Value noise on a coarse wrapping lattice, for the eroded rim. One
+  // lattice for the whole atlas: neighbouring tiles never touch (their
+  // margins are empty). `u`, `v` may run past 1 — the lattice wraps.
+  const NG = 24
+  const lattice = new Float32Array(NG * NG)
+  for (let i = 0; i < lattice.length; i++) lattice[i] = rnd()
+  const at = (x: number, y: number) => lattice[(((y % NG) + NG) % NG) * NG + (((x % NG) + NG) % NG)]
+  const noise = (u: number, v: number): number => {
+    const x = u * NG
+    const y = v * NG
+    const x0 = Math.floor(x)
+    const y0 = Math.floor(y)
+    const fx = x - x0
+    const fy = y - y0
+    const sx = fx * fx * (3 - 2 * fx)
+    const sy = fy * fy * (3 - 2 * fy)
+    const a = at(x0, y0)
+    const b = at(x0 + 1, y0)
+    const c = at(x0, y0 + 1)
+    const d = at(x0 + 1, y0 + 1)
+    return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy
+  }
+  const tileA = new Float32Array(tw * th)
+  for (let v = 0; v < cols * rows; v++) {
+    const ox = (v % cols) * tw
+    const oy = Math.floor(v / cols) * th
+    // Tile-local, y UP (the texture is uploaded without a flip, so row 0 is
+    // the bottom of the tile). The flat base sits a fifth of the way up.
+    const margin = 3
+    const base = th * (0.2 + rnd() * 0.06)
+    const puffs: [number, number, number][] = []
+    // Bodies: a bell of sizes along the base, biggest near the middle — the
+    // tower of a fair-weather cumulus. Variants differ in count and skew.
+    const bodies = 4 + Math.floor(rnd() * 3)
+    const skew = (rnd() - 0.5) * 0.25
+    for (let i = 0; i < bodies; i++) {
+      const f = (i + 0.5) / bodies
+      const cx = tw * (0.16 + 0.68 * f + (rnd() - 0.5) * 0.06)
+      const bell = Math.exp(-(((f - 0.5 - skew) / 0.3) ** 2))
+      const r = th * (0.17 + 0.2 * bell + rnd() * 0.06)
+      puffs.push([cx, base + r * (0.35 + rnd() * 0.25), r])
+    }
+    // Heads: smaller spheres on the upper rim of each body, then smaller
+    // ones again on theirs — the heaped cauliflower of a growing cumulus.
+    // Two generations are enough at the size a cloud is ever seen.
+    let from = 0
+    for (const [count, size] of [[3, 0.42], [2, 0.5]] as const) {
+      const to = puffs.length
+      for (let i = from; i < to; i++) {
+        const [bx, by, br] = puffs[i]
+        const heads = 1 + Math.floor(rnd() * count)
+        for (let k = 0; k < heads; k++) {
+          const ang = Math.PI * (0.12 + 0.76 * rnd())
+          const rr = br * (size * 0.8 + rnd() * size * 0.5)
+          const dist = br * (0.7 + rnd() * 0.18)
+          puffs.push([bx + Math.cos(ang) * dist, by + Math.sin(ang) * dist, rr])
+        }
+      }
+      from = to
+    }
+    // Every sphere is shrunk to stay inside its tile, so no texel of one
+    // variant can bleed into a neighbour under linear filtering.
+    // A head that had to shrink to almost nothing is dropped rather than
+    // left as a lone speck above the cloud.
+    for (const p of puffs) {
+      const fit = Math.min(p[2], p[0] - margin, tw - margin - p[0], th - margin - p[1])
+      p[2] = fit >= Math.max(4, p[2] * 0.5) ? fit : 0
+    }
+    for (let y = 0; y < th; y++) {
+      for (let x = 0; x < tw; x++) {
+        // A SOFT union of the spheres: each one's normal weighs in by how far
+        // in front it stands, so the creases where two puffs meet are folds,
+        // not the hard seams a plain "front-most wins" draws. `inside` is the
+        // linear distance in from the nearest sphere's rim (0..1), for the edge.
+        let wSum = 0
+        let nx = 0
+        let ny = 0
+        let inside = 0
+        let best = -Infinity
+        for (let p = 0; p < puffs.length; p++) {
+          const [cx, cy, r] = puffs[p]
+          const dx = x + 0.5 - cx
+          const dy = y + 0.5 - cy
+          const q = r * r - dx * dx - dy * dy
+          if (q <= 0) continue // also every dropped head (r = 0)
+          const h = Math.sqrt(q)
+          // Bodies sit deeper than heads: compare heights in a common frame
+          // with the bigger sphere's centre a little further back.
+          const front = h + r * 0.15
+          if (front > best) best = front
+          const k = Math.exp(front / 5)
+          wSum += k
+          nx += (k * dx) / r
+          ny += (k * dy) / r
+          inside = Math.max(inside, 1 - Math.sqrt(dx * dx + dy * dy) / r)
+        }
+        let alpha = 0
+        if (wSum > 0) {
+          nx /= wSum
+          ny /= wSum
+          const u = (ox + x) / W
+          const w = (oy + y) / H
+          // A flat base: below it the cloud thins out fast, and the normal
+          // there turns to face down — the shaded belly.
+          const underBase = Math.min(1, Math.max(0, (base - y) / (th * 0.08)))
+          ny = ny * (1 - underBase) - underBase
+          const n = noise(u * 2, w * 2) * 0.6 + noise(u * 6, w * 6) * 0.4
+          const edge = inside - (n - 0.45) * 0.35
+          alpha = Math.min(1, Math.max(0, edge / 0.22))
+          alpha = alpha * alpha * (3 - 2 * alpha) * (1 - underBase * underBase)
+        }
+        const len = Math.hypot(nx, ny)
+        if (len > 1) {
+          nx /= len
+          ny /= len
+        }
+        const i = ((oy + y) * W + ox + x) * 4
+        data[i] = Math.round((nx * 0.5 + 0.5) * 255)
+        data[i + 1] = Math.round((ny * 0.5 + 0.5) * 255)
+        data[i + 3] = Math.round(alpha * 255)
+        tileA[y * tw + x] = alpha
+      }
+    }
+    // B: the coverage blurred to a soft blob (three box passes ≈ a gaussian),
+    // faded to nothing at the tile's own border so a blob can never be cut
+    // by the quad's edge.
+    blurTile(tileA, tw, th, 9)
+    for (let y = 0; y < th; y++) {
+      for (let x = 0; x < tw; x++) {
+        const border = Math.min(x, tw - 1 - x, y, th - 1 - y)
+        const win = Math.min(1, Math.max(0, (border - 2) / 12))
+        data[((oy + y) * W + ox + x) * 4 + 2] = Math.round(Math.min(1, tileA[y * tw + x] * win) * 255)
+      }
+    }
+  }
+  const tex = new THREE.DataTexture(data, W, H)
+  tex.colorSpace = THREE.NoColorSpace
+  tex.flipY = false
+  // No mips, as for the flat blobs: the clouds are always mid-size on screen.
+  tex.generateMipmaps = false
+  tex.minFilter = THREE.LinearFilter
+  tex.magFilter = THREE.LinearFilter
+  tex.needsUpdate = true
+  return tex
+}
+
+/** In-place separable box blur of a w×h scalar field, three passes (≈ gaussian), clamped at the edges. */
+function blurTile(f: Float32Array, w: number, h: number, radius: number) {
+  const tmp = new Float32Array(Math.max(w, h))
+  const pass = (n: number, stride: number, lines: number, lineStride: number) => {
+    for (let l = 0; l < lines; l++) {
+      const o = l * lineStride
+      let sum = 0
+      for (let k = -radius; k <= radius; k++) sum += f[o + Math.min(n - 1, Math.max(0, k)) * stride]
+      for (let i = 0; i < n; i++) {
+        tmp[i] = sum / (2 * radius + 1)
+        sum += f[o + Math.min(n - 1, i + radius + 1) * stride] - f[o + Math.max(0, i - radius) * stride]
+      }
+      for (let i = 0; i < n; i++) f[o + i * stride] = tmp[i]
+    }
+  }
+  for (let p = 0; p < 3; p++) {
+    pass(w, 1, h, w)
+    pass(h, w, w, 1)
+  }
+}
+
 /** One vertical neon sign: colored panel, vertical kanji column, thin border — Tokyo backstreet style. */
 export function makeNeonSignTexture(text: string, bg: string, fg: string): THREE.CanvasTexture {
   const W = 96
@@ -540,7 +964,9 @@ export function makeNeonSignTexture(text: string, bg: string, fg: string): THREE
   const canvas = document.createElement('canvas')
   canvas.width = W
   canvas.height = H
+  canvas.lang = 'ja'
   const ctx = canvas.getContext('2d')!
+  if ('lang' in ctx) (ctx as { lang: string }).lang = 'ja'
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, W, H)
   ctx.strokeStyle = fg
@@ -551,7 +977,10 @@ export function makeNeonSignTexture(text: string, bg: string, fg: string): THREE
   ctx.textBaseline = 'middle'
   const chars = [...text]
   const fontPx = Math.min(64, Math.floor((H - 60) / chars.length) - 8)
-  ctx.font = `700 ${fontPx}px "Hiragino Sans", "Noto Sans JP", sans-serif`
+  // The station boards' own stack and shaping language (fifth meeting, Haruto): the old short list had no
+  // Noto Sans CJK JP and no `lang`, so an Android without a Japanese interface could draw these kanji with
+  // the Chinese face.
+  ctx.font = `700 ${fontPx}px ${JA_FONT_STACK}`
   const totalH = chars.length * (fontPx + 8)
   let y = H / 2 - totalH / 2 + (fontPx + 8) / 2
   for (const ch of chars) {
@@ -574,12 +1003,26 @@ export function makeNeonSignTexture(text: string, bg: string, fg: string): THREE
 }
 
 /**
+ * RETIRED from the game in 0.2.4: the ground and the embankment are drawn by
+ * the shared terrain shader (terrainMaterial.ts), whose albedo lives in the
+ * vertex colours and whose detail is a neutral 256² noise. Two 1024² canvases
+ * (~10.7 MiB with mips) no longer go up. Kept, unchanged, as the 0.2.3
+ * reference its artwork digest test still pins — and its two seeds stay
+ * reserved in ARTWORK_SEEDS: never hand them to a new texture.
+ *
  * Soft, irregular urban mottling for the ground plane — overlapping tonal
  * blotches with no hard edges or straight lines, so no tiling grid ever
  * reads from the cab. (An earlier version drew a street grid; from eye
  * height it looked like graph paper, not a city.)
+ *
+ * Painted twice, and the two must NOT match: the ground plane and the
+ * embankment ribbon lie side by side, and their own grain is what keeps the
+ * seam from reading as one repeated stamp. Nothing in the arguments used to
+ * tell the two calls apart — only which came first — so the caller now says
+ * which one it wants.
  */
-export function makeGroundTexture(): THREE.CanvasTexture {
+export function makeGroundTexture(variant: 'plane' | 'embankment' = 'plane'): THREE.CanvasTexture {
+  const rnd = mulberry32(variant === 'embankment' ? ARTWORK_SEEDS.groundEmbankment : ARTWORK_SEEDS.groundPlane)
   const size = 1024
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -617,5 +1060,421 @@ export function makeGroundTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas)
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping
   tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+// ── Cab instruments ─────────────────────────────────────────────────────────
+// Everything below draws a gauge face, and none of it draws a random number.
+// That began as a defence — these run while the cab is built, and one extra
+// draw from the sequence the module used to share would have re-grained every
+// texture made after them. With a seed per texture it is no longer a hazard,
+// only a choice: instruments are precise objects, and their wear comes from
+// the scuffed panel they are mounted on, not from speckle of their own.
+
+export interface GaugeFaceOptions {
+  /** Top of the scale in the gauge's own units. */
+  max: number
+  /** Numerals are drawn every this many units; ticks at half of it. */
+  majorEvery: number
+  /** Small caption under the hub, e.g. "km/h" or "kPa". */
+  unit: string
+  /** Optional red band from this value to `max` — the limit you must not pass. */
+  redFrom?: number
+  /** Second scale drawn inside the first, for the twin-needle pressure gauge. */
+  inner?: { max: number; majorEvery: number; color: string }
+  face?: string
+  ink?: string
+}
+
+/** Sweep of every dial in this cab: 7 o'clock round to 5 o'clock, the usual 270°. */
+const GAUGE_START = Math.PI * 0.75
+const GAUGE_SWEEP = Math.PI * 1.5
+
+/** Fraction along the scale (0..1) to the angle its needle points at. */
+export function gaugeAngle(fraction: number): number {
+  return GAUGE_START + THREE.MathUtils.clamp(fraction, 0, 1) * GAUGE_SWEEP
+}
+
+/**
+ * A round instrument face on a transparent background, drawn once at build
+ * time. The needle is NOT part of this texture — it is a separate mesh that
+ * rotates, because redrawing a canvas every frame is exactly the kind of cost
+ * this project measures and refuses.
+ */
+export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false): THREE.CanvasTexture {
+  // 256, not 512. The speedometer is 0.35 m across at 2.13 m from the eye:
+  // about 12% of screen height, ~105 real pixels on the phone once pixelRatio
+  // is capped. 512 was oversampled five times over, for 2.1 MB of VRAM.
+  const size = 256
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  const c = size / 2
+  const face = opts.face ?? (finished ? '#0a151a' : '#0d1016')
+  const ink = opts.ink ?? (finished ? '#fff6db' : '#e8ecf2')
+
+  // Dial well, with a soft vignette so the face reads as recessed metal.
+  const well = ctx.createRadialGradient(c, c * 0.82, size * 0.05, c, c, c)
+  well.addColorStop(0, finished ? '#34484b' : '#1b202a')
+  well.addColorStop(0.72, face)
+  well.addColorStop(1, '#05070b')
+  ctx.fillStyle = well
+  ctx.beginPath()
+  ctx.arc(c, c, c - 3, 0, Math.PI * 2)
+  ctx.fill()
+
+  const ring = (radius: number, width: number, style: string) => {
+    ctx.strokeStyle = style
+    ctx.lineWidth = width
+    ctx.beginPath()
+    ctx.arc(c, c, radius, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  if (finished) {
+    // A lip inside the bezel, and one quiet reflection of the high window.
+    // These are pixels of the dial, never a translucent plane over the needle.
+    const reflection = ctx.createLinearGradient(0, 0, 24, size)
+    reflection.addColorStop(0, 'rgba(190,227,242,0.22)')
+    reflection.addColorStop(0.39, 'rgba(190,227,242,0.06)')
+    reflection.addColorStop(0.40, 'rgba(190,227,242,0)')
+    ctx.fillStyle = reflection
+    ctx.beginPath()
+    ctx.arc(c, c, c - 6, 0, Math.PI * 2)
+    ctx.fill()
+    ring(c - 10, 4, '#a3b6b0')
+    ring(c - 15, 3, '#11191b')
+    // A brass centre bush and screw slots recessed in the enamel.
+    ring(15, 4, '#a89c70')
+    ring(19, 3, '#071012')
+    for (const x of [c - 40, c + 40]) {
+      ctx.beginPath()
+      ctx.arc(x, c + 34, 5, 0, Math.PI * 2)
+      ctx.fillStyle = '#758482'
+      ctx.fill()
+      ctx.fillStyle = '#141d21'
+      ctx.fillRect(x - 4, c + 33, 8, 2)
+    }
+  }
+  ring(c - 4, 4.5, '#2f3540')
+  ring(c - 7.5, 1, '#565e6b')
+
+  const polar = (angle: number, radius: number): [number, number] => [c + Math.cos(angle) * radius, c + Math.sin(angle) * radius]
+
+  // The red band goes UNDER the ticks so the marks stay readable on top of it.
+  if (opts.redFrom !== undefined) {
+    ctx.strokeStyle = 'rgba(214,58,58,0.85)'
+    ctx.lineWidth = finished ? 13 : 7.5
+    ctx.beginPath()
+    ctx.arc(c, c, c - (finished ? 21 : 15), gaugeAngle(opts.redFrom / opts.max), gaugeAngle(1))
+    ctx.stroke()
+  }
+
+  const drawScale = (max: number, majorEvery: number, radius: number, color: string, numerals: boolean) => {
+    const steps = Math.round(max / majorEvery)
+    if (finished && numerals) {
+      // Subdivisions are on the outer scale only. Keep the two pressure
+      // ranges distinct where a phone resolves just a few pixels per mark.
+      ctx.strokeStyle = '#cedbd8'
+      ctx.lineWidth = 2.2
+      for (let i = 1; i < steps * 4; i += 2) {
+        const a = gaugeAngle(i / (steps * 4))
+        ctx.beginPath()
+        ctx.moveTo(...polar(a, radius))
+        ctx.lineTo(...polar(a, radius - 5))
+        ctx.stroke()
+      }
+    }
+    for (let i = 0; i <= steps * 2; i++) {
+      const value = (i * majorEvery) / 2
+      if (value > max) break
+      const major = i % 2 === 0
+      const a = gaugeAngle(value / max)
+      const outer = radius
+      const inner = radius - (finished && numerals ? (major ? 16 : 9) : (major ? 13 : 6.5))
+      const [x1, y1] = polar(a, outer)
+      const [x2, y2] = polar(a, inner)
+      ctx.strokeStyle = color
+      ctx.lineWidth = finished ? (major ? 5.2 : 3.2) : (major ? 3 : 1.5)
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.moveTo(x1, y1)
+      ctx.lineTo(x2, y2)
+      ctx.stroke()
+      if (major && numerals) {
+        const [tx, ty] = polar(a, radius - (finished ? 32 : 27))
+        ctx.fillStyle = color
+        ctx.font = finished && !opts.inner ? '700 27px Arial, sans-serif' : '700 21px Arial, sans-serif'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        const label = String(Math.round(value))
+        if (finished && opts.inner) ctx.fillText(label, tx, ty, 45)
+        else ctx.fillText(label, tx, ty)
+      }
+    }
+  }
+
+  drawScale(opts.max, opts.majorEvery, c - (finished ? 17 : 11), ink, true)
+  if (opts.inner) drawScale(opts.inner.max, opts.inner.majorEvery, c - (finished ? 80 : 59), opts.inner.color, false)
+
+  ctx.fillStyle = finished ? '#c4dfdb' : 'rgba(232,236,242,0.72)'
+  ctx.font = finished ? '700 22px Arial, sans-serif' : '600 17px Arial, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(opts.unit, c, c + (finished ? 63 : 46))
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  return tex
+}
+
+/**
+ * The row of annunciators over the desk: doors, ATS, and the emergency lamp.
+ * Drawn as one strip so the whole row is a single quad — the lit state is a
+ * separate emissive plane per lamp, which is what actually changes.
+ */
+export function makeCabAnnunciatorTexture(labels: string[], finished = false): THREE.CanvasTexture {
+  const w = 128 * labels.length
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = 128
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = '#14171d'
+  ctx.fillRect(0, 0, w, 128)
+  labels.forEach((label, i) => {
+    const x = i * 128
+    ctx.fillStyle = '#0a0c11'
+    ctx.fillRect(x + 8, 18, 112, 92)
+    ctx.strokeStyle = '#3b424f'
+    ctx.lineWidth = 3
+    ctx.strokeRect(x + 8, 18, 112, 92)
+    if (finished) {
+      // Recessed smoked lenses. The separate additive panes still own ALL
+      // state changes, including closing the doors and releasing EB.
+      const lens = ctx.createLinearGradient(0, 18, 0, 110)
+      lens.addColorStop(0, '#43515a')
+      lens.addColorStop(0.48, '#192329')
+      lens.addColorStop(0.5, '#10171b')
+      lens.addColorStop(1, '#1d262b')
+      ctx.fillStyle = lens
+      ctx.fillRect(x + 10, 20, 108, 88)
+      ctx.fillStyle = '#b2bdbe'
+      ctx.fillRect(x + 12, 109, 104, 3)
+    }
+    ctx.fillStyle = finished ? '#f3f6eb' : '#9aa3b2'
+    ctx.font = '700 44px "Hiragino Sans", "Yu Gothic", Arial, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(label, x + 64, 66)
+  })
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+/**
+ * The clipped paper timetable on the driver's desk.
+ *
+ * It is intentionally a single small texture instead of geometry per row:
+ * the card needs to read as real operating paperwork, but no phone will ever
+ * resolve raised letters at this size. The times are part of the cab artwork,
+ * not the simulation clock.
+ */
+export function makeCabTimetableTexture(finished = false): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 384
+  canvas.height = 512
+  const ctx = canvas.getContext('2d')!
+
+  ctx.fillStyle = '#ddd8c7'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.strokeStyle = '#34352f'
+  ctx.lineWidth = 7
+  ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20)
+
+  ctx.fillStyle = '#252720'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = '700 28px "Hiragino Sans", "Yu Gothic", sans-serif'
+  ctx.fillText('運転時刻表（下り）', canvas.width / 2, 43)
+
+  const rows = [
+    ['08:11', '08:11'],
+    ['08:18', '08:19'],
+    ['08:25', '08:26'],
+    ['08:32', '08:33'],
+    ['08:39', '08:40'],
+    ['08:47', '08:48'],
+    ['08:55', '08:56'],
+    ['09:03', '09:04'],
+  ] as const
+  const x = [20, 176, 274, 364]
+  const top = 68
+  const rowH = finished ? 47 : 51
+  if (finished) {
+    ctx.fillStyle = '#243e41'
+    ctx.fillRect(x[0], top, x[3] - x[0], rowH)
+    ctx.fillStyle = '#f4f1de'
+    for (let i = 0; i < rows.length; i += 2) ctx.fillRect(x[0], top + (i + 1) * rowH, x[3] - x[0], rowH)
+    // The top clip bites only into the margin.
+    const clip = ctx.createLinearGradient(0, 0, 0, 24)
+    clip.addColorStop(0, '#283334')
+    clip.addColorStop(0.5, '#a5b0aa')
+    clip.addColorStop(1, '#243034')
+    ctx.fillStyle = clip
+    ctx.fillRect(130, 0, 124, 22)
+    ctx.fillStyle = '#edf2da'
+  }
+
+  ctx.strokeStyle = '#55574e'
+  ctx.lineWidth = 2
+  for (const xx of x) {
+    ctx.beginPath()
+    ctx.moveTo(xx, top)
+    ctx.lineTo(xx, top + rowH * (rows.length + 1))
+    ctx.stroke()
+  }
+  for (let r = 0; r <= rows.length + 1; r++) {
+    const yy = top + r * rowH
+    ctx.beginPath()
+    ctx.moveTo(x[0], yy)
+    ctx.lineTo(x[x.length - 1], yy)
+    ctx.stroke()
+  }
+
+  ctx.font = '700 20px "Hiragino Sans", "Yu Gothic", sans-serif'
+  ctx.fillText('駅名', (x[0] + x[1]) / 2, top + rowH / 2)
+  ctx.fillText('着', (x[1] + x[2]) / 2, top + rowH / 2)
+  ctx.fillText('発', (x[2] + x[3]) / 2, top + rowH / 2)
+
+  if (finished) ctx.fillStyle = '#14252a'
+  ctx.font = '600 19px "Hiragino Sans", "Yu Gothic", sans-serif'
+  rows.forEach((row, i) => {
+    const cy = top + rowH * (i + 1.5)
+    ctx.fillText(STATIONS[i].nameJa, (x[0] + x[1]) / 2, cy)
+    ctx.fillText(row[0], (x[1] + x[2]) / 2, cy)
+    ctx.fillText(row[1], (x[2] + x[3]) / 2, cy)
+  })
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  return tex
+}
+
+/** Five labelled desk switches, baked into one face under five physical toggles. */
+export function makeCabSwitchBankTexture(finished = false): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 640
+  canvas.height = 192
+  const ctx = canvas.getContext('2d')!
+
+  ctx.fillStyle = finished ? '#273638' : '#343a35'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.strokeStyle = '#171a18'
+  ctx.lineWidth = 8
+  ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16)
+
+  const labels = ['前照灯', '室内灯', '電笛', 'パンタ', '制御電源']
+  const cell = canvas.width / labels.length
+  labels.forEach((label, i) => {
+    const cx = cell * (i + 0.5)
+    if (finished) {
+      ctx.fillStyle = '#0c181d'
+      ctx.fillRect(cx - 60, 16, 120, 45)
+      ctx.fillStyle = '#697976'
+      ctx.fillRect(cx - 60, 59, 120, 3)
+    }
+    ctx.fillStyle = finished ? '#f3edda' : '#d7d0b8'
+    ctx.font = '700 27px "Hiragino Sans", "Yu Gothic", sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(label, cx, 40)
+    ctx.fillStyle = '#151816'
+    ctx.fillRect(cx - 27, 68, 54, 68)
+    ctx.strokeStyle = '#73796f'
+    ctx.lineWidth = 4
+    ctx.strokeRect(cx - 27, 68, 54, 68)
+    ctx.fillStyle = '#aaa994'
+    ctx.font = '600 19px "Hiragino Sans", "Yu Gothic", sans-serif'
+    ctx.fillText(i < 3 ? '切　入' : '下　上', cx, 165)
+  })
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  return tex
+}
+
+/**
+ * One service plate for the cab side wall: line-voltage dial, speaker grille
+ * and safety labels. These fittings are read at a grazing angle, so one
+ * authored plane communicates more than a handful of tiny 3D boxes would.
+ */
+export function makeCabEquipmentTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 512
+  const ctx = canvas.getContext('2d')!
+
+  ctx.fillStyle = '#323832'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.strokeStyle = '#111411'
+  ctx.lineWidth = 8
+  ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16)
+
+  ctx.fillStyle = '#d8cfb1'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = '700 24px "Hiragino Sans", "Yu Gothic", sans-serif'
+  ctx.fillText('架線電圧', canvas.width / 2, 34)
+
+  ctx.fillStyle = '#171a18'
+  ctx.beginPath()
+  ctx.arc(canvas.width / 2, 116, 70, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.strokeStyle = '#8e9488'
+  ctx.lineWidth = 6
+  ctx.stroke()
+  ctx.fillStyle = '#dcd8ca'
+  ctx.font = '700 22px Arial, sans-serif'
+  ctx.fillText('1.5', canvas.width / 2, 111)
+  ctx.font = '600 15px Arial, sans-serif'
+  ctx.fillText('kV', canvas.width / 2, 139)
+  ctx.strokeStyle = '#f0ba54'
+  ctx.lineWidth = 5
+  ctx.beginPath()
+  ctx.moveTo(canvas.width / 2, 116)
+  ctx.lineTo(92, 151)
+  ctx.stroke()
+
+  ctx.fillStyle = '#181b19'
+  ctx.fillRect(35, 206, 186, 112)
+  ctx.fillStyle = '#6f756c'
+  for (let y = 224; y < 306; y += 16) {
+    for (let x = 55; x < 210; x += 18) {
+      ctx.beginPath()
+      ctx.arc(x, y, 4.2, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+
+  const plates = [
+    ['信号炎管', '#d6cbb0', '#292b26'],
+    ['非常通報', '#b4483c', '#fff0db'],
+  ] as const
+  plates.forEach(([label, bg, fg], i) => {
+    const y = 348 + i * 67
+    ctx.fillStyle = bg
+    ctx.fillRect(31, y, 194, 48)
+    ctx.fillStyle = fg
+    ctx.font = '700 24px "Hiragino Sans", "Yu Gothic", sans-serif'
+    ctx.fillText(label, canvas.width / 2, y + 25)
+  })
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
   return tex
 }

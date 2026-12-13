@@ -1,0 +1,243 @@
+/* Extra controls for the local Vite server only. See UI.ts. */
+
+/* Teleport picker: two columns of station rows, thumb-sized. */
+.teleport-card { max-width: 400px; }
+.teleport-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  max-height: 52vh;
+  overflow-y: auto;
+  margin-top: var(--space-3);
+}
+.teleport-grid button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+  font-size: var(--text-label);
+  text-align: left;
+}
+.tp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The tester's listening screen (ui/jukebox.ts): one row per station, a ▶ for
+   its jingle and a quieter «before» for the melody it replaces. The list
+   scrolls inside the card so «all in a row», «stop» and the status line stay
+   in reach while thirty rows go by. Every button keeps the 44px touch target:
+   this is used on a phone, thumb on the list, eyes somewhere else. */
+/* Opaque: it opens on top of the pause menu, and thirty rows of small type over
+   another screen's small type is two screens nobody can read. */
+.jukebox-overlay .jukebox-card { max-width: 440px; display: flex; flex-direction: column; overflow: hidden; background: rgb(20, 22, 32); }
+.jukebox-bar { display: flex; gap: var(--space-2); }
+.jukebox-bar button {
+  flex: 1;
+  min-height: 44px;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-body);
+}
+.jukebox-status {
+  /* The list below is thirty rows tall and the card always overflows: as a flex item the status line
+     shrank to its one-line min-height, and a two- or three-line message printed over the first row. */
+  flex: none;
+  margin: var(--space-2) 0;
+  min-height: 1.5em;
+  font-size: var(--text-label);
+  line-height: 1.5;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.jukebox-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 120px;
+  text-align: left;
+}
+.jukebox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+}
+.jukebox-row + .jukebox-row { margin-top: 2px; }
+.jukebox-row.playing { background: rgba(255, 206, 74, 0.16); border-color: rgba(255, 206, 74, 0.6); }
+.jukebox-what { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.jukebox-name { font-size: var(--text-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Wraps instead of cutting: the instrument and the key are what the tester is comparing the sound against. */
+.jukebox-meta { font-size: var(--text-micro); line-height: 1.35; color: var(--text-muted); white-space: pre-line; }
+.jukebox-play, .jukebox-legacy {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font: inherit;
+}
+.jukebox-play { background: rgba(122, 200, 255, 0.16); border: 1px solid rgba(122, 200, 255, 0.5); font-size: var(--text-body); }
+/* One width whatever it says («Before», «silent», 旧): the ▶ column must not step sideways on the silent rows. */
+.jukebox-legacy { min-width: 60px; background: transparent; border: 1px solid rgba(255, 255, 255, 0.18); font-size: var(--text-micro); color: var(--text-secondary); }
+.jukebox-legacy:disabled { opacity: 0.45; border-style: dashed; }
+/* Close lives in the bar with Stop, where it is always on screen (see jukebox.ts): it keeps the bar's shape. */
+.jukebox-bar .btn-close { width: auto; margin-top: 0; }
+/* A phone held sideways: the card is shorter than its contents, so the list gives way — down to nothing
+   if it must — and keeps scrolling inside what is left. Nothing else is hidden. */
+@media (max-height: 500px) {
+  .jukebox-overlay .jukebox-card { padding: var(--space-3) var(--space-4); }
+  .jukebox-title { margin-bottom: var(--space-1); }
+  .jukebox-card .jukebox-hint { margin: 0 0 var(--space-2); }
+  .jukebox-list { min-height: 0; }
+}
+
+/* While an automated probe is running its banner owns this spot (it is the
+   element just before the rail in the DOM); the rail steps down past it. */
+.probe-progress.show + .toast { top: calc(var(--safe-top) + var(--hud-band-top) + 180px); }
+
+.probe-progress {
+  position: absolute;
+  top: calc(var(--safe-top) + var(--hud-band-top) + 84px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  z-index: 18;
+  max-width: min(88vw, 520px);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid rgba(143, 206, 106, 0.75);
+  border-radius: var(--radius-md);
+  background: rgba(10, 18, 14, 0.9);
+  box-shadow: var(--chip-shadow);
+  color: #c8efaf;
+  font-size: var(--text-label);
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s, transform 0.2s, visibility 0s linear 0.2s;
+}
+.probe-progress.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+  transition: opacity 0.2s, transform 0.2s, visibility 0s;
+}
+
+/* ---------- Performance counter ---------- */
+/* Sits just above the score chip while a recording runs. Monospaced and
+   tabular so the number doesn't jitter its own width 60 times a second. */
+.perf-chip {
+  position: absolute;
+  left: calc(var(--safe-left) + var(--space-3));
+  bottom: calc(var(--safe-bottom) + 232px);
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  background: var(--chip-bg);
+  border: 1px solid rgba(255, 92, 92, 0.5);
+  box-shadow: var(--chip-shadow);
+  backdrop-filter: var(--chip-blur);
+  border-radius: var(--radius-md);
+  padding: 3px var(--space-2);
+  font-family: ui-monospace, 'SF Mono', 'Roboto Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-label);
+  font-weight: 700;
+  pointer-events: none;
+}
+.perf-chip.hidden { display: none; }
+.perf-chip small { font-size: var(--text-micro); font-weight: 400; color: var(--text-muted); }
+/* The blinking dot is the honest part: it says RECORDING, not just "fps". */
+.perf-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff5c5c;
+  align-self: center;
+  animation: perf-blink 1.6s ease-in-out infinite;
+}
+@keyframes perf-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+.btn-teleport { margin-bottom: var(--space-2); }
+.btn-teleport, .btn-perf {
+  width: 100%;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+.btn-perf.recording { background: rgba(255, 92, 92, 0.22); border-color: rgba(255, 92, 92, 0.7); }
+/* Same shape as the manual button, one step quieter: these automated routes
+   take minutes and drive the train, so they should not read as casual options.
+   Both keep the 44px touch target. */
+.btn-probe {
+  width: 100%;
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  min-height: 44px;
+  border-radius: var(--radius-md);
+  background: rgba(122, 200, 255, 0.14);
+  border: 1px solid rgba(122, 200, 255, 0.45);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+.perf-headline {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-label);
+  line-height: 1.5;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.perf-actions { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+.perf-actions.hidden { display: none; }
+.perf-actions button {
+  flex: 1;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-label);
+  cursor: pointer;
+}
+/* Last-resort hand-off when the clipboard API is unavailable. */
+.perf-dump {
+  width: 100%;
+  height: 90px;
+  margin-top: var(--space-2);
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  background: rgba(0, 0, 0, 0.5);
+  color: var(--text-secondary);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius-sm);
+}
+
+@media (orientation: landscape) and (max-height: 480px) and (min-aspect-ratio: 3/2) {
+  .hud-rc .probe-progress { top: calc(var(--hud-under-row) + 32px); }
+  .hud-rc .probe-progress.show + .toast { top: calc(var(--hud-under-row) + 84px); }
+  .hud-rc .perf-chip { bottom: calc(var(--safe-bottom) + 66px + 44px + 30px + 44px + 2 * var(--space-2)); }
+}
+
+@media (orientation: landscape) and (max-height: 600px) and (max-aspect-ratio: 1499/1000) {
+  :root.hud-rc.cabview-wide .probe-progress { top: calc(var(--safe-top) + var(--hud-band-top) + 24px + 52px + var(--space-2) + 24px + var(--space-2)); }
+  :root.hud-rc.cabview-wide .probe-progress.show + .toast { top: calc(var(--safe-top) + var(--hud-band-top) + 24px + 52px + var(--space-2) + 24px + var(--space-2) + 96px); }
+}

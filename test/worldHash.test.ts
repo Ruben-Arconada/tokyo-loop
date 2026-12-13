@@ -10,6 +10,7 @@ import {
   CANONICAL_SCENARIO,
   type WorldScenario,
 } from '../src/game/worldHash.ts'
+import { sectorizeWorld, setSectorsEnabled } from '../src/game/sectorize.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The contract the ring sectorisation is about to lean on, as a test instead
@@ -224,4 +225,168 @@ test('un hash sin escenario canónico se marca como no canónico', () => {
   // No scenario at all is the synthetic case these tests run in, and it is
   // never canonical — nothing here is a capture of the real world.
   assert.equal(semanticFingerprint(scene).scenario, null)
+})
+
+// ————————————————————————————————————————————————————————————————
+// The sectoriser itself, not just the property it relies on.
+//
+// The tests above fix that the semantic fingerprint is blind to how instances
+// are parcelled up. These fix that `sectorizeWorld` — the pass that actually
+// does the parcelling — keeps its side of that bargain: same instances, same
+// tag, same hash, whatever N is.
+// ————————————————————————————————————————————————————————————————
+
+test('sectorizar el anillo NO mueve el hash semántico, para 1, 4, 6 y 8', () => {
+  // Instances spread right around a ring, which is the case the pass exists for.
+  const ringPool = (group: string, n: number, radius: number) => {
+    const mesh = new THREE.InstancedMesh(BOX, MAT, n)
+    const o = new THREE.Object3D()
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2
+      o.position.set(Math.cos(a) * radius, (i % 5) * 0.4, Math.sin(a) * radius)
+      o.rotation.set(0, a, 0)
+      o.updateMatrix()
+      mesh.setMatrixAt(i, o.matrix)
+    }
+    mesh.instanceMatrix.needsUpdate = true
+    return tagGroup(mesh, group)
+  }
+
+  const reference = semanticFingerprint(sceneOf(ringPool('houses', 120, 4000), ringPool('poles', 90, 4200)), CANONICAL_SCENARIO)
+
+  for (const sectors of [1, 4, 6, 8]) {
+    const scene = sceneOf(ringPool('houses', 120, 4000), ringPool('poles', 90, 4200))
+    const report = sectorizeWorld(scene, { sectors })
+    const after = semanticFingerprint(scene, CANONICAL_SCENARIO)
+    assert.equal(after.total, reference.total, `con ${sectors} sectores el hash semántico se movió`)
+    assert.deepEqual(after.counts, reference.counts, `con ${sectors} sectores cambiaron los recuentos`)
+    if (sectors > 1) assert.ok(report.split.length === 2, `con ${sectors} sectores deberían haberse partido los dos pools`)
+  }
+})
+
+test('sectorizar deja en paz lo dinámico y lo que no lleva etiqueta', () => {
+  const plain = new THREE.InstancedMesh(BOX, MAT, 60)
+  const o = new THREE.Object3D()
+  for (let i = 0; i < 60; i++) {
+    o.position.set(Math.cos(i) * 3000, 0, Math.sin(i) * 3000)
+    o.updateMatrix()
+    plain.setMatrixAt(i, o.matrix)
+  }
+  plain.instanceMatrix.needsUpdate = true
+
+  const dyn = plain.clone()
+  dyn.userData.dynamic = true
+  tagGroup(dyn, 'consist')
+
+  const scene = sceneOf(plain, dyn)
+  const report = sectorizeWorld(scene, { sectors: 8 })
+
+  assert.equal(report.split.length, 0, 'no debería haber partido ninguno de los dos')
+  assert.equal(report.skipped.length, 2)
+  assert.ok(report.skipped.some((s) => s.reason.includes('dinámico')))
+  assert.ok(report.skipped.some((s) => s.reason.includes('sin nombre semántico')))
+})
+
+test('un pool que ya es local no se parte: pagaría draw calls sin ganar culling', () => {
+  const local = new THREE.InstancedMesh(BOX, MAT, 40)
+  const o = new THREE.Object3D()
+  for (let i = 0; i < 40; i++) {
+    o.position.set((i % 8) * 5, 0, Math.floor(i / 8) * 5)
+    o.updateMatrix()
+    local.setMatrixAt(i, o.matrix)
+  }
+  local.instanceMatrix.needsUpdate = true
+  const scene = sceneOf(tagGroup(local, 'station-props'))
+
+  const report = sectorizeWorld(scene, { sectors: 8 })
+  assert.equal(report.split.length, 0)
+  assert.match(report.skipped[0].reason, /ya es local/)
+})
+
+test('el interruptor A/B restaura el mundo EXACTO en cada vuelta', () => {
+  const ringPool = (group: string, n: number) => {
+    const mesh = new THREE.InstancedMesh(BOX, MAT, n)
+    const o = new THREE.Object3D()
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2
+      o.position.set(Math.cos(a) * 4000, 0, Math.sin(a) * 4000)
+      o.updateMatrix()
+      mesh.setMatrixAt(i, o.matrix)
+    }
+    mesh.instanceMatrix.needsUpdate = true
+    return tagGroup(mesh, group)
+  }
+  const scene = sceneOf(ringPool('houses', 96))
+  const whole = semanticFingerprint(scene, CANONICAL_SCENARIO)
+
+  const report = sectorizeWorld(scene, { sectors: 8 })
+  const sectored = semanticFingerprint(scene, CANONICAL_SCENARIO)
+  assert.equal(sectored.total, whole.total, 'sectorizado, el semántico debe ser el mismo')
+
+  // La sonda A/B va a darle al interruptor una vez por tramo: dieciséis
+  // conmutaciones tienen que dejar exactamente el mismo mundo cada vez.
+  for (let i = 0; i < 8; i++) {
+    setSectorsEnabled(report, false)
+    assert.equal(semanticFingerprint(scene, CANONICAL_SCENARIO).total, whole.total, `apagado, vuelta ${i}`)
+    setSectorsEnabled(report, true)
+    assert.equal(semanticFingerprint(scene, CANONICAL_SCENARIO).total, whole.total, `encendido, vuelta ${i}`)
+  }
+})
+
+// ————— The two declarations of the fifth design meeting's scaffolding —————
+
+test('un atributo instanciado DERIVADO no es mundo: declararlo en userData.derived lo saca de los dos hashes', () => {
+  const cards = (withCache: boolean, declare: boolean, cacheValue = 1) => {
+    const geo = new THREE.InstancedBufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3))
+    geo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(new Float32Array([1, 2, 3, 4, 5, 6, 7, 8, 9]), 3))
+    if (withCache) geo.setAttribute('aFacStatic', new THREE.InstancedBufferAttribute(new Float32Array([cacheValue, 0, 2]), 1))
+    geo.instanceCount = 3
+    if (declare) geo.userData.derived = ['aFacStatic']
+    return tagGroup(new THREE.Mesh(geo, MAT), 'towers')
+  }
+  const bare = sceneOf(cards(false, false))
+  // Declared: the cache can be there or not, hold one value or another — the same world either way.
+  for (const value of [1, 7]) {
+    assert.equal(semanticFingerprint(sceneOf(cards(true, true, value))).total, semanticFingerprint(bare).total)
+    assert.equal(worldFingerprint(sceneOf(cards(true, true, value))).total, worldFingerprint(bare).total)
+  }
+  // Not declared, it is world data like any other attribute — the hook is opt-in, never a blanket skip.
+  assert.notEqual(semanticFingerprint(sceneOf(cards(true, false))).total, semanticFingerprint(bare).total)
+  assert.notEqual(worldFingerprint(sceneOf(cards(true, false))).total, worldFingerprint(bare).total)
+  // And declaring one name does not hide another: moving a real offset still shows.
+  const moved = cards(true, true)
+  ;(moved.geometry.getAttribute('aOffset').array as Float32Array)[4] = 5.5
+  assert.notEqual(semanticFingerprint(sceneOf(moved)).total, semanticFingerprint(bare).total)
+})
+
+test('los bytes de mundo que viven en el material (userData.worldBytes) entran en los dos hashes con su malla', () => {
+  const ground = (bytes: Uint8Array | Uint8Array[] | null) => {
+    const material = new THREE.MeshBasicMaterial()
+    if (bytes) material.userData.worldBytes = bytes
+    return tagGroup(new THREE.Mesh(new THREE.PlaneGeometry(10, 10), material), 'terrain')
+  }
+  const table = Uint8Array.from({ length: 64 }, (_, i) => (i * 37) & 255)
+  const flipped = table.slice()
+  flipped[40] ^= 1
+  const none = sceneOf(ground(null))
+  const withTable = sceneOf(ground(table))
+  // The table is world: having it changes both hashes, and one flipped bit changes them again.
+  assert.notEqual(worldFingerprint(withTable).total, worldFingerprint(none).total)
+  assert.notEqual(semanticFingerprint(withTable).total, semanticFingerprint(none).total)
+  assert.notEqual(worldFingerprint(sceneOf(ground(flipped))).total, worldFingerprint(withTable).total)
+  assert.notEqual(semanticFingerprint(sceneOf(ground(flipped))).total, semanticFingerprint(withTable).total)
+  // The same bytes give the same hashes (two loads agree), and the diff names the group that carries them.
+  assert.equal(worldFingerprint(sceneOf(ground(table.slice()))).total, worldFingerprint(withTable).total)
+  assert.equal(semanticFingerprint(sceneOf(ground(table.slice()))).total, semanticFingerprint(withTable).total)
+  assert.deepEqual(semanticDiff(semanticFingerprint(withTable), semanticFingerprint(sceneOf(ground(flipped)))).length > 0, true)
+  assert.ok(semanticDiff(semanticFingerprint(withTable), semanticFingerprint(sceneOf(ground(flipped)))).join(' ').includes('terrain'))
+  // The structural part says the mesh carries bytes, and how many.
+  assert.ok(Object.keys(worldFingerprint(withTable).parts).some((k) => k.endsWith('.bytes.64')))
+  // Several tables on one material: all of them count.
+  assert.notEqual(worldFingerprint(sceneOf(ground([table, flipped]))).total, worldFingerprint(sceneOf(ground([table, table]))).total)
+  // Something that is not bytes is ignored rather than guessed at.
+  const odd = ground(null)
+  ;(odd.material as THREE.Material).userData.worldBytes = 'no'
+  assert.equal(worldFingerprint(sceneOf(odd)).total, worldFingerprint(none).total)
 })

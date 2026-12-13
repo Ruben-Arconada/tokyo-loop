@@ -1,0 +1,55 @@
+/* One short prompt over the desk, between the score and the lever. It never
+   takes a pointer (even where the cab can be dragged), focus or a toast slot. */
+.drive-coach {
+  --cue-ink: var(--color-power);
+  position: absolute;
+  bottom: calc(var(--safe-bottom) + 74px);
+  left: calc(var(--safe-left) + 132px);
+  right: calc(var(--safe-right) + 102px);
+  width: max-content;
+  max-width: calc(100% - var(--safe-left) - var(--safe-right) - 234px);
+  margin-inline: auto;
+  z-index: 8;
+  pointer-events: none;
+  padding: 8px 13px;
+  border-radius: var(--radius-md);
+  border: var(--chip-border);
+  border-left: 3px solid var(--cue-ink);
+  box-shadow: var(--chip-shadow);
+  background: linear-gradient(180deg, #1d2430f5, #0b111bf5);
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.drive-coach[data-cue="brake"] { --cue-ink: var(--color-brake); }
+.drive-coach[data-cue="wait"] { --cue-ink: var(--color-warn); }
+.drive-coach[data-cue="open"], .drive-coach[data-cue="close"] { --cue-ink: var(--color-info); }
+.drive-coach[data-cue="brake"]::before,
+.drive-coach[data-cue="start"]::before, .drive-coach[data-cue="creep"]::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-right: 2px solid var(--cue-ink);
+  border-top: 2px solid var(--cue-ink);
+  transform: rotate(-45deg);
+}
+.drive-coach[data-cue="brake"]::before { transform: translateY(-2px) rotate(135deg); }
+
+@media (max-width: 480px) {
+  .drive-coach {
+    left: calc(var(--safe-left) + 105px);
+    right: calc(var(--safe-right) + 66px);
+    max-width: calc(100% - var(--safe-left) - var(--safe-right) - 171px);
+    padding: 8px;
+    font-size: var(--text-label);
+  }
+}
+@media (max-height: 500px) and (min-width: 524px) {
+  .drive-coach { bottom: calc(var(--safe-bottom) + 64px); padding-block: 5px; }
+  .drive-coach:not([hidden]) ~ .hint-card { bottom: calc(var(--safe-bottom) + 104px); }
+}

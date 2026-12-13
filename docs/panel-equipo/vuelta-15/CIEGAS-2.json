@@ -1,0 +1,1447 @@
+{
+ "regla": "Fijada antes de mirar. Cuentan solo las escenas que difieren entre árboles (las idénticas fotograma a fotograma son controles). El candidato pasa al panel de siete solo si: R0 hay al menos cinco escenas que difieren; R1 los votos por el candidato no son menos que los votos por lo publicado; R2 las escenas que gana el candidato no son menos que las que gana lo publicado; R3 ningún juez prefiere lo publicado por tres escenas netas o más; R4 encimados + clavados contados en el candidato no son más que en lo publicado; R5 las «filas raras» contadas en el candidato no pasan de las de lo publicado más 3. Informativo: «se ve» = prefieren el candidato más votos y más escenas.",
+ "pasa": false,
+ "seVe": false,
+ "reglas": {
+  "R0": true,
+  "R1": false,
+  "R2": false,
+  "R3": false,
+  "R4": false,
+  "R5": false
+ },
+ "distintas": {
+  "escenas": 8,
+  "ks": [
+   1,
+   2,
+   4,
+   5,
+   6,
+   8,
+   9,
+   11
+  ],
+  "votosArbol": 8,
+  "votosBase": 28,
+  "votosIgual": 12,
+  "escenasArbol": 2,
+  "escenasBase": 5,
+  "encimadosArbol": 81,
+  "encimadosBase": 54,
+  "clavadosArbol": 32,
+  "clavadosBase": 27,
+  "filasRarasArbol": 45,
+  "filasRarasBase": 21
+ },
+ "controles": {
+  "escenas": 3,
+  "ks": [
+   3,
+   7,
+   10
+  ],
+  "votosArbol": 0,
+  "votosBase": 0,
+  "votosIgual": 18,
+  "escenasArbol": 0,
+  "escenasBase": 0,
+  "encimadosArbol": 3,
+  "encimadosBase": 3,
+  "clavadosArbol": 2,
+  "clavadosBase": 2,
+  "filasRarasArbol": 3,
+  "filasRarasBase": 3
+ },
+ "porJuez": [
+  {
+   "juez": "vida",
+   "escenasVistas": 11,
+   "netoBase": 4,
+   "preferenciasEnIdenticas": 0
+  },
+  {
+   "juez": "defectos",
+   "escenasVistas": 11,
+   "netoBase": 3,
+   "preferenciasEnIdenticas": 0
+  },
+  {
+   "juez": "colegiales",
+   "escenasVistas": 11,
+   "netoBase": 5,
+   "preferenciasEnIdenticas": 0
+  },
+  {
+   "juez": "calle japonesa",
+   "escenasVistas": 11,
+   "netoBase": 4,
+   "preferenciasEnIdenticas": 0
+  },
+  {
+   "juez": "teléfono",
+   "escenasVistas": 11,
+   "netoBase": 1,
+   "preferenciasEnIdenticas": 0
+  },
+  {
+   "juez": "sin contexto",
+   "escenasVistas": 11,
+   "netoBase": 3,
+   "preferenciasEnIdenticas": 0
+  }
+ ],
+ "porEscena": [
+  {
+   "k": 1,
+   "tipo": "div",
+   "estacion": "Kanazawa",
+   "hora": 13,
+   "semilla": 503,
+   "giroEnS": 29.5,
+   "identica": false,
+   "identicos": "59/181",
+   "divergeEnS": 29.5,
+   "bloqueo": "ninguna llamada devuelta por el bloqueo de 32 s (__blocked = 0 en toda la carga instrumentada); hubo un segundo giro forzado en el s 79",
+   "votos": {
+    "arbol": 0,
+    "base": 5,
+    "igual": 1
+   },
+   "gana": "base",
+   "recuentos": {
+    "encimadosArbol": 14,
+    "encimadosBase": 6,
+    "clavadosArbol": 3,
+    "clavadosBase": 3,
+    "filasRarasArbol": 5,
+    "filasRarasBase": 1,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "A partir de ~29 s, en X los dos caminantes de camisa blanca se meten en el corro de niños y quedan revueltos con ellos casi todo el rato. En Y van y vienen por su lado y se paran un momento mientras los niños esperan juntos; se lee como gente con algo que hacer.",
+     "defectosArbol": [
+      "34-43 s: caminantes metidos dentro del grupo de niños",
+      "53-63 s: otra vez adultos y niños amontonados en un solo bulto"
+     ],
+     "defectosBase": [
+      "62-63 s: un caminante se junta con el grupo de niños, poco rato"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "En X los adultos se meten una y otra vez dentro del grupo de colegiales y forman una masa de figuras encimadas (34-43 s, 54-63 s). En Y el grupo se queda junto al poste, pero los adultos pasan más separados.",
+     "defectosArbol": [
+      "34,5-43,5 s: dos adultos de blanco metidos dentro del grupo de niños, se tapan",
+      "44,5-48,5 s: adulto pegado a la cabeza de la fila",
+      "54,5-63,5 s: varias figuras apiñadas sobre la fila"
+     ],
+     "defectosBase": [
+      "29,5-42,5 s: la fila queda quieta junto al poste con un adulto rojo encima",
+      "61,5-63,5 s: adultos de blanco se juntan con la fila"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "base",
+     "seguridad": 1,
+     "porque": "A partir de ~29 s los lados se separan. En X la fila se va hacia la izquierda y se apelotona con los adultos de blanco, que quedan pegados a ella entre 44 y 49 s. En Y la fila espera junto al poste con su maestro y los adultos pasan limpios por delante.",
+     "defectosArbol": [
+      "44-49 s: adultos de blanco encima del extremo izquierdo de la fila"
+     ],
+     "defectosBase": [
+      "29,5-34 s: el adulto de rojo se queda plantado junto al grupo mientras los niños se mueven a su alrededor"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "En X el grupo de la camisa roja con los niños se echa hacia la izquierda sobre la pareja de blanco y forman un amasijo durante unos 15 s. En Y el grupo se queda quieto en su sitio y la pareja guarda la distancia, aunque va y viene.",
+     "defectosArbol": [
+      "31,5-43,5 s: la pareja de blanco y el grupo de niños con adultos se mezclan en un bulto que avanza junto",
+      "44,5-48 s: dos adultos a la izquierda, uno encima del otro, pegados a los niños"
+     ],
+     "defectosBase": [
+      "36,5-38,5 s: la pareja de blanco se mete un momento en el grupo",
+      "39,5-53,5 s: la pareja va y viene delante del grupo sin rumbo claro"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En la serie la gente de la calle son puntitos y los dos lados se ven igual. Ampliando, X junta algo más a los adultos de blanco con la fila de niños (33-34 s y 44-48 s), pero con el teléfono en la mano eso no se nota.",
+     "defectosArbol": [
+      "44-48 s: pareja de blanco metida en el grupo del adulto de rojo y los niños",
+      "55-63 s: grupo apelotonado junto a la valla"
+     ],
+     "defectosBase": [
+      "61-63 s: adultos y fila de niños apelotonados"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "Los lados se separan hacia los 29 s. En X el grupo de niños, la adulta de rojo y los dos adultos de blanco acaban amontonados a la izquierda (43-49 s) y se tapan unos a otros. En Y los dos adultos de blanco pasean sueltos y el grupo se queda junto al poste.",
+     "defectosArbol": [
+      "43,5-49 s: dos adultos de blanco metidos dentro del grupo de niños y la adulta de rojo, tapándose",
+      "53,5-63,5 s: el grupo vuelve a amontonarse a la izquierda con adultos encima"
+     ],
+     "defectosBase": [
+      "62,5-63,5 s: el grupo de niños se aprieta contra dos adultos"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 2,
+   "tipo": "div",
+   "estacion": "Kanazawa",
+   "hora": 13,
+   "semilla": 517,
+   "giroEnS": 20,
+   "identica": false,
+   "identicos": "40/181",
+   "divergeEnS": 20,
+   "bloqueo": "ninguna (__blocked = 0); segundo giro forzado en el s 67,5",
+   "votos": {
+    "arbol": 4,
+    "base": 1,
+    "igual": 1
+   },
+   "gana": "arbol",
+   "recuentos": {
+    "encimadosArbol": 8,
+    "encimadosBase": 9,
+    "clavadosArbol": 2,
+    "clavadosBase": 6,
+    "filasRarasArbol": 4,
+    "filasRarasBase": 5,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "Divergen hacia los 20 s. En X los niños se quedan apiñados junto al poste mezclados con adultos, y un caminante solitario va y viene a la izquierda. En Y la fila con sus maestros camina y un trío de adultos pasea aparte: hay más gente haciendo cosas distintas y se distinguen bien.",
+     "defectosArbol": [
+      "34-35 s: un adulto pegado al principio de la fila"
+     ],
+     "defectosBase": [
+      "25-34 s: grupo de niños parado y revuelto con adultos junto al poste",
+      "45-54 s: un adulto metido dentro de la fila de niños"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Ninguno de los dos lados sale limpio. En X los niños se apiñan junto al poste con adultos encima durante unos 20 s. En Y la fila se queda tiesa delante de dos adultos que la tapan.",
+     "defectosArbol": [
+      "35-54 s: fila quieta en el centro con dos adultos superpuestos delante",
+      "45-47 s: dos adultos uno encima de otro"
+     ],
+     "defectosBase": [
+      "21-44 s: niños apiñados en un punto junto al poste, con adultos encima",
+      "50-54 s: la fila pasa por encima de adultos"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "En X la fila se queda tiesa junto al poste unos 20 s mientras un adulto va y viene delante, en 2-3 u. En Y la fila echa a andar por el camino como una clase y el adulto le deja paso.",
+     "defectosArbol": [
+      "36-39,5 s: un adulto pegado al extremo derecho de la fila"
+     ],
+     "defectosBase": [
+      "19-39,5 s: la fila queda parada en grupo apretado junto al poste",
+      "19-39 s: un caminante va y viene delante de la fila"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "base",
+     "seguridad": 1,
+     "porque": "En X los niños se quedan juntos en su sitio, apretados pero tranquilos, y el adulto solo pasea delante. En Y la fila baja hacia el adulto, se para delante de él, se envuelve con él y luego se deshace en idas y venidas.",
+     "defectosArbol": [
+      "23-24 s: la fila llega encima del adulto que camina",
+      "35-36 s: la fila se queda parada justo delante del adulto",
+      "38-44 s: la fila se deshace y parte vuelve hacia la derecha"
+     ],
+     "defectosBase": [
+      "21-44 s: los niños apiñados en un bulto quieto junto al poste",
+      "35-44 s: el adulto de blanco va y viene delante"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "arbol",
+     "seguridad": 1,
+     "porque": "En X un caminante de blanco va y viene a la izquierda sin llegar a ningún sitio de 19 a 49 s, y la fila se queda hecha una piña junto al poste. En Y la fila avanza y la gente se reparte mejor. Es una diferencia leve, casi invisible en la serie.",
+     "defectosArbol": [
+      "45-52 s: un adulto quieto a la izquierda junto a la fila"
+     ],
+     "defectosBase": [
+      "19-49 s: caminante de blanco que va y viene en el mismo tramo a la izquierda",
+      "19-39 s: fila de niños apelotonada y quieta junto al poste, con adultos encima",
+      "53-54 s: adulto metido en la fila"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "Los lados se separan hacia los 20 s. En X la fila de niños se queda hecha una piña junto al poste unos 14 s, con adultos dentro. En Y la fila avanza ordenada y los adultos van aparte.",
+     "defectosArbol": [
+      "34 s y 53-54 s: un momento de apiñamiento al cruzarse con adultos"
+     ],
+     "defectosBase": [
+      "20-34 s: fila de niños parada y apiñada junto al poste, con adultos metidos",
+      "50-54 s: adultos y niños mezclados y tapándose"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 3,
+   "tipo": "ctl",
+   "estacion": "Kanazawa",
+   "hora": 13,
+   "semilla": 501,
+   "giroEnS": -1,
+   "identica": true,
+   "identicos": "181/181",
+   "divergeEnS": -1,
+   "bloqueo": "no aplica (control: 0 giros forzados y 0 bloqueos en 90 s)",
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 1,
+    "encimadosBase": 1,
+    "clavadosArbol": 2,
+    "clavadosBase": 2,
+    "filasRarasArbol": 3,
+    "filasRarasBase": 3,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "En zoom y serie los dos lados son idénticos fotograma a fotograma.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos en todos los recortes que miré.",
+     "defectosArbol": [
+      "igual que X"
+     ],
+     "defectosBase": [
+      "la fila de niños va y viene en el mismo tramo (igual en los dos lados)"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los cine y el zoom final son iguales fotograma a fotograma en los dos lados.",
+     "defectosArbol": [
+      "igual que X"
+     ],
+     "defectosBase": [
+      "25-59 s: el grupo de niños con dos maestros se mueve adelante y atrás junto al poste sin ir a ningún sitio (igual en los dos lados)"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos fotograma a fotograma en el zoom y en la serie.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos todo el rato.",
+     "defectosArbol": [
+      "25-59 s: lo mismo que en X"
+     ],
+     "defectosBase": [
+      "25-59 s: grupo de niños con maestra que va y viene junto al poste (igual en los dos lados)"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos fotograma a fotograma durante todo el material.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 4,
+   "tipo": "div",
+   "estacion": "Kanazawa",
+   "hora": 13,
+   "semilla": 530,
+   "giroEnS": 57.5,
+   "identica": false,
+   "identicos": "115/181",
+   "divergeEnS": 57.5,
+   "bloqueo": "SÍ: 902 llamadas a turnFile devueltas por el bloqueo, todas con boxed=false, camino 1018 (pos 3,4–5,1, unos 17 u antes del extremo, wx≈1601,5 wz≈-722), en cada muestra de 0,5 s del s 70,5 al 85,5 (31 muestras seguidas); punto A LA VISTA en las 62 muestras comprobadas, a 58–63 u del ojo, y dentro del rectángulo del zoom. Cubierto por zoom-2…zoom-4 y por cine-2 (71,5–77 s).",
+   "votos": {
+    "arbol": 0,
+    "base": 6,
+    "igual": 0
+   },
+   "gana": "base",
+   "recuentos": {
+    "encimadosArbol": 13,
+    "encimadosBase": 6,
+    "clavadosArbol": 5,
+    "clavadosBase": 4,
+    "filasRarasArbol": 7,
+    "filasRarasBase": 1,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "Divergen hacia los 58 s. En Y la fila de niños camina hasta la señora de abrigo granate y se queda tiesa pegada a ella, tapándola, de ~69 a 88 s. En X los niños esperan junto al poste y se ponen a andar al final, y un caminante va y viene con naturalidad.",
+     "defectosArbol": [
+      "69-88 s: fila de niños quieta encima de la señora de granate",
+      "71-80 s: niños y adultos revueltos en un solo bulto"
+     ],
+     "defectosBase": [
+      "86-90 s: los niños llegan a la señora de granate y se le pegan un momento",
+      "señora de granate parada todo el rato (igual en los dos lados)"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "base",
+     "seguridad": 3,
+     "porque": "En Y el grupo de colegiales se coloca encima del adulto de rosa y se queda ahí unos 15 s (66-80 s). En X los niños esperan aparte junto al poste.",
+     "defectosArbol": [
+      "66-80 s: fila de niños encima del adulto de rosa, clavados",
+      "71-73 s: amasijo de niños y adultos"
+     ],
+     "defectosBase": [
+      "58-80 s: la fila se queda quieta en hilera junto al poste",
+      "61-62 s: adulto de blanco tapando al adulto de rosa (igual en Y)"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "En Y la fila se desplaza a la izquierda y entre 71,5 y 77 s queda encima del adulto de granate que estaba parado, como si lo atravesara. En X la fila sigue junto al poste sin chocar con nadie.",
+     "defectosArbol": [
+      "71,5-77 s: la fila de niños, encima del adulto de granate",
+      "60,5-62 s: el mismo cruce que en X"
+     ],
+     "defectosBase": [
+      "71,5-77 s: un caminante va y viene junto al adulto de granate parado",
+      "60,5-62 s: el caminante se cruza con el adulto de granate (en los dos lados)"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "base",
+     "seguridad": 3,
+     "porque": "En Y la fila de niños va hacia la izquierda y se queda encima de la mujer de rosa durante más de 10 s, que desaparece entre los niños. En X los niños se quedan en su sitio y la pareja de adultos guarda distancia.",
+     "defectosArbol": [
+      "66-70 s: la fila llega encima de la pareja de adultos",
+      "71-80 s: la mujer de rosa queda tapada por la fila de niños, sin moverse"
+     ],
+     "defectosBase": [
+      "61-63 s: la pareja de adultos se solapa un momento",
+      "71-77 s: el hombre de blanco va y viene cerca de la mujer de rosa"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "En Y la fila de niños se queda pegada al adulto de granate, uno encima del otro, de 71 a 89 s, y un caminante de blanco va y viene a su lado. En X la fila espera aparte y luego pasa.",
+     "defectosArbol": [
+      "71-89 s: fila de niños tiesa y metida en el adulto de granate",
+      "71-77 s: caminante de blanco que va y viene a la izquierda",
+      "61-62 s: adulto de blanco y adulto de granate juntos"
+     ],
+     "defectosBase": [
+      "61-62 s: adulto de blanco y adulto de granate juntos (igual en Y)",
+      "87-90 s: la fila pasa rozando al adulto de granate"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "base",
+     "seguridad": 3,
+     "porque": "En Y la fila de niños llega hasta la mujer de rosa y se queda encima de ella unos 20 s (71-90 s), todos amontonados. En X la mujer de rosa espera sola y la fila apenas se cruza con ella al final.",
+     "defectosArbol": [
+      "66-70 s: la fila llega encima de la mujer de rosa",
+      "71-90 s: fila de niños tiesa con la mujer de rosa dentro; se tapan durante casi 20 s",
+      "83-86 s: otro peatón pegado al grupo"
+     ],
+     "defectosBase": [
+      "87-90 s: la fila de niños roza a la mujer de rosa"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 5,
+   "tipo": "div",
+   "estacion": "Kanazawa",
+   "hora": 13,
+   "semilla": 533,
+   "giroEnS": 28,
+   "identica": false,
+   "identicos": "56/181",
+   "divergeEnS": 28,
+   "bloqueo": "ninguna (__blocked = 0); segundo giro forzado en el s 77,5",
+   "votos": {
+    "arbol": 0,
+    "base": 4,
+    "igual": 2
+   },
+   "gana": "base",
+   "recuentos": {
+    "encimadosArbol": 13,
+    "encimadosBase": 6,
+    "clavadosArbol": 5,
+    "clavadosBase": 2,
+    "filasRarasArbol": 4,
+    "filasRarasBase": 2,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "Divergen hacia los 28 s. En X la fila de niños va hacia los caminantes y quedan todos amontonados; el anciano y otro caminante se quedan atascados al lado de los niños (43-51 s). En Y los caminantes andan libres por la izquierda mientras los niños esperan, y la mezcla llega solo al final.",
+     "defectosArbol": [
+      "35-42 s: niños y adultos revueltos",
+      "43-51 s: anciano y caminante atascados pegados a la fila",
+      "53-62 s: otra vez amontonados"
+     ],
+     "defectosBase": [
+      "58-62 s: la fila alcanza a los caminantes y se juntan"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En X la fila queda tiesa unos 20 s con adultos amontonados en su extremo. En Y los niños se apiñan junto al poste con adultos de rojo encima y luego avanzan encimados. Los dos están mal de forma parecida.",
+     "defectosArbol": [
+      "43-62 s: fila quieta con anciano y adulto de blanco encimados en su extremo izquierdo",
+      "53-62 s: dos adultos uno dentro de otro"
+     ],
+     "defectosBase": [
+      "34-47 s: grupo apiñado en el poste con adulto rojo encima",
+      "58-62 s: adultos encimados sobre la fila"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "En X la fila se va a la izquierda y entre 42 y 47,5 s se amontona con el anciano de marrón y otros adultos, que la tapan. En Y espera junto al poste con el maestro de rojo y los caminantes pasan sin tocarla.",
+     "defectosArbol": [
+      "43-46 s: el anciano de marrón y un adulto de blanco, encima del extremo izquierdo de la fila"
+     ],
+     "defectosBase": [
+      "42-47,5 s: un caminante va y viene a la izquierda (leve)"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "En X los adultos (el mayor, el de rojo) caminan metidos en la fila de niños y se tapan de 33 a 52 s. En Y el anciano y el otro peatón esperan aparte y la fila queda junto al poste.",
+     "defectosArbol": [
+      "33-42 s: el anciano y adultos dentro del bulto de niños que avanza",
+      "43-52 s: el adulto de rojo y los niños solapados, el anciano pegado detrás"
+     ],
+     "defectosBase": [
+      "33-42 s: los niños apiñados junto al poste",
+      "38-52 s: el anciano va y viene a la izquierda"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "A simple vista son iguales. Ampliando, X tiene a un anciano y a un adulto de blanco solapados un buen rato (42-47 s y 53-60 s), y Y se apelotona al final (59-62 s). Una cosa compensa la otra.",
+     "defectosArbol": [
+      "42-47 s: anciano y adulto de blanco uno encima del otro junto a la fila",
+      "53-60 s: el mismo par otra vez solapado a la izquierda"
+     ],
+     "defectosBase": [
+      "59-62 s: anciano, adulto de blanco y fila de niños en un solo bulto"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "En X un anciano de pelo blanco se queda pegado a un adulto de blanco a la izquierda de 43 a 52 s, tapándose y girándose sin avanzar. En Y el anciano camina limpio y solo hay apiñamiento al final.",
+     "defectosArbol": [
+      "43-52 s: el anciano y un adulto de blanco, uno encima de otro, sin avanzar",
+      "53-56 s: lo mismo otra vez, junto al grupo de niños"
+     ],
+     "defectosBase": [
+      "33-52 s: fila de niños parada mucho rato junto al poste",
+      "58-62 s: el anciano acaba metido en el grupo de niños"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 6,
+   "tipo": "div",
+   "estacion": "Kanazawa",
+   "hora": 13,
+   "semilla": 535,
+   "giroEnS": 22.5,
+   "identica": false,
+   "identicos": "45/181",
+   "divergeEnS": 22.5,
+   "bloqueo": "ninguna (__blocked = 0); segundo giro forzado en el s 73,5",
+   "votos": {
+    "arbol": 2,
+    "base": 2,
+    "igual": 2
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 4,
+    "encimadosBase": 4,
+    "clavadosArbol": 3,
+    "clavadosBase": 1,
+    "filasRarasArbol": 6,
+    "filasRarasBase": 5,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "base",
+     "seguridad": 1,
+     "porque": "Divergen hacia los 28 s. En X la fila camina pronto a la izquierda y luego se queda tiesa en fila de ~39 a 56 s. En Y los niños esperan junto al poste y luego echan a andar, así que hay más movimiento en la segunda mitad; la diferencia es pequeña.",
+     "defectosArbol": [
+      "39-56 s: fila de niños quieta en el mismo sitio unos 17 s"
+     ],
+     "defectosBase": [
+      "44-47 s: la fila parece cambiar de sentido un momento",
+      "56 s: maestros y niños juntos en un bulto"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "En X la fila cambia de sentido varias veces (22, 25 y 31 s) y luego se queda tiesa unos 17 s delante del hombre del poste. En Y espera junto al poste y después avanza seguida.",
+     "defectosArbol": [
+      "22,5-36,5 s: la fila da la vuelta dos o tres veces",
+      "39,5-56,5 s: fila tiesa con el maestro de rojo, adulto paseando a su lado y rozándola"
+     ],
+     "defectosBase": [
+      "22,5-40,5 s: fila quieta junto al poste",
+      "55,5-56,5 s: maestros y niños juntos en una masa"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Los dos lados hacen lo mismo con un desfase: la fila anda hacia la izquierda y luego se para con sus maestros. En X se queda parada unos 15 s (40-55 s) mientras un adulto pasa por detrás; en Y lo mismo ocurre más tarde. No veo que uno sea mejor.",
+     "defectosArbol": [
+      "40-55 s: la fila, tiesa en el sitio, con un caminante pasando justo detrás"
+     ],
+     "defectosBase": [
+      "22-27 y 37-42 s: la fila se gira en el sitio junto al poste",
+      "56,5 s: apelotonada con un adulto"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "arbol",
+     "seguridad": 1,
+     "porque": "En X la fila camina con sus maestros y se para ordenada. En Y los niños se quedan apiñados junto al poste, pegados a los adultos de rosa, y luego salen culebreando. La diferencia es pequeña.",
+     "defectosArbol": [
+      "42,5-46,5 s: un adulto mayor pegado al extremo derecho de la fila parada"
+     ],
+     "defectosBase": [
+      "27,5-40,5 s: niños apiñados junto al poste y casi encima de los adultos de rosa",
+      "41,5-46,5 s: la fila sale y se mueve desordenada"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En la serie no se distingue nada. Ampliando, en Y la fila va y viene junto al poste (36-42 s) y en X se queda quieta y apiñada con los maestros (40-56 s). Ninguna de las dos cosas se nota en un teléfono.",
+     "defectosArbol": [
+      "40-56 s: fila tiesa y apiñada con los dos maestros de rojo"
+     ],
+     "defectosBase": [
+      "36-42 s: la fila cambia de sentido varias veces junto al poste",
+      "56 s: la fila llega encima del hombre parado a la izquierda"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "arbol",
+     "seguridad": 1,
+     "porque": "Ninguno de los dos está limpio. En X la fila de niños se queda tiesa unos 17 s (39-56 s), aunque no tapa a nadie. En Y la fila va y viene (izquierda, derecha, otra vez izquierda) entre los 41 y los 48 s, y eso se ve más raro.",
+     "defectosArbol": [
+      "39,5-56,5 s: fila de niños con dos maestros de rojo parada en el mismo sitio"
+     ],
+     "defectosBase": [
+      "41-48 s: la fila cambia de sentido dos veces casi seguidas",
+      "28-40 s: fila parada junto al poste"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 7,
+   "tipo": "ctl",
+   "estacion": "Kanazawa",
+   "hora": 13,
+   "semilla": 502,
+   "giroEnS": -1,
+   "identica": true,
+   "identicos": "181/181",
+   "divergeEnS": -1,
+   "bloqueo": "no aplica (control: 0 giros forzados y 0 bloqueos en 90 s)",
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 1,
+    "encimadosBase": 1,
+    "clavadosArbol": 0,
+    "clavadosBase": 0,
+    "filasRarasArbol": 0,
+    "filasRarasBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "El zoom es idéntico en los dos lados en todo lo que he mirado.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Idénticos en los zoom y en la serie final.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los cine y el zoom final son idénticos en los dos lados.",
+     "defectosArbol": [
+      "42-45 s: un adulto pegado al extremo izquierdo de la fila (en los dos lados)"
+     ],
+     "defectosBase": [
+      "igual que X"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son iguales en todos los recortes que miré.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos en todo lo que he mirado.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos en todos los recortes que miré.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 8,
+   "tipo": "div",
+   "estacion": "Kanazawa",
+   "hora": 13,
+   "semilla": 538,
+   "giroEnS": 17,
+   "identica": false,
+   "identicos": "34/181",
+   "divergeEnS": 17,
+   "bloqueo": "ninguna (__blocked = 0); segundo giro forzado en el s 65,5",
+   "votos": {
+    "arbol": 2,
+    "base": 1,
+    "igual": 3
+   },
+   "gana": "arbol (sin mayoría)",
+   "recuentos": {
+    "encimadosArbol": 9,
+    "encimadosBase": 11,
+    "clavadosArbol": 2,
+    "clavadosBase": 3,
+    "filasRarasArbol": 6,
+    "filasRarasBase": 5,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "arbol",
+     "seguridad": 1,
+     "porque": "En X los niños pasan ~20 s apiñados junto al poste con los adultos de granate metidos entre ellos, y luego caminan mezclados. En Y los niños también esperan mucho rato, pero los adultos de granate pasean por su lado y solo se juntan con ellos un rato.",
+     "defectosArbol": [
+      "32-51 s: fila de niños tiesa a la izquierda",
+      "37-41 s: un adulto de granate pegado a la fila"
+     ],
+     "defectosBase": [
+      "22-41 s: grupo de niños quieto y revuelto con adultos junto al poste",
+      "42-51 s: adultos de granate dentro de la fila que camina"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En X el grupo se queda unos 20 s apiñado en el poste con adultos de granate encima. En Y la fila se para a la izquierda con un adulto granate de pie dentro del grupo. Los dos tienen encimados largos.",
+     "defectosArbol": [
+      "32-51 s: fila parada con adulto granate dentro del grupo",
+      "adulto granate que va y viene a su lado"
+     ],
+     "defectosBase": [
+      "22-41 s: niños y adultos granate amontonados en el poste",
+      "47-51 s: adultos andando pegados a la fila"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "base",
+     "seguridad": 1,
+     "porque": "En Y la fila se va a la izquierda y entre 31 y 36,5 s un adulto alto de blanco y otros de granate quedan encima de los niños. En X el grupo se queda junto al poste, también apretado, pero sin un adulto tapándolo tanto.",
+     "defectosArbol": [
+      "31-36,5 s: un adulto de blanco y otros de granate, encima de la fila"
+     ],
+     "defectosBase": [
+      "16-36 s: el grupo, quieto y apretado junto al poste, con adultos de granate pegados"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "arbol",
+     "seguridad": 1,
+     "porque": "En X, de 22 a 41 s, todos (niños y adultos de granate) siguen en un bulto apretado junto al poste, unos encima de otros. En Y la fila y los adultos se reparten caminando, aunque al final los adultos de granate vuelven a pegarse a la fila.",
+     "defectosArbol": [
+      "37-41 s: los adultos de granate se meten en la fila parada"
+     ],
+     "defectosBase": [
+      "22-41 s: niños y adultos de granate amontonados y tapándose junto al poste"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Los dos lados son igual de liosos: en X la fila y los adultos de granate se tapan junto al poste, y en Y un adulto de granate queda metido en la fila parada. En la serie no se nota la diferencia.",
+     "defectosArbol": [
+      "31-50 s: fila quieta con un adulto de granate metido dentro"
+     ],
+     "defectosBase": [
+      "31-36 s: fila de niños y adultos de granate encimados junto al poste",
+      "47-51 s: lo mismo, más cerca de la cámara"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Los lados se separan, pero los dos tienen el mismo defecto en momentos distintos: la fila de niños parada mucho rato con adultos de rosa metidos dentro. En X pasa junto al poste (22-41 s) y en Y a la izquierda (32-50 s). No sé cuál es peor.",
+     "defectosArbol": [
+      "32-50 s: fila de niños tiesa a la izquierda con un adulto de rosa dentro de la fila"
+     ],
+     "defectosBase": [
+      "22-41 s: fila de niños apiñada junto al poste con adultos de rosa encima"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 9,
+   "tipo": "div",
+   "estacion": "Kanazawa",
+   "hora": 13,
+   "semilla": 546,
+   "giroEnS": 58,
+   "identica": false,
+   "identicos": "116/181",
+   "divergeEnS": 58,
+   "bloqueo": "ninguna (__blocked = 0); único giro forzado de la carga",
+   "votos": {
+    "arbol": 0,
+    "base": 4,
+    "igual": 2
+   },
+   "gana": "base",
+   "recuentos": {
+    "encimadosArbol": 11,
+    "encimadosBase": 6,
+    "clavadosArbol": 3,
+    "clavadosBase": 5,
+    "filasRarasArbol": 6,
+    "filasRarasBase": 1,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "Divergen hacia los 60 s. En X la fila camina a la izquierda con caminantes dentro y luego se queda quieta ~17 s mientras un adulto de granate va y viene pegado a ella. En Y los niños se quedan a la derecha y los caminantes pasean con espacio; la mezcla llega al final.",
+     "defectosArbol": [
+      "61-70 s: caminantes dentro de la fila",
+      "73-90 s: fila quieta y un adulto de granate yendo y viniendo junto a ella"
+     ],
+     "defectosBase": [
+      "86-90 s: un adulto de granate plantado a la izquierda y la fila se le junta"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En X la fila se queda tiesa con adultos pegados (72-90 s). En Y se queda apiñada en el poste con adultos de rojo encima (62-80 s). Los dos son igual de malos.",
+     "defectosArbol": [
+      "66-70 s: adulto granate pegado a la fila",
+      "73-90 s: fila quieta con adultos superpuestos"
+     ],
+     "defectosBase": [
+      "62-80 s: niños apiñados en el poste con adultos rojos encima",
+      "86-90 s: grupo apiñado"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "En X la fila se va a la izquierda y entre 72 y 77,5 s se mezcla con varios adultos de granate, que la tapan. En Y espera junto al poste y el caminante de granate va por delante sin tocarla.",
+     "defectosArbol": [
+      "72-77,5 s: adultos de granate, encima y entre los niños de la fila"
+     ],
+     "defectosBase": [
+      "72-77,5 s: el caminante de granate se para y vuelve delante del grupo"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "En X los adultos caminan por dentro de la fila de niños y de 64 a 80 s se ve un gentío solapado. En Y la persona de rosa espera a distancia hasta que la fila se aparta, que es lo que haría alguien en Japón.",
+     "defectosArbol": [
+      "64-70 s: una persona de rosa camina dentro de la fila",
+      "73-80 s: los adultos de rojo y de rosa se meten en la fila de niños"
+     ],
+     "defectosBase": [
+      "61-68 s: la persona de rosa va y viene delante de los niños",
+      "71-76 s: los niños apiñados con los adultos de rojo junto al poste"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Divergen a partir de 58 s, pero los dos lados tienen bultos parecidos: en X una pareja azul marino y granate se solapa al final, y en Y los adultos de rojo y granate se meten en la fila al final. En el teléfono los dos se ven igual.",
+     "defectosArbol": [
+      "86-90 s: adulto azul marino y adulto de granate uno encima del otro a la izquierda",
+      "81-90 s: fila apelotonada"
+     ],
+     "defectosBase": [
+      "72-77 s: caminante de granate dando pasitos en el mismo sitio",
+      "86-90 s: adultos de rojo y granate dentro del grupo de niños"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "En X la fila de niños se queda tiesa en el centro unos 18 s (72-90 s), con adultos de rosa encima, y además una mujer de rosa se pega al hombre de oscuro. En Y el grupo está más suelto y la mujer de rosa pasea sola.",
+     "defectosArbol": [
+      "72-90 s: fila de niños parada con adultos de rosa encima",
+      "87-90 s: mujer de rosa encima del hombre de oscuro"
+     ],
+     "defectosBase": [
+      "71-75 s: niños apiñados con un adulto de rojo junto al poste",
+      "88-90 s: la fila llega hasta la mujer de rosa"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 10,
+   "tipo": "ctl",
+   "estacion": "Kanazawa",
+   "hora": 13,
+   "semilla": 504,
+   "giroEnS": -1,
+   "identica": true,
+   "identicos": "181/181",
+   "divergeEnS": -1,
+   "bloqueo": "no aplica (control: 0 giros forzados y 0 bloqueos en 90 s)",
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 1,
+    "encimadosBase": 1,
+    "clavadosArbol": 0,
+    "clavadosBase": 0,
+    "filasRarasArbol": 0,
+    "filasRarasBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son iguales en los zooms comparados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Idénticos en los recortes que miré.",
+     "defectosArbol": [
+      "igual que X"
+     ],
+     "defectosBase": [
+      "57-59 s: adultos pegados a la fila (igual en Y)"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los cine y el zoom final son idénticos en los dos lados.",
+     "defectosArbol": [
+      "igual que X"
+     ],
+     "defectosBase": [
+      "57-59 s: maestros y adultos apretados junto a la fila (en los dos lados)"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos en el zoom 2 y en el 4.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos en todos los recortes que miré.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 11,
+   "tipo": "div",
+   "estacion": "Kanazawa",
+   "hora": 13,
+   "semilla": 547,
+   "giroEnS": 19.5,
+   "identica": false,
+   "identicos": "39/181",
+   "divergeEnS": 19.5,
+   "bloqueo": "ninguna (__blocked = 0); segundo giro forzado en el s 67,5",
+   "votos": {
+    "arbol": 0,
+    "base": 5,
+    "igual": 1
+   },
+   "gana": "base",
+   "recuentos": {
+    "encimadosArbol": 9,
+    "encimadosBase": 6,
+    "clavadosArbol": 9,
+    "clavadosBase": 3,
+    "filasRarasArbol": 7,
+    "filasRarasBase": 1,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "En Y la pareja de caminantes va metida en la fila al principio, y luego la fila queda tiesa a la izquierda ~20 s (34-53 s) con la pareja encerrada al lado yendo y viniendo y tapándose entre sí. En X la pareja también se acorrala, pero los niños esperan y luego caminan, y hay más variedad.",
+     "defectosArbol": [
+      "25-33 s: pareja caminando dentro de la fila",
+      "34-53 s: fila de niños quieta y pareja encerrada al lado, temblando en 2-3 pasos",
+      "35-36 s y 45-48 s: la pareja se tapa entre sí"
+     ],
+     "defectosBase": [
+      "40-43 s: la pareja de la izquierda se tapa entre sí, yendo y viniendo",
+      "51-53 s: amontonamiento al llegar la fila"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En X una pareja se mete una dentro de otra (39-43 s) y hay adultos sobre los niños en el poste. En Y la fila queda tiesa unos 20 s y la pareja de al lado se gira y tiembla en el sitio, a ratos encimada.",
+     "defectosArbol": [
+      "33-53 s: fila tiesa junto al maestro de rojo",
+      "45-53 s: pareja girándose en el sitio, a ratos encimada"
+     ],
+     "defectosBase": [
+      "39,5-43,5 s: pareja gris/granate una dentro de otra",
+      "25-33 s: niños apiñados en el poste con adultos de rojo",
+      "49,5-53,5 s: adultos encimados con la fila"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "base",
+     "seguridad": 2,
+     "porque": "En Y la fila se va a la izquierda y entre 33,5 y 39 s queda rodeada de adultos que se tapan con ella y entre sí. En X la fila espera junto al poste con su maestro y la pareja de caminantes pasea aparte.",
+     "defectosArbol": [
+      "33,5-36 s: dos adultos encima en el extremo izquierdo de la fila",
+      "38,5-39 s: un adulto oscuro encima de otro en el extremo derecho"
+     ],
+     "defectosBase": [
+      "33,5-39 s: la pareja de caminantes va y viene a la izquierda (leve)"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "base",
+     "seguridad": 1,
+     "porque": "En Y la pareja de adultos avanza metida en la fila de niños de 24 a 33 s y luego la fila se queda tiesa delante de ellos. En X los niños se quedan con sus maestros y la pareja se aparta, aunque al final la pareja se pisa entre sí.",
+     "defectosArbol": [
+      "24,5-33,5 s: la pareja de adultos camina dentro de la fila de niños",
+      "34,5-43,5 s: la fila se queda tiesa justo delante de la pareja, que va y viene"
+     ],
+     "defectosBase": [
+      "39,5-43,5 s: los dos de la pareja, uno encima del otro y yendo y viniendo"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "base",
+     "seguridad": 1,
+     "porque": "En Y la fila de niños se queda tiesa unos 20 s (33-53 s) y, justo detrás, una pareja tiembla y se gira en el mismo sitio, uno encima del otro. En X la pareja camina, aunque al final (49-53 s) también se junta con la fila.",
+     "defectosArbol": [
+      "33-53 s: pareja gris y granate clavada y girándose a la izquierda, solapada",
+      "33-53 s: fila de niños tiesa junto al maestro de rojo"
+     ],
+     "defectosBase": [
+      "49-53 s: pareja gris y granate metida en la fila de niños"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "base",
+     "seguridad": 1,
+     "porque": "En Y la fila de niños se queda parada a la izquierda (44-53 s) y una pareja de adultos a su lado se gira y se tapa sin avanzar. En X la pareja sigue andando y la fila se mueve; el apiñamiento junto al poste del principio es más corto.",
+     "defectosArbol": [
+      "44,5-52,5 s: la pareja de la izquierda se queda girándose en el sitio, uno encima del otro",
+      "44-53 s: fila de niños tiesa junto a la pareja"
+     ],
+     "defectosBase": [
+      "25-31 s: fila de niños apiñada junto al poste con la adulta de rojo"
+     ]
+    }
+   ]
+  }
+ ],
+ "enGeneral": [
+  {
+   "juez": "vida",
+   "enGeneral": "En 3 escenas no hay diferencia (3, 7 y 10). En las otras 8 el defecto que separa los dos lados se repite: la fila de niños se pega a los adultos, o se queda tiesa mucho rato con caminantes atrapados al lado yendo y viniendo. El lado con menos de eso gana. Y gana 6 (1, 2, 5, 6, 8, 9) y X gana 2 (4, 11). Ningún lado está muerto: en los dos hay gente andando y parándose.",
+   "material": "Las figuras se distinguen bien en el zoom, aunque pixeladas. No usé los cine (solo dos en la escena 1 y uno en la 2), y las series casi nada (solo serie-5 de la escena 3). Por eso los recuentos de encimados, clavados y filas raras salen del zoom y son aproximados. En los grupos apretados cuesta separar a un adulto de un niño. En las escenas 3, 7 y 10 los lados coinciden en todo lo que comparé (3: zoom-2 y 4 y serie-5; 7 y 10: zoom-2 y 4); el resto de la escena no lo miré. Del zoom-1 solo miré el de las escenas 1, 4, 5 y 9."
+  },
+  {
+   "juez": "defectos",
+   "enGeneral": "En tres escenas (3, 7 y 10) los dos lados son iguales. Donde difieren, los dos tienen defectos parecidos: niños apiñados en el poste con adultos encima, y filas que se quedan tiesas mucho rato. Veo un lado claramente mejor en la 4 (X: en Y los niños se quedan encima de un adulto unos 15 s), en la 1 (Y) y en la 6 (Y). En el resto no me atrevo a elegir.",
+   "material": "Juzgué sobre todo con los zoom. Los cine solo los miré en la escena 1, y las series solo en la escena 7, para confirmar que seguía igual al final. En las escenas 3 y 10 no miré el zoom-3, y en la 2 a la 11 no miré los cine. Con los niños amontonados es difícil contar los pares encimados: los recuentos son aproximados. En la escena 10 no comprobé si se separan pasado el segundo 59."
+  },
+  {
+   "juez": "colegiales",
+   "enGeneral": "Cuatro escenas son iguales en los dos lados (3, 7 y 10 seguro; la 6 con un desfase de tiempo y sin un ganador claro). En las demás se repite el mismo dibujo. En un lado la fila se queda junto al poste, a veces demasiado rato y tiesa (escena 2). En el otro la fila se va hacia la izquierda y acaba metida entre adultos que se le ponen encima (escenas 1, 4, 5, 8, 9 y 11). Casi siempre he preferido el lado donde la fila no choca con adultos. La excepción es la 2: allí la fila parada con un caminante yendo y viniendo delante se veía peor que la fila andando. Las diferencias son pequeñas y se ven solo ampliando.",
+   "material": "Los niños se distinguen por las gorras amarillas solo en el zoom y los cine; en la serie a pantalla completa son demasiado pequeños para juzgarlos. Por tiempo miré sobre todo los cine-1 y cine-2 de cada lado, y además el zoom-1 en la escena 1 y el zoom-4 en las escenas 3, 6, 7 y 10. Los otros zoom y las series los vi poco o nada, así que lo que pasa fuera de esas ventanas puede habérseme escapado. Los recuentos son aproximados: con el pixelado cuesta separar un solapamiento real de uno que es efecto de la profundidad."
+  },
+  {
+   "juez": "calle japonesa",
+   "enGeneral": "En 8 de las 11 escenas los lados se separan; en la 3, la 7 y la 10 no veo diferencia. El defecto que más se repite, en los dos lados, es una fila de niños que avanza o se para encima de adultos: un japonés lo extrañaría, porque la clase se apartaría o esperaría. Unas veces lo hace X y otras Y, así que ningún lado gana claro. Me quedo con el lado donde la gente espera aparte en vez de meterse en el grupo. Las seguridades son bajas en la 6, la 8 y la 11.",
+   "material": "Miré sobre todo los zoom 2 y 3 de cada lado (en algunas escenas también el zoom 1 o el 4), los cine-1 solo en la escena 1 y la serie-5 solo en la escena 3. No miré los cine-2. Por eso las escenas 7 y 10 son «no veo diferencia» viendo dos o tres zooms; si algo cambia después de 60 s no lo he visto. Entre los niños, a esta resolución, no siempre se distingue si se tapan de verdad o solo están cerca, así que los recuentos son aproximados."
+  },
+  {
+   "juez": "teléfono",
+   "enGeneral": "Con el teléfono en la mano casi no hay diferencia: en la serie la gente de la calle son figuritas de pocos píxeles y X e Y se ven iguales en casi todas las escenas. Las escenas 3, 7 y 10 son idénticas. Donde divergen, los dos lados tienen bultos de gente parecidos. Solo me inclino un poco en tres escenas: en la 4 y la 11 por X, porque en Y la fila de niños se queda tiesa mucho rato pegada a un adulto o con alguien temblando al lado, y en la 2 por Y, porque en X hay un caminante que va y viene sin parar. Las tres diferencias solo se ven bien ampliando.",
+   "material": "En la serie la gente de la calle es demasiado pequeña para seguir a nadie. He juzgado sobre todo con los cine y el zoom-4 de cada lado. Solo abrí la serie completa de la escena 1, y no abrí los zoom-1 a zoom-3 de ninguna escena. Así que los recuentos son aproximados y pueden faltar episodios que solo salen en esos recortes."
+  },
+  {
+   "juez": "sin contexto",
+   "enGeneral": "En tres escenas (3, 7 y 10) los dos lados son idénticos. En las demás, el defecto que se repite es el mismo: la fila de niños se queda parada mucho rato hecha una piña, con algún adulto metido dentro y tapándose. Cuál de los dos lados lo sufre cambia de una escena a otra. Elegí Y en las escenas 1, 2, 5 y 9; X en la 4 (clara) y en la 6 y la 11 (por poco); la 8 la dejo en «no veo diferencia».",
+   "material": "Se distingue bien a la gente en los «zoom» y los «cine». No miré todas las imágenes de todas las escenas: en cada una comparé los zoom 2 y 4, y en las dudosas también el zoom 3 y los cine. Las series completas solo las miré en las escenas 1 y 3. Los recuentos son aproximados: el pixelado y la perspectiva no siempre dejan ver si dos figuras se tapan de verdad o solo coinciden en la imagen."
+  }
+ ],
+ "preparador": {
+  "escenas": [
+   {
+    "k": 1,
+    "hecha": true,
+    "tipo": "div",
+    "estacion": "Kanazawa",
+    "hora": 13,
+    "modo": "llegando",
+    "semilla": 503,
+    "giroEnS": 29.5,
+    "fotogramasComparados": 181,
+    "fotogramasIdenticos": 59,
+    "divergeEnS": 29.5,
+    "bloqueoEnElCandidato": "ninguna llamada devuelta por el bloqueo de 32 s (__blocked = 0 en toda la carga instrumentada); hubo un segundo giro forzado en el s 79",
+    "nota": "X = candidato, Y = base. Zoom 24,5–63,5 s; cine-1 desde 28,5; cine-2 desde 43,5."
+   },
+   {
+    "k": 2,
+    "hecha": true,
+    "tipo": "div",
+    "estacion": "Kanazawa",
+    "hora": 13,
+    "modo": "llegando",
+    "semilla": 517,
+    "giroEnS": 20,
+    "fotogramasComparados": 181,
+    "fotogramasIdenticos": 40,
+    "divergeEnS": 20,
+    "bloqueoEnElCandidato": "ninguna (__blocked = 0); segundo giro forzado en el s 67,5",
+    "nota": "X = base, Y = candidato. Zoom 15–54 s (de 15 a 20 el tren aún frena: el extremo se desplaza unos 10 px dentro del rectángulo)."
+   },
+   {
+    "k": 3,
+    "hecha": true,
+    "tipo": "ctl",
+    "estacion": "Kanazawa",
+    "hora": 13,
+    "modo": "llegando",
+    "semilla": 501,
+    "giroEnS": -1,
+    "fotogramasComparados": 181,
+    "fotogramasIdenticos": 181,
+    "divergeEnS": -1,
+    "bloqueoEnElCandidato": "no aplica (control: 0 giros forzados y 0 bloqueos en 90 s)",
+    "nota": "X = base, Y = candidato. Idénticos por gente y por píxel en los 181; las 11 hojas X e Y son byte a byte iguales."
+   },
+   {
+    "k": 4,
+    "hecha": true,
+    "tipo": "div",
+    "estacion": "Kanazawa",
+    "hora": 13,
+    "modo": "llegando",
+    "semilla": 530,
+    "giroEnS": 57.5,
+    "fotogramasComparados": 181,
+    "fotogramasIdenticos": 115,
+    "divergeEnS": 57.5,
+    "bloqueoEnElCandidato": "SÍ: 902 llamadas a turnFile devueltas por el bloqueo, todas con boxed=false, camino 1018 (pos 3,4–5,1, unos 17 u antes del extremo, wx≈1601,5 wz≈-722), en cada muestra de 0,5 s del s 70,5 al 85,5 (31 muestras seguidas); punto A LA VISTA en las 62 muestras comprobadas, a 58–63 u del ojo, y dentro del rectángulo del zoom. Cubierto por zoom-2…zoom-4 y por cine-2 (71,5–77 s).",
+    "nota": "X = base, Y = candidato. Giro a los 57,5 s: el zoom de 40 s no cabe en 90 s desde 52,5, así que va de 51 a 90 (6,5 s antes del giro y 32,5 después). Único giro forzado de la carga."
+   },
+   {
+    "k": 5,
+    "hecha": true,
+    "tipo": "div",
+    "estacion": "Kanazawa",
+    "hora": 13,
+    "modo": "llegando",
+    "semilla": 533,
+    "giroEnS": 28,
+    "fotogramasComparados": 181,
+    "fotogramasIdenticos": 56,
+    "divergeEnS": 28,
+    "bloqueoEnElCandidato": "ninguna (__blocked = 0); segundo giro forzado en el s 77,5",
+    "nota": "X = candidato, Y = base. Zoom 23–62 s."
+   },
+   {
+    "k": 6,
+    "hecha": true,
+    "tipo": "div",
+    "estacion": "Kanazawa",
+    "hora": 13,
+    "modo": "llegando",
+    "semilla": 535,
+    "giroEnS": 22.5,
+    "fotogramasComparados": 181,
+    "fotogramasIdenticos": 45,
+    "divergeEnS": 22.5,
+    "bloqueoEnElCandidato": "ninguna (__blocked = 0); segundo giro forzado en el s 73,5",
+    "nota": "X = candidato, Y = base. Zoom 17,5–56,5 s (de 17,5 a 20 el tren aún frena)."
+   },
+   {
+    "k": 7,
+    "hecha": true,
+    "tipo": "ctl",
+    "estacion": "Kanazawa",
+    "hora": 13,
+    "modo": "llegando",
+    "semilla": 502,
+    "giroEnS": -1,
+    "fotogramasComparados": 181,
+    "fotogramasIdenticos": 181,
+    "divergeEnS": -1,
+    "bloqueoEnElCandidato": "no aplica (control: 0 giros forzados y 0 bloqueos en 90 s)",
+    "nota": "X = candidato, Y = base. Idénticos por gente y por píxel; hojas X e Y byte a byte iguales."
+   },
+   {
+    "k": 8,
+    "hecha": true,
+    "tipo": "div",
+    "estacion": "Kanazawa",
+    "hora": 13,
+    "modo": "llegando",
+    "semilla": 538,
+    "giroEnS": 17,
+    "fotogramasComparados": 181,
+    "fotogramasIdenticos": 34,
+    "divergeEnS": 17,
+    "bloqueoEnElCandidato": "ninguna (__blocked = 0); segundo giro forzado en el s 65,5",
+    "nota": "X = base, Y = candidato. Zoom 12–51 s y cine-1 16–21,5 s: hasta el s 20 el tren aún frena y el extremo se desplaza hasta ~18 px dentro del rectángulo fijo."
+   },
+   {
+    "k": 9,
+    "hecha": true,
+    "tipo": "div",
+    "estacion": "Kanazawa",
+    "hora": 13,
+    "modo": "llegando",
+    "semilla": 546,
+    "giroEnS": 58,
+    "fotogramasComparados": 181,
+    "fotogramasIdenticos": 116,
+    "divergeEnS": 58,
+    "bloqueoEnElCandidato": "ninguna (__blocked = 0); único giro forzado de la carga",
+    "nota": "X = candidato, Y = base. Giro a los 58 s: el zoom va de 51 a 90 (7 s antes, 32 después). Esta escena es la que obligó a desplazar el rectángulo (un plantado a 15,6 u del extremo, en x=828 del lienzo, quedaba fuera)."
+   },
+   {
+    "k": 10,
+    "hecha": true,
+    "tipo": "ctl",
+    "estacion": "Kanazawa",
+    "hora": 13,
+    "modo": "llegando",
+    "semilla": 504,
+    "giroEnS": -1,
+    "fotogramasComparados": 181,
+    "fotogramasIdenticos": 181,
+    "divergeEnS": -1,
+    "bloqueoEnElCandidato": "no aplica (control: 0 giros forzados y 0 bloqueos en 90 s)",
+    "nota": "X = base, Y = candidato. Idénticos por gente y por píxel; hojas X e Y byte a byte iguales."
+   },
+   {
+    "k": 11,
+    "hecha": true,
+    "tipo": "div",
+    "estacion": "Kanazawa",
+    "hora": 13,
+    "modo": "llegando",
+    "semilla": 547,
+    "giroEnS": 19.5,
+    "fotogramasComparados": 181,
+    "fotogramasIdenticos": 39,
+    "divergeEnS": 19.5,
+    "bloqueoEnElCandidato": "ninguna (__blocked = 0); segundo giro forzado en el s 67,5",
+    "nota": "X = base, Y = candidato. Zoom 14,5–53,5 s (de 14,5 a 20 el tren aún frena)."
+   }
+  ],
+  "busqueda": "Kanazawa 13:00 llegando (rodaje de 8 s y 90 s de juego, en la instrumentada :5486): 17 cargas nuevas (semillas 531–547). 6 de ellas con giro forzado (533, 535, 537, 538, 543, 546) y las 6 a la vista; dentro de 0–58 s y a < 120 u fueron 5 (533 en 28 s, 535 en 22,5, 538 en 17, 546 en 58 y 547 en 19,5); 537 (59,5 s) y 543 (65 s) quedaron fuera de la ventana. Con las tres ya conocidas, que repetí a 90 s (503 en 29,5, 517 en 20 y 530 en 57,5, igual que en la búsqueda anterior), salieron OCHO con 547, así que paré ahí: no hizo falta probar las 8:00, 15:30 ni 16:30 (0 cargas). Además repetí a 90 s los controles 501, 502 y 504: 0 giros forzados y 0 bloqueos en toda la carga. Total: 17 cargas nuevas más 6 repetidas, muy por debajo del tope de 160. Todos los giros fueron en el camino 1018, a 74,7–77,3 u del ojo.",
+  "comoSeHizo": "Levanté yo los tres servidores: BASE en :5484 (ciegas/base), CANDIDATO en :5485 (ciegas/tree) y la instrumentada en :5486 (ciegas2/inst). Comprobé por contenido lo que servía cada puerto con curl de /src/game/streetLife.ts: «boxed = false» sale 0/1/1 veces, «__forced» 0/0/1 y «__blocked» 0/0/1. A la instrumentada le añadí una sola línea al principio de turnFile: `if (this.kidTurnT[j] > SCHOOL.turnCool) (globalThis.__blocked ||= []).push({ boxed, run, pos, wx, wz })`. Comprobé que no cambia el comportamiento con un volcado de la 503 (181 muestras con __B.all()) en :5486 contra :5485: 0 diferencias y el mismo rcAfterPose. Herramientas nuevas en ciegas2/privado/tools: cap3.mjs (cap2 pasado a 90 s, con los modos forced, dump y shots, y bloqueos con su visibilidad), search90.mjs, shots90.mjs, cmp90.py, compose90.mjs (sacado de compose.mjs), pipe.py, pycrop.py y audit90.py (audit.py con más palabras vetadas: semillas, 1018, control, giro, forzado…). Las capturas salen solo de :5484 y :5485, con un único Chrome headless a la vez y --mute-audio, a 960×540 con DPR 2, 181 fotogramas, y en cada fotograma se vuelca la gente de la calle (__B.all y __B.seen). Respeté el orden pedido: k impar, BASE primero; k par, candidato primero. El rectángulo del zoom es fijo en el lienzo de 1920×1080: x 818–916 e y 547–619 (98×72 px), ampliado ×4 sin suavizar a 392×288. Así el adulto más pequeño (18 px) sale con 72 px, y la hoja de zoom mide 1984 px de ancho. La clave está en privado/clave.json; las ventanas y el rectángulo, en privado/params90.json; las comparaciones, en privado/cmp/.",
+  "arbolesDemostrados": "Lo demostré por contenido, no por la etiqueta. curl http://localhost:<p>/src/game/streetLife.ts da: en :5484, «boxed = false» 0, «__forced» 0 y «__blocked» 0 (772 331 bytes); en :5485, 1, 0 y 0 (775 996 bytes); en :5486, 1, 1 y 1 (777 136 bytes). diff -rq de base contra tree (sin node_modules) solo encuentra src/game/streetLife.ts y test/streetOverlap.test.ts. Entre tree e inst solo cambian las dos líneas de instrumentación. Cada meta.json de las capturas guarda la URL servida, y cmp90 la contrasta en cada escena con la clave.",
+  "mismosDados": "En las 11 escenas los dos lados tienen el mismo rcLoad (6941), el mismo rcAfterPose y el mismo all0. En las 8 con giro, la gente es idéntica hasta el giro y distinta desde el mismo segundo del giro: 503 → 59 fotogramas idénticos y divergencia en 29,5; 517 → 40 y 20; 530 → 115 y 57,5; 533 → 56 y 28; 535 → 45 y 22,5; 538 → 34 y 17; 546 → 116 y 58; 547 → 39 y 19,5. En los 3 controles (501, 502 y 504) los 181 fotogramas son idénticos en gente y en píxel, y las 11 hojas de X y de Y son iguales byte a byte. En la versión final del material, en todas las escenas los fotogramas con la misma gente son idénticos también por píxel (MD5 del PNG), y no hay ningún fotograma con gente distinta y los mismos píxeles. Un incidente: en la primera tanda, cada vez que una captura arrancaba justo detrás de otra salía con ruido (65–118 píxeles distintos, diferencia máxima de 40 por canal, desde el fotograma 0 y con la gente idéntica). Probé que no es del árbol: BASE repetida sale idéntica en los 181 fotogramas, y el candidato repetido coincide con BASE en los 59 fotogramas anteriores al giro. Lo arreglé esperando a que el Chrome anterior muera, más 5 s. En la tanda final las 22 capturas salieron limpias al primer intento.",
+  "cegueraComprobada": "Pasé audit90.py por todo material/: 242 PNG con solo los bloques IHDR, IDAT e IEND (sin tEXt, iTXt, zTXt, eXIf ni tIME), lado mayor 1984 px, y 0 problemas con las palabras vetadas en nombres y textos. Eso incluye puertos, commits, semillas, base, árbol, candidato, arreglo, publicado, nuevo, viejo, control, giro, forzado y 1018. Hay 253 ficheros: 11 LEEME.txt de cuatro líneas («Estación: Kanazawa», «Hora: 13:00», la línea de «llegando: el tren entra en la estación y frena hasta parar» y la de «cámara de cabina; 90 s de juego; el mismo guion en X y en Y») y, por lado, serie-1…5, zoom-1…4, cine-1 y cine-2. Las capturas son del lienzo, sin HUD ni etiqueta de versión. Abrí 10 hojas de escenas distintas y lados distintos: 01 X zoom-2, 04 Y cine-2, 09 X zoom-1, 08 Y cine-1, 11 X cine-2, 07 X zoom-2, 06 Y zoom-1, 05 X serie-3, 10 Y cine-1 y 03 Y serie-1 (esta, con el rectángulo anterior). Los adultos se distinguen y los niños se ven por la gorra amarilla o verde y la mochila. Entre un recorte y el siguiente se ve quién anda. El rectángulo contiene el extremo y la fila, y el encuadre de X y de Y es el mismo (las hojas de los controles y los fotogramas anteriores al giro son idénticos por bytes). Límite conocido: dentro de la fila los niños se solapan a veces, y la valla del camino pasa por delante de ellos.",
+  "limpieza": "Al terminar cada escena borré sus fotogramas en bruto (en privado/raw quedan solo los meta.json con los volcados, 5,5 MB). También borré las capturas con ruido que había apartado y los perfiles de Chrome. ciegas2 ocupa ahora 490 MB: material 378 MB, inst 81 MB (enlace a node_modules) y privado 31 MB. Paré mis tres servidores por pid (npx 64660, 64662 y 64664; node 64732, 64734 y 64724). Después, lsof no muestra nada escuchando en 5484, 5485 ni 5486, y pgrep no encuentra vite, chrome-headless, cap3, shots90, pipe.py, search90 ni compose90. No toqué <repo>, no hice commits ni escribí en /tmp. El único fichero de código que edité es la copia instrumentada ciegas2/inst/src/game/streetLife.ts.",
+  "problemas": [
+   "El rectángulo del zoom NO está centrado del todo en la proyección del extremo del camino 1018. Con el tren parado, el extremo cae en (884,6; 583,2) del lienzo y el rectángulo va de x 818 a 916: el extremo queda a 66,6 de sus 98 px de ancho, 17,6 px a la izquierda del centro. Motivo: en la escena 09 un plantado a 15,6 u del extremo (en x=828) se salía de un rectángulo centrado de 96 px. Un rectángulo centrado y lo bastante ancho obligaba a ampliar menos de ×3,3, y el adulto más pequeño (18 px) se quedaba por debajo de 60 px con la hoja de 5 columnas sin pasar de 2000 px. Más allá del extremo el camino no sigue, así que a la derecha no se pierde nada. Lo comprobé: con el tren parado, todas las personas a menos de 20 u del extremo caen dentro del rectángulo nuevo, con 5 px de margen, en las 11 escenas y en los dos lados. Este cambio me obligó a repetir todas las capturas y a volver a montar el material.",
+   "Giros tardíos: en 530 (giro a los 57,5 s) y en 546 (a los 58) la ventana de 40 s del zoom no cabe en los 90 s si empieza 5 s antes del giro. La puse de 51 a 90: arranca 6,5 o 7 s antes del giro y llega 32,5 o 32 s después, no 34.",
+   "En las escenas con giro temprano (538 a los 17 s, 547 a los 19,5, 517 a los 20 y 535 a los 22,5) el zoom y a veces cine-1 empiezan antes del s 20, cuando el tren aún frena. El rectángulo es fijo y el extremo se desplaza dentro de él hasta unos 18 px en el s 12, igual en X y en Y.",
+   "La serie usa hojas de 2 columnas por 3 filas con fotogramas de 960×540 (1928×1636 px), el mismo formato que la mirada anterior. Un 3×2 de 960 px pasaría de 2000 px de ancho.",
+   "El efecto secundario (fila bloqueada tras el giro forzado) solo aparece en una de las ocho escenas, la 04 (semilla 530): 902 llamadas devueltas por el bloqueo entre los s 70,5 y 85,5, a la vista y dentro del zoom. En las otras siete hay 0 bloqueos en la carga instrumentada.",
+   "Todas las escenas son de Kanazawa a las 13:00 y del mismo camino 1018: las ocho llegaron antes de pasar a las 8:00, 15:30 y 16:30, que no se exploraron.",
+   "Al relanzar la búsqueda me quedó un Chrome huérfano de una ejecución abortada; la carga 517 que se cruzó con él se colgó. Maté los dos y la repetí desde cero; el resultado (giro en 20 s) coincide con la búsqueda anterior."
+  ]
+ },
+ "_nota": "Segunda mirada a ciegas (vuelta 15b). «arbol» = candidato 1f57099 (rc/npc-v15b); «base» = lo publicado f724d6c. Escenas buscadas por el hecho: semillas de «Kanazawa 13:00 llegando» donde el candidato hace un giro forzado a la vista; tres controles sin giro."
+}

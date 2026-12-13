@@ -1,0 +1,1004 @@
+{
+ "primeraTanda (service worker y HUD, sobre el árbol)": [
+  {
+   "key": "sw",
+   "fix": {
+    "esFallo": true,
+    "resumen": "I fixed it. The install step now asks for every fixed-name file in the precache (the PA .m4a clips, privacy/index.html) and for manifest.webmanifest with `new Request(..., { cache: 'no-cache' })`. Those requests skip the HTTP cache and revalidate with the server, the same mode index.html already used. Bundles with a hash in their name are still requested as before, in default mode, so they are not downloaded again. The plugin tells the worker which files are which: it now bakes a second list, `CONTENT_NAMED`, holding only the bundles taken from Rollup's output. The template treats anything not on that list as fixed-name, so a fixed file added later gets the safe mode automatically. Three new tests in test/serviceWorker.test.ts (with an injected Request and a fake HTTP cache that follows the spec) and one new block in buildFlavours pin this down. All 17 tests in serviceWorker and all 3 in buildFlavours pass, and both tsc runs are clean. Nothing has been checked in a real browser.",
+    "causa": "In src/sw-template.js, install called `cache.addAll(ASSETS.map((f) => `./${f}`))` with plain strings and `cache.add('./manifest.webmanifest')`. Both use the \"default\" HTTP cache mode. The generation id is computed from the CONTENT of the fixed-name files (the vite.config.ts plugin reads the .m4a files, the privacy page and the manifest from disk), so a new generation promises their new bytes. Pages serves them with max-age=600. Anyone who opened the game in the 10 minutes before a deploy still had the old copies \"fresh\" in the HTTP cache. Install filed those old copies in the new generation, and activate() then deleted the generation that was correct.",
+    "ficherosTocados": [
+     "<repo>/src/sw-template.js",
+     "<repo>/vite.config.ts",
+     "<repo>/test/serviceWorker.test.ts",
+     "<repo>/test/buildFlavours.test.ts"
+    ],
+    "queCambiaEnPantalla": "Normally, nothing. The difference only shows for someone who had the game open in the 10 minutes before a deploy. When the update installs they now get the new PA voice clips (cut at the new bundle's offsets), the new privacy page and the new manifest, both online and later offline. Before, they kept the old ones under the new generation's name. Updates also cost a little more: each install now sends one conditional request per .m4a clip, for the privacy page and for the manifest. With an ETag match the answer is a 304 with no body. The bundles are not downloaded again.",
+    "decisiones": [
+     "Mode 'no-cache' rather than 'reload'. It always reaches the server but revalidates with the ETag: if a file has not changed, Pages answers 304 and the stored body is reused, which is correct because the server has just vouched for it. On a mobile connection that saves downloading the dozens of .m4a clips again on every deploy. It is also the mode index.html already uses, so the template has one policy and not two. 'reload' would give the same correctness at the cost of always downloading everything.",
+     "The split is by PROVENANCE, not by a pattern on the file name. The plugin bakes `CONTENT_NAMED` = the js/css files in Rollup's `bundle` (the only ones whose name carries their content hash). The template applies `no-cache` to anything in ASSETS that is NOT on that list. That is the fail-safe direction: a new fixed-name file added to the precache (say another document under public/) is revalidated without anyone remembering to do it. The only thing that can rot is listing a fixed-name file as content-named, and buildFlavours now fails if CONTENT_NAMED is not exactly the set of emitted bundles. The assumption that 'Rollup output = name hashed by content' is the same one the generation id already makes when it hashes bundles by name only, so the code still relies on a single assumption, written down in one place.",
+     "I kept `ASSETS` as the full list and added a second placeholder, `__CONTENT_NAMED__`, instead of splitting ASSETS in two. That leaves the existing buildFlavours assertion (`const ASSETS = [...]`) and the install order untouched. The plugin's guard also fails the build if the new placeholder is left unfilled.",
+     "A single `addAll` mixing strings (bundles) and Requests (fixed-name files). This keeps 'all or nothing' and the order 'bundles and assets first, index.html after, manifest at the end, caches.delete(CACHE) if anything fails' exactly as it was. The manifest stays where it was (after index.html), only switched to a no-cache Request.",
+     "In the test the fake HTTP cache is opt-in (`httpCacheOn`). Switched on for everything, it remembered the 'shell G2' from the first existing test and answered the 'offline' step from the cache, which changed the model the older tests rely on. It is only enabled in the scenario that needs it.",
+     "Checks that the test double is not cheating: (a) test 15 shows directly that the fake answers a plain string request with the stale copy without reaching the server, and that a 'no-cache' Request does reach the server; (b) with a fake addAll that turns each Request into a URL string (dropping the mode), tests 16 and 17 fail; (c) with the fake fetch ignoring the mode, test 15 would fail. The fake cache's add/addAll pass the request to fetch as given, as the real Cache API does."
+    ],
+    "tests": [
+     {
+      "fichero": "test/serviceWorker.test.ts",
+      "nombre": "the fake HTTP cache really answers a plain request with the stale copy (the double does not cheat)",
+      "fallaSinElArreglo": false,
+      "salidaSinArreglo": "Passes with or without the fix: it tests the double, not the worker. It is the control showing that the stale cache really does answer default mode."
+     },
+     {
+      "fichero": "test/serviceWorker.test.ts",
+      "nombre": "a new generation stores what the server serves NOW for every fixed-name file, not the fresh HTTP copy",
+      "fallaSinElArreglo": true,
+      "salidaSinArreglo": "With the original template (git show HEAD:src/sw-template.js): not ok 16, expected 'voice G2', actual 'voice G1'. With only the manifest reverted to a plain string: expected 'manifest G2', actual 'manifest G1'."
+     },
+     {
+      "fichero": "test/serviceWorker.test.ts",
+      "nombre": "hashed bundles are still requested in the default mode and are not downloaded again",
+      "fallaSinElArreglo": true,
+      "salidaSinArreglo": "With the original template: not ok 17, expected 'no-cache', actual 'default' (the fixed-name files). With the opposite mutant (everything no-cache, bundles included): not ok 17, expected 'default', actual 'no-cache'."
+     },
+     {
+      "fichero": "test/buildFlavours.test.ts",
+      "nombre": "pages flavour: the Pages base, and a worker that precaches exactly what was emitted (new CONTENT_NAMED block)",
+      "fallaSinElArreglo": true,
+      "salidaSinArreglo": "With the plugin baking `files` (the full list, .m4a and privacy included) as CONTENT_NAMED: not ok 3 at the deepEqual of contentNamed against emittedBundles. Without the plugin change, the regex `const CONTENT_NAMED = ` finds nothing and the test fails as well."
+     }
+    ],
+    "salidaTests": "nice -n 15 node --experimental-strip-types --test test/serviceWorker.test.ts → # tests 17, # pass 17, # fail 0 (the 14 existing tests unchanged and green, plus 3 new ones). nice -n 15 node --experimental-strip-types --test test/buildFlavours.test.ts → ok 1, ok 2, ok 3; # pass 3, # fail 0. Counter-checks run: original template → 15 pass / 2 fail (16, 17); all no-cache → 16/1 (17); manifest as a plain string → 15/2; fake addAll that drops the mode → 15/2; plugin baking `files` → buildFlavours 2/1. After each check the good file was restored from a copy in the scratchpad (nothing via git stash), and the final run is 17/17 and 3/3. I did not run `npm test` in full, as the round's rules require.",
+    "tsc": "nice -n 15 npx tsc --noEmit → no output (clean). nice -n 15 npx tsc -p tsconfig.test.json --noEmit → no output (clean). Both ran with the other agent's changes present in the tree (src/game/Game.ts, src/ui/hudStations.ts, test/hudStations.test.ts), which I did not touch.",
+    "loQueQuedaSinCubrir": [
+     "No real browser was used. The handler was run against fakes for caches, fetch, Request and the HTTP cache. My HTTP cache model is a simplification: a fresh entry answers 'default', while 'no-cache' and 'reload' go to the server and save a 200. It does not model a 304 response, Vary, or a CDN (Fastly) in front of Pages serving stale copies of its own.",
+     "WHAT THE CHROME HEADLESS AGENT MUST CHECK (on top of the five cases in AGENTS.md: install, offline, update, interrupted update and hung connection, with --mute-audio): (1) Build A served from a `tokyo-loop/` folder by a server that sends `Cache-Control: max-age=600` and an ETag on every file. Open it online so the HTTP cache keeps a fresh copy of audio/pa/*.m4a, privacy/index.html and manifest.webmanifest. (2) Without letting 10 minutes pass, swap in build B, where ONE .m4a (any of them, different bytes, same name), privacy/index.html and the manifest have changed. Reload so the new SW installs and activates. (3) In the server log: the requests for the .m4a files, privacy/index.html and manifest.webmanifest during install DO reach the server (conditional, with If-None-Match; 200 for the changed ones, 304 for the rest), and the hashed assets/*.js|css bundles that also exist in A do NOT reach the server, or at least go without a no-cache revalidation. (4) In CacheStorage, key `tokyo-loop-<generation B>` (via CDP, Cache Storage domain): the bytes of the changed .m4a, privacy/index.html and the manifest are B's, compared by hash against dist/. (5) Kill the server and navigate (Page.navigate) to ./privacy/: it must show B's text. (6) Control: the same flow with the HEAD~ template (`git show HEAD:src/sw-template.js`) must show A's bytes in step 4, or the test is not discriminating. (7) Check that the abismo-* / abismo2-* caches on the origin survive the activate.",
+     "Not covered, and I don't know whether it matters: the background revalidation in the `fetch` handler (non-HTML subresources) still uses `fetch(event.request)` in the page's mode (usually 'default'). In my reading it does not reopen the bug, because the no-cache request made during install refreshes the HTTP cache entry with the new bytes, so a later 'default' request already gets them. I have not checked that in a browser, nor in iOS Safari, nor what happens if a 'default' revalidation from the OLD worker finishes writing to its own cache while the new one installs (that cache gets swept by activate). Step (4) above should confirm it.",
+     "I have not checked that `cache.addAll` with a mix of strings and Request objects, and the `cache` mode of a Request created inside a service worker, behave the same in WebKit/iOS 16.4+ as in Chrome. The spec allows it (RequestInfo, and Cache.addAll fetches the given request), but the only physical PWA is the iPhone, and nobody has tested this there.",
+     "The provenance-based split assumes every js/css in Rollup's `bundle` has a content-hashed name, which is Vite's default `assets/[name]-[hash]`. If someone sets `entryFileNames`/`chunkFileNames` without `[hash]`, that file would be precached in default mode and could come out stale. The generation id already rested on the same assumption, so this is not a new hole, but no test catches that config change.",
+     "I did not run `npm test` in full or `npm run build` (round rules). Only serviceWorker.test.ts and buildFlavours.test.ts were run, plus both tsc checks."
+    ]
+   },
+   "review": {
+    "veredicto": "VALE CON CAMBIOS",
+    "esFalloDeVerdad": true,
+    "deshechoEnCopia": "I restored HEAD's src/sw-template.js in the copy at <scratch>/arreglos17/rev-sw and kept the new tests. The result was 15 pass and 2 fail. «not ok 16 - a new generation stores what the server serves NOW…» expected 'voice G2' and got 'voice G1'. «not ok 17 - hashed bundles are still requested in the default mode…» expected 'no-cache' and got 'default'. Test 15 (the check on the double) passes with or without the fix, as the author said. The existing tests 1 to 14 stay green. On the plugin side, P1 (bake `files`) and P2 (bake `[]`) both break buildFlavours test 3.",
+    "mutantes": [
+     {
+      "mutante": "M1 condition flipped: !CONTENT_NAMED.includes(f)",
+      "muere": true,
+      "testQueLoMata": "serviceWorker 16 and 17"
+     },
+     {
+      "mutante": "M2 everything no-cache, bundles included",
+      "muere": true,
+      "testQueLoMata": "serviceWorker 17"
+     },
+     {
+      "mutante": "M3 manifest back to a plain string cache.add('./manifest.webmanifest')",
+      "muere": true,
+      "testQueLoMata": "serviceWorker 16 and 17"
+     },
+     {
+      "mutante": "M4 manifest as a Request with no cache option (default)",
+      "muere": true,
+      "testQueLoMata": "serviceWorker 16 and 17"
+     },
+     {
+      "mutante": "M5 'reload' instead of 'no-cache'",
+      "muere": true,
+      "testQueLoMata": "serviceWorker 17 (pins the chosen mode; correctness would be the same)"
+     },
+     {
+      "mutante": "M6 'force-cache' for the fixed-name files (wrong: it takes the stale copy)",
+      "muere": true,
+      "testQueLoMata": "Only serviceWorker 17 catches it, by pinning the mode. Test 16 PASSES, because the fake sends 'force-cache' to the server, unlike the spec"
+     },
+     {
+      "mutante": "M7 includes(`./${f}`) never matches, so everything is no-cache",
+      "muere": true,
+      "testQueLoMata": "serviceWorker 17"
+     },
+     {
+      "mutante": "M8 caches.delete(CACHE) removed from the catch (transactional install)",
+      "muere": true,
+      "testQueLoMata": "serviceWorker 13"
+     },
+     {
+      "mutante": "M9 manifest added before the bundles (order)",
+      "muere": false,
+      "testQueLoMata": "none (the manifest's position was never tested; index.html stays last, so the invariant does not break)"
+     },
+     {
+      "mutante": "P1 plugin bakes CONTENT_NAMED = files (.m4a and privacy included)",
+      "muere": true,
+      "testQueLoMata": "buildFlavours 3"
+     },
+     {
+      "mutante": "P2 plugin bakes CONTENT_NAMED = []",
+      "muere": true,
+      "testQueLoMata": "buildFlavours 3"
+     },
+     {
+      "mutante": "P3 placeholder __CONTENT_NAMED__ left unreplaced",
+      "muere": true,
+      "testQueLoMata": "buildFlavours 3"
+     },
+     {
+      "mutante": "P4 CONTENT_NAMED = bundles + pa",
+      "muere": true,
+      "testQueLoMata": "buildFlavours 3"
+     }
+    ],
+    "cambiosPedidos": [
+     {
+      "bloquea": false,
+      "que": "The fake HTTP cache only answers from its store for mode 'default'. It sends 'force-cache' and 'only-if-cached' to the server, which is not what the spec says.",
+      "porQue": "With the M6 mutant ('force-cache', which in a real browser returns the stale copy), test 16 still passes. Only test 17 catches it, because it pins the exact mode. The double is less faithful than its own comment claims.",
+      "comoArreglarlo": "In network.fetch, treat 'force-cache' (any stored entry) and 'only-if-cached' like 'default': answer from httpCache when there is an entry. Then confirm that M6 makes test 16 fail."
+     },
+     {
+      "bloquea": false,
+      "que": "`bundles.sort()` sorts in place inside the .replace() chain, after `files` has already been computed.",
+      "porQue": "Today it does no harm: concat made a new array, and the id is computed from `files`. But a sort that mutates a shared variable in the middle of the chain is a trap for whoever moves that line.",
+      "comoArreglarlo": "Use `JSON.stringify([...bundles].sort())`, or sort `bundles` when it is declared."
+     }
+    ],
+    "regresionesBuscadas": [
+     "Invariant 1 (baked in): CONTENT_NAMED is baked by the plugin the same way as ASSETS, and the guard fails the build if the placeholder is left unreplaced (P3 is caught). OK.",
+     "Invariant 2 (transactional): still a single addAll for bundles and fixed-name files, then index.html, then the manifest. caches.delete stays in the catch (M8 is caught by test 13). Mixing strings and Requests in addAll is allowed by the spec (RequestInfo). OK.",
+     "Invariant 3 (the generation covers everything): CONTENT_NAMED comes from `files`, which is already part of the id, and the template is hashed too. OK.",
+     "Invariants 4, 5 and 6: the fetch handler is untouched. Tests 1–11 are green.",
+     "activate: still only deletes keys with the prefix (test 12 green). public/sw.js still does not exist.",
+     "Store build without a SW: buildFlavours 1 and 2 are green. The template is only emitted in the Pages flavour.",
+     "Hashed bundles not downloaded again: test 17 checks mode 'default' and that they never reach the server, and buildFlavours checks that CONTENT_NAMED equals exactly the emitted bundles.",
+     "Network failure during install: the 'no-cache' Request goes through the same addAll, so a rejection still leads to caches.delete (test 13).",
+     "Does the test's 'offline' step cheat (could the fake HTTP cache answer it)? Probe: I forced CacheStorage to hold 'privacy G1' after install and the navigation returned G1. The step really reads from CacheStorage, because the navigation URL ./privacy/ does not match the HTTP cache key privacy/index.html. It is not cheating.",
+     "Runtime revalidation in the fetch handler ('default' mode): after the install's 'no-cache' request the HTTP cache already holds the new bytes, so it does not reopen the bug. Not covered by a test (a force-cache mutant in the handler survives). This only matters in a real browser.",
+     "HUD (src/ui/hudStations.ts, Game.ts): not reviewed. Those changes belong to the other agent and are not part of this fix."
+    ],
+    "notas": "The bug is real and the fix goes at the cause. Install filed in the new generation the fixed-name bytes that the HTTP cache still considered fresh, while the generation id promised the new content. The fix is reasonably small: one baked list, one ternary, the manifest switched to a Request, and a guard on the placeholder. Splitting the files by where they come from (Rollup's output) is sound and fails safe: any undeclared file gets 'no-cache'. buildFlavours fixes CONTENT_NAMED to exactly equal the emitted bundles. 'no-cache' is a good choice: it is the same mode as index.html, and an unchanged file costs a 304.\n\nRuns in the copy, with the fix in place: serviceWorker 17/17, buildFlavours 3/3, `tsc --noEmit` clean, `tsc -p tsconfig.test.json --noEmit` clean. The two requested changes do not block.\n\nNot covered, and to be checked by the agent doing the Chrome headless run (with --mute-audio):\n(1) Build A served from tokyo-loop/ with max-age=600 and an ETag; visit it online.\n(2) Swap in build B with one .m4a, privacy/index.html and the manifest changed, and reload before 10 minutes pass.\n(3) In the server log: during install the .m4a files, privacy/index.html and the manifest arrive with If-None-Match (200 for the changed ones, 304 for the rest). The assets/*.js|css files that already existed in A do not reach the server.\n(4) CacheStorage tokyo-loop-<gen B>: the changed bytes are B's, compared by hash against dist/.\n(5) Kill the server, Page.navigate to ./privacy/, and B's text must show.\n(6) Control with the HEAD template: step (4) must show A's bytes.\n(7) The abismo-* and abismo2-* caches survive.\n\nAlso pending: that WebKit/iOS honours Request.cache='no-cache' inside Cache.addAll in a SW (only the physical iPhone can tell), and that changing Vite's entryFileNames/chunkFileNames without [hash] would slip through with no test catching it (a pre-existing assumption that the id also relies on).\n\nCopy and scripts: <scratch>/arreglos17/rev-sw, <scratch>/arreglos17/mut.py, <scratch>/arreglos17/mutv.py. I did not edit the real tree."
+   }
+  },
+  {
+   "key": "hud",
+   "fix": {
+    "esFallo": true,
+    "resumen": "Es un fallo, no una decisión de diseño. Nada en docs/, AGENTS.md ni los comentarios dice que «parada actual» deba ser la estación de la que se salió. El texto pide lo contrario: «CURRENT STOP», «PARADA ACTUAL» y «ただいま» son el rótulo del andén donde el tren está parado. El rótulo existe desde el commit inicial y nunca tuvo comentario de intención. Las únicas menciones en docs son las dos observaciones de la vuelta 16 (`docs/panel-equipo/vuelta-16/README.md:118` y `COMPROBACION.json:138`), que lo dan por confuso.\n\nArreglo mínimo: un módulo puro nuevo, `src/ui/hudStations.ts`. Su función `hudStationsInto(out, state, cur, tgt, progress, n)` rellena en el sitio el objeto del HUD. Mientras el tren está en su andén (estados `stopped`, `doors_open` y `doors_closing`), «actual» = el destino del tren, «siguiente» = el que viene después y la barra marca 0. En los demás casos deja los índices y el progreso como estaban. `Game.ts` la llama en el único punto donde se rellena `hudTrain`. Ni `UI.ts` ni `Train.ts` cambian, así que megafonía, horario, consejo de carril y sondas siguen leyendo los mismos `Train.currentStationIndex` y `targetStationIndex`.",
+    "causa": "En `Game.ts` (~3874), el HUD recibía `o.currentStationIdx = this.train.currentStationIndex` y `o.targetStationIdx = this.train.targetStationIndex` tal cual. `Train` solo mueve esos índices al terminar de cerrar puertas (`Train.ts:311`) o al saltarse una estación (`Train.ts:357`). Durante toda la parada (`stopped` → `doors_open` → `doors_closing`) el índice actual sigue en la estación anterior y el de destino en la estación del andén. Por eso la píldora «parada actual» nombraba la estación de atrás y «siguiente» la del andén. La barra de tramo estaba llena (cerca del 100 %), coherente con ese rótulo equivocado. Al arrancar no se nota porque el tren nace en `running` con actual = 0 junto al andén de Tokio.",
+    "ficherosTocados": [
+     "<repo>/src/ui/hudStations.ts (nuevo)",
+     "<repo>/src/game/Game.ts (un import y 3 líneas en el bloque f:hud)",
+     "<repo>/test/hudStations.test.ts (nuevo)"
+    ],
+    "queCambiaEnPantalla": "Las dos píldoras, los dos puntos de la tira (clases `current`/`next`) y la barra de tramo salen de la misma regla, así que siempre cuentan lo mismo.\n\n- **Arranque de partida** (Tokio, estado `running`, velocidad 0): nada cambia. JL01 Tokio → siguiente JL02 Yokohama, barra al 0 %.\n- **Salida y tramo en marcha**: nada cambia. Actual = la última estación por la que se pasó o donde se paró, siguiente = destino, barra avanzando según la distancia.\n- **Llegada**: en el fotograma en que el tren queda parado en zona (`stopped`, puertas cerradas), las píldoras pasan de «A → B» a «B → C». El punto `current` salta a B y el `next` a C, y la barra vuelve de casi lleno al 0 %. Antes ese cambio ocurría al terminar de cerrar puertas.\n- **Puertas abiertas, embarque, aviso de cierre y puertas cerrándose**: se mantiene «B → C» con la barra al 0 %. Antes se veía «A → B» con la barra llena.\n- **Puertas terminan de cerrar y el tren sale**: no cambia nada en pantalla. `Train` mueve sus índices justo a lo que ya se mostraba, y la barra empieza a subir desde 0.\n- **Parado fuera de zona** (corto o largo, estado `running` a 0 km/h): nada cambia. Sigue «A → B» con la barra según la distancia, porque el tren no está en el andén.\n- **Estación saltada**: nada cambia. `Train` ya pasaba a «B → C» al dejar atrás la zona; actual y siguiente nunca coinciden.\n- **Salto con «Ir a una estación»** (`jumpToApproach` deja el tren en `running` antes del andén X): nada cambia. Se ve «X−1 → X» hasta que el tren para en X, y entonces «X → X+1» como cualquier llegada.\n- **Final de vuelta** (parado en Tokio viniendo de la 30): «JL01 Tokio → JL02 Yokohama» con la barra al 0 %. Antes se veía «JL30 … → JL01 Tokio».\n- **Puntos de resultado** (`grade-*`): sin cambio. El punto de la estación recién parada ahora lleva `current` + `grade` durante la parada; esa combinación ya existía después de salir.",
+    "decisiones": [
+     "La regla vive en un módulo puro `src/ui/hudStations.ts` y la consulta `Game` en el único sitio donde se rellena `hudTrain`, no en `UI.ts`. `UI.updateTrain` sigue recibiendo índices ya decididos, y su caché `lastCurrentIdx` y `lastTargetIdx`, la tira de puntos y `paintStations` (cambio de idioma) usan esos mismos valores sin tocar `UI.ts`.",
+     "«Está en la estación» = `Train.state` ∈ {`stopped`, `doors_open`, `doors_closing`}. Leído de `Train.ts`: `TrainRunState` tiene cuatro valores, y la única entrada a esos tres es `finalizeStop`, que exige estar dentro de `STATION_ZONE_HALF_WIDTH` y por debajo del umbral de velocidad. No hay estado de «parado fuera de zona»: es `running` a 0 km/h, y se deja como en tránsito.",
+     "En el andén, la siguiente se calcula como `(target+1) % n`, lo mismo que hace `nextStationIndex` en `Train` al salir. Así la salida no produce ningún cambio visible. Recibe `n` por parámetro para no importar `stations.ts` en el módulo; `Game` pasa `STATIONS.length`.",
+     "En el andén la barra se fija a 0. Las píldoras ya muestran el tramo que empieza ahí; una barra llena habría puesto el 🚃 junto a la píldora «siguiente». Esto no contradice el comentario de `Train.distanceToTarget` (que una barra a cero durante la parada era un fallo): entonces las píldoras decían «A → B» y el cero las contradecía. `distanceToTarget` no se toca, porque murmullo, horario y empleado siguen leyéndolo.",
+     "Rellena el objeto en el sitio en vez de devolver uno nuevo. Corre cada fotograma y `Game` mantiene un único objeto `hudTrain` de por vida, así que no se reserva memoria por fotograma.",
+     "`Train.currentStationIndex` y `targetStationIndex` no se tocan. Megafonía, horario, `railAdvisoryKmh` y sondas dependen de ellos."
+    ],
+    "tests": [
+     {
+      "fichero": "test/hudStations.test.ts",
+      "nombre": "en marcha (o parado antes de la zona): la última estación y la siguiente, tal cual",
+      "fallaSinElArreglo": false,
+      "salidaSinArreglo": "ok: fija el comportamiento que no debe cambiar"
+     },
+     {
+      "fichero": "test/hudStations.test.ts",
+      "nombre": "stopped: «parada actual» es el andén en el que está el tren, «siguiente» la de después, barra a 0",
+      "fallaSinElArreglo": true,
+      "salidaSinArreglo": "not ok 2: con la regla anulada devuelve {9,10,1} en lugar de {10,11,0}"
+     },
+     {
+      "fichero": "test/hudStations.test.ts",
+      "nombre": "doors_open: «parada actual» es el andén en el que está el tren, «siguiente» la de después, barra a 0",
+      "fallaSinElArreglo": true,
+      "salidaSinArreglo": "not ok 3"
+     },
+     {
+      "fichero": "test/hudStations.test.ts",
+      "nombre": "doors_closing: «parada actual» es el andén en el que está el tren, «siguiente» la de después, barra a 0",
+      "fallaSinElArreglo": true,
+      "salidaSinArreglo": "not ok 4"
+     },
+     {
+      "fichero": "test/hudStations.test.ts",
+      "nombre": "final de vuelta: parado en Tokio (0) viniendo de la última, la siguiente es la 1",
+      "fallaSinElArreglo": true,
+      "salidaSinArreglo": "not ok 5: da {29,0,1}"
+     },
+     {
+      "fichero": "test/hudStations.test.ts",
+      "nombre": "una parada entera con el Train real: llega, abre, embarca, cierra y sale",
+      "fallaSinElArreglo": true,
+      "salidaSinArreglo": "not ok 6: parado en la 10 el HUD da actual 9 / siguiente 10"
+     },
+     {
+      "fichero": "test/hudStations.test.ts",
+      "nombre": "estación saltada con el Train real: pasa a la siguiente sin que «actual» y «siguiente» coincidan",
+      "fallaSinElArreglo": false,
+      "salidaSinArreglo": "ok: fija que el caso de estación saltada no cambia"
+     },
+     {
+      "fichero": "test/hudStations.test.ts",
+      "nombre": "arranque de partida: parado en Tokio sin estar «en parada», el HUD dice Tokio → la siguiente",
+      "fallaSinElArreglo": false,
+      "salidaSinArreglo": "ok: fija que el arranque no cambia"
+     },
+     {
+      "fichero": "test/hudStations.test.ts",
+      "nombre": "final de vuelta con el Train real: parado en Tokio, Tokio → la 1",
+      "fallaSinElArreglo": true,
+      "salidaSinArreglo": "not ok 9"
+     },
+     {
+      "fichero": "test/hudStations.test.ts",
+      "nombre": "Game pasa los índices del HUD por hudStationsInto, con el estado del tren",
+      "fallaSinElArreglo": true,
+      "salidaSinArreglo": "not ok 10: Game.ts sin el import ni la llamada, y con o.currentStationIdx = …"
+     }
+    ],
+    "salidaTests": "`nice -n 15 node --experimental-strip-types --test test/hudStations.test.ts` → tests 10, pass 10, fail 0 (~158 ms).\n\nSin el arreglo (el parche de `Game.ts` revertido con `git apply -R` y la rama de andén anulada en `hudStations.ts`): pass 3, fail 7. Fallan las pruebas 2, 3, 4, 5, 6, 9 y 10. Las 3 que pasan (1, 7 y 8) fijan los casos que no deben cambiar: en marcha, estación saltada y arranque. Después se repusieron los ficheros arreglados y se volvió a ejecutar: 10/10.",
+    "tsc": "Los dos limpios, sin salida: `nice -n 15 npx tsc --noEmit` y `nice -n 15 npx tsc -p tsconfig.test.json --noEmit`. En el árbol también hay cambios del otro agente (`src/sw-template.js` y `vite.config.ts`); no los toqué.",
+    "loQueQuedaSinCubrir": [
+     "No lo he visto en el juego real: ni navegador ni capturas, por las normas de la ronda. Hay que mirar en pantalla la llegada, la parada, la salida, el salto con «Ir a una estación» y el final de vuelta, en cabina y en la disposición apaisada (allí `.hud-station-now-name` se oculta y solo queda el código JL).",
+     "No he lanzado `npm test` entero; solo el test nuevo. Ningún otro test ni guion de `test/` o `scripts/` menciona `currentStationIdx`, `segmentProgress` ni `hudTrain` (comprobado con grep).",
+     "Ahora la barra de tramo salta de casi llena al 0 % en el instante de la parada, en vez de al cerrar puertas. Es intencionado (ver decisiones), pero puede que a ojo alguien prefiera otra cosa.",
+     "Mientras el tren va entre estaciones, «PARADA ACTUAL» sigue nombrando la última estación pasada, como siempre. Es discutible como texto («ÚLTIMA» o «ANTERIOR» sería más exacto en marcha), pero cambiarlo es tocar i18n y el diseño de la píldora: queda para Rubén.",
+     "No hay test que ejerza `UI.updateTrain` ni el DOM. El de cableado fija solo que `Game` llama a `hudStationsInto` con el estado del tren y que nada más escribe esos tres campos."
+    ]
+   },
+   "review": {
+    "veredicto": "VALE CON CAMBIOS",
+    "esFalloDeVerdad": true,
+    "deshechoEnCopia": "Lo deshice en la copia <scratch>/arreglos17/rev-hud: Game.ts volvió a HEAD y anulé la rama de andén de hudStations.ts (`if (false && atPlatform(state))`). Los tests nuevos se quedaron sin tocar. Resultado: pasan 3, fallan 7. Fallan el 2 (stopped), el 3 (doors_open), el 4 (doors_closing), el 5 (final de vuelta con la regla pura), el 6 (parada entera con el Train real), el 9 (final de vuelta con el Train real) y el 10 (cableado en Game.ts). Pasan el 1, el 7 y el 8 (en marcha, estación saltada y arranque), que fijan lo que no debe cambiar. Con el arreglo repuesto pasan los 10.",
+    "mutantes": [
+     {
+      "mutante": "M1: atPlatform sin 'doors_closing'",
+      "muere": true,
+      "testQueLoMata": "4 (doors_closing) y 6 (parada entera con el Train real)"
+     },
+     {
+      "mutante": "M2: atPlatform sin 'stopped'",
+      "muere": true,
+      "testQueLoMata": "2, 6 y 9"
+     },
+     {
+      "mutante": "M3: atPlatform sin 'doors_open'",
+      "muere": true,
+      "testQueLoMata": "3, 5 y 6"
+     },
+     {
+      "mutante": "M4: en el andén no se pone la barra a 0 (out.segmentProgress = rawSegmentProgress)",
+      "muere": true,
+      "testQueLoMata": "2, 3, 4, 5, 6 y 9"
+     },
+     {
+      "mutante": "M5: siguiente sin módulo (trainTargetIdx + 1)",
+      "muere": false,
+      "testQueLoMata": "ninguno. Ningún test pone el tren parado en la ÚLTIMA estación (target = N-1). El de «final de vuelta» lo para en la 0, así que la vuelta del módulo nunca se ejerce. Si este mutante llegara a producción, al parar en JL30 el HUD pediría STATIONS[30], que es undefined, y stationName reventaría en UI.updateTrain, es decir, dentro del bucle (camino fatal de failLoop)."
+     },
+     {
+      "mutante": "M6: módulo sobre n+1 ((trainTargetIdx + 1) % (stationCount + 1))",
+      "muere": false,
+      "testQueLoMata": "ninguno. Es el mismo hueco que M5."
+     },
+     {
+      "mutante": "M7: Game vuelve a meter el progreso crudo tras la llamada (Object.assign(o, { segmentProgress }) antes de updateTrain)",
+      "muere": false,
+      "testQueLoMata": "ninguno. El test de cableado solo busca el texto literal `o.segmentProgress =`."
+     },
+     {
+      "mutante": "M8: Game pasa 'running' fijo en vez de this.train.state",
+      "muere": true,
+      "testQueLoMata": "10 (cableado)"
+     },
+     {
+      "mutante": "M9: en la rama de andén, actual = trainCurrentIdx",
+      "muere": true,
+      "testQueLoMata": "2, 3, 4, 5, 6 y 9"
+     }
+    ],
+    "cambiosPedidos": [
+     {
+      "bloquea": true,
+      "que": "Falta un test de la vuelta del módulo: tren parado en la última estación (JL30, target = N-1). La siguiente tiene que ser la 0.",
+      "porQue": "Los mutantes M5 y M6 sobreviven. El caso que protege el `% stationCount` es justo el que, si se rompe, convierte el HUD en un fallo fatal del bucle al parar en JL30. El test de «final de vuelta» para en Tokio (target 0) y no pasa por la vuelta.",
+      "comoArreglarlo": "En test/hudStations.test.ts, añadir `assert.deepEqual(read('doors_open', N - 2, N - 1, 1), { currentStationIdx: N - 1, targetStationIdx: 0, segmentProgress: 0 })`. Mejor todavía, añadir también el mismo caso con el Train real: `jumpToApproach(N - 1, 10)` y luego `update(1/60)`; debe quedar en 'stopped' y dar {N-1, 0, 0}. Hay que comprobar que M5 muere."
+     },
+     {
+      "bloquea": false,
+      "que": "El test de cableado no impide que el progreso crudo vuelva a colarse en el objeto del HUD por otra vía que no sea `o.segmentProgress =` (M7 vive).",
+      "porQue": "Es un mutante algo artificial y el riesgo real es bajo. Aun así, el test dice que «nada más escribe esos tres campos» y solo lo comprueba para una forma de escribirlos.",
+      "comoArreglarlo": "Opcional. Comprobar que entre la llamada a hudStationsInto y `this.ui.updateTrain(o)` no aparece `segmentProgress`, `currentStationIdx` ni `targetStationIdx` (cortar ese tramo del fuente y usar doesNotMatch)."
+     }
+    ],
+    "regresionesBuscadas": [
+     "Intención del rótulo. Ningún documento, AGENTS.md ni comentario lo da como diseño. Las traducciones (CURRENT STOP, PARADA ACTUAL, ただいま) y las dos observaciones de la vuelta 16 (docs/panel-equipo/vuelta-16/README.md:118 y COMPROBACION.json:138) apuntan a que es un fallo.",
+     "Estados reales de Train, leídos en Train.ts. TrainRunState solo tiene running, stopped, doors_open y doors_closing. A 'stopped' solo se entra por finalizeStop, que exige estar en la zona y por debajo de STOP_SPEED. Train mueve los índices al terminar doors_closing (l.311) y al saltarse una estación (l.357). La definición de «en el andén» que usa el arreglo es correcta.",
+     "Arranque: el tren nace en running con 0 → 1 en Tokio y no cambia nada (test 8).",
+     "Salida: al terminar doors_closing, Train pone current=target y target=next, que es justo lo que el HUD ya mostraba. No hay salto visible y la barra sube desde 0 (test 6, fotograma a fotograma).",
+     "Parado fuera de zona: es 'running' a 0 km/h y sigue mostrando A → B con la barra según la distancia. No hay un estado aparte, así que no se puede colar.",
+     "Estación saltada: actual y siguiente nunca coinciden (test 7).",
+     "Salto con «Ir a una estación»: teleportToStation llama a jumpToApproach, que deja el tren en 'running' con idx-1 → idx. Si se salta estando parado, el HUD vuelve a la lectura en tránsito sin estado colgado. La caché lastCurrentIdx/lastTargetIdx de UI compara los dos índices, así que el cambio se repinta.",
+     "Final de vuelta en Tokio: muestra 0 → 1 (tests 5 y 9). En JL30 la lógica es correcta, pero no está cubierta por ningún test (ver cambios pedidos).",
+     "Megafonía, horario, consejo de carril, murmullo y sondas siguen leyendo this.train.* directamente. Lo comprobé con grep: hudTrain solo se escribe en el bloque f:hud y Game no pasa índices de estación a ningún otro método de ui. Train.currentStationIndex y targetStationIndex no se tocan.",
+     "Rótulos, tira de puntos y barra salen del mismo objeto en UI.updateTrain, y paintStations (cambio de idioma) usa los mismos last*. No se contradicen. El punto de la estación parada lleva ahora current y grade-* durante la parada; esa combinación ya se daba tras salir.",
+     "El comentario de Train.distanceToTarget, que decía que la barra a 0 durante la parada era un fallo, no queda contradicho: entonces la barra a 0 contradecía unas píldoras A → B; ahora las píldoras dicen B → C. distanceToTarget no cambia.",
+     "Asignación de memoria: rellena el objeto en el sitio y no reserva nada por fotograma.",
+     "Ningún script ni test de test/ o scripts/ lee los textos de las píldoras (grep vacío)."
+    ],
+    "notas": "El fallo es real y el arreglo ataca la causa. El HUD leía índices de Train cuya semántica es «último tramo», no «dónde estoy». El arreglo es el mínimo: un módulo puro de unas 20 líneas (<repo>/src/ui/hudStations.ts) y una línea cambiada en <repo>/src/game/Game.ts. UI.ts y Train.ts no se tocan. El diff de Game.ts coincide con lo que dice el ingeniero, y en Game.ts no hay nada más suyo. En la copia, los dos tsc salen limpios (código 0), y hudStations, railAdvisory, pauseAudio y pauseHold dan 29/29. El único cambio que pido para dar el visto bueno es un test de una línea para la estación JL30, porque el mutante que quita el módulo sobrevive y en producción reventaría el bucle al parar allí. No revisé el service worker: en este árbol esos cambios son de otro agente y este encargo es el del HUD. Queda sin comprobar a ojo en el juego real, sobre todo la disposición apaisada (donde solo se ve el código JL) y el salto de la barra al 0 % justo al parar."
+   }
+  }
+ ],
+ "segundaTanda (los seis de la caza, en copias con parche)": [
+  {
+   "key": "dialogos",
+   "fix": {
+    "parche": "<scratch>/arreglos17b/dialogos/fix.patch",
+    "arreglos": [
+     {
+      "fallo": "Con el panel de Atmósfera abierto el tren sigue en marcha, pero Space no frena: cambia la hora a «amanecer»",
+      "hecho": true,
+      "resumen": "Con Atmósfera como diálogo de arriba, las teclas de conducción (flechas, W/S, N, Space, D, P de tester) llegan a la palanca y a las puertas igual que sin diálogo. Esa pulsación ya no activa además el botón enfocado del panel: se cancela su acción por defecto en keydown y también en su keyup. Pausa, la hoja «Ir a una estación», la pantalla de inicio, «Acerca de» y la jukebox siguen vallando exactamente igual que hoy.",
+      "causa": "Lo comprobé en el código: UI.ts onModalKey (fase de captura) ponía `fenced = !!modal || ...` y hacía stopPropagation con cualquier DRIVE_KEY si había un diálogo abierto, sin cancelar la acción por defecto. toggleAtmo no retiene el juego y setModalOpen pone el foco en el primer botón del panel, que es el preset data-hour 6.2. Por eso Controls.ts:163 no recibía la tecla y el navegador activaba ese botón con Space, lo que acababa en cb.onTimeSet(6.2).",
+      "ficherosTocados": [
+       "src/ui/pauseHold.ts",
+       "src/ui/UI.ts",
+       "test/dialogKeys.test.ts"
+      ],
+      "queCambiaParaElJugador": "Con teclado y el panel de Atmósfera abierto, Space frena de emergencia, las flechas/W/S/N mueven la palanca y D abre o cierra puertas, con la misma guarda de doble toque que sin panel. Space ya no cambia la hora. Enter y Tab siguen recorriendo y pulsando los botones del panel, y Escape lo cierra. Efecto secundario declarado: las flechas ya no desplazan la tarjeta del panel si no cabe en pantalla. Se sigue pudiendo con la rueda, el dedo o con Tab, que lleva el foco hasta el botón.",
+      "decisiones": [
+       "La decisión sale a una función pura, `routeDriveKey(top, modificador, repeticiónDeUnSoloDisparo)` en src/ui/pauseHold.ts, que devuelve `{ toTrain, cancelDefault }`. `top` vale 'live' solo cuando el diálogo de arriba es atmoOverlay. Cualquier otro diálogo es 'holding', con la valla de siempre.",
+       "Se cancela en las dos fases para que funcione en cualquier navegador. En keydown, UI llama a preventDefault (Controls también lo hacía ya para Space y las flechas) y apunta el `e.code` en `keysToTrain`. Un listener nuevo de keyup en captura sobre window cancela el keyup de esas teclas, porque un <button> enfocado dispara su click al SOLTAR Space y no todos los motores se lo saltan solo por haber cancelado el keydown. Si una pulsación de esa misma tecla no va por la ruta «viva», se borra del conjunto. Así, un keyup perdido (por ejemplo al ocultarse la página con la tecla pulsada) no se come el siguiente Space en Pausa.",
+       "Con un modificador, la tecla sigue siendo del navegador (ni tren ni cancelación), igual que antes. La auto-repetición de D/P detrás de Atmósfera no actúa sobre el tren, pero sí se cancela, para que las repeticiones no pulsen el panel.",
+       "Flechas: ni src/ui/optionGroup.ts ni el panel de Atmósfera usan las flechas para navegar. optionGroup solo genera marcado role=group en la Pausa y no tiene manejador de teclas, y en src/ui no hay ningún otro manejador de flechas fuera de Controls.ts. No había conflicto que decidir. Si lo hubiera, mandaría el tren en marcha, y Tab/Enter siguen navegando el panel.",
+       "La guarda de doble toque de D (doorTapGuard) se aplica después y solo si la tecla va al tren: el `||` corta, igual que antes con `fenced`."
+      ],
+      "tests": [
+       {
+        "fichero": "test/dialogKeys.test.ts",
+        "nombre": "Atmósfera arriba: Space, flechas, N y D llegan al tren y no pulsan el botón enfocado",
+        "fallaSinElArreglo": true
+       },
+       {
+        "fichero": "test/dialogKeys.test.ts",
+        "nombre": "Pausa, hoja, inicio o «Acerca de» arriba: vallado como hoy, Space sigue pulsando el botón enfocado",
+        "fallaSinElArreglo": true
+       },
+       {
+        "fichero": "test/dialogKeys.test.ts",
+        "nombre": "las guardas de siempre valen igual detrás de Atmósfera: modificador y auto-repetición de D/P",
+        "fallaSinElArreglo": true
+       },
+       {
+        "fichero": "test/dialogKeys.test.ts",
+        "nombre": "UI.ts: onModalKey decide con routeDriveKey, Atmósfera es el único diálogo «vivo», y el keyup se cancela",
+        "fallaSinElArreglo": true
+       }
+      ],
+      "queMirarEnElJuegoReal": [
+       "Arrancar el juego en escritorio con teclado, subir a la cabina y poner P5 hasta unos 60-90 km/h.",
+       "Hacer clic en el reloj del HUD: se abre Atmósfera y el foco queda en «Amanecer». Pulsar Space: la palanca debe ir a EB (el tren frena) y la hora NO debe cambiar a 6:12. El preset «Amanecer» no debe marcarse como pulsado. Probarlo en Chrome, Safari y, si se puede, Firefox, porque la activación del botón al soltar Space depende del motor.",
+       "Con el panel abierto: ArrowUp/W suben la muesca, ArrowDown/S la bajan y N la pone en neutro.",
+       "Parar en un andén con el panel abierto y pulsar D: se abren las puertas. Un segundo D inmediato no debe cerrarlas (doble toque), y mantener D pulsado no debe abrir y cerrar.",
+       "Con el panel abierto, Tab recorre los botones del panel (con la trampa de foco), Enter en «Mediodía» cambia la hora y Escape cierra el panel.",
+       "Cmd/Ctrl+P con el panel abierto sigue siendo del navegador y no arranca la grabación de tester.",
+       "No regresión: con Pausa abierta, las flechas no mueven la palanca y Space sobre «Reanudar» reanuda. Con la hoja «Ir a una estación» abierta, Space no frena y pulsa la estación enfocada. En la pantalla de inicio, las teclas no conducen."
+      ],
+      "sinCubrir": [
+       "No ejecuté nada en un navegador. Que el keyup cancelado impida el click del botón al soltar Space en Safari/WebKit y en Firefox es lo que espero por la especificación y el comportamiento conocido de los motores, pero no lo he visto.",
+       "El cableado de UI.ts (qué diálogo cuenta como 'live', el preventDefault y el listener de keyup) solo está fijado leyendo el fuente, no ejecutándolo: UI.ts no se construye en node.",
+       "No lancé `npm test` entero ni el build (normas de la ronda). Pasé pauseHold, dialogKeys, uiCabViewLayout, uiOptionGroups, cabSky y audioEngine, y tsc de app y de tests."
+      ]
+     },
+     {
+      "fallo": "Con Atmósfera abierta, ocultar la página pausa el juego por debajo y al volver los botones de hora no hacen nada (cielo, reloj y «Ahora mismo» congelados)",
+      "hecho": true,
+      "resumen": "Opción A del refutador. Cuando el código abre Pausa (openPauseMenu: visibilitychange/pagehide, webglcontextlost y fin de sonda), primero abre el menú y después cierra la hoja «Ir a una estación» y el panel de Atmósfera si estaban abiertos. Solo queda Pausa, que es la que retiene el juego. Se arregla también el caso ya declarado de la hoja: ya no hay Pausa dibujada debajo ni un Escape mudo.",
+      "causa": "Comprobado: openPauseMenu solo llamaba a toggleMenu. menuOverlay se monta antes que atmoOverlay y teleportOverlay (UI.ts, constructor) y todos son .overlay con el mismo z-index, así que el panel o la hoja quedaban pintados encima del menú, que sí estaba arriba en modalStack. Escape cerraba un menú invisible. Con Atmósfera encima, las horas no se repintaban porque el bucle estaba parado.",
+      "ficherosTocados": [
+       "src/ui/UI.ts",
+       "src/ui/pauseHold.ts",
+       "test/pauseHold.test.ts"
+      ],
+      "queCambiaParaElJugador": "Al volver a la app (o tras perder el contexto WebGL, o al acabar una sonda), se ve solo el menú de Pausa, con el foco dentro. Un Escape lo cierra y el tren reanuda. Si el panel de Atmósfera o la hoja de estaciones estaban abiertos, ya no lo están: hay que volver a abrirlos. Eso también pasa si la hoja se había abierto desde la propia Pausa (antes se volvía a la hoja encima del menú; ahora al menú). Al cerrar Pausa, el foco vuelve al control que abrió el diálogo cerrado (el reloj del HUD o la píldora de estación), no a un botón de un panel ya oculto.",
+      "decisiones": [
+       "Orden en openPauseMenu: `if (!this.menuOpen) this.toggleMenu()` va primero (holdGame → pausa), y luego `if (this.teleportOpen) this.toggleTeleport(false)` y `if (this.atmoOpen) this.toggleAtmo(false)`. Al cerrar la hoja con el menú abierto, pauseHold(true, true, false) devuelve null, así que Game no recibe ningún «reanudar» intermedio. El test lo comprueba con `calls` deepEqual [true].",
+       "Lo imprescindible alrededor: cerrar un diálogo que NO es el de arriba ya no le roba el foco al de arriba. Antes, cerrar Atmósfera por debajo del menú habría devuelto el foco al reloj del HUD, tapado por el overlay, y Enter ahí reabría Atmósfera. Además, el menú recordaba como «vuelta» un botón del panel cerrado. La decisión sale a la función pura `removeDialog(stack, at, contains)` en pauseHold.ts: saca la entrada, devuelve a dónde va el foco (null si no era la de arriba) y redirige la vuelta de los diálogos de encima que apuntaban dentro del cerrado. setModalOpen la usa en su rama de cierre. Para el diálogo de arriba el comportamiento es idéntico al de antes. Es un cambio pequeño: la pila no se ha rediseñado.",
+       "De las seis rutas de test/pauseHold.test.ts solo cambia la que describía el orden visual pendiente («hoja abierta y página oculta: Escape cierra la Pausa escondida…»). Ahora se llama «…queda solo la Pausa, y un Escape la cierra y reanuda». Las otras cinco (elegir estación, cancelar hoja y las cinco subrutas de no regresión) pasan sin tocarlas. El Shell del test se ha puesto al día con el nuevo openPauseMenu y con Atmósfera.",
+       "No toqué la Opción B (repintar al elegir hora con el bucle parado). Con A ese estado ya no se alcanza: Atmósfera nunca queda abierta con el juego en pausa.",
+       "El veredicto marcaba decideRuben: true porque A cambia lo que ve el jugador al volver (desaparece el panel). El encargo pedía A expresamente, así que la apliqué, pero conviene que Rubén lo sepa."
+      ],
+      "tests": [
+       {
+        "fichero": "test/pauseHold.test.ts",
+        "nombre": "UI.ts: openPauseMenu abre la Pausa primero y después cierra la hoja y Atmósfera",
+        "fallaSinElArreglo": true
+       },
+       {
+        "fichero": "test/pauseHold.test.ts",
+        "nombre": "hoja abierta y página oculta: queda solo la Pausa, y un Escape la cierra y reanuda",
+        "fallaSinElArreglo": false
+       },
+       {
+        "fichero": "test/pauseHold.test.ts",
+        "nombre": "Atmósfera abierta y página oculta: queda solo la Pausa, retenida, y un Escape reanuda",
+        "fallaSinElArreglo": false
+       },
+       {
+        "fichero": "test/pauseHold.test.ts",
+        "nombre": "removeDialog: Atmósfera cerrada DEBAJO de la Pausa no saca el foco del menú, y la Pausa vuelve al reloj",
+        "fallaSinElArreglo": true
+       },
+       {
+        "fichero": "test/pauseHold.test.ts",
+        "nombre": "removeDialog: un diálogo de arriba que no apuntaba dentro conserva su vuelta",
+        "fallaSinElArreglo": true
+       },
+       {
+        "fichero": "test/pauseHold.test.ts",
+        "nombre": "removeDialog: cerrar el de arriba devuelve el foco a quien lo abrió",
+        "fallaSinElArreglo": true
+       }
+      ],
+      "queMirarEnElJuegoReal": [
+       "Con el tren en marcha, hacer clic en el reloj del HUD (abre Atmósfera) y cambiar de pestaña. OJO: el panel del navegador integrado está oculto para la página (document.hidden), así que conviene un Chrome normal o headless por CDP con --mute-audio que dispare visibilitychange. Al volver debe verse SOLO el menú de Pausa, sin el panel de Atmósfera encima, con el foco en su primer botón (anillo de foco dentro del menú, no en el reloj del HUD), y el tren parado.",
+       "Pulsar Escape una vez: se cierra la Pausa y el tren reanuda. No debe quedar ningún panel en pantalla. El foco debe estar en el reloj del HUD.",
+       "Tocar la píldora de estación (abre la hoja «Ir a una estación») y ocultar la página. Al volver: solo Pausa, retenida. Un Escape la cierra y reanuda, sin el Escape mudo de antes, y el foco vuelve a la píldora.",
+       "Pausa → «Ir a una estación» y ocultar la página. Al volver: solo Pausa, con el foco en el botón «Ir a una estación» (o en el primer botón del menú). El tren sigue retenido en todo momento (la melodía del andén no debe reanudarse y volver a pararse).",
+       "Forzar pérdida de contexto con WEBGL_lose_context y Atmósfera abierta: se ve Pausa sola.",
+       "Con ?tester=1, lanzar una sonda, abrir Atmósfera desde el reloj durante la sonda y esperar a que termine (o cancelarla). La Pausa del final debe salir sola, sin el panel encima.",
+       "No regresión: Pausa → botón Atmósfera sigue cerrando el menú, abriendo el panel y reanudando. Pausa → «Acerca de» → Escape vuelve al menú."
+      ],
+      "sinCubrir": [
+       "No ejecuté nada en navegador. El foco real tras cerrar un diálogo por debajo (que no salte al reloj ni a <body>) solo está probado con la función pura y fijado leyendo el fuente de setModalOpen.",
+       "Los tests del Shell en pauseHold.test.ts reproducen a mano el orden de UI.ts. Que UI.ts siga ese orden lo fija el test de lectura del fuente, no una ejecución de UI.ts.",
+       "AGENTS.md (cascarón 8, al final) sigue diciendo «El orden visual sigue pendiente: al volver, Pausa queda dibujada bajo la hoja». Con este parche deja de ser cierto. No toqué AGENTS.md porque no estaba entre mis ficheros: quien integre el parche debe actualizar esa frase.",
+       "No toqué el otro hallazgo de la zona «opciones» sobre Atmósfera durante una sonda (cambiar la escena medida sin cancelar la sonda). Sigue abierto: este parche solo cierra el panel al FINAL de la sonda, no impide tocarlo durante ella.",
+       "No lancé `npm test` completo ni `npm run build`."
+      ]
+     }
+    ],
+    "salidaTests": "pauseHold.test.ts: # tests 10 / # pass 10 / # fail 0. dialogKeys.test.ts: # tests 5 / # pass 5 / # fail 0. uiCabViewLayout 10/10, uiOptionGroups 4/4, cabSky 8/8, audioEngine 83/83. Con UI.ts devuelto a la base y pauseHold.ts nuevo: falla «UI.ts: openPauseMenu abre la Pausa primero…» (pauseHold 9/10) y «UI.ts: onModalKey decide con routeDriveKey…» (dialogKeys 4/5). Con pauseHold.ts devuelto a la base, los dos ficheros no cargan (SyntaxError: no exporta removeDialog/routeDriveKey). Mutantes de las funciones puras: toTrain solo con 'none' → falla 1 en dialogKeys; cancelDefault siempre false → fallan 2; removeDialog devolviendo siempre la vuelta → fallan 2 en pauseHold; sin redirigir la vuelta de los de arriba → fallan 2. Los dos tests del Shell («…queda solo la Pausa…») no fallan si solo se deshace UI.ts, porque el Shell imita el orden a mano: lo fija el test de lectura del fuente. Parche: git apply --check OK sobre una copia limpia en .../arreglos17b/dialogos/check.",
+    "tsc": "nice -n 15 npx tsc --noEmit → sin errores. nice -n 15 npx tsc -p tsconfig.test.json --noEmit → sin errores."
+   },
+   "review": {
+    "elParcheAplica": true,
+    "porArreglo": [
+     {
+      "fallo": "Con el panel de Atmósfera abierto el tren sigue en marcha, pero Space no frena: cambia la hora a «amanecer»",
+      "veredicto": "VALE CON CAMBIOS",
+      "deshecho": "Deshecho solo UI.ts (vuelve `const fenced = !!modal || …` y se quita el keyup): falla dialogKeys «UI.ts: onModalKey decide con routeDriveKey, Atmósfera es el único diálogo «vivo», y el keyup se cancela» (4/5). Deshecho además routeDriveKey a la lógica de antes (toTrain solo con 'none', cancelDefault false): fallan también «Atmósfera arriba: Space, flechas, N y D llegan al tren…» y «las guardas de siempre valen igual detrás de Atmósfera…» (2/5). «Pausa, hoja, inicio o «Acerca de» arriba: vallado como hoy» NO falla sin el arreglo, y es lo correcto porque es de no regresión. Pero el informe lo da como fallaSinElArreglo: true, y eso es falso. pauseHold sigue 10/10.",
+      "mutantes": [
+       {
+        "mutante": "cancelDefault ignora el modificador (top==='live')",
+        "muere": true,
+        "testQueLoMata": "dialogKeys: las guardas de siempre valen igual detrás de Atmósfera"
+       },
+       {
+        "mutante": "toTrain ignora la auto-repetición de D/P",
+        "muere": true,
+        "testQueLoMata": "dialogKeys: las guardas de siempre valen igual detrás de Atmósfera"
+       },
+       {
+        "mutante": "'holding' también conduce (toTrain = !modifier)",
+        "muere": true,
+        "testQueLoMata": "dialogKeys: Pausa, hoja, inicio o «Acerca de» arriba: vallado como hoy"
+       },
+       {
+        "mutante": "listener de keyup sin fase de captura",
+        "muere": true,
+        "testQueLoMata": "dialogKeys: UI.ts: onModalKey decide con routeDriveKey… (lectura del fuente)"
+       },
+       {
+        "mutante": "guarda de doble toque de D evaluada ANTES de la ruta (registraría toques de D bajo la Pausa)",
+        "muere": true,
+        "testQueLoMata": "dialogKeys: UI.ts: onModalKey decide con routeDriveKey…"
+       },
+       {
+        "mutante": "no borrar keysToTrain en una ruta no viva (un keyup perdido se comería el siguiente Space en Pausa)",
+        "muere": true,
+        "testQueLoMata": "dialogKeys: UI.ts: onModalKey decide con routeDriveKey…"
+       }
+      ],
+      "cambiosPedidos": [
+       {
+        "bloquea": false,
+        "que": "Corregir en el informe el campo fallaSinElArreglo del test «Pausa, hoja, inicio o «Acerca de» arriba: vallado como hoy»",
+        "porQue": "Pasa con el código de antes. Es un test de no regresión, no uno que demuestre el arreglo, y el informe dice lo contrario.",
+        "comoArreglarlo": "Marcarlo como fallaSinElArreglo: false (no regresión) en el informe de integración."
+       },
+       {
+        "bloquea": false,
+        "que": "Dejar constancia en AGENTS.md (cascarón 8, donde dice que Atmósfera no retiene) de que detrás de Atmósfera las teclas de conducción conducen y que Space/flechas ya no son del panel",
+        "porQue": "Es una excepción nueva a la valla de onModalKey y cambia un efecto visible para el jugador: las flechas ya no desplazan la tarjeta del panel. Sin anotarlo, la próxima persona que toque la valla puede volver a meter Atmósfera en 'holding'.",
+        "comoArreglarlo": "Una frase al integrar, junto a la actualización que pide el arreglo 2."
+       }
+      ],
+      "regresionesBuscadas": [
+       "Pausa, hoja «Ir a una estación», inicio, «Acerca de» y jukebox: siguen en 'holding' (modal.el !== atmoOverlay). Sin preventDefault ni keysToTrain: Space sigue pulsando el botón enfocado, igual que antes.",
+       "Sin diálogo: route {toTrain:true, cancelDefault:false} reproduce exactamente lo de antes. El modificador y la auto-repetición de D/P siguen cortando la propagación.",
+       "Ni Controls.ts:163 ni Game.ts:806 miran e.defaultPrevented, así que el preventDefault de UI en captura no les quita la tecla. Controls ya hacía preventDefault de Space y flechas. N no lo hacía, y ahora UI lo cancela detrás de Atmósfera, sin efecto en ningún otro sitio.",
+       "Space al soltar: el keyup en captura sobre window cancela la activación del botón (Firefox la dispara en keyup aunque el keydown esté cancelado). Si la página se oculta con la tecla pulsada, el siguiente keydown en Pausa es 'holding' y borra la tecla del conjunto, así que no se come el Space de «Reanudar».",
+       "Tab, Enter y Escape en Atmósfera: no son DRIVE_KEYS y siguen por la trampa de foco y modal.close. Enter sobre un preset cambia la hora.",
+       "Flechas: src/ui/optionGroup.ts y el resto de src/ui no tienen ningún manejador de teclas (grep), así que no hay conflicto de navegación. El único coste es que la tarjeta ya no se desplaza con las flechas. Está declarado.",
+       "¿Atmósfera arriba con el juego en pausa? No se alcanza: Pausa→Atmósfera cierra antes el menú, y con el arreglo 2 openPauseMenu cierra Atmósfera. Por eso 'live' nunca mueve un tren parado.",
+       "Doble toque de D: doorTapGuard.press solo se evalúa si toTrain, igual que con 'none'.",
+       "Game.ts no se toca en este parche: startProbe/endProbe, penalizaciones, EB al tocar y la nota de la estación 0 no cambian por él."
+      ]
+     },
+     {
+      "fallo": "Con Atmósfera abierta, ocultar la página pausa el juego por debajo y al volver los botones de hora no hacen nada (cielo, reloj y «Ahora mismo» congelados)",
+      "veredicto": "VALE CON CAMBIOS",
+      "deshecho": "Deshecho solo el código de UI.ts (openPauseMenu sin los dos cierres, y setModalOpen vuelve a splice + closed.returnFocus?.focus()): falla pauseHold «UI.ts: openPauseMenu abre la Pausa primero y después cierra la hoja y Atmósfera» (9/10). Los tests del Shell («…queda solo la Pausa…») no caen porque el doble imita el orden a mano, y el informe lo declara con honradez. Los tests de removeDialog solo caen mutando removeDialog. Sin él en pauseHold.ts el fichero no carga.",
+      "mutantes": [
+       {
+        "mutante": "openPauseMenu cierra la hoja ANTES de abrir la Pausa (daría un «reanudar» intermedio)",
+        "muere": true,
+        "testQueLoMata": "pauseHold: UI.ts: openPauseMenu abre la Pausa primero… (y en el Shell caen 3 rutas: hoja abierta y página oculta ×3)"
+       },
+       {
+        "mutante": "openPauseMenu se olvida de cerrar Atmósfera",
+        "muere": true,
+        "testQueLoMata": "pauseHold: UI.ts: openPauseMenu abre la Pausa primero…"
+       },
+       {
+        "mutante": "removeDialog: wasInnermost = at === stack.length - 1",
+        "muere": true,
+        "testQueLoMata": "removeDialog: cerrar el de arriba devuelve el foco… / Atmósfera cerrada DEBAJO de la Pausa…"
+       },
+       {
+        "mutante": "removeDialog sin redirigir la vuelta de los de arriba",
+        "muere": true,
+        "testQueLoMata": "removeDialog: Atmósfera cerrada DEBAJO de la Pausa… / un diálogo de arriba que no apuntaba dentro…"
+       },
+       {
+        "mutante": "removeDialog redirige siempre, aunque no apunte dentro",
+        "muere": true,
+        "testQueLoMata": "removeDialog: un diálogo de arriba que no apuntaba dentro conserva su vuelta"
+       },
+       {
+        "mutante": "recorrer toda la pila en vez de stack.slice(at)",
+        "muere": false,
+        "testQueLoMata": "ninguno. Es equivalente: un diálogo de debajo se abrió antes que el cerrado y su vuelta no puede estar dentro de un overlay que entonces estaba oculto."
+       }
+      ],
+      "cambiosPedidos": [
+       {
+        "bloquea": false,
+        "que": "Actualizar AGENTS.md, cascarón 8, al integrar: la frase «El orden visual sigue pendiente: al volver, Pausa queda dibujada bajo la hoja» deja de ser cierta",
+        "porQue": "Con el parche, openPauseMenu deja solo la Pausa. La regla escrita contradiría al código y es justo la que lee quien toque los diálogos.",
+        "comoArreglarlo": "Cambiarla por algo como: «La Pausa abierta por código (ocultar la página, contexto perdido, fin de sonda) cierra la hoja y Atmósfera DEBAJO de ella; cerrar un diálogo que no es el de arriba no le quita el foco (removeDialog).»"
+       },
+       {
+        "bloquea": false,
+        "que": "Dos de las rutas que se conservan en pauseHold.test.ts, «hoja abierta y página oculta: elegir estación…» y «…cancelar la hoja deja la Pausa a la vista y retenida», ahora pasan sobre un estado imposible: la hoja ya está cerrada tras openPauseMenu",
+        "porQue": "Siguen en verde, pero pickStation y toggleTeleport(false) actúan sobre una hoja que ya no existe (el segundo test es un no-op). Sus nombres describen un flujo que el jugador ya no puede hacer, así que ya no prueban lo que dicen.",
+        "comoArreglarlo": "Reorientarlas sin cambiar la regla: comprobar que tras openPauseMenu sheetOpen es false y que «cancelar» o «elegir» ya no se alcanzan. Otra opción es renombrarlas a «…tras volver, la hoja ya está cerrada: un segundo cierre no cambia la retención» y dejar las aserciones."
+       },
+       {
+        "bloquea": false,
+        "que": "Que Rubén lo sepa (el veredicto marcaba decideRuben: true): ahora, al volver a la app, el panel de Atmósfera o la hoja desaparecen. También desaparece la hoja abierta DESDE la Pausa, que antes quedaba arriba y bien",
+        "porQue": "Es un cambio visible que nadie ha juzgado. El caso «hoja desde Pausa» ni siquiera tenía el fallo (la hoja era la de arriba y retenía), y el encargo sí pedía cerrar la hoja.",
+        "comoArreglarlo": "Avisarlo en la integración. Si Rubén prefiere conservar la hoja abierta desde la Pausa, hay un arreglo de una línea: cerrar la hoja solo si estaba debajo del menú, o sea si teleportOpen y no menuOpen antes de toggleMenu."
+       }
+      ],
+      "regresionesBuscadas": [
+       "Nunca queda sin retener: con la hoja desde el HUD, toggleMenu da pauseHold(true,true,true)=null y después toggleTeleport(false) da pauseHold(true,true,false)=null. Con Atmósfera, toggleMenu da true una sola vez y toggleAtmo no llama a holdGame. Lo confirman las llamadas [true] en el Shell y el mutante de orden, que muere.",
+       "Pila y foco: [hoja, menú] y luego se cierra la hoja. removeDialog devuelve null (el foco sigue en el menú) y la vuelta del menú, que apuntaba a un botón de estación, pasa a la píldora. Con [atmo, menú], la vuelta pasa al reloj del HUD. Escape después cierra la Pausa y reanuda: ya no hay Escape mudo.",
+       "Hoja abierta desde la Pausa y página oculta: la hoja es la de arriba, así que el foco vuelve a «Ir a una estación» del menú y sigue retenida.",
+       "Las seis rutas de pauseHold.test.ts siguen en verde. Solo se reescribió la del orden visual, pero dos quedaron casi vacías (ver cambios pedidos).",
+       "Cerrar el diálogo de arriba (todos los caminos de siempre: Escape, Reanudar, Pausa→Atmósfera, elegir estación, Acerca de, jukebox) se comporta igual que antes: removeDialog devuelve closed.returnFocus.",
+       "Fin de sonda: finishProbe llama a endProbe ANTES de openPauseMenu, así que setPaused(true) no aborta nada. Los cierres añadidos no tocan la pausa ni las sondas, y showHint no es un modal.",
+       "webglcontextlost y visibilitychange/pagehide (dos veces, idempotente): con menuOpen ya abierto, la segunda llamada no hace nada.",
+       "Game.ts no se toca en este parche."
+      ]
+     }
+    ],
+    "notas": "El parche aplica limpio (git apply) sobre una copia APFS del árbol actual del repo, en <scratch>/arreglos17b/dialogos/review. Solo toca src/ui/UI.ts y src/ui/pauseHold.ts, más test/pauseHold.test.ts y el test nuevo test/dialogKeys.test.ts. Con el parche: pauseHold 10/10, dialogKeys 5/5, uiOptionGroups 4/4, uiCabViewLayout 10/10, cabSky 8/8, audioEngine 83/83. Los dos tsc (app y tests) salen sin errores. No se ha lanzado npm test entero ni el build. He comprobado las citas del hallazgo en el código: ni Controls.ts:163 ni Game.ts:806 miran defaultPrevented; el foco cae en el preset 6.2; openPauseMenu solo llamaba a toggleMenu; menuOverlay se monta antes que atmoOverlay. Los dos arreglos atacan la causa y son pequeños. El cableado de UI.ts solo está fijado leyendo el fuente, como es costumbre en el repo. Que el keyup cancelado impida el click en WebKit y Gecko no está visto en un navegador, y hay que mirarlo en el juego real. Ningún cambio pedido bloquea: actualizar AGENTS.md (cascarón 8) en los dos puntos, corregir en el informe un fallaSinElArreglo mal marcado, reorientar dos rutas del Shell que ahora prueban un estado imposible, y avisar a Rubén del cambio visible (el panel o la hoja desaparecen al volver, también la hoja abierta desde Pausa, que no tenía fallo). El script de mutantes está en <scratch>/arreglos17b/dialogos/revtools/mut.py. No he tocado nada en <repo>."
+   }
+  },
+  {
+   "key": "juego",
+   "fix": {
+    "parche": "<scratch>/arreglos17b/juego/fix.patch",
+    "arreglos": [
+     {
+      "fallo": "(1) Durante una sonda, el panel de Atmósfera y el chip de cámara siguen activos: cambian la escena medida sin cancelar la sonda",
+      "hecho": true,
+      "resumen": "Cambiar la hora, la estación del año, el clima o «Automático» desde Atmósfera, o tocar el chip de cámara, con una sonda en marcha cancela primero la sonda (el mismo abortProbe que usa la pausa, con el aviso «Prueba cancelada») y después aplica lo que eligió el tester. Lo que cambia la propia sonda al arrancar y al terminar no pasa por esta guarda.",
+      "causa": "Comprobado en el código. La única puerta que aborta la sonda es setPaused (Game.ts:1194, `if (p && this.probe) this.abortProbe()`). Atmósfera no pausa a propósito y el chip de cámara tampoco. Los callbacks onTimeSet, onSeasonSet, onWeatherSet, onWeatherAutoSet y onCameraSet (Game.ts:731-772) no miran this.probe. Además endProbe restaura season y weather sin escribir la preferencia, así que lo tocado a mitad de sonda quedaba guardado.",
+      "ficherosTocados": [
+       "src/game/probeGuard.ts (nuevo)",
+       "src/game/Game.ts",
+       "test/probeGuard.test.ts (nuevo)"
+      ],
+      "queCambiaParaElJugador": "Solo afecta a testers. Si tocan Atmósfera o la cámara con una sonda corriendo, la sonda se cancela con «Prueba cancelada» y queda en pantalla, y guardado, lo que han elegido. Ya no se entrega un log etiquetado con una escena que no fue. El tren no se pausa (endProbe pone la palanca en N, igual que al cancelar por pausa). Sin sonda no cambia nada.",
+      "decisiones": [
+       "Se aborta, no se ignora el toque: es lo mismo que ya hace la pausa y deja claro por qué no hay log.",
+       "Primero se aborta y después se aplica (playerSceneChange). Así la restauración de endProbe no pisa la elección, y la preferencia guardada coincide con lo que se ve, lo que corrige también la fuga de SEASON_KEY y WEATHER_KEY.",
+       "La guarda va en los callbacks de la UI, a través del nuevo método privado Game.byPlayer, y no dentro de setCameraMode, applyAtmosphere ni applyWeather, porque startProbe y endProbe los llaman y se abortaría la sonda al arrancar. El test fija que esos métodos no contienen la guarda y que byPlayer tiene exactamente 5 llamadas.",
+       "No se cubre el director de frentes (weatherAuto durante la sonda, Game.ts:3529): no es un cambio hecho por el jugador y queda fuera del encargo.",
+       "onTimeScaleChange no se toca: sus botones están en el menú de Pausa, y abrirlo ya aborta la sonda."
+      ],
+      "tests": [
+       {
+        "fichero": "test/probeGuard.test.ts",
+        "nombre": "los cinco mandos del jugador que cambian escena o cámara pasan por byPlayer",
+        "fallaSinElArreglo": true
+       },
+       {
+        "fichero": "test/probeGuard.test.ts",
+        "nombre": "los cambios de la propia sonda no pasan por la guarda (no se cancelaría al arrancar)",
+        "fallaSinElArreglo": true
+       },
+       {
+        "fichero": "test/probeGuard.test.ts",
+        "nombre": "estación del año tocada en plena sonda: la sonda se cancela y queda lo elegido, en pantalla y guardado",
+        "fallaSinElArreglo": true
+       },
+       {
+        "fichero": "test/probeGuard.test.ts",
+        "nombre": "chip de cámara en plena sonda: cancela y deja la cámara elegida, no la de antes de la sonda",
+        "fallaSinElArreglo": true
+       }
+      ],
+      "queMirarEnElJuegoReal": [
+       "Abrir el dev con ?tester=1 (localhost, no 127.0.0.1), empezar la partida, ir a Pausa → Rendimiento → «🌿 Prueba gráfica». Comprobar que arranca en cabina con invierno, ventisca y 22:00, y que NO sale «Prueba cancelada» al arrancar.",
+       "Con la sonda corriendo, tocar el reloj del HUD → Atmósfera → «Verano». Debe salir el aviso «Prueba cancelada», desaparecer la barra de progreso de la sonda y quedar en verano. Cerrar con «Listo» y recargar: debe seguir en verano.",
+       "Repetir arrancando otra sonda y tocando el chip de cámara: se cancela y queda la vista siguiente a cabina (exterior), no la cámara que había antes de la sonda.",
+       "Repetir con «Despejado», con «Automático» y con una hora: cada uno cancela una sola vez y deja lo elegido.",
+       "Dejar terminar una sonda sin tocar nada (o la de mediodía): debe acabar normal, abrir el menú con el log y restaurar la escena previa, sin aviso de cancelada.",
+       "Sin sonda, usar Atmósfera y el chip de cámara: todo como antes, sin avisos."
+      ],
+      "sinCubrir": [
+       "No lo he probado en navegador. Game no se construye en node: el cableado está fijado leyendo el fuente y la regla de orden con un modelo.",
+       "No he comprobado cómo se ve el aviso «Prueba cancelada» con el panel de Atmósfera abierto encima, ni si queda debajo.",
+       "El director de frentes con weatherAuto durante la sonda sigue sin mirar this.probe; no forma parte de este fallo."
+      ]
+     },
+     {
+      "fallo": "(2) La racha 🔥xN sigue en pantalla después de saltarse una estación cuando la penalización sale 0",
+      "hecho": true,
+      "resumen": "onMissed guarda la racha antes de ponerla a 0 y publica el marcador (commitScore) cuando hubo penalización o cuando había racha que quitar. Antes solo lo hacía con penalización mayor que 0.",
+      "causa": "Confirmado: Game.ts:608 pone perfectStreak = 0, pero commitScore() (lo único que llama a ui.setScore con la racha) estaba dentro de `if (penalty > 0)`. paintBest (UI.ts:755) sigue pintando la última racha recibida.",
+      "ficherosTocados": [
+       "src/game/skipScore.ts (nuevo)",
+       "src/game/Game.ts",
+       "test/skipScore.test.ts (nuevo)"
+      ],
+      "queCambiaParaElJugador": "Al saltarse una estación con racha, la «🔥xN» desaparece del HUD aunque el salto no cueste puntos. Con un salto sin coste y sin racha no pasa nada nuevo.",
+      "decisiones": [
+       "commitScore solo escribe el récord si score > bestScore, y eso no puede ocurrir aquí porque todo cambio de puntuación ya pasó por commitScore. Su único efecto añadido es el 'bump' visual de setScore.",
+       "Para no hacer latir el chip en un salto que no cambia nada, se refresca solo si penalty > 0 o streakBefore > 0 (skipRefreshesScore). Se usa > 0 y no >= 2, para no acoplarse al umbral de la llama en UI.paintBest. Con racha 1 hay un 'bump' sin cambio visible, y es aceptable.",
+       "No he añadido ningún método a UI: la regla del encargo solo permite uno para el fallo 4."
+      ],
+      "tests": [
+       {
+        "fichero": "test/skipScore.test.ts",
+        "nombre": "cableado: onMissed guarda la racha antes de ponerla a 0 y publica según skipRefreshesScore",
+        "fallaSinElArreglo": true
+       },
+       {
+        "fichero": "test/skipScore.test.ts",
+        "nombre": "racha de 4 y salto sin penalización: la llama se va del HUD",
+        "fallaSinElArreglo": true
+       },
+       {
+        "fichero": "test/skipScore.test.ts",
+        "nombre": "salto que no cambia nada del marcador (sin puntos y sin racha): no hace latir el chip",
+        "fallaSinElArreglo": true
+       }
+      ],
+      "queMirarEnElJuegoReal": [
+       "Es difícil de forzar: el refutador midió 0 de 6000 en juego normal. Receta del refutador: encadenar 2 o más paradas perfectas (el HUD muestra «MEJOR … · 🔥x2»), servir una estación X, usar «Ir a una estación» para volver a X y pasarla de largo con P5 desde parado. Si el aviso de salto no muestra «−N» (penalización 0), la llama debe desaparecer en ese momento.",
+       "Caso normal: con racha, pasarse una estación con penalización. La llama se va y la puntuación baja, como antes.",
+       "Sin racha y sin penalización (si se consigue), el chip de puntuación no debe latir."
+      ],
+      "sinCubrir": [
+       "No lo he probado en navegador. La regla está probada con un modelo del HUD y el cableado leyendo el fuente.",
+       "El caso de penalización 0 no lo he reproducido con PassengerFlow real; me apoyo en la medida del refutador (71 de 1800 con la receta de salto)."
+      ]
+     },
+     {
+      "fallo": "(3) El botón de freno de emergencia en pantalla no responde a Enter",
+      "hecho": true,
+      "resumen": "bindEmergency conserva el pointerdown y añade un listener de click que solo frena si el click no viene de un puntero (event.detail === 0, que es lo que da Enter o Espacio sobre el botón enfocado, o element.click()).",
+      "causa": "Confirmado: Controls.ts bindEmergency solo registraba 'pointerdown'. Enter sobre un <button> enfocado emite solo 'click'.",
+      "ficherosTocados": [
+       "src/ui/ebrakeActivation.ts (nuevo)",
+       "src/ui/Controls.ts",
+       "test/ebrakeActivation.test.ts (nuevo)"
+      ],
+      "queCambiaParaElJugador": "Con teclado (Tab hasta el botón EB y Enter) o con una tecnología de asistencia que active con un click sin puntero, el botón pone la palanca en EB. El toque sigue frenando al apoyar el dedo, como antes.",
+      "decisiones": [
+       "Se filtra por detail === 0 y no por un click cualquiera. Un toque normal también termina en un click (detail ≥ 1) al levantar el dedo, y si entre medias otro dedo ha movido la palanca, ese click la devolvería a EB: la regresión que señaló el refutador. El test la cubre (pointerdown, palanca a P3, click con detail 1 → sigue en P3).",
+       "He sacado la decisión a una función pura con su test y he fijado el cableado leyendo el fuente, porque Controls.ts tiene imports sin extensión y no carga en node sin el cargador especial del refutador.",
+       "Espacio sobre el botón ya frenaba por el atajo global. Si además llega su click con detail 0, setNotch no hace nada al repetir la misma muesca."
+      ],
+      "tests": [
+       {
+        "fichero": "test/ebrakeActivation.test.ts",
+        "nombre": "cableado: bindEmergency conserva pointerdown y añade click filtrado por isNonPointerClick",
+        "fallaSinElArreglo": true
+       },
+       {
+        "fichero": "test/ebrakeActivation.test.ts",
+        "nombre": "Enter sobre el botón enfocado (click con detail 0): frena en EB",
+        "fallaSinElArreglo": true
+       },
+       {
+        "fichero": "test/ebrakeActivation.test.ts",
+        "nombre": "toque en EB y, antes de soltar, otro dedo lleva la palanca a P3: el click del final no la devuelve a EB",
+        "fallaSinElArreglo": true
+       }
+      ],
+      "queMirarEnElJuegoReal": [
+       "En escritorio, con la partida en marcha en P3–P5: pulsar Tab hasta que el foco esté en el botón triangular de EB y pulsar Enter. La palanca debe pasar a EB (la etiqueta del mango dice EB).",
+       "Con el ratón, hacer clic en EB: frena al pulsar, como antes. Mover después la palanca a P2 con el ratón o el teclado y comprobar que no vuelve sola a EB.",
+       "En el móvil o con emulación táctil: un toque en EB frena al apoyar. Si se puede con dos dedos, mantener EB pulsado, subir la palanca a P3 con el otro dedo y soltar EB: la palanca debe quedarse en P3.",
+       "Comprobar que un toque en EB no deja el botón con el anillo de foco (pointerdown sigue con preventDefault)."
+      ],
+      "sinCubrir": [
+       "No lo he probado en navegador ni con VoiceOver o Switch Control. No sé qué detail ponen sus clicks sintéticos: si emiten pointerdown, ya frenaban; si emiten un click con detail ≥ 1 sin pointerdown, este arreglo no los cubre.",
+       "El test usa un EventTarget de node que reproduce los dos listeners, no el Controls real."
+      ]
+     },
+     {
+      "fallo": "(4) Los puntos del diagrama de línea no se borran al terminar la vuelta",
+      "hecho": true,
+      "resumen": "Nuevo UI.clearStationResults(), que quita las cuatro clases grade-* de todos los puntos. Game lo llama al empezar vuelta: cuando el tren SALE de Tokio (onDepartAnnounce con cur === 0), y al pasar Tokio de largo (onMissed(0)), antes de pintar su rojo. La decisión es startsNewLap, en lapResults.ts.",
+      "causa": "Confirmado con grep: la única escritura de grade-* es UI.setStationResult, llamada desde onStopped y onMissed. Nada las borraba, aunque su docstring dice «persists for the rest of the loop».",
+      "ficherosTocados": [
+       "src/game/lapResults.ts (nuevo)",
+       "src/game/Game.ts",
+       "src/ui/UI.ts (solo el método nuevo clearStationResults, junto a setStationResult)",
+       "test/lapResults.test.ts (nuevo)"
+      ],
+      "queCambiaParaElJugador": "Al cerrar una vuelta, la nota de Tokio se ve toda la parada junto con las de la vuelta. Cuando se cierran las puertas y el tren sale, el diagrama queda limpio para la vuelta nueva. Si se pasa Tokio de largo, se borran las demás y el rojo de Tokio se queda visible. Saltar con «Ir a una estación» no borra nada.",
+      "decisiones": [
+       "El momento elegido es onDepartAnnounce desde Tokio, que es el evento que ya usa Game y llega cuando las puertas terminan de cerrarse. Probado con el Train real: en todos los frames en el andén de Tokio (puertas abiertas y cerrándose) su nota está pintada, y se borra al salir.",
+       "Al arrancar la partida no se dispara nada: el tren nace 'running' en Tokio, sin parada ni onDepartAnnounce. Probado.",
+       "Pasar Tokio de largo no tiene evento de salida, así que se borra en onMissed(0) ANTES de pintar el rojo. Si se borrara después, el rojo se apagaría en el mismo instante; si no se borrara, la vuelta 2 arrastraría las notas de la 1. Coste: el rojo de Tokio sigue visible durante la vuelta siguiente, hasta volver a Tokio.",
+       "jumpToApproach no emite eventos, así que el salto no borra (decisión de Rubén). Un salto a Tokio seguido de una parada y una salida reales sí borra, porque es una salida de verdad de la estación 0.",
+       "He cambiado el nombre del parámetro _cur a cur en onDepartAnnounce, porque ahora se usa."
+      ],
+      "tests": [
+       {
+        "fichero": "test/lapResults.test.ts",
+        "nombre": "cableado: Game borra al salir de Tokio y antes de pintar el rojo de Tokio; UI quita las cuatro notas",
+        "fallaSinElArreglo": true
+       },
+       {
+        "fichero": "test/lapResults.test.ts",
+        "nombre": "cierre de vuelta en Tokio: su nota se ve toda la parada y al salir se borran todas",
+        "fallaSinElArreglo": true
+       },
+       {
+        "fichero": "test/lapResults.test.ts",
+        "nombre": "pasar Tokio de largo también empieza vuelta: las demás se borran y su rojo se queda a la vista",
+        "fallaSinElArreglo": true
+       },
+       {
+        "fichero": "test/lapResults.test.ts",
+        "nombre": "salir de cualquier otra estación no borra nada",
+        "fallaSinElArreglo": false
+       },
+       {
+        "fichero": "test/lapResults.test.ts",
+        "nombre": "arranque de partida y «Ir a una estación»: ningún borrado",
+        "fallaSinElArreglo": false
+       }
+      ],
+      "queMirarEnElJuegoReal": [
+       "Empezar la partida, parar en la JL02 (u otra) y pasarse alguna de largo. Sus puntos del diagrama quedan en verde, amarillo o rojo.",
+       "Con «Ir a una estación», ir a la última (JL30), parar, embarcar, salir y parar en Tokio. Mientras el tren está en el andén de Tokio (puertas abiertas y cerrándose), el punto de Tokio lleva su nota y los anteriores siguen pintados.",
+       "Cerrar puertas y salir de Tokio: en ese instante todos los puntos, Tokio incluido, vuelven al color neutro.",
+       "Repetir pasando Tokio de largo (P5 desde la JL30): al pasar, las demás notas se borran y Tokio queda en rojo.",
+       "Comprobar que saltar con «Ir a una estación» a cualquier estación no borra ningún punto.",
+       "Comprobar que los marcadores 'current' y 'next' del diagrama siguen bien tras el borrado: clearStationResults no toca esas clases."
+      ],
+      "sinCubrir": [
+       "No lo he probado en navegador. La regla está probada contra el Train real con un mapa en lugar de los puntos, y UI.clearStationResults solo leyendo el fuente.",
+       "El docstring de setStationResult («persists for the rest of the loop») no se ha cambiado; ahora es cierto.",
+       "El parche toca UI.ts justo antes de setStationResult (hacia la línea 1041). Otro ingeniero está cambiando UI.ts en los diálogos; las zonas son distintas, pero puede haber un desfase de contexto al aplicar los dos parches."
+      ]
+     }
+    ],
+    "salidaTests": "Desde la copia, con nice -n 15 node --experimental-strip-types --test, un fichero cada vez. Nuevos: lapResults 5/5, probeGuard 5/5, skipScore 4/4, ebrakeActivation 5/5. Existentes relacionados, todos en verde: hudStations 12, pauseHold 5, pauseAudio 5, railAdvisory 9, schedule 10, leverScale 9, audioEngine 83, cabSky 8, cityFabric 22, cityFabricTall 11, doubleFields 5, glassRepaint 7, glowCardsPool 4, jingles 28, nearRow 21, nearRowLife 13, neonAtlasSode 14, npcLife 41, platformArtObstacles 8, renderInterp 22, signResidency 9, streetLife 34, trackArcs 7, trackBed 12, trainRoof 9, uiCabViewLayout 10, uiOptionGroups 4. Mutaciones, cada una deshecha después: sin guarda en cámara → probeGuard falla 2; sin guarda en hora → falla 2; aplicar antes de abortar → falla 2; commit solo con penalización → skipScore falla 1; skipRefreshesScore siempre true → falla 1; sin el click en EB → ebrakeActivation falla 1; click sin filtrar → falla 1; isNonPointerClick siempre true → falla 2; sin borrado al salir de Tokio → lapResults falla 1; sin borrado al pasar Tokio → falla 1; pasar Tokio de largo no empieza vuelta → falla 1. No he lanzado npm test entero ni npm run build (prohibido en esta ronda). git apply --check ../fix.patch sobre una copia limpia (…/arreglos17b/juego/check) da APPLY_OK. Ojo: la base es el árbol de trabajo actual del repo (con sus cambios sin commitear en Game.ts, vite.config.ts, hudStations, etc.), no el commit e9fb5f4.",
+    "tsc": "nice -n 15 npx tsc --noEmit → 0 errores. nice -n 15 npx tsc -p tsconfig.test.json --noEmit → 0 errores. La primera pasada dio TS2367 en test/lapResults.test.ts por estrechamiento de train.state tras assert.equal; se corrigió leyendo el estado a través de una función."
+   },
+   "review": {
+    "elParcheAplica": true,
+    "porArreglo": [
+     {
+      "fallo": "(1) Durante una sonda, el panel de Atmósfera y el chip de cámara siguen activos: cambian la escena medida sin cancelar la sonda",
+      "veredicto": "VALE CON CAMBIOS",
+      "deshecho": "Devolví Game.ts a su estado anterior: quité byPlayer, el import y las cinco envolturas, y dejé probeGuard.ts y su test. Con eso fallan probeGuard «los cinco mandos del jugador que cambian escena o cámara pasan por byPlayer» y «los cambios de la propia sonda no pasan por la guarda». Los tres tests de modelo (World) siguen en verde sin el cableado porque ejercen solo playerSceneChange. Sin probeGuard.ts el fichero de test ni siquiera carga.",
+      "mutantes": [
+       {
+        "mutante": "playerSceneChange aplica primero y aborta después",
+        "muere": true,
+        "testQueLoMata": "probeGuard 1 y 2 (estación del año en plena sonda; chip de cámara en plena sonda)"
+       },
+       {
+        "mutante": "playerSceneChange aborta siempre, sin mirar probeRunning",
+        "muere": true,
+        "testQueLoMata": "probeGuard 3 «sin sonda: el cambio se aplica y no se avisa de nada»"
+       },
+       {
+        "mutante": "playerSceneChange no aborta nunca",
+        "muere": true,
+        "testQueLoMata": "probeGuard 1 y 2"
+       },
+       {
+        "mutante": "byPlayer con la condición invertida (this.probe === null)",
+        "muere": true,
+        "testQueLoMata": "probeGuard 4 (regex del cableado)"
+       },
+       {
+        "mutante": "guarda «if (this.probe) this.abortProbe()» metida en setCameraMode (abortaría la sonda al arrancar)",
+        "muere": true,
+        "testQueLoMata": "probeGuard 5"
+       }
+      ],
+      "cambiosPedidos": [
+       {
+        "bloquea": false,
+        "que": "El aviso que sale al cancelar dice que la prueba «se ha pausado a mitad», y aquí nadie ha pausado.",
+        "porQue": "abortProbe muestra tt('probe.cancelled'), y src/i18n/tester.ts:138 dice «Se ha pausado a mitad, y eso deja recursos cargados fuera del registro…» (en inglés «It was paused midway…», en japonés, lo mismo). Si el tester toca «Verano» o el chip de cámara, le llega una explicación falsa del motivo de la cancelación. Solo lo ven testers, pero es un texto que miente en pantalla.",
+        "comoArreglarlo": "Lo mínimo: que abortProbe reciba el motivo (abortProbe(reason: 'pause' | 'scene')) y, para la escena, use una clave nueva del diccionario de tester, por ejemplo 'probe.cancelled.scene' en en/ja/es de tester.ts («Has cambiado la escena o la cámara a mitad: el log ya no correspondería a la escena que declara…»). Otra opción, si no se quiere texto nuevo en esta ronda: dejarlo apuntado como pendiente. La lógica del arreglo no cambia."
+       }
+      ],
+      "regresionesBuscadas": [
+       "startProbe y endProbe no se abortan a sí mismas: llaman a setCameraMode, applyAtmosphere y setWeatherAuto directamente, y ninguno contiene la guarda. Fijado por probeGuard 5 y comprobado leyendo Game.ts:3088-3146 y 3322-3346.",
+       "Pausar sigue abortando: setPaused (Game.ts:1198) no ha cambiado.",
+       "El final de una sonda (finishProbe → endProbe → openPauseMenu → setPaused(true)) llega con this.probe ya a null: ni aborta dos veces ni muestra el aviso.",
+       "El orden es abortar y después aplicar: endProbe restaura timeScale, la hora, la estación, el clima, weatherAuto y la cámara, y después se aplica lo elegido. La preferencia guardada (SEASON_KEY y WEATHER_KEY) coincide con lo que se ve.",
+       "El chip de cámara calcula la vista siguiente a partir del modo de la UI (cab durante la sonda, UI.ts:647-650). Tras restaurar, queda la vista siguiente a cabina, como dice el informe.",
+       "onCameraSet solo lo llama el chip (UI.ts:649), así que no hay otra entrada del jugador que se quede sin guarda.",
+       "showHint no es modal (UI.ts:1498-1522): el aviso no retiene el juego ni toca la pila de diálogos.",
+       "Fuera de alcance y declarado: el director de frentes con weatherAuto durante una sonda 'sectors' (que no fija la escena) sigue sin mirar this.probe."
+      ]
+     },
+     {
+      "fallo": "(2) La racha 🔥xN sigue en pantalla después de saltarse una estación cuando la penalización sale 0",
+      "veredicto": "VALE",
+      "deshecho": "Devolví onMissed a su forma anterior (commitScore dentro de if (penalty > 0), sin streakBefore ni el import) y dejé skipScore.ts y su test. Falla skipScore «cableado: onMissed guarda la racha antes de ponerla a 0 y publica según skipRefreshesScore». Los tests de regla pasan sin el cableado, como es de esperar: ejercen la función pura.",
+      "mutantes": [
+       {
+        "mutante": "skipRefreshesScore = penalty > 0 (lo de antes)",
+        "muere": true,
+        "testQueLoMata": "skipScore 1 «racha de 4 y salto sin penalización: la llama se va del HUD»"
+       },
+       {
+        "mutante": "skipRefreshesScore = true (refresca siempre)",
+        "muere": true,
+        "testQueLoMata": "skipScore 3 «salto que no cambia nada… no hace latir el chip»"
+       },
+       {
+        "mutante": "skipRefreshesScore = streakBefore > 0 (olvida la penalización)",
+        "muere": true,
+        "testQueLoMata": "skipScore 2 «salto con penalización: se publica como siempre»"
+       },
+       {
+        "mutante": "en Game se pasa this.perfectStreak (ya a 0) en lugar de streakBefore",
+        "muere": true,
+        "testQueLoMata": "skipScore 4 (cableado)"
+       },
+       {
+        "mutante": "umbral streakBefore >= 2 en lugar de > 0",
+        "muere": false,
+        "testQueLoMata": "ninguno: con racha 1 da igual, porque paintBest no pinta llama por debajo de 2. Es una decisión declarada (> 0 para no acoplarse al umbral de la UI) y no un hueco."
+       }
+      ],
+      "cambiosPedidos": [],
+      "regresionesBuscadas": [
+       "Un salto con penalización mayor que 0 sigue igual: baja la puntuación y se llama una sola vez a commitScore. El test cuenta exactamente un commitScore en el bloque.",
+       "commitScore no puede escribir el récord en un salto sin penalización: todos los cambios de score (líneas 599/601→603, 1925, 1966, 2640) pasan antes por commitScore, así que score > bestScore no puede darse aquí. El único efecto añadido es el 'bump' del chip, y solo cuando había racha.",
+       "Un salto sin penalización y sin racha no hace latir el chip (test 3).",
+       "Con racha 1 hay un 'bump' sin cambio visible: es menor y está declarado."
+      ]
+     },
+     {
+      "fallo": "(3) El botón de freno de emergencia en pantalla no responde a Enter",
+      "veredicto": "VALE",
+      "deshecho": "Restauré Controls.ts tal como estaba y dejé ebrakeActivation.ts y su test. Falla ebrakeActivation «cableado: bindEmergency conserva pointerdown y añade click filtrado por isNonPointerClick». Además ejecuté el Controls.ts REAL ya parcheado con el cargador del refutador (hooks.mjs/reg.mjs, en …/arreglos17b/juego/realeb/real.test.ts). Un click con detail 0 pone EB. Un pointerdown seguido de la palanca a P3 y un click con detail 1 la deja en P3. Un Event('click') plano, sin detail, no frena. Los tres pasan.",
+      "mutantes": [
+       {
+        "mutante": "isNonPointerClick devuelve detail !== 0",
+        "muere": true,
+        "testQueLoMata": "ebrakeActivation 1, 3 y 4"
+       },
+       {
+        "mutante": "isNonPointerClick devuelve detail <= 1 (acepta el click de un toque)",
+        "muere": true,
+        "testQueLoMata": "ebrakeActivation 3 «toque en EB y… el click del final no la devuelve a EB» y 4"
+       },
+       {
+        "mutante": "listener de click sin filtrar (setNotch(MIN_NOTCH) siempre)",
+        "muere": true,
+        "testQueLoMata": "ebrakeActivation 5 (cableado; cuenta exactamente dos listeners)"
+       },
+       {
+        "mutante": "pointerdown sin preventDefault (el toque dejaría el foco en el botón)",
+        "muere": true,
+        "testQueLoMata": "ebrakeActivation 5"
+       },
+       {
+        "mutante": "pointerdown cambiado a pointerup (frenaría al soltar)",
+        "muere": true,
+        "testQueLoMata": "ebrakeActivation 5"
+       }
+      ],
+      "cambiosPedidos": [],
+      "regresionesBuscadas": [
+       "Un toque normal sigue frenando al TOCAR: el pointerdown sigue intacto, con preventDefault. Comprobado sobre el Controls real.",
+       "El click que llega al levantar el dedo (detail ≥ 1) no devuelve la palanca a EB si otro dedo la ha movido. Comprobado sobre el Controls real.",
+       "Espacio es el atajo global de EB (Controls.ts:180-183, con preventDefault en keydown). Si además se activa el botón enfocado, setNotch no hace nada con la misma muesca. Caso extremo que no bloquea: con el foco en EB, mantener Espacio, subir con flecha y soltar Espacio. En un navegador que active el botón al soltar pese al preventDefault del keydown, volvería a EB. Hace falta haber llegado al botón con Tab y es el freno de emergencia; se acepta.",
+       "Nadie llama a .click() sobre .controller-eb (grep). Solo captureHarness hace click en .btn-start, así que no aparecen frenadas sintéticas nuevas.",
+       "Enter no es tecla de conducción (DRIVE_KEYS, UI.ts:172) y los diálogos con trampa de foco no dejan llegar al EB con Tab. No cambia el vallado de teclas."
+      ]
+     },
+     {
+      "fallo": "(4) Los puntos del diagrama de línea no se borran al terminar la vuelta",
+      "veredicto": "VALE",
+      "deshecho": "Quité de Game.ts las dos llamadas, el import y el cambio de cur, y de UI.ts el método clearStationResults. Dejé lapResults.ts y su test. Falla lapResults «cableado: Game borra al salir de Tokio y antes de pintar el rojo de Tokio; UI quita las cuatro notas». Los tests de regla corren contra el Train real con un mapa en lugar de los puntos y dependen de startsNewLap, no del cableado.",
+      "mutantes": [
+       {
+        "mutante": "startsNewLap solo para 'departed' (olvida pasar Tokio de largo)",
+        "muere": true,
+        "testQueLoMata": "lapResults 3 «pasar Tokio de largo también empieza vuelta»"
+       },
+       {
+        "mutante": "LAP_ORIGIN = 1 (borra al salir de la JL02)",
+        "muere": true,
+        "testQueLoMata": "lapResults 1 y 3"
+       },
+       {
+        "mutante": "cualquier salida empieza vuelta (e.kind === 'departed' || …)",
+        "muere": true,
+        "testQueLoMata": "lapResults 1, 2, 3 y 4"
+       },
+       {
+        "mutante": "en onMissed se borra DESPUÉS de pintar el rojo de Tokio",
+        "muere": true,
+        "testQueLoMata": "lapResults 5 (cableado, orden clear < paint)"
+       },
+       {
+        "mutante": "en onDepartAnnounce se pasa next en lugar de cur",
+        "muere": true,
+        "testQueLoMata": "lapResults 5"
+       },
+       {
+        "mutante": "clearStationResults olvida 'grade-miss'",
+        "muere": true,
+        "testQueLoMata": "lapResults 5"
+       },
+       {
+        "mutante": "para 'missed' se usa station - 1",
+        "muere": true,
+        "testQueLoMata": "lapResults 3"
+       }
+      ],
+      "cambiosPedidos": [],
+      "regresionesBuscadas": [
+       "La nota de Tokio no se borra recién pintada: se pinta en onStopped (finalizeStop) y el borrado llega con onDepartAnnounce, que Train.ts:309-316 emite solo cuando las puertas terminan de cerrarse. El test 1 recorre fotograma a fotograma toda la parada en el andén.",
+       "El arranque de partida no borra nada: el tren nace 'running' en Tokio, sin parada ni salida. El test 4 lo comprueba con el Train real.",
+       "«Ir a una estación» no borra nada: jumpToApproach (Train.ts:181-199) no emite eventos y teleportToStation solo llama a jumpToApproach. Hay exactamente dos llamadas a clearStationResults en Game.",
+       "Pasar Tokio de largo borra las demás antes de pintar su rojo. Coste declarado: ese rojo sigue a la vista durante la vuelta siguiente, hasta volver a Tokio.",
+       "clearStationResults solo quita las cuatro clases grade-*: no toca 'current' ni 'next'.",
+       "Las sondas teletransportan con jumpToApproach y no generan salidas de Tokio."
+      ]
+     }
+    ],
+    "notas": "El parche se aplica limpio con git apply sobre una copia del árbol de trabajo actual del repo, con sus cambios sin commitear. Toca solo Game.ts, Controls.ts y UI.ts (este último únicamente con el método nuevo), más cuatro módulos puros y cuatro tests nuevos.\n\nTodo lanzado en la copia (…/arreglos17b/juego/review), un fichero cada vez:\n- **Tests nuevos:** probeGuard 5/5, skipScore 4/4, ebrakeActivation 5/5, lapResults 5/5.\n- **Tests existentes**, todos en verde: audioEngine 83, cabSky 8, doubleFields 5, glassRepaint 7, glowCardsPool 4, hudStations 12, jingles 28, pauseAudio 5, pauseHold 5, railAdvisory 9, renderInterp 22, signResidency 9, uiCabViewLayout 10, uiOptionGroups 4, leverScale 9, schedule 10, frameLoop 6, boot 20.\n- **Tipos:** «tsc --noEmit» y «tsc -p tsconfig.test.json --noEmit» dan 0 errores.\n- **Sin lanzar:** ni npm test entero ni buildFlavours (construye con vite).\n\nAl deshacer cualquiera de los cuatro arreglos falla su test de cableado. De los 22 mutantes probados (5+5+5+7), solo sobrevive uno: racha ≥ 2 en lugar de > 0 en el fallo 2. Es una decisión declarada y no un hueco.\n\nÚnica pega, que no bloquea, en el fallo 1: el aviso de cancelación reutiliza 'probe.cancelled', que dice «Se ha pausado a mitad…». Si se cancela por tocar Atmósfera o el chip de cámara, el texto explica mal el motivo. Pide una clave nueva en en/ja/es de src/i18n/tester.ts o un motivo pasado a abortProbe.\n\nNo he tocado <repo>. El arnés con el Controls real está en <scratch>/arreglos17b/juego/realeb/real.test.ts, y el script de mutantes en <scratch>/arreglos17b/juego/mut.sh."
+   }
+  }
+ ]
+}

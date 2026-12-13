@@ -1,0 +1,2102 @@
+{
+ "que": "Vuelta 12 de corrección tras la aceptación de los personajes 2D (2026-12-11). Dos pistas (ingeniero + escéptico, hasta tres vueltas), un integrador que las fusionó sin código propio y midió con la máquina sola, y un verificador que atacó la fusión.",
+ "base": "029219f (rc-0.2.4 local: lo publicado 3738bf0 + la pista del plan de la vuelta 10)",
+ "publicado": "3738bf0",
+ "decision": "La pista PICOS (9c7923e; no cambia el comportamiento: trazas de búferes idénticas byte a byte) se integró en rc-0.2.4. La pista CALLE (f943012; fusionada con picos en rc/npc-v12-integ = 5c75ed4) NO se integró con este registro: cambia lo que ve el ojo y su verificador la dejó en «integrar con arreglos».",
+ "rutas": "«S/» es la carpeta temporal de la sesión que hizo la medida (no está en el repo); «./» es la raíz del repo.",
+ "pistas": [
+  {
+   "pista": "calle",
+   "impl": {
+    "rama": "rc/npc-v12-calle",
+    "sha": "f943012",
+    "worktree": "./.claude/worktrees/wf_c3ea80b4-963-1",
+    "resumen": "He hecho un commit nuevo, f943012, encima de 66e10d1, con los tres hallazgos de código del escéptico. Los tres quedan arreglados.\n\n(1) La rama STAND de penAhead ya tiene su test dirigido: un acorralado que se aparta hacia un plantado del plan se para a stopRoom de él. Con e2AheadNoStand llegaba a 0,01 u.\n\n(2) Las cuatro condiciones sin efecto:\n- `grp < 0 &&` en penStop ya no es redundante. Lo usa el grupo de uno, y un test lo cubre.\n- Quité tres: `ahead <= 0`, equivalente por construcción porque near > 0; la cláusula `!hold[j]`; y `p !== was`. Con las dos últimas fuera, las métricas de la réplica son idénticas en 360 recorridos, con 0 líneas distintas. Las llamadas a penAhead pasan de 4714 a 4716.\n\n(3) El grupo de uno (soleWalker: nadie más de su grupo andando) pregunta a penAhead igual que uno suelto, esté acorralado o no. Cuatro tests nuevos lo cubren:\n- se queda sin compañero, y también con el compañero de pie;\n- un grupo de uno sin acorralar;\n- una pareja de verdad que no se separa.\n\nResultados:\n- En la réplica (semillas 501–560), penPair1 baja de 2 a 0, y 0 en los 360 recorridos.\n- Mueren los 84 mutantes, contra los cuatro ficheros de la calle.\n- Con la vida encendida no diverge ninguna de las 288 trazas frente a cb20cc8 ni frente a 66e10d1. Frente a 029219f divergen 226 (plan real) y 228 (abierto). Con la vida apagada y con solo niños, las trazas son idénticas byte a byte a 029219f.\n- checkWorld da idéntico en las cuatro estaciones.\n- npm test: 1252 de 1252, duration_ms 29 036.\n\nP3, L2, L4 y L5 quedan declarados sin cambios. No he hecho tanda en el navegador.",
+    "porPunto": [
+     {
+      "punto": "Hallazgo importante: la rama STAND de penAhead sin test (e2AheadNoStand sobrevivía)",
+      "estado": "arreglado",
+      "como": "Test nuevo: «acorralado que se aparta andando hacia un plantado del plan en su camino se para a stopRoom de él». El caminante a está en penned 2 sobre el punto de un acorralado s (en 1). Un plantado del plan, t, está en el sitio 2. Entre los dos no hay ningún punto a penApart de ambos. La guarda se queda: el mutante sube pairs5 y la cuenta de pp5 no justifica quitarla. Helper nuevo standPlanned en test/support/penWorld.ts.",
+      "prueba": "Con e2AheadNoStand el test falla: «llega a 0.01 u del plantado». En mut-all2.txt el mutante cae (KILLED)."
+     },
+     {
+      "punto": "Hallazgo menor: cuatro condiciones sin efecto (e2AheadZero, e2NoMoveCheck, e2AheadNoHold, e2StopGrpRedundant)",
+      "estado": "arreglado",
+      "como": "- `ahead <= 0 ||`: fuera. Es equivalente, porque near = from/pitch > 0.\n- `&& !this.hold[j]` en penAhead: fuera.\n- `p !== was &&`: fuera.\n- `grp < 0 &&` en penStop: fuera también. Ahora penStop lo pone también el grupo de uno, así que volver a añadirlo es un mutante (e2StopGrpRedundant invertido) y cae en el test del grupo de uno, que se queda clavado en penned 2.",
+      "prueba": "Réplica con 360 recorridos (semillas 201–260, 301–360 y 501–560 × REC 0/1). Las salidas completas sin hold (snapH) y sin p !== was (snapM) tienen 0 líneas distintas de las del árbol con las guardas (v14/rep/T, H, M). Llamadas a penAhead en el banco de Nara (501–504): 4714 / 4366 con la guarda y 4716 / 4366 sin ella."
+     },
+     {
+      "punto": "Hallazgo menor: P1, un grupo de uno atraviesa a acorralados de pie (semilla 535)",
+      "estado": "arreglado",
+      "como": "En la condición de penAhead, `this.grp[i] < 0 || this.soleWalker(i)`, evaluada después de las condiciones baratas. soleWalker(i) dice si ningún otro WALK de su grupo existe: el compañero se fue, o se quedó de pie (el compañero de una charla). Vale para penned ≥ 2 y para penned 0 con alguien acorralado de pie. El ramal penStop (turn o penStand) lo trata como a uno suelto.",
+      "prueba": "Tests nuevos:\n- grupo de uno solo y con el compañero de pie;\n- grupo de uno sin acorralar;\n- pareja que no se separa (0 fotogramas mirando cada uno a un lado).\nMutantes que caen: soleFalse, soleTrue, soleOnlyPenned, soleAnyKind, x4StopGroupsToo y e2StopGrpRedundant. En la réplica 501–560 a las 8:00, penPair1 pasa de 2 a 0; en los 360 recorridos, 0."
+     },
+     {
+      "punto": "P3: réplica pp5 a las 8:00, 38 frente a 11 de la base (semillas 501–560)",
+      "estado": "declarado",
+      "como": "Sin cambios en esta vuelta, como pedía el escéptico. pp5 a las 8:00 / 13:00: semillas 501–560, 38 / 10 (base 11 / 9); 301–360, 26 / 8; 201–260, 13 / 11. stPair5 a las 8:00 sigue mejor que la base: 262 frente a 304. En el navegador (tanda del escéptico) Nara 8:00 daba 0 frente a 1. Es un problema de capacidad: de 3 a 5 acorralados en unos 4 u junto a la valla de Nara."
+     },
+     {
+      "punto": "L2: de pie ≥ 20 s",
+      "estado": "declarado",
+      "como": "Réplica, 8:00 / 13:00: semillas 501–560, 18 / 8 (máximo 39,4 / 27,1 s); 201–260, 27 / 14 (máximo 33,5 s); 301–360, 19 / 17. Todos por debajo de 30. El escéptico clasificó los 26 episodios de 501–560 y todos son de clase (ii). En su navegador, Nara 8:00 daba 0. Sin regla nueva."
+     },
+     {
+      "punto": "L4: Tokio",
+      "estado": "declarado",
+      "como": "No lo he vuelto a medir. Las 288 trazas son idénticas a cb20cc8 y a 66e10d1. En la tanda del escéptico (6 + 6), Tokio queda igual que la base (8:00 0 frente a 0; 13:00 1 frente a 1): lo de la vuelta anterior era ruido."
+     },
+     {
+      "punto": "L5 (opcional)",
+      "estado": "no hecho",
+      "como": "Sin cambios. Réplica: kidMin 0,950–0,952 y kid09 0 en los 360 recorridos. El barrido K4 del escéptico sigue en un mínimo de 0,920, ninguno por debajo de 0,9."
+     }
+    ],
+    "medidas": [
+     {
+      "que": "Réplica Nara, semillas 501–560 (REC 0 = 8:00, REC 1 = 13:00): pairs5 / penPair1 / pacing / stand20 (máx.) / pp5 / stPair5 / movFrac / vistos / giros por persona y minuto",
+      "antes": "66e10d1 (escéptico): 1 / 2 / 0 / 18 (39,4) / 37 / 262 / 0,4227 / 15,51 / 4,75; base 66 / 0 / 70 / 0 / 11 / 304 / 0,4405 / 16,42 / 11,15",
+      "despues": "8:00: 1 / 0 / 0 / 18 (39,4) / 38 / 262 / 0,4226 (0,959× la base) / 15,51 / 4,75. 13:00: 1 / 0 / 0 / 8 (27,1) / 10 / 176 / 0,4269 (0,968×) / 14,57 / 4,11",
+      "fuente": "S/npc/final12/calle/v14/rep/F (agg2s.py SS=5); base: .../calle-esc-2/rep/summary-501-560.txt",
+      "n": "60 + 60"
+     },
+     {
+      "que": "Réplica, semillas 201–260 y 301–360, 8:00 / 13:00: pairs5, penPair1, stand20, pp5",
+      "antes": "66e10d1: 201–260 1 / 0 / 27 / 13 (8:00); 301–360 1 / 0 / 19 / 26",
+      "despues": "201–260: 1 / 0 / 27 (33,5 s) / 13 y 0 / 0 / 14 / 11. 301–360: 1 / 0 / 19 (26,7 s) / 26 y 0 / 0 / 17 / 8. Vueltas máximas por episodio 2; ninguno con más de 3; nadie va y viene",
+      "fuente": "v14/rep/F",
+      "n": "4 × 60"
+     },
+     {
+      "que": "Variantes sin la cláusula hold y sin p !== was frente al árbol con ellas",
+      "despues": "0 líneas distintas en 360 recorridos",
+      "fuente": "v14/rep/T, H, M",
+      "n": "360"
+     },
+     {
+      "que": "Llamadas por función, banco de Nara (14 436 fotogramas, semillas 501–504), REC 0 / 1",
+      "antes": "66e10d1: penAhead 4714 / 4366",
+      "despues": "penAhead 4716 / 4366 (0,33 / 0,30 por fotograma); soleWalker 1388 / 0 (≤ 0,1 por fotograma, cada llamada recorre cap = 120). En 501–560: penAhead 150 912 / 94 087 y soleWalker 17 126 / 15 830 en 216 540 fotogramas (0,08 / 0,07 por fotograma)",
+      "fuente": "v14/cntF.txt, v14/cnt.txt (tools/escCnt2.ts)",
+      "n": "4 y 60 semillas × 2"
+     },
+     {
+      "que": "Mutantes contra los cuatro ficheros de la calle",
+      "antes": "66e10d1: 74 suyos y 9 del escéptico, 5 sobrevivían",
+      "despues": "84 de 84 mueren. Retirados porque su guarda ya no existe: e2AheadZero, e2NoMoveCheck, e2AheadNoHold. Adaptados: x4StopGroupsToo, l1Off, x1AheadNoNear, l1AheadPenned0Off, x2AheadWalkers, e2AheadStandOnly y e2StopGrpRedundant (ahora volver a añadir grp < 0). Nuevos: soleFalse, soleTrue, soleOnlyPenned, soleAnyKind",
+      "fuente": "v14/mut-all2.txt (tools/mutJ.py); primera pasada, antes de rehacer los tests: v14/mut-all.txt, 77 de 84",
+      "n": "84"
+     },
+     {
+      "que": "Trazas de búferes, 288 recorridos × 2400 fotogramas",
+      "despues": "Vida apagada y solo niños frente a 029219f: idénticas byte a byte (4 de 4). Vida encendida frente a cb20cc8 y frente a 66e10d1 (snap4): 0 de 288 en los dos planes. Frente a 029219f: 226 (real) y 228 (abierto). Real por estación: fukuoka 18, ginza 21, kamakura 13, kawasaki 24, nagoya 24, nara 17, shinsekai 23, susukino 15, takayama 24, tokyo 23, yokohama 24",
+      "fuente": "v14/tr/cmp.txt",
+      "n": "288 × 6 configuraciones"
+     },
+     {
+      "que": "npm test",
+      "antes": "66e10d1: 1248 tests",
+      "despues": "1252 de 1252, duration_ms 29 036 (32,8 s real); carga 10,0 → 10,2",
+      "fuente": "v14/npmtest.log",
+      "n": "1"
+     }
+    ],
+    "comprobaciones": [
+     {
+      "que": "npx tsc --noEmit",
+      "resultado": "OK"
+     },
+     {
+      "que": "npm test",
+      "resultado": "1252 de 1252, duration_ms 29 036, con carga alta (≈10). Los 5 tests nuevos son de penWorld, de 15 s de juego."
+     },
+     {
+      "que": "npm run build",
+      "resultado": "rc 0"
+     },
+     {
+      "que": "scripts/measure/npcSweeps.ts all",
+      "resultado": "rc 0, broken [] en los cuatro. aside: pairs 233 595, closest 1,00. noside: turns 558, rapid 0. home 18/16. shuttle: turnsMax 1, resumed 21"
+     },
+     {
+      "que": "checkWorld (shoot.mjs, Chrome 9861 con --mute-audio, http://localhost:5481/?canon&capture&checkWorld)",
+      "resultado": "Idéntico a la referencia en las cuatro estaciones, semántico y estructural (v14/cw/out.txt). Comprobé por contenido el árbol servido: soleWalker aparece 3 veces en :5481 y 0 en :5400."
+     },
+     {
+      "que": "Identidad del plan y de la rejilla",
+      "resultado": "Las líneas 1–2644 de streetLife.ts (todo lo anterior a la clase: plan, ObstacleGrid, STREET_LIFE) son idénticas a cb20cc8 (diff vacío). No he repetido el volcado de 12 configuraciones."
+     },
+     {
+      "que": "Trazas",
+      "resultado": "Con la vida apagada y con solo niños, idénticas a 029219f. Con la vida encendida, 0 de 288 divergen de cb20cc8 y de 66e10d1."
+     },
+     {
+      "que": "Procesos",
+      "resultado": "Paré vite en 5481, con sus hijos. Ni 5481 ni 9861 escuchan, y no queda ningún proceso de mutantes, réplica ni trazas. No he tocado 5400 ni 5403."
+     }
+    ],
+    "ficherosTocados": [
+     "src/game/streetLife.ts",
+     "test/streetOverlap.test.ts",
+     "test/support/penWorld.ts"
+    ],
+    "noHecho": [
+     "P3: pp5 en la réplica, a las 8:00, sigue siendo 38 frente a 11 de la base (semillas 501–560). Declarado: es de capacidad y no tiene arreglo barato. stPair5 está mejor que la base: 262 frente a 304.",
+     "L2: sin regla nueva. stand20 da 18 / 8 (máximo 39,4 s) en 501–560 y 27 / 14 en 201–260; todos de clase (ii), según la clasificación del escéptico.",
+     "L4 no lo he vuelto a medir en el navegador. Las trazas son idénticas a cb20cc8 y 66e10d1, así que valen las cifras del escéptico: Tokio igual que la base.",
+     "L5 (opcional): no hecho. Mínimo 0,920 según el barrido K4 del escéptico.",
+     "No he hecho tanda en el navegador: la máquina tenía carga 7–10 por la otra pista.",
+     "No he medido el coste de update() en tiempo; solo los recuentos de llamadas.",
+     "No he repetido el volcado del plan de 12 configuraciones; solo el diff del código anterior a la clase."
+    ],
+    "paraElIntegrador": [
+     "No hay campos nuevos ni cambios en el constructor. Hay un método privado nuevo, soleWalker(i), dentro de la clase.",
+     "Helper nuevo en test/support/penWorld.ts: standPlanned(w, i, at), que pone un plantado del plan en un sitio del camino.",
+     "Mide npm test con la máquina en reposo: 29,0 s de duration_ms con carga 10 y 1252 tests.",
+     "Medidas y herramientas en S/npc/final12/calle/v14/: tools/mutJ.py (los 84 mutantes), tools/escFs.ts y rep.sh (réplica), escCnt2.ts (recuentos), trace.ts y cmptrace.py; rep/{T,H,M,F}, tr/cmp.txt, mut-all2.txt, cntF.txt, npmtest.log, sweeps.txt, cw/out.txt."
+    ]
+   },
+   "historia": [
+    {
+     "vuelta": 1,
+     "sha": "3df4426",
+     "esceptico": {
+      "veredicto": "integrar con arreglos",
+      "resumen": "L1 se sostiene. Con 60 semillas propias (301–360) en la réplica de Nara, a las 8:00 y a las 13:00, no queda ningún par de dos acorralados a menos de 0,4 u (cb20cc8 tenía 19 y 6). Pares ≥ 5 s: 1 en total (semilla 306, 5,2 s, ya estaba en cb20cc8). Ninguno pasa de 8 s y nadie va y viene; como mucho 2 vueltas por episodio. La semilla 216 se reproduce: en cb20cc8, los adultos 10 y 13 se quedan 11,6 s a 0,0 u, y en su árbol desaparece. En el navegador (6+6 cargas intercaladas contra :5400): 0 solapes ≥ 5 s en Nara frente a 11 de la base, y 0 caminantes que van y vienen frente a 6. Las trazas con la vida apagada y las de solo niños son idénticas byte a byte a 029219f. Con la vida encendida, 0 de 288 trazas divergen de cb20cc8 y 226/228 de 029219f. Las 65 mutantes suyas mueren.\n\nHay tres arreglos que hacer antes de integrar. (1) Coste: penAhead recorre las cap plazas en cada fotograma para todo caminante adulto suelto con niños en la calle, que es justo el barrido por fotograma que el encargo prohibía. npcLife.test.ts pasa de 22,9 a 32,4 s, y la batería de unos 31 a unos 41 s (pruebas por parejas). (2) De 13 mutantes nuevas de las guardas de L1, 10 sobreviven a los cuatro ficheros de la calle. Dos de ellas cambian el comportamiento sin que ningún test lo detecte, y el resto no tiene efecto medible en 120 recorridos. Las dos cosas incumplen la regla 11. (3) P3 empeora: los acorralados ya no se apilan, pero ahora forman grupos de 3–5 desconocidos de pie a 0,9 u durante 13–26 s, porque la rama que los deja de pie admite quedar a menos de penApart. En la réplica a las 8:00 hay 26 pares frente a 14 de la base. L2 y L5 no están hechos, y Tokio y Takayama tienen más pares quietos que la base: todo eso hay que declararlo.",
+      "hallazgos": [
+       {
+        "titulo": "penAhead es un barrido O(cap) por fotograma y encarece la batería en unos 10 s",
+        "gravedad": "importante",
+        "donde": "src/game/streetLife.ts, step(): condición «(this.penned[i] >= 2 || this.penned[i] === 0) && this.penAhead(…)» y el método penAhead (bucle j < this.cap)",
+        "evidencia": "Por parejas, alternando el orden. npcLife.test.ts: cb20cc8 23,4 / 22,8 s y 3df4426 32,6 / 32,6 s (carga 5–15). La variante «gate», que solo llama a penAhead para penned ≥ 2, da 22,85 / 22,92 s frente a 32,39 s del árbol (carga 3–4), así que el coste viene de la llamada para penned 0. Batería completa con node --test: 3df4426 40,8 / 41,0 / 37,6 / 37,7 s; cb20cc8 32,0 / 30,7 s; base 28,1 s (carga 8–22). Llamadas en el banco de Nara (4 semillas × 3609 = 14 436 fotogramas): 70 983 a las 8:00 (4,9 por fotograma) y 51 988 a las 13:00 (3,6), cada una con un recorrido de cap plazas. Ficheros: .../final12/calle-esc-1/nt-*.log, nt2-*.log y cnt/.",
+        "arreglo": "Que penAhead solo se ejecute cuando hay alguien de pie acorralado en ese camino. Por ejemplo, un contador de penned == 1 por camino o global (campo nuevo al final de la lista; lo decide el integrador), o reutilizar las listas por camino que ya existen (kidRunHead, asideScratch). Después, volver a medir npcLife.test.ts contra cb20cc8 en reposo."
+       },
+       {
+        "titulo": "De las guardas nuevas de L1, 10 mutantes sobreviven a los cuatro ficheros de la calle",
+        "gravedad": "importante",
+        "donde": "src/game/streetLife.ts: penAhead y la entrada de penStop en step(), estados 5/6",
+        "evidencia": "mutE.py (78 mutantes = las 65 suyas + 13 mías) contra streetOverlap, streetLife, npcLife y npcLife2. Mueren las 65 suyas y 3 de las mías (x1AheadNoNear, x4StopGroupsToo, x11StretchNeg). Sobreviven 10. Réplica de 60 semillas a las 8:00 y 13:00 contra el árbol: x2AheadWalkers (cuenta también a los que andan) cambia stand20 de 19 a 21, standMax de 26,7 a 32,4 s, penPair1 de 0 a 1 y penTurnMax de 2 a 4; x10Pen0NoTurn (el no acorralado no se da la vuelta) cambia pp5 de 26 a 24 y de 8 a 6. Ambas tienen efecto y ningún test las detecta. x3AheadKids, x5NoKidN, x6NoLifeOn, x7No5Clear, x8No6Skip, x9No6Stand, x12NoKidSelf y x13NoTeacher dan resultados IDÉNTICOS en 120 recorridos. Instrumentando la réplica de 120 recorridos: se entra en los estados 5/6 17 veces, la rama penClear de penned 5 no se ejecuta nunca (in5 = 0) y 5→6 al final del tramo tampoco ocurre. Las 288 trazas son idénticas a cb20cc8, así que la traza nunca ejerce L1 y no sirve para juzgar estas guardas. Ficheros: .../calle-esc-1/mut-all.txt, mt/*.txt, cnt/.",
+        "arreglo": "Un test dirigido para x2 (un caminante que anda delante no para al acorralado) y otro para x10 (el no acorralado se da la vuelta ante un acorralado de pie cuando le queda tramo detrás). Las ramas que no tienen efecto medible se quitan (penned 5 en la condición penClear, penned 6 en la de quedarse de pie y en la de apartarse), o se les da un caso que las ejerza. Si x5/x6 son equivalentes, se dice; si no, se quitan."
+       },
+       {
+        "titulo": "P3 empeora: grupos de 3–5 acorralados desconocidos de pie a 0,9 u (stopRoom) durante 13–26 s",
+        "gravedad": "importante",
+        "donde": "step(): rama «if (grp < 0 && penStop)», cuyo segundo paro hace penStand «a penApart or not»; el test «dos acorralados sueltos…» solo exige penApart en el caso «con sitio»",
+        "evidencia": "Réplica con las semillas 301–360 (pp5 = dos quietos que no van juntos, a menos de 1,5 u, ≥ 5 s acumulados, a la vista). 8:00: base 14 (máximo 8,2 s), cb20cc8 10, 3df4426 26 (máximo 26,4 s). 13:00: base 7, cb20cc8 3, 3df4426 8 (máximo 21,6 s). Los pares nuevos son grupos: por ejemplo, en la semilla 310 los adultos 6, 7, 10 y 19 dan 5 pares de 16 s, y en la 342 los adultos 9, 13, 14 y 19, otros 5 pares de 15,6 s. La traza WHO de la semilla 216 en el árbol: los adultos 13 (penned 0) y 18 (penned 2) se quedan de pie en el mismo fotograma (t = 24,1) en 0,55 y 0,19, y 19 está en 0,91: tres desconocidos a 0,9 u, a la vista, durante 17 s, con penApart = 1,6 u. En el navegador, mi tanda (n = 6+6) da en Nara 8:00 un stPair de 0 frente a 2 de la base; la del ingeniero (n = 12) daba 7 frente a 1. En los recortes ampliados de Nara 8:00 (ov/zoom/mine-t30, t44) no veo a nadie apilado: se lee como gente esperando en fila. Ficheros: .../calle-esc-1/pp/*.txt, who/tree-216.txt, ov/sum5.txt.",
+        "arreglo": "Pasar el umbral del segundo paro de stopRoom a penApart: el acorralado se queda donde no tiene a nadie quieto a menos de penApart. Si no cabe y nadie lo ve, penIn; si lo ven, se declara la cifra. Añadir al test el caso «sin sitio» con la cota penApart, o declararlo con su cifra. Hoy cambia 0,0 u (apilados) por 0,9 u (en fila): es mejor a la vista, pero P3 no se cumple."
+       },
+       {
+        "titulo": "L2 sin hacer: caminantes de pie ≥ 20 s muy por encima de la base; la tabla de diagnóstico se sostiene",
+        "gravedad": "declarar",
+        "donde": "Acorralados de clase (ii)",
+        "evidencia": "Réplica 301–360. stand20 a las 8:00: base 0, cb20cc8 18, árbol 19 (máximo 26,7 s). A las 13:00: base 0, cb20cc8 13, árbol 17 (máximo 23 s). En el navegador, Nara 8:00 (n = 6+6): 5 frente a 0 de la base, máximo 25,2 s a la vista, todos vivos (chgMin 8, frzMax 2,6). Mi clasificación de los 36 episodios de las semillas propias da 36 de 36 en la clase (ii), igual que la suya. Al elegir 5 al azar, los niños llegaron al camino 3,6–3,9 s (8:00) o 0,4 s (13:00) después de que naciera el adulto, a 7–13 u, y casi siempre sin verse. Eso es en parte un artefacto del arranque de la réplica, donde todos nacen a la vez. Fichero: .../calle-esc-1/rep/tree/epis-r*.json.",
+        "arreglo": "Ninguno en esta vuelta. Declarar la cifra y el porqué: ninguna regla barata limpia."
+       },
+       {
+        "titulo": "L4: Tokio y Takayama tienen más pares quietos (< 1,5 u, ≥ 5 s) que la base",
+        "gravedad": "declarar",
+        "donde": "Vida de la calle de cb20cc8 (las trazas son idénticas a v11)",
+        "evidencia": "Navegador, n = 6+6 intercalado. Tokio 8:00: 1 (5,2 s) frente a 0. Tokio 13:00: 4 (14 s) frente a 2 (5,8 s). Takayama 8:00: 2 (5,4 s) frente a 0. Takayama 13:00: 1 (7,4 s) frente a 0. Nagoya y Dōtonbori: 0 frente a 0. A menos de 0,4 u no hay ningún par en ningún árbol. No he clasificado caso a caso quiénes son. Fichero: .../calle-esc-1/ov/sum5.txt.",
+        "arreglo": "Declararlo con la cifra; si hace falta, clasificarlo en otra vuelta."
+       },
+       {
+        "titulo": "L5 sin hacer: siguen los tres casos de adulto a 0,920–0,948 u de un niño en el mismo camino",
+        "gravedad": "declarar",
+        "donde": "Adulto apartado esperando junto a un niño apartado",
+        "evidencia": "Barrido esck4, 2160 recorridos por árbol. Árbol = cb20cc8 exactamente: Ginza 8,2 h, 15 km/h, semilla 3, 0,920 u; Fukuoka 14,5 h, 0 km/h, semilla 6, 0,948 u; Susukino 7,5 h, 0 km/h, semilla 9, 0,921 u (los tres en el mismo camino, aside 1,00 / 0,89–0,90). A eso se suman 3 entre caminos (0,921–0,926). La base publicada tiene un caso en el mismo camino en Nagoya, 14,2 h, 15 km/h, semilla 12: 0,709 u, que cb20cc8 y el árbol ya no tienen, además de 6 entre caminos (0,921–0,927). Ningún adulto queda a menos de 0,9 u en el árbol. Ficheros: .../calle-esc-1/k4/sw-*.txt.",
+        "arreglo": "Declararlo junto a los casos entre caminos de la base."
+       }
+      ],
+      "medidas": [
+       {
+        "que": "Réplica Nara 8:00: pares de dos acorralados a < 0,4 u ≥ 1 s",
+        "antes": "cb20cc8 19 (máximo 11,2 s); base 0",
+        "valor": "0",
+        "n": "60 semillas propias (301–360)",
+        "fuente": ".../final12/calle-esc-1/rep/{base,v11,tree}/r0-*.txt (agg.py)"
+       },
+       {
+        "que": "Réplica Nara 13:00: pares de dos acorralados a < 0,4 u ≥ 1 s",
+        "antes": "cb20cc8 6",
+        "valor": "0",
+        "n": "60",
+        "fuente": "rep/*/r1-*.txt"
+       },
+       {
+        "que": "Réplica: pares a < 0,4 u ≥ 5 s acumulados, 8:00 / 13:00 (más largo)",
+        "antes": "base 62 / 30 (24 s); cb20cc8 4 / 0 (13,8 s)",
+        "valor": "1 / 0 (5,2 s, semilla 306, ya en cb20cc8)",
+        "n": "60+60",
+        "fuente": "rep/"
+       },
+       {
+        "que": "Réplica: van y vienen (pacing), 8:00 / 13:00",
+        "antes": "base 53 / 25; cb20cc8 0 / 0",
+        "valor": "0 / 0",
+        "n": "60+60",
+        "fuente": "rep/"
+       },
+       {
+        "que": "Réplica: vueltas por episodio de acorralado (máximo; episodios > 3)",
+        "antes": "cb20cc8 2; 0",
+        "valor": "2; 0 (72 episodios)",
+        "n": "60+60",
+        "fuente": "rep/ (penTurnMax, penTurnGt3)"
+       },
+       {
+        "que": "Réplica: pp5 (dos quietos que no van juntos, < 1,5 u, ≥ 5 s), 8:00 / 13:00 (más largo)",
+        "antes": "base 14 / 7 (8,2 s); cb20cc8 10 / 3",
+        "valor": "26 / 8 (26,4 s)",
+        "n": "60+60",
+        "fuente": "rep/, pp/*.txt"
+       },
+       {
+        "que": "Réplica: stand20, 8:00 / 13:00 (más largo)",
+        "antes": "base 0 / 0; cb20cc8 18 / 13",
+        "valor": "19 / 17 (26,7 / 23 s)",
+        "n": "60+60",
+        "fuente": "rep/"
+       },
+       {
+        "que": "Réplica: fracción que se mueve, 8:00 / 13:00",
+        "antes": "base 0,4289 / 0,4379",
+        "valor": "0,4183 (0,975×) / 0,4139 (0,945×)",
+        "n": "60+60",
+        "fuente": "rep/"
+       },
+       {
+        "que": "Réplica: vistos por fotograma y giros por persona y minuto, 8:00",
+        "antes": "base 16,52 / 9,82; cb20cc8 15,63 / 4,62",
+        "valor": "15,63 / 4,63",
+        "n": "60",
+        "fuente": "rep/"
+       },
+       {
+        "que": "Réplica: aparecen / se van a la vista; adulto a < 0,9 u de un niño",
+        "antes": "base 0/0; 0",
+        "valor": "0/0; 0 (kidMin 0,951)",
+        "n": "120",
+        "fuente": "rep/"
+       },
+       {
+        "que": "Semilla 216, Nara 8:00 (réplica): par 10-13",
+        "antes": "cb20cc8 11,6 s acumulados, 10 s seguidos, a 0,0 u",
+        "valor": "0 pares ≥ 5 s; en cambio 13, 18 y 19 de pie a 0,9 u durante unos 17 s",
+        "n": "1",
+        "fuente": "who/{v11,tree,base}-216.txt"
+       },
+       {
+        "que": "Navegador Nara 8:00: ov5 / pace / stPair / stand20 / mov / vistos",
+        "antes": "base 7 / 3 / 2 (10,6 s) / 0 / 0,41 / 15,76",
+        "valor": "0 / 0 / 0 / 5 (máximo 25,2 s; chgMin 8, frzMax 2,6) / 0,40 / 16,37",
+        "n": "6+6 intercalado (9865/9866, carga 14→5)",
+        "fuente": ".../calle-esc-1/ov/sum5.txt, summary5.json"
+       },
+       {
+        "que": "Navegador Nara 13:00: ov5 / pace / stPair / vistos",
+        "antes": "base 4 / 3 / 1 / 14,9",
+        "valor": "0 / 0 / 0 / 14,01 (−6 %)",
+        "n": "6+6",
+        "fuente": "ov/sum5.txt"
+       },
+       {
+        "que": "Navegador Tokio 8:00 / 13:00: stPair (más largo)",
+        "antes": "base 0 / 2 (5,8 s)",
+        "valor": "1 (5,2 s) / 4 (14 s)",
+        "n": "6+6",
+        "fuente": "ov/sum5.txt"
+       },
+       {
+        "que": "Navegador Nagoya, Dōtonbori y Takayama (8 y 13): ov5, frz, aparecen/se van, adulto–niño < 0,9 u, stand20",
+        "antes": "base: 0, 0,6, 0:0, 0; Takayama 8:00 con stand20 3 (33,8 s)",
+        "valor": "0, ≤ 0,6, 0:0, 0, 0; stPair: Takayama 2 y 1 frente a 0, el resto 0",
+        "n": "6+6",
+        "fuente": "ov/sum5.txt"
+       },
+       {
+        "que": "Navegador: vistos por fotograma a las 13:00, árbol frente a base",
+        "valor": "Nara −6 %, Tokio +3 %, Nagoya −6 %, Dōtonbori +3 %, Takayama −2 %",
+        "n": "6+6",
+        "fuente": "ov/sum5.txt"
+       },
+       {
+        "que": "Trazas con la vida apagada y solo niños frente a 029219f (abierto y real)",
+        "valor": "idénticas byte a byte (cmp), 4 de 4 ficheros de 288 recorridos",
+        "n": "288 × 4",
+        "fuente": ".../calle-esc-1/tr/"
+       },
+       {
+        "que": "Trazas con la vida encendida: divergentes de cb20cc8 / de 029219f",
+        "valor": "0 / 228 (abierto), 0 / 226 (real). Real por estación: fukuoka 18, ginza 21, kamakura 13, kawasaki 24, nagoya 24, nara 17, shinsekai 23, susukino 15, takayama 24, tokyo 23, yokohama 24",
+        "n": "288",
+        "fuente": "tr/cmp-base-*.txt"
+       },
+       {
+        "que": "Mutantes contra los 4 ficheros de la calle",
+        "valor": "65 de 65 suyas mueren; de 13 mías, 3 mueren y 10 sobreviven",
+        "n": "78",
+        "fuente": ".../calle-esc-1/mut-all.txt, tools/mutE.py"
+       },
+       {
+        "que": "Llamadas a penAhead en el banco de Nara (14 436 fotogramas)",
+        "valor": "70 983 a las 8:00 (4,9 por fotograma) y 51 988 a las 13:00 (3,6), cada una un bucle de cap; en 120 recorridos, unas 4 por fotograma",
+        "n": "4 semillas; 120 recorridos",
+        "fuente": "cnt/, tools/escCnt.ts"
+       },
+       {
+        "que": "Estados nuevos en 120 recorridos de la réplica: entradas a 5/6, segundos paros, giros de no acorralados ante un acorralado",
+        "valor": "to56 4+13, stop56 4+13, p0 8+22, rama penClear de 5 = 0, paso de 5 a 6 = 0",
+        "n": "120",
+        "fuente": "cnt/"
+       },
+       {
+        "que": "npcLife.test.ts, por parejas",
+        "antes": "cb20cc8 23,4 / 22,8 s",
+        "valor": "32,6 / 32,6 s; quitando la llamada para penned 0: 22,85 / 22,92 s",
+        "n": "2+2+2",
+        "fuente": "salida en consola (carga 3–15)"
+       },
+       {
+        "que": "Batería completa (node --test / npm test)",
+        "antes": "base 28,1 / 29,7 s; cb20cc8 32,0 / 30,7 / 30,8 s",
+        "valor": "1242 tests, 0 fallos; 65,4 (carga 14), 38,7, 41,0, 40,8, 41,0, 37,6, 37,7 s",
+        "n": "7",
+        "fuente": "npmtest-*.log, npmtest3-*.log, nt-*.log, nt2-*.log"
+       },
+       {
+        "que": "streetOverlap.test.ts, por parejas",
+        "antes": "cb20cc8 3,63 / 3,63 s",
+        "valor": "5,42 / 5,47 s; los 7 tests nuevos suman 0,40 s (el más caro, 0,15 s)",
+        "n": "2+2",
+        "fuente": "nt-tree.log"
+       },
+       {
+        "que": "npcSweeps all",
+        "antes": "base: aside pairs 232 560, wrongSide 0, stillSlides 0; noside turns 553, rapid 0; home 18/16; shuttle 1/21",
+        "valor": "rc 0: aside 233 595 / 0 / 0; noside 554 / 0; home 18/16; shuttle 1/21",
+        "n": "1",
+        "fuente": ".../calle-esc-1/sweeps.txt"
+       },
+       {
+        "que": "Barrido de adulto no maestro a < kidRoom de un niño (esck4)",
+        "antes": "base: 7 casos, uno en el mismo camino a 0,709 u (Nagoya); cb20cc8: 6",
+        "valor": "6, idénticos a cb20cc8; 3 en el mismo camino, a 0,920 / 0,921 / 0,948",
+        "n": "2160 recorridos por árbol",
+        "fuente": "k4/sw-*.txt"
+       }
+      ],
+      "objetivos": [
+       {
+        "objetivo": "P1: 0 pares de dos acorralados a < 0,4 u ≥ 1 s (réplica, 60 semillas, 8:00 y 13:00)",
+        "cumple": "sí",
+        "cifra": "0 / 0 (cb20cc8 19 / 6), semillas 301–360"
+       },
+       {
+        "objetivo": "P1: pares a < 0,4 u ≥ 5 s ≤ 1 en total y ninguno > 8 s",
+        "cumple": "sí",
+        "cifra": "1 (semilla 306, 5,2 s, heredado de cb20cc8); 0 de más de 8 s"
+       },
+       {
+        "objetivo": "L1: como mucho 3 vueltas por episodio y ningún vaivén",
+        "cumple": "sí",
+        "cifra": "máximo 2 vueltas en 72 episodios; 0 van y vienen en la réplica y en el navegador"
+       },
+       {
+        "objetivo": "P2: como mucho 1 par ≥ 5 s en los 12 casos de Nara y ninguno entre acorralados (navegador, n ≥ 6)",
+        "cumple": "sí",
+        "cifra": "0 frente a 11 de la base (8:00 7, 13:00 4), n = 6+6"
+       },
+       {
+        "objetivo": "P2: como mucho 1 caminante que vaya y venga",
+        "cumple": "sí",
+        "cifra": "0 frente a 6 de la base"
+       },
+       {
+        "objetivo": "P3: pares de dos quietos que no van juntos a < 1,5 u ≥ 5 s en Nara, no más que la base",
+        "cumple": "no",
+        "cifra": "Réplica 26 frente a 14 (8:00) y 8 frente a 7 (13:00), máximo 26,4 s. Navegador: en mi tanda 0 frente a 2 (n = 6); en la del ingeniero 7 frente a 1 (n = 12)"
+       },
+       {
+        "objetivo": "P4: atascados ≤ 6 a las 8:00",
+        "cumple": "sí",
+        "cifra": "still3u 6 frente a 3 de la base (n = 6), justo en el límite"
+       },
+       {
+        "objetivo": "P4: fracción que se mueve ≥ 0,92 × la de la base (réplica)",
+        "cumple": "sí",
+        "cifra": "0,975× (8:00), 0,945× (13:00)"
+       },
+       {
+        "objetivo": "P4: acorralados vivos",
+        "cumple": "sí",
+        "cifra": "navegador: chgMin 8 y frzMax 2,6 s en los 5 de pie ≥ 20 s"
+       },
+       {
+        "objetivo": "L2: de pie ≥ 20 s como mucho 6 en 12 cargas (Nara 8:00)",
+        "cumple": "no",
+        "cifra": "5 en 6 cargas (base 0); el ingeniero, 8 en 12"
+       },
+       {
+        "objetivo": "L2: de pie ≥ 20 s como mucho 30 en la réplica",
+        "cumple": "sí",
+        "cifra": "19 a las 8:00 y 17 a las 13:00 (base 0 / 0)"
+       },
+       {
+        "objetivo": "L3: todas las mutantes mueren (49 + las nuevas)",
+        "cumple": "en parte",
+        "cifra": "65 de 65 suyas mueren; de 13 nuevas mías, 10 sobreviven"
+       },
+       {
+        "objetivo": "L4: medir y declarar Tokio",
+        "cumple": "en parte",
+        "cifra": "Tokio 1 + 4 frente a 0 + 2 de la base (n = 6); sin clasificar quiénes son"
+       },
+       {
+        "objetivo": "L5 (opcional)",
+        "cumple": "no",
+        "cifra": "3 casos en el mismo camino a 0,920–0,948 u, como en cb20cc8"
+       },
+       {
+        "objetivo": "N6: otras estaciones, no más pares que la base, congelado ≤ 0,6 s, nadie aparece ni se va, adulto–niño ≥ 0,9 u, nadie de pie > 20 s",
+        "cumple": "en parte",
+        "cifra": "frz ≤ 0,6, 0:0, adulto–niño 0, stand20 0; stPair en Takayama 2 + 1 frente a 0"
+       },
+       {
+        "objetivo": "Vistos por fotograma a las 13:00 dentro de ±10 % de la base",
+        "cumple": "sí",
+        "cifra": "entre −6 % y +3 %"
+       },
+       {
+        "objetivo": "Contrato 1: trazas con la vida apagada y solo niños idénticas a 029219f",
+        "cumple": "sí",
+        "cifra": "idénticas byte a byte, abierto y real"
+       },
+       {
+        "objetivo": "Contrato 9: npm test < 45 s; un test nuevo < 1 s",
+        "cumple": "en parte",
+        "cifra": "37,6–41,0 s con carga 7–22 (cb20cc8 30,7–32,0); tests nuevos ≤ 0,15 s cada uno, pero penAhead añade unos 10 s"
+       }
+      ],
+      "comprobado": [
+       "Copias propias con git archive de 3df4426, cb20cc8 y 029219f en .../final12/calle-esc-1/{tree,v11,base}",
+       "Árbol servido por contenido: curl :5482 contiene «grp < 0 && penStop» y :5400 no contiene «penned»",
+       "git diff cb20cc8..3df4426: todos los bloques cambiados están después de update() (línea 3158). No toca el constructor, las declaraciones de campos, planStreetSpots, ObstacleGrid, Passengers.ts, Game.ts, streetPlanReference.ts ni los otros tests",
+       "npx tsc --noEmit OK; npm test 1242/1242 (7 ejecuciones de la batería)",
+       "Semilla 216 reproducida en cb20cc8 (10-13, 11,6 s) y corregida en el árbol (traza WHO)",
+       "Réplica de 60 semillas propias × 2 horas en tres árboles, con el recuento de vueltas por episodio añadido",
+       "pp5 detallado por par en tres árboles (pp/)",
+       "Tanda intercalada en el navegador 6+6, 10 casos por carga, Chrome headless con --mute-audio; recortes ampliados de Nara 8:00 a t = 30 y t = 44",
+       "Trazas de 288 recorridos: vida apagada y solo niños (abierto y real) idénticas; vida encendida comparada con cb20cc8 y 029219f",
+       "78 mutantes contra los 4 ficheros de la calle; las 10 supervivientes medidas en la réplica de 120 recorridos",
+       "Barrido esck4 de 2160 recorridos en tres árboles",
+       "npcSweeps all, rc 0",
+       "Instrumentación de llamadas a penAhead y de las transiciones a 5/6",
+       "Tiempos por parejas de npcLife.test.ts, streetOverlap.test.ts y la batería; la variante sin la llamada para penned 0 recupera el tiempo",
+       "Clasificación propia de los 36 episodios de pie ≥ 20 s (todos de la clase ii)",
+       "Servidor 5482 y Chrome 9865/9866 parados; ningún puerto mío escuchando ni procesos míos vivos"
+      ],
+      "noComprobado": [
+       "checkWorld en las cuatro estaciones: no lo ejecuté. Por el diff, solo cambian métodos de la clase dinámica StreetLife",
+       "Identidad del plan en las 12 configuraciones contra pd-new: no rehice el volcado. Solo me apoyo en el diff y en el test de referencia del plan, que pasa dentro de npm test",
+       "Colegiales a su hora en el navegador (8:30 sí, 20:00 y 22:00 no): solo a través de los tests de npm test que lo cubren",
+       "Duración de npm test con la máquina en reposo: todas mis medidas son con carga 3–22; queda para el integrador",
+       "Qué son los pares quietos de Tokio y Takayama (acorralados, paradas cortas o plantados del plan): no los clasifiqué",
+       "Nara 8:00 con n = 12+12 para L2: solo hice 6+6",
+       "Clasificación de L2 en el navegador caso a caso"
+      ]
+     }
+    },
+    {
+     "vuelta": 2,
+     "sha": "66e10d1",
+     "esceptico": {
+      "veredicto": "integrar con arreglos",
+      "resumen": "He revisado 66e10d1 (rama rc/npc-v12-calle) contra la base 029219f (servida en :5400) y contra cb20cc8. Serví una copia del árbol en :5482 y comprobé por contenido que era ese árbol: el streetLife.ts servido contiene `penStandN` 4 veces y el de :5400, 0. Al terminar paré mi vite y mis Chrome; los puertos 5482 y 9865–9868 quedan libres. La carga de la máquina estuvo entre 1,2 y 13,3 durante la revisión.\n\n**Lo que se sostiene**\n- **L1, el apilado de la semilla 216, está arreglado.** En cb20cc8 los adultos 10 y 13 quedan a < 0,4 u durante 11,6 s; en el árbol, 0 pares. En su lugar, los cuatro acorralados quedan de pie en fila a 0,9–1,6 u.\n- **Réplica con 60 semillas propias (501–560):**\n  - Pares a < 0,4 u ≥ 5 s: 1 + 1, frente a 66 + 29 de la base.\n  - Van y vienen: 0.\n  - Vueltas por episodio: como mucho 2.\n  - Fracción que se mueve: 0,960× y 0,968× la de la base.\n  - Nadie aparece ni se va a la vista, y ningún adulto queda a < 0,95 u de un niño.\n- **Navegador, 6 + 6 cargas intercaladas por estación:**\n  - Ningún par a < 0,4 u ≥ 5 s en las 10 estaciones-hora; la base tiene 7 en Nara 8:00 y 2 en Nara 13:00.\n  - Ningún caminante que vaya y venga (base: 8 + 6).\n  - Nara 8:00: 0 caminantes de pie ≥ 20 s. Nara 13:00: 1, de 20,8 s, vivo.\n  - Congelado máximo 0,6 s, igual que la base. Nadie nace ni desaparece a la vista. Ningún adulto a < 0,9 u de un niño.\n- **Mutantes:** mueren sus 74 de 74, incluidas las dos de L3 (pen4GroupAsLone en el test 54, group4NoTurn en el 53).\n- **Contratos:** se cumplen.\n  - Trazas con la vida apagada y solo con niños idénticas a 029219f (0 de 288, plan real y abierto).\n  - Con la vida encendida divergen 226 de 288 (real) y 228 (abierto) frente a 029219f, y 0 frente a cb20cc8.\n  - checkWorld idéntico en las cuatro estaciones.\n  - npm test: 1248 de 1248, tres veces, en unos 29,4 s.\n  - tsc OK; npcSweeps OK.\n  - El plan, la rejilla, el constructor y las declaraciones de campos no cambian: el código anterior a la clase es idéntico a cb20cc8.\n\n**Lo que falta**\n1. **Cinco de mis 9 mutantes nuevos sobreviven** a los cuatro ficheros de la calle.\n   - Uno tiene efecto medible: penAhead sin la rama STAND (`e2AheadNoStand`) cambia pp5 de 37 a 24 y stand20 de 18 a 20. Va contra la regla 11.\n   - Los otros cuatro no tienen efecto en 120 recorridos: `e2AheadZero`, `e2NoMoveCheck`, `e2AheadNoHold` y `e2StopGrpRedundant` (este último es equivalente).\n2. **P1 no se cumple del todo en mis semillas.** Hay 2 pares de acorralados a < 0,4 u ≥ 1 s (1,0 y 1,2 s, semilla 535). Los causa un «grupo de uno» (grp ≥ 0 sin compañero) que atraviesa a dos acorralados de pie, porque penAhead solo se aplica con grp < 0. Es raro: 1 de 120 recorridos. Ya pasaba en cb20cc8.\n3. **P3 empeora en la réplica:** pp5 a las 8:00 es 37 en el árbol, 10 en cb20cc8 y 11 en la base. En el navegador no se ve (stPair de Nara 8:00: 0 frente a 1 de la base), y la métrica amplia de la réplica (stPair5) también mejora: 262 frente a 304. El ingeniero lo declara; la cifra con mis semillas es peor que la suya (26).\n4. **Declarar:**\n   - L2: stand20 18 / 8 en la réplica (máximo 39,4 s); todos son de clase (ii).\n   - L4: en mi tanda, Tokio queda igual que la base. Lo de la vuelta anterior era ruido.\n   - L5: sin cambios.\n   - Gente vista en Nara 8:00, en el navegador: −17 % en esta tanda (en la réplica, −5,5 %, que ya traía cb20cc8).",
+      "hallazgos": [
+       {
+        "titulo": "Una guarda nueva con efecto medible y sin test: la rama STAND de penAhead (mutante e2AheadNoStand sobrevive)",
+        "gravedad": "importante",
+        "donde": "src/game/streetLife.ts, penAhead(): `if (j === i || (k !== WALK && k !== STAND)) continue` y `const sj = k === STAND ? this.spot[j] : -1`",
+        "evidencia": "El mutante cambia la condición por `if (j === i || k !== WALK) continue`, de modo que se ignora a los plantados del plan. Sobrevive a streetOverlap, streetLife, npcLife y npcLife2 (mut-all.txt).\n\nEn la réplica (semillas 501–560, REC 0/1; rep/mutants-effect.txt) cambia:\n- pp5: de 37 / 10 a 24 / 5;\n- stand20: de 18 / 8 a 20 / 8;\n- pairs5 a las 8:00: de 1 a 2.\n\nDifieren 52 + 19 líneas de pares. Es decir, la guarda tiene efecto y ningún test la ejerce, contra la regla 11 de la casa. Ficheros: .../final12/calle-esc-2/mut-all.txt y rep/m-e2AheadNoStand/.",
+        "arreglo": "Un test dirigido en penWorld: un acorralado (penned 2 o 4) que anda hacia un plantado del plan (STAND en una plaza del camino) se para a stopRoom de él y no lo atraviesa. Debe fallar con e2AheadNoStand. Si se decide que no debe pararse ante los STAND (el mutante baja pp5), quitar la rama y volver a medir."
+       },
+       {
+        "titulo": "Cuatro condiciones nuevas sin efecto medible (los mutantes sobreviven y la réplica sale idéntica)",
+        "gravedad": "menor",
+        "donde": "step(): `p !== was &&` en la condición de penAhead; `if (grp < 0 && penStop)` (penStop solo se pone con grp < 0, así que es redundante); en penAhead, `ahead <= 0` frente a `< 0` y `&& !this.hold[j]`",
+        "evidencia": "e2NoMoveCheck, e2StopGrpRedundant, e2AheadZero y e2AheadNoHold sobreviven a los cuatro ficheros. Sus líneas WW/PP/PAIR/PENPAIR en la réplica de 120 recorridos son idénticas a las del árbol (rep/m-*/). e2StopGrpRedundant es equivalente por construcción.",
+        "arreglo": "Quitar `grp < 0 &&` de `if (grp < 0 && penStop)`. Para las otras tres, un test dirigido (por ejemplo, uno parado con hold = 1 y pauseT = 0 delante de un acorralado; o dos en la misma posición exacta) o quitarlas, verificando que las 288 trazas y la réplica no cambian."
+       },
+       {
+        "titulo": "P1: un «grupo de uno» acorralado atraviesa a dos acorralados de pie (2 pares a < 0,4 u ≥ 1 s en mis semillas)",
+        "gravedad": "menor",
+        "donde": "step(): la condición de penAhead exige `this.grp[i] < 0`; un caminante con grp ≥ 0 cuyo compañero ya no está anda como grupo y no pregunta a nadie",
+        "evidencia": "Réplica de las semillas 501–560 a las 8:00: penPair1 = 2. Los dos son de la semilla 535: adultos 14-18 durante 1,0 s y 7-18 durante 1,2 s. La traza (s216/t535.txt y la consulta GRPQ) muestra que el adulto 18 es el único miembro de grp 3 en todo el anillo.\n- En penned 2, anda de 1,09 a 0,01 atravesando a 7 (de pie en 0,46).\n- Se da la vuelta (penned 4) y vuelve atravesando a 7 y a 14 (de pie en 1,10).\n- Se queda de pie en 1,55.\n\nFrecuencia: 1 recorrido de 120 (solo.txt). cb20cc8 tenía el mismo caso (PENPAIRS 535) y 23 pares más. A las 13:00, 0. El ingeniero midió 0 en sus 240 recorridos.",
+        "arreglo": "Tratar como suelto al grupo sin otro miembro WALK (por ejemplo, `grp < 0 || groupSize(grp) === 1` en la condición de penAhead y de penStop), con un test penWorld de un grupo de uno que no atraviesa a un acorralado de pie. Si no compensa, declarar la cifra (2 de 1,0–1,2 s en 60 semillas)."
+       },
+       {
+        "titulo": "P3 en la réplica: pp5 a las 8:00 es 3,4 veces la base con mis semillas (37 frente a 11); en el navegador no aparece",
+        "gravedad": "declarar",
+        "donde": "Acorralados de pie en fila a stopRoom (0,9 u) junto a la valla de Nara (camino 999)",
+        "evidencia": "Réplica de las semillas 501–560: pp5 a las 8:00 es base 11 (máximo 9,2 s), cb20cc8 10 y árbol 37 (máximo 27 s); a las 13:00, 9 / 3 / 10.\n\nLa métrica amplia de pares quietos (stPair5) es base 304, cb20cc8 260 y árbol 262 (rep/summary-501-560.txt).\n\nSemilla 216 en el árbol: los adultos 10, 19, 13 y 18 quedan de pie en 1,55 / 0,91 / 0,55 / 0,19 (separaciones de 1,6, 0,9 y 0,9 u), a la vista, de t = 24 a t > 40 s (s216/tree.txt).\n\nNavegador, 6 + 6, Nara 8:00 (ov/sum5.txt): stPair 0 en el árbol frente a 1 (6,6 s) en la base. En los recortes ampliados (ov/zoom/mine-t44, mine-t54 frente a int-t44) no hay nadie apilado: se lee como gente esperando junto a la valla.",
+        "arreglo": "Ninguno en esta vuelta; declarar las dos cifras. Con mis semillas es peor que con las del ingeniero (26 / 8)."
+       },
+       {
+        "titulo": "L2: de pie ≥ 20 s en la réplica, todos de clase (ii); en el navegador, dentro del tope",
+        "gravedad": "declarar",
+        "donde": "Acorralados de pie en Nara (camino 999)",
+        "evidencia": "Réplica de las semillas 501–560: stand20 = 18 a las 8:00 (máximo 39,4 s) y 8 a las 13:00 (máximo 27,1 s), frente a 0 / 1 de la base. Clasifiqué los 26 episodios (epis-r*.json): los 26 son de clase (ii), con los niños entrando en el camino entre 0,4 y 3,7 s después de que naciera el adulto, que nace en los fotogramas 1–2 por el arranque de la réplica. La tabla del ingeniero se sostiene.\n\nNavegador, 6 cargas: Nara 8:00 da 0 (máximo de pie 17,6 s); Nara 13:00 da 1 (20,8 s, 9 cambios de postura, congelado máximo 2,4 s).",
+        "arreglo": "Declarar. El máximo de la réplica (39,4 s) es mayor que el que daba el ingeniero (33,5 s)."
+       },
+       {
+        "titulo": "Gente vista por fotograma en Nara 8:00, en el navegador: −17 % en esta tanda",
+        "gravedad": "declarar",
+        "donde": "Nara, vida de la calle",
+        "evidencia": "ov/sum5.txt, n = 6 + 6: árbol 14,52 [11,98–16,57] frente a base 17,48 [16,52–18,83]; Nara 13:00, 13,95 frente a 14,73 (−5 %). En la tanda anterior, sobre 3df4426, el árbol tenía 16,37 frente a 15,76 de la base, y la base varía de 15,76 a 17,48 entre tandas. En la réplica, árbol y cb20cc8 tienen 15,51 frente a 16,42 de la base (−5,5 %), así que no lo añade este commit. La fracción que se mueve en el navegador, Nara 8:00: 0,30 frente a 0,39 (con mucha dispersión: 0,08–0,41 frente a 0,13–0,60).",
+        "arreglo": "Ninguno. Si el integrador lo necesita, más cargas en Nara 8:00 (n = 12 + 12)."
+       }
+      ],
+      "medidas": [
+       {
+        "que": "Semilla 216, REC 0 (Nara 8:00): pares a < 0,4 u ≥ 5 s",
+        "antes": "cb20cc8: 10-13 durante 11,6 s acumulados (10,0 s seguidos); PENPAIR 10-13 9,0 s",
+        "valor": "Árbol: 0 pares; 4 acorralados de pie a 0,9–1,6 u entre sí",
+        "fuente": ".../final12/calle-esc-2/s216/cb.txt y tree.txt",
+        "n": "1 recorrido"
+       },
+       {
+        "que": "Réplica Nara 8:00 (REC 0), semillas 501–560: pairs5 / penPair1 / pacing / stand20 (máx.) / pp5 (máx.) / stPair5 / movFrac / vistos / giros por persona y minuto / kid09",
+        "antes": "Base 66 / 0 / 70 / 0 (12,5 s) / 11 (9,2) / 304 / 0,4405 / 16,42 / 11,15 / 0. cb20cc8 3 / 23 / 0 / 15 (39,4) / 10 / 260 / 0,4264 / 15,52 / 4,67 / 0",
+        "valor": "1 / 2 / 0 / 18 (39,4) / 37 (27,0) / 262 / 0,4227 (0,960×) / 15,51 / 4,75 / 0",
+        "fuente": ".../final12/calle-esc-2/rep/summary-501-560.txt",
+        "n": "60"
+       },
+       {
+        "que": "Réplica Nara 13:00 (REC 1), semillas 501–560: los mismos campos",
+        "antes": "Base 29 / 0 / 29 / 1 (24,0) / 9 / 239 / 0,4409 / 15,34 / 5,36. cb20cc8 1 / 4 / 0 / 9 (41,5) / 3 / 176 / 0,4265",
+        "valor": "1 / 0 / 0 / 8 (27,1) / 10 (19,2) / 176 / 0,4269 (0,968×) / 14,57 / 4,11",
+        "fuente": "rep/summary-501-560.txt",
+        "n": "60"
+       },
+       {
+        "que": "Vueltas por episodio de acorralado en la réplica (máximo; episodios con más de 3)",
+        "valor": "8:00: máximo 2 en 61 episodios, 0 con más de 3. 13:00: máximo 2 en 26 episodios, 0 con más de 3",
+        "fuente": "rep/summary-501-560.txt",
+        "n": "120"
+       },
+       {
+        "que": "Navegador, tanda intercalada árbol (:5482) / base (:5400), 60 s a 5 Hz desde la cabina: pares a < 0,4 u ≥ 5 s, árbol frente a base",
+        "valor": "Árbol 0 en las 10 estaciones-hora. Base: Nara 8:00 7 (máx. 7,6 s), Nara 13:00 2 (5,6 s), resto 0",
+        "fuente": ".../final12/calle-esc-2/ov/sum5.txt, runs/F-*.json",
+        "n": "6 + 6 cargas por estación-hora (12 cargas por árbol)"
+       },
+       {
+        "que": "Navegador: quietos que no van juntos a < 1,5 u ≥ 5 s (stPair), árbol / base",
+        "valor": "Nara 8:00 0 / 1 (6,6 s); Nara 13:00 0 / 0; Tokio 8:00 0 / 0; Tokio 13:00 1 (5,6 s) / 1 (6 s); Nagoya 8:00 0 / 0; Nagoya 13:00 1 (6,2 s) / 0; Dōtonbori 0 / 0; Takayama 8:00 2 (8,2 s) / 0; Takayama 13:00 1 (7,4 s) / 2 (6,4 s). Total: 6 / 4",
+        "fuente": "ov/sum5.txt",
+        "n": "6 + 6"
+       },
+       {
+        "que": "Navegador: caminantes que van y vienen / de pie ≥ 20 s / de pie más largo / congelado máximo, Nara",
+        "valor": "Nara 8:00: 0 / 0 / 17,6 s / 0,4 s (base 8 / 0 / 5,2 s / 0,4 s). Nara 13:00: 0 / 1 (20,8 s, 9 cambios de postura, congelado 2,4 s) / 20,8 s / 0,4 s (base 6 / 0 / 4,8 s)",
+        "fuente": "ov/sum5.txt",
+        "n": "6 + 6"
+       },
+       {
+        "que": "Navegador: vistos por fotograma, árbol / base",
+        "valor": "Nara 8:00 14,52 / 17,48 (−17 %); Nara 13:00 13,95 / 14,73; Tokio 8:00 32,95 / 31,78; Tokio 13:00 28,88 / 32,52 (−11 %); Nagoya 13:00 20,92 / 21,17; Dōtonbori 13:00 17,39 / 19,01; Takayama 13:00 17,2 / 16,73",
+        "fuente": "ov/sum5.txt (carga 2,6 → 3,2 al empezar y al acabar; ov/load.txt)",
+        "n": "6 + 6"
+       },
+       {
+        "que": "Mutantes contra los cuatro ficheros de la calle",
+        "valor": "Sus 74: 74 mueren (pen4GroupAsLone en el test 54, group4NoTurn en el 53, todos los de mut4.py incluidos). Mis 9 nuevos: mueren 4 (e2Only2, e2NoPenStop, e2HalfRoom, e2AheadStandOnly) y sobreviven 5 (e2AheadNoStand, con efecto; e2AheadZero, e2NoMoveCheck, e2AheadNoHold y e2StopGrpRedundant, sin efecto)",
+        "fuente": ".../final12/calle-esc-2/mut-all.txt, tools/mutH.py, rep/mutants-effect.txt",
+        "n": "83 + árbol sin mutar"
+       },
+       {
+        "que": "Llamadas a penAhead, semillas 501–504, REC 0 / 1",
+        "valor": "4714 / 4366 en 14 436 fotogramas cada una (0,33 / 0,30 por fotograma; cada llamada recorre cap = 120 plazas)",
+        "fuente": "cnt.txt (tools/escCnt.ts)",
+        "n": "4 semillas × 2"
+       },
+       {
+        "que": "Trazas de búferes, 288 recorridos × 2400 fotogramas",
+        "valor": "Vida apagada y solo niños, frente a 029219f y a cb20cc8: 0 divergentes en el plan real y en el abierto. Vida encendida frente a 029219f: 226 (real) y 228 (abierto); real por estación: fukuoka 18, ginza 21, kamakura 13, kawasaki 24, nagoya 24, nara 17, shinsekai 23, susukino 15, takayama 24, tokyo 23, yokohama 24. Frente a cb20cc8: 0 de 288 en los dos planes",
+        "fuente": ".../final12/calle-esc-2/tr/cmp.txt",
+        "n": "288 × 12 comparaciones"
+       },
+       {
+        "que": "Barrido K4: adulto no maestro a < kidRoom (0,95) de un niño",
+        "antes": "Base: 116 muestras en 6 casos, mínimo 0,709 (Nagoya). cb20cc8: 97 muestras en 6 casos, mínimo 0,920",
+        "valor": "Árbol: 97 muestras en 6 casos, mínimo 0,920, los mismos que cb20cc8 (Ginza 8,2 h, 15 km/h, semilla 3: 0,920; Fukuoka 14,5 h, 0 km/h, semilla 6: 0,948; Susukino 7,5 h, 0 km/h, semilla 9: 0,921; más 3 entre caminos de 0,921–0,926). Ninguno por debajo de 0,9",
+        "fuente": ".../final12/calle-esc-2/k4/summary.txt, sw-tree-*.txt",
+        "n": "2160 recorridos por árbol"
+       },
+       {
+        "que": "npm test (árbol)",
+        "valor": "1248 de 1248, tres veces: 29,49 / 29,21 / 29,47 s (duration_ms); real 33,3 / 33,0 / 33,3 s, con carga 2,9 / 5,5 / 8,7. Los tests nuevos tardan ≤ 0,11 s cada uno",
+        "fuente": ".../final12/calle-esc-2/npmtest-{1,2,3}.log",
+        "n": "3"
+       },
+       {
+        "que": "npcSweeps all",
+        "antes": "Base: aside pairs 232 560, noside turns 553",
+        "valor": "rc 0, broken [] en los cuatro. aside: pairs 233 595, wrongSide 0, stillSlides 0. noside: turns 558, rapid 0. home 18/16. shuttle: turnsMax 1, resumed 21",
+        "fuente": ".../final12/calle-esc-2/sweeps.txt",
+        "n": "1"
+       }
+      ],
+      "objetivos": [
+       {
+        "objetivo": "P1: réplica de 60 semillas, Nara 8:00 y 13:00, 0 pares formados por dos acorralados a < 0,4 u ≥ 1 s acumulado",
+        "cumple": "en parte",
+        "cifra": "Mis semillas 501–560: 2 a las 8:00 (1,0 y 1,2 s, semilla 535, un grupo de uno que atraviesa a dos de pie) y 0 a las 13:00. cb20cc8: 23 / 4"
+       },
+       {
+        "objetivo": "P1: pares a < 0,4 u ≥ 5 s como mucho 1 en total y ninguno > 8 s",
+        "cumple": "en parte",
+        "cifra": "1 + 1 = 2 (5,0 s cada uno; ninguno > 8 s), frente a 66 + 29 de la base"
+       },
+       {
+        "objetivo": "P2: navegador, como mucho 1 par ≥ 5 s en los 12 casos (Nara 8:00/13:00 × 6) y ninguno entre dos acorralados; como mucho 1 caminante que vaya y venga",
+        "cumple": "sí",
+        "cifra": "0 pares, 0 que vayan y vengan (base: 9 pares y 14 que van y vienen)"
+       },
+       {
+        "objetivo": "P3: dos adultos de pie que no van juntos a < 1,5 u ≥ 5 s a la vista en Nara, no más que la base",
+        "cumple": "en parte",
+        "cifra": "Navegador: Nara 8:00 0 frente a 1; Nara 13:00 0 frente a 0. Réplica pp5: 37 frente a 11 (8:00) y 10 frente a 9 (13:00); stPair5: 262 frente a 304"
+       },
+       {
+        "objetivo": "P4: atascados ≤ 6 a las 8:00; fracción que se mueve ≥ 0,92× la de la base en la réplica; acorralados vivos",
+        "cumple": "sí",
+        "cifra": "movFrac 0,960× (8:00) y 0,968× (13:00). Van y vienen: 0. Los de pie ≥ 20 s en el navegador, vivos (9 cambios de postura, congelado 2,4 s). Atascados (still3u del navegador) en Nara 8:00: 2 frente a 9"
+       },
+       {
+        "objetivo": "L1: vueltas por episodio de acorralado ≤ 3, sin vaivén",
+        "cumple": "sí",
+        "cifra": "Máximo 2 vueltas en 87 episodios; 0 episodios con más de 3"
+       },
+       {
+        "objetivo": "L2: de pie ≥ 20 s ≤ 6 en las cargas del navegador de Nara 8:00 y ≤ 30 en la réplica",
+        "cumple": "sí",
+        "cifra": "Navegador: 0 en 6 cargas. Réplica: 18 (8:00) y 8 (13:00), máximo 39,4 s. No añade regla nueva (declarado)"
+       },
+       {
+        "objetivo": "L3: los dos mutantes de cb20cc8 (pen4GroupAsLone y group4NoTurn) mueren, y mueren todos los mutantes nuevos",
+        "cumple": "en parte",
+        "cifra": "Los dos de L3 mueren (tests 54 y 53); 74 de 74 de los suyos. De mis 9 nuevos sobreviven 5, uno con efecto (e2AheadNoStand)"
+       },
+       {
+        "objetivo": "L4: Tokio, pares de quietos a < 1,5 u ≥ 5 s no más que la base",
+        "cumple": "sí",
+        "cifra": "Tokio 8:00: 0 frente a 0. Tokio 13:00: 1 frente a 1 (n = 6 + 6). Lo de la vuelta anterior no se reproduce"
+       },
+       {
+        "objetivo": "L5 (opcional): los tres casos de adulto a 0,920–0,948 u de un niño",
+        "cumple": "no",
+        "cifra": "Sin cambios: los 6 casos de cb20cc8, mínimo 0,920; ninguno por debajo de 0,9"
+       },
+       {
+        "objetivo": "N6: Nagoya, Dōtonbori y Takayama a las 8:00 y 13:00: no más pares que la base; congelado ≤ 0,6 s; nadie aparece ni se va a la vista; ningún adulto a < 0,9 u de un niño; nadie de pie > 20 s; vistos a las 13:00 dentro de ±10 %",
+        "cumple": "sí",
+        "cifra": "Pares a < 0,4 u: 0 frente a 0. Congelado máximo 0,6 s. Apariciones 0:0. ak 0. De pie máximo 12,6 s. Vistos a las 13:00: Nagoya −1 %, Dōtonbori −8,5 %, Takayama +2,8 %. (Quietos a < 1,5 u: Takayama 8:00 2 frente a 0, Nagoya 13:00 1 frente a 0, Takayama 13:00 1 frente a 2)"
+       },
+       {
+        "objetivo": "Contratos: trazas sin vida y solo niños idénticas a 029219f; plan; checkWorld; npm test < 45 s; tsc; npcSweeps",
+        "cumple": "sí",
+        "cifra": "0 de 288 divergentes (×4). Código anterior a la clase idéntico a cb20cc8. checkWorld idéntico en las cuatro estaciones. 1248/1248 en unos 29,4 s, ×3. tsc rc 0. npcSweeps rc 0"
+       },
+       {
+        "objetivo": "Coste: llamadas por fotograma de las funciones nuevas",
+        "cumple": "sí",
+        "cifra": "penAhead: 0,30–0,33 llamadas por fotograma (cada una recorre 120 plazas); penStandN: un incremento dentro de la pasada que makeWay ya hace"
+       }
+      ],
+      "comprobado": [
+       "Copias de los tres árboles (66e10d1, cb20cc8 y 029219f) en .../final12/calle-esc-2/{tree,cb,base}. El árbol servido en :5482 se comprobó por contenido (penStandN aparece 4 veces y 0 en :5400).",
+       "Parcela: git diff cb20cc8..66e10d1 toca solo src/game/streetLife.ts (la clase y un campo nuevo justo antes del constructor) y test/streetOverlap.test.ts. Frente a 029219f se suma test/support/penWorld.ts. El código anterior a la clase (plan, ObstacleGrid, STREET_LIFE) es idéntico a cb20cc8.",
+       "Semilla 216 reproducida en cb20cc8 (par 10-13 de 11,6 s) y en el árbol (0 pares; fila de 4 a 0,9–1,6 u).",
+       "Réplica de 60 semillas propias (501–560) × 8:00 / 13:00 en base, cb20cc8 y árbol.",
+       "Clasificación de los 26 episodios de pie ≥ 20 s: todos de clase (ii).",
+       "Tanda de navegador intercalada: 6 + 6 cargas × 10 estaciones-hora. Recortes ampliados de Nara 8:00 (t = 24, 44, 54) de los dos árboles: nadie apilado.",
+       "83 mutantes contra los cuatro ficheros de la calle, y el efecto en la réplica de los 4 supervivientes no equivalentes.",
+       "Trazas de búferes: 18 conjuntos de 288 recorridos (3 árboles × 2 planes × 3 opciones).",
+       "Barrido K4 de 2160 recorridos en el árbol.",
+       "npm test ×3, tsc, npcSweeps all, checkWorld.",
+       "Llamadas a penAhead.",
+       "Procesos: paré vite (pid 83821 y sus hijos) y el monitor. Los puertos 5482 y 9865–9868 no escuchan; no queda ningún proceso mío."
+      ],
+      "noComprobado": [
+       "Colegiales a su hora (8:30 sí; 20:00 y 22:00 no): mi intento con kids.ts usaba mal su formato de salida. Lo apoyo en las trazas de solo niños, idénticas byte a byte a 029219f, y en que el navegador ve 5–7 niños a las 8:00 en Nara y Tokio. No medí 20:00 ni 22:00 en el navegador.",
+       "No repetí el volcado del plan en 12 configuraciones ni la rejilla: solo comprobé que el código anterior a la clase es idéntico a cb20cc8, que ya los tenía verificados.",
+       "No medí el tiempo de update() ni el de npcLife.test.ts por parejas; hay otra pista midiendo y la carga llegó a 13.",
+       "Tokio con n = 12 + 12 (L4): solo hice 6 + 6.",
+       "La cuota del barrido K4 en cb20cc8 la tomo del escéptico anterior (k4/sw-tree-*.txt de final11/calle-esc-2): 3 ficheros difieren byte a byte del mío, pero el resumen (casos y mínimos) coincide."
+      ]
+     }
+    },
+    {
+     "vuelta": 3,
+     "sha": "f943012",
+     "esceptico": {
+      "veredicto": "integrar con arreglos",
+      "resumen": "Revisé f943012 con mis propias semillas (701–760), en una copia del árbol servida en :5482. No lo integraría tal cual: queda un arreglo barato que hacer antes.\n\n**Lo que se sostiene:**\n- El caso de la semilla 216 está resuelto. En cb20cc8 se reproduce: 10-13 en penned, 9,0 s; par de 11,6 s. En f943012 da 0.\n- Los pares acorralados en mi réplica bajan de 9 + 7 (cb20cc8) a 1 + 0.\n- Navegador, tanda intercalada 6 + 6 en 10 casos: 0 pares ≥ 5 s, 0 caminantes que van y vienen, nadie aparece ni se va a la vista, congelado máximo 0,6 s.\n- Contratos intactos:\n  - trazas con la vida apagada y con solo niños, idénticas byte a byte a 029219f;\n  - con la vida encendida divergen 226 (plan real) y 228 (abierto) de 029219f, y 0 de cb20cc8;\n  - plan idéntico a cb20cc8;\n  - checkWorld idéntico en las cuatro estaciones;\n  - colegiales a su hora.\n- npm test: 1252 de 1252 en 31,1–32,0 s. tsc, build y npcSweeps salen bien.\n- Mueren los 84 mutantes del ingeniero.\n\n**Lo que falla:**\n1. **L1 no está cerrado.** En la semilla 760, a las 8:00, dos acorralados sueltos (11 y 18) se quedan de pie a 0,03 u, a la vista, 6,0 s seguidos. El mecanismo es nuevo y distinto del de la 216. El objetivo P1 era 0.\n2. **Un temblor de dirección nuevo.** La cadena penStop 2→4→5 gira dos veces en fotogramas consecutivos: 48 giros rápidos más que cb20cc8 a las 8:00 (la base tiene muchos más).\n3. **Una guarda con efecto y sin test.** El `continue` tras el bloque penStop: su mutante sobrevive a los cuatro ficheros de la calle y cambia la réplica.\n\nL2, L4 y L5 quedan como cifras a declarar.",
+      "hallazgos": [
+       {
+        "titulo": "L1 sigue abierto: un acorralado en penned 2 cruza el punto de otro acorralado de pie que tiene a menos de stopRoom, queda encajonado y se planta encima de él (0,03 u, 6,0 s seguidos, a la vista)",
+        "gravedad": "importante",
+        "donde": "src/game/streetLife.ts, penAhead(): `if (ahead < near || …) continue` con near = stopRoom/pitch para penned 2. Y step(), bloque `if (penStop)`: 2→4→5 y después penStand(i) sin preguntar quién hay en ese punto.",
+        "evidencia": "Réplica de node, mis semillas 701–760, REC 0 (Nara 8:00) y REC 1 (13:00).\n\n- Pares de acorralados a < 0,4 u durante ≥ 1 s: árbol 1 + 0; cb20cc8 9 + 7; base 0 (no tiene acorralados).\n- El par del árbol es el de la semilla 760, adultos 11 y 18, los dos sueltos, en el camino 999: 6,0 s seguidos y 7,6 s acumulados a < 0,4 u (PAIR 760 11-18 7.6 6.0).\n\nTraza (who/t760.txt y la traza WHOF/WHO de los fotogramas 3258–3276):\n- 11 se aparta (2), choca con 14 de pie en 2,36, gira 2→4→5 en tres fotogramas (53,72–53,75) y se queda de pie en 2,73.\n- 18 entra en penned 2 en 2,99, mirando hacia 11, a 0,26 posiciones (0,65 u < stopRoom). penAhead lo ignora («nearer than from») y 18 anda hasta 2,724.\n- Allí lo para el plantado del plan 10 (STAND en la posición 3, a 0,276, dentro de stopRoom). En el fotograma 3269 pasa a penned 4 (dirección +1), en el 3270 a 5 (dirección −1) y en el 3271 a penned 1, de pie a 0,006 posiciones de 11.\n- Los dos están a la vista (v) hasta t = 60.\n\nEn cb20cc8 la misma semilla termina con 11 en 1,72 y 18 en 1,08, separados. La semilla 216 sí queda arreglada: en cb20cc8, 10-13 en penned 9,0 s; en el árbol, 0. El ingeniero midió 0 en sus 360 recorridos; con otras 120 semillas sale 1.",
+        "arreglo": "Barato y con test en penWorld.\n\n**Arreglo:** en el bloque `if (penStop)`, antes de penStand(i), comprobar que nadie está de pie (penned 1, o STAND del plan) a menos de bodyR, o de stopRoom. Si lo hay:\n- si no lo ve nadie, penIn o release;\n- si lo ven, seguir andando hacia el lado donde haya hueco, una sola vez.\n\nO, en penned 2, no cruzar a uno de pie que está delante (bodyR ≤ ahead < stopRoom) salvo que, pasado él, haya un punto a penApart antes del siguiente quieto o del final del camino.\n\n**Test:** s de pie (penned 1) en 1; un plantado del plan en la plaza 2; un caminante a en penned 2 en 1,26 mirando hacia s. Que nunca quede a < 0,4 u de s durante ≥ 1 s. Debe fallar en f943012.\n\nDespués, repetir la réplica con 120 semillas propias."
+       },
+       {
+        "titulo": "Temblor de dirección: la cadena penStop gira dos veces en fotogramas seguidos (2→4→5) antes de quedarse de pie",
+        "gravedad": "menor",
+        "donde": "step(): bloque `if (penStop)` (2→4 y 4→5 con `this.dir[i] = -this.dir[i]`), cuando el que acaba de girar se para otra vez al fotograma siguiente",
+        "evidencia": "Métrica nueva (tools/escR.ts): giros de un adulto a la vista menos de 0,2 s después del giro anterior. Semillas 701–760:\n- árbol 101 (8:00) y 61 (13:00);\n- cb20cc8 49 y 54;\n- base 630 y 208.\n\nLos que añade el árbol a las 8:00 son 1 en penned 2, 36 en penned 4 y 11 en penned 5 (rep/rapid-tree-0.txt). Ejemplos en la semilla 760:\n- adulto 18: dirección −1 → +1 → −1 en los fotogramas 3268–3270, y después de pie;\n- adulto 11: 53,72 → 53,73 → 53,75.\n\nEl sprite cambia de lado durante un fotograma. La base publicada tiene muchos más giros rápidos, así que no empeora lo publicado, pero es un vaivén nuevo frente a cb20cc8.",
+        "arreglo": "Si el que acaba de pasar de 2 a 4 se para de nuevo antes de haber andado (por ejemplo, menos de bodyR desde el giro), que se quede de pie sin el segundo giro, mirando al lado contrario de los niños. Un test penWorld que cuente los cambios de dirección por episodio (como mucho uno en el encajonamiento)."
+       },
+       {
+        "titulo": "El `continue` tras el bloque penStop tiene efecto medible y ningún test lo cubre (sobrevive el mutante z2PenStopNoContinue)",
+        "gravedad": "menor",
+        "donde": "step(): `} else this.penStand(i)\\n            continue\\n          }` justo antes de `if (this.penned[i] === 4 && …childNear…)`",
+        "evidencia": "Sobrevive a streetOverlap, streetLife, npcLife y npcLife2 (mut/all.txt).\n\nCambia la réplica de las semillas 701–760 (rep/m-z2):\n- 8:00: pp5 de 30 a 28 y movFrac de 0,4234 a 0,4244;\n- 13:00: movFrac de 0,4192 a 0,4189, y el resto de la salida también cambia (hash distinto).\n\nOtros dos mutantes míos:\n- z3AheadNoRun cae en 5 tests de streetOverlap.\n- z8PennedAnyStop sobrevive, pero su réplica sale idéntica en los 120 recorridos: es equivalente.\n\nLos otros cinco mutantes nuevos míos caen todos: z1GateGt1, z4AheadAbs, z5StopOnly24, z6SoleNoSelf y z7Room2.",
+        "arreglo": "Un test dirigido en el que el que gira (2→4) no evalúe en el mismo fotograma la condición de quedarse de pie de penned 4. O quitar el `continue` y declarar el cambio de cifras."
+       },
+       {
+        "titulo": "P1, pares a < 0,4 u ≥ 5 s en la réplica: 5 con mis semillas (objetivo ≤ 1), ninguno de más de 8 s",
+        "gravedad": "declarar",
+        "donde": "Nara, camino 999 y paso de caminantes",
+        "evidencia": "Semillas 701–760.\n- Árbol: 3 a las 8:00 (712 4-12 de 5,0 s; 712 5-14 de 5,0 s; 760 11-18 de 7,6 s) y 2 a las 13:00 (730 8-12 de 5,6 s; 756 6-13 de 5,4 s).\n- cb20cc8: 7 + 2. Base: 54 + 51.\n- Cuatro de los cinco salen idénticos en cb20cc8 y son acumulados de pasos cortos (la racha seguida más larga, 0,8–1,4 s). El quinto es el de L1.",
+        "arreglo": "Ninguno aparte del de L1, que quita el de 7,6 s. Declarar el resto."
+       },
+       {
+        "titulo": "P3 y L2 en la réplica: pp5 y de pie ≥ 20 s muy por encima de la base; los 40 episodios son de clase (ii)",
+        "gravedad": "declarar",
+        "donde": "Acorralados de pie junto a la valla de Nara",
+        "evidencia": "Semillas 701–760, 8:00 / 13:00:\n- pp5: árbol 30 / 12, cb20cc8 8 / 2, base 12 / 10.\n- stand20: árbol 25 / 15 (máximo 29,3 / 25,0 s), cb20cc8 20 / 13, base 2 / 0.\n\nClasifiqué los 40 episodios de stand20 (rep/tree/epis-r*.json) y los 40 son de clase (ii). En los 5 elegidos al azar (semillas 733, 749, 735, 759 y 721), el adulto nace con el camino vacío y sin verse, y los niños llegan entre 0,4 y 4,0 s después. Todos están vivos: de 10 a 55 cambios de postura y congelado máximo ≤ 2,8 s.\n\nEn el navegador (6 + 6), Nara 8:00 da 1 caminante de pie ≥ 20 s (20,2 s, 8 cambios, congelado 2,4 s) frente a 3 de la base, y stPair 2 (17,8 s) frente a 5 de la base.",
+        "arreglo": "Declarar las cifras."
+       },
+       {
+        "titulo": "paraElIntegrador dice «no hay campos nuevos», pero frente a cb20cc8 (el punto de partida de la vuelta) hay uno: penStandN",
+        "gravedad": "declarar",
+        "donde": "src/game/streetLife.ts, `private penStandN = 0` al final de la lista de campos, justo antes del constructor (llegó en 66e10d1)",
+        "evidencia": "git diff cb20cc8 f943012: el único campo nuevo es penStandN y el constructor no cambia. Está bien colocado según la parcela, pero el resumen solo lo compara con 66e10d1.",
+        "arreglo": "Que el integrador lo anote como campo nuevo de la pista de la calle."
+       },
+       {
+        "titulo": "L5 sin cambios: los mismos seis casos de adulto a 0,920–0,948 u de un niño; ninguno por debajo de 0,9",
+        "gravedad": "declarar",
+        "donde": "Adulto apartado esperando junto a un niño apartado",
+        "evidencia": "Barrido esck4 sobre mi copia del árbol, 2160 recorridos (k4/sw-tree-*.txt). Mínimos:\n- Ginza 8,2 h, 15 km/h, semilla 3: 0,920 u.\n- Susukino 7,5 h, 0 km/h, semilla 9: 0,921 u.\n- Tokio 14,2 h, 30 km/h, semilla 5: 0,921 u.\n- Tokio 14,5 h, 30 km/h, semilla 8: 0,921 u.\n- Susukino 14,5 h, 30 km/h, semilla 9: 0,926 u.\n- Fukuoka 14,5 h, 0 km/h, semilla 6: 0,948 u.\n\nEs el mismo conjunto que tenía el árbol de la vuelta anterior según calle-esc-2/k4/summary.txt. La base tiene uno de 0,709 en Nagoya.",
+        "arreglo": "Declararlo junto a los 0,921–0,927 de la base."
+       },
+       {
+        "titulo": "L4, Tokio: pares de quietos (< 1,5 u, ≥ 5 s) al nivel de la base; sin pisotones",
+        "gravedad": "declarar",
+        "donde": "Tokio 8:00 y 13:00",
+        "evidencia": "Navegador, 6 + 6 intercalado (ov/sum5.txt).\n- Tokio 8:00: árbol 3 (máximo 7,0 s) frente a base 2 (7,0 s).\n- Tokio 13:00: 1 (9,8 s) frente a 1 (5,0 s).\n- Pares a < 0,4 u: 0 en los dos árboles.\n\nNo los he clasificado caso a caso. Tokio no tiene acorralados en la réplica (no es Nara), así que no son de L1. Con n = 6 es indistinguible del ruido.",
+        "arreglo": "Declarar las cifras."
+       }
+      ],
+      "medidas": [
+       {
+        "que": "Réplica Nara, semillas propias 701–760, 8:00 (REC 0): pairs5 / penPair1 / pacing / stand20 (máximo) / pp5 / stPair5 / movFrac / vistos / giros por persona y minuto / vueltas máximas por episodio",
+        "antes": "cb20cc8: 7 / 9 (máximo 11,2 s) / 0 / 20 (34,5) / 8 / 250 / 0,4261 / 15,64 / 4,585 / 2. Base 029219f: 54 / 0 / 49 / 2 (43,3) / 12 / 306 / 0,4375 / 16,39 / 7,693 / –",
+        "valor": "3 / 1 (6,0 s, semilla 760, 11-18) / 0 / 25 (29,3) / 30 / 251 / 0,4234 (0,968× la base) / 15,64 (−4,6 %) / 4,852 / 2 (penTurnGt3 0); appear 0, vanish 0, kidMin 0,952",
+        "fuente": "S/npc/final12/calle-esc-3/rep/{tree,cb,base} (agg2s.py, SS=7)",
+        "n": "60 semillas por árbol"
+       },
+       {
+        "que": "La misma réplica a las 13:00 (REC 1)",
+        "antes": "cb20cc8: 2 / 7 / 0 / 13 (42,1) / 2 / 182 / 0,4191. Base: 51 / 0 / 50 / 0 (17,0) / 10 / 262 / 0,4478 / 15,30 / 5,688",
+        "valor": "2 / 0 / 0 / 15 (25,0) / 12 / 182 / 0,4192 (0,936×) / 14,51 (−5,2 %) / 4,292",
+        "fuente": "S/npc/final12/calle-esc-3/rep/",
+        "n": "60 semillas por árbol"
+       },
+       {
+        "que": "Semilla 216, Nara 8:00 (caso del encargo)",
+        "antes": "cb20cc8: PENPAIR 10-13 9,0 s y 4 más; PAIR 10-13 de 11,6 s (10,0 s seguidos)",
+        "valor": "árbol: 0 pares",
+        "fuente": "S/npc/final12/calle-esc-3/who/t216-*.txt",
+        "n": "1"
+       },
+       {
+        "que": "Giros rápidos (< 0,2 s tras el anterior) de adultos a la vista, semillas 701–760, 8:00 / 13:00",
+        "antes": "cb20cc8 49 / 54; base 630 / 208",
+        "valor": "101 / 61. Los que añade el árbol están en penned 2 (1), 4 (36) y 5 (11) a las 8:00, y en penned 4 (2) y 5 (5) a las 13:00",
+        "fuente": "S/npc/final12/calle-esc-3/rep/rapid-*.txt (tools/escR.ts)",
+        "n": "60 + 60 por árbol"
+       },
+       {
+        "que": "Navegador, tanda intercalada árbol (:5482) / base (:5400), Nara 8:00: ov5 / pace / stand20 / stPair (máximo) / standMax / still3u / vistos / mov",
+        "antes": "base: 4 (24,6 s) / 5 / 3 / 5 (10,8) / 21,4 / 10 / 14,98 / 0,56",
+        "valor": "0 / 0 / 1 (20,2 s, 8 cambios, congelado 2,4 s) / 2 (17,8) / 20,2 / 5 / 16,69 (+11 %) / 0,41",
+        "fuente": "S/npc/final12/calle-esc-3/ov/sum5.txt, runs/G-*.json; carga 4,7–14,7 (ov/load.txt)",
+        "n": "6 + 6 cargas"
+       },
+       {
+        "que": "Navegador, Nara 13:00",
+        "antes": "base: ov5 2 / pace 5 / stand20 0 / stPair 2 (8,0) / vistos 14,65",
+        "valor": "0 / 0 / 1 (20,0 s, 8 cambios, congelado 2,4 s) / 0 / 14,15 (−3,4 %)",
+        "fuente": "ov/sum5.txt",
+        "n": "6 + 6"
+       },
+       {
+        "que": "Navegador, Tokio, Nagoya, Dōtonbori y Takayama, 8:00 y 13:00: ov5 / stPair / congelado máximo / apariciones / vistos a las 13:00",
+        "antes": "base: Tokio stPair 2 (7,0) y 1 (5,0); Takayama 2 y 2; Nagoya y Dōtonbori 0; congelado máximo 0,6",
+        "valor": "ov5 0 en los 8 casos. stPair: Tokio 3 (7,0) y 1 (9,8); Takayama 1 (6,6) y 0; Nagoya y Dōtonbori 0. Congelado máximo 0,6. Apariciones 0 y desapariciones 0. Adultos a < 0,9 u de un niño: 0. stand20: 0. Vistos a las 13:00: Tokio +2,4 %, Nagoya −1,8 %, Dōtonbori +1,3 %, Takayama +3,0 %",
+        "fuente": "ov/sum5.txt",
+        "n": "6 + 6 cargas"
+       },
+       {
+        "que": "Mutantes contra los cuatro ficheros de la calle",
+        "valor": "Mueren los 84 del ingeniero (mutJ). Míos: 8 nuevos, de los que caen 5 (z1, z4, z5, z6, z7) más z3 aparte; sobreviven z2PenStopNoContinue (con efecto en la réplica) y z8PennedAnyStop (réplica idéntica: equivalente)",
+        "fuente": "S/npc/final12/calle-esc-3/mut/all.txt (tools/mutK.py), rep/m-z2, m-z3, m-z8",
+        "n": "92 + 1"
+       },
+       {
+        "que": "Trazas de búferes, 288 recorridos × 2400 fotogramas, generadas por mí sobre la copia del árbol",
+        "valor": "Vida apagada y solo niños, plan abierto y real: idénticas byte a byte a 029219f. Con la vida encendida, frente a 029219f divergen 228 (abierto) y 226 (real); frente a cb20cc8, 0 y 0. Por estación (real frente a 029219f): fukuoka 18, ginza 21, kamakura 13, kawasaki 24, nagoya 24, nara 17, shinsekai 23, susukino 15, takayama 24, tokyo 23, yokohama 24",
+        "fuente": "S/npc/final12/calle-esc-3/tr/ (referencias en calle/v13/tr/t-029219f-*, t-cb20cc8-*)",
+        "n": "288 × 6"
+       },
+       {
+        "que": "npm test (tres veces)",
+        "valor": "1252 de 1252 las tres; duration_ms 31 214 / 31 107 / 31 962. Los tests nuevos de penWorld tardan 34–108 ms",
+        "fuente": "S/npc/final12/calle-esc-3/npmtest-{1,2,3}.log (carga 4,7–14,7)",
+        "n": "3"
+       },
+       {
+        "que": "npcSweeps all",
+        "antes": "base: aside pairs 232 560, wrongSide 0, stillSlides 0; noside turns 553, rapid 0; home 18/16; shuttle turnsMax 1, resumed 21",
+        "valor": "rc 0, broken [] en los cuatro. aside: pairs 233 595, closest 0,9998, wrongSide 0, stillSlides 0. noside: turns 558, rapid 0. home 18/16. shuttle: turnsMax 1, resumed 21",
+        "fuente": "S/npc/final12/calle-esc-3/sweeps.txt",
+        "n": "1"
+       },
+       {
+        "que": "Barrido K4: adulto no maestro a < kidRoom de un niño",
+        "antes": "árbol de la vuelta anterior (calle-esc-2): mínimo 0,920, los mismos 6 casos; base 0,709",
+        "valor": "mínimo 0,920 (Ginza 8,2 h, 15 km/h, semilla 3); 6 casos entre 0,920 y 0,948; ninguno por debajo de 0,9",
+        "fuente": "S/npc/final12/calle-esc-3/k4/sw-tree-*.txt",
+        "n": "2160 recorridos"
+       }
+      ],
+      "objetivos": [
+       {
+        "objetivo": "P1: 0 pares de dos acorralados a < 0,4 u durante ≥ 1 s (réplica, 60 semillas, 8:00 y 13:00)",
+        "cumple": "no",
+        "cifra": "1 (semilla 760, 11-18, 6,0 s seguidos y a la vista) con las semillas 701–760; cb20cc8 da 16"
+       },
+       {
+        "objetivo": "P1: pares a < 0,4 u ≥ 5 s como mucho 1 en total y ninguno de más de 8 s",
+        "cumple": "en parte",
+        "cifra": "5 en total (3 + 2), el más largo de 7,6 s; cuatro de ellos son idénticos en cb20cc8"
+       },
+       {
+        "objetivo": "P1: como mucho 3 vueltas por episodio de acorralado y ningún vaivén",
+        "cumple": "en parte",
+        "cifra": "Máximo 2 vueltas y 0 episodios con más de 3; pacing 0. Pero 48 giros rápidos nuevos a las 8:00 (temblor 2→4→5)"
+       },
+       {
+        "objetivo": "P2: navegador, como mucho 1 par ≥ 5 s en los 12 casos y ninguno entre acorralados",
+        "cumple": "sí",
+        "cifra": "0 pares ≥ 5 s en Nara 8:00 y 13:00, y en las otras cuatro estaciones (6 + 6 cargas)"
+       },
+       {
+        "objetivo": "P2: como mucho 1 caminante que vaya y venga",
+        "cumple": "sí",
+        "cifra": "0 (base 5 + 5)"
+       },
+       {
+        "objetivo": "P3: adultos de pie que no van juntos a < 1,5 u ≥ 5 s en Nara, no más que la base",
+        "cumple": "sí",
+        "cifra": "Navegador, Nara 8:00: 2 (17,8 s) frente a 5 de la base; 13:00: 0 frente a 2. En la réplica, pp5 30 frente a 12 (declarado)"
+       },
+       {
+        "objetivo": "P4: atascados ≤ 6 a las 8:00",
+        "cumple": "sí",
+        "cifra": "Navegador, still3u 5 frente a 10 de la base"
+       },
+       {
+        "objetivo": "P4: fracción que se mueve ≥ 0,92 × la de la base en la réplica",
+        "cumple": "sí",
+        "cifra": "0,968× (8:00) y 0,936× (13:00)"
+       },
+       {
+        "objetivo": "P4: acorralados vivos",
+        "cumple": "sí",
+        "cifra": "stand20 a la vista con 8 o más cambios y congelado máximo 2,4 s en el navegador; en la réplica, 10–55 cambios y congelado ≤ 2,8 s"
+       },
+       {
+        "objetivo": "L2: de pie ≥ 20 s, como mucho 6 en las cargas de Nara 8:00 y como mucho 30 en la réplica",
+        "cumple": "en parte",
+        "cifra": "Navegador: 1 en 6 cargas (no medí 12). Réplica: 25 a las 8:00 (máximo 29,3 s); los 40 episodios son de clase (ii)"
+       },
+       {
+        "objetivo": "L3: mueren todos los mutantes",
+        "cumple": "en parte",
+        "cifra": "84 de 84 del ingeniero. De los míos sobrevive z2PenStopNoContinue, con efecto (z8 es equivalente)"
+       },
+       {
+        "objetivo": "N6: otras estaciones sin más pares que la base, congelado ≤ 0,6 s, nadie aparece ni se va, ningún adulto a < 0,9 u de un niño, nadie de pie > 20 s, vistos a las 13:00 dentro de ±10 %",
+        "cumple": "sí",
+        "cifra": "Nagoya, Dōtonbori y Takayama con 6 + 6: todos los puntos se cumplen; los vistos varían entre −1,8 % y +3,0 %"
+       },
+       {
+        "objetivo": "npm test < 45 s",
+        "cumple": "sí",
+        "cifra": "31,1–32,0 s, 1252 tests, con carga 4,7–14,7"
+       },
+       {
+        "objetivo": "Trazas con la vida apagada y con solo niños idénticas a 029219f",
+        "cumple": "sí",
+        "cifra": "4 de 4 idénticas byte a byte"
+       },
+       {
+        "objetivo": "checkWorld idéntico en las cuatro estaciones",
+        "cumple": "sí",
+        "cifra": "Semántico y estructural OK (cw.txt, :5482 servido por mí)"
+       }
+      ],
+      "comprobado": [
+       "Parcela: el diff frente a cb20cc8 y frente a 029219f solo toca streetLife.ts, test/streetOverlap.test.ts y test/support/penWorld.ts. Todo lo anterior a `export class StreetLife` es idéntico a cb20cc8. El constructor no cambia frente a cb20cc8. El único campo nuevo es penStandN (desde 66e10d1).",
+       "Reproducción de la semilla 216 en cb20cc8 y en el árbol (who/t216-*.txt).",
+       "Réplica de node con mis semillas 701–760 a las 8:00 y 13:00, para el árbol, cb20cc8 y la base.",
+       "Traza fotograma a fotograma del par nuevo de la semilla 760.",
+       "Clasificación de los 40 episodios de pie ≥ 20 s y reconstrucción de 5 al azar.",
+       "Métrica nueva de giros rápidos en la réplica, en los tres árboles.",
+       "Tanda intercalada en el navegador, 6 + 6 cargas con 10 casos cada una (Nara, Tokio, Nagoya, Dōtonbori y Takayama a las 8:00 y 13:00). Mi árbol servido en :5482, demostrado por contenido: soleWalker aparece 3 veces en :5482 y 0 en :5400. Chrome con --mute-audio.",
+       "Recortes ampliados de Nara 8:00 en t = 44 y t = 54 (G-mine-1, G-int-1, G-mine-2, G-int-2): nadie apilado. El par 4-17, a 0,87 u, se lee como fila junto a la valla.",
+       "92 mutantes: los 84 del ingeniero más 8 míos, contra los cuatro ficheros de la calle. Efecto en la réplica de z2, z3 y z8.",
+       "Trazas de búferes, 288 recorridos × 6 configuraciones, generadas por mí.",
+       "checkWorld en las cuatro estaciones.",
+       "Colegiales a su hora: en Nara, Tokio y Ginza hay 6–11 niños a las 8:30 y 0 a las 20:00 y 22:00 (kids-hours.txt).",
+       "npm test tres veces, tsc, npm run build y npcSweeps all.",
+       "Barrido K4, 2160 recorridos.",
+       "He parado mi vite de :5482 y los Chrome que abrí (9865–9867): no queda nada escuchando ni ningún proceso mío."
+      ],
+      "noComprobado": [
+       "No he medido 12 + 12 cargas en Nara 8:00 ni en Tokio; hice 6 + 6.",
+       "No he repetido los 49 mutantes de mut4.py de la vuelta 11 tal cual: aplican a cb20cc8. Usé el conjunto actualizado mutJ, que los incluye adaptados.",
+       "No he hecho el volcado del plan en las 12 configuraciones contra pd-new. Solo comprobé que el código del plan es idéntico a cb20cc8.",
+       "No he contado yo las llamadas por fotograma de penAhead ni de soleWalker en el banco de Nara: quedan las cifras del ingeniero.",
+       "No he medido ningún tiempo de update() ni el coste.",
+       "No he clasificado caso a caso los pares de quietos de Tokio.",
+       "No he aislado el mecanismo de L5: solo he comprobado que la cifra no cambia."
+      ]
+     }
+    }
+   ],
+   "revisadoElUltimoCommit": true,
+   "integrable": true,
+   "importantesAbiertos": [
+    {
+     "titulo": "L1 sigue abierto: un acorralado en penned 2 cruza el punto de otro acorralado de pie que tiene a menos de stopRoom, queda encajonado y se planta encima de él (0,03 u, 6,0 s seguidos, a la vista)",
+     "gravedad": "importante",
+     "donde": "src/game/streetLife.ts, penAhead(): `if (ahead < near || …) continue` con near = stopRoom/pitch para penned 2. Y step(), bloque `if (penStop)`: 2→4→5 y después penStand(i) sin preguntar quién hay en ese punto.",
+     "evidencia": "Réplica de node, mis semillas 701–760, REC 0 (Nara 8:00) y REC 1 (13:00).\n\n- Pares de acorralados a < 0,4 u durante ≥ 1 s: árbol 1 + 0; cb20cc8 9 + 7; base 0 (no tiene acorralados).\n- El par del árbol es el de la semilla 760, adultos 11 y 18, los dos sueltos, en el camino 999: 6,0 s seguidos y 7,6 s acumulados a < 0,4 u (PAIR 760 11-18 7.6 6.0).\n\nTraza (who/t760.txt y la traza WHOF/WHO de los fotogramas 3258–3276):\n- 11 se aparta (2), choca con 14 de pie en 2,36, gira 2→4→5 en tres fotogramas (53,72–53,75) y se queda de pie en 2,73.\n- 18 entra en penned 2 en 2,99, mirando hacia 11, a 0,26 posiciones (0,65 u < stopRoom). penAhead lo ignora («nearer than from») y 18 anda hasta 2,724.\n- Allí lo para el plantado del plan 10 (STAND en la posición 3, a 0,276, dentro de stopRoom). En el fotograma 3269 pasa a penned 4 (dirección +1), en el 3270 a 5 (dirección −1) y en el 3271 a penned 1, de pie a 0,006 posiciones de 11.\n- Los dos están a la vista (v) hasta t = 60.\n\nEn cb20cc8 la misma semilla termina con 11 en 1,72 y 18 en 1,08, separados. La semilla 216 sí queda arreglada: en cb20cc8, 10-13 en penned 9,0 s; en el árbol, 0. El ingeniero midió 0 en sus 360 recorridos; con otras 120 semillas sale 1.",
+     "arreglo": "Barato y con test en penWorld.\n\n**Arreglo:** en el bloque `if (penStop)`, antes de penStand(i), comprobar que nadie está de pie (penned 1, o STAND del plan) a menos de bodyR, o de stopRoom. Si lo hay:\n- si no lo ve nadie, penIn o release;\n- si lo ven, seguir andando hacia el lado donde haya hueco, una sola vez.\n\nO, en penned 2, no cruzar a uno de pie que está delante (bodyR ≤ ahead < stopRoom) salvo que, pasado él, haya un punto a penApart antes del siguiente quieto o del final del camino.\n\n**Test:** s de pie (penned 1) en 1; un plantado del plan en la plaza 2; un caminante a en penned 2 en 1,26 mirando hacia s. Que nunca quede a < 0,4 u de s durante ≥ 1 s. Debe fallar en f943012.\n\nDespués, repetir la réplica con 120 semillas propias."
+    }
+   ]
+  },
+  {
+   "pista": "picos",
+   "impl": {
+    "rama": "rc/npc-v12-picos",
+    "sha": "9c7923e",
+    "worktree": "./.claude/worktrees/wf_c3ea80b4-963-2",
+    "resumen": "Un commit encima de f6e33fe, 9c7923e, que solo cambia test/doubleFields.test.ts. src/ no cambia: git diff de src contra f6e33fe da 0 líneas.\n\n**Hallazgo importante: Passengers podía usar un literal plano sin que nada fallara.** Está arreglado. Hay un test nuevo que comprueba en el fuente que Passengers construye su campo streetFrame con newStreetFrame(this.eye, this.frustum), y que solo hay un streetFrame. No construyo Passengers en el proceso hijo porque su hoja de sprites necesita un canvas. Probé el mutante del literal plano y ahora el test falla.\n\n**Hallazgo menor: nada comprobaba que urbanity empiece en 0.** Arreglado: en el proceso hijo se comprueba que una StreetLife nueva nace con urbanity exactamente 0, con la vida apagada y encendida. El mutante «se queda en 0,5» ahora también hace fallar el test.\n\n**Mutantes:**\n- Mi lista: 35 de 35 hacen fallar el test (los 33 de antes más los 2 supervivientes del escéptico).\n- La lista del escéptico: 16 de 16.\n\n**Coste del test:** las 10 pasadas seguidas pasan, en 0,78–1,24 s con carga 17–20. Por parejas contra la versión anterior del test (n = 10 + 10, misma ventana), cuesta 0,98 s frente a 0,92 s: unos 60 ms más.\n\n**Validación:**\n- tsc: OK.\n- npm test: 1211/1211 en 80,5 s y luego en 75,1 s, con carga de 19 a 34. Otra pista tiene Chrome y node funcionando a la vez.\n- En una pareja dentro de la misma ventana, la batería con el test anterior tarda 76,3 s y la nueva 73,5 s. La lentitud es de la máquina, no de esta rama, pero el límite de 45 s no se ha podido comprobar en reposo.\n- build: OK.\n- npcSweeps all: exit 0, con los mismos casos que antes.\n\n**Identidad.** Como src/ es idéntico a f6e33fe por contenido, siguen valiendo las medidas de f6e33fe, mías y del escéptico: trazas 288/288 en 3 opciones, plan 12/12, checkWorld en las 4 estaciones, 6 poses y la conducción de 360 muestras. Esta vuelta no he levantado servidor ni Chrome.\n\nLos demás hallazgos eran «declarar», y van en M5 y en noHecho.",
+    "porPunto": [
+     {
+      "punto": "Hallazgo importante: Passengers podía usar un literal plano sin que nada fallara",
+      "estado": "arreglado",
+      "como": "Nuevo test en test/doubleFields.test.ts, «Passengers builds its street frame with newStreetFrame». Comprueba en el fuente de Passengers.ts que existe exactamente la línea `private readonly streetFrame: StreetFrame = newStreetFrame(this.eye, this.frustum)` y que `streetFrame: StreetFrame` aparece una sola vez. Es una comprobación de fuente, como la que ya había para Game: construir Passengers en el proceso hijo exigiría el canvas falso y el cargador de assets, y costaría mucho más.",
+      "prueba": "El mutante «Passengers: literal plano sin newStreetFrame» ahora hace fallar el test, tanto en mi lista (r12/mut-mine.txt) como en el mut.py del escéptico (r12/mut-esc.txt). Todo en S/npc/final12/picos/r12/."
+     },
+     {
+      "punto": "Hallazgo menor: nada comprobaba que urbanity empiece en 0",
+      "estado": "arreglado",
+      "como": "En el proceso hijo, `Object.is(new StreetLife(...).urbanity, 0)` con la vida apagada y encendida. El recuento de casos StreetLife pasa de 2 a 4. Mantengo las dos escrituras del constructor (0,5 y después 0) en lugar de doubleFields(this, ...), porque así streetLife.ts no se toca esta vuelta.",
+      "prueba": "Los mutantes «StreetLife: se queda en 0.5» y «sin =0 (queda 0.5)» ahora hacen fallar el test (r12/mut-mine.txt, r12/mut-esc.txt)."
+     },
+     {
+      "punto": "M2: el bloqueo es real",
+      "estado": "no hecho",
+      "como": "Sin cambios: el bloqueo de parcela está verificado por el escéptico. El parche sigue en paraElIntegrador."
+     },
+     {
+      "punto": "M3: queda un racimo de 5 funciones al anochecer (8 en nieve), del literal de cab.update",
+      "estado": "declarado",
+      "como": "Sin cambios: el literal está fijado por cabSky.test.ts:176-177, que está fuera de mi parcela. El parche sigue en paraElIntegrador."
+     },
+     {
+      "punto": "M5: informe corregido",
+      "estado": "declarado",
+      "como": "Lo que puede ir al informe:\n- La tormenta de Nagoya baja alrededor de un 60 % los picos de su ventana. No cambia el máximo de update en la conducción ni el del fotograma entero.\n- Los scavenges NO causan los picos.\n- Entre el 51 % y el 64 % de los picos no tiene detrás ningún evento de V8.\n- Todo está medido en V8 y Chrome de escritorio. En el iPhone (JavaScriptCore) está sin demostrar: los mapas, Smi/Double y las desoptimizaciones son mecanismos de V8.\n\nAñadidos de esta vuelta:\n- Los bytes de three de M4 se midieron a través del draw del arnés (captureHarness.ts:203), no con el bucle real de rAF. La comparación con y sin __advance que pedía el encargo no se hizo, y los scavenges y los ms de GC por minuto no se midieron.\n- El cambio de representación del faro y de la sombra del sol no tiene comparación de píxeles (__shot). Solo coinciden draws, triángulos, programas y HUD.\n- ident.mjs no es determinista entre tandas: base contra base da 0 de 6 poses idénticas. La identidad del búfer en el navegador solo la demuestran la pareja lanzada a la vez (6 de 6) y drivehud (360 de 360).\n- El test depende de V8 (%HaveSameMap con --allow-natives-syntax, Node v22.22.2). Si V8 cambia, falla de forma ruidosa (el control o un SyntaxError); nunca se salta en silencio.\n- La duración de npm test esta vuelta es bajo carga (ver medidas)."
+     }
+    ],
+    "medidas": [
+     {
+      "que": "Mutantes de las guardas, mi lista",
+      "antes": "33 de 33 (sin los dos del escéptico)",
+      "despues": "35 de 35 hacen fallar el test",
+      "fuente": "S/npc/final12/picos/r12/mut-mine.txt",
+      "n": "35"
+     },
+     {
+      "que": "Mutantes del escéptico (su mut.py)",
+      "antes": "14 de 16",
+      "despues": "16 de 16 hacen fallar el test",
+      "fuente": "r12/mut-esc.txt",
+      "n": "16"
+     },
+     {
+      "que": "test/doubleFields.test.ts, 10 pasadas seguidas",
+      "despues": "10 de 10 sin fallos; duration_ms entre 777 y 1238, con carga 17,7–20,1",
+      "fuente": "r12/df10.txt",
+      "n": "10"
+     },
+     {
+      "que": "test/doubleFields.test.ts, versión anterior frente a nueva, por parejas (old new new old ×5)",
+      "antes": "917,6 ms de media",
+      "despues": "979,3 ms de media (unos 60 ms más), con carga 19,4–20,9",
+      "fuente": "r12/df-ab.txt",
+      "n": "10 + 10"
+     },
+     {
+      "que": "npm test con el árbol final",
+      "despues": "1211/1211. duration_ms 80.518 (carga 18,9 → 34,3) y 75.099 (carga 23,9 → 19,3)",
+      "fuente": "r12/test.log, test.txt, test2.log, test2.txt",
+      "n": "2"
+     },
+     {
+      "que": "npm test en pareja, misma ventana, con el test anterior y con el nuevo",
+      "antes": "1210 tests, 76.254 ms (carga 17,9)",
+      "despues": "1211 tests, 73.535 ms (carga 19,1)",
+      "fuente": "r12/suite-ab.txt, suite-old.log, suite-new.log",
+      "n": "1 + 1"
+     },
+     {
+      "que": "npcSweeps all",
+      "despues": "aside 72 casos, pairs 232560; noside 72; home 36; shuttle 40; todos ok, exit 0 (carga 31,9 → 24,6)",
+      "fuente": "r12/sweeps.txt"
+     }
+    ],
+    "comprobaciones": [
+     {
+      "que": "npx tsc --noEmit",
+      "resultado": "OK (r12/tsc.txt)"
+     },
+     {
+      "que": "npm test",
+      "resultado": "1211/1211, 75,1 s, con carga de unos 20 por otra pista. En la misma ventana, la versión anterior del test tarda 76,3 s: el tiempo es de la máquina. El límite de 45 s en reposo no se ha podido comprobar."
+     },
+     {
+      "que": "npm run build",
+      "resultado": "OK (r12/build.txt)"
+     },
+     {
+      "que": "npcSweeps all",
+      "resultado": "exit 0"
+     },
+     {
+      "que": "src/ idéntico a f6e33fe",
+      "resultado": "git diff de src entre f6e33fe y 9c7923e: 0 líneas. Por contenido, valen las medidas de identidad de f6e33fe: trazas 288/288 en 3 opciones, plan 12/12, checkWorld en 4 estaciones y __semanticHash, 6 poses y drivehud con 360/360 muestras. Esta vuelta no se repitieron en el navegador porque no cambia el código servido."
+     },
+     {
+      "que": "Procesos",
+      "resultado": "Esta vuelta no arranqué ni Vite ni Chrome. lsof no ve nada escuchando en 5483 ni en 9871–9874."
+     }
+    ],
+    "ficherosTocados": [
+     "test/doubleFields.test.ts"
+    ],
+    "noHecho": [
+     "M2 (reutilizar PassengerContext): sigue bloqueado por npcLife.test.ts:428 y streetLife.test.ts:694, que están fuera de mi parcela. El parche, sin cambios, en paraElIntegrador.",
+     "El racimo del anochecer (5 funciones de día, 8 en nieve): lo causa el literal de cab.update, fijado por cabSky.test.ts:176-177. Va al integrador.",
+     "M4: sin arreglo, como en la entrega anterior. Tampoco hay medida con el bucle real de rAF, ni scavenges ni ms de GC por minuto, ni comparación de píxeles con __shot.",
+     "Comparación de píxeles del faro y de la sombra del sol: no se ha hecho. Solo cambia la representación del número, no su valor.",
+     "Determinismo de ident.mjs entre tandas: no investigado (fuera del alcance de esta vuelta).",
+     "Duración de npm test en reposo: la máquina estuvo con carga de 17 a 34 toda la vuelta."
+    ],
+    "paraElIntegrador": [
+     "M2, sin cambios: un campo `private readonly passengerCtx: PassengerContext = doubleFields({ targetStation: 0, distanceToTarget: 0, distanceBehind: 0, stopped: false, doorsOpen: 0, doorsClosing: false, speed01: 0, eyeT: 0, urbanity: 0, hour: 12, bustle: 0 }, ['distanceToTarget','distanceBehind','doorsOpen','speed01','eyeT','urbanity','hour','bustle'])` rellenado en sitio en Game.step. Hay que actualizar las regex de npcLife.test.ts:428 y streetLife.test.ts:694, añadirle un caso en test/doubleFields.test.ts (comprobación de fuente, como la de Game) y repetir ident y drivehud.",
+     "Literal de cabina en Game.updateLever: el mismo patrón (objeto de campo con doubleFields sobre nightFactor, tunnelFactor y el resto de claves numéricas, rellenado en sitio). Hay que ajustar cabSky.test.ts:176-177. Es el último racimo del anochecer.",
+     "Sombra de three (unos 25 KB por fotograma con pase de sombra): propuesta de customDepthMaterial compartido para las InstancedMesh que proyectan sombra. Es un cambio de material: verificar el píxel.",
+     "El encajonado de uniforms (unos 44 KB por fotograma) es interno de three r185 (cachés con elementos genéricos): solo se arregla upstream.",
+     "Repetir npm test con la máquina en reposo: esta vuelta dio 73–80 s con carga de unos 20. La pareja en la misma ventana (76,3 s con el test anterior frente a 73,5 s con el nuevo) indica que es la carga.",
+     "Las herramientas de mutantes están en S/npc/final12/picos/mut.py y mut_extra.py (35 mutantes): relanzarlas si se tocan las guardas."
+    ]
+   },
+   "historia": [
+    {
+     "vuelta": 1,
+     "sha": "f6e33fe",
+     "esceptico": {
+      "veredicto": "integrar con arreglos",
+      "resumen": "Verifiqué f6e33fe (rama rc/npc-v12-picos) desde una copia propia servida en 5484, contra la base 029219f servida en 5400. No rompe nada de lo que medí:\n- Las trazas de búfer en node son idénticas byte a byte en las 3 opciones (288 recorridos cada una).\n- El plan es idéntico en las 12 configuraciones (30 campos).\n- checkWorld y __semanticHash son idénticos en las cuatro estaciones.\n- En 6 poses coinciden draws, triángulos y programas, y el HUD solo cambia en la etiqueta del commit.\n- En una conducción de 180 s con 10 cambios de puertas, el HUD es idéntico en 360 de 360 muestras.\n- tsc, build y npcSweeps pasan. npm test da 1210/1210 en las tres pasadas.\n\nLa parcela se respeta: de streetLife.ts solo cambian dos líneas del constructor. No hay ningún cambio en STREET_LIFE, el plan, gfxFlags, sw-template, vite.config ni los tests vetados.\n\nM3 se sostiene con mis cargas:\n- Tormenta del primer túnel: 33 funciones en la base, ninguna en el árbol.\n- Anochecer: 38 funciones en la base, ninguna en el árbol.\n- Sombra del sol: 8 funciones en la base, ninguna en el árbol.\n- Queda un racimo de 5 funciones al anochecer, que viene del literal de cab.update (lo atribuye bien).\n\nM4 se sostiene: three pesa un 80–81 % de unos 117–133 KB por fotograma, y MeshDepthMaterial#3 pasa por getProgram unas 6 veces por fotograma solo cuando hay pase de sombra. M2 está bien devuelto como no hecho, por un bloqueo real de parcela.\n\nUn hallazgo importante, que se arregla con una línea: el test no sujeta que Passengers use newStreetFrame. Si se cambia por el literal plano, sobreviven el test y la batería entera. Era precisamente la guarda de Nagoya que M1 pedía proteger.",
+      "hallazgos": [
+       {
+        "titulo": "M1: nada comprueba que Passengers construya el streetFrame con newStreetFrame; el mutante «literal plano» sobrevive",
+        "gravedad": "importante",
+        "evidencia": "Mutante: en src/game/Passengers.ts cambio `newStreetFrame(this.eye, this.frustum)` por el literal `{ dt: 0, eye: this.eye, …, bustle: 0 }` sin doubleFields. Resultado:\n- test/doubleFields.test.ts pasa (# fail 0).\n- npm test entero da 1210/1210.\n\nEl test solo prueba la fábrica streetFrame.ts, no su uso en Passengers. Es justo la guarda de la tormenta de Nagoya (b96cbd4) que M1 pedía sujetar. Mis otros 15 mutantes sí matan el test, y el engineer tenía 33 de 33 en su propia lista, pero esta lista no incluía este mutante.\n\nFicheros: final12/picos-esc-1/mut/mut.txt y mut/fullsuite-passengers-literal.txt.",
+        "arreglo": "Añadir en test/doubleFields.test.ts la misma comprobación por fuente que ya tiene Game:\n`assert.match(readFileSync(src('game/Passengers.ts'),'utf8'), /private readonly streetFrame: StreetFrame = newStreetFrame\\(this\\.eye, this\\.frustum\\)/)`\nComprobar después que el mutante «literal plano» lo mata.",
+        "donde": "test/doubleFields.test.ts; src/game/Passengers.ts:1323"
+       },
+       {
+        "titulo": "La guarda de StreetLife no se comprueba por valor: dejar urbanity en 0,5 no rompe ningún test",
+        "gravedad": "menor",
+        "evidencia": "Mutante: quito `this.urbanity = 0` y dejo solo `this.urbanity = 0.5` en el constructor. Resultado:\n- doubleFields.test.ts pasa.\n- npm test entero da 1210/1210 (46,5 s).\n\nLa forma a mano de las dos escrituras no tiene ningún test de valor. Hoy el valor inicial no se observa, porque step lo reescribe, pero un cambio de valor pasaría sin que nadie lo viera.\n\nFichero: mut/fullsuite-sl-05.txt.",
+        "arreglo": "En el caso StreetLife del hijo, añadir `out['StreetLife.urbanity starts 0'] = new StreetLife(...).urbanity === 0`. Alternativa: sustituir las dos escrituras por `doubleFields(this, ['urbanity'])`, que sigue dentro del constructor y está en la parcela.",
+        "donde": "src/game/streetLife.ts:2818-2819"
+       },
+       {
+        "titulo": "M2 no hecho: el bloqueo es real",
+        "gravedad": "declarar",
+        "evidencia": "Los dos tests que cita fijan el texto del literal:\n- test/npcLife.test.ts:428 `/hour: this\\.dayNight\\.timeOfDay,/`\n- test/streetLife.test.ts:694 `/eyeT: viewT,\\s*urbanity: this\\.zoneUrbanity,/`\n\nAmbos están fuera de su parcela. Del aliasing solo hice una lectura parcial: Passengers copia ctx.hour por valor (Passengers.ts:2789), y con grep no encontré ninguna referencia guardada. No escribí el caso de rotura porque el cambio no se hizo.",
+        "arreglo": "Lo hace el integrador, con su parche y las dos regex actualizadas. Después hay que repetir ident y drivehud."
+       },
+       {
+        "titulo": "M3: queda un racimo de 5 funciones al anochecer en día despejado (8 en nieve); el origen es el literal de cab.update",
+        "gravedad": "declarar",
+        "evidencia": "En tree-day.part.json, en k=12089:\n- deopts en update@3994 «not a Smi», updateLever, cabRoomMultiplier y dos update;\n- generalización nightFactor s→d en ~updateLever, Game.ts:2587.\n\nCoincide con la atribución del engineer. También sigue un deopt suelto de shadowIntensityFor «not int32» en k=12396, que no forma tormenta.",
+        "arreglo": "El parche de cabina de paraElIntegrador, ajustando cabSky.test.ts:176-177."
+       },
+       {
+        "titulo": "ident.mjs no es determinista entre tandas, así que su poder para demostrar identidad es limitado",
+        "gravedad": "declarar",
+        "evidencia": "Comparando el búfer de pasajeros fotograma a fotograma:\n- base1 contra base2: 6 de 6 poses divergen en el fotograma 0;\n- árbol1 contra árbol2: 6 de 6 divergen;\n- base2 contra árbol2, lanzadas a la vez: 6 de 6 idénticas;\n- base1 contra árbol1: 2 de 6 idénticas.\n\nLa identidad por fotograma solo se demuestra en la pareja lanzada a la vez. Las demás divergencias también aparecen entre base y base. Draws, triángulos y programas son iguales en todas.",
+        "arreglo": "Para la identidad del navegador, contar con la pareja simultánea y con drivehud, que es determinista (360 de 360 muestras). Si se quiere determinismo, hay que localizar el consumo de Math.random entre la carga y la primera pose."
+       },
+       {
+        "titulo": "M4: los bytes de three se miden a través del draw del arnés; no hay comparación con el bucle real",
+        "gravedad": "declarar",
+        "evidencia": "Todas las filas de three del perfil cuelgan de `draw src/dev/captureHarness.ts:203`. El encargo pedía comparar con y sin __advance, con el bucle real, y ni el engineer ni yo lo hicimos. El mecanismo (b) sí lo confirmo con una sonda sobre Material.prototype.customProgramCacheKey: MeshDepthMaterial#3 llama 6,0 veces por fotograma en Nagoya 8, 6,65 en Takayama 13 y 0 en Dōtonbori 22 (m4/gp-tree.json).",
+        "arreglo": "Declararlo en el informe. Si importa, medir con el bucle real (rAF) y el mismo muestreo."
+       },
+       {
+        "titulo": "Tocó objetos de luz (intensity del faro y de la sombra del sol) y nadie comparó píxeles",
+        "gravedad": "declarar",
+        "evidencia": "doubleFields escribe 0,5 y luego vuelve a escribir el valor exacto: 0 en el faro y 1 en la sombra. Draws, triángulos y programas son iguales en 6 poses, y el HUD es idéntico. No hice __shot: el cambio es de representación, no de valor.",
+        "arreglo": "Ninguno. Hay que decir que la identidad de píxel no se midió."
+       },
+       {
+        "titulo": "Tiempos de test bajo carga: un npm test pasó de 45 s y una pasada del test nuevo pasó de 1 s",
+        "gravedad": "declarar",
+        "evidencia": "- npm test: 42,7 / 36,3 / 65,7 s, con carga 6,8 → 19,2 (otra pista midiendo en paralelo).\n- doubleFields.test.ts, 10 pasadas: 0,54–1,22 s de duration_ms; una de 10 pasa de 1 s, con carga 9–12 y un Chrome mío abierto.\n\nNo es achacable a esta rama: el test nuevo es la única adición, y cuesta menos de 1 s en reposo.\n\nFicheros: checks/npmtest.txt y checks/df10.txt.",
+        "arreglo": "El integrador repite npm test con la máquina en reposo."
+       },
+       {
+        "titulo": "Dependencia de V8 del test: falla de forma ruidosa, no se salta",
+        "gravedad": "declarar",
+        "evidencia": "Node es v22.22.2. El test usa %HaveSameMap en un hijo con --allow-natives-syntax. Lleva un control que exige que un campo Smi que recibe una fracción cambie de mapa.\n- Si un V8 futuro generaliza en sitio, falla el control con su mensaje, en falso.\n- Si desaparece el native, el hijo da SyntaxError, execFileSync lanza y el test falla.\n\nEn ningún caso se salta en silencio.",
+        "arreglo": "Ninguno. Hay que declararlo."
+       }
+      ],
+      "medidas": [
+       {
+        "que": "Trazas de búfer en node, árbol frente a 029219f, Math.random sembrado",
+        "valor": "Idénticas byte a byte en las tres opciones, con 0 recorridos divergentes de 288:\n- none: md5 bf7fb508…\n- kids: 3bfb6d4b…\n- life+kids: 191fe261…\n\nTambién son idénticas a las de 029219f de la vuelta 11.",
+        "n": "3 opciones × 288 recorridos × 2400 frames, por lado",
+        "fuente": "final12/picos-esc-1/tr/cmp.txt"
+       },
+       {
+        "que": "Coste de StreetLife.update en node (trace.ts)",
+        "valor": "Árbol / base, en ms por frame:\n- none: 0,0280 / 0,0276\n- kids: 0,0347 / 0,0347\n- life+kids: 0,0200 / 0,0201\n\nMedido simultáneo, con carga ~10.",
+        "n": "288 × 2400 por opción",
+        "fuente": "tr/*.log, tr/uptime-start.txt"
+       },
+       {
+        "que": "Plan de plazas frente a pd-new",
+        "valor": "30 campos idénticos en 12 de 12 configuraciones. seed=7 colgó Chrome a la primera y salió idéntico al reintentarlo.",
+        "n": "12",
+        "fuente": "plan/plan12.txt"
+       },
+       {
+        "que": "checkWorld y __semanticHash",
+        "valor": "Idénticos a la referencia y a la base en las 4 estaciones (spring d828c361/f245ae62). __worldHash solo difiere en dynamicParts (441, 109 y 110), que están excluidos del total.",
+        "n": "1 por lado",
+        "fuente": "cw/base.json, cw/tree.json"
+       },
+       {
+        "que": "Identidad en el navegador, 6 poses × 600 frames",
+        "valor": "- Draws, triángulos y programas iguales en 6 de 6 (Nagoya: 152 draws, 367.344 tri, 142 programas).\n- HUD igual salvo «v0.2.4 · 029219f» frente a «v0.2.4».\n- Búfer de pasajeros por fotograma: pareja simultánea b2–t2 idéntica en 6 de 6; b1–t1 en 2 de 6.\n- base contra base entre tandas: 0 de 6 idénticas.",
+        "n": "2 tandas por lado",
+        "fuente": "id/*.json, tools/cmpid.py"
+       },
+       {
+        "que": "Conducción real con HUD, 180 s desde Tokio 7:30",
+        "valor": "Las 360 muestras (cada 0,5 s) del HUD, el reloj, la CCTV, la velocidad y el estado son idénticas. Los 10 cambios de estado de puertas son idénticos, y timeOfDay final es 16,4999… en ambos lados.",
+        "n": "1 por lado, simultáneo",
+        "fuente": "hud/base.json, hud/tree.json"
+       },
+       {
+        "que": "Mutantes de las guardas (los míos)",
+        "valor": "14 de 16 matan el test, 2 sobreviven:\n- Passengers con literal plano: sobrevive también npm test, 1210/1210;\n- StreetLife que se queda en 0,5: sobrevive también npm test.",
+        "n": "16",
+        "fuente": "mut/mut.txt, mut/fullsuite-*.txt"
+       },
+       {
+        "que": "test/doubleFields.test.ts, 10 pasadas seguidas",
+        "valor": "10 de 10 pasan. duration_ms 537–1224 (real 0,62–1,40 s), con carga 9,4–12,9 y un Chrome abierto.",
+        "n": "10",
+        "fuente": "checks/df10.txt"
+       },
+       {
+        "que": "npm test",
+        "valor": "1210/1210 las tres veces. Tiempos: 42,7 s, 36,3 s y 65,7 s, con carga 6,8 → 13,9 → 19,2 → 18,6.",
+        "n": "3",
+        "fuente": "checks/npmtest.txt, npmtest-*.log"
+       },
+       {
+        "que": "Tormentas de ≥ 8 funciones en 30 fotogramas tras el primer minuto, vuelta desde las 17:00",
+        "antes": "Base 029219f, vuelta completa (k = 112.713):\n- primer túnel, Dōtonbori→Otaru, k = 70.440: 33 funciones (tunnelF, viewTunnelF, tunnel, lastTunnelAudioF, tunnelFactor, density, windAudio, densityTarget y wetShown pasan de s a d);\n- calentamiento, k = 86.999: 62 funciones.",
+        "valor": "Árbol, vuelta completa (k = 112.813):\n- túnel: 0;\n- GC «embedded weak objects cleared», k = 87.011: 34 funciones;\n- calentamiento (finalizeSome), k = 92.999: 27 funciones.",
+        "n": "1 + 1 vueltas, simultáneas, carga 17–148",
+        "fuente": "ring/base-dusk.json, ring/tree-dusk.json, ring/uptime.txt"
+       },
+       {
+        "que": "Tormentas tras el primer minuto, vuelta de día desde las 7:30 (parcial)",
+        "antes": "Base, hasta k = 26.262:\n- anochecer, k = 12.089: 38 funciones, «not a Smi»; generalizan night (streetFrame), nightShown y nightFactor (literal de cabina);\n- sombra, k = 12.396: 8 funciones, «not int32» en shadowIntensityFor;\n- three, k = 25.689: 10 funciones, projectObject con Insufficient type feedback.",
+        "valor": "Árbol, hasta k = 26.157:\n- anochecer: 0 (queda un racimo de 5 funciones, del literal de cabina);\n- sombra: 0;\n- three, k = 25.692: 10 funciones.",
+        "n": "1 + 1 vueltas parciales (cortadas a ~26k frames por la carga)",
+        "fuente": "ring/base-day.part.json, ring/tree-day.part.json"
+       },
+       {
+        "que": "Asignación por frame, Nagoya 8:00 (HeapProfiler, 1024 B, 2400 frames)",
+        "antes": "Base A:\n- total 117.267 / 117.793 / 116.167 B;\n- three 94.665 / 94.742 / 94.665;\n- juego 12.603–12.760;\n- calle 7.517–9.182;\n- arnés 1.225–1.262.",
+        "valor": "Árbol B:\n- total 118.503 / 117.062 / 117.401 B;\n- three 95.372 / 95.265 / 95.113 (80,5–81,2 %);\n- juego 12.714–12.788;\n- calle 7.851–9.100;\n- arnés 1.165–1.243.",
+        "n": "3 + 3 (A B B A A B)",
+        "fuente": "alloc/nagoya8-*.json, alloc/summary.txt (carga en *.load)"
+       },
+       {
+        "que": "Asignación por frame, Takayama 13:00",
+        "antes": "Base A:\n- total 133.012 / 133.400 / 132.849 B;\n- three 106.750 / 106.940 / 106.677;\n- juego 19.826–19.967;\n- calle 5.043–5.422.",
+        "valor": "Árbol B:\n- total 132.438 / 133.265 / 133.132 B;\n- three 106.822 / 107.090 / 107.442 (80,6–80,7 %);\n- juego 20.107–20.150;\n- calle 4.395–4.874.",
+        "n": "3 + 3 (B A A B B A)",
+        "fuente": "alloc/takayama13-*.json"
+       },
+       {
+        "que": "Los mayores sitios de three en Nagoya (árbol, nagoya8-2-B)",
+        "valor": "En bytes por fotograma:\n- setValueV3f: 27.862\n- getParameters: 18.140\n- setValueM4: 14.756\n- refreshFogUniforms: 4.116\n- join: 3.912\n- getProgramCacheKeyParameters: 3.296\n- setProgram: 2.544\n- LinearToSRGB: 2.397\n- setValueM3: 2.229\n\nTodos cuelgan del draw de captureHarness.ts:203. Coincide con el engineer.",
+        "n": "1",
+        "fuente": "alloc/summary.txt"
+       },
+       {
+        "que": "getProgram del material de profundidad compartido (customProgramCacheKey en Material.prototype)",
+        "valor": "MeshDepthMaterial#3, en llamadas por frame:\n- Nagoya 8: 6,00\n- Takayama 13: 6,65\n- Dōtonbori 22: 0\n\nNingún otro material.",
+        "n": "300 frames por pose",
+        "fuente": "m4/gp-tree.json"
+       },
+       {
+        "que": "Scavenges por minuto y ms de GC",
+        "valor": "No medidos: alloc.mjs no los registra.",
+        "fuente": "—"
+       }
+      ],
+      "objetivos": [
+       {
+        "objetivo": "M1: el test falla al quitar cada guarda",
+        "cumple": "en parte",
+        "cifra": "14 de 16 mutantes míos matan el test (33 de 33 en la lista del engineer). Sobrevive el de Passengers con literal plano, y también pasa npm test entero."
+       },
+       {
+        "objetivo": "M1: coste < 1 s y estable en 10 pasadas",
+        "cumple": "en parte",
+        "cifra": "10 de 10 pasan. 0,54–1,22 s con carga 9–12; 1 de 10 pasa de 1 s."
+       },
+       {
+        "objetivo": "Trazas de búfer idénticas a 029219f (vida apagada, solo niños y vida)",
+        "cumple": "sí",
+        "cifra": "288 de 288 en las 3 opciones, byte a byte"
+       },
+       {
+        "objetivo": "Plan idéntico en 12 configuraciones",
+        "cumple": "sí",
+        "cifra": "30 campos × 12"
+       },
+       {
+        "objetivo": "checkWorld idéntico en las 4 estaciones, más __semanticHash",
+        "cumple": "sí",
+        "cifra": "4 de 4; semántico d828c361 igual"
+       },
+       {
+        "objetivo": "Draws, triángulos y HUD iguales en 6 poses",
+        "cumple": "sí",
+        "cifra": "6 de 6; el HUD solo difiere en la etiqueta del commit"
+       },
+       {
+        "objetivo": "Conducción de ≥ 170 s con paradas y puertas, HUD igual a la base",
+        "cumple": "sí",
+        "cifra": "360 de 360 muestras en 180 s; 10 de 10 cambios de puertas"
+       },
+       {
+        "objetivo": "M2: reutilizar PassengerContext, o devolverlo con su porqué",
+        "cumple": "sí",
+        "cifra": "No hecho. El bloqueo de tests fuera de parcela está verificado: npcLife:428 y streetLife:694."
+       },
+       {
+        "objetivo": "M3: tormentas del juego eliminadas, antes y después",
+        "cumple": "sí",
+        "cifra": "Túnel: 33 → 0. Anochecer: 38 → 0 (queda un racimo de 5 funciones de cabina). Sombra: 8 → 0. n = 1 + 1 vueltas por caso."
+       },
+       {
+        "objetivo": "M4: diagnóstico de los ~100 KB de three",
+        "cumple": "sí",
+        "cifra": "three: 94,7–95,4 KB de 116–118,5 KB en Nagoya y 106,7–107,4 KB de 132,4–133,4 KB en Takayama (≈ 80–81 %). getProgram del material de profundidad: 6,0 por frame. Sin arreglo, y por eso sin __shot."
+       },
+       {
+        "objetivo": "M4: scavenges y GC por minuto",
+        "cumple": "no medido",
+        "cifra": "—"
+       },
+       {
+        "objetivo": "Batería < 45 s",
+        "cumple": "en parte",
+        "cifra": "42,7 / 36,3 / 65,7 s con carga 7–19 (otra pista midiendo)"
+       },
+       {
+        "objetivo": "tsc, build y npcSweeps",
+        "cumple": "sí",
+        "cifra": "tsc 0, build 0; sweeps: aside 72, noside 72, home 36 y shuttle 40 casos ok, exit 0"
+       },
+       {
+        "objetivo": "Parcela respetada",
+        "cumple": "sí",
+        "cifra": "streetLife.ts: solo +4 líneas en el constructor. Ningún cambio en STREET_LIFE, el plan, gfxFlags, sw-template, vite.config, streetOverlap, penWorld ni los docs."
+       }
+      ],
+      "comprobado": [
+       "Diff c8b1bd3..f6e33fe y 029219f..f6e33fe: la parcela se respeta. doubleFields restaura el valor exacto, y todos los campos tocados son campos simples, sin setters (comprobado en three r185 para Light y LightShadow).",
+       "La copia del árbol es idéntica a f6e33fe (diff -r contra git archive). Que el servidor 5484 sirve ese árbol lo demuestra el contenido de streetFrame.ts, que 5400 no tiene.",
+       "16 mutantes propios del test, más npm test entero con los 2 que sobrevivieron.",
+       "Trazas de búfer en node en 3 opciones × 288 recorridos, árbol contra base: byte a byte.",
+       "Plan en 12 configuraciones contra pd-new.",
+       "checkWorld, __semanticHash y __worldHash, árbol contra base.",
+       "ident.mjs en 6 poses, 2 tandas por lado: draws, triángulos, programas, HUD y búfer por fotograma.",
+       "drivehud de 180 s desde Tokio con paradas y puertas: HUD y estados idénticos en 360 de 360 muestras.",
+       "Vuelta entera bajo --trace-deopt por pty desde las 17:00, base y árbol, y vuelta de día parcial (≈ 26k frames) en ambos: tormentas y su campo de origen.",
+       "Muestreo de asignaciones A/B, 3+3 en Nagoya 8:00 y 3+3 en Takayama 13:00.",
+       "Sonda de getProgram por material: MeshDepthMaterial#3.",
+       "tsc; npm test ×3; build, incluido el test de sabores de tienda; npcSweeps all; doubleFields.test.ts ×10.",
+       "Bloqueo de M2: las dos regex fuera de parcela existen.",
+       "Paré mi vite en 5484 y mis Chrome en 9875–9878. Nada escucha ya en esos puertos, y 5400 sigue respondiendo."
+      ],
+      "noComprobado": [
+       "Scavenges por minuto y ms de GC por minuto (la herramienta no los mide).",
+       "Bytes de three con el bucle real (rAF) en lugar del draw del arnés.",
+       "Comparación de píxeles con __shot: el faro y la sombra solo cambian de representación, no de valor.",
+       "Vueltas con nieve y lluvia, y la vuelta de día completa: la cargué hasta unos 26k frames por la carga de la máquina, de 148. La tormenta de la primera parada en nieve no la reproduje.",
+       "Caso de rotura del aliasing de M2: el cambio no se hizo.",
+       "Duración de npm test con la máquina en reposo.",
+       "Comportamiento en el iPhone (JavaScriptCore).",
+       "El texto de M5 del engineer coincide con lo pedido, pero no repetí la medida de picos de la vuelta 11 (≈ 60 %, 51–64 %)."
+      ]
+     }
+    },
+    {
+     "vuelta": 2,
+     "sha": "9c7923e",
+     "esceptico": {
+      "veredicto": "integrar",
+      "resumen": "9c7923e solo cambia test/doubleFields.test.ts. git diff f6e33fe..9c7923e -- src da 0 líneas, así que el código servido es el mismo que ya se midió en f6e33fe. Los dos hallazgos del escéptico 1 de esta vuelta están cerrados de verdad:\n- el mutante «Passengers con literal plano» ahora hace fallar el test;\n- también lo hacen «StreetLife se queda en 0,5» y «nace en -0», porque el test usa Object.is.\n\nProbé 20 mutantes de mi propia lista sobre una copia: 19 hacen fallar el test. Sobrevive uno solo, rebuscado: dejar la línea exacta y encadenarle un literal con `&&`. La comprobación por fuente de Passengers fija el texto, no el objeto.\n\nEstabilidad del test: 10 pasadas, de 580 a 1434 ms, con carga 15. Dos de las diez pasan de 1 s, y con la carga lo atribuyo a la máquina.\n\nIdentidad en node: las trazas de base 029219f y del árbol 9c7923e son idénticas byte a byte. Son 288 de 288 recorridos en cada una de las tres opciones: vida y niños, solo niños, y nada.\n\nValidación:\n- tsc y build: OK.\n- npm test: 1211/1211 tres veces. Dos pasadas superan los 45 s: 83,4 y 53,2 s; la tercera da 43,6 s. La carga estuvo entre 17 y 26 por la otra pista, así que el límite de 45 s en reposo sigue sin comprobarse.\n- npcSweeps all: exit 0.\n- Parcela: de streetLife.ts solo cambian 4 líneas del constructor respecto a 029219f.\n\nEsta vuelta no hay código nuevo en M2, M3 ni M4: lo pendiente va al integrador, como declara el ingeniero. No levanté servidor ni Chrome.",
+      "hallazgos": [
+       {
+        "titulo": "La guarda de Passengers se comprueba por el texto del fuente: sobrevive un mutante que conserva la línea y le encadena un literal plano",
+        "gravedad": "menor",
+        "evidencia": "Mutante «Passengers literal con newStreetFrame en comentario»: la línea `private readonly streetFrame: StreetFrame = newStreetFrame(this.eye, this.frustum)` se queda intacta y debajo se añade `&& { dt: 0, …, bustle: 0 }`. test/doubleFields.test.ts pasa.\n\nEs un mutante rebuscado, no un error plausible. Lo que muestra es que el test fija el texto y no el objeto real. Los otros 19 mutantes hacen fallar el test, incluido el literal plano del escéptico 1.\n\nFichero: S/npc/final12/picos-esc-2/mut/mut.txt",
+        "arreglo": "Ninguno necesario esta vuelta. Si se quiere blindar, hay dos opciones:\n- anclar la regex al final de la sentencia (`…this\\.frustum\\)\\n  private readonly streetRange`);\n- exportar un getter de prueba del streetFrame y comprobar %HaveSameMap contra newStreetFrame en el hijo.",
+        "donde": "test/doubleFields.test.ts (test «Passengers builds its street frame with newStreetFrame»)"
+       },
+       {
+        "titulo": "npm test supera los 45 s bajo carga; el límite en reposo sigue sin comprobarse",
+        "gravedad": "declarar",
+        "evidencia": "Tres pasadas, todas 1211/1211:\n- 83,4 s con carga 19,1 → 24,9;\n- 53,2 s con carga 24,9 → 17,6;\n- 43,6 s con carga 17,6 → 26,1.\n\nLa otra pista estaba midiendo a la vez. El commit solo añade un caso de menos de 1,5 s.\n\nFichero: chk/npmtest.txt",
+        "arreglo": "El integrador repite npm test con la máquina en reposo."
+       },
+       {
+        "titulo": "Una pasada del test supera 1 s bajo carga",
+        "gravedad": "declarar",
+        "evidencia": "10 pasadas seguidas, 5/5 verdes en todas. duration_ms de 580 a 1434, con carga 15: la 8.ª da 1054 ms y la 9.ª 1434 ms. Las otras ocho están entre 580 y 849 ms.\n\nFichero: chk/df10.txt",
+        "arreglo": "Ninguno. Repetir en reposo si se quiere la cifra limpia."
+       },
+       {
+        "titulo": "M2, el racimo del anochecer (cab.update) y M4 siguen sin hacer: no hay código nuevo que juzgar",
+        "gravedad": "declarar",
+        "evidencia": "git diff f6e33fe 9c7923e -- src da 0 líneas. Los bloqueos de parcela (npcLife.test.ts:428, streetLife.test.ts:694 y cabSky.test.ts:176-177) son los mismos que ya verificó el escéptico 1. Tampoco hay medida de M4 con el bucle real de rAF, ni scavenges o ms de GC por minuto, ni __shot.",
+        "arreglo": "El integrador aplica los parches de paraElIntegrador. Después repite ident, drivehud y el recuento de desoptimizaciones por pty."
+       },
+       {
+        "titulo": "No repetí la identidad en el navegador: se apoya en la identidad por contenido con f6e33fe",
+        "gravedad": "declarar",
+        "evidencia": "El src de 9c7923e es idéntico al de f6e33fe. Las medidas en navegador de f6e33fe (6 poses, drivehud 360/360, checkWorld) son del escéptico 1. Yo solo rehice la identidad de node: 288/288 en 3 opciones, byte a byte.",
+        "arreglo": "Ninguno: el código servido no cambia."
+       }
+      ],
+      "medidas": [
+       {
+        "que": "Mutantes de las guardas (mi lista: StreetLife ×5, Passengers ×2, streetFrame ×3, doubleFields no-op, Game ctor, faro, sombra del sol, Schedule, Train, Audio, Precipitation, perfil de Seasons, atmosphere)",
+        "valor": "19 de 20 hacen fallar el test. Sobrevive solo «línea intacta + && literal» (rebuscado)",
+        "n": "20",
+        "fuente": "S/npc/final12/picos-esc-2/mut/mut.txt"
+       },
+       {
+        "que": "test/doubleFields.test.ts, 10 pasadas seguidas",
+        "valor": "10/10 verdes, 5 casos cada una. duration_ms 580–1434 (mediana ≈ 700). Carga 15,0–15,1",
+        "n": "10",
+        "fuente": "S/npc/final12/picos-esc-2/chk/df10.txt"
+       },
+       {
+        "que": "Trazas de búfer en node, base 029219f contra 9c7923e (plan abierto, 12 estaciones × 6 horas × 2 velocidades × 2 semillas)",
+        "valor": "life+kids: 0 divergentes. kids: 0. none: 0. Los tres ficheros son idénticos byte a byte (cmp)",
+        "n": "288 × 3",
+        "fuente": "S/npc/final12/picos-esc-2/tr/cmp.txt"
+       },
+       {
+        "que": "npm test",
+        "valor": "1211/1211 en las 3 pasadas: 83,4 s / 53,2 s / 43,6 s, con carga 17,6–26,1",
+        "n": "3",
+        "fuente": "S/npc/final12/picos-esc-2/chk/npmtest.txt"
+       },
+       {
+        "que": "npcSweeps all",
+        "valor": "exit 0:\n- aside: 72 casos, 232 560 pares, wrongSide 0;\n- noside: 72;\n- home: 36;\n- shuttle: 40.\nTodos ok. Carga ≈ 20–24",
+        "n": "1",
+        "fuente": "S/npc/final12/picos-esc-2/chk/sweeps.txt"
+       },
+       {
+        "que": "Diff de src",
+        "valor": "f6e33fe → 9c7923e: 0 líneas. De 029219f → 9c7923e en streetLife.ts: solo +4 líneas en el constructor",
+        "fuente": "git diff"
+       }
+      ],
+      "objetivos": [
+       {
+        "objetivo": "M1: el test falla al quitar cada guarda",
+        "cumple": "sí",
+        "cifra": "19/20 mutantes mueren. El que sobrevive es rebuscado (&& literal)"
+       },
+       {
+        "objetivo": "M1: estable en 10 pasadas y < 1 s",
+        "cumple": "en parte",
+        "cifra": "10/10 verdes. 8 de 10 bajo 1 s; las otras dos dan 1054 y 1434 ms, con carga 15"
+       },
+       {
+        "objetivo": "Trazas byte a byte idénticas a 029219f (3 opciones)",
+        "cumple": "sí",
+        "cifra": "288/288 × 3, cmp idéntico"
+       },
+       {
+        "objetivo": "M2 PassengerContext reutilizado",
+        "cumple": "no",
+        "cifra": "No hecho: el bloqueo de parcela está verificado y el parche va al integrador"
+       },
+       {
+        "objetivo": "M3 tormentas del anillo hasta secar",
+        "cumple": "en parte",
+        "cifra": "Queda el racimo del anochecer (5 funciones, 8 con nieve) por cab.update, fuera de parcela"
+       },
+       {
+        "objetivo": "M4 arreglar asignaciones de three que sean patrón nuestro",
+        "cumple": "no",
+        "cifra": "Sin arreglo y sin medida con el rAF real"
+       },
+       {
+        "objetivo": "npm test < 45 s",
+        "cumple": "no medido",
+        "cifra": "43,6–83,4 s con carga 17–26; en reposo sin medir"
+       },
+       {
+        "objetivo": "tsc, build, build de tienda, npcSweeps",
+        "cumple": "sí",
+        "cifra": "tsc 0, build 0, store flavour ok, sweeps exit 0"
+       },
+       {
+        "objetivo": "Parcela respetada",
+        "cumple": "sí",
+        "cifra": "streetLife.ts: solo el constructor (+4). Sin tocar gfxFlags, sw-template, vite.config ni el plan"
+       }
+      ],
+      "comprobado": [
+       "git diff f6e33fe 9c7923e -- src = 0 líneas; diff --stat contra c8b1bd3 y 029219f revisado",
+       "Mutantes de las guardas uno a uno sobre una copia del árbol (20, restaurada y verificada con diff -r)",
+       "10 pasadas de test/doubleFields.test.ts con su duración y la carga",
+       "Trazas de búfer en node de 029219f contra 9c7923e en 3 opciones, 288 recorridos cada una, byte a byte",
+       "npx tsc --noEmit, npm run build, npm test ×3 (incluye buildFlavours), npcSweeps all",
+       "Node v22.22.2: si el native desaparece, el hijo da SyntaxError y el test falla de forma ruidosa (no se salta)"
+      ],
+      "noComprobado": [
+       "Identidad en navegador (ident.mjs, hud.mjs, drivehud, __shot, data-render-info): no levanté servidor ni Chrome porque src es idéntico a f6e33fe, ya medido por el escéptico 1",
+       "Plan contra pd-new y checkWorld: no relanzados; el código del plan no cambia respecto a 029219f",
+       "Conducción del anillo por pty (M3) y muestreo de asignaciones (M4): no hay código nuevo que lo justifique esta vuelta",
+       "Duración de npm test en reposo"
+      ]
+     }
+    }
+   ],
+   "revisadoElUltimoCommit": true,
+   "integrable": true,
+   "importantesAbiertos": []
+  }
+ ],
+ "integracion": {
+  "rama": "rc/npc-v12-integ",
+  "sha": "5c75ed41fa3c7da098d256ffce1f2cb8299c616a",
+  "worktree": "./.claude/worktrees/wf_c3ea80b4-963-11",
+  "resumen": "He fusionado rc/npc-v12-calle (f943012) y rc/npc-v12-picos (9c7923e) sobre rc-0.2.4 (029219f). Resultado: rc/npc-v12-integ = 5c75ed4 (merges 6dd656d y 5c75ed4). No hubo ningún conflicto y no he añadido nada mío: ni código ni los parches de paraElIntegrador, que van a noHecho.\n\n**La fusión es exacta.** git diff calle..HEAD coincide línea a línea con git diff 029219f..picos, y git diff picos..HEAD con git diff 029219f..calle. Solo cambian los hashes de blob y los desplazamientos de los hunks.\n\n**Ritual:**\n- tsc: 0.\n- npm test: 1257/1257 dos veces, en 29,4 y 29,6 s. Son 1252 de la calle más 5 de doubleFields.\n- build: 0.\n- npcSweeps all: exit 0.\n  - aside: 233 595 pares, wrongSide 0, stillSlides 0.\n  - noside: 558 giros, rapid 0.\n  - home: 18/16.\n  - shuttle: turnsMax 1, resumed 21.\n\n**Contratos:**\n- Trazas de búferes (288 × 2400), con la vida apagada y con solo niños, plan abierto y real: idénticas byte a byte a 029219f.\n- Con la vida encendida: idénticas byte a byte a f943012, que he trazado yo con un git archive. Divergen de 029219f 226 de 288 con el plan real y 228 con el abierto. La pista de picos no cambia nada de la calle.\n- Plan: idéntico a pd-new en 12 configuraciones de 30 campos. La rejilla también, en 4 configuraciones.\n- checkWorld: idéntico en las cuatro estaciones.\n- Colegiales: 6–10 a las 8:30 y 0 a las 20:00 y a las 22:00.\n\n**Coste (para declarar):**\n- update() en node: más o menos igual (cociente mediano 1,01–1,03).\n- Passengers.update en el navegador: igual (0,986× en la media).\n- Desoptimizaciones en la ventana de llegada a Nagoya: caen de 127–138 a 13–15 líneas.\n- Bytes por fotograma: sin bajada.\n\n**Calle en el navegador (tanda intercalada contra :5400):**\n- Nara 8:00 (12 + 12):\n  - pares ≥ 5 s: base 15, árbol 0;\n  - caminantes que van y vienen: base 16, árbol 0;\n  - de pie ≥ 20 s: base 0, árbol 4;\n  - pares de quietos ≥ 5 s: base 0, árbol 3 (el más largo, 19,4 s).\n- En el resto de estaciones y horas, el árbol queda igual o mejor que la base.\n\nMi servidor de :5485 y mis Chrome están parados (comprobado). :5400 sigue sirviendo y no lo he tocado.",
+  "fusion": {
+   "ramas": [
+    "rc/npc-v12-calle f943012 (merge 6dd656d)",
+    "rc/npc-v12-picos 9c7923e (merge 5c75ed4)"
+   ],
+   "conflictos": "Ninguno: git hizo los dos merges automáticamente. Las dos pistas tocan streetLife.ts en zonas distintas: picos, +4 líneas del constructor; calle, el resto de la clase.",
+   "como": "git reset --hard rc-0.2.4 (029219f), después git merge --no-ff --no-edit de cada rama, en este orden.\n\nPrueba:\n- calle-HEAD.diff y base-picos.diff, 834 líneas cada uno: solo difieren en la línea index y en el desplazamiento de un hunk.\n- picos-HEAD.diff y base-calle.diff, 2005 líneas cada uno: solo difieren en las líneas index y @@.\n\nFicheros en S/npc/final12/integ/merge/.\n\nSin commits propios: no he aplicado ningún parche de paraElIntegrador. Campo nuevo de la pista calle frente a cb20cc8: penStandN, más el método privado soleWalker. Pista picos: src/game/doubleFields.ts, src/game/streetFrame.ts y scripts/measure/frameAlloc.ts nuevos, y cambios en Game, Passengers, Train, Seasons, atmosphere, Precipitation, Schedule, DayNightCycle, AudioEngine, UI y en el constructor de streetLife."
+  },
+  "comprobaciones": [
+   {
+    "que": "npx tsc --noEmit",
+    "resultado": "exit 0"
+   },
+   {
+    "que": "npm test ×2 (uptime antes: 2,88 y 8,15)",
+    "resultado": "1257/1257 las dos veces. duration_ms 29 433 y 29 571; real 33,2 y 33,4 s. Ficheros: integ/npmtest-1.log y npmtest-2.log"
+   },
+   {
+    "que": "npm run build",
+    "resultado": "exit 0 (integ/build.log). El build de tienda lo ejerce buildFlavours dentro de npm test"
+   },
+   {
+    "que": "npcSweeps all",
+    "resultado": "exit 0, rc 0 y broken [] en los cuatro barridos.\n- aside: pairs 233 595, closest 0,9998, wrongSide 0, stillSlides 0.\n- noside: turns 558, rapid 0.\n- home: 18/16.\n- shuttle: turnsMax 1, resumed 21.\n\nFrente a la base: aside pasa de 232 560 a 233 595 pares y noside de 553 a 558 giros; son las mismas cifras que dio el escéptico 3 sobre f943012. Fichero: integ/sweeps.txt"
+   },
+   {
+    "que": "Trazas de búferes, 288 × 2400, en 6 configuraciones (abierto/real × nada/niños/vida+niños)",
+    "resultado": "Con nada y con solo niños, en plan abierto y real: idénticas byte a byte (cmp) a t-029219f.\n\nCon vida+niños:\n- idénticas byte a byte a f943012, trazado por mí desde un git archive (integ/trees/calle), en plan abierto y real;\n- frente a 029219f divergen 226/288 con el plan real y 228/288 con el abierto.\n\nPor estación, plan real: fukuoka 18, ginza 21, kamakura 13, kawasaki 24, nagoya 24, nara 17, shinsekai 23, susukino 15, takayama 24, tokyo 23, yokohama 24, kiyomizu 0.\n\nComo control, mi traza de 029219f (git archive) coincide byte a byte con la de referencia.\n\nFicheros: integ/tr/"
+   },
+   {
+    "que": "Plan (12 configuraciones × 30 campos) y rejilla (4 configuraciones × 240k preguntas) contra pd-new y gq-5400, servido en :5485",
+    "resultado": "Todo IDENTICAL, fail=0 (integ/plan/ident.txt)"
+   },
+   {
+    "que": "checkWorld (shoot.mjs 9882, ?canon&capture&checkWorld en :5485)",
+    "resultado": "«Idéntico a la referencia en las cuatro estaciones, semántico y estructural». Spring d828c361/f245ae62, summer 3cfe20f8/b068acbc, autumn 7f43edff/36bb4ec7, winter bd9dbb62/1d4d64f9 (integ/cw/out.txt)"
+   },
+   {
+    "que": "Árbol servido demostrado por contenido",
+    "resultado": "soleWalker aparece 3 veces en :5485 y 0 en :5400; newStreetFrame en Passengers.ts, 2 en :5485 y 0 en :5400"
+   },
+   {
+    "que": "Colegiales a su hora (kids.ts, plan real, 2400 fotogramas, parado)",
+    "resultado": "Máximo de niños vivos:\n- Nara: 6/6 a las 8:30, 0 a las 20:00 y a las 22:00.\n- Tokio: 10/9 a las 8:30, 0 a las 20:00 y a las 22:00.\n- Ginza: 8/8 a las 8:30, 0 a las 20:00 y a las 22:00.\n\nFichero: integ/kids-hours.txt"
+   },
+   {
+    "que": "Limpieza",
+    "resultado": "Paré vite (pid 95666/95686) y todos los Chrome y run.mjs míos. lsof no muestra nada escuchando en 5485 ni en 9881–9884, y pgrep no encuentra nada mío. :5400 sigue respondiendo 200. El worktree está limpio."
+   }
+  ],
+  "coste": [
+   {
+    "que": "(a) node, update() de StreetLife, bench2.ts, plan real, horas 8,2 y 14,5, 8 recorridos × 1800 fotogramas por invocación; 12 rondas alternando el orden. Media en µs por fotograma (mediana de las rondas)",
+    "base": "Nagoya 42,61 · Tokio 35,79 · Nara 13,91",
+    "arbol": "Nagoya 43,27 · Tokio 36,02 · Nara 14,43.\n\nCociente por parejas, mediana (rango):\n- Nagoya 1,012 (0,791–1,116);\n- Tokio 1,009 (0,994–1,110);\n- Nara 1,033 (1,016–1,057).\n\nPor orden, base primero / árbol primero:\n- Nagoya: 43,01/43,36 y 42,43/43,09;\n- Tokio: 35,91/36,05 y 35,71/36,02;\n- Nara: 13,88/14,43 y 13,92/14,41.\n\np99, cociente mediano: 1,023 / 1,026 / 0,988.",
+    "carga": "Carga a 1 min entre 5,0 y 6,1 (mediana 5,4). No es mía: Time Machine (backupd), una VM y SystemUIServer. No bajó de 3 en todo el rato, así que lo declaro",
+    "fuente": "S/npc/final12/integ/cost/bench.txt y bench-agg.txt",
+    "n": "12 + 12 por estación"
+   },
+   {
+    "que": "(b) Navegador, Passengers.update con s_cpu.js (9 poses, con Nagoya 8:00; 600 fotogramas cada una), reloj fino de 5 µs (crossOriginIsolated). 6 rondas alternando I (:5400) y T (:5485)",
+    "base": "Media de las 9 poses: mediana 25,22 µs; p99 asentado 60,28 µs.\n\nNagoya 8:00: media 38,7, p99 90,0, máximo 855 µs.\n\nFotogramas > 300 µs por carga (9 × 540 asentados): [1, 2, 0, 2, 1, 0]",
+    "arbol": "Media de las 9 poses: mediana 25,03 µs, cociente 0,986 (rango 0,938–1,022). p99 asentado 62,22 µs, cociente 1,042 (0,862–1,152). updateStreet 0,979×.\n\nNagoya 8:00: media 39,2, p99 97,5, máximo 705 µs. Tokio 8:00: p99 92,5 frente a 77,5.\n\nFotogramas > 300 µs por carga: [1, 2, 0, 0, 0, 0]",
+    "carga": "De 3,9 a 5,7, apuntada en cada pasada",
+    "fuente": "S/npc/final12/integ/cost/cpu-agg.txt y raw/cpu/",
+    "n": "6 + 6 cargas × 9 poses"
+   },
+   {
+    "que": "(c) Líneas de desoptimización de V8 en los fotogramas 2530–2560 de la llegada a Nagoya (8:00, 30 km/h, 4200 fotogramas), por pty, con --trace-deopt --trace-gc --trace-opt. Orden ABBA ABBA",
+    "base": "127, 135, 138, 130.\n\nRazones: 'hot and stable' ~35, 'dependent prototype chain changed' ~33, 'wrong map' ~26.\n\nFotogramas > 300 µs en 2530–2700: 21–29 (máximo hasta 1,9 ms)",
+    "arbol": "13, 13, 15, 14. Ya no hay 'wrong map'; quedan 'dependent prototype chain changed' 5 y 'hot and stable' 2.\n\nFotogramas > 300 µs en 2530–2700: 5–18 (máximo hasta 0,7 ms)",
+    "carga": "De 2,4 a 3,9",
+    "fuente": "S/npc/final12/integ/cost/deopt-sum.txt y deopt/",
+    "n": "4 + 4"
+   },
+   {
+    "que": "(d) Bytes asignados por fotograma (muestreo de 1024 B, 4 × 600 fotogramas a 60 fps), total / three / juego / calle",
+    "base": "Nagoya 8:00: total 116 741–117 883; three 94 511–94 879; juego 12 691–12 747; calle 8312–9080.\n\nTakayama 13:00: total 132 181–134 253; three 106 766–107 088; juego 19 869–19 956; calle 4224–6004",
+    "arbol": "Nagoya 8:00: total 117 535–118 054; three 95 221–95 422; juego 12 800–12 906; calle 8252–8586.\n\nTakayama 13:00: total 133 151–133 992; three 107 176–107 628; juego 19 924–20 086; calle 4751–5391.\n\nNo hay reducción: three y juego quedan entre +0,5 y +0,8 % (M4 no hecho)",
+    "carga": "De 2,5 a 4,7",
+    "fuente": "S/npc/final12/integ/cost/alloc-sum.txt y alloc/",
+    "n": "3 + 3 por pose"
+   },
+   {
+    "que": "(e) npm test",
+    "base": "Unos 30 s (referencia de la casa)",
+    "arbol": "29,43 y 29,57 s de duration_ms, 1257 tests",
+    "carga": "2,9 → 8,2 y 8,2 → 11,3 (la sube la propia batería)",
+    "fuente": "S/npc/final12/integ/npmtest-1.log y npmtest-2.log",
+    "n": "2"
+   }
+  ],
+  "calle": [
+   {
+    "que": "Nara 8:00. Pares a < 0,4 u ≥ 5 s acumulados (el más largo) / racha seguida más larga / caminantes que van y vienen / atascados (still3u)",
+    "base": "15 (8,4 s; 2 de más de 8 s) / 1,8 s / 16 / 16",
+    "arbol": "0 / 1,0 s / 0 / 12",
+    "fuente": "S/npc/final12/integ/ov/sum6.txt (runs/G-*.json)",
+    "n": "12 + 12"
+   },
+   {
+    "que": "Nara 8:00. De pie ≥ 20 s (cambios mínimos / postura quieta más larga) / de pie más largo / pares de quietos a < 1,5 u ≥ 5 s (máximo)",
+    "base": "0 / 5,8 s / 0",
+    "arbol": "4 (cada uno con 8 o más cambios de postura; quieto como mucho 2,6 s seguidos) / 26,6 s / 3 (19,4 s)",
+    "fuente": "ov/sum6.txt",
+    "n": "12 + 12"
+   },
+   {
+    "que": "Nara 8:00. Fracción de vistos que se mueve, media [por carga] / vistos por fotograma / congelado máximo / apariciones y desapariciones / adulto a < 0,9 u de un niño",
+    "base": "0,39 [0,285–0,608] / 16,27 / 0,6 s / 0:0 / 0",
+    "arbol": "0,38 [0,246–0,571] / 15,33 (−5,8 %) / 0,6 s / 0:0 / 0",
+    "fuente": "ov/sum6.txt",
+    "n": "12 + 12"
+   },
+   {
+    "que": "Nara 13:00. Pares ≥ 5 s / caminantes que van y vienen / atascados / de pie ≥ 20 s / pares de quietos / fracción que se mueve / vistos / congelado",
+    "base": "4 (8,8 s acumulados; racha 1,4 s) / 3 / 3 / 0 / 0 / 0,45 / 15,20 / 0,6 s",
+    "arbol": "1 (adulto-adulto, 5,4 s acumulados; racha más larga 1,4 s) / 0 / 1 / 0 (de pie más largo 15,8 s) / 0 / 0,50 / 14,17 (−6,8 %) / 0,6 s",
+    "fuente": "ov/sum6.txt",
+    "n": "6 + 6"
+   },
+   {
+    "que": "Tokio 8:00 y 13:00. Pares ≥ 5 s / van y vienen / de pie ≥ 20 s / pares de quietos (máximo) / fracción que se mueve / vistos / congelado / apariciones",
+    "base": "8:00: 0 / 0 / 0 / 0 / 0,41 / 31,00 / 0,4 s / 1 (t = 3 s, 109 u).\n13:00: 0 / 0 / 0 / 2 (8,0 s) / 0,41 / 30,08 / 0,6 s / 0",
+    "arbol": "8:00: 0 / 0 / 0 / 0 / 0,38 / 35,57 (+14,7 %) / 0,6 s / 0.\n13:00: 0 / 0 / 0 / 3 (6,4 s) / 0,41 / 32,32 (+7,4 %) / 0,4 s / 0",
+    "fuente": "ov/sum6.txt y ov/appear.txt",
+    "n": "6 + 6"
+   },
+   {
+    "que": "Nagoya 8:00 y 13:00",
+    "base": "Pares ≥ 5 s: 0 y 0. Pares de quietos: 0 y 1 (6,4 s). Fracción que se mueve: 0,27 y 0,22. Vistos: 22,28 y 22,48. Congelado: 0,4 s",
+    "arbol": "Pares ≥ 5 s: 0 y 0. Pares de quietos: 0 y 0. Fracción que se mueve: 0,28 y 0,22. Vistos: 20,58 (−7,6 %) y 20,46 (−9,0 %). Congelado: 0,4 s",
+    "fuente": "ov/sum6.txt",
+    "n": "4 + 4"
+   },
+   {
+    "que": "Dōtonbori 8:00, 13:00 y 22:00",
+    "base": "Pares ≥ 5 s: 0 / 0 / 0. Pares de quietos: 3 (6,4 s) / 0 / 0. Fracción que se mueve: 0,67 / 0,66 / 0,65. Vistos: 16,97 / 19,12 / 20,63. Apariciones: 0",
+    "arbol": "Pares ≥ 5 s: 0 / 0 / 0. Pares de quietos: 0 / 0 / 0. Fracción que se mueve: 0,65 / 0,68 / 0,71. Vistos: 18,68 / 18,06 (−5,5 %) / 18,88 (−8,5 %). Una aparición a las 13:00 (carga 4, t = 1,2 s, 108,5 u)",
+    "fuente": "ov/sum6.txt y ov/appear.txt",
+    "n": "4 + 4"
+   },
+   {
+    "que": "Takayama 8:00 y 13:00",
+    "base": "Pares ≥ 5 s: 1 (5,0 s) y 0. Pares de quietos: 2 (8,4 s) y 1 (11 s). Fracción que se mueve: 0,52 y 0,47. Vistos: 16,82 y 16,71",
+    "arbol": "Pares ≥ 5 s: 0 y 0. Pares de quietos: 1 (5,4 s) y 0. Fracción que se mueve: 0,55 y 0,52. Vistos: 15,72 y 17,13 (+2,5 %)",
+    "fuente": "ov/sum6.txt",
+    "n": "4 + 4"
+   },
+   {
+    "que": "Todas las estaciones: adulto no maestro a < 0,9 u de un niño / de pie ≥ 20 s fuera de Nara / congelado máximo",
+    "base": "0 / 0 / 0,6 s",
+    "arbol": "0 / 0 / 0,6 s. El medidor solo registra distancias por debajo de 0,9 u, así que no tengo el mínimo exacto. Con trazas idénticas a f943012 vale el barrido K4 del escéptico 3: mínimo 0,920 u",
+    "fuente": "ov/sum6.txt",
+    "n": "58 + 58 casos"
+   }
+  ],
+  "objetivos": [
+   {
+    "objetivo": "P1 (réplica): 0 pares de acorralados a < 0,4 u ≥ 1 s",
+    "cumple": "no",
+    "cifra": "No he repetido la réplica, pero la calle fusionada es idéntica byte a byte a f943012, así que vale la del escéptico 3: 1 par (semilla 760, 11-18, 6,0 s seguidos, a la vista) con las semillas 701–760; cb20cc8 daba 16"
+   },
+   {
+    "objetivo": "P1 (réplica): como mucho 1 par a < 0,4 u ≥ 5 s y ninguno de más de 8 s; como mucho 3 vueltas y ningún vaivén",
+    "cumple": "en parte",
+    "cifra": "Heredado de f943012, idéntico por trazas: 5 pares (el más largo de 7,6 s); máximo 2 vueltas; pacing 0; pero 48 giros rápidos nuevos a las 8:00 (el temblor 2→4→5)"
+   },
+   {
+    "objetivo": "P2: en el navegador, como mucho 1 par ≥ 5 s en los casos de Nara y ninguno entre acorralados",
+    "cumple": "sí",
+    "cifra": "1 en los 18 casos de Nara (13:00, adulto-adulto, 5,4 s acumulados, racha seguida máxima de 1,4 s); la base da 19. No sé si el par es de acorralados: el medidor no lo distingue"
+   },
+   {
+    "objetivo": "P2: como mucho 1 caminante que vaya y venga",
+    "cumple": "sí",
+    "cifra": "0 en todas las estaciones (base: 16 en Nara 8:00 y 3 en Nara 13:00)"
+   },
+   {
+    "objetivo": "P3: pares de adultos de pie que no van juntos (< 1,5 u ≥ 5 s) en Nara, no más que la base",
+    "cumple": "no",
+    "cifra": "Nara 8:00: 3 (el más largo, 19,4 s) frente a 0 de la base, en la misma tanda de 12 + 12. Nara 13:00: 0 frente a 0. La tanda del escéptico 3 había dado 2 frente a 5: entre tandas cambia mucho, y en esta el árbol queda peor"
+   },
+   {
+    "objetivo": "P4: atascados ≤ 6 a las 8:00 (escala de 6 cargas)",
+    "cumple": "sí",
+    "cifra": "Nara 8:00: 12 en 12 cargas (1,0 por carga, equivalente a 6 en 6) frente a 16 de la base. Justo en el límite"
+   },
+   {
+    "objetivo": "P4: la fracción que se mueve es ≥ 0,92 × la de la base",
+    "cumple": "sí",
+    "cifra": "Navegador: Nara 8:00 0,38/0,39 = 0,97×; Nara 13:00 0,50/0,45 = 1,11×. Réplica heredada por trazas: 0,968× y 0,936×"
+   },
+   {
+    "objetivo": "P4: acorralados vivos",
+    "cumple": "sí",
+    "cifra": "Los 4 de pie ≥ 20 s tienen 8 o más cambios de postura en esos 20 s, y la postura quieta más larga es de 2,6 s"
+   },
+   {
+    "objetivo": "L2: como mucho 6 de pie ≥ 20 s en las cargas de Nara 8:00",
+    "cumple": "sí",
+    "cifra": "4 en 12 cargas (el más largo, 26,6 s) frente a 0 de la base en esta tanda"
+   },
+   {
+    "objetivo": "L3: mueren todos los mutantes",
+    "cumple": "en parte",
+    "cifra": "No los he relanzado: el código de la calle es idéntico al de f943012. Según el escéptico 3 caen 84/84 del ingeniero, y de los suyos sobrevive z2PenStopNoContinue, con efecto (z8 es equivalente)"
+   },
+   {
+    "objetivo": "N1–N5 y N6: en las demás estaciones, no más pares que la base, congelado ≤ 0,6 s, nadie aparece ni se va, ningún adulto a < 0,9 u de un niño, nadie de pie > 20 s y vistos a las 13:00 dentro de ±10 %",
+    "cumple": "en parte",
+    "cifra": "Pares ≥ 5 s: 0 en todas (la base tiene 1 en Takayama 8:00). Congelado ≤ 0,6 s. Adulto a < 0,9 u de un niño: 0. De pie ≥ 20 s: 0.\n\nVistos a las 13:00: Nagoya −9,0 %, Dōtonbori −5,5 %, Takayama +2,5 %, Tokio +7,4 %. Todos dentro, pero Nagoya está al borde con n = 4.\n\nApariciones: 1 en el árbol (Dōtonbori 13:00, t = 1,2 s, 108,5 u) y 1 en la base (Tokio 8:00, t = 3 s, 109 u). Las dos ocurren en los primeros segundos tras __pose, a unos 108 u: compatible con el artefacto de la pose, pero no lo he demostrado"
+   },
+   {
+    "objetivo": "npm test < 45 s en reposo",
+    "cumple": "sí",
+    "cifra": "29,4 y 29,6 s (1257 tests). Al empezar la carga era de 2,9 y 8,2"
+   },
+   {
+    "objetivo": "Trazas con la vida apagada y con solo niños, idénticas a 029219f",
+    "cumple": "sí",
+    "cifra": "4 de 4 configuraciones idénticas byte a byte; con la vida encendida, idénticas a f943012"
+   },
+   {
+    "objetivo": "Plan, rejilla y checkWorld sin cambios",
+    "cumple": "sí",
+    "cifra": "Plan 12/12 × 30 campos, rejilla 4/4 y las cuatro estaciones del año idénticas"
+   },
+   {
+    "objetivo": "Cero asignaciones nuevas por fotograma en update()",
+    "cumple": "en parte",
+    "cifra": "Muestreo de 1024 B: la calle queda en 8252–8586 B/fotograma frente a 8312–9080 en Nagoya, y 4751–5391 frente a 4224–6004 en Takayama. Se solapa con la base, pero no es un recuento exacto"
+   }
+  ],
+  "queVeElOjo": "He mirado 14 recortes ampliados (×4 en Nara, ×2 en Tokio). Árbol y base están en el mismo instante y con el mismo encuadre, pero son cargas distintas, así que la gente no es la misma.\n\n**Lo que se ve, con honradez:**\n- **No hay un cambio a simple vista.** En la mayoría de los pares de recortes, árbol y base se leen igual: gente dispersa a los dos lados de la valla de Nara, colegiales en grupo y algún adulto quieto en el prado.\n- **Quien conozca lo publicado no notaría que Nara se pisa menos mirando un fotograma suelto.** La mejora es de tiempo: en la base los pares encimados duran (15 pares ≥ 5 s en 12 cargas); en el árbol, ninguno. Se nota mirando un rato, no en una foto.\n- **El árbol también encima gente de forma puntual:**\n  - nara08-r2-t24-dcha-arbol: un adulto de morado tapa a medias a uno de rojo junto a la valla, a 0,06 u en ese instante;\n  - nara13-r2-t54-dcha-arbol: dos adultos que se cruzan, uno medio tapado por el otro.\n  Son cruces breves (la racha seguida más larga en Nara es de 1,0–1,4 s), pero en la foto se ven igual que en la base.\n- **Hay más gente quieta en Nara a las 8:00:**\n  - 4 caminantes de pie ≥ 20 s, frente a 0 en la base;\n  - 3 pares de quietos a < 1,5 u ≥ 5 s, frente a 0 (uno de 19,4 s).\n  Esto no lo he cazado en un recorte: las cargas con capturas son otras.\n- **Nada raro nuevo que haya visto:**\n  - nadie flotando ni cortado por un 石垣;\n  - ningún niño solo con la gorra;\n  - en nara13-r2-t34-izda-arbol un poste de la valla tapa el torso de un adulto, como en lo publicado.\n- **Tokio 8:00 (t = 14):** se lee igual en los dos.",
+  "recortes": [
+   {
+    "fichero": "S/npc/final12/integ/recortes/nara08-r2-t24-dcha-arbol.png",
+    "que": "Lo peor del árbol: dos adultos a 0,06 u junto a la valla (Nara 8:00, t = 24)"
+   },
+   {
+    "fichero": "S/npc/final12/integ/recortes/nara08-r2-t24-dcha-base.png",
+    "que": "Base, mismo instante y encuadre"
+   },
+   {
+    "fichero": "S/npc/final12/integ/recortes/nara08-r2-t44-dcha-base.png",
+    "que": "Base, Nara 8:00, t = 44: colegiales y un maestro pegados al poste (par a 0,0 u en ese instante)"
+   },
+   {
+    "fichero": "S/npc/final12/integ/recortes/nara08-r1-t44-dcha-arbol.png",
+    "que": "Árbol, Nara 8:00, t = 44, lado derecho: gente dispersa"
+   },
+   {
+    "fichero": "S/npc/final12/integ/recortes/nara08-r1-t44-dcha-base.png",
+    "que": "Base, mismo instante: grupo de colegiales junto a la valla"
+   },
+   {
+    "fichero": "S/npc/final12/integ/recortes/nara08-r1-t44-izda-arbol.png",
+    "que": "Árbol, Nara 8:00, t = 44, lado izquierdo"
+   },
+   {
+    "fichero": "S/npc/final12/integ/recortes/nara08-r1-t44-izda-base.png",
+    "que": "Base, mismo instante, lado izquierdo"
+   },
+   {
+    "fichero": "S/npc/final12/integ/recortes/nara08-r1-t54-izda-base.png",
+    "que": "Base, Nara 8:00, t = 54: par a 0,22 u (4-13) en la fila de la valla"
+   },
+   {
+    "fichero": "S/npc/final12/integ/recortes/nara13-r2-t54-dcha-arbol.png",
+    "que": "Árbol, Nara 13:00, t = 54: dos adultos que se cruzan, medio solapados (0,52 u)"
+   },
+   {
+    "fichero": "S/npc/final12/integ/recortes/nara13-r2-t54-dcha-base.png",
+    "que": "Base, mismo instante y encuadre"
+   },
+   {
+    "fichero": "S/npc/final12/integ/recortes/nara13-r2-t34-izda-arbol.png",
+    "que": "Árbol, Nara 13:00, t = 34: un poste de la valla tapa el torso de un adulto (pasa igual en lo publicado)"
+   },
+   {
+    "fichero": "S/npc/final12/integ/recortes/nara13-r2-t34-izda-base.png",
+    "que": "Base, mismo instante"
+   },
+   {
+    "fichero": "S/npc/final12/integ/recortes/tokyo08-t14-arbol.png",
+    "que": "Árbol, Tokio 8:00, t = 14, la calle a los dos lados (×2)"
+   },
+   {
+    "fichero": "S/npc/final12/integ/recortes/tokyo08-t14-base.png",
+    "que": "Base, mismo instante y encuadre"
+   }
+  ],
+  "declarar": [
+   "La fusión no tuvo conflictos y no tiene código mío. Ninguno de los parches de paraElIntegrador está aplicado.",
+   "Pista calle, L1 sigue abierto (escéptico 3): semilla 760, a las 8:00, dos acorralados sueltos (11 y 18) quedan de pie a 0,03 u, a la vista, 6,0 s seguidos. El mecanismo: penAhead ignora a quien está de pie más cerca que «near», y la cadena penStop 2→4→5 termina en penStand sin preguntar quién hay en ese punto. Es barato de arreglar y con test, pero no se hizo en esta vuelta. Objetivo P1 = 0, cifra 1 (cb20cc8 daba 16).",
+   "Pista calle, temblor de dirección nuevo: la cadena penStop gira dos veces en fotogramas consecutivos. Con las semillas 701–760, 101/61 giros rápidos a las 8:00/13:00, frente a 49/54 de cb20cc8 y 630/208 de la base. No empeora lo publicado.",
+   "Pista calle: el `continue` tras el bloque penStop cambia la réplica y ningún test lo cubre (sobrevive el mutante z2PenStopNoContinue).",
+   "Pista calle, réplica (heredada; las trazas son idénticas a f943012):\n- pp5: 30/12 frente a 12/10 de la base (P3, problema de capacidad junto a la valla de Nara);\n- stand20: 25/15 frente a 2/0 (los 40 episodios son de clase (ii));\n- P1: 5 pares ≥ 5 s, el más largo de 7,6 s.",
+   "Pista calle: penStandN es campo nuevo frente a cb20cc8, y soleWalker es un método privado nuevo.",
+   "Pista calle, L5: los mismos 6 casos de adulto a 0,920–0,948 u de un niño; ninguno por debajo de 0,9 (la base tiene uno de 0,709). L4, Tokio: al nivel de la base.",
+   "En mi tanda, Nara 8:00 (12 + 12) es peor que la base en gente quieta: 4 de pie ≥ 20 s frente a 0, y 3 pares de quietos ≥ 5 s frente a 0 (uno de 19,4 s). La tanda del escéptico 3 había dado lo contrario (2 frente a 5). P3 «no más que la base» no se cumple en esta tanda.",
+   "A cambio, Nara 8:00 ya no tiene pares encimados que duren (0 frente a 15 ≥ 5 s) ni caminantes que van y vienen (0 frente a 16). En Nara 13:00: 1 frente a 4, y 0 frente a 3.",
+   "Vistos por fotograma: en Nara bajan un 5,8 % (8:00) y un 6,8 % (13:00); en Nagoya un 7,6 % y un 9,0 % (n = 4, al borde del ±10 %); en Tokio 8:00 suben un 14,7 %. Con n = 4–6, la dispersión por carga es parecida a esas diferencias.",
+   "Hubo una aparición a la vista en cada árbol (árbol: Dōtonbori 13:00, t = 1,2 s; base: Tokio 8:00, t = 3 s), las dos a unos 108 u al empezar el caso. Las atribuyo al artefacto de __pose, pero sin demostrarlo.",
+   "Pista picos: deja intacto el comportamiento de la calle (trazas idénticas) y quita casi toda la tormenta de desoptimización al llegar a Nagoya: de 127–138 a 13–15 líneas en los fotogramas 2530–2560, y menos fotogramas lentos en esa ventana (5–18 frente a 21–29). No baja los bytes por fotograma: three +0,5 %, juego +0,8 %, calle igual (n = 3 + 3).",
+   "Pista picos, sin hacer:\n- M2 (reutilizar PassengerContext): está bloqueado por las regex de npcLife.test.ts:428 y streetLife.test.ts:694.\n- El racimo del anochecer (literal de cab.update, fijado por cabSky.test.ts:176-177).\n- M4 (asignaciones de three): sin medida con el rAF real, sin scavenges ni ms de GC por minuto, sin __shot del faro ni de la sombra del sol.\n- ident.mjs no es determinista entre tandas.\n- La guarda de Passengers se comprueba por el texto del fuente: sobrevive un mutante rebuscado que encadena «&& literal».",
+   "Todo lo de V8 (mapas, desoptimizaciones) está medido en Chrome de escritorio. En el iPhone (JavaScriptCore) está sin demostrar.",
+   "Coste en node: update() es un 1–3 % más caro por la mediana de las parejas; son décimas de µs sobre 14–43 µs por fotograma. En el navegador: igual (0,986×).",
+   "La carga nunca bajó de unos 2,5 y estuvo entre 4 y 6 durante el bench de node y la serie de CPU. Venía de procesos del sistema que no son míos (Time Machine, una VM). Está apuntada en cada medida.",
+   "Incidencia del medidor:\n- Una carga con el caso de Nara con 5 capturas seguido de Tokio se colgaba hasta el watchdog de 12 min, en los dos árboles.\n- Tokio con 5 capturas se cuelga incluso solo.\n- Lo resolví así: Tokio primero, sin capturas en las cargas de medida, y las capturas en cargas sueltas (Tokio, con una sola captura en t = 14).\n- Las cargas abortadas están en ov/aborted y no se cuentan."
+  ],
+  "noHecho": [
+   "Parche M2 (PassengerContext con doubleFields en Game.step): no aplicado. No es exacto ni evidente: obliga a reescribir regex de npcLife.test.ts y streetLife.test.ts, a añadir un caso en doubleFields y a repetir ident y drivehud.",
+   "Parche del literal de cabina en Game.updateLever: no aplicado, porque obliga a ajustar cabSky.test.ts:176-177.",
+   "customDepthMaterial compartido para la sombra de three: no aplicado. Es un cambio de material y necesita comparar píxeles.",
+   "El arreglo de L1, del temblor 2→4→5 y del test del `continue` (hallazgos del escéptico 3 sobre la calle): fuera de mi encargo, que era solo integrar.",
+   "No he repetido la réplica de node con semillas propias ni los mutantes: el código de la calle es idéntico por contenido y por trazas a f943012, así que valen los del escéptico 3.",
+   "No he repetido la identidad de picos en el navegador (ident.mjs, drivehud, __shot). Sí demostré que la calle no cambia (trazas) y que el mundo tampoco (checkWorld).",
+   "Capturas de Tokio: una sola, en t = 14, porque con cinco el medidor se cuelga.",
+   "El medidor solo registra distancias adulto-niño por debajo de 0,9 u, así que no tengo la más cercana por encima de ese umbral."
+  ]
+ },
+ "verificacion": {
+  "veredicto": "integrar con arreglos",
+  "resumen": "La fusión es exacta y no rompe ningún contrato. Lo que no se sostiene son cuatro cifras del informe, y hay un caso de gente encimada que nadie ha declarado.\n\n**La fusión:** 5c75ed4 son dos merges limpios. Los diffs cruzados coinciden con 0 líneas de diferencia si se quitan las líneas index y @@. Un `git merge-file` a tres bandas de streetLife.ts da byte a byte el fichero fusionado. No hay código del integrador. Nada toca docs, versión, gfxFlags, sw-template, vite.config ni streetPlanReference.\n\n**Lo que he rehecho y da lo mismo que dice el integrador:**\n- Ritual: tsc 0; npm test 1257/1257 tres veces, en 28,3, 28,5 y 28,2 s; build 0; npcSweeps idéntico.\n- Trazas de búferes: idénticas.\n- Plan y rejilla: 16/16 configuraciones.\n- checkWorld: idéntico en las cuatro estaciones del año.\n- Colegiales: los mismos que en la base a cada hora.\n- Mutantes: caen 89 de 91 de la calle y 16 de 16 de picos. Los dos supervivientes (z2PenStopNoContinue y z8PennedAnyStop) no cambian ninguna traza (288 × 2).\n- Coste de update(): +1,6 / +0,6 / +4,1 % en Nagoya, Tokio y Nara.\n- Desoptimizaciones en la llegada a Nagoya: 12–13 líneas frente a 129–136.\n\n**Lo que no se sostiene:**\n- **P1 «ninguno de más de 8 s».** En mi réplica, con 60 semillas propias, la semilla 944 a las 8:00 deja un grupo de dos acorralados encima de un plantado: 17,4 s acumulados y 15,2 s seguidos, a la vista. El mecanismo no es el L1 declarado: es la cláusula childNear del estado 4.\n- **P4, la fracción que se mueve.** En mi tanda de navegador, Nara 8:00 queda a 0,89× de la base, por debajo del 0,92× pedido.\n- **Gente quieta.** Hay más de la declarada: Nara 13:00 tiene de pie ≥ 20 s (2 en el navegador, 15 en la réplica, frente a 0), y Tokio 8:00 tiene pares de quietos (2, el más largo de 15,8 s, frente a 0).\n- **La gente quieta se ve en un recorte**, aunque el integrador dice que no la cazó en ninguno.\n\nEn conjunto la calle sigue siendo mejor que lo publicado: 2 pares ≥ 5 s frente a 56, y la racha más larga es de 15,2 s frente a 28,2 s de la base. Por eso no bloquea, pero el informe debe corregir esas cifras y declarar el caso del grupo.\n\nMi servidor de :5486 y mis Chrome están parados (lsof vacío en 5486 y 9885–9888). :5400 sigue respondiendo 200. No he hecho ningún commit.",
+  "hallazgos": [
+   {
+    "titulo": "P1 no se sostiene: un grupo de dos acorralados queda de pie encima de un plantado, a la vista, 15,2 s seguidos (17,4 s acumulados). El mecanismo es distinto del L1 declarado",
+    "gravedad": "importante",
+    "donde": "src/game/streetLife.ts:4743, rama `if (this.penned[i] === 4 && ((grp >= 0 ? this.groupClear(grp) : this.penClear(i, -1)) || this.childNear(i, STREET_LIFE.kidRoom + STREET_LIFE.penShort)))`. Con grp ≥ 0, la cláusula childNear hace penStand de todo el grupo sin preguntar quién hay en ese punto.",
+    "evidencia": "Réplica de node escFs.ts (REC 0, Nara 8:00), con mis semillas 901–960 (n = 60 por árbol).\n\nEn el árbol, la línea `PAIR 944 5-8 17.4 15.2` (fichero rep/integ/r0-931-945.txt). La traza WHO (rep/who944.txt) muestra la secuencia:\n- 8 y 9 van juntos, en penned 2 a t = 23 s y en penned 4 a t = 25 s;\n- a t = 28,5 s pasan a penned 1 en la posición 1,58, con 5 (STAND) en la 1,60;\n- los tres llevan «v» (a la vista) de 28,5 a 42,5 s.\n\nComo groupClear no puede pasar con 5 dentro de stopRoom, lo que los planta es childNear: los niños están parados en 2,63–4,39 (esto es inferencia; no lo he trazado línea a línea).\n\nEl integrador afirma «5 pares, el más largo de 7,6 s» y pone P1 «en parte», heredado de las semillas del escéptico 3. Con las mías, P1 «ninguno > 8 s» no se cumple.\n\nLa base, en las mismas 60 semillas, da 56 pares ≥ 5 s, 9 de más de 8 s y uno de 28,2 s seguidos (semilla 909). Lo publicado es peor, así que esto no bloquea, pero no está declarado.",
+    "arreglo": "Declararlo en el informe: P1 con estas semillas da 2 pares ≥ 5 s, el más largo de 17,4 s acumulados y 15,2 s seguidos.\n\nSi se arregla:\n- en la rama childNear de penned 4 con grp ≥ 0, comprobar penClear de cada miembro frente a los de fuera del grupo antes de penStand;\n- si falla, seguir el patrón de penStop (girar una vez, o penIn si no lo ve nadie);\n- test en penWorld: un plantado a 0,05 de donde un grupo en penned 4 queda por childNear; debe fallar en 5c75ed4."
+   },
+   {
+    "titulo": "P4: la fracción que se mueve en Nara 8:00 no llega a 0,92× en mi tanda de navegador",
+    "gravedad": "declarar",
+    "donde": "Objetivo P4 del informe («0,38/0,39 = 0,97×»)",
+    "evidencia": "Tanda intercalada en el navegador, mi copia en :5486 frente a :5400, n = 12 + 12 (ov/sumV.txt):\n- Nara 8:00: árbol 0,41 frente a base 0,46, es decir 0,89×. Por carga, el árbol va de 0,22 a 0,60 y la base de 0,27 a 0,64.\n- Nara 13:00 (6 + 6): 0,41 frente a 0,44 = 0,93×.\n- Tokio 8:00 (6 + 6): 0,40 frente a 0,43 = 0,93×.\n\nEn la réplica de node (60 semillas), en cambio: 0,3999 frente a 0,4111 = 0,973× a las 8:00, y 0,4662 frente a 0,467 a las 13:00.\n\nLa dispersión por carga es mayor que la diferencia, así que no se puede afirmar «sí».",
+    "arreglo": "Poner P4 como «en parte»: 0,97× (integrador) y 0,89× (verificador) en dos tandas de navegador; 0,97–1,00× en node."
+   },
+   {
+    "titulo": "Gente quieta fuera de lo declarado: Nara 13:00 y Tokio 8:00",
+    "gravedad": "declarar",
+    "donde": "Objetivos L2/N6 y la fila de Tokio del informe",
+    "evidencia": "**Nara 13:00.** El integrador dice que nadie queda de pie ≥ 20 s (de pie más largo 15,8 s).\n- Mi tanda de navegador (6 + 6): 2 de pie ≥ 20 s, el más largo 22,2 s, frente a 0 en la base (carga 3; cada uno con 8–10 cambios de postura).\n- Réplica de node (REC 1, 60 semillas): stand20 15 frente a 0, y pp5 11 frente a 10.\n\n**Tokio 8:00.** El integrador da 0/0 pares de quietos. Mi tanda (6 + 6): 2 frente a 0, el más largo de 15,8 s (carga 5).\n\n**Nara 8:00 (12 + 12)**, en mi tanda:\n- pares de quietos: 5 (máximo 20,2 s) frente a 3 (24,4 s);\n- de pie ≥ 20 s: 5 frente a 3. Los 3 de la base tienen 89–94 cambios de postura, así que «base 0» tampoco se repite.\n\nRéplica de node a las 8:00: stand20 14 frente a 0, y pp5 21 frente a 6.",
+    "arreglo": "Declarar que la gente quieta y los pares de quietos aparecen también a las 13:00 en Nara y a las 8:00 en Tokio, con estas cifras y su n."
+   },
+   {
+    "titulo": "«No lo he cazado en un recorte» no es cierto: la gente quieta de Nara 8:00 se ve en dos fotogramas a 22 s",
+    "gravedad": "menor",
+    "donde": "queVeElOjo del integrador",
+    "evidencia": "Mis capturas de Nara 8:00 en t = 9, 19, 31 y 41 (ov/runs/img/VS-*-nara8/; recortes ×3 y ×8 en recortes/).\n\nEn mi árbol, en t = 19 y t = 41, el mismo racimo sigue en el mismo sitio junto a la valla: tres adultos (rojo, gris, blanco) pegados al grupo de colegiales. El blanco no se ha movido. En t = 41 la gorra de un niño cae sobre la cintura del adulto de rojo, y el poste le tapa las piernas (zoom-nara08-t41-mine.png).\n\nLa base, en esos mismos instantes, tiene a la gente dispersa (nara08-t41-int.png).\n\nNo hay nadie flotando, nadie tras un 石垣 y ningún niño «solo gorra»: los niños se ven enteros.\n\nLos recortes del integrador sí cuadran con lo que describe (nara08-r2-t24: un adulto de morado tapa a medias a uno de rojo).",
+    "arreglo": "Añadir al queVeElOjo el racimo quieto de la valla de Nara, con mis recortes."
+   },
+   {
+    "titulo": "Supervivientes sin test: z2PenStopNoContinue y z8PennedAnyStop",
+    "gravedad": "declarar",
+    "donde": "src/game/streetLife.ts, bloque `if (penStop)` (el `continue`) y penAhead (`penned && this.penned[j] !== 1`)",
+    "evidencia": "mutK.py del escéptico 3 sobre el árbol fusionado (mut/all.txt): 89 KILLED, 2 SURVIVES y z3AheadNoRun BADPATTERN (el patrón aparece 2 veces).\n\nCon los dos supervivientes, las trazas de vida y niños no cambian: 0/288 en plan real y 0/288 en plan abierto.\n\nEl integrador ya declara z2; el escéptico 3 dice que cambia la réplica.",
+    "arreglo": "Ya declarado; queda igual."
+   }
+  ],
+  "medidas": [
+   {
+    "que": "npm test ×3 (uptime 2,83 → 10,64 al terminar)",
+    "valor": "1257/1257 las tres veces; duration_ms 28 314, 28 463 y 28 237; real 31,9–32,1 s. Los 46 tests nuevos de streetOverlap tardan menos de 0,7 s cada uno; doubleFields entero, 0,35 s",
+    "fuente": "integ-verif/rit/npmtest-1..3.log, rit/so.log",
+    "n": "3"
+   },
+   {
+    "que": "npcSweeps all",
+    "valor": "exit 0; aside 233 595 pares, wrongSide 0, stillSlides 0; noside 558 giros, rapid 0; home 18/16; shuttle turnsMax 1, resumed 21",
+    "fuente": "integ-verif/rit/sweeps.txt",
+    "n": "1"
+   },
+   {
+    "que": "Trazas de búferes (288 × 2400)",
+    "valor": "Sin vida y con solo niños, plan real y abierto: idénticas byte a byte (cmp) a 029219f. Vida y niños: idénticas byte a byte a f943012 y a I-real-lifekids del integrador. Frente a 029219f divergen 226 de 288 (real) y 228 de 288 (abierto)",
+    "fuente": "integ-verif/tr/",
+    "n": "14 trazas"
+   },
+   {
+    "que": "Plan y rejilla en :5486",
+    "valor": "Plan: 12/12 configuraciones × 30 campos idénticos a pd-new. Rejilla: 4/4 idéntica a gq-5400",
+    "fuente": "integ-verif/plan/ident.txt",
+    "n": "16 cargas"
+   },
+   {
+    "que": "checkWorld",
+    "valor": "Las cuatro estaciones del año idénticas en :5486 y en :5400 (d828c361/f245ae62 … bd9dbb62/1d4d64f9)",
+    "fuente": "integ-verif/cw/",
+    "n": "1 + 1"
+   },
+   {
+    "que": "Mutantes de calle y de picos",
+    "valor": "Calle: 89/91 caen; sobreviven z2 y z8, sin cambio de traza; z3 no aplicable. Picos: 16/16 caen, uno por cada doubleFields quitado, la lista acortada, el literal de vuelta en Passengers y el helper vacío",
+    "fuente": "integ-verif/mut/all.txt, integ-verif/mutp/all.txt",
+    "n": "91 + 16"
+   },
+   {
+    "que": "Réplica de node, Nara 8:00 (REC 0), semillas 901–960: pares ≥ 5 s / > 8 s / el más largo (racha) / vaivén / de pie ≥ 20 s / pp5 / stPair5 / fracción que se mueve / adulto-niño mínimo",
+    "antes": "56 / 9 / 28,2 (28,2) / 50 / 0 / 6 / 292 / 0,411 / 0,950",
+    "valor": "2 / 1 / 17,4 (15,2) / 0 / 14 / 21 / 234 / 0,400 / 0,956",
+    "fuente": "integ-verif/rep/agg.txt, rep/who944.txt",
+    "n": "60 + 60"
+   },
+   {
+    "que": "Réplica de node, Nara 13:00 (REC 1): pares ≥ 5 s / vaivén / de pie ≥ 20 s / pp5 / fracción que se mueve",
+    "antes": "21 / 34 / 0 / 10 / 0,467",
+    "valor": "0 / 0 / 15 / 11 / 0,466",
+    "fuente": "integ-verif/rep/agg.txt",
+    "n": "60 + 60"
+   },
+   {
+    "que": "Navegador, Nara 8:00: pares ≥ 5 s / racha seguida / vaivén / de pie ≥ 20 s / pares de quietos (máximo) / fracción que se mueve / vistos",
+    "antes": "7 (acumulado más largo 26,6) / 26,6 s / 6 / 3 / 3 (24,4 s) / 0,46 / 15,74",
+    "valor": "0 / 0,8 s / 0 / 5 (≥ 9 cambios, quieto como mucho 2,6 s) / 5 (20,2 s) / 0,41 (0,89×) / 15,47 (−1,7 %)",
+    "fuente": "integ-verif/ov/sumV.txt, ov/summary5.json",
+    "n": "12 + 12 (carga 1 min 5,4–6,1 al empezar)"
+   },
+   {
+    "que": "Navegador, Nara 13:00: pares ≥ 5 s / de pie ≥ 20 s / pares de quietos / fracción que se mueve / vistos",
+    "antes": "1 (7,6 s) / 0 / 1 (6,4 s) / 0,44 / 15,12",
+    "valor": "0 / 2 (22,2 s) / 0 / 0,41 (0,93×) / 14,32 (−5,3 %)",
+    "fuente": "integ-verif/ov/sumV.txt",
+    "n": "6 + 6"
+   },
+   {
+    "que": "Navegador, Tokio 8:00: pares ≥ 5 s / pares de quietos / fracción que se mueve / vistos / apariciones",
+    "antes": "0 / 0 / 0,43 / 32,69 / 1",
+    "valor": "0 / 2 (15,8 s) / 0,40 (0,93×) / 33,65 (+2,9 %) / 0",
+    "fuente": "integ-verif/ov/sumV.txt",
+    "n": "6 + 6"
+   },
+   {
+    "que": "update() en node, µs por fotograma (media; mediana de 10 rondas, órdenes alternos), Nagoya / Tokio / Nara",
+    "antes": "41,94 / 35,20 / 13,68",
+    "valor": "42,44 / 35,38 / 14,23. Cociente mediano: 1,016 (0,997–1,024) / 1,006 (0,999–1,026) / 1,041 (1,029–1,119)",
+    "fuente": "integ-verif/cost/bench.txt y bench-agg.txt",
+    "n": "10 + 10 por estación; carga 1 min 1,92–2,2"
+   },
+   {
+    "que": "Líneas de desoptimización en los fotogramas 2530–2560 de Nagoya 8:00, por pty, orden BAABBA",
+    "antes": "129, 134 y 136 (wrong map 26–28); fotogramas > 300 µs en 2530–2700: 26–39, máximo 2,0 ms",
+    "valor": "12, 12 y 13 (sin wrong map); fotogramas > 300 µs: 7–11, máximo 0,7 ms",
+    "fuente": "integ-verif/cost/deopt-sum.txt",
+    "n": "3 + 3; carga 2,0–3,3"
+   },
+   {
+    "que": "Colegiales vivos como máximo (kids.ts, plan real, parado, 2400 fotogramas, el reloj avanza 2 h)",
+    "antes": "Nara 6/6/0/0; Tokio 10/10/0/0; Ginza 8/8/0/0 (a las 8,5, 16, 20 y 22 h)",
+    "valor": "Idéntico: Nara 6/6/0/0; Tokio 10/10/0/0; Ginza 8/8/0/0",
+    "fuente": "integ-verif/kids-hours.txt",
+    "n": "1 recorrido × 2 semillas por celda"
+   }
+  ],
+  "objetivos": [
+   {
+    "objetivo": "Fusión exacta, sin código propio y sin ficheros prohibidos",
+    "cumple": "sí",
+    "cifra": "Diffs cruzados idénticos (0 líneas fuera de index/@@). merge-file a 3 bandas de streetLife.ts = fusionado byte a byte. --stat sin docs, versión, gfxFlags, sw-template, vite.config ni streetPlanReference"
+   },
+   {
+    "objetivo": "P1: ningún par > 8 s (réplica)",
+    "cumple": "no",
+    "cifra": "Semillas 901–960: 2 pares ≥ 5 s, uno de 17,4 s acumulados y 15,2 s seguidos (semilla 944, grupo en penned 4 encima de un plantado). La cifra del integrador, «el más largo de 7,6 s», no se sostiene. La base: 56 pares y uno de 28,2 s"
+   },
+   {
+    "objetivo": "P2: como mucho 1 par ≥ 5 s en Nara (navegador); como mucho 1 que vaya y venga",
+    "cumple": "sí",
+    "cifra": "Pares ≥ 5 s: 0 en Nara 8:00 (12 cargas) y 0 en Nara 13:00 (6), frente a 7 y 1 de la base. Vaivén: 0 frente a 6. Se sostiene"
+   },
+   {
+    "objetivo": "P3: pares de quietos en Nara, no más que la base",
+    "cumple": "no",
+    "cifra": "Navegador, Nara 8:00: 5 frente a 3. Node, pp5 a las 8:00: 21 frente a 6. Coincide con el «no» del integrador"
+   },
+   {
+    "objetivo": "P4: fracción que se mueve ≥ 0,92 × la de la base",
+    "cumple": "en parte",
+    "cifra": "Navegador: Nara 8:00 0,89×, Nara 13:00 0,93×, Tokio 8:00 0,93×. Node: 0,973× y 0,998×. El «sí» del integrador (0,97×) no se repite en mi tanda"
+   },
+   {
+    "objetivo": "L2: como mucho 6 de pie ≥ 20 s en las cargas de Nara 8:00",
+    "cumple": "sí",
+    "cifra": "5 en 12 cargas, todos vivos (≥ 9 cambios de postura, quieto como mucho 2,6 s). Pero en Nara 13:00 hay 2 frente a 0 (node: 15 frente a 0), sin declarar"
+   },
+   {
+    "objetivo": "Contratos 1–3: trazas con la vida apagada y con solo niños, plan, rejilla y checkWorld",
+    "cumple": "sí",
+    "cifra": "4/4 trazas idénticas byte a byte, plan 12/12 × 30 campos, rejilla 4/4, las cuatro estaciones del año idénticas"
+   },
+   {
+    "objetivo": "Mutantes: cae cada guarda",
+    "cumple": "en parte",
+    "cifra": "Calle: 89/91; sobreviven z2 y z8, sin cambio de traza (0/576). Picos: 16/16"
+   },
+   {
+    "objetivo": "npm test < 45 s; test nuevo < 1 s",
+    "cumple": "sí",
+    "cifra": "28,2–28,5 s (1257 tests); el test nuevo más lento de streetOverlap tarda menos de 0,7 s"
+   },
+   {
+    "objetivo": "Coste de update() «más o menos igual» y desoptimizaciones de 127–138 a 13–15",
+    "cumple": "sí",
+    "cifra": "Cocientes medianos 1,016 / 1,006 / 1,041. Desoptimizaciones 12–13 frente a 129–136. Coincide con el integrador"
+   },
+   {
+    "objetivo": "Colegiales a su hora; ninguno de noche",
+    "cumple": "sí",
+    "cifra": "Igual que la base: 6/10/8 a las 8,5 h y 0 a las 20 y 22 h"
+   },
+   {
+    "objetivo": "Ningún adulto a < 0,9 u de un niño",
+    "cumple": "sí",
+    "cifra": "Node: kidMin 0,956 (8:00) y 2,09 (13:00), kid09 0. Navegador: 0 muestras"
+   },
+   {
+    "objetivo": "Nadie aparece ni se va a la vista",
+    "cumple": "sí",
+    "cifra": "Árbol: 0 apariciones y 0 desapariciones en 24 casos. Base: 1 aparición en Tokio 8:00 y 1 en Nara 8:00"
+   }
+  ],
+  "comprobado": [
+   "Grafo de merges y diffs cruzados calle↔picos: idénticos sin index/@@. merge-file a 3 bandas de streetLife.ts = fusionado (integ-verif/merge/)",
+   "La lista de ficheros tocados coincide con las pistas; no hay ficheros prohibidos",
+   "npx tsc --noEmit = 0; npm test ×3 1257/1257 en 28,2–28,5 s; npm run build = 0",
+   "npcSweeps all: exit 0 con las mismas cifras que el integrador",
+   "14 trazas de búferes (base, árbol y calle × real/abierto × nada/niños/vida+niños), comparadas con cmp y cmptrace",
+   "Plan en 12 configuraciones y rejilla en 4 contra pd-new y gq-5400, servido desde :5486",
+   "Árbol servido demostrado por contenido: soleWalker 3/0, newStreetFrame 2/0 y doubleFields en Game 8/0 (:5486/:5400)",
+   "checkWorld de :5486 y :5400 en las cuatro estaciones del año",
+   "91 mutantes de calle y 16 de picos; trazas de los 2 supervivientes",
+   "Réplica de node con mis semillas 901–960 en Nara 8:00 y 13:00, árbol y base; traza WHO de la semilla 944",
+   "Tanda intercalada de navegador: Nara 8:00 12 + 12, Nara 13:00 6 + 6 y Tokio 8:00 6 + 6",
+   "4 capturas mías de Nara 8:00 por árbol (t = 9, 19, 31, 41) con recortes ×3 y ×8; 2 recortes del integrador revisados",
+   "update() en node, 10 + 10 rondas por estación con órdenes alternos; desoptimizaciones por pty 3 + 3",
+   "Colegiales por hora en Nara, Tokio y Ginza, en los dos árboles",
+   "Revisión del código de picos: hudTrain reutilizado (UI no guarda la referencia), reloj y CCTV por minuto, notchLabel cacheado, urbanity de StreetLife vuelve a 0",
+   "Limpieza: vite :5486 parado; nada escuchando en 5486 ni en 9885–9888; :5400 sigue respondiendo 200; sin commits"
+  ],
+  "noComprobado": [
+   "Bytes por fotograma (M4) y Passengers.update en el navegador con s_cpu.js: no los he repetido",
+   "Identidad visual de picos (ident.mjs, drivehud, __shot del faro y de la sombra): no la he hecho",
+   "Desoptimizaciones en el iPhone (JavaScriptCore): nada de V8 se puede extrapolar",
+   "Nagoya, Dōtonbori y Takayama en el navegador: no he hecho tanda propia",
+   "No he trazado línea a línea que la cláusula childNear es la que planta al grupo de la semilla 944: lo deduzco de que groupClear no puede pasar con un plantado a 0,02 posiciones",
+   "La duración de npm test con la máquina en reposo absoluto: la carga subió de 2,8 a 10,6 durante las tres pasadas",
+   "La frecuencia del caso de la semilla 944 con más semillas: solo tengo 60"
+  ]
+ }
+}

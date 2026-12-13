@@ -1,0 +1,376 @@
+{
+ "play": {
+  "a": {
+   "comprobaciones": [
+    {
+     "que": "1a) Primavera + lluvia, yendo a una estación normal: el chip dice 65",
+     "veredicto": "PASA",
+     "pasos": "Partida en seco (perfil limpio, idioma por defecto en-US). Clic real en el botón de menú del HUD → «Atmosphere — time, season and weather» → clic en Lluvia. Elegir un clima apagó el automático: auto pasó de aria-pressed=true a false. Cerré con Escape. El destino era Susukino (índice 2).",
+     "visto": "__st(): cond 'wet', weather 'rain', season 'spring', tgt 2, chip visible con el texto «≤65 km/h · wet rail, brake earlier». También se ve en el HUD.",
+     "capturas": [
+      "<scratch>/juego16/a/c1a-ajustes-lluvia.png",
+      "<scratch>/juego16/a/c1a-hud-chip-65.png"
+     ]
+    },
+    {
+     "que": "1b) «Ir a una estación» → Shirakawa-go: al aterrizar el chip dice 45",
+     "veredicto": "PASA",
+     "pasos": "Menú del HUD → «Go to a station» → clic real en JL11 Shirakawa-go (data-tp=10), con lluvia de primavera.",
+     "visto": "Aterriza con cur 9, tgt 10, dist 299.9 y el chip «≤45 km/h · wet rail, brake earlier». El tren empieza a rodar solo (0.61 km/h) por la bajada. El primer intento de abrir la hoja no la abrió: hice clic 500 ms después de abrir el menú, en plena animación. Con 1,2 s de espera funcionó siempre.",
+     "capturas": [
+      "<scratch>/juego16/a/c1b-hoja-estaciones.png",
+      "<scratch>/juego16/a/c1b-aterriza-shirakawa.png"
+     ]
+    },
+    {
+     "que": "1c) Invierno + nieve/ventisca: 55 en una estación normal y 35 hacia Shirakawa-go",
+     "veredicto": "PASA",
+     "pasos": "En Atmósfera: Invierno. En invierno el botón 'rain' se rotula «🌨️ Snow» y queda pulsado. Luego Ventisca («❄️ Blizzard», storm). Después salto a Shirakawa-go por la hoja. Lo repetí con Nieve (no ventisca) y otro salto.",
+     "visto": "Hacia Arashiyama (tgt 11): con nieve «≤55 km/h · icy rail, brake much earlier»; con ventisca, el mismo 55. Hacia Shirakawa-go (tgt 10): con ventisca «≤35 km/h · icy rail, brake much earlier»; con nieve, también 35.",
+     "capturas": [
+      "<scratch>/juego16/a/c1c-ajustes-invierno.png",
+      "<scratch>/juego16/a/c1c-hud-ventisca-55.png",
+      "<scratch>/juego16/a/c1c-hud-ventisca-shirakawa-35.png",
+      "<scratch>/juego16/a/c1c-hud-nieve-shirakawa-35.png"
+     ]
+    },
+    {
+     "que": "1d) La promesa: a la velocidad del chip en la baliza de 250 u y B5 con teclas, el tren para en Shirakawa-go",
+     "veredicto": "PASA",
+     "pasos": "Con el bucle corriendo y la palanca en N (tecla N), el tren rueda hacia Shirakawa-go. Cuando distanceToTarget ≤ 250 se fija train.speedKmh = cifra del chip, sondeando cada 4 ms. Justo después, 5 pulsaciones reales de ArrowDown (keyDown+keyUp por CDP) y espera hasta parar o perder la estación. Lo hice cuatro veces: mojado tras el salto, mojado llegando de Kiyomizu tras parar allí, ventisca y nieve. Como control, una vez en nieve con la cifra vieja de 55.",
+     "visto": "Mojado 45: baliza a d=249.96. Con notch −5 a dist 250.0, state 'stopped' en tgt 10, errorUnits −23.92, nota 'ok'. Toast «Shirakawa-go — Decent stop +30». Mojado 45, segunda vez: baliza a d=249.88, parada con errorUnits −23.79. Ventisca 35: parada con errorUnits −12.52. Nieve 35: parada con errorUnits −12.52. En todos hubo evento de parada (state 'stopped', lastStopResult) y el HUD mostraba «OPEN». Control en nieve a 55 con B5 desde la misma baliza: se salta la estación a 40.47 km/h, nota 'overshot' con +26.21. Toast «Shirakawa-go skipped — 23 on the platform −12». La cifra vieja rompía la promesa y la nueva la cumple. Ojo: en mojado el tren queda a 23.8–23.9 u antes de la marca, con 26 u de media zona. Solo sobran ~2 u por el lado corto.",
+     "capturas": [
+      "<scratch>/juego16/a/c1d-mojado.png",
+      "<scratch>/juego16/a/c1d-mojado-tras-kiyomizu.png",
+      "<scratch>/juego16/a/c1d-ventisca.png",
+      "<scratch>/juego16/a/c1d-nieve.png",
+      "<scratch>/juego16/a/c1d-control-nieve-55.png"
+     ]
+    },
+    {
+     "que": "1e) Relevo en marcha: saliendo de Kiyomizu (la anterior) el chip pasa de 65 a 45, y saliendo de Shirakawa-go vuelve a 65",
+     "veredicto": "PASA",
+     "pasos": "Con lluvia: salto a Kiyomizu (JL10), conduzco con teclas y paro (good, −5.37). Ciclo real: D abre; espero a boardingComplete; D cierra; el tren sale. Luego arranco con teclas, B5 desde la baliza y paro en Shirakawa-go. Mismo ciclo D/D y salida. Un MutationObserver de solo lectura sobre el chip apuntaba cada cambio con el estado del tren.",
+     "visto": "chipLog en Kiyomizu: «≤65» con state stopped, cur 8, tgt 9. Después «≤45» con state running, cur 9, tgt 10: cambia en el mismo instante en que el tren pasa a running. chipLog en Shirakawa-go: «≤45» con stopped, cur 9, tgt 10. Después «≤65» con running, cur 10, tgt 11. No hubo ningún otro cambio intermedio. Llamadas de audio en cada parada: playDoorCycle, stopMelodyLoop, startJingleLoop, stopMelodyLoop×2, playDoorCycle, stopMelodyLoop, announce:closing, announce:depart. En el salto con la cifra vieja se ve también el relevo por el camino de estación saltada: el chip pasó a 55 hacia Arashiyama.",
+     "capturas": [
+      "<scratch>/juego16/a/c1e-kiyomizu-a-shirakawa-cerrando.png",
+      "<scratch>/juego16/a/c1e-kiyomizu-a-shirakawa-salido.png",
+      "<scratch>/juego16/a/c1e-shirakawa-a-arashiyama-cerrando.png",
+      "<scratch>/juego16/a/c1e-shirakawa-a-arashiyama-salido.png"
+     ]
+    },
+    {
+     "que": "1f) En seco el chip no está",
+     "veredicto": "PASA",
+     "pasos": "Al empezar la partida (primavera despejada) leí el chip. Más tarde, con lluvia hacia Shirakawa-go, puse Despejado en Atmósfera y dejé el bucle corriendo hasta que el carril se secó.",
+     "visto": "Al empezar: cond 'dry' y .rail-chip con la clase 'hidden'. Al poner Despejado el carril sigue 'wet' y el chip visible: wetLingerSeconds valía 73.7, los 75 s de diseño. A los 73.9 s, cond 'dry', chipHidden true y linger 0.",
+     "capturas": [
+      "<scratch>/juego16/a/01-tras-empezar.png",
+      "<scratch>/juego16/a/c1f-seco-sin-chip.png"
+     ]
+    },
+    {
+     "que": "1g) Cambio de idioma a español y japonés con lluvia: el chip conserva la cifra de la estación (45 hacia Shirakawa-go)",
+     "veredicto": "PASA",
+     "pasos": "Lluvia de primavera y salto a Shirakawa-go (chip 45). Menú → bajo hasta la fila de idioma con scrollIntoView, porque el botón quedaba fuera del viewport (y=806 en una ventana de 600) → clic real en Español → Escape. Lo repetí con 日本語.",
+     "visto": "Español: «≤45 km/h · carril mojado, frena antes» (html lang 'es', tgt 10). Japonés: «≤45 km/h・レール湿潤、早めにブレーキ» (html lang 'ja', tgt 10, dist 271.4). No volvió a 65.",
+     "capturas": [
+      "<scratch>/juego16/a/c1g-espanol-menu.png",
+      "<scratch>/juego16/a/c1g-espanol-shirakawa.png",
+      "<scratch>/juego16/a/c1g-japones-shirakawa.png"
+     ]
+    },
+    {
+     "que": "2a) Idioma del cascarón con el dispositivo en «ca-ES, es-ES»: todo en español, incluido el aviso de pérdida de contexto",
+     "veredicto": "PASA",
+     "pasos": "Chrome nuevo con --accept-lang=ca-ES,es-ES y perfil limpio. Cargo el juego y empiezo con un clic real. loseContext() con la extensión WEBGL_lose_context del canvas del juego. Luego restoreContext(), Escape para reanudar y P3 con ArrowUp×3.",
+     "visto": "navigator.languages ['ca-ES','es-ES'], navigator.language 'ca-ES', sin 'yamanote-lang' guardado. El splash pasó de «Loading… · 読み込み中… · Cargando…» a «Cargando…». Interfaz en español: «Subir a la cabina 🚃», HUD «PARADA ACTUAL… PRÓXIMA…». Al perder el contexto: aviso «Recuperando gráficos… Recargar», idéntico a BOOT_MESSAGES.es.graphicsLost y reload; menú «Pausa» abierto y running false. Tras restaurar: aviso retirado, contextLost false, isContextLost false. Tras Escape y P3: running true, la velocidad sube de 6.3 a 8.4 km/h en 1 s y los fotogramas de 392 a 512.",
+     "capturas": [
+      "<scratch>/juego16/a/c2-ca-es-inicio.png",
+      "<scratch>/juego16/a/c2-ca-es-perdido.png",
+      "<scratch>/juego16/a/c2-ca-es-restaurado.png",
+      "<scratch>/juego16/a/c2-ca-es-jugando.png"
+     ]
+    },
+    {
+     "que": "2b) Dispositivo en «fr-FR, ja-JP»: japonés en la interfaz y en el aviso",
+     "veredicto": "PASA",
+     "pasos": "El mismo guion de 2a, con Chrome lanzado con --accept-lang=fr-FR,ja-JP y perfil limpio.",
+     "visto": "languages ['fr-FR','ja-JP'], language 'fr-FR'. Splash «読み込み中…», botón «運転台に乗り込む 🚃», HUD «ただいま… 次は…». Aviso «グラフィックを復旧しています… 再読み込み», idéntico a BOOT_MESSAGES.ja. Tras restaurar, aviso retirado y el juego vuelve a correr: velocidad de 6.27 a 8.4 y fotogramas de 391 a 512.",
+     "capturas": [
+      "<scratch>/juego16/a/c2-fr-ja-inicio.png",
+      "<scratch>/juego16/a/c2-fr-ja-perdido.png",
+      "<scratch>/juego16/a/c2-fr-ja-restaurado.png",
+      "<scratch>/juego16/a/c2-fr-ja-jugando.png"
+     ]
+    },
+    {
+     "que": "2c) Dispositivo en «fr-FR, en-GB, ja-JP»: inglés en los dos sitios",
+     "veredicto": "PASA",
+     "pasos": "El mismo guion de 2a, con --accept-lang=fr-FR,en-GB,ja-JP y perfil limpio.",
+     "visto": "languages ['fr-FR','en-GB','ja-JP'], language 'fr-FR', html lang 'en'. Splash «Loading…», botón «Step into the cab 🚃». Aviso «Recovering graphics… Reload». Tras restaurar, aviso retirado y el juego vuelve a correr: velocidad de 6.33 a 8.46 y fotogramas de 393 a 514.",
+     "capturas": [
+      "<scratch>/juego16/a/c2-fr-en-ja-inicio.png",
+      "<scratch>/juego16/a/c2-fr-en-ja-perdido.png",
+      "<scratch>/juego16/a/c2-fr-en-ja-restaurado.png",
+      "<scratch>/juego16/a/c2-fr-en-ja-jugando.png"
+     ]
+    },
+    {
+     "que": "3) Humo: partida normal en seco con idioma por defecto (parada, puertas, melodía sin pausar, cierre, salida, anuncio, pausa y reanudación)",
+     "veredicto": "PASA",
+     "pasos": "Clic real en «Step into the cab». Conduje Tokio → Yokohama con teclas: P3 hasta 40 km/h, N y B4 por distancia. Paré y abrí con D. Leí el motor de audio a +0.4, +1.5, +3 y +6 s. Esperé a boardingComplete, cerré con D y salí. En el tramo siguiente, a 30 km/h, pausé con un clic real en el botón de menú del HUD y reanudé con la tecla Escape. No existe tecla de pausa: el juego solo tiene el botón ☰, y Escape cierra el menú.",
+     "visto": "Parada state 'stopped', grade 'good', errorUnits −6.21. Tras D: a +0.4 s el bucle aún no existe (suena el carillón de puertas). A +1.5, +3 y +6 s, audio.melodyLoop presente y melodyLoopHandle armado; ctx 'running' y gamePaused false. startJingleLoop llega 641 ms después de abrir. Al pulsar D para cerrar, el bucle y su handle pasan a nulos en el acto (stopMelodyLoop). Luego announce:closing y, 1.4 s después, announce:depart, cuando state pasa a running con cur 1 y tgt 2. Pausa: running false, menu true, gamePaused true; la distancia no se mueve en 2 s (331.9 → 331.9). Tras Escape: running true y el tren avanza (317.4). Consola sin errores.",
+     "capturas": [
+      "<scratch>/juego16/a/00-inicio.png",
+      "<scratch>/juego16/a/humo-01-parado.png",
+      "<scratch>/juego16/a/humo-02-puertas-abiertas.png",
+      "<scratch>/juego16/a/humo-03-salida.png",
+      "<scratch>/juego16/a/humo-04-pausa.png",
+      "<scratch>/juego16/a/humo-05-reanudado.png"
+     ]
+    }
+   ],
+   "erroresDeConsola": "Ningún error ni excepción en las cuatro sesiones de Chrome. Solo aparecieron estas líneas:\n- En cada carga, el aviso «THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.», que no tiene que ver con estos cambios.\n- En la comprobación 2, los logs esperados «THREE.WebGLRenderer: Context Lost.» y «Context Restored.».\n- Mensajes info del arranque: ArtPass021, ArtPass023, StationKit, Trackside y warmup.\n\nRegistros completos:\n- <scratch>/juego16/a/console-partida1.log (comprobaciones 1 y 3)\n- <scratch>/juego16/a/console-ca-es.log\n- <scratch>/juego16/a/console-fr-ja.log\n- <scratch>/juego16/a/console-fr-en-ja.log",
+   "otrasCosasRaras": [
+    "Shirakawa-go en mojado a 45 km/h: el tren para a 23.8–23.9 u ANTES de la marca, con una media zona de 26 u. Cumple la promesa con solo ~2 u de margen por el lado corto. En nieve a 35, el margen es de 12.5 u.",
+    "No hay tecla de pausa. Lo pedido como «pausa y reanuda con la tecla de pausa» lo hice con un clic en el botón ☰ del HUD y la tecla Escape para reanudar.",
+    "Parado en una estación, el HUD dice «CURRENT STOP / PARADA ACTUAL» con la estación ANTERIOR. Parado en Shirakawa-go mostraba «JL10 Kiyomizu» y «NEXT JL11 Shirakawa-go»; en el humo, parado en Yokohama, «JL01 Tokyo». No parece venir de este diff, pero confunde.",
+    "El toast «Late +21s» del retraso usa la clase CSS grade-overshot. Solo es estilo, pero se lee como un rebase de parada.",
+    "Al poner Despejado, el carril sigue mojado y el chip visible 75 s (wetLingerSeconds), por diseño. Quien pruebe 1f tiene que esperar ese tiempo con el bucle en marcha.",
+    "En la hoja «Ir a una estación» y en el menú, un clic hecho ~500 ms después de abrir el menú no abrió la hoja (animación de apertura). Con 1,2 s de espera funcionó siempre. Probablemente es una limitación de mi automatización, no un fallo.",
+    "Algo ajeno a mí cambió el repo mientras trabajaba. El git status final muestra AGENTS.md y docs/SISTEMAS-0.2.4.md modificados, y docs/panel-equipo/vuelta-16/ y scripts/measure/passengerFlow.ts nuevos. Al empezar no estaban. Yo no escribí fuera del scratch: no hice edits, commits, stash ni checkout.",
+    "Instrumentación usada, toda de solo lectura: envolví varios métodos de __audio para apuntar llamadas (startJingleLoop, stopMelodyLoop, announce, setGamePaused, playDoorCycle) y puse un MutationObserver sobre el chip. La única escritura de estado del juego fue train.speedKmh en la baliza de 250 u, como se permitía. loseContext/restoreContext también estaban indicados."
+   ],
+   "guion": "Todo está en <scratch>/juego16/a/:\n- launch.sh: lanza un Chrome headless-shell de Playwright con --mute-audio, puerto 9417, perfil propio y --accept-lang opcional.\n- drv.mjs: conductor CDP persistente con el WebSocket de node. Registra la consola en console.log y acepta pasos por HTTP en 127.0.0.1:9418: nav, eval, key (keyDown/keyUp reales), click (Input.dispatchMouseEvent real), shot, wait y sleep.\n- q.sh: cliente de esos pasos.\n- obs.js: observadores de solo lectura, __st() y __obs.\n- lib.mjs: conducción con teclas reales.\n- humo.mjs: comprobación 3.\n- parar.mjs y arrancar.mjs: parar y arrancar con teclas.\n- promesa.mjs: 1d. promesa2.mjs es el control con la cifra forzada.\n- ciclo.mjs: 1e, ciclo D/D con MutationObserver del chip.\n- idioma.sh y ctxlost.mjs: comprobación 2.\nEl servidor fue «nice -n 10 npx vite --port 5417 --strictPort», usado siempre como http://localhost:5417/.",
+   "nadaCorriendo": true
+  },
+  "b": {
+   "comprobaciones": [
+    {
+     "que": "1a. Melodía de estación tras PAUSAR (menú ☰) durante el carillón de apertura",
+     "veredicto": "PASA",
+     "pasos": "Conduje con W/S/N hasta parar en JL02 Yokohama (parada 'perfect'). Pulsé D (keyDown/keyUp por CDP) y a los 268 ms hice un clic real en el botón ☰ del HUD. El juego no tiene una tecla de pausa: Escape solo cierra diálogos, así que pausé con el botón. Esperé 5 s reales y pulsé «Resume» con un clic real.",
+     "visto": "Al pausar: running=false, menuOpen=true, audio.gamePaused=true, melodyLoop=false. Tras 5 s en pausa, con el carillón ya terminado: melodyLoop=true y melodyLoopHandle=null, es decir, la melodía se pidió y el motor la dejó aparcada. Durante la pausa arrancaron 0 nodos. Al reanudar, en el mismo clic arrancaron 107 osciladores de la melodía. Su pila es playNote < scheduleJingle < playJingle < melodyLoopTick < kickMelodyLoop < setGamePaused. A los 4 s: melodyLoop=true y handle activo, y a los 16 s llevaba 214 nodos (dos pasadas del bucle). A los 16 s el bucle ya se había parado con las puertas aún abiertas; lo atribuyo al aviso de «puertas cerrando» al acabar el embarque (stopStationMelody), que es el comportamiento de siempre.",
+     "capturas": [
+      "<scratch>/juego16/b/shots/1a-pausa-durante-carillon.png",
+      "<scratch>/juego16/b/shots/1a-reanudado-melodia.png"
+     ]
+    },
+    {
+     "que": "1b. Melodía de estación tras OCULTAR la página durante el carillón",
+     "veredicto": "PASA",
+     "pasos": "Cerré puertas con D, conduje hasta parar en JL03 y pulsé D. A los 207 ms redefiní document.hidden y visibilityState como oculta y despaché visibilitychange. Esperé 5 s, la volví visible y pulsé «Resume» en el menú de pausa, que se había abierto solo.",
+     "visto": "Con la página oculta: menuOpen=true, gamePaused=true y ctx 'suspended'. A los 5 s: melodyLoop=true sin temporizador y 0 nodos arrancados. Al volver visible, el ctx pasó a 'running' pero seguía en pausa con el menú a la vista, todavía 0 nodos y la melodía aparcada. Al reanudar arrancaron 84 osciladores de melodyLoopTick (vía kickMelodyLoop < setGamePaused), con melodyLoop=true y handle activo.",
+     "capturas": [
+      "<scratch>/juego16/b/shots/1b-vuelta-de-oculto-menu.png",
+      "<scratch>/juego16/b/shots/1b-reanudado.png"
+     ]
+    },
+    {
+     "que": "1c. Guarda: pausar durante el carillón y saltar a OTRA estación desde el menú",
+     "veredicto": "PASA",
+     "pasos": "Paré en JL04 y pulsé D. A los 266 ms abrí ☰, a los 1,5 s pulsé «Go to a station» y luego JL11 Shirakawa-go, todo con clics reales. Observé 7 s.",
+     "visto": "Con la hoja sobre el menú: modalStack=2 y melodyLoop=true aparcada, porque el carillón había terminado en pausa. Al elegir estación: running=true, target=10, melodyLoop=false y menú y hoja cerrados. En los 7 s siguientes arrancaron 6 nodos y ninguno era de melodyLoopTick: eran todos playHigurashi (ambiente). No sonó la melodía de la estación que dejé.",
+     "capturas": [
+      "<scratch>/juego16/b/shots/1c-hoja-sobre-menu.png",
+      "<scratch>/juego16/b/shots/1c-tras-salto.png"
+     ]
+    },
+    {
+     "que": "1d. Al cerrar puertas la melodía se corta",
+     "veredicto": "PASA",
+     "pasos": "Paré en JL11 y pulsé D. A los 2,5 s, con la melodía sonando (44 nodos de melodyLoopTick, bucle activo), volví a pulsar D.",
+     "visto": "A los 200 ms: estado doors_closing, melodyLoop=false, handle=null. En los 10 s siguientes no arrancó ningún nodo de melodyLoopTick (28 nodos en total: megafonía, ambiente y carillón de cierre). El tren salió hacia JL12.",
+     "capturas": [
+      "<scratch>/juego16/b/shots/1d-tras-cerrar.png"
+     ]
+    },
+    {
+     "que": "2a. Pausa normal y reanudar",
+     "veredicto": "PASA",
+     "pasos": "En marcha con P3 pulsé ☰ y después «Resume». En cada paso leí running, ui.paused, menuOpen y teleportOpen, comprobé que el overlay estaba visible y medí progressFraction en dos lecturas separadas 1 s.",
+     "visto": "En marcha avanzaba 0,0010239 por segundo. Con el menú: running=false, paused=true, menuOpen=true, menú visible, avance 0. Tras reanudar: running=true, avance 0,0011102 y ningún diálogo abierto.",
+     "capturas": [
+      "<scratch>/juego16/b/shots/2a-menu.png"
+     ]
+    },
+    {
+     "que": "2b. Hoja desde el HUD en marcha y elegir estación",
+     "veredicto": "PASA",
+     "pasos": "Abrí la hoja con un clic en la píldora de estación del HUD (.hud-station-next) y elegí JL06. Lo repetí eligiendo JL15 y contando fotogramas renderizados.",
+     "visto": "Con la hoja abierta: running=false, paused=true, teleportOpen=true, menuOpen=false, avance 0 y 0 fotogramas en 1 s. Al elegir: target=5, running=true y modalStack=0. El tren aterriza parado (el texto de la hoja dice «at a standstill»), así que el avance es 0 hasta dar tracción, pero el bucle corre: 120 fotogramas en 1 s. Con P3 el tren avanza.",
+     "capturas": [
+      "<scratch>/juego16/b/shots/2b-hoja-hud.png",
+      "<scratch>/juego16/b/shots/2-tras-saltos-corriendo.png"
+     ]
+    },
+    {
+     "que": "2c. Hoja desde el HUD y cerrarla con Escape o con el botón Cancel",
+     "veredicto": "PASA",
+     "pasos": "Abrí la hoja desde el HUD y pulsé Escape. La volví a abrir y pulsé «Cancel» con un clic real.",
+     "visto": "Con la hoja abierta: running=false, avance 0. Tras Escape: running=true, paused=false, avance 0,0001236 y modalStack=0. Tras Cancel: running=true, avance 0,0001926 y modalStack=0.",
+     "capturas": []
+    },
+    {
+     "que": "2d. Hoja desde el menú de pausa: elegir, y aparte cancelar",
+     "veredicto": "PASA",
+     "pasos": "Abrí ☰ y luego «Go to a station», y elegí JL08. En otra pasada abrí ☰, «Go to a station» y pulsé «Cancel». Después «Resume».",
+     "visto": "Menú con la hoja encima: modalStack=2, running=false. Al elegir JL08: target=7, running=true y menú y hoja cerrados (120 fotogramas en 1 s en la repetición con JL17). Al cancelar: running=false, paused=true, menuOpen=true y el menú visible, sin la hoja. Tras «Resume»: running=true y avance 0,0001236.",
+     "capturas": [
+      "<scratch>/juego16/b/shots/2d-menu-hoja.png",
+      "<scratch>/juego16/b/shots/2d-cancelar-vuelve-menu.png"
+     ]
+    },
+    {
+     "que": "2e. El caso del fallo: hoja desde el HUD, ocultar, volver y Escape",
+     "veredicto": "PASA",
+     "pasos": "En marcha abrí la hoja desde el HUD. Oculté la página 1 s, la volví visible y pulsé Escape. Esperé 3 s más y pulsé Escape otra vez.",
+     "visto": "Al ocultar se abrió el menú: menuOpen y teleportOpen a true, modalStack=2, avance 0. Al volver, la hoja se ve encima y el menú debajo. Tras el primer Escape se cerró el menú, invisible bajo la hoja: menuOpen=false, teleportOpen=true, hoja en pantalla, running=false, paused=true y avance 0, también 3 s después. Tras el segundo Escape: running=true, paused=false, modalStack=0, avance 0,0002783 y ningún diálogo abierto.",
+     "capturas": [
+      "<scratch>/juego16/b/shots/2e-vuelta-hoja-y-menu.png",
+      "<scratch>/juego16/b/shots/2e-tras-primer-escape-hoja-en-pantalla.png",
+      "<scratch>/juego16/b/shots/2e-tras-segundo-escape.png"
+     ]
+    },
+    {
+     "que": "2f. Igual que 2e, pero eligiendo estación en la hoja",
+     "veredicto": "PASA",
+     "pasos": "Abrí la hoja desde el HUD, oculté la página, la volví visible y con un clic real elegí JL13 en la hoja, que queda encima del menú.",
+     "visto": "Antes de elegir: menuOpen=true, teleportOpen=true, running=false, avance 0. Tras elegir: target=12, running=true, paused=false, menuOpen=false, teleportOpen=false y modalStack=0. El bucle corría (121 fotogramas en 1 s) y con P3 el tren avanzó 0,000134 en 1 s. En ningún camino quedó el juego corriendo detrás de un diálogo ni pausado sin un diálogo visible.",
+     "capturas": [
+      "<scratch>/juego16/b/shots/2f-tras-elegir.png"
+     ]
+    },
+    {
+     "que": "3. Final de una sonda: audio en nivel de pausa detrás del menú",
+     "veredicto": "PASA",
+     "pasos": "Abrí el juego con ?canon&tester=1. (A) Puse lluvia con ☰, «Atmósfera» y «Rain», y lancé «🧪 Sector A/B probe (~2 min)» desde Pausa. Era la sonda más corta y la dejé TERMINAR SOLA, sin tocar nada: 8 tramos, de 17:34:39 a 17:37:08. (B) Lancé además «☀️ Noon probe» con un atajo que declaro: cuando empezó el tramo 0 puse __game.probe.leg = 23 (totalLegs - 1) por la consola. El final ocurre por el camino normal: nextProbeLeg pasa a finishProbe dentro de step(). Al abrirse el menú leí las ganancias del motor al instante y a los 2 s, conté fotogramas, reanudé con Escape (y Escape a la pista si la había) y puse P3.",
+     "visto": "(A) Sonda de sectores. Última muestra en marcha: motor 0,04817, rodadura 0,02486, lluvia 0,02457/0,01367 (rainLevel 0,923), 34 km/h. A los 2 s del menú: gamePaused=true, motor=0, rodadura=0, lluvia 0,02308/0,00739, que es exactamente rainLevel·0,05·0,5 y rainLevel·0,016·0,5, el nivel de pausa. running=false, probe=null y 0 fotogramas en 1 s. Tras reanudar, a los 3,5 s: gamePaused=false, motor 0,10219, rodadura 0,05315, lluvia 0,04953/0,02199 y 120 fotogramas por segundo. (B) Sonda de mediodía con atajo. Última muestra en marcha: motor 0,13129, rodadura 0,06993, 81 km/h. A los 2 s: gamePaused=true, motor=0, rodadura=0, lluvia 0,02771 (=1,1086·0,05·0,5, porque al terminar la sonda vuelve la lluvia que tenía antes), running=false y 0 fotogramas. Apareció la pista «Noon probe complete». Tras reanudar: motor 0,13603, rodadura 0,07267 y 121 fotogramas por segundo.",
+     "capturas": [
+      "<scratch>/juego16/b/shots/3-sector-menu-rendimiento.png",
+      "<scratch>/juego16/b/shots/3-sector-final-menu.png",
+      "<scratch>/juego16/b/shots/3-sector-reanudado.png",
+      "<scratch>/juego16/b/shots/3-noon-final-menu.png",
+      "<scratch>/juego16/b/shots/3-noon-reanudado.png"
+     ]
+    },
+    {
+     "que": "4. Audio 'interrupted' (iOS) con el tren en marcha",
+     "veredicto": "PASA",
+     "pasos": "Con el tren en marcha forcé Object.defineProperty(__audio.ctx, 'state', { get: () => 'interrupted' }). Envolví AudioScheduledSourceNode.prototype.start con un script de nueva página antes de cargar. AudioBufferSourceNode tiene su PROPIO start, así que en la primera pasada no se contaban las voces; lo envolví también y repetí la prueba entera. Conduje hasta parar en JL28, abrí puertas, esperé al embarque y cerré. Después quité el forzado con delete y seguí hasta el siguiente anuncio. Envolví audio.announce para registrar qué anuncios pedía el juego.",
+     "visto": "Segunda pasada, con los dos start envueltos. Durante el forzado el juego pidió 4 anuncios (arriving, arriving, closing y depart, todos con ctx 'interrupted') y arrancaron 0 nodos de audio de cualquier tipo: ni carillón, ni lecho de megafonía, ni voz. Al terminar, la cola de megafonía estaba en 0 y announcing=false, sin nada acumulado. Al quitar el forzado (ctx 'running'), el siguiente anuncio de llegada sonó normal: carillón (pluck < scheduleMelody), lecho (startPaBed) y voces (scheduleLine < sayLine), con 13 nodos de megafonía en total. La primera pasada, con solo osciladores contados, también dio 0 nodos durante el forzado y el anuncio siguiente con carillón y lecho. El doble 'arriving' sale de mi piloto automático: pasé de largo una estación a 95 km/h, y no es un fallo del juego.",
+     "capturas": [
+      "<scratch>/juego16/b/shots/4-tras-interrupted.png"
+     ]
+    }
+   ],
+   "erroresDeConsola": "Ninguno. El registro completo de consola (<scratch>/juego16/b/console.log) solo tiene, en cada una de las dos cargas, el aviso de deprecación «THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.» y los info de [ArtPass021], [ArtPass023], [StationKit], [Trackside] y [warmup]. No hubo excepciones ni errores. Tampoco hay errores en el log de vite (<scratch>/juego16/b/vite.log).",
+   "otrasCosasRaras": [
+    "El juego no tiene tecla de pausa: Escape solo cierra diálogos y no abre el menú. «Pausar con la tecla» lo hice con el botón ☰ del HUD.",
+    "En 2e, con la hoja encima del menú, el primer Escape cierra el menú de pausa, que está DEBAJO e invisible. El jugador ve que ese Escape no hace nada y necesita un segundo Escape para cerrar la hoja. El juego sigue retenido todo el tiempo, que es lo correcto, pero es un Escape «mudo».",
+    "Con un carillón cortado por una pausa, la melodía arranca justo al reanudar (vía setGamePaused y kickMelodyLoop), sin carillón previo. Es lo esperado según el diseño.",
+    "La sonda Noon, al terminar, restaura el tiempo anterior: venía de lluvia por mi prueba previa, así que rainLevel pasó de 0 a 1,1 en el mismo paso del final. Aun así, las ganancias de lluvia quedaron en su nivel de pausa a los 2 s; el hueco que deja declarado pauseAudio.ts (applyPrecipitation tras el final) no se manifestó.",
+    "La captura <scratch>/juego16/b/shots/3-noon-final-menu.png se tomó en mitad del fundido y muestra el rótulo de progreso de la sonda («leg 1 of 24», desfasado por mi atajo) solapado con la línea de versión «v0.2.4 · f864419». Segundos después ese rótulo tenía opacity 0: era el fundido de salida, no un resto visible.",
+    "En la comprobación 1a la melodía se paró unos 16 s después de reanudar, con las puertas aún abiertas. Encaja con el aviso de «puertas cerrando» al acabar el embarque, que es el comportamiento de siempre.",
+    "Nota de método: AudioBufferSourceNode tiene su propio prototype.start, así que envolver solo AudioScheduledSourceNode.prototype.start NO cuenta voces de megafonía ni ruidos de búfer. La prueba 4 se repitió con los dos envueltos. Las cuentas de la melodía en la comprobación 1 son correctas (son OscillatorNode)."
+   ],
+   "guion": "Todo está en <scratch>/juego16/b/.\n- cdpd.mjs: demonio que lanza UN chrome-headless-shell con --mute-audio, puerto 9418 y perfil propio, y expone CDP por un socket unix relativo.\n- c.mjs: ayudantes de jugador: teclas reales con Input.dispatchKeyEvent, clics reales con Input.dispatchMouseEvent, capturas, lectura de estado y simulación de página oculta.\n- boot.mjs: contador de start() con pila antes de cargar, y clic real en «Step into the cab».\n- drive.mjs: piloto automático con W, S y N.\n- lib1.mjs y wrapbuf.mjs: clasificación de nodos y envoltorio de AudioBufferSourceNode.\n- Una prueba por fichero: t1a.mjs, t1b.mjs, t1c.mjs, t1d.mjs, t2.mjs, t2g.mjs, t3.mjs (argumentos «sector» o «noon short») y t4.mjs.\n- Registros: t3-noon.log, t4.log, t4b.log, console.log y vite.log. Las capturas están en shots/.\nServidor: vite en http://localhost:5418/?canon&tester=1.",
+   "nadaCorriendo": true
+  }
+ },
+ "review": {
+  "veredicto": "PUBLICABLE CON CAMBIOS MENORES",
+  "hallazgos": [
+   {
+    "gravedad": "menor",
+    "fichero": "src/game/Game.ts",
+    "linea": 1604,
+    "que": "La pista de una sola vez sobre el carril resbaladizo («hint.rail.wet» / «hint.rail.snow», en en/ja/es) sigue llevando escritos 65 / 55 km/h. Ahora el chip del HUD da la cifra de cada estación de destino. Antes del cambio los dos textos siempre coincidían; ahora pueden contradecirse en la misma pantalla.",
+    "escenario": "Partida sin la pista vista todavía, rumbo a Shirakawa-go (al salir de la estación anterior o teletransportado allí). Empieza a llover (o a nevar en invierno), applyRailCondition pasa a 'wet' y syncRailAdvisory pone el chip en «45 km/h». En el mismo instante showHint abre el aviso «desde la baliza de 250 m, mejor por debajo de 65 km/h». Si el jugador hace caso a la pista, se pasa de Shirakawa-go: justo el fallo que este cambio quiere arreglar.",
+    "arreglo": "Pasar la cifra a la pista. En Game.ts:1604 poner t(cond === 'wet' ? 'hint.rail.wet' : 'hint.rail.snow', { kmh: this.ui-side value }), o sea el mismo kmh que acaba de calcular syncRailAdvisory (guardarlo en un campo o devolverlo desde syncRailAdvisory). En src/i18n/en.ts:203-204, es.ts:196-197 y ja.ts:205-206 cambiar el 65/55 fijo por {kmh}. Otra opción: que la pista no dé ninguna cifra y remita al chip."
+   },
+   {
+    "gravedad": "menor",
+    "fichero": "test/pauseHold.test.ts",
+    "linea": 8,
+    "que": "Los tests de la hoja y la pausa usan una copia (clase Shell) del orden de llamadas de UI.ts y no tocan UI.ts. Si se revierte UI.ts a lo de antes (toggleMenu con `this.paused = this.menuOpen; this.cb.onPauseToggle(this.paused)`, y toggleTeleport con `if (!this.menuOpen)`), los cuatro tests siguen en verde. Lo mismo pasa con pauseAudio.test.ts: quitar de Game.ts la llamada a melodyStartsAfterChime o volver a poner `!this.running ||` no rompe ningún test.",
+    "escenario": "Una refactorización futura de UI.toggleMenu vuelve a escribir el flag por su cuenta. Escape sobre la Pausa escondida bajo la hoja arranca otra vez el tren detrás de la hoja, y `npm test` (que se ejecuta antes del despliegue) no avisa.",
+    "arreglo": "Añadir una comprobación sobre el código fuente, como la que ya hace boot.test.ts con readFileSync. En pauseHold.test.ts, leer src/ui/UI.ts y comprobar que `this.paused =` solo aparece dentro de holdGame() y que toggleMenu y toggleTeleport llaman a this.holdGame(). En pauseAudio.test.ts, comprobar que el temporizador de handleDoorsOpen en src/game/Game.ts usa melodyStartsAfterChime y no `this.running`."
+   }
+  ],
+  "comprobado": "Leí el diff entero y los cinco ficheros nuevos, junto con el código de alrededor.\n\n**1. Melodía (Game.handleDoorsOpen + pauseAudio):** el motor aparca el bucle cuando gamePaused o document.hidden son true (melodyLoopTick no deja temporizador). Lo vuelve a arrancar setGamePaused(false) o setBackgrounded(false) (kickMelodyLoop). Al ocultarse la página se abre la Pausa, y setPaused siempre llama a setGamePaused. Todas las formas de acabar una parada pasan por stopStationMelody, que cancela el temporizador: cierre, aviso de cierre, teletransporte desde la hoja aunque el juego esté en pausa, y sonda. Tras failLoop el fatal corta el arranque. setRunning(false) solo lo llaman la pausa y failLoop, así que no queda ningún bucle sonando para siempre.\n\nHay un único caso nuevo, despreciable. Si se pierde el contexto GL dentro de los ~0,64 s del carillón y el jugador pulsa «reanudar» antes de que se restaure, la melodía suena con el tren congelado. Eso ya pasaba fuera de esa ventana, con un bucle que ya estuviera en marcha.\n\n**2. frameDrivesAmbient:** `running` es false dentro de step() solo cuando el propio fotograma pausó (finishProbe → openPauseMenu). El arnés de captura llama a step() a mano, pero solo en dev y el audio ahí da igual. setStreet solo guarda el valor.\n\n**3. Consejo por estación:** railAdvisoryKmh se llama solo en estos sitios: applyRailCondition (que retorna pronto si no hay cambio; en step solo se llama cuando se seca el carril), onDepartAnnounce, onMissed y teleportToStation. Nunca por fotograma, y con caché por condición:estación. El Map se inicializa antes del cuerpo del constructor (applyAtmosphere ya lo usa ahí).\n\nMedido con node sobre el Track y el Train reales (guion en <scratch>/final16/cost.ts):\n- Primera llamada en frío: 1,9 ms.\n- Peor caso con carril mojado: 2,3 ms. Las 30 estaciones suman 14,7 ms (mojado) y 8,5 ms (nieve).\n- Solo baja Shirakawa-go: 45 con carril mojado, 35 con nieve.\n\ndoubleFields: el Train desechable usa el mismo mapa (el constructor llama a doubleFields). speedKmh pasa de entero a fraccionario igual que en el tren del juego, que ya generalizó ese campo en su primer movimiento, y el Map no es un objeto caliente. Con --allow-natives-syntax (deopt.ts, deopt2.ts) vi que Train.update suelto se desoptimiza UNA vez en la primera llamada. Ocurre aunque los callbacks tengan la misma forma, por las ramas de mojado y los callbacks nuevos. La función de física que lo inlinea sigue optimizada. No es una tormenta y no lo cuento como fallo.\n\n**4. pauseHold:** recorrí los cuatro caminos de UI.ts:\n- Pausa normal.\n- Hoja desde el HUD y desde la Pausa, eligiendo estación o cancelando.\n- openPauseMenu desde el código con la hoja abierta.\n- Escape (afecta al diálogo más interior).\n\n`this.paused` solo se escribe en holdGame. No encontré ningún estado de «pausado sin diálogo» ni de «corriendo detrás de un diálogo». Lo único que se pierde es el segundo setPaused(true), que solo refrescaba los números de rendimiento (herramienta de tester).\n\n**5. Idioma del cascarón:** el resultado es el mismo que resolveLocale de src/i18n (comprobado por boot.test). El cascarón no importa src/i18n y sigue leyendo solo con readPref. Los casos normales en/ja/es no cambian.\n\n**6. Estado 'interrupted':** el cambio no afecta a 'running' ni a 'suspended' (el escritorio y la bienvenida siguen igual). Al descartar el anuncio, dropAnnouncements deja announcing en false. this.ctx nunca vuelve a null.\n\n**Reglas del proyecto:** no hay Math.random ni localStorage suelto, y no toca el service worker ni el build de tienda.\n\n**Tests y tipos:** pasan pauseAudio (4), pauseHold (4), railAdvisory (8), audioEngine (83) y boot (20). `npx tsc --noEmit` termina limpio.\n\nNo encontré nada que bloquee. Los dos hallazgos son menores.",
+  "procesosParados": true
+ },
+ "pistaDeCarril": {
+  "que": "Tras la revisión final: la pista de una sola vez cita la misma cifra que el chip (Chrome headless sin sonido, perfil limpio en cada caso, clic real en «empezar»)",
+  "casos": [
+   {
+    "case": "en · rain · to a flat station",
+    "started": true,
+    "running": true,
+    "target": "yokohama",
+    "cond": "wet",
+    "lang": "en",
+    "chip": "≤65 km/h · wet rail, brake earlier",
+    "hint": "On a wet rail the higher brake notches slide: B4–B7 all bite the same (not much). Start braking earlier — from the 250 m marker, ideally below 65 km/h.",
+    "hintKmh": "65",
+    "chipKmh": "65",
+    "ok": true
+   },
+   {
+    "case": "en · rain · to Shirakawa-go",
+    "started": true,
+    "running": true,
+    "target": "shirakawa-go",
+    "cond": "wet",
+    "lang": "en",
+    "chip": "≤45 km/h · wet rail, brake earlier",
+    "hint": "On a wet rail the higher brake notches slide: B4–B7 all bite the same (not much). Start braking earlier — from the 250 m marker, ideally below 45 km/h.",
+    "hintKmh": "45",
+    "chipKmh": "45",
+    "ok": true
+   },
+   {
+    "case": "es · rain · to Shirakawa-go",
+    "started": true,
+    "running": true,
+    "target": "shirakawa-go",
+    "cond": "wet",
+    "lang": "es",
+    "chip": "≤45 km/h · carril mojado, frena antes",
+    "hint": "Con el carril mojado los frenos altos patinan: B4–B7 rinden igual (poco). Empieza a frenar antes — desde la baliza de 250 m, mejor por debajo de 45 km/h.",
+    "hintKmh": "45",
+    "chipKmh": "45",
+    "ok": true
+   },
+   {
+    "case": "ja · snow · to Shirakawa-go",
+    "started": true,
+    "running": true,
+    "target": "shirakawa-go",
+    "cond": "snow",
+    "lang": "ja",
+    "chip": "≤35 km/h・レール凍結、かなり早めにブレーキ",
+    "hint": "レールに雪が積もっています。B3 以上はどれも同じ（弱い）効きです。かなり早めにブレーキをかけましょう。250 m の標識を 35 km/h 以下で通過するのが目安です。",
+    "hintKmh": "35",
+    "chipKmh": "35",
+    "ok": true
+   },
+   {
+    "case": "ja · snow · to a flat station",
+    "started": true,
+    "running": true,
+    "target": "yokohama",
+    "cond": "snow",
+    "lang": "ja",
+    "chip": "≤55 km/h・レール凍結、かなり早めにブレーキ",
+    "hint": "レールに雪が積もっています。B3 以上はどれも同じ（弱い）効きです。かなり早めにブレーキをかけましょう。250 m の標識を 55 km/h 以下で通過するのが目安です。",
+    "hintKmh": "55",
+    "chipKmh": "55",
+    "ok": true
+   }
+  ],
+  "excepciones": 0
+ }
+}

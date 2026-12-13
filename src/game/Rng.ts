@@ -32,7 +32,7 @@ export const WORLD_SEED: string = (() => {
   // partition checks in test/ are a real test runner now, not a console
   // ritual, and a module that dereferences `window` at import time cannot be
   // tested at all.
-  const fromUrl = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('seed')
+  const fromUrl = import.meta.env?.DEV === false || typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('seed')
   return fromUrl && fromUrl.trim() ? fromUrl.trim() : DEFAULT_WORLD_SEED
 })()
 
@@ -125,6 +125,32 @@ export type WorldStream =
   | 'tunnel' // the bore's concrete grime
   | 'sky' // DayNightCycle.ts: the star field
   | 'clouds' // Scenery.ts: the cloud slabs — its OWN stream
+  | 'art021-backdrop' // 0.2.1: composition-only offsets for the legacy skyline
+  | 'art021-susukino-edge' // 0.2.1: near-track urban vertical slice
+  | 'art021-nishiki-edge' // 0.2.1: near-track market vertical slice
+  | 'art023-nara-edge' // 0.2.3: fused green park edge between Nishiki and Nara
+  | 'veg-corridor' // 0.2.4: railway corridor (Trackside.ts) — post shade only, never placement
+  | 'near-row' // 0.2.4, D4-4: the lineside strip (nearRowLayout.ts) — houses, sheds, walls, hedges
+  // Fifth design meeting (acta-diseno-0.2.4-ronda5.md): each its OWN stream, so the published
+  // strip, signs and passengers keep every die they have today.
+  | 'near-row-dress' // D5-1: balconies, gutters, AC units, canopies, gates on the strip's pieces
+  | 'near-row-cars' // D5-1: cars parked on the asphalt lots by the line
+  | 'neon-sode' // D5-4: the projecting 袖看板 on the loud lots' faces (neonAtlas.placeSodeSigns)
+  | 'street-life' // D5-4: where the pavements' pedestrians and bicycles stand (streetLife.ts)
+  // RC2 StationKit: one per family, and inside it one draw per kit station in
+  // ring order whether or not its recipe has landed yet — so the train that
+  // adds Yokohama cannot reseed Sendai (stationKitRecipe.stationKitRngs).
+  | 'stationkit-terminal'
+  | 'stationkit-market'
+  | 'stationkit-urban'
+  | 'stationkit-green'
+  | 'stationkit-bay'
+  | 'stationkit-youth'
+  // Design meeting 2 of 0.2.4. Each on its own stream so that switching one
+  // off (`?fabric=off`, `?groves=off`, `?ridge=legacy`) moves nothing else.
+  | 'city-fabric' // cityFabricLayout.ts: the low blocks between the corridor and the towers
+  | 'groves' // groveLayout.ts: 雑木林 and 屋敷林 on the green stretches
+  | 'ridge' // Scenery.ts: the extra instances of the continuous far range
 
 /**
  * A seeded stand-in for `Math.random` that also carries the small helpers the

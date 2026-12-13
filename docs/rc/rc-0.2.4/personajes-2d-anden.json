@@ -1,0 +1,375 @@
+{
+ "que": "El andén de Japan Loop medido por un verificador independiente: integrado contra publicado, con el mismo guion para los dos",
+ "fecha": "2026-12-10",
+ "integrado": "rc-0.2.4 @ eb38a2b (http://localhost:5400)",
+ "publicado": "3e39ec6 = 5d231f7 + jingles (http://localhost:5403)",
+ "metodo": "Chrome headless por CDP con --mute-audio (tools/cdp.mjs) y ?canon&capture. Llegada real: __pose a 600 u, 55 km/h, después train.update + game.step a 1/60 s con freno de servicio hasta el marcador (todas las paradas salieron 'perfect'), puertas abiertas con requestDoorAction 1 s después de parar y cerradas al acabar el embarque. «Visible» = rayo a la cabeza (0,9 h) y a la cintura (0,55 h) contra las mallas opacas de la escena, dentro del parabrisas (cabina) o del encuadre. «Cambio» = aOffset, fila, modo, fase, escala o volteo de la CPU (el balanceo del sombreador no cuenta). Obstáculos: cajas reales de Passengers.platformBoxes del integrado (kit + artPlatformObstacles), sin holgura; al publicado se le inyectan esas mismas cajas para contar. Subidas a la GPU: gl.bufferSubData/bufferData enganchados y reconocidos por la identidad del array. El reloj del juego corre (1 h = 20 s): las llegadas «8:00/13:00» empiezan a las 6:30/11:30 y la ventana viva cae entre 7:45–8:47 y 12:45–13:47. Cada carga es un sorteo nuevo: n = cargas.",
+ "p1_vidaAlLlegar": {
+  "ventana": "tren a ≤ 180 u hasta 1 s después de parar (antes, la cola está fuera del alcance de 160 u y no cambia en ningún árbol)",
+  "integrado_8h": {
+   "tokio": 1.68,
+   "nagoya": 2.1,
+   "susukino": 1.81,
+   "nishiki": 0.27,
+   "nara": 0.54,
+   "takayama": 0.47,
+   "pctParejas": {
+    "tokio": 80.4,
+    "nagoya": 76.5,
+    "susukino": 81.9,
+    "nishiki": 25.3,
+    "nara": 37.5,
+    "takayama": 43.3
+   },
+   "porFiguraVisible": {
+    "tokio": 0.25,
+    "nagoya": 0.26,
+    "susukino": 0.24,
+    "nishiki": 0.16,
+    "nara": 0.25,
+    "takayama": 0.33
+   }
+  },
+  "integrado_13h": {
+   "tokio": 1.13,
+   "nagoya": 1.37,
+   "susukino": 1.34,
+   "nishiki": 0.54,
+   "nara": 0.17,
+   "takayama": 0.09,
+   "pctParejas": {
+    "tokio": 66.5,
+    "nagoya": 66.7,
+    "susukino": 68.8,
+    "nishiki": 54.1,
+    "nara": 16.7,
+    "takayama": 9.3
+   },
+   "porFiguraVisible": {
+    "tokio": 0.25,
+    "nagoya": 0.26,
+    "susukino": 0.26,
+    "nishiki": 0.54,
+    "nara": 0.13,
+    "takayama": 0.09
+   }
+  },
+  "ventanaLarga_320u_8h": {
+   "tokio": 1.13,
+   "nagoya": 1.44,
+   "susukino": 1.23,
+   "nishiki": 0.24,
+   "nara": 0.32,
+   "takayama": 0.25
+  },
+  "publicado": "0,00 cambios por pareja (0 %) en las 12 combinaciones",
+  "porFila_8h": "a las 8:00, niños contra adultos (cambios por figura y pareja): Takayama 0,44 contra 0,11; Nagoya 0,34 contra 0,25; Tokio 0,17 contra 0,27; Nara 0,25 contra 0,25",
+  "nishiki_y_nara_tras_obstaculos": "Comparación A/B en la misma sesión con las cajas de los pases de arte quitadas (emulación «antes del arreglo»), CCTV y tren a 600 u, 60 s. Cambios por figura y pareja: Nara 8 h 0,124 frente a 0,177 (−30 %) y 13 h 0,176 frente a 0,223 (−21 %); Nishiki 8 h 0,168 frente a 0,166 (igual) y 13 h 0,05 frente a 0,13 (n de 1 figura). Distancia máxima de una figura de Nara a su plaza: 0,58/1,23 m frente a 5,02/3,24 m, o sea que Nara ya no pasea",
+  "n": "3 cargas por caso y árbol; 12–34 parejas válidas por carga",
+  "fuente": "runs/agg-arr2-window.json, runs/agg-arr2-cab.json, runs/kid-vs-adult-rate.txt, runs/agg-obs.json"
+ },
+ "p2_embarque": {
+  "exacto": "36/36 integrado y 36/36 publicado (cabina, 6 estaciones × 2 horas × 3 cargas); 24/24 y 24/24 más por CCTV (4 estaciones × 2 horas × 3 cargas), y 24/24 con ?walkaround=on",
+  "embarqueCierreSalida": "completos en todos los casos (departed=true); saltos de más de 0,3 u en un fotograma: 0",
+  "colaVisibleDesdeCabinaParado": "0 figuras visibles por rayo al abrir y durante toda la parada, en los dos árboles (36 + 36)",
+  "erroresConsola": "0 errores por carga en 26 cargas (solo el aviso de THREE.Clock, igual en los dos árboles)",
+  "fuente": "runs/agg-arr2-cab.json, runs/agg-obs.json, runs/agg-stopped-vis.json"
+ },
+ "p3_obstaculos": {
+  "colaIntegrado": "0 muestras dentro de una caja y 0 tramos que crucen una, en Tokio, Susukino, Nishiki y Nara × 8 h/13 h × 3 cargas (60 s de vida con el tren a 600 u, más la llegada por CCTV, a 60 Hz), y 0 también en las 36 llegadas en cabina",
+  "colaSinCajasDeArte": "Susukino: 291/355 muestras dentro de una caja (8 h/13 h) y 81/186 cruces; Nara 13 h: 104 muestras y 106 cruces (el defecto anterior, reproducido)",
+  "andantesPorDefecto": "Susukino: 6–8 andantes que atraviesan una caja en cada parada (618/518 muestras dentro); Nara: 4–7 (949/1007); Nishiki: 1–2. Publicado igual: Susukino 5–7, Nara 3–7, Nishiki 1–3. Tokio: 0",
+  "walkaroundOn": "0 muestras dentro y 0 cruces en las 4 estaciones × 2 horas × 3 cargas; embarque exacto 24/24; velocidad máxima de un andante 2,10 u/s (Nara) y 2,02 u/s (Susukino), frente a 1,87–1,88 del paseo publicado en las mismas paradas (el tope de diseño es WALK_SPEED_MAX = 2,44)",
+  "n": "3 cargas por variante",
+  "fuente": "runs/agg-obs.json, runs/obs/*.json"
+ },
+ "p4_subidasGPU": {
+  "viaje": "Tokio→Nara con 5 paradas y puertas, en cabina, empezando a las 8:00; unos 21.300 fotogramas dibujados por carga",
+  "integrado": "media 1,57–1,60 KB por fotograma (aOffset 0,57 / aData 0,96 / aMisc 0,05 KB); p95 3,0 KB; p99 3,7 KB; máximo 10,0–10,9 KB; fotogramas con subida del atributo entero: 0 (0 %); 3 fotogramas por viaje de unos 9–11 KB (aData 5.760 B + aMisc 2.880–3.840 B, subidas por rangos) en el mismo punto del recorrido en las 3 cargas",
+  "publicado": "media 2,33–2,42 KB; p95 16,4 KB; máximo 21,9 KB; atributo entero en el 13,0–13,5 % de los fotogramas (2.762–2.868); parado 5,6–6,0 KB de media",
+  "n": "3 + 3 cargas",
+  "fuente": "runs/agg-gpu.json"
+ },
+ "p5_draws": {
+  "resultado": "72 poses (12 estaciones × cabina/andén/exterior × 13 h y 8 h): 0 poses con más draws; 12 con 6 menos (Susukino y Nishiki, las tres cámaras y las dos horas: no hay figuras 3D); triángulos +60 en el resto. Las dos cargas de cada árbol dan exactamente los mismos números",
+  "n": "2 + 2 cargas",
+  "fuente": "runs/draws/*.json"
+ },
+ "p6_queSeVe": {
+  "hojas": "hojas/{tokyo,susukino,nara}-{cab,platform,exterior}.png: 4 fotogramas a 1 s, 844x390 DSF 2, tren a 60→35 u, 8:04–8:13",
+  "cabina": "En Tokio y Susukino la cola se lee bien llegando (gorras amarillas de los colegiales en Tokio). Al parar, 0 visibles (la cola queda al lado del tren, detrás del maquinista): confirmado en 72 de 72 paradas",
+  "paseos": "Desde la cabina, llegando, nadie se aleja más de 0,23 m de su plaza (36 llegadas). Los paseos (hasta 7,2 m en Susukino, 6,7 m en Tokio) solo pasan con el tren a 600 u y mirando por la CCTV: de 0 a 3 paseantes visibles por carga en Tokio y Susukino, y 0 en Nishiki y Nara",
+  "cctvYExterior": "Por CCTV y desde la cámara exterior las figuras salen diminutas al fondo del andén (Susukino bajo una marquesina oscura; Nara desde la exterior, apenas un punto), igual en los dos árboles"
+ },
+ "p7_fusibles": {
+  "npc3d": "Por defecto: 0 mallas 3D, hybrid null, aModel 0 en las 12 poses de Susukino/Nishiki. Con ?npc3d=on: 6 mallas, 13 figuras dibujadas en 3D (el informe dice 26), +6 draws (155/158 en el andén de Susukino)",
+  "npclifeOff": "0,00 cambios por pareja en 18 de 18 llegadas a las 8:00, y también con &kids=off (18/18); embarque exacto 18/18",
+  "nota": "Si la llegada empieza a las 8:00 y el reloj cruza las 9:15 durante la aproximación, la serie npclife=off tiene 0,02–0,04 cambios por pareja: son colegiales que pasan a adultos",
+  "n": "3 cargas",
+  "fuente": "runs/fuse/npc3d-*.json, runs/fuse2/agg-lifeoff.json, runs/fuse2/agg-lifekidsoff.json, runs/fuse/agg-lifeoff.json"
+ },
+ "noMedido": [
+  "Tiempos de GPU y de CPU (otro agente, con la máquina en reposo)",
+  "El árbol anterior al arreglo no estaba servido: el «antes» se emuló quitando las cajas de arte en el mismo árbol",
+  "Prueba en teléfono real",
+  "Aparición de figuras nuevas en la cola a la vista (crecimiento de la cola): no lo conté en esta ronda"
+ ],
+ "veredictoDelMedidor": "se puede publicar con lo declarado",
+ "medidas": [
+  {
+   "que": "Vida al llegar (cabina, tren a 180 u o menos), cambios por pareja de 0,5 s, llegada a las 8:00",
+   "integrado": "Tokio 1,68 (80 %) · Nagoya 2,10 (77 %) · Susukino 1,81 (82 %) · Nishiki 0,27 (25 %) · Nara 0,54 (38 %) · Takayama 0,47 (43 %)",
+   "publicado": "0,00 (0 %) en las 6",
+   "n": "3 + 3 cargas",
+   "fuente": "runs/agg-arr2-window.json"
+  },
+  {
+   "que": "Vida al llegar, llegada a las 13:00",
+   "integrado": "Tokio 1,13 · Nagoya 1,37 · Susukino 1,34 · Nishiki 0,54 (1 figura visible) · Nara 0,17 · Takayama 0,09",
+   "publicado": "0,00 en las 6",
+   "n": "3 + 3",
+   "fuente": "runs/agg-arr2-window.json"
+  },
+  {
+   "que": "Cambios por figura visible y pareja, 8 h / 13 h",
+   "integrado": "Ciudad 0,24–0,26 / 0,25–0,26 · Nishiki 0,16 / 0,54 · Nara 0,25 / 0,13 · Takayama 0,33 / 0,09 (a las 8 h, en Takayama los niños 0,44 y los adultos 0,11)",
+   "publicado": "0",
+   "n": "3 + 3",
+   "fuente": "runs/agg-arr2-window.json, runs/kid-vs-adult-rate.txt"
+  },
+  {
+   "que": "Nara y Nishiki con las cajas de arte frente a sin ellas (CCTV, tren a 600 u, 60 s), cambios por figura y pareja",
+   "integrado": "Nara 0,124 frente a 0,177 (8 h, −30 %) y 0,176 frente a 0,223 (13 h, −21 %); Nishiki 0,168 frente a 0,166 (8 h); lo más lejos que llega una figura de Nara de su plaza: 0,58 m frente a 5,02 m",
+   "publicado": "0",
+   "n": "3 + 3 cargas",
+   "fuente": "runs/agg-obs.json"
+  },
+  {
+   "que": "Embarque exacto (quien se veía esperando = quien sube)",
+   "integrado": "36/36 en cabina, 24/24 por CCTV, 24/24 con walkaround=on; 0 saltos; salida completa",
+   "publicado": "36/36 en cabina y 24/24 por CCTV",
+   "n": "3 cargas por caso",
+   "fuente": "runs/agg-arr2-cab.json, runs/agg-obs.json"
+  },
+  {
+   "que": "Errores de consola por carga",
+   "integrado": "0 (26 cargas)",
+   "publicado": "0",
+   "n": "26 cargas",
+   "fuente": "runs/*/*.json (consoleEnd)"
+  },
+  {
+   "que": "Cola dentro de una caja de obstáculo o cruzándola (Tokio, Susukino, Nishiki, Nara; 60 s con el tren lejos más la llegada)",
+   "integrado": "0 muestras dentro y 0 cruces; quitando las cajas de arte: Susukino 291/355 dentro, Nara 104",
+   "publicado": "la cola no se mueve: 0",
+   "n": "3 cargas × 2 horas",
+   "fuente": "runs/agg-obs.json"
+  },
+  {
+   "que": "Quien baja y sube andando: personas que atraviesan una caja por parada",
+   "integrado": "Rodeo apagado (por defecto): Susukino 6–8, Nara 4–7, Nishiki 1–2, Tokio 0. Con ?walkaround=on: 0 en todas, velocidad máxima 2,10 u/s",
+   "publicado": "Susukino 5–7, Nara 3–7, Nishiki 1–3; velocidad máxima 1,87 u/s",
+   "n": "3 cargas × 2 horas",
+   "fuente": "runs/agg-obs.json"
+  },
+  {
+   "que": "Subidas a la GPU de aOffset, aData y aMisc, viaje Tokio→Nara con paradas",
+   "integrado": "media 1,57–1,60 KB, p95 3,0 KB, p99 3,7 KB, máximo 10,9 KB; búfer entero en el 0 % de los fotogramas",
+   "publicado": "media 2,33–2,42 KB, p95 16,4 KB, máximo 21,9 KB; búfer entero en el 13,0–13,5 %",
+   "n": "3 + 3 cargas, ~21.300 fotogramas cada una",
+   "fuente": "runs/agg-gpu.json"
+  },
+  {
+   "que": "Draws en 12 estaciones × 3 cámaras × 13 h y 8 h",
+   "integrado": "0 poses con más draws; Susukino y Nishiki con 6 menos; +60 triángulos",
+   "publicado": "referencia",
+   "n": "72 poses × 2 cargas",
+   "fuente": "runs/draws/*.json"
+  },
+  {
+   "que": "Cola visible desde la cabina con el tren parado",
+   "integrado": "0 figuras en 36 de 36 paradas",
+   "publicado": "0 en 36 de 36",
+   "n": "3 + 3",
+   "fuente": "runs/agg-stopped-vis.json"
+  },
+  {
+   "que": "Lo más lejos que una figura se aparta de su plaza al llegar en cabina",
+   "integrado": "0,23 m (medio paso); los paseos, hasta 7,2 m, solo con el tren a 600 u por CCTV (0–3 paseantes visibles en Tokio y Susukino)",
+   "publicado": "0",
+   "n": "3 + 3",
+   "fuente": "runs/agg-stopped-vis.json, runs/agg-obs.json"
+  },
+  {
+   "que": "Fusible ?npc3d (Susukino y Nishiki)",
+   "integrado": "por defecto 0 mallas 3D; con npc3d=on, 6 mallas, 13 figuras en 3D y +6 draws",
+   "n": "12 poses",
+   "fuente": "runs/fuse/npc3d-*.json"
+  },
+  {
+   "que": "Fusible ?npclife=off, cambios por pareja al llegar",
+   "integrado": "0,00 en 18 de 18 llegadas, y también con &kids=off (18/18)",
+   "publicado": "0,00",
+   "n": "3 cargas × 6 estaciones",
+   "fuente": "runs/fuse2/agg-lifeoff.json, runs/fuse2/agg-lifekidsoff.json"
+  }
+ ],
+ "defectos": [
+  {
+   "titulo": "Con el rodeo apagado (lo que sale por defecto), quien baja y sube sigue atravesando columnas y bancos",
+   "gravedad": "declarar",
+   "donde": "src/game/Passengers.ts (walkAroundOn = false); los andenes de Susukino y Nara",
+   "evidencia": "runs/agg-obs.json: 6–8 personas por parada en Susukino y 4–7 en Nara pasan por dentro de una caja, igual que en lo publicado (5–7 y 3–7). Con ?walkaround=on, 0 en 24 paradas."
+  },
+  {
+   "titulo": "En Nara la cola ya no pasea con las cajas de arte puestas",
+   "gravedad": "declarar",
+   "donde": "Nara (58 cajas, cadencia tranquila)",
+   "evidencia": "runs/agg-obs.json: lo más lejos que una figura se aparta de su plaza es 0,58–1,23 m; sin las cajas de arte, 5,02 y 3,24 m. Los cambios por figura bajan entre un 21 % y un 30 %, más que el ~10 % previsto. En Nishiki la diferencia no se ve con esta n."
+  },
+  {
+   "titulo": "Con ?walkaround=on los andantes van más rápido que en lo publicado",
+   "gravedad": "menor",
+   "donde": "src/game/Passengers.ts walkRoute: pace hasta WALK_PACE_MAX 1,2",
+   "evidencia": "runs/agg-obs.json: máximo 2,10 u/s en Nara y 2,02 u/s en Susukino, frente a 1,87–1,88 del paseo publicado en las mismas paradas. Está por debajo del tope de diseño WALK_SPEED_MAX de 2,44 u/s. El rodeo está apagado por defecto."
+  },
+  {
+   "titulo": "Un colegial se vuelve adulto a la vista cuando el reloj cruza las 9:15 durante la aproximación",
+   "gravedad": "menor",
+   "donde": "src/game/Passengers.ts dressPlatformKids (solo protege la figura que está a menos de 110,5 u del ojo)",
+   "evidencia": "runs/kids/kid-L1.json: en Tokio y Takayama el cambio pasa a 112–118 u del ojo, con la figura visible por rayo y unos 6 px CSS de alto. A las 14:00 pasa al revés (un adulto se vuelve niño) a unos 190 u y 2,5 px. En runs/arr/*.json (corrida con el reloj cruzando la ventana) son 18 casos visibles en 36 llegadas. Con la llegada centrada en las 8:00 hay 0 cambios (runs/arr2)."
+  },
+  {
+   "titulo": "«Más vida en ciudad» se cumple en total pero no por persona a las 8:00",
+   "gravedad": "declarar",
+   "donde": "PLATFORM_LIFE: cadencia quiet frente a la de los colegiales",
+   "evidencia": "runs/kid-vs-adult-rate.txt: en Takayama a las 8:00 los niños cambian 0,44 por pareja y por figura, frente a 0,24–0,26 de los adultos de ciudad. En lo tranquilo hay menos gente, pero cada persona no se mueve menos cuando hay colegiales."
+  },
+  {
+   "titulo": "Desde la CCTV y desde la cámara exterior la cola apenas se distingue",
+   "gravedad": "declarar",
+   "donde": "Cámaras de andén y exterior en Susukino, Tokio y Nara",
+   "evidencia": "Hojas hojas/susukino-platform.png, hojas/tokyo-platform.png y hojas/nara-exterior.png: figuras de pocos píxeles al fondo y bajo la marquesina oscura, igual en el publicado. Precisamente ahí es donde se ven los paseos."
+  }
+ ],
+ "verificacion": {
+  "quien": "segundo agente, con guiones propios (dibuja todos los fotogramas; ventana 7:57–9:03), 3 cargas por caso y árbol",
+  "veredicto": "se sostienen con correcciones",
+  "contrastes": [
+   {
+    "cifra": "Cambios por pareja al llegar (≤180 u), Tokio a las 8:00, integrado",
+    "suValor": "1,68 (1,41–1,82), n=3",
+    "miValor": "1,36 (1,26–1,43), n=3, 35 parejas por carga (runs/agg-arrivals.json)",
+    "coincide": false,
+    "nota": "Algo más bajo y los rangos apenas se tocan. Mi ventana horaria y mi método de dibujo son distintos. El orden de magnitud y lo de «ciudad > tranquilo» se mantienen."
+   },
+   {
+    "cifra": "Cambios por pareja, Susukino a las 8:00, integrado",
+    "suValor": "1,81 (1,72–1,97)",
+    "miValor": "2,03 (1,34–2,42), n=3; en una segunda tanda 1,63 (1,54–1,72), n=3 (runs/agg-obs.json)",
+    "coincide": true
+   },
+   {
+    "cifra": "Cambios por pareja, Nara a las 8:00 / a las 13:00, integrado",
+    "suValor": "0,54 / 0,17",
+    "miValor": "0,34 (0,13–0,55) / 0,37 (0,27–0,46), n=3 cada uno",
+    "coincide": true,
+    "nota": "Rangos solapados y muy ruidosos: solo hay 2–3 figuras visibles."
+   },
+   {
+    "cifra": "Cambios por pareja, Takayama a las 8:00, integrado",
+    "suValor": "0,47",
+    "miValor": "0,33 (0,00–0,86), n=3",
+    "coincide": true
+   },
+   {
+    "cifra": "Cambios por pareja, Tokio a las 13:00, integrado",
+    "suValor": "1,13",
+    "miValor": "1,07 (0,77–1,35), n=3",
+    "coincide": true
+   },
+   {
+    "cifra": "Cambios por pareja en lo publicado",
+    "suValor": "0,00 en las 6 estaciones",
+    "miValor": "0,00 en 6 casos × 3 cargas",
+    "coincide": true
+   },
+   {
+    "cifra": "Cambios por figura visible, Takayama a las 8:00 frente a la ciudad",
+    "suValor": "Takayama 0,33, más que la ciudad (0,24–0,26)",
+    "miValor": "Takayama 0,178; Tokio 0,211; Susukino 0,244 (n=3)",
+    "coincide": false,
+    "nota": "Su «defecto» descansa en 24 cambios de 54 figura·pareja de niños y no se reproduce."
+   },
+   {
+    "cifra": "Embarque exacto, integrado y publicado",
+    "suValor": "36/36 en cabina y 24/24 por cámara de andén en cada árbol; 24/24 con walkaround",
+    "miValor": "Integrado 24/24, publicado 24/24 (18 en cabina y 6 por cámara de andén en cada árbol), walkaround 12/12; 0 figuras vistas por rayo sin subir",
+    "coincide": true
+   },
+   {
+    "cifra": "Cola dentro de una caja, integrado (Susukino y Nara)",
+    "suValor": "0 muestras dentro",
+    "miValor": "0 fotogramas dentro en 30 llegadas (Susukino y Nara, cabina y cámara de andén), con 60 s de vida lejos en las de cámara de andén y paseos de 3,6–7,4 m en Susukino",
+    "coincide": true
+   },
+   {
+    "cifra": "Andantes que atraviesan una caja por parada, rodeo apagado",
+    "suValor": "Susukino 6–8, Nara 4–7 (publicado 5–7 y 3–7)",
+    "miValor": "Integrado: Susukino 1–7, Nara 1–6. Publicado: Susukino 5–6, Nara 1–6 (n=3 por caso)",
+    "coincide": true,
+    "nota": "Mismo defecto y mismo orden de magnitud. Sus extremos son algo más altos porque cuenta cruces de segmento."
+   },
+   {
+    "cifra": "Andantes en caja con ?walkaround=on",
+    "suValor": "0",
+    "miValor": "0 en 12 paradas (Susukino y Nara, n=3)",
+    "coincide": true
+   },
+   {
+    "cifra": "GPU integrado, viaje Tokio→Nara",
+    "suValor": "media 1,57–1,60 KB, p95 3,0 KB, máximo 10,9 KB, búfer entero en el 0 %",
+    "miValor": "media 1,46–1,48 KB, p95 2,96–3,02 KB, máximo 10,4 KB, 0 % (n=3, unos 21.700 fotogramas; runs/trip-int-L*.json)",
+    "coincide": true
+   },
+   {
+    "cifra": "GPU publicado, viaje Tokio→Nara",
+    "suValor": "media 2,33–2,42 KB, p95 16,4 KB, búfer entero en el 13,0–13,5 %",
+    "miValor": "media 2,19–2,32 KB, p95 16,4 KB, máximo 21,9 KB, 12,3–13,2 % (n=3)",
+    "coincide": true
+   },
+   {
+    "cifra": "Nara: lo más lejos que una figura se aparta de su plaza, cámara de andén, con las cajas de arte",
+    "suValor": "0,58–1,23 m («Nara ya no pasea»)",
+    "miValor": "Hacia las 12:00: 0,58 / 4,12 / 3,49 m (por defecto), 0,84 / 4,35 / 0,90 m (walkaround), y 1 de 6 con 5,39 m en una tanda aparte. A las 7:00: ≤0,78 m en 6 de 6.",
+    "coincide": false,
+    "nota": "Nara sí pasea, aunque poco: 4 de 12 cargas a mediodía (runs/agg-obs.json, runs/nara-far-L*.json)."
+   },
+   {
+    "cifra": "Cola vista desde la cabina con el tren parado (al abrir puertas)",
+    "suValor": "0 en 36/36",
+    "miValor": "0 visibles por rayo en 18/18 llegadas en cabina por árbol",
+    "coincide": true
+   }
+  ],
+  "correcciones": [
+   "Cambiar «Nara ya no pasea» por «en Nara pasea rara vez»: con mi n, 4 de 12 cargas a mediodía tienen un paseo de 3,5 a 5,4 m y a las 7:00 hay 0 de 6. Su conclusión se apoya en 3 cargas por hora.",
+   "Retirar o rebajar a «sin datos suficientes» el defecto de que en Takayama a las 8:00 cada persona se mueve más que en la ciudad: depende de unos 2 niños visibles (54 figura·pareja) y no se reproduce (0,18 frente a 0,21–0,24). Lo mismo vale para Nishiki a las 13:00 (0,54 con 1 figura).",
+   "Aclarar en el embarque que «quien se veía esperando» compara quién se muestra en la cola con quién sube, no quién se ve por rayo: desde la cabina, al abrir puertas, se ven 0 por rayo. Se puede añadir mi comprobación por rayo durante la aproximación: 0 figuras vistas que no subieran.",
+   "La cifra de Tokio a las 8:00 (1,68) sale algo alta frente a mi 1,36 (1,26–1,43) con otra ventana horaria. Mejor dar el rango de la ciudad como 1,3–2,1."
+  ],
+  "defectosNuevos": [
+   {
+    "titulo": "Una plaza de la cola de Susukino queda a menos de 0,2 de una caja de obstáculo, igual en lo publicado",
+    "gravedad": "declarar",
+    "evidencia": "En una de tres cargas de cada árbol (runs/int-L3.json y runs/pub-L3.json), una figura de la cola de Susukino pasa entre 1.863 y 6.643 fotogramas a menos de 0,2 u del borde de una caja, sin entrar nunca. Pasa en los dos árboles, así que es una plaza heredada de lo publicado y no un paso nuevo. No identifiqué la plaza."
+   }
+  ],
+  "sinVerificar": "la variante sin cajas de arte, los draws, los fusibles npc3d y npclife, la velocidad con walkaround y el niño que pasa a adulto"
+ },
+ "hojas": "docs/panel-equipo/personajes-2d-material/anden-*.jpg (integrado arriba, publicado abajo; 4 fotogramas a 1 s)",
+ "despuesDeEstaMedida": [
+  "368f624: la guarda del cambio de ropa de los colegiales del andén pasa de 110,5 u a 220 u (KID_DRESS_SIGHT), con un test que falla a la distancia antigua. Arregla el defecto «un colegial se vuelve adulto a la vista» de esta misma medida.",
+  "2413d75: cierre de la calle (solo src/game/streetLife.ts y sus tests). No toca el código del andén: git diff eb38a2b..2413d75 -- src/game/Passengers.ts es solo la constante de arriba."
+ ]
+}

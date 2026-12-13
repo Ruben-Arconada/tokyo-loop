@@ -1,0 +1,234 @@
+{
+ "pares": {
+  "dotonbori-cab-night": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    30,
+    30,
+    30,
+    30,
+    35,
+    30,
+    25
+   ],
+   "magnitudMediana": 30,
+   "falta": [],
+   "contra": []
+  },
+  "nishiki-cab-day": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    25,
+    22,
+    25,
+    25,
+    28,
+    22,
+    20
+   ],
+   "magnitudMediana": 25,
+   "falta": [],
+   "contra": []
+  },
+  "nara-cab-day": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    30,
+    28,
+    30,
+    30,
+    30,
+    22,
+    22
+   ],
+   "magnitudMediana": 30,
+   "falta": [],
+   "contra": []
+  },
+  "kamakura-cab-day-4x3": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    35,
+    30,
+    35,
+    28,
+    32,
+    30,
+    25
+   ],
+   "magnitudMediana": 30,
+   "falta": [],
+   "contra": []
+  },
+  "takayama-cab-day-4x3": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    20,
+    20,
+    22,
+    22,
+    25,
+    18,
+    22
+   ],
+   "magnitudMediana": 22,
+   "falta": [],
+   "contra": []
+  },
+  "susukino-cab-day": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    20,
+    20,
+    22,
+    20,
+    22,
+    18,
+    15
+   ],
+   "magnitudMediana": 20,
+   "falta": [],
+   "contra": []
+  },
+  "tokyo-platform-cctv": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    30,
+    35,
+    35,
+    40,
+    40,
+    35,
+    30
+   ],
+   "magnitudMediana": 35,
+   "falta": [],
+   "contra": []
+  },
+  "nagoya-cab-night": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    30,
+    30,
+    30,
+    30,
+    35,
+    32,
+    25
+   ],
+   "magnitudMediana": 30,
+   "falta": [],
+   "contra": []
+  },
+  "enoshima-exterior-day": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    35,
+    30,
+    35,
+    30,
+    30,
+    28,
+    30
+   ],
+   "magnitudMediana": 30,
+   "falta": [],
+   "contra": []
+  },
+  "tokyo-cab-day-4x3": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    30,
+    28,
+    30,
+    28,
+    30,
+    30,
+    22
+   ],
+   "magnitudMediana": 30,
+   "falta": [],
+   "contra": []
+  },
+  "fukuoka-cab-day-4x3": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    25,
+    22,
+    25,
+    22,
+    25,
+    22,
+    18
+   ],
+   "magnitudMediana": 22,
+   "falta": [],
+   "contra": []
+  },
+  "kiyomizu-exterior-dusk": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    18,
+    18,
+    20,
+    22,
+    18,
+    15,
+    25
+   ],
+   "magnitudMediana": 18,
+   "falta": [],
+   "contra": []
+  },
+  "nagoya-cab-day": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    30,
+    30,
+    35,
+    32,
+    35,
+    32,
+    25
+   ],
+   "magnitudMediana": 32,
+   "falta": [],
+   "contra": []
+  }
+ },
+ "resumen": {
+  "magnitudMedianaGlobal": 28,
+  "medianaDeMedianas": 30,
+  "preferencias": {
+   "nueva": 91,
+   "vieja": 0,
+   "igual": 0
+  }
+ }
+}

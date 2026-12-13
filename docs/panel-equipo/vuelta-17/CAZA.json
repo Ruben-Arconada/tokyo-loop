@@ -1,0 +1,405 @@
+[
+ {
+  "zona": "puntuacion",
+  "found": {
+   "zonaLeida": [
+    "<repo>/src/game/Schedule.ts",
+    "<repo>/src/storage.ts",
+    "<repo>/src/game/Train.ts (eventos de parada, puertas, jumpToApproach, finalizeStop)",
+    "<repo>/src/game/Game.ts (onStopped/onMissed 540-625, start, teleportToStation 1705-1745, handleDoorsOpen/Close, settleTransfer, commitScore, applyDoorBonus, applyScore, bucle de física 3370-3400, schedule.update 3689, sondas 3084-3330)",
+    "<repo>/src/ui/UI.ts (hoja de teleport 828-890, setStationResult, setDelay, showPunctualityToast, showTransferToast, showSkipToast, setScore, paintBest, showStopToast)",
+    "<repo>/src/game/PassengerFlow.ts (planStop, alight, board, skip)",
+    "<repo>/src/game/quality.ts (lectura/escritura de la preferencia)",
+    "<repo>/src/i18n/index.ts (readSaved, setLocale)",
+    "<repo>/src/boot/index.ts (bootLocale)",
+    "<repo>/src/tester.ts",
+    "<repo>/src/game/gfxFlags.ts (gfxToolsAllowed)",
+    "<repo>/src/game/probePlan.ts (constantes de la sonda de mediodía)",
+    "<repo>/src/i18n/es.ts (claves punctuality/transfer/skip/bonus)"
+   ],
+   "hallazgos": [
+    {
+     "titulo": "«Ir a una estación» deja puntuar la misma parada una y otra vez, y borra el retraso sin coste",
+     "fichero": "src/game/Game.ts",
+     "linea": 1705,
+     "disparador": "Jugador normal, sin tester. 1) Para en Shinjuku con parada perfecta: +100 de nota, +40 por llegar en hora y +30 por abrir al instante. 2) Sin abrir puertas (o con ellas abiertas), Pausa → «Ir a una estación» → Shinjuku. 3) El tren aparece 300 u antes de esa misma estación. Vuelve a parar: otra vez +100, más la bonificación de racha (la racha sigue viva: 2.ª perfecta +25… hasta +200), +40 por llegar en hora y +30 de puertas. Se puede repetir sin límite. Variante: con el tren 2 minutos tarde (cada llegada cuesta −90), basta saltar a la próxima estación para que el horario vuelva a «en hora» y la llegada dé +40 en vez de −90. Tampoco cobra la penalización por saltarse las estaciones que haya entre medias.",
+     "quePasa": "teleportToStation no toca ni this.score ni this.perfectStreak. Train.jumpToApproach pone el tren en 'running' con la estación como destino, así que la siguiente parada vuelve a lanzar onStopped(idx), que suma la nota (applyScore), la racha y los +40 de puntualidad. Schedule.resync deja el reloj EN HORA en el punto de llegada, con lo que el +40 está casi garantizado. El récord se guarda con commitScore → writePref('yamanote-best-score'), así que el récord inflado se queda en el dispositivo para siempre (readCountPref nunca lo baja).",
+     "queDeberia": "Una misma parada no puede puntuarse dos veces, y un salto no puede servir para cobrar puntualidad ni para borrar retraso o saltarse estaciones gratis. Opciones: que el salto corte la racha y no dé puntos de puntualidad en la primera llegada después de saltar, o que no deje volver a la estación donde ya se ha puntuado en esta vuelta. O, si «un salto es empezar de cero» (así lo dice el comentario), que ponga también la puntuación a cero.",
+     "causa": "Al convertir el teletransporte en función de jugador se pensó solo en el horario (resync) y en el transbordo a medias (transfer=null, sin penalización por dejar gente en el andén). La puntuación y la racha de la partida siguen intactas tras el salto, y el horario se recoloca para que la llegada sea puntual.",
+     "comoReproducir": "Hay que trazarlo, porque Game no se construye bajo node (WebGL/DOM). Sí se puede reproducir la parte del horario con un test de node: new Schedule(track, MAX_SPEED_KMH*SPEED_SCALE); se avanza elapsed hasta tener delay() > 120; resync(idx, 300); update() durante minimumRunTime(300)*margin segundos con unitsToTarget bajando a 0; arrive(idx) devuelve ≈0, o sea ≤ ON_TIME_TOLERANCE (+40), cuando sin el salto habría sido >LATE_TOLERANCE (−90). La parte de que la parada vuelve a puntuar se ve con Train: jumpToApproach(idx) y después update() con freno hasta parar llama otra vez a onStopped(idx), y teleportToStation no tiene ninguna guarda de puntuación (líneas 1705-1745).",
+     "gravedad": "media",
+     "confianza": "alta",
+     "seVeEnPantalla": true
+    },
+    {
+     "titulo": "El marcador sube o baja con cifras que ningún aviso nombra: +40 por puntualidad, −90 por retraso y −60 por dejar gente",
+     "fichero": "src/ui/UI.ts",
+     "linea": 1474,
+     "disparador": "Parar en hora con parada perfecta: el aviso dice «Shinjuku: ¡Perfecto! +100» y «En horario ⏱», pero el marcador sube 140. Llegar con 1:00 de retraso: el aviso dice «Con retraso +1:00» y el marcador baja 90 sin que aparezca ningún número. Cerrar puertas a mitad del embarque con más de 12 personas fuera: «N se quedaron con las puertas cerradas», y el marcador baja hasta 60 sin cifra.",
+     "quePasa": "showStopToast enseña solo los puntos de la nota (gained). Los +40 de puntualidad y la penalización por retraso (Game.ts 594-597) los pinta showPunctualityToast, que no recibe los puntos y no los enseña. La penalización por dejar gente (settleTransfer, Game.ts ~1918-1922) se aplica después de showTransferToast, que tampoco la menciona. En cambio, el aviso de estación saltada sí muestra «−N» y los de puertas «+N». El marcador cambia en cantidades que no cuadran con lo que dicen los avisos.",
+     "queDeberia": "Cada movimiento del marcador debería llevar su cifra en el aviso que lo explica: «En horario ⏱ +40», «Con retraso +1:00 −90», «… se quedaron −21», igual que ya hacen el aviso de estación saltada y los de puertas.",
+     "causa": "showPunctualityToast(delay) y showTransferToast(...) no reciben los puntos aplicados; Game calcula el ajuste en línea y no se lo pasa a la UI.",
+     "comoReproducir": "Solo se puede trazar: Game.ts 587-599 (applyScore → showStopToast(gained); luego score += ON_TIME_POINTS o −penalización; luego showPunctualityToast(delay) sin puntos) y UI.ts 1474-1482 (las claves punctuality.* no tienen ningún hueco para puntos). Lo mismo en Game.ts settleTransfer, que llama a showTransferToast antes de restar la penalización y sin pasársela.",
+     "gravedad": "baja",
+     "confianza": "alta",
+     "seVeEnPantalla": true
+    },
+    {
+     "titulo": "La racha «🔥xN» sigue en pantalla después de saltarse una estación cuando la penalización sale 0",
+     "fichero": "src/game/Game.ts",
+     "linea": 608,
+     "disparador": "Encadenar varias paradas perfectas (el HUD muestra «MEJOR … · 🔥x4»). Después pasar de largo una estación con el andén vacío y nadie a bordo que quiera bajar allí (de madrugada en una rural): stranded=0, carried=0, penalización 0.",
+     "quePasa": "onMissed pone perfectStreak = 0, pero solo llama a commitScore() (lo único que refresca ui.setScore con la racha) si penalty > 0. Con penalización 0, el HUD sigue enseñando «🔥x4» durante todo el tramo hasta la siguiente parada, aunque la racha ya está rota. La siguiente parada perfecta pasa de golpe a racha 1 (sin llama).",
+     "queDeberia": "Al saltarse una estación, el HUD debería quitar la llama aunque no haya penalización: llamar a commitScore() (o a ui.setScore) también cuando penalty === 0.",
+     "causa": "El refresco del HUD está dentro del `if (penalty > 0)` de onMissed (líneas 612-615), y paintBest (UI.ts 756) pinta la racha que recibió la última vez.",
+     "comoReproducir": "Solo se puede trazar: Game.ts 603-619 y UI.ts 755-757. Que el disparador se dé requiere que PassengerFlow.skip devuelva stranded 0 y carried 0, algo poco frecuente con PEAK_ARRIVALS alto, así que en la práctica pasará pocas veces.",
+     "gravedad": "baja",
+     "confianza": "media",
+     "seVeEnPantalla": true
+    }
+   ],
+   "descartados": [
+    "Abrir/cerrar puertas dos veces: requestDoorAction solo actúa en 'stopped' y 'doors_open'. En 'doors_closing' devuelve false, así que hay una sola apertura por parada y un solo bono de cada tipo.",
+    "Bono de salida puntual al cortar el embarque: isSharpDeparture exige !interrupted; el cierre y la apertura automáticos (auto) no dan bono.",
+    "Vuelta del horario 29→0→1: Schedule.aim suma schedArrival[0]+DWELL cuando lapOrder retrocede; onMissed de la estación 0 llama a depart(1) y la vuelta se cuenta bien; resync a la estación 0 o 1 ancla lapStart sin leer la fila de vuelta entera.",
+    "Medianoche del reloj del juego: Schedule va en segundos reales (frameDt), no en timeOfDay; el cambio de día no le afecta.",
+    "Cambio de nivel de horario a media vuelta: setLevel compensa lapStart para que delay() no salte; parado o en marcha da igual.",
+    "Tope de crédito (CREDIT_CAP): solo se aplica al llegar, y el reloj mientras se está parado se recalcula con el lapStart ya recortado.",
+    "Física con paso fijo frente al horario con frameDt: el acumulador tiene el mismo tope (15/60 = MAX_FRAME_DT 0.25), así que no se desincronizan en un tirón.",
+    "Récord corrupto o de otra versión: readCountPref rechaza NaN, negativos e infinitos; commitScore solo sube el récord, y las penalizaciones no lo bajan.",
+    "Preferencias corruptas: estación del año, tiempo, cámara y nivel de horario pasan por readEnumPref; los flags por readFlagPref; el idioma de megafonía tiene lista cerrada; idioma (isLocale), calidad (parseQuality) y tester leen dentro de try/catch. Ninguna rompe el arranque.",
+    "Sondas de tester: no llegan a parar en ninguna estación (cambian de tramo tras el anuncio más 5 s; a P5 desde 300 u se recorren unas 100 u), así que no suman ni guardan récord. La pata de túnel de mediodía no la pude descartar del todo sin conocer la posición del portal, pero no lo doy como hallazgo.",
+    "Teleport con el embarque a medias sin penalización por dejar gente: es diseño declarado en el comentario («a jump is a fresh start»). Lo que sí reporto es que se vuelve a puntuar la parada y que se borra el retraso.",
+    "Puntuación negativa: todas las restas usan Math.max(0, …)."
+   ]
+  },
+  "verdicts": {
+   "veredictos": [
+    {
+     "titulo": "«Ir a una estación» deja puntuar la misma parada una y otra vez, y borra el retraso sin coste",
+     "veredicto": "ES DISEÑO",
+     "prueba": "Test sobre el código real (Train, Schedule y Track del repo). Tres saltos seguidos a Koyasan (idx 5) con jumpToApproach(5,300) + schedule.resync(5,300), con un conductor sencillo (P4 hasta 60 km/h y B4 en la distancia de frenado). En la tercera pasada se dejan pasar antes 200 s parado. La mecánica se reproduce tal cual: onStopped(5) salta las tres veces con 'perfect', y arrive() da −0,1 s las tres veces, incluso con 187,9 s de retraso acumulado antes del salto (sin salto habría sido −90). Pero las tres consecuencias que el hallazgo da por fallo son pretendidas o no dan ventaja. (1) Que el horario quede en hora al aterrizar está escrito: Game.ts:1702-1703 («the timetable resyncs to ON TIME at the landing point») y el commit 7fc37a2 («a teleport is neither a delay nor two minutes of banked credit»). (2) Lo de sin penalización está igual de escrito: Game.ts:1700-1702 («abandoned WITHOUT the left-behind penalty — a jump is a fresh start»). (3) Que se pueda «puntuar sin límite» no es propio del salto. El marcador es un acumulado de sesión sin final de vuelta (applyScore, Game.ts:2628-2639; commitScore, 1948-1958), y conduciendo normal también se suman los 100+racha+40 en cada parada. Medido con la vía real: el tramo medio entre estaciones es de 423 u (mediana 428, mínimo 198), y el salto aterriza a 300 u, más el tiempo de abrir Pausa y la hoja. Repetir una parada saltando da como mucho un ~25 % más de paradas por minuto que encadenar los tramos cortos del anillo. El salto es función de jugador a propósito (UI.ts:834-840; AGENTS.md, regla 10 de 0.2.4).",
+     "alcanceReal": "Solo a quien abre Pausa → «Ir a una estación» a propósito para repetir una parada. No gana récord de forma apreciable, porque el ritmo de puntos es el de conducir normal. Lo único que gana de verdad es borrar un retraso, y eso es lo que el salto promete hacer. No se pierde nada: el récord solo sube.",
+     "arregloMinimo": "Ninguno como fallo. Si Rubén quiere que el salto «cueste», bastaría una línea en teleportToStation: perfectStreak = 0 + commitScore() (cortar la racha), o no dar ON_TIME_POINTS en la primera llegada tras saltar.",
+     "riesgoDelArreglo": "Cambia el equilibrio de una función de jugador que hoy se presenta como «empezar en cualquier sitio». Castigaría a quien la usa para lo que está pensada (empezar en otra parte del anillo de 30 estaciones).",
+     "decideRuben": true,
+     "ficheroDeTest": "<scratch>/caza17/puntuacion/teleport.test.ts",
+     "salidaDelTest": "# rep 0: delay before jump 0.0 s -> stop at koyasan grade=perfect arrival delay -0.1 s (ON_TIME<=6, LATE>15)\n# rep 1: delay before jump -0.1 s -> stop at koyasan grade=perfect arrival delay -0.1 s (ON_TIME<=6, LATE>15)\n# rep 2: delay before jump 187.9 s -> stop at koyasan grade=perfect arrival delay -0.1 s (ON_TIME<=6, LATE>15)\nok 1 - jump back to the same station scores it again, on time\n# pass 1 / fail 0\n(Medida aparte con la vía real: ring 12675, mean hop 423, min 198, median 428, max 691)"
+    },
+    {
+     "titulo": "El marcador sube o baja con cifras que ningún aviso nombra: +40 por puntualidad, −90 por retraso y −60 por dejar gente",
+     "veredicto": "CONFIRMADO",
+     "prueba": "Traza sobre el código (Game/UI necesitan DOM). En onStopped, Game.ts:588-589, applyScore(grade) devuelve gained y showStopToast(idx,result,gained) pinta solo «+gained» (UI.ts:1728-1731). Después, Game.ts:593-598 suma ON_TIME_POINTS=40 (Game.ts:150) si delay ≤ 6 s, o resta min(90, round((delay−15)·2)) (Game.ts:151-152) si delay > 15 s. Luego commitScore() refresca el marcador (Game.ts:599) y showPunctualityToast(delay) (Game.ts:600 → UI.ts:1474-1482) solo recibe el retraso: las claves punctuality.onTime/late (es.ts:184-187) no llevan cifra. En settleTransfer (Game.ts:1911-1923), showTransferToast se llama sin la penalización (línea 1917) y después se resta min(60, round(missed·0,35)) si missed > 12 (1919-1922). El aviso solo dice «N se quedaron con las puertas cerradas» (UI.ts:1436-1437). En cambio, showSkipToast sí añade «−penalty» (UI.ts:1447) y showDoorToast «+points» (UI.ts:1741). Ningún texto de ayuda en i18n menciona estas cifras (grep de 40/90/puntos en es.ts: vacío). Ejemplo concreto: una parada perfecta y en hora da el aviso «+100» y el marcador sube 140. Una llegada con +1:00 baja 90 sin número.",
+     "alcanceReal": "Todos los jugadores, en casi cada parada: el +40 sale en toda llegada en hora, el −hasta 90 en toda llegada tarde y el −hasta 60 al cortar un embarque con más de 12 fuera. No se pierden puntos: lo que falta es la explicación de por qué el marcador no cuadra con el aviso.",
+     "arregloMinimo": "Pasar los puntos aplicados a showPunctualityToast(delay, points) y a showTransferToast(..., penalty), y añadir «  +N» / «  −N» al final del texto como ya hace showSkipToast. En settleTransfer, calcular la penalización antes de llamar al aviso.",
+     "riesgoDelArreglo": "Bajo en código: dos firmas de UI y su orden en settleTransfer. Cambia lo que se ve en pantalla en casi todas las paradas (más números en la pila de avisos). Si algún test fija esas firmas o textos, habrá que ajustarlo.",
+     "decideRuben": true,
+     "ficheroDeTest": "",
+     "salidaDelTest": "Sin test: vive en Game.ts/UI.ts (WebGL/DOM). Traza con citas en «prueba»."
+    },
+    {
+     "titulo": "La racha «🔥xN» sigue en pantalla después de saltarse una estación cuando la penalización sale 0",
+     "veredicto": "CONFIRMADO",
+     "prueba": "El mecanismo es real. onMissed pone perfectStreak = 0 (Game.ts:608), pero solo llama a commitScore() → ui.setScore(score,best,streak) dentro de if (penalty > 0) (Game.ts:612-616). showSkipToast y setStationResult no tocan la racha, y el salto (teleportToStation, Game.ts:1705-1746) tampoco llama a commitScore. paintBest (UI.ts:755-756) sigue pintando la racha que recibió la última vez. Ahora bien, el disparador del hallazgo (madrugada, estación rural, sin salto) NO se da. Lo he probado con PassengerFlow real: arranque a las 03:00 y salto de cualquiera de las 30 estaciones a los 45 s con el tren vacío, 0 de 6000 saltos salen a coste 0. Entre dos visitas a una estación pasa una vuelta entera, y el andén nunca baja de medio pasajero (penalty = round(stranded·0,5 + carried·1,5) con Math.round(0,5)=1). El único camino que sí lo reproduce es rebuscado: servir la estación X (que embarquen todos los enteros), saltar con «Ir a una estación» a la misma X y pasarla de largo a P5 desde parado (~25 s hasta salir de la zona). Así, 71 de 1800 saltos (en 3 horas × 30 estaciones × 20 sorteos) salen a coste 0, y la llama se queda hasta la siguiente parada.",
+     "alcanceReal": "Prácticamente nadie en juego normal (0/6000 en el caso que describía el buscador). Solo quien vuelve a saltar a la parada recién servida y la pasa de largo a propósito, con suerte en el sorteo (~4 %). Se queda una «🔥xN» falsa en el HUD durante un tramo. No hay pérdida de puntos: la siguiente parada perfecta cuenta racha 1 correctamente.",
+     "arregloMinimo": "En onMissed, sacar commitScore() fuera del if (o llamarlo siempre tras perfectStreak = 0). Una línea.",
+     "riesgoDelArreglo": "Mínimo: commitScore solo sube el récord si se supera, y refresca el HUD. Hace un «bump» visual del marcador en cada estación saltada aunque no cambie la cifra.",
+     "decideRuben": false,
+     "ficheroDeTest": "<scratch>/caza17/puntuacion/skipzero.test.ts",
+     "salidaDelTest": "# A (jump back + roll through within 25 s): 71/1800 skips cost 0\n# B (03:00 fresh start, any station at 45 s, empty train): 0/6000 skips cost 0\nok 1 - a skip can cost 0 (so onMissed never refreshes the HUD streak)\n(con 22 s: 80/1800; con 35 s: 0/1800)"
+    }
+   ]
+  }
+ },
+ {
+  "zona": "controles",
+  "found": {
+   "zonaLeida": [
+    "<repo>/src/ui/Controls.ts",
+    "<repo>/src/ui/leverScale.ts",
+    "<repo>/src/ui/doorButton.ts",
+    "<repo>/src/ui/lookDrag.ts",
+    "<repo>/src/ui/hudCruise.ts",
+    "<repo>/src/ui/cabViewHud.ts",
+    "<repo>/src/ui/UI.ts (onModalKey, setModalOpen, toggleAtmo, buildAtmoOverlay, toggleTeleport/holdGame, botón de puertas, botón de inicio)",
+    "<repo>/src/game/Game.ts (new Controls, keydown de D/P, visibilitychange/pagehide, start, setPaused, handleDoorButton, handleLook, syncNotch en el frame)",
+    "<repo>/src/game/Train.ts (setNotch, requestDoorAction, finalizeStop, integración por muesca)",
+    "<repo>/src/style.css (.overlay, .atmo-overlay, .controls-layer, .controller)"
+   ],
+   "hallazgos": [
+    {
+     "titulo": "Con el panel de Atmósfera abierto el tren sigue en marcha, pero Space no frena: cambia la hora a «amanecer»",
+     "fichero": "src/ui/UI.ts",
+     "linea": 483,
+     "disparador": "Teclado. Ir en marcha (p. ej. P5 a 90 km/h), hacer clic en el reloj del HUD (abre Atmósfera, que NO retiene el juego) y pulsar Space para frenar de emergencia (o ArrowDown/S para frenar, o D en el andén).",
+     "quePasa": "onModalKey (fase de captura en window) ve el panel en modalStack y llama a stopPropagation con cualquier DRIVE_KEY, así que el listener de la palanca de Controls.ts:163 no llega a ejecutarse. Como el default NO se cancela, Space activa el botón que tiene el foco, y setModalOpen (UI.ts:519) se lo dio al primer botón del panel, que es el preset de hora «amanecer» (data-hour 6.2, TIME_PRESETS[0]). Resultado: el reloj salta a las 6:12, el tren sigue con la muesca que llevara (acelerando con P5) y ArrowDown/S/N/W tampoco hacen nada. Con el dedo tampoco se llega: el overlay (z-index 20, inset 0) tapa la palanca y el botón EB. El jugador se pasa el andén o cambia la atmósfera sin querer.",
+     "queDeberia": "Mientras haya un diálogo abierto que no retiene el juego (Atmósfera), las teclas de conducción deberían seguir llegando a la palanca (o al menos Space/EB y el freno), o el panel debería retener el juego. Nunca debería convertirse el freno de emergencia en «pulsar el botón enfocado».",
+     "causa": "El vallado de onModalKey se diseñó cuando todo diálogo pausaba (comentario: «any press while a dialog is open… Behind the pause menu the arrows still moved the lever»). La Atmósfera entró después como diálogo modal que deja correr el tren (toggleAtmo no llama a holdGame), y la valla no distingue entre diálogos que retienen y los que no.",
+     "comoReproducir": "Solo trazable sin navegador (DOM y foco). Cadena: UI.ts:933 toggleAtmo → setModalOpen(atmoOverlay,true) → foco en el primer `button` del card (UI.ts:788, preset 6.2) → keydown Space → UI.ts:483-484 fenced=!!modal → stopPropagation sin preventDefault → Controls.ts:179 no se ejecuta → keyup Space activa el botón enfocado → UI.ts:816 cb.onTimeSet(6.2). Train.update sigue integrando this.notch (Train.ts:323-326) porque setPaused no se llamó.",
+     "gravedad": "media",
+     "confianza": "alta",
+     "seVeEnPantalla": true
+    },
+    {
+     "titulo": "El botón de freno de emergencia en pantalla no responde a Enter ni a una activación por click (teclado / tecnologías de asistencia)",
+     "fichero": "src/ui/Controls.ts",
+     "linea": 192,
+     "disparador": "Teclado: Tab hasta el botón EB del HUD (es un <button> con aria-label «freno de emergencia», está en el orden de tabulación) y pulsar Enter. O cualquier activación que solo emita `click` (Switch Control, acceso por voz o lector de pantalla que active con click sintético).",
+     "quePasa": "El botón solo escucha `pointerdown`. Enter sobre un botón enfocado emite `click`, no pointerdown, así que no pasa nada: el tren sigue con su muesca. (Space sí frena, pero por el atajo global de la palanca, no por el botón.) El control tiene nombre accesible traducido (nameEbrake) precisamente para quien lo active así, y para esa persona no hace nada.",
+     "queDeberia": "Activar el botón por cualquier vía (click / Enter) debería poner EB, como hace pointerdown.",
+     "causa": "bindEmergency registra solo pointerdown (con preventDefault para que no robe foco/arrastre). No hay listener de click ni de keydown sobre el botón.",
+     "comoReproducir": "Trazable: Controls.ts:58 crea un <button class=\"controller-eb\">; Controls.ts:191-195 solo añade 'pointerdown'. Enter no es DRIVE_KEY (UI.ts:172) ni lo trata Controls.bindKeyboard, así que el único efecto de Enter es el click del botón, sin listener. Un test de node con un EventTarget falso que despache 'click' sobre el botón no cambiaría la muesca.",
+     "gravedad": "baja",
+     "confianza": "alta",
+     "seVeEnPantalla": true
+    }
+   ],
+   "descartados": [
+    "Teclas «pegadas» al perder el foco o cambiar de pestaña: Controls no guarda estado de tecla pulsada; cada keydown es un paso de muesca, no hay keyup que pueda faltar.",
+    "Repetición de tecla: ArrowUp/Down repetidas suben/bajan una muesca por repetición a propósito; D y P repetidas se vallan con e.repeat (UI.ts ONE_SHOT_KEYS y Game.ts:809).",
+    "Doble D / doble toque en el botón de puertas: ambos pasan por el mismo DoorTapGuard, que abre su ventana de 700 ms al pulsar con la fase pintada 'can-open'; D en un estado sin acción llega a requestDoorAction, que devuelve false sin efecto.",
+    "Botón de puertas en 'closing'/'idle': doorPhaseActionable lo deshabilita; con D, Train.requestDoorAction solo actúa en 'stopped' y 'doors_open'.",
+    "Atajos con modificador (Cmd+S, Ctrl+P): vallados en onModalKey y otra vez en Controls.bindKeyboard.",
+    "Atajos en el menú de pausa, la hoja de estaciones o la pantalla de inicio: los tres están en modalStack y onModalKey corta la propagación; la pantalla de inicio desenfoca su botón al pulsarlo para que Enter no «embarque» otra vez.",
+    "Space con un chip del HUD enfocado y sin diálogo: Controls hace preventDefault y frena; no activa el chip.",
+    "No hay <input>/<textarea>/<select> en la UI, así que no hay forma de escribir en un campo y que se mueva la palanca.",
+    "Dos dedos sobre la palanca: el segundo pointerdown se ignora (pointerId !== null) y solo el pointerup/pointercancel/lostpointercapture del dueño suelta la palanca.",
+    "pointercancel a mitad del arrastre: la palanca escucha pointercancel y lostpointercapture, así que se suelta.",
+    "La mirada robando el arrastre a la palanca o al revés: el pointerdown de la mirada se descarta si el objetivo está dentro de .controls-layer/.hud/.overlay/.hint-card, LookDrag solo atiende a su propio id, y las capturas (pista o canvas) impiden que un dedo cambie de dueño al cruzar.",
+    "Tocar el menú con un segundo dedo mientras otro sujeta la palanca para mover la muesca tras la Pausa: en táctil un toque secundario no sintetiza click, y al ocultar la página el sistema cancela los toques, así que no encontré una secuencia real.",
+    "Girar o redimensionar con la palanca agarrada (geometría del raíl leída una vez por gesto): en el móvil el giro cancela los toques y en escritorio no se puede redimensionar con el botón ocupado en la palanca; no encontré una secuencia real.",
+    "EB en cada estado: en 'stopped'/'doors_open' solo deja la muesca en EB (el tren no se mueve) y finalizeStop la vuelve a N; al salir con EB puesto el tren simplemente no arranca, que es lo correcto.",
+    "syncNotch por fotograma cuando el tren fuerza N al parar: Controls solo informa si la muesca cambia, así que solo hay un clic, coherente con el movimiento de la palanca.",
+    "Tecla P de grabación de rendimiento: solo con ?tester=1 y fuera del build de tienda; repetición y modificadores vallados.",
+    "hudCruise.ts y cabViewHud.ts son lógica pura de presentación (histéresis y clase del HUD ancho) sin camino de entrada que pueda atascarse."
+   ]
+  },
+  "verdicts": {
+   "veredictos": [
+    {
+     "titulo": "Con el panel de Atmósfera abierto el tren sigue en marcha, pero Space no frena: cambia la hora a «amanecer»",
+     "veredicto": "CONFIRMADO",
+     "prueba": "Traza sobre el código publicado. src/ui/UI.ts no tiene cambios en el árbol de trabajo (git diff --stat vacío), así que esto es lo que está en v0.2.4. No escribí test: hace falta DOM y foco reales.\n1) Al hacer clic en el reloj (UI.ts:673) se llama a toggleAtmo() (UI.ts:929-933). Esta función llama a setModalOpen(atmoOverlay, true) y nunca a holdGame(). AGENTS.md §cascarón 8 y el comentario de UI.ts:775-777 lo confirman: «Deliberately does NOT pause», y el tren sigue andando.\n2) setModalOpen (UI.ts:514-519) mete el panel en modalStack y da el foco al primer botón con querySelector('button, ...'). Ese botón es el primer preset de hora (UI.ts:788), TIME_PRESETS[0] = sunrise, hour 6.2 (UI.ts:198).\n3) Al pulsar Space, onModalKey escucha en fase de captura sobre window (UI.ts:397). Space está en DRIVE_KEYS (UI.ts:172). En UI.ts:484 queda fenced = !!modal = true y en UI.ts:485 se hace e.stopPropagation(). No se llama a preventDefault, y el comentario de UI.ts:481-482 dice que es a propósito.\n4) Con la propagación cortada en la captura de window, el listener de burbuja de Controls (Controls.ts:163, case 'Space' en :179-181) no se ejecuta. El de Game.ts:806 tampoco. La palanca se queda en su muesca.\n5) Como el default sigue vivo, el botón enfocado se activa al soltar Space. Su click llega a UI.ts:816, que ejecuta cb.onTimeSet(6.2): el reloj salta al amanecer.\n6) ArrowUp/Down, W/S, N y D también se cortan en el paso 3, así que con el panel abierto el teclado no mueve la palanca.\nEl comentario de UI.ts:472-475 muestra que «Space pulsa el botón enfocado» se diseñó pensando en el menú de Pausa, que sí retiene el juego. La Atmósfera no retiene, y la valla no distingue entre un caso y otro.\nCon el dedo, el overlay (.overlay, style.css:912-920: inset 0, z-index 20, pointer-events auto) tapa la palanca y el EB. Pero tocar fuera de la tarjeta cierra el panel (UI.ts:813-815), así que al tacto solo cuesta un toque de más. El daño real es del teclado.",
+     "alcanceReal": "Solo afecta a quien juega con teclado (escritorio o tableta con teclado) y abre el panel de Atmósfera con el tren en marcha. En el móvil táctil no pasa: un toque fuera de la tarjeta cierra el panel y el siguiente toque ya llega a la palanca. Mientras el panel está abierto, ninguna tecla de conducción funciona. Si pulsa Space para frenar de emergencia, el tren sigue con la muesca que llevaba (por ejemplo P5) y además la hora salta a las 6:12. Si estaba llegando a una estación, se la puede pasar. También cambia la atmósfera sin quererlo; no se pierde partida guardada.",
+     "arregloMinimo": "En onModalKey (UI.ts:484), no vallar las DRIVE_KEYS cuando el diálogo de arriba es atmoOverlay. Por ejemplo, `const fenced = (!!modal && modal.el !== this.atmoOverlay) || e.ctrlKey || ...`. Así la palanca recibe la tecla, y su preventDefault (Controls.ts:180) anula la activación del botón enfocado. Encaja con lo documentado: si el tren sigue en marcha con el panel abierto, los mandos también tienen que seguir funcionando. La alternativa sería que el panel retenga el juego (pasarlo por holdGame/pauseHold), pero eso contradice una decisión escrita en AGENTS.md.",
+     "riesgoDelArreglo": "Bajo. El panel no usa flechas ni W/S/N/D para navegar; la navegación es con Tab, y Tab sigue igual. Habría que comprobar que D con el panel abierto pasa por la guarda de doble toque de puertas (doorTapGuard). Con el arreglo, Space deja de activar los botones del panel, pero Enter los sigue activando. La valla de los diálogos que retienen el juego (Pausa, hoja de estación, inicio) no cambia.",
+     "decideRuben": false,
+     "ficheroDeTest": "",
+     "salidaDelTest": "Sin test: el camino pasa por el DOM de UI.ts, el foco y la activación de botón por el navegador. Es una traza con citas línea a línea."
+    },
+    {
+     "titulo": "El botón de freno de emergencia en pantalla no responde a Enter ni a una activación por click (teclado / tecnologías de asistencia)",
+     "veredicto": "CONFIRMADO",
+     "prueba": "Test sobre el Controls.ts real, con un DOM falso mínimo y un hook de resolución para los imports sin extensión. bindEmergency (Controls.ts:189-195) solo registra 'pointerdown' en .controller-eb. Si se despacha 'click' en ese botón (que es lo que produce Enter sobre un <button> enfocado), la muesca no cambia. Con 'pointerdown' sí pasa a EB (-8). Enter no está en DRIVE_KEYS (UI.ts:172) ni en el switch de bindKeyboard (Controls.ts:168-185), así que no tiene otra vía. El botón tiene nombre accesible traducido (Controls.ts:75-78) y es un <button> en el orden de tabulación.",
+     "alcanceReal": "Afecta a quien llega al EB con Tab y lo activa con Enter, y a cualquier tecnología de asistencia que active con un click sin pointerdown, como el acceso por voz o algunos lectores de pantalla. No he comprobado qué eventos genera VoiceOver de iOS: puede que sí emita pointerdown. Space sí frena, pero porque es el atajo global de la palanca, no porque active el botón. Quien use teclado tiene, por tanto, otra forma de frenar. El impacto es bajo y es sobre todo de accesibilidad: el control anuncia «freno de emergencia» y, activado por Enter o click, no hace nada.",
+     "arregloMinimo": "En bindEmergency, añadir `btn.addEventListener('click', () => this.setNotch(MIN_NOTCH))` junto al pointerdown. Se mantiene el pointerdown para que el freno actúe al tocar, sin esperar a soltar.",
+     "riesgoDelArreglo": "Muy bajo. setNotch no hace nada si la muesca ya es la misma (Controls.ts:239), así que el click que sigue a un toque no repite la vibración ni el aviso. Queda un caso extremo: si con otro dedo se mueve la palanca entre el pointerdown y el pointerup sobre el EB, el click la devolvería a EB. Por tratarse del freno de emergencia, es aceptable.",
+     "decideRuben": false,
+     "ficheroDeTest": "<scratch>/caza17/controles/eb.test.ts (se ejecuta con --import ./reg.mjs, que registra hooks.mjs en la misma carpeta)",
+     "salidaDelTest": "nice -n 15 node --import ./reg.mjs --experimental-strip-types --test eb.test.ts\n# tras click: notch = 5 eventos: [ 5 ]\n# tras pointerdown: notch = -8 MIN = -8\nok 1 - EB: click (Enter / activacion sintetica) no frena\nok 2 - EB: pointerdown si frena (control)\nok 3 - Enter en window no mueve la palanca (no es tecla de conduccion)\n# tests 3  # pass 3  # fail 0"
+    }
+   ]
+  }
+ },
+ {
+  "zona": "tren",
+  "found": {
+   "zonaLeida": [
+    "<repo>/src/game/Train.ts (entero)",
+    "<repo>/src/game/Track.ts (1-273: marcadores, rampa, trinchera, gradeYAt)",
+    "<repo>/src/boot/frameLoop.ts (entero)",
+    "<repo>/src/game/Schedule.ts (entero)",
+    "<repo>/src/game/PassengerFlow.ts (60-158)",
+    "<repo>/src/game/Game.ts: 95-115 (FIXED_DT, MAX_FRAME_DT, MAX_CATCHUP_STEPS), 540-627 (eventos del Train), 700-740, 820-900 (visibilidad, pérdida de contexto), 1141-1264 (start, setPaused, setRunning, renderOnce), 1300-1380, 1581-1760 (consejo de carril, transferencia, teleportToStation, botón de puertas), 1810-1965 (puertas, melodía, settleTransfer), 2990-3330 (sondas), 3370-3450 (frame/acumulador), 3540-3740, 3830-3870",
+    "<repo>/src/ui/Controls.ts (120-255)",
+    "<repo>/src/ui/doorButton.ts (entero)",
+    "<repo>/src/ui/UI.ts: 165-175, 460-520 (vallado de teclas y modales), 770-815, 830-945 (hoja de estaciones, holdGame, toggleAtmo), 1030-1048 (setStationResult), 1170-1190 (botón Atmósfera del menú)",
+    "<repo>/src/audio/AudioEngine.ts (2140-2180 announce, 2500-2580 setBackgrounded/setGamePaused)",
+    "<repo>/src/style.css (.overlay, .controls-layer, z-index)"
+   ],
+   "hallazgos": [
+    {
+     "titulo": "Con el panel de Atmósfera abierto el tren sigue en marcha pero no hay forma de conducirlo: palanca, freno de emergencia, puertas y teclado quedan bloqueados",
+     "fichero": "src/ui/UI.ts",
+     "linea": 1182,
+     "disparador": "Ir a unos 60-90 km/h hacia una estación (o dejar la palanca en P5). Abrir Atmósfera con el chip del reloj, o desde Pausa, cuyo botón «Atmósfera» quita la pausa (UI.ts:1182-1185). Pasar 10-20 s eligiendo estación del año o clima. Un caso natural: volver de una llamada, que deja el juego en Pausa, y desde ahí abrir Atmósfera.",
+     "quePasa": "El panel `.overlay.atmo-overlay` ocupa toda la pantalla (inset:0, z-index:20, pointer-events:auto; style.css:912-920). `.controls-layer`, donde están la palanca y el freno de emergencia, no tiene z-index, así que queda debajo y en el móvil no se puede tocar. Con teclado tampoco: el panel entra en la pila de modales (UI.ts:933) y `onModalKey` corta las flechas, W/S, N, Espacio y D mientras haya un modal abierto (UI.ts:483-485). Mientras tanto el bucle sigue corriendo porque Atmósfera no retiene (pauseHold solo mira el menú y la hoja), así que Train.update integra la muesca que quedó puesta. El tren pasa de largo por la estación: salta onMissed y se aplica la penalización de salto (hasta SKIP_PENALTY_CAP), se pierde la racha de perfectas, la gente se queda varada y el punto queda marcado en rojo. Con P puesta puede saltarse varias estaciones seguidas.",
+     "queDeberia": "Que el panel deje el tren conducible: sin tapar la palanca, el freno de emergencia y las puertas, y sin cortar las teclas de conducción. Si no, que retenga el juego como la hoja «Ir a una estación». Esa hoja se cambió justo por este motivo («read the list for five seconds and you had run a platform you never saw», UI.ts:880-882).",
+     "causa": "Se decidió que Atmósfera no pausa para poder ver el cielo reaccionar, pero el panel se construye como un overlay modal normal: tapa los controles y activa el vallado de teclas de los diálogos, que se escribió pensando en el menú de Pausa.",
+     "comoReproducir": "Solo se puede trazar sin DOM: UI.toggleAtmo(true) -> setModalOpen(atmo) -> modalStack no vacío -> onModalKey corta DRIVE_KEYS; pauseHold(paused, menuOpen, teleportOpen) no incluye atmoOpen, así que onPauseToggle no se llama; el CSS da al overlay z-index 20 y a .controls-layer ninguno. La parte del tren se reproduce en node: Train con setNotch(5) desde jumpToApproach(k, 300) y 60 s de update(1/60) sin tocar la palanca da onMissed(k) y onMissed(k+1).",
+     "gravedad": "media",
+     "confianza": "media",
+     "seVeEnPantalla": true
+    },
+    {
+     "titulo": "Los puntos del diagrama de línea no se borran al terminar la vuelta: en la segunda vuelta las estaciones de delante muestran la nota de la vuelta anterior",
+     "fichero": "src/ui/UI.ts",
+     "linea": 1042,
+     "disparador": "Dar una vuelta completa (30 estaciones) parando bien en algunas y saltándose otras, y empezar la segunda vuelta. O bien usar «Ir a una estación» para volver hacia atrás o saltar tramos.",
+     "quePasa": "setStationResult solo pinta. Nada quita grade-perfect, grade-good, grade-ok ni grade-miss al cerrar la vuelta en la estación 0 ni tras un salto (los únicos usos son Game.ts:590 y 618). En la segunda vuelta, las estaciones a las que todavía no se ha llegado aparecen ya con un perfecto verde o un salto rojo que pertenecen a la vuelta anterior. Tras un salto, las estaciones que se dejaron atrás sin pasar conservan una nota que no corresponde a este recorrido.",
+     "queDeberia": "Según el propio comentario, «the color persists for the rest of the loop»: la nota debería durar lo que dura la vuelta y borrarse al empezar la siguiente (al salir de la estación 0, cuando Schedule.aim detecta que la vuelta da la vuelta) o al saltar.",
+     "causa": "No hay ningún reinicio por vuelta. Schedule ya cuenta las vueltas en aim()/lapOrder, pero la UI no se entera.",
+     "comoReproducir": "Solo se puede trazar, porque hace falta DOM: buscar en src/ con grep `grade-` y `stationDots` da solo la escritura de setStationResult y ningún borrado. Un test con jsdom llamaría a setStationResult(5, 'missed'), simularía la salida de la estación 0 y comprobaría que el punto 5 conserva grade-miss.",
+     "gravedad": "baja",
+     "confianza": "media",
+     "seVeEnPantalla": true
+    }
+   ],
+   "descartados": [
+    "Máquina de estados de Train: probé 3 millones de pasos aleatorios en node (muescas, botón de puertas, carril seco/mojado/nieve) sobre el Track real. Nunca se movió con estado distinto de running ni corrió con puertas abiertas, y el orden stop→open→close→dep fue siempre correcto. Hubo 61 paradas y 747 saltos con 809 anuncios de llegada, uno por destino y sin duplicados.",
+    "Ningún dt atraviesa una estación: la física va a FIXED_DT=1/60 con acumulador limitado a 0,25 s (15 pasos). A 95 km/h un paso avanza unos 0,5 u, muy por debajo de la ventana de salto de 40 u (26..66), así que onMissed no puede perderse. Tampoco hay diferencia de jugabilidad entre 30, 60 y 120 fps.",
+    "Volver de una pausa o de una pestaña oculta: setRunning(true) descarta clock.getDelta(), y Schedule, PassengerFlow y las puertas solo avanzan con el bucle en marcha. Sin salto de dt ni temporizador congelado. dt=0 solo da 0 pasos.",
+    "Tren atascado en rampa con nieve: la pendiente máxima es 0,1515, lo que da 1,33 km/h/s más 0,15 de arrastre, frente a 1,6 de tracción con nieve. Arranca, despacio (+0,12 km/h/s). No retrocede porque la velocidad está limitada a ≥0.",
+    "Parado fuera de la zona: no hay hueco entre zona (≤26) y salto (>26). Parado antes de la zona, la palanca lo vuelve a mover y al entrar a ≤3 km/h se registra la parada. No hay estado sin salida.",
+    "Puertas: se pueden abrir y cerrar en el mismo fotograma (cierre interrumpido, documentado en isSharpDeparture). doors_closing siempre llega a running y la apertura y el cierre automáticos (9 s / 9,5 s) evitan que el tren se quede bloqueado.",
+    "jumpToApproach a mitad de cualquier estado: restablece estado, índices, retenciones y velocidad. teleportToStation anula la transferencia, la melodía y el embarque y resincroniza el horario. Aterrizar antes de la estación anterior (Nara, Takayama) es correcto porque solo se lee el destino.",
+    "Paso de la 30 a la 1: Schedule.aim suma la vuelta con lapOrder, también cuando se salta la estación 0. resync recoloca lapStart al saltar. No hay contador de vueltas que se cuente mal.",
+    "Rampas de la sonda de mediodía hacia Otaru: aterriza a 600 u, la boca de salida queda a unas 140 u de Otaru y se queda 2 s, así que sale a unas 80 u y no rebasa la estación (y además tiene un tope de 60 s). La sonda gráfica (estaciones 3 y 4) se mantiene 5 s y no llega a Nishiki.",
+    "Anuncio de llegada y anuncio de salida a la vez en Nara y Takayama (tramos de 198 y 230 u, menos que las 260 u del anuncio): la cola de audio los reproduce en orden y es geometría del trazado, no un fallo de estados.",
+    "Acumular puntos saltando una y otra vez a la misma estación: da puntos y récord sin coste, pero no rompe nada ni miente. Lo descarto como posible decisión de diseño.",
+    "Anuncio «puertas cerrándose» sin valid() tras un salto: el anuncio que ya suena termina detrás del menú (setGamePaused no lo corta). Solo uno que esté en cola podría sonar al aterrizar; es marginal.",
+    "La palanca tras finalizeStop: Game.step llama a controls.syncNotch(train.notch) en cada fotograma y handleDoorsOpen la pone a 0. La muesca que se deja durante las puertas se aplica al salir, a propósito."
+   ]
+  },
+  "verdicts": {
+   "veredictos": [
+    {
+     "titulo": "Con el panel de Atmósfera abierto el tren sigue en marcha pero no hay forma de conducirlo: palanca, freno de emergencia, puertas y teclado quedan bloqueados",
+     "veredicto": "ES DISEÑO",
+     "prueba": "La mecánica que describe es cierta, pero está declarada y la ronda anterior ya la descartó por eso. Traza: el chip del reloj llama a toggleAtmo (UI.ts:673), que llama a setModalOpen(atmoOverlay) (UI.ts:933) y mete el panel en modalStack. Con un modal abierto, onModalKey hace stopPropagation de DRIVE_KEYS (UI.ts:483-485, DRIVE_KEYS en UI.ts:172). Atmósfera no pasa por holdGame/pauseHold (pauseHold.ts solo mira menuOpen y sheetOpen). El overlay tiene z-index 20 e inset 0 (style.css:912-920) y .controls-layer no tiene z-index (style.css:779-783), así que el overlay lo tapa. Pero que no pause es intencionado y está documentado en tres sitios: el docstring de buildAtmoOverlay («Deliberately does NOT pause: the whole point of this panel is watching the sky answer», UI.ts:774-776), el comentario del botón de Pausa («unpauses, since its whole job is showing the sky respond», UI.ts:1180-1181) y SISTEMAS-V014-V015.md:239-240 («No pausa… el mundo sigue rodando»). Además, el texto que ve el jugador lo avisa: 'atmo.hint' = «Se aplica al instante — el mundo sigue rodando detrás.» (es.ts:61). La vuelta 16 ya lo listó como descartado por diseño (docs/panel-equipo/vuelta-16/CAZA.json:150). Y el bloqueo dura lo que el jugador quiera: un toque en el fondo oscurecido fuera de la tarjeta cierra el panel (UI.ts:813-815) y le devuelve los controles. El adelantamiento de estación es pura física (con la muesca puesta el tren avanza); no lo he reproducido con un test porque no está en discusión.",
+     "alcanceReal": "Le pasa a quien abre Atmósfera con el tren en marcha y se queda en el panel. Lo más probable es al acercarse a una estación con potencia puesta. Puede pasarse la estación (penalización de salto, se corta la racha). Está avisado en pantalla y basta un toque fuera de la tarjeta para salir.",
+     "arregloMinimo": "No es un fallo, es una decisión. Si Rubén quiere cambiarla, hay dos opciones: sacar a Atmósfera del vallado de DRIVE_KEYS y bajar su overlay por debajo de .controls-layer (por ejemplo, dando a .controls-layer un z-index mayor que el del atmo-overlay), o retener el juego también con atmoOpen en pauseHold.",
+     "riesgoDelArreglo": "Retenerlo contradice el propósito declarado del panel (ver el cielo responder). Destapar los controles hace que la palanca quede encima del panel en el móvil y puede chocar con las filas de opciones en apaisado. Liberar las teclas obliga a revisar Espacio y las flechas sobre los botones con foco dentro del diálogo.",
+     "decideRuben": true
+    },
+    {
+     "titulo": "Los puntos del diagrama de línea no se borran al terminar la vuelta: en la segunda vuelta las estaciones de delante muestran la nota de la vuelta anterior",
+     "veredicto": "CONFIRMADO",
+     "prueba": "Traza completa con grep sobre src/. Las únicas escrituras de las clases grade-* en los puntos están en UI.setStationResult (UI.ts:1042-1047): quita las cuatro y pone la nueva, solo en el punto idx. Solo la llaman Game.ts:590 (onStop) y Game.ts:618 (onMissed). Ningún otro código quita grade-perfect, grade-good, grade-ok ni grade-miss de stationDots: el resto de usos de stationDots (UI.ts:1672-1675) solo mueve 'current' y 'next', y UI.ts:704 solo pone el title. No hay ningún aviso de vuelta de Schedule a la UI: lapStart y lapOrder son internos de Schedule.ts. Tampoco se limpia en teleportToStation. Así que, al dar la vuelta a la estación 0, los puntos 1..29 conservan el color de la vuelta anterior hasta que se vuelven a pisar, y eso contradice el docstring del propio método: «the color persists for the rest of the loop» (UI.ts:1041). No he escrito un test en node porque UI.ts necesita DOM e import.meta.env; la ausencia de cualquier borrado queda demostrada por el grep.",
+     "alcanceReal": "Solo le pasa a quien completa una vuelta entera (30 estaciones, del orden de media hora) o usa «Ir a una estación». Es puramente informativo: no cambia la puntuación, las rachas ni el horario. El jugador ve por delante notas (verde o rojo) que no son de esta vuelta, y tras un salto las estaciones que se dejó sin pasar conservan una nota antigua.",
+     "arregloMinimo": "Un método UI.clearStationResults() que quite las cuatro clases de todos los puntos. Game lo llamaría al empezar vuelta nueva, por ejemplo en onStop/onMissed cuando idx === 0 se cierra o cuando el objetivo pasa de la 0 a la 1, y opcionalmente en teleportToStation.",
+     "riesgoDelArreglo": "Bajo, son solo clases CSS. Hay que decidir el momento exacto del borrado para no apagar el resultado de la estación 0 justo cuando se acaba de pintar. Y borrar al teletransportar cambia lo que ve quien usa la hoja para repetir un tramo.",
+     "decideRuben": true
+    }
+   ]
+  }
+ },
+ {
+  "zona": "opciones",
+  "found": {
+   "zonaLeida": [
+    "<repo>/src/i18n/index.ts",
+    "<repo>/src/i18n/en.ts",
+    "<repo>/src/i18n/es.ts",
+    "<repo>/src/i18n/ja.ts",
+    "<repo>/src/i18n/tester.ts (parcial)",
+    "<repo>/src/tester.ts",
+    "<repo>/src/ui/jukebox.ts",
+    "<repo>/src/ui/UI.ts (90-1787)",
+    "<repo>/src/game/quality.ts",
+    "<repo>/src/game/gfxFlags.ts (590-830)",
+    "<repo>/src/game/cabView.ts (30-120)",
+    "<repo>/src/game/sectorize.ts (requestedSectors)",
+    "<repo>/src/game/Rng.ts (WORLD_SEED)",
+    "<repo>/src/game/Schedule.ts (80-320)",
+    "<repo>/src/game/Game.ts (125-160, 320-360, 720-920, 1000-1012, 1185-1200, 1272-1373, 1595-1615, 1745-1762, 2671-2680, 3060-3350, 3525-3532, 3805-3830)",
+    "<repo>/src/style.css (z-index de overlays, .probe-progress)",
+    "<repo>/src/boot/messages.ts (marcadores)"
+   ],
+   "hallazgos": [
+    {
+     "titulo": "Durante una sonda, el panel de Atmósfera (y el chip de cámara) siguen activos: cambian la escena medida sin cancelar la sonda y el log sale etiquetado con una escena que no fue",
+     "fichero": "src/game/Game.ts",
+     "linea": 733,
+     "disparador": "Tester con ?tester=1: Pausa → «Prueba gráfica» (o «Prueba de mediodía»). Con la sonda corriendo, tocar el reloj del HUD → se abre Atmósfera (no pausa) → tocar «Verano» y «Despejado», o «Noche 22:00» en la de mediodía, o «Automático»; cerrar con «Listo». También vale tocar el chip de cámara (pasa a exterior).",
+     "quePasa": "onSeasonSet/onWeatherSet/onTimeSet/onWeatherAutoSet aplican el cambio en plena sonda: la hora queda fija en la elegida (timeScale=0 de la sonda), la estación y el cielo cambian, y con «Automático» el director de frentes (Game.ts:3529, sin mirar this.probe) vuelve a mover el cielo cada 6–20 s. La sonda no se cancela (solo setPaused llama a abortProbe) y al terminar entrega un log cuyo contexto dice graphics-023 invierno+ventisca+22:00 o noon-mobile 13:00 cuando se midió otra cosa. Igual con el chip de cámara: setCameraMode (Game.ts:2671) no mira la sonda y el resto de tramos se mide desde fuera de la cabina. Además la estación/clima elegidos se guardan con writePref y endProbe restaura this.season/this.weather sin reescribir la preferencia: la siguiente carga arranca con lo que se tocó a mitad de sonda.",
+     "queDeberia": "Mientras corre una sonda, tocar Atmósfera o la cámara debería o bien estar bloqueado o bien cancelar la sonda con el aviso «Prueba cancelada», como ya hace abrir la hoja de estaciones o el menú; nunca entregar un log de certificación con una escena distinta de la que declara.",
+     "causa": "El panel de Atmósfera no retiene el juego (a propósito) y por eso no pasa por holdGame/setPaused, que es la única puerta que aborta la sonda. Ni los callbacks de Atmósfera, ni setCameraMode, ni el director de frentes comprueban this.probe.",
+     "comoReproducir": "Solo trazable sin navegador: Game no se puede instanciar en node. La traza es UI.ts:673 (clic en .hud-clock → toggleAtmo, sin holdGame) → UI.ts:816-825 → Game.ts:731/733/762/768, ninguno consulta this.probe; Game.ts:3529 activa advanceFront con weatherAuto sin mirar la sonda; Game.ts:3194/3209 sigue etiquetando el tramo con la escena de PROBE_SCENES.",
+     "gravedad": "media",
+     "confianza": "alta",
+     "seVeEnPantalla": true
+    },
+    {
+     "titulo": "Con Atmósfera abierta, ocultar la página pausa el juego por debajo y al volver los botones de hora no hacen nada (cielo, reloj y «Ahora mismo» congelados)",
+     "fichero": "src/game/Game.ts",
+     "linea": 731,
+     "disparador": "Jugador en el móvil: tocar el reloj del HUD (se abre Atmósfera con el tren en marcha) → cambiar de app / llega una llamada / bloquear y desbloquear → al volver se ve el panel de Atmósfera (el menú de Pausa queda debajo, mismo z-index 20 y atmoOverlay va después en el DOM) → tocar «Mediodía», «Atardecer», «Noche»…",
+     "quePasa": "onHidden → ui.openPauseMenu() → toggleMenu → holdGame → setPaused(true): el bucle se para. El panel de Atmósfera sigue encima. onTimeSet solo hace `this.dayNight.timeOfDay = hour`, sin renderOnce (a diferencia de onSeasonSet y onWeatherSet, que sí repintan si !running), y updateClock/updateAtmoPhase solo corren por fotograma: ni el cielo, ni el reloj del HUD, ni la línea «Ahora mismo» cambian. Los botones de hora parecen rotos mientras que estación y clima sí responden. Además la trampa de Tab y Escape van al menú (último en la pila modal), que está tapado: Escape cierra un menú invisible y reanuda el tren con el panel aún encima.",
+     "queDeberia": "Tocar una hora debería verse aplicada como estación y clima (renderOnce si el bucle está parado), o bien abrir la pausa debería cerrar/reordenar el panel de Atmósfera para que el jugador vea el menú que de verdad retiene el juego.",
+     "causa": "openPauseMenu no tiene en cuenta que Atmósfera puede estar abierto (pauseHold solo conoce menú y hoja de estaciones), y onTimeSet es el único callback de Atmósfera que no repinta con el bucle parado.",
+     "comoReproducir": "Trazable: Game.ts:840-843 (onHidden → openPauseMenu), UI.ts:909-911 y 1600-1605 (toggleMenu no toca atmoOpen), UI.ts:377-381 (menuOverlay añadido antes que atmoOverlay; ambos .overlay z-index 20 en style.css:920), Game.ts:731 frente a 737/766. Un test de node podría ejercer pauseHold, pero el efecto (sin repintado) depende del bucle de Game.",
+     "gravedad": "baja",
+     "confianza": "alta",
+     "seVeEnPantalla": true
+    },
+    {
+     "titulo": "Selector de calidad miente con ?quality= o ?canon: marca el nivel guardado, no el que corre, y ofrece «recargar» que no cambia nada",
+     "fichero": "src/ui/UI.ts",
+     "linea": 1200,
+     "disparador": "Tester que abre un enlace con ?quality=low (o ?canon teniendo «Baja» guardada) → Pausa → Calidad.",
+     "quePasa": "paintQuality(getQualityPreference(), pref !== getQuality()) marca «Alta» (la preferencia) aunque el juego corre en baja, y muestra el aviso de cambio pendiente con el botón de recargar. window.location.reload() conserva ?quality=low / ?canon, así que tras recargar sale exactamente el mismo estado: el aviso no desaparece nunca y el botón marcado no es el nivel en vigor.",
+     "queDeberia": "Cuando la URL fija el nivel, el selector debería marcar el nivel en vigor (o decir que lo fija el enlace) y no ofrecer una recarga que no puede aplicarlo.",
+     "causa": "resolveQuality deja que ?quality= y ?canon ganen a la preferencia, pero el menú solo compara preferencia contra nivel en vigor, sin saber de dónde salió este (cabView.ts sí guarda su `source` para este caso).",
+     "comoReproducir": "Test de node sobre src/game/quality.ts: resolveQuality('?quality=low', null) === 'low' mientras parseQuality(null) ?? 'high' === 'high' (lo que pinta el menú); la recarga conserva location.search, así que resolveQuality vuelve a dar 'low'.",
+     "gravedad": "baja",
+     "confianza": "alta",
+     "seVeEnPantalla": true
+    }
+   ],
+   "descartados": [
+    "Marcadores {x} en en/ja/es: comparados por script sobre los tres catálogos (todas las claves): ninguna diferencia, ni claves de más en ja/es.",
+    "Catálogo de tester (tt): tiene su propio test de paridad de marcadores (test/tester.test.ts) y fallback a en.",
+    "Plurales tn(): Intl.PluralRules por idioma, caché reiniciada en setLocale; categorías sin clave (es 'many') caen en .other; ja solo usa other. Correcto.",
+    "Claves usadas en el código: todas pasan por MessageKey tipado (i18n(), plantillas `camera.${id}`, `season.${id}`…), un fallo sería de compilación.",
+    "Idioma en caliente: refreshLocale repinta data-i18n, estaciones (píldoras, puntos, hoja), puerta, cámara, silencio, ocupación, récord, fase, retraso, chip de carril, nombres de clima de invierno, «Ahora mismo» y aria del reloj (setAtmo); Controls repinta el freno de emergencia; Game repinta PA y titular de PerfLog. About y la gramola se construyen al abrirlos.",
+    "Toasts e hint-cards en el idioma anterior tras cambiar: viven 3–11 s con temporizadores que siguen en pausa; efecto efímero, no lo cuento.",
+    "parseGfxFlags: valores vacíos, repetidos o basura caen al valor publicado; ?dpr NaN/0/negativo ignorado y acotado 0,5–4, solo con herramientas.",
+    "?sectors: parseInt con rango 1–32, basura → 1. ?seed vacío o con espacios → semilla por defecto (trim).",
+    "?quality en mayúsculas o con espacios: parseQuality hace trim+lowercase. ?cabview=WIDE cae a auto (inofensivo).",
+    "Siete toques: ventana de 4 s correcta, About crea el array en cada apertura, almacenamiento bloqueado no recarga, recarga sin query para que ?tester=0/1 no la deshaga; gfxToolsAllowed replica la decisión.",
+    "Gramola: halt al cerrar (botón, fondo, Escape vía pila modal), botones de 'antes' mudos deshabilitados, pase que no suena corta la tanda con el motivo.",
+    "Cambio de horario a mitad de tramo: Schedule.setLevel conserva el retraso del instante (lapStart compensado) y recalcula legSeconds.",
+    "Hoja de estaciones abierta durante una sonda: holdGame → setPaused → abortProbe, guardado.",
+    "Vista de cabina con ?cabview= o ?canon: setCabView no escribe la preferencia si vino de la URL, y el menú marca la vista en vigor."
+   ]
+  },
+  "verdicts": {
+   "veredictos": [
+    {
+     "titulo": "Durante una sonda, el panel de Atmósfera (y el chip de cámara) siguen activos: cambian la escena medida sin cancelar la sonda y el log sale etiquetado con una escena que no fue",
+     "veredicto": "CONFIRMADO",
+     "prueba": "Lo he trazado sobre el código; no hay test porque Game y UI necesitan WebGL y DOM. Camino completo: (1) Mientras corre la sonda, el HUD sigue siendo pulsable. showProbeToast (UI.ts:914-918) solo pone probing=true, y probing solo alimenta accessoriesDimmed (UI.ts:1711), que añade la clase hud-dim. Esa clase solo baja la opacidad del reloj y del chip de cámara (style.css:1865-1866: `opacity: var(--hud-dim-opacity)`), sin pointer-events:none. El banner .probe-progress lleva pointer-events:none (style.css:747-767), así que tampoco tapa nada. (2) Un clic en .hud-clock llama a toggleAtmo() (UI.ts:673 → 929-938), que no pasa por holdGame, y los botones del panel llaman directamente a cb.onTimeSet/onSeasonSet/onWeatherSet/onWeatherAutoSet (UI.ts:816-825). (3) En Game.ts:731-772 ningún callback consulta this.probe. La única puerta que aborta la sonda es setPaused (Game.ts:1194: `if (p && this.probe) this.abortProbe()`). (4) Con «Automático», el director de frentes corre en step() con `if (this.started && this.weatherAuto)` (Game.ts:3529-3531), sin mirar la sonda, y advanceFront llama a applyWeather (Game.ts:1365). (5) La sonda sigue sus tramos sin restablecer la escena, porque nextProbeLeg (Game.ts:3146-3216) solo teletransporta, y la cabecera del log sale de probeRunContext (Game.ts:3219-3245), que en graphics023 declara probe 'graphics-023-mobile' y en noon declara scene: NOON_PROBE_SCENE fija. (6) El chip de cámara (UI.ts:647-650) llama a setCameraMode (Game.ts:2671-2690), que tampoco mira la sonda, y nextProbeLeg no vuelve a forzar la cabina. (7) Fuga de preferencias: onSeasonSet escribe SEASON_KEY (Game.ts:735) y applyWeather escribe WEATHER_KEY (Game.ts:1333). En cambio, endProbe restaura con `this.season = p.seasonBefore; this.weather = p.weatherBefore` y applyAtmosphere (Game.ts:3325-3328), que no escribe ninguna preferencia (Game.ts:1272-1321). La siguiente carga lee lo tocado a mitad de sonda (Game.ts:312-313). La hora no se fuga (onTimeSet no guarda nada) ni tampoco «Automático» (endProbe llama a setWeatherAuto, que sí la reescribe). La cámara tampoco: endProbe la restaura con setCameraMode, que guarda.",
+     "alcanceReal": "Solo afecta a testers con ?tester=1 (o los siete toques de «Acerca de») que tocan el reloj o el chip de cámara del HUD mientras corre una sonda automática de 6–8 minutos. Hay que hacerlo a propósito o por un toque accidental en un chip atenuado pero vivo. Lo que se pierde: un log de certificación que dice invierno+ventisca+22:00 (o 13:00 despejado) y se midió con otra escena o desde fuera de la cabina, y que no se cancela. Además la siguiente carga arranca con la estación o el clima tocados. Los jugadores normales no lo ven, porque sin herramientas de tester no hay sondas.",
+     "arregloMinimo": "En Game.ts, al principio de onTimeSet/onSeasonSet/onWeatherSet/onWeatherAutoSet y en el onCameraSet que viene del chip, añadir `if (this.probe) this.abortProbe()` antes de aplicar el cambio (igual que setPaused). La otra opción es ignorar el toque mientras this.probe exista. Con abortar, endProbe restaura la escena previa y a continuación se aplica lo elegido; queda guardado, pero ya no es una sonda.",
+     "riesgoDelArreglo": "Bajo. Hay que llamarlo desde el callback de la UI y no desde setCameraMode, porque startProbe (Game.ts:3100) y endProbe (Game.ts:3331) llaman a setCameraMode internamente: una guarda dentro de setCameraMode abortaría la sonda al arrancarla. Con abortar antes de aplicar, la restauración de endProbe no pisa la elección del tester.",
+     "decideRuben": false,
+     "ficheroDeTest": "",
+     "salidaDelTest": "(sin test: Game/UI necesitan WebGL y DOM; traza con citas)"
+    },
+    {
+     "titulo": "Con Atmósfera abierta, ocultar la página pausa el juego por debajo y al volver los botones de hora no hacen nada (cielo, reloj y «Ahora mismo» congelados)",
+     "veredicto": "CONFIRMADO",
+     "prueba": "Trazado; no hay test porque depende del bucle de Game. Camino: (1) Con el panel de Atmósfera abierto (toggleAtmo no retiene el juego, UI.ts:929-938), al ocultar la página se ejecuta onHidden → ui.openPauseMenu() (Game.ts:840-843). openPauseMenu llama a toggleMenu (UI.ts:909-911 → 1600-1605), que abre el menú y llama a holdGame → pauseHold(paused, menuOpen, teleportOpen). pauseHold no conoce el panel de Atmósfera. Después cb.onPauseToggle(true) → setPaused → setRunning(false) (Game.ts:1194-1195) y el bucle se para. (2) Orden visual: menuOverlay se monta antes que atmoOverlay (UI.ts:377-381) y los dos son .overlay con z-index 20 (style.css:920), así que Atmósfera queda pintada encima. (3) Al volver, onShown solo hace renderOnce si !running (Game.ts:844-853). (4) Tocar una hora llama a onTimeSet (Game.ts:731), que solo asigna dayNight.timeOfDay, sin renderOnce. Además, updateClock (Game.ts:3856) y updateAtmoPhase (Game.ts:3858) solo corren dentro de step(), por fotograma, y el sol y el cielo dependen de la actualización de dayNight dentro del bucle. Con el bucle parado, nada de lo que pinta la hora cambia hasta reanudar. onSeasonSet (Game.ts:737) y onWeatherSet (Game.ts:766) sí hacen renderOnce, pero renderOnce (Game.ts:1261-1264) solo dibuja la escena: el reparto de color de la estación y la precipitación sí se ven, mientras que el overcast del cielo, que se suaviza por fotograma, tampoco cambia. La diferencia que describe el buscador es real, aunque parcial. (5) Escape: el modal superior de modalStack es el menú, el último que se apiló (UI.ts:468, 488-492). Escape cierra el menú, que no se ve, y reanuda el juego con Atmósfera encima. Ese estado es justo el normal del panel, que no retiene el juego por diseño (AGENTS.md, cascarón regla 8), así que esta parte no causa ningún daño.",
+     "alcanceReal": "Jugadores en el móvil que abren Atmósfera con el tren en marcha y cambian de app, reciben una llamada o bloquean la pantalla, y al volver tocan una hora. Es poco frecuente. Lo que se pierde: durante ese rato los botones de hora no dan ninguna respuesta visible (ni el cielo ni el reloj ni la línea «Ahora mismo»). El cambio no se pierde: se aplica al cerrar el panel y reanudar desde el menú. Es la misma familia que el fallo ya declarado de que Pausa se dibuja debajo de la hoja «Ir a una estación» (conocido nº 3), aquí con el panel de Atmósfera.",
+     "arregloMinimo": "Opción A, la más pequeña: en onHidden (o en openPauseMenu) cerrar Atmósfera antes de abrir el menú, con toggleAtmo(false) si atmoOpen. El jugador vuelve al menú que de verdad retiene el juego, que es lo que ya hace el botón Atmósfera del menú pero al revés (UI.ts:1183-1185). Opción B: en onTimeSet, si !running, actualizar dayNight, llamar a updateClock y updateAtmoPhase y hacer renderOnce.",
+     "riesgoDelArreglo": "A es bajo, pero cambia lo que ve el jugador al volver (desaparece el panel que tenía abierto). B obliga a ejecutar una parte del paso de dayNight fuera del bucle (sol, niebla, cielo), que es más delicado, y no resuelve el orden visual, que ya está declarado como pendiente.",
+     "decideRuben": true,
+     "ficheroDeTest": "",
+     "salidaDelTest": "(sin test: depende del bucle de Game y del DOM; traza con citas)"
+    },
+    {
+     "titulo": "Selector de calidad miente con ?quality= o ?canon: marca el nivel guardado, no el que corre, y ofrece «recargar» que no cambia nada",
+     "veredicto": "CONFIRMADO",
+     "prueba": "Test de node sobre el src/game/quality.ts real, con window.location.search='?quality=low' y un localStorage falso antes de importar. Replica las dos entradas de paintQuality de UI.ts:1200, `paintQuality(getQualityPreference(), getQualityPreference() !== getQuality())`, y la recarga de UI.ts:1207, `window.location.reload()`, que conserva location.search. Resultado: el nivel en vigor es low, el menú marca high, el aviso de recarga aparece y tras recargar el nivel sigue en low. Si se pulsa «Alta», pending sigue a true y la recarga vuelve a dar low. Con ?canon y una preferencia low guardada pasa al revés: corre en high, el menú marca low y la recarga devuelve high otra vez. El texto del aviso (es.ts:132) es «Se aplica la próxima vez que se abra el juego.», que en ese caso es falso.",
+     "alcanceReal": "Solo testers y desarrolladores que abren un enlace con ?quality=… o ?canon (capturas, tablas de coste, enlaces de tester) y entran en Pausa → Calidad. En una PWA instalada la URL no llega, y un jugador normal nunca lo ve. No se pierde nada del juego. El problema es que el selector informa mal del nivel en vigor y el botón de recarga no cumple lo que promete, lo que puede confundir a un tester sobre en qué nivel está midiendo.",
+     "arregloMinimo": "Exportar desde quality.ts si el nivel lo fijó la URL (por ejemplo `qualitySource(): 'url' | 'canon' | 'pref' | 'default'`, igual que el `source` de cabView.ts). Cuando la fuente sea la URL, paintQuality marca getQuality() y oculta el botón de recarga, o muestra un texto que diga que lo fija el enlace.",
+     "riesgoDelArreglo": "Bajo y limitado al menú. La resolución del nivel no cambia (resolveQuality y sus tests siguen igual). Si se añade un texto nuevo, necesita su clave en en/ja/es, porque una clave que falte es un error de compilación.",
+     "decideRuben": false,
+     "ficheroDeTest": "<scratch>/caza17/opciones/quality-menu.test.ts",
+     "salidaDelTest": "# en vigor: low | menu marca: high | aviso recargar: true\n# tras recargar: low\n# pulsar Alta -> pending: true | recarga da: low\n# canon+low guardada: en vigor high, menu marca low, aviso true; recarga -> high\n# tests 4\n# pass 4\n# fail 0"
+    }
+   ]
+  }
+ }
+]

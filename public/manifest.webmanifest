@@ -1,12 +1,12 @@
 {
   "name": "Japan Loop — ジャパンループ Driver",
   "short_name": "Japan Loop",
-  "description": "Conduce un Japón en miniatura: templos, aldeas, neón y mar en un solo anillo. Juego de fans, sin afiliación con ninguna compañía ferroviaria.",
+  "description": "Conduce un Japón en miniatura: templos, aldeas, neón y mar en un solo anillo. Juego independiente con mundo y melodías originales; no afiliado a ninguna compañía ferroviaria.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0a0a12",
+  "background_color": "#05060a",
   "theme_color": "#0a0a12",
   "lang": "es",
   "icons": [

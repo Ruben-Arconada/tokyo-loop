@@ -1,0 +1,1269 @@
+{
+ "que": "Vuelta 13 de los personajes 2D: última vuelta de la rama de la calle de Nara y diagnóstico, con refutación, de lo que los jueces a ciegas vieron en lo publicado",
+ "fecha": "2026-12-11",
+ "base": "acbb7ab",
+ "publicado": "bae384b",
+ "nota": "Las rutas scratch/ son de la carpeta temporal de la sesión: no están en el repo. Los tres parches y dos imágenes sí, en esta carpeta.",
+ "calle": {
+  "pista": "calle",
+  "impl": {
+   "rama": "rc/npc-v13-calle",
+   "sha": "2ad0c55",
+   "worktree": "worktrees/wf_16b81753-61e-1",
+   "resumen": "Dos commits nuevos sobre c91f16a: 0aa1fdf y 2ad0c55. El hallazgo importante, el de Yokohama 1412 (contrato 8), queda cerrado, y lo he reproducido antes de tocarlo. Ese recorrido daba 0,896 u en c91f16a y ahora da kidMin 0,957. El barrido esck4 da kid09 = 0 tanto con las semillas del escéptico (1401–1412) como con las mías (701–712), 2160 recorridos cada uno.\n\nCausa: en makeWay, una pareja tenía una fila de niños parada entre sus dos miembros. El 17 llamaba a noRoom, giraba al grupo y preguntaba por su paso en la dirección nueva. Después, en el mismo fotograma, el 18 lo volvía a girar, y el 17 andaba en la dirección vieja sin que nadie lo hubiera comprobado.\n\nArreglo, en un solo punto:\n- kidAsked guarda en qué dirección se comprobó el paso de cada uno. Si al final del bucle la dirección es otra, se vuelve a preguntar a kidCloser.\n- groupFacesStill trata como encajonado a un grupo que, al girarse, quedaría delante de niños quietos sin lado libre. Hace la misma pregunta que noRoom. Así holdOver deja de dar una media vuelta de un fotograma cada 4 s.\n\nLa primera versión de groupFacesStill era demasiado amplia. En el navegador dejó a una pareja parada 24 s encima de un plantado (tanda K, carga 12). La he acotado y con eso desapareció en la tanda L.\n\nLos menores:\n- penShy ya no crea un vaivén: si quedan menos de sideNear de camino a la espalda, el caminante se acorrala (penIn). El ida y vuelta de la semilla 1320 pasa de 1 a 0.\n- shyOnPoint tiene ahora un test que falla sin él.\n- La llamada a stepAside de penWay (wayNoAside) se ha quitado.\n- El bucle de penWay se acota por el final más cercano. r1WayNoEnd deja de existir, y el nuevo tope tiene su propio test y su mutante muerto.\n\nP3 (+23 giros rápidos a las 8:00 con las semillas 1201–1260) no lo he cerrado: no conseguí sembrar un test del mecanismo publicado.\n\nContratos intactos: trazas byte a byte, plan, rejilla y checkWorld. Mutantes: 123 de 125 muertos, y los 2 vivos (z5, z8) son equivalentes. npm test: 1275/1275 en 37,3 s con carga de 6.",
+   "porPunto": [
+    {
+     "punto": "Contrato 8 / P4: un adulto a 0,896 u de un niño durante 48 s (Yokohama 14:30, parado, semilla 1412)",
+     "estado": "cerrado",
+     "como": "El fallo era de makeWay, no de makeWay recogiendo el apartado:\n- Por pasos: el 17 tenía delante un niño quieto → noRoom → turnGroup(3) → +1 → su kidCloser comprobaba +1 (alejarse, sin problema) → el 18 tenía delante un niño quieto en +1 → noRoom → turnGroup(3) → −1 → el 17 andaba −1 hacia el niño 3 sin que nadie lo hubiera comprobado.\n- Arreglo, un solo punto: kidAsked (Int8Array) guarda en qué sentido se comprobó cada paso. Tras el bucle, quien tenga otra dirección vuelve a pasar por kidCloser, se queda retenido y, si va en grupo, el grupo espera como uno.\n- groupFacesStill (en holdOver): un grupo que al girarse sería devuelto por noRoom en el acto (sin lado libre donde está y con el niño más cercano a menos de sideNear quieto detrás) se trata como encajonado. Con eso no da una vuelta de un fotograma cada kidHoldMax: antes eran 26 en 48 s.\n- No he puesto «una turnGroup por grupo y fotograma», que proponía el escéptico. Lo razoné así: con ese tope, el miembro que gira al grupo cambiaría en cada fotograma, y la vuelta neta de cada fotograma se vería; sin el tope, las dos vueltas se anulan dentro del mismo fotograma.",
+     "causa": "Una vuelta dada a un grupo por un miembro posterior en el mismo fotograma (noRoom) dejaba a uno anterior andando en una dirección que no se había comprobado contra kidRoom.",
+     "prueba": "Reproducido en c91f16a con esck4: kid09 239, kidMin 0,896. Mismo recorrido en el árbol final: kidMin 0,957, kid09 0.\n\nTest nuevo en streetOverlap (pareja con niños quietos entre los dos, Nagoya):\n- En c91f16a falla: «llega a 0,885 u de un niño».\n- Con kidAsked y sin groupFacesStill: 6 vueltas en 15 s. Con los dos: 0.\n\nEsck4 (12 estaciones × 5 horas × 3 velocidades):\n- Semillas 1401–1412, 2160 recorridos: kid09 0, kidMin 0,921 (Susukino, igual que la base).\n- Semillas 701–712, 2160 recorridos: kid09 0, kidMin 0,926.\n\nFicheros: …/final13/calle/k4/v15-esc y k4/v15-mine."
+    },
+    {
+     "punto": "R3 — shyOnPoint, wayNoAside, r1WayNoEnd, z5/z8",
+     "estado": "cerrado en parte",
+     "como": "- shyOnPoint: test nuevo. Un caminante sobre el punto de un plantado (a 0,1) o ya pasado (a 0,3), con niños más allá, sale andando sin darse la vuelta. Sin la guarda, falla.\n- wayNoAside: la llamada a stepAside se ha quitado. No tenía efecto medible: la réplica de 1001–1120 da los mismos agregados.\n- r1WayNoEnd: el bucle de penWay ya no es infinito; se acota con el final más cercano del grupo (top), y la comprobación de q por iteración desaparece. El mutante de ese tope (top+1) muere con el test «penWay nunca da un punto más allá del final».\n- z5StopOnly24 y z8PennedAnyStop siguen vivos. Son equivalentes: penned solo vale 0, 1, 2 o 4, y un WALK acorralado 2 o 4 nunca tiene pauseT > 0 cuando penAhead pregunta. No hay condición muerta que quitar: las dos comparaciones se distinguen solo en valores que no se dan.",
+     "causa": "",
+     "prueba": "Mutantes, mut15: 125 en total, 122 muertos a la primera. Sobrevivieron z5, z8 y v15FacesStillAnyKid; este último muere con el caso del test añadido en 2ad0c55 (5 de 5 muertos en la re-pasada).\n- 91 + 105 previos, re-anclados al código actual: los que siguen teniendo código.\n- Los 12 del escéptico.\n- 20 de las guardas nuevas.\n\nFicheros: …/final13/calle/mut15-all.txt y tools/mut15.py."
+    },
+    {
+     "punto": "penShy crea un vaivén (semilla 1320, Nara 8:00)",
+     "estado": "cerrado",
+     "como": "Cuando penShy para a un caminante no acorralado y lo que le queda de camino a la espalda mide menos de sideNear (shortBehind), el caminante se acorrala (penIn → penSettle) en vez de darse la vuelta y volver. Con camino de sobra se da la vuelta como en lo publicado.",
+     "causa": "Daba la vuelta, llegaba al final del camino, volvía a girar y penShy lo paraba otra vez: 6 vueltas en 15 s en un tramo de 1,6 u.",
+     "prueba": "Test 1320 (lado libre, 0,64 spots a la espalda): como mucho 1 vuelta. Sin shortBehind falla.\nTest «camino de sobra»: se da la vuelta y no se acorrala; mata al mutante shortBehind siempre verdadero.\nRéplica 1201–1320, 8:00: pacing 1 → 0, penEp 114 → 115."
+    },
+    {
+     "punto": "P3 — +23 giros rápidos a las 8:00 (semillas 1201–1260)",
+     "estado": "no cerrado",
+     "como": "No hay arreglo.\n- Reproducido: la ráfaga es del caminante 14 de la semilla 1243. Está quieto en lo = 0 detrás de su líder (leadOf 9, passBy): el paso queda anulado (p = was = lo), así que la vuelta al final del camino se repite en cada fotograma.\n- Intenté sembrarlo en penWorld (seguidor detrás de uno lento junto al final, 24 combinaciones) y no se reproduce. Sin un test que falle, la guarda «no girar si p === was» no puede quedarse.",
+     "causa": "Es un mecanismo publicado: cb20cc8 tiene ráfagas iguales en las semillas 1227 y 1230. A la 1243 se llega por divergencia.",
+     "prueba": "escR, 60 semillas por hora:\n- Árbol final: 50 y 54 con 701–760; 185 y 77 con 1201–1260.\n- cb20cc8: 49 y 54; 162 y 82.\n\nFicheros: …/final13/calle/rapid15/."
+    },
+    {
+     "punto": "R1 — último recurso de penSettle: acorralado de pie a 0,6–0,7 u de un plantado",
+     "estado": "declarado",
+     "como": "No lo toco, y el escéptico ya midió que el arreglo barato lo empeora.\n\nLa cifra que declaro es la suya: en Nara, 3 de 240 recorridos (semillas 1266, 1292 y 1249 de las 13:00) dejan a un acorralado a 0,60–0,69 u de un plantado del plan, a la vista, durante 17,6–26,6 s; en f943012 eran 25. Tokio 8:00 añade un caso propio de esta vuelta: semilla 1108 (shortBehind), un acorralado a 0,8 u de un plantado durante 11,6 s; no baja de 0,4 u.",
+     "causa": "Si no hay sitio a stopRoom en ninguna parte y no está sobre el punto de nadie, penSettle lo deja de pie donde está.",
+     "prueba": "Réplica de Tokio 8:00 (REC 2, 1001–1120): pp5 2 en v15 frente a 0 en v8; pares, run2 y PX idénticos a v8.\nFichero: …/final13/calle/rep/t2-v15."
+    },
+    {
+     "punto": "Semilla 944: vuelve el vaivén publicado a través del plantado",
+     "estado": "declarado",
+     "como": "Sin cambios en esta vuelta. Lo que hace es volver al comportamiento publicado, no plantar a nadie (el escéptico mide un máximo de 1,0 s seguidos en el árbol y 4 pares en la base).",
+     "causa": "",
+     "prueba": ""
+    },
+    {
+     "punto": "R4 — los quietos de más",
+     "estado": "diagnosticado",
+     "como": "stand.ts sobre v15 con las semillas 1001–1060 da cifras idénticas a v8:\n- Nara 8:00: 31 de pie ≥ 20 s, 29 de ellos acorralados; 11 corrillos (133 s).\n- Nara 13:00: 15 de pie, todos acorralados; 2 corrillos.\n- Niño más cercano durante esas esperas: ≥ 1,81 u. Se cumple el contrato 8.",
+     "causa": "",
+     "prueba": "…/final13/calle/r4/v14-0.json y v14-1.json. Esa ejecución es sobre v14, pero la réplica de Nara da agregados idénticos en v14 y en v15."
+    }
+   ],
+   "medidas": [
+    {
+     "que": "Esck4: adulto no maestro a < 0,9 u de un niño",
+     "antes": "c91f16a: kid09 239, kidMin 0,896 (Yokohama 1412); base: 0, kidMin 0,921",
+     "despues": "kid09 0 y kidMin 0,921 con 1401–1412; kid09 0 y kidMin 0,926 con 701–712",
+     "n": "2160 + 2160 recorridos",
+     "fuente": "…/final13/calle/k4/v15-esc, k4/v15-mine; base en calle-esc-1/k4/base"
+    },
+    {
+     "que": "Réplica de Nara, semillas 1001–1120, 8:00 / 13:00: pen1, run2, pares ≥ 5 s acumulados",
+     "antes": "v8 (c91f16a): 0/0, 0/1, 2/1",
+     "despues": "0/0, 0/1 (la 1079, 2,2 s, igual en acbb7ab), 2/1; agregados idénticos a v8",
+     "n": "120 + 120",
+     "fuente": "…/final13/calle/rep/v15"
+    },
+    {
+     "que": "Réplica de Nara, semillas 1201–1320 (las del escéptico), 8:00 / 13:00",
+     "antes": "v8: pen1 0/0, run2 0/0, pares ≥ 5 s 0/0, pacing 1/0",
+     "despues": "pen1 0/0, run2 0/0, pares ≥ 5 s 0/0, pacing 0/0",
+     "n": "120 + 120",
+     "fuente": "…/final13/calle/rep/v15b, rep/v8b"
+    },
+    {
+     "que": "Réplica: de pie ≥ 20 s, 8:00 / 13:00",
+     "antes": "f943012: 58/21 (1001–1120); c91f16a: 66/28",
+     "despues": "66/28 con 1001–1120 y 66/28 con 1201–1320",
+     "n": "120 + 120",
+     "fuente": "rep/v15, rep/v15b"
+    },
+    {
+     "que": "Réplica: fracción en movimiento, 8:00 / 13:00",
+     "antes": "base 0,4581 / 0,455",
+     "despues": "0,4392 / 0,4298, es decir 0,959× y 0,945×",
+     "n": "120 + 120",
+     "fuente": "rep/v15"
+    },
+    {
+     "que": "Giros rápidos (escR), 8:00 / 13:00",
+     "antes": "cb20cc8: 49/54 (701–760) y 162/82 (1201–1260)",
+     "despues": "50/54 y 185/77",
+     "n": "60 semillas por hora y conjunto",
+     "fuente": "…/final13/calle/rapid15"
+    },
+    {
+     "que": "Navegador, tanda L intercalada contra :5400 (v15 servido): pares ≥ 5 s acumulados, Nara 8 / Nara 13 / Tokio 8",
+     "antes": "int (:5400): 10 / 1 / 0",
+     "despues": "0 / 0 / 4. Los 4 de Tokio salen de una sola carga: una pareja que pasa una y otra vez junto a dos plantados del plan, a 84–104 u, con 1,2 s seguidos como máximo",
+     "n": "12+12, 6+6, 6+6 cargas",
+     "fuente": "…/final13/calle/ov/sum15.txt, ov/runs/L-*.json"
+    },
+    {
+     "que": "Navegador, tanda L: caminantes que van y vienen / apariciones / congelado máximo",
+     "antes": "int: ida y vuelta 6 / 3 / 0; apariciones 0:0 en Nara (1:0 en Tokio, el salto conocido tras __pose); congelado 0,6 s",
+     "despues": "ida y vuelta 0 / 0 / 0; apariciones 0:0 en Nara (1:0 en Tokio, el mismo artefacto); congelado 0,6 / 0,4 / 0,4 s",
+     "n": "igual",
+     "fuente": "ov/sum15.txt"
+    },
+    {
+     "que": "Navegador, tanda L: fracción en movimiento y gente vista por fotograma, Nara 8 / Nara 13 / Tokio 8",
+     "antes": "int: 0,45 / 0,32 / 0,42 en movimiento; 16,61 / 14,79 / 33,98 vistos",
+     "despues": "0,41 / 0,42 / 0,39 en movimiento; 15,28 / 14,33 / 34,55 vistos (−8 %, −3 %, +2 %)",
+     "n": "igual",
+     "fuente": "ov/sum15.txt"
+    },
+    {
+     "que": "Navegador, tanda K (v14, con groupFacesStill aún amplio), Nara 8",
+     "antes": "int: 9 pares ≥ 5 s",
+     "despues": "1 par de 24,4 s seguidos: un miembro de un grupo parado sobre el punto de un plantado. Fue el motivo de acotar groupFacesStill (2ad0c55); en la tanda L ya no aparece",
+     "n": "12+12",
+     "fuente": "ov/sum14.txt, ov/runs/K-mine-12.json"
+    },
+    {
+     "que": "Trazas con la vida apagada y con solo niños, plan abierto y real, contra acbb7ab",
+     "despues": "Idénticas byte a byte en las 4 configuraciones",
+     "n": "4 × 288 recorridos",
+     "fuente": "…/final13/calle/tr/v15-*.txt frente a tr/base-*.txt"
+    },
+    {
+     "que": "Mutantes",
+     "despues": "123 de 125 muertos. Vivos z5StopOnly24 y z8PennedAnyStop (equivalentes)",
+     "n": "125",
+     "fuente": "…/final13/calle/mut15-all.txt y su re-pasada"
+    },
+    {
+     "que": "npm test",
+     "antes": "1269 en 39,6 s (c91f16a)",
+     "despues": "1275/1275 en 37,3 s (41,1 s en total con npm), con carga de 2,7–6,1. Los tests nuevos tardan 3–98 ms",
+     "n": "1",
+     "fuente": "…/final13/calle/v14/npmtest15.txt"
+    }
+   ],
+   "comprobaciones": [
+    {
+     "que": "npx tsc --noEmit",
+     "resultado": "limpio"
+    },
+    {
+     "que": "npm test",
+     "resultado": "1275 tests: 1275 pasan, 0 fallan, 37,3 s"
+    },
+    {
+     "que": "npm run build",
+     "resultado": "rc 0"
+    },
+    {
+     "que": "npcSweeps all",
+     "resultado": "ok, mismas cifras que en c91f16a: aside (wrongSide 0, stillSlides 0), noside (rapid 0), home 18/16, shuttle (turnsMax 1)"
+    },
+    {
+     "que": "checkWorld en :5411 (v15)",
+     "resultado": "Idéntico a la referencia en las cuatro estaciones, semántico y estructural"
+    },
+    {
+     "que": "Identidad del plan y de la rejilla (ident.sh, 5411/9814)",
+     "resultado": "12 configuraciones del plan (30 campos) y 4 de la rejilla IDÉNTICAS; fail=0"
+    },
+    {
+     "que": "Trazas de vida apagada y solo niños contra acbb7ab",
+     "resultado": "4 × 288, idénticas byte a byte (cmp)"
+    },
+    {
+     "que": "Qué árbol servía :5411",
+     "resultado": "Sirve el contenido del árbol final: curl de streetLife.ts encuentra groupFacesStill, kidAsked y shortBehind, y el comentario de 2ad0c55. :5400 no tiene ninguno"
+    },
+    {
+     "que": "Reproducciones antes de arreglar",
+     "resultado": "- Yokohama 1412: kid09 239, kidMin 0,896.\n- Test de la pareja en c91f16a: 0,885 u.\n- 1243: ráfaga de giros del caminante 14 en pos 0.\n- 1320: pacing 1."
+    },
+    {
+     "que": "Procesos",
+     "resultado": "Vite :5411 (pid 59181) parado. Ningún chrome-headless con puerto 981x vivo. Nada escuchando en 5411 ni en 9811–9814. :5400 sigue en pie y sin tocar"
+    }
+   ],
+   "ficherosTocados": [
+    "src/game/streetLife.ts",
+    "test/streetOverlap.test.ts"
+   ],
+   "noHecho": [
+    "P3: con las semillas 1201–1260 sigue +23 giros rápidos a las 8:00 sobre cb20cc8 (185 frente a 162). Es la ráfaga de un mecanismo publicado (el seguidor anulado en el final del camino) en la semilla 1243. No conseguí sembrarla en un test, así que no metí la guarda.",
+    "De pie ≥ 20 s sigue en 66/28 en la réplica, contra 58/21 de f943012 (P4 pide no superarlo): no cerrado, igual que en la vuelta anterior.",
+    "Tokio 8:00 en el navegador, tanda L: 4 pares ≥ 5 s acumulados en una sola carga, frente a 0 de la base (1,2 s seguidos como máximo, una pareja junto a dos plantados a 84–104 u). En la tanda K fue 0 frente a 0, y en la réplica de Tokio los pares y run2 son idénticos a v8. Lo declaro; no lo he atribuido.",
+    "El último recurso de penSettle (acorralado a 0,6–0,8 u de un plantado) queda declarado, no arreglado.",
+    "z5 y z8 siguen vivos por equivalentes."
+   ],
+   "paraElIntegrador": [
+    "Commits nuevos sobre c91f16a: 0aa1fdf (kidAsked, groupFacesStill, shortBehind, tope de penWay, fuera stepAside) y 2ad0c55 (groupFacesStill hace la misma pregunta que noRoom, más tests). Rama rc/npc-v13-calle, sha 2ad0c55.",
+    "kidAsked es un Int8Array nuevo, creado en el constructor; no es un campo de doubleFields y test/doubleFields pasa.",
+    "Si se quiere atribuir los pares del navegador a acorralados, calle.js (…/ov/tools) sigue sin registrar penned.",
+    "AGENTS.md, regla 13 de Personajes: se podría añadir «un paso se comprueba en la dirección en que se da (kidAsked)». No he tocado docs."
+   ]
+  },
+  "historia": [
+   {
+    "vuelta": 1,
+    "sha": "c91f16a927e985a5e50fb083097ccd6fc855012e",
+    "esceptico": {
+     "veredicto": "integrar con arreglos",
+     "resumen": "Los objetivos centrales se cumplen con mis semillas. En el navegador se quitan casi todas las superposiciones y los vaivenes. Los contratos de trazas, plan y mundo salen idénticos. Pero me quedan un hallazgo «importante» y tres menores, así que no es «integrar».\n\nLo que se cumple:\n- P1 (réplica de node, semillas 1201–1320, Nara 8:00 y 13:00): pen1 0/0, run2 0/0 y pares ≥ 5 s acumulados 0/0. Base: 119/72. f943012: 0/1, con un pen1.\n- Se reproducen 760 y 944. En f943012, 760 deja un pen1 de 6,0 s y 944 uno de 14,0 s. En el árbol del ingeniero (c91f16a) ninguno de los dos da pen1.\n- R2: exactamente una vuelta por episodio de encajonamiento, contando también la de entrada. Son 178 episodios; f943012 daba 2 o más vueltas en 50 de 190.\n- P2 (navegador intercalado contra :5400): Nara 8:00 con 12+12 cargas, 0 pares ≥ 5 s (base 12) y 0 que vayan y vengan (base 12). Nara 13:00, 0 pares (base 4). 0 apariciones y desapariciones, congelado máximo 0,6 s.\n- Trazas con la vida apagada y con solo niños: idénticas byte a byte (4×288).\n- Plan idéntico en 12 configuraciones, rejilla idéntica en 4, checkWorld idéntico.\n- npm test: 1269/1269. tsc, build, npcSweeps y doubleFields en verde.\n\nHallazgo importante — se rompe P4 (contrato 8):\n- En mi barrido esck4 (2160 recorridos, semillas 1401–1412), un recorrido deja a un adulto no maestro a 0,896 u de un niño quieto durante unos 48 s (Yokohama 14:30, parado, semilla 1412). La base y f943012 dan 0 en ese mismo recorrido.\n- Causa: holdOver y noRoom giran al grupo, uno detrás de otro, dentro del mismo fotograma, mientras makeWay le recoge el apartado de 1,00 a 0,87 hacia el niño. Es código publicado. Se llega ahí por la divergencia que provoca penShy: sin penShy da 0.\n\nLo menor:\n- R3: dos guardas nuevas sobreviven a su mutante.\n- P3: con mis semillas, a las 8:00 hay 185 giros rápidos contra 162 de cb20cc8, +23. Casi todo es una ráfaga de un mecanismo publicado en una sola semilla.\n- penShy crea un vaivén nuevo en la semilla 1320.\n\nUna corrección a lo declarado: el último recurso de penSettle no solo deja a parejas a 0,6 u de otra pareja. También planta a un acorralado a 0,6–0,7 u de un plantado del plan, uno encima del otro en pantalla, de 17 a 27 s, en 3 de 240 recorridos (f943012: 25). Lo he medido: el arreglo barato (que siga andando) lo empeora. Hay que declararlo con su cifra, no arreglarlo.",
+     "hallazgos": [
+      {
+       "titulo": "Contrato 8 / P4 roto: un adulto se queda a 0,896 u de un niño quieto durante ~48 s (Yokohama 14:30, semilla 1412)",
+       "gravedad": "importante",
+       "donde": "src/game/streetLife.ts, clase StreetLife: holdOver (llama a turnGroup, línea ~5757), noRoom (turnGroup, ~5953) y la relajación del apartado en makeWay (~5285-5310). Se llega ahí por la divergencia de penShy.",
+       "evidencia": "Barrido esck4 de mis semillas 1401–1412 (12 estaciones × 5 horas × 3 velocidades = 2160 recorridos por árbol):\n- Árbol: Yokohama kid09 = 239, kidMin 0,896. Las otras 11 estaciones dan 0.\n- Base: kid09 = 0 en todo el barrido; en Yokohama, kidMin 0,921.\n- El recorrido aislado (Yokohama 14:30, parado, semilla 1412) da 239 muestras en el árbol, 0 en la base, 0 en f943012 y 0 en una copia con penShy apagado (NOSHY).\n\nLa traza (k4/yoko-pj.txt y el registro DIRLOG) muestra lo que pasa al adulto 17 (grupo 3, no acorralado, retenido) desde 11,82 s:\n- holdOver le da la vuelta al grupo y, en el mismo fotograma, noRoom se la vuelve a dar: dos vueltas por fotograma, fotograma tras fotograma.\n- Mientras tanto, makeWay le recoge el apartado de 1,00 a 0,87 hacia el niño, que está quieto, y se queda a 0,896 u.\n\nEn 352 recorridos extra (1413–1500, Yokohama 7:30 y 14:30, parado y a 30 km/h) hay 0 en los dos árboles: es raro. Pero el objetivo P4 («ningún adulto no maestro a < 0,9 u de un niño en esck4, 2160 recorridos») no se cumple con estas semillas.",
+       "arreglo": "Dentro de la clase StreetLife, sin tocar el plan:\n(1) Como mucho una turnGroup por grupo y fotograma. Si holdOver ya le dio la vuelta al grupo, noRoom no vuelve a girarlo en ese fotograma.\n(2) Recoger el apartado (na ≠ a) siempre pasa por kidCloser, también mientras está retenido o recién girado.\n\nTest sembrado en test/support/ (por ejemplo penWorld.ts): un grupo apartado y retenido junto a un niño quieto, sin lado libre. Que falle en c91f16a y compruebe que la distancia nunca baja de kidRoom ni hay dos vueltas en un fotograma. Volver a pasar esck4 con 1401–1412."
+      },
+      {
+       "titulo": "R1: el último recurso de penSettle planta a un acorralado a 0,6–0,7 u de un plantado del plan, uno encima del otro en pantalla (no solo parejas como en la 1012)",
+       "gravedad": "declarar",
+       "donde": "src/game/streetLife.ts, penSettle: el último penStandAll(i, facing), cuando no hay sitio y no está en el punto de otro (penOnPoint con bodyR).",
+       "evidencia": "Métrica s09 (un acorralado de pie, quieto, a < 0,85 u de otro adulto quieto que no va con él, a la vista, ≥ 1 s seguido), réplica de node con las semillas 1201–1320:\n- Árbol: 2 a las 8:00 y 1 a las 13:00. Son las semillas 1266 (17,6 s, 0,60 u), 1292 (21,4 s, 0,60 u) y 1249 de las 13:00 (26,6 s, 0,69 u), todas contra un plantado del plan (k1).\n- f943012: 17 y 8.\n- Base: 0 (allí, en esas plazas, la gente atraviesa al plantado andando).\n\nEn la 1292 (who/t1292-tree.txt), el caminante 8 pasa de penned 0 a 1 a los 22,1 s, a 0,596 u del plantado 4. En pantalla los separa 0,31 medio ancho a 51 u: uno queda dibujado detrás del otro durante 21 s. En esa semilla, tiempo con d < 0,7 a la vista: árbol 29,7 s, f943012 7,5 s, base 14,8 s.\n\nEl arreglo barato también está medido (mutante settleLastLeaves: «si no cabe a stopRoom, sigue andando sin acorralar»): s09 baja de 3 a 0, pero los pares ≥ 5 s suben de 0 a 4 y los que van y vienen de 1 a 4 a las 8:00. No hay arreglo barato.",
+       "arreglo": "Declararlo con su cifra en lugar de lo que dice el ingeniero (que solo nombra la 1012, pareja contra pareja): en 240 recorridos, 3 acorralados de pie a 0,6–0,7 u de un plantado del plan, de 17 a 27 s, a la vista; f943012 daba 25.\n\nSi se quiere cerrar: en ese último recurso, preferir el punto de penWay a stopRoom aunque obligue a una segunda vuelta solo con el que está quieto. Medirlo con s09, pairs5 y pacing a la vez."
+      },
+      {
+       "titulo": "R3: dos guardas nuevas sin test que falle sin ellas (shyOnPoint y wayNoAside); r1WayNoEnd solo muere colgando",
+       "gravedad": "menor",
+       "donde": "penShy: «if ((pj - this.pos[i]) * d < STREET.bodyR / STREET.pitch || …) continue». penWay: «if (this.aside[j] !== 0) this.stepAside(…)». Bucle for(;;) de penWay.",
+       "evidencia": "Mis 12 mutantes de las guardas nuevas, pasados contra streetOverlap (mut/my1.txt): mueren 10.\n- shyOnPoint (sin la excepción «ya en su punto», que el comentario atribuye a la semilla 1020 de Tokio a las 8:00): 0 fallos en streetOverlap, streetLife, npcLife, npcLife2 y doubleFields. Sí cambia la réplica: difieren los eventos o giros en 4 de 6 ficheros a las 8:00 y en 3 de 6 a las 13:00.\n- wayNoAside: 0 fallos y ningún efecto en 240 recorridos de Nara (eventos y giros idénticos). Es una guarda sin efecto medible.\n- El ingeniero declara r1WayNoEnd como «muere por cuelgue» (562 s sin terminar): ningún test tiene timeout.",
+       "arreglo": "- shyOnPoint: test sembrado en penWorld con un caminante sobre el punto de un plantado que tiene niños quietos más allá. Debe fallar sin la guarda (vuelta en cada fotograma).\n- wayNoAside: quitar la llamada, o darle un test que falle sin ella.\n- r1WayNoEnd: dar { timeout } a los tests de penWay, o un tope de iteraciones en el bucle.\n- Retirar z5/z8 si son equivalentes, como pedía R3."
+      },
+      {
+       "titulo": "P3 no se cumple con mis semillas a las 8:00: +23 giros rápidos sobre cb20cc8, casi todos de una ráfaga de un mecanismo publicado",
+       "gravedad": "menor",
+       "donde": "src/game/streetLife.ts, línea ~4703-4720 (vuelta al final del camino de un caminante solo) junto con followGap/passBy, que deja p = was = lo.",
+       "evidencia": "escR con REC 0/1 y semillas 1201–1260:\n- 8:00: árbol 185, f943012 200, cb20cc8 162, base 1485.\n- 13:00: árbol 77, f943012 86, cb20cc8 82, base 210.\n- Con las semillas del ingeniero (701–760) reproduzco 50 contra 49.\n\nDe dónde sale el +23:\n- Semilla 1243: 24 giros del caminante 14 en pos 0,00, entre 18,82 y 19,2 s. Se da la vuelta en cada fotograma: la vuelta del final del camino (línea 4720) se repite porque el paso queda anulado (p = was = lo).\n- Ese mecanismo ya existe en cb20cc8: ráfagas de 40 en la semilla 1227 y de 22 en la 1230. A esta semilla se llega por divergencia: con NOSHY, 0.\n- Sin esa semilla, la diferencia es −1.",
+       "arreglo": "Declararlo con su cifra. Si se arregla: al final del camino, cuando el paso queda anulado, no girar si p === was. Test sembrado con un seguidor retenido en lo."
+      },
+      {
+       "titulo": "penShy crea un vaivén nuevo de un caminante solo (semilla 1320, Nara 8:00)",
+       "gravedad": "menor",
+       "donde": "penShy, cuando devuelve true para un caminante solo que no está acorralado: vuelta inmediata en step (dir = -dir).",
+       "evidencia": "Seed 1320, caminante 16 (who en la traza PAIRF): entre 21,4 y 36,7 s se da la vuelta 6 veces entre el final del camino (pos 5,0) y el punto donde penShy lo para (4,364). Son 1,6 u, a la vista, y el registro SHY confirma 6 disparos de penShy. Con NOSHY: 0 vaivenes. En f943012 y en la base no ocurre.\n\nMétrica de vaivén estricto (pacing: 20 s dentro de 3 u andando), réplica de 240 recorridos: árbol 1, NOSHY 1, f943012 0, base 176.\n\nMétrica laxa shut (4 vueltas en 10 s dentro de 3 u): árbol 31+17, NOSHY 29+18, f943012 45+18, base 174+112.",
+       "arreglo": "Que penShy no dé la vuelta a un caminante solo cada vez que llega. Si ya se dio la vuelta por penShy ante ese plantado (lo mismo que hace penGo con los acorralados), que espere de pie a stopRoom y pase por la puerta. Test sembrado: un caminante solo entre el final de su camino y un plantado con niños quietos detrás, con como mucho una vuelta en 20 s."
+      },
+      {
+       "titulo": "Semilla 944: la pareja ya no se planta sobre el plantado 5, pero vuelve al vaivén publicado a través de él",
+       "gravedad": "declarar",
+       "donde": "Grupo 3 (8+9) en el camino del plantado 5, Nara 8:00.",
+       "evidencia": "Árbol (who/t944-9-5.txt): la pareja va y viene entre pos 0,6 y 1,59 durante ~40 s. Atraviesa al plantado 5 y se da la vuelta sobre su punto (d 0,02) cada ~4,5 s. Pares < 0,4 u ≥ 5 s acumulados: 8-15 5,8 s, 9-15 10,4 s y 5-9 5,6 s, con máximo seguido de 1,0 s.\n\nBase: lo mismo, con 4 pares (8-15 8,2, 9-15 14,0, 14-19 8,2 y 5-9 8,0) y PACE en 8 y 9. f943012: 5-8 plantados 15,2 s seguidos.",
+       "arreglo": "Declararlo: el arreglo de la 944 devuelve el comportamiento publicado, no un quieto."
+      },
+      {
+       "titulo": "En el navegador se mueve menos: Nara 8:00 0,83× y Tokio 8:00 0,83×; en Tokio, 2 pares de quietos a < 1,5 u ≥ 5 s (base 0)",
+       "gravedad": "declarar",
+       "donde": "Tanda H (ov/sumH.txt)",
+       "evidencia": "Fracción en movimiento: Nara 8:00 0,39 contra 0,47 (12+12 cargas), Nara 13:00 0,43 contra 0,45 (6+6), Tokio 8:00 0,39 contra 0,47 (6+6, 5 de 6 cargas por debajo). Tokio stPair: 2 (máx. 10,2 s) contra 0; Nara 8:00: 8 (23,2 s) contra 6 (18,8 s).\n\nEn la réplica de Tokio 8:00 la fracción es igual a la base: 0,5621 contra 0,5612, 120 semillas. P4 pide ≥ 0,92× solo en la réplica, y ahí sí se cumple.",
+       "arreglo": "Declarar la cifra del navegador junto a la de la réplica."
+      }
+     ],
+     "medidas": [
+      {
+       "que": "pen1 (pares con acorralado a < 0,4 u ≥ 1 s seguido), Nara 8:00 / 13:00",
+       "valor": "0 / 0",
+       "antes": "f943012 0 / 1 (1253, 1,0 s); base 0 / 0",
+       "n": "120 semillas por hora (1201–1320), réplica REC 0/1",
+       "fuente": "…/final13/calle-esc-1/rep/tree, rep/f94, rep/base (tools/escP.ts, tools/agg.py)"
+      },
+      {
+       "que": "run2 (cualquier par < 0,4 u con racha seguida > 2 s), 8:00 / 13:00",
+       "valor": "0 / 0",
+       "antes": "f943012 0 / 0; base 10 / 0 (máx. 25,2 s seguidos)",
+       "n": "120+120",
+       "fuente": "rep/tree, rep/f94, rep/base"
+      },
+      {
+       "que": "Pares < 0,4 u ≥ 5 s acumulados, 8:00 / 13:00",
+       "valor": "0 / 0",
+       "antes": "f943012 0 / 1; base 119 / 72",
+       "n": "120+120",
+       "fuente": "rep/*"
+      },
+      {
+       "que": "s09: acorralado de pie a < 0,85 u de otro adulto quieto, ≥ 1 s seguido, 8:00 / 13:00",
+       "valor": "2 / 1 (17,6–26,6 s; 0,60–0,69 u; contra un plantado del plan)",
+       "antes": "f943012 17 / 8; base 0 / 0",
+       "n": "120+120",
+       "fuente": "rep/w-tree, rep/w-f94 (tools/escW.ts)"
+      },
+      {
+       "que": "Vueltas por episodio de acorralado, contando la de entrada",
+       "valor": "1 en 178 de 178",
+       "antes": "f943012: 2 o más en 50 de 190",
+       "n": "240 recorridos",
+       "fuente": "rep/pf-tree-*, rep/pf-f94-*"
+      },
+      {
+       "que": "Giros rápidos (escR), 8:00 / 13:00, semillas 1201–1260",
+       "valor": "185 / 77",
+       "antes": "cb20cc8 162 / 82; f943012 200 / 86; base 1485 / 210",
+       "n": "60 semillas por hora",
+       "fuente": "…/calle-esc-1/rapid/{tree,cb2,f94,base}-*.txt"
+      },
+      {
+       "que": "Giros rápidos con las semillas del ingeniero (701–760), 8:00",
+       "valor": "50",
+       "antes": "cb20cc8 49",
+       "n": "60",
+       "fuente": "rapid/c-*"
+      },
+      {
+       "que": "Vaivén estricto (20 s dentro de 3 u), Nara 8:00 / 13:00",
+       "valor": "1 / 0 (semilla 1320, por penShy)",
+       "antes": "f943012 0 / 0; base 115 / 61",
+       "n": "120+120",
+       "fuente": "rep/w-*"
+      },
+      {
+       "que": "De pie ≥ 20 s (réplica), 8:00 / 13:00",
+       "valor": "66 / 28",
+       "antes": "f943012 68 / 28; base 3 / 0",
+       "n": "120+120",
+       "fuente": "rep/*"
+      },
+      {
+       "que": "Fracción en movimiento (réplica), 8:00 / 13:00",
+       "valor": "0,4064 / 0,4617 (0,966× / 0,988× la base)",
+       "antes": "base 0,4206 / 0,4672",
+       "n": "120+120",
+       "fuente": "rep/*"
+      },
+      {
+       "que": "Vistos por fotograma (réplica), 8:00 / 13:00",
+       "valor": "15,61 / 14,51 (−5,5 % / −4,8 %)",
+       "antes": "base 16,51 / 15,24",
+       "n": "120+120",
+       "fuente": "rep/*"
+      },
+      {
+       "que": "Navegador, pares < 0,4 u ≥ 5 s: Nara 8 / Nara 13 / Tokio 8 / Nagoya, Dōtonbori y Takayama 8 y 13",
+       "valor": "0 / 0 / 0 / 0 (con acorralado: 0)",
+       "antes": "base 12 (máx. 24 s seguidos) / 4 / 1 / 0",
+       "n": "12+12, 6+6, 6+6, 4+4 por caso",
+       "fuente": "…/calle-esc-1/ov/sumH.txt, ov/summaryH.json, ov/runs/H-*.json"
+      },
+      {
+       "que": "Navegador, caminantes que van y vienen: Nara 8 / Nara 13 / Tokio 8",
+       "valor": "0 / 0 / 0",
+       "antes": "base 12 / 4 / 0",
+       "n": "igual",
+       "fuente": "ov/sumH.txt"
+      },
+      {
+       "que": "Navegador, apariciones y desapariciones a la vista; congelado máximo",
+       "valor": "0:0 en todos los casos; 0,6 s",
+       "antes": "base 0:0; 0,6 s",
+       "n": "igual",
+       "fuente": "ov/sumH.txt"
+      },
+      {
+       "que": "Navegador, fracción en movimiento: Nara 8 / Nara 13 / Tokio 8",
+       "valor": "0,39 / 0,43 / 0,39",
+       "antes": "base 0,47 / 0,45 / 0,47",
+       "n": "12+12, 6+6, 6+6",
+       "fuente": "ov/sumH.txt"
+      },
+      {
+       "que": "Navegador, vistos por fotograma: Nara 8 / Nara 13 / Tokio 8",
+       "valor": "15,87 / 14,67 / 33,53",
+       "antes": "base 16,11 / 15,32 / 32,68",
+       "n": "igual",
+       "fuente": "ov/sumH.txt"
+      },
+      {
+       "que": "Navegador, pares de quietos a < 1,5 u ≥ 5 s: Nara 8 / Nara 13 / Tokio 8",
+       "valor": "8 (máx. 23,2 s) / 0 / 2 (10,2 s)",
+       "antes": "base 6 (18,8 s) / 2 / 0",
+       "n": "igual",
+       "fuente": "ov/sumH.txt"
+      },
+      {
+       "que": "Adulto no maestro a < 0,9 u de un niño (esck4)",
+       "valor": "1 recorrido: Yokohama 14:30, parado, semilla 1412, 239 muestras a 0,896 u",
+       "antes": "base 0, kidMin 0,921",
+       "n": "2160 recorridos por árbol (semillas 1401–1412)",
+       "fuente": "…/calle-esc-1/k4/tree, k4/base, k4/yoko-kd.txt, k4/yoko-pj.txt"
+      },
+      {
+       "que": "Otras estaciones en la réplica (Tokio, Nagoya, Takayama y Dōtonbori; 8 y 13): pares ≥ 5 s en total",
+       "valor": "25",
+       "antes": "base 40 (Dōtonbori 8:00: 4 contra 1)",
+       "n": "120 semillas por caso",
+       "fuente": "rep/o-tree, rep/o-base"
+      },
+      {
+       "que": "Trazas con la vida apagada y con solo niños contra acbb7ab",
+       "valor": "0 divergentes; idénticas byte a byte (cmp)",
+       "n": "4 × 288",
+       "fuente": "…/calle-esc-1/tr/"
+      },
+      {
+       "que": "Trazas con la vida encendida: divergentes contra base / contra f943012",
+       "valor": "plan abierto 228 / 10; plan real 226 / 13",
+       "n": "288 cada una",
+       "fuente": "tr/"
+      },
+      {
+       "que": "Plan y rejilla",
+       "valor": "12 configuraciones del plan IDÉNTICAS (30 campos); rejilla IDÉNTICA en 4",
+       "n": "16 cargas",
+       "fuente": "…/calle-esc-1/pl/out/mine/"
+      },
+      {
+       "que": "checkWorld",
+       "valor": "Idéntico en las cuatro estaciones, semántico y estructural",
+       "n": "1",
+       "fuente": "pl/out/cw.txt"
+      },
+      {
+       "que": "npm test",
+       "valor": "1269/1269 en las 4 pasadas. Duración: 58,4 s, 46,0 s y 39,5 s con carga 8–20 (con mis réplicas en marcha); 35,7 s con carga ~9",
+       "antes": "base 1211/1211, 28,1 s con carga ~7",
+       "n": "4 + 1",
+       "fuente": "npmtest-1..3.log, npmtest-tree-x.log, npmtest-base-x.log"
+      },
+      {
+       "que": "Tests nuevos de streetOverlap",
+       "valor": "71 pasan; el más lento nuevo tarda 145 ms. En f943012 fallan 11, entre ellos el de la 760 (46: «atraviesa al que está de pie») y el de la 944 (60)",
+       "n": "71",
+       "fuente": "so.tap, so-f94.tap"
+      },
+      {
+       "que": "npcSweeps all",
+       "valor": "aside: pairs 234027, wrongSide 0, stillSlides 0. noside: turns 558, rapid 0. home: 18/16. shuttle: turnsMax 1, resumed 21. rc 0",
+       "antes": "base: 232560 / 0 / 0; 553 / 0; 18/16; 1 / 21",
+       "n": "1",
+       "fuente": "sweeps.txt"
+      },
+      {
+       "que": "Mis mutantes de las guardas nuevas",
+       "valor": "10 de 12 muertos; sobreviven shyOnPoint y wayNoAside",
+       "n": "12",
+       "fuente": "mut/my1.txt"
+      },
+      {
+       "que": "Llamadas por fotograma en el banco de Nara (REC 0 / 1)",
+       "valor": "penSettle, penRoom, penWay y penOnPoint ≈ 0; penShy 4,81 / 5,01; penAhead 0,57 / 0,31 (f943012 0,49 / 0,27); childNear 0,63 / 0,62",
+       "n": "20 semillas × 3609 fotogramas",
+       "fuente": "tools/escC.ts, tools/calls.ts"
+      },
+      {
+       "que": "Colegiales por hora (kidsAtEnd en Nara, Tokio y Nagoya)",
+       "valor": "8:30: 3–11 niños; 20:00 y 22:00: 0",
+       "n": "3 semillas × 3 estaciones",
+       "fuente": "escW V=1"
+      }
+     ],
+     "objetivos": [
+      {
+       "objetivo": "P1 réplica de node con 120 semillas nuevas, Nara 8:00 y 13:00",
+       "cumple": "sí",
+       "cifra": "pen1 0/0; run2 0/0; pares ≥ 5 s acumulados 0/0 (base 119/72; f943012 0/1). Semillas 1201–1320."
+      },
+      {
+       "objetivo": "P2 navegador intercalado contra :5400",
+       "cumple": "sí",
+       "cifra": "Nara 8:00 (12+12 cargas): 0 pares ≥ 5 s (base 12); Nara 13:00 (6+6): 0 (base 4); ninguno con acorralado. 0 caminantes que vayan y vengan (base 12/4). 0 apariciones y desapariciones. Congelado máximo 0,6 s."
+      },
+      {
+       "objetivo": "P3 giros rápidos ≤ cb20cc8 + 10",
+       "cumple": "en parte",
+       "cifra": "Semillas 1201–1260: 8:00 185 contra 162 (+23); 13:00 77 contra 82. Semillas 701–760: 50 contra 49. El +23 sale casi todo de una ráfaga de un mecanismo publicado en la semilla 1243."
+      },
+      {
+       "objetivo": "P4 no se pierde lo conseguido",
+       "cumple": "no",
+       "cifra": "Movimiento 0,966×/0,988× (sí). De pie ≥ 20 s 66/28 contra f943012 68/28 (sí). Vistos −5,5 %/−4,8 % (sí). Adulto a < 0,9 u de un niño: 1 de 2160 en esck4 (Yokohama 1412, 0,896 u, ~48 s; base 0): no."
+      },
+      {
+       "objetivo": "P5 contratos",
+       "cumple": "en parte",
+       "cifra": "Sí: trazas 4×288 idénticas byte a byte; plan 12/12 y rejilla 4/4 idénticos; checkWorld idéntico; npm test 1269/1269 en 35,7–58,4 s (todas las medidas con carga); npcSweeps ok; doubleFields pasa; tsc y build en verde.\nNo: sobreviven 2 mutantes de guardas nuevas (shyOnPoint y wayNoAside)."
+      }
+     ],
+     "queVeElOjo": "Hice una captura sembrada con cap.mjs, semilla 4242, Nara 8:00, llegando a la estación. Salió en los dos árboles con el mismo rcLoad (6941). Miré 8 recortes ampliados del mismo instante en los dos.\n\n- Grupo cercano (k = 100, unos 25–30 u, tres colegiales de gorra amarilla junto a la valla): en el árbol del ingeniero, dos adultos pasan andando por detrás de los niños, a más de un cuerpo. Ninguno está pegado ni tapa a un niño. En la base, en ese mismo instante, esos dos adultos están de pie, juntos, junto a la valla.\n- Grupo lejano (k = 40, 80, 100 y 120; unos 68 u, junto al poste y la valla): en los dos árboles hay un nudo de 3–4 figuras con un solape de dos de ellas. Se ve igual en los dos.\n- No veo un racimo de adultos quietos pegados a los niños, ni la gorra de un niño sobre la cintura de un adulto.\n\nLimitación: a 68 u las figuras miden pocos píxeles y no puedo juzgar ahí la «gorra sobre cintura». Tampoco tengo la distancia en el mundo desde la captura, porque cap.mjs no guarda posiciones por fotograma. La distancia mínima adulto no maestro–niño sale de la réplica: 0,951 u a las 8:00 y 2,206 u a las 13:00 en Nara (120 semillas). El único caso por debajo de 0,9 u es el de Yokohama del barrido esck4.\n\nRecortes en …/final13/calle-esc-1/cap/crops/.",
+     "comprobado": [
+      "Copias sin .git de c91f16a, f943012, cb20cc8 y acbb7ab en scratch/npc/final13/calle-esc-1/{tree,f94,cb2,base}",
+      "Parcela: git diff acbb7ab..c91f16a toca solo src/game/streetLife.ts (STREET_LIFE y la clase StreetLife), test/streetOverlap.test.ts, test/support/penWorld.ts y test/support/penGate.ts (nuevo). No toca planStreetSpots, ObstacleGrid, Passengers.ts, Game.ts, docs ni streetPlanReference. La guarda «this.urbanity = 0.5; this.urbanity = 0» sigue en el constructor (líneas 2894-2895).",
+      "Toda escritura de penned = 1 está en penStand. penStand solo se llama desde penStandAll, y penStandAll solo desde penSettle. penGo es el único que escribe 2 y 4.",
+      "760 y 944 reproducidas en f943012 (pen1 de 6,0 s y 14,0 s) y en c91f16a (ningún pen1). Los tests 46 (760) y 60 (944) fallan en f943012 por la aserción, no por un TypeError.",
+      "Réplica de node con 240 recorridos de Nara por árbol (árbol, f943012, base y la copia sin penShy) y 8 casos más de otras estaciones (árbol, base)",
+      "Vueltas por episodio, contando la de entrada: 1 en 178 de 178",
+      "escR con 60 semillas en los 4 árboles, y calibrado con las semillas del ingeniero",
+      "Mis 12 mutantes de guardas nuevas, y sus efectos en la réplica",
+      "Barrido esck4 de 2160 recorridos en el árbol y la base, más 352 extra; traza y registro de escrituras del caso de Yokohama",
+      "Trazas de 288 recorridos × 6 configuraciones × 3 árboles",
+      "Navegador con la tanda intercalada H en Chrome 9815/9816 (24 cargas), contra mi servidor :5412 (sirve penSettle, 11 apariciones por curl) y :5400 (0 apariciones)",
+      "Plan e identidad de la rejilla (ident.sh adaptado) y checkWorld en :5412",
+      "Captura sembrada con cap.mjs y 8 recortes mirados a ojo",
+      "npm test (4 pasadas en el árbol y 1 en la base), tsc, build, npcSweeps all",
+      "Procesos parados: vite :5412 (pid 51191) parado; ningún chrome-headless-shell mío vivo; nada escuchando en 9815–9818; :5400 sigue en pie y sin tocar"
+     ],
+     "noComprobado": [
+      "Los 91 mutantes de mutK.py y los 105 del ingeniero no los he vuelto a pasar enteros; solo pasé mis 12 sobre las guardas nuevas",
+      "npm test con la máquina en reposo: todas las medidas tienen carga de entre 7 y 20",
+      "El navegador no confirma el vaivén de penShy ni el caso de Yokohama: son de la réplica de node",
+      "Sin distancia en el mundo desde las capturas (cap.mjs no guarda posiciones por fotograma)",
+      "No probé el arreglo de holdOver/noRoom que propongo"
+     ]
+    }
+   },
+   {
+    "vuelta": 2,
+    "sha": "2ad0c55",
+    "esceptico": {
+     "veredicto": "integrar con arreglos",
+     "resumen": "Revisé 2ad0c55 (rc/npc-v13-calle) sobre copias en scratch/npc/final13/calle-esc-2/ con semillas mías (2001–2180, 2201–2236, 31–33).\n\nLo que se sostiene:\n- Los dos mecanismos de R1 están cerrados. La 760 y la 944 los reproducen en f943012 (pen1 6,0 s y 14,0 s seguidos) y desaparecen en el árbol.\n- Toda escritura de penned = 1 pasa por penStand ← penStandAll ← penSettle.\n- Réplica de Nara 8:00 y 13:00 (120 + 120): pen1 0/0 y penTurnMax 1/0.\n- Contrato 8: esck4 con 2160 recorridos da kid09 0 y kidMin 0,921, igual que la base.\n- Contratos: trazas byte a byte, plan (12 configuraciones), rejilla (4), checkWorld, tsc, build y npcSweeps, todo bien.\n- Navegador: Nara limpio.\n\nLo que no se sostiene:\n- **Mecanismo nuevo, importante.** La salida penOnPoint del punto único (penSettle) suelta al caminante con penned = 0 y una vuelta, así que no tiene memoria de episodio. En Takayama se repite sin fin: dos caminantes sueltos van y vienen en 0,12 plazas entre un acorralado de pie y el final del camino 1018, uno encima del otro.\n  - 22,2 s seguidos a < 0,4 u, a la vista, con 73 giros rápidos (semilla 2217, 8:12, 30 km/h).\n  - Lo mismo da 24,6 s seguidos encima de dos plantados (semilla 2207).\n  - 13 caminantes de 180 recorridos sueltan ≥ 3 veces en 10 s. En Nara, Tokio, Nagoya, Yokohama, Ginza y Susukino: 0.\n  - Ni la base ni f943012 lo tienen.\n- **Sin cerrar, ya declarado:** P3 (+27 giros rápidos a las 8:00 sobre cb20cc8) y P4 en «de pie ≥ 20 s» (50/29 contra 45/19 de f943012).\n- **Menor:** la parte sideTaken de groupFacesStill cambia la réplica pero ningún test falla sin ella.\n\nParé mi Vite :5412 y mis Chrome 9815–9818, y lo he comprobado con lsof. :5400 no lo he tocado.",
+     "hallazgos": [
+      {
+       "titulo": "El punto único crea un vaivén nuevo: la salida penOnPoint de penSettle suelta (penned 0) y da la vuelta en cada reentrada, sin memoria de episodio. Dos caminantes uno encima del otro 22–25 s seguidos en Takayama",
+       "gravedad": "importante",
+       "donde": "src/game/streetLife.ts, clase StreetLife: penSettle, rama «if (this.penOnPoint(i)) { … this.dir[j] = away; this.penned[j] = 0 }». Se entra por el bloque penAhead/penShy de step (penStretch → penIn) y por noRoom (penStretch → penIn).",
+       "evidencia": "Takayama 8:12, 30 km/h, semilla 2217, camino 1018:\n- Hay 4 niños quietos en 8,8–10,1 y dos acorralados de pie (13 en 11,15 y 21 en 11,52).\n- Los caminantes sueltos 10 y 14 (grp −1, penned 0) van y vienen entre 11,88 y 12,00.\n- La traza DBG muestra el ciclo: PENBLK 14, stretch true → penIn → penSettle → penOnPoint (10 está encima) → penned 0 y vuelta. Mientras, 10 gira en el final (ENDTURN 3 veces en 5 fotogramas).\n- Par 10-14: 22,2 s seguidos a < 0,4 u (23,4 acumulados), a la vista. escR: 73 giros rápidos en ese recorrido; la base, 0.\n- c91f16a da lo mismo. f943012, la base y la copia sin penShy dan 22,2 igual, así que no es penShy.\n\nTakayama 8:12, 30 km/h, semilla 2207:\n- El trío del grupo 3 queda encima de los dos plantados 3 y 17 (d 0,01) 24,6 s seguidos (pares 3-9 y 10-17), temblando ±0,003 plazas en cada fotograma.\n- La traza: noRoom → turnGroup y luego queueTurn del final, en cada fotograma. El contador del penOnPoint de penSettle da 601 sueltas del miembro 8 en 10 s.\n\nFrecuencia (contador en penSettle, mut/ONPT, escO.ts, a la vista):\n- Takayama, 180 recorridos (2201–2212 × 5 horas × 3 velocidades): 1753 sueltas; 13 caminantes con ≥ 3 en 10 s.\n- Nara 8:00 / 13:00 y Tokio 8:00 (360 recorridos), Nagoya, Yokohama, Ginza, Susukino y Tokio (180 cada una): 0.\n\nRachas seguidas más largas en Takayama:\n- k4, 2201–2212: 24,6 s en el árbol contra 6,8 en la base.\n- 2213–2236 (360 recorridos): 22,2 contra 4,8.\n- En total hay menos pares en el árbol (9 + 11 contra 13 + 33), pero estos son más largos.\n\nFicheros: …/calle-esc-2/k4/tk-tree.txt, jit/x-*.txt, onpt/s-takayama.txt y tools/escD.ts con mut/DBG.",
+       "arreglo": "Dentro de StreetLife. El que sale por penOnPoint guarda que ya salió en este episodio (por ejemplo con penGoal, o con un byte de episodio que se borre al alejarse sideNear). Si vuelve a pasar por penSettle en el mismo episodio:\n- si nadie lo ve, se va (release);\n- si lo ven, espera de pie con la puerta penRoom(false) relajada solo frente a quien no está quieto, sin girar.\nAsí no hay segunda vuelta.\n\nTest sembrado en penWorld: plan allSide (los lados libres hacen que penStretch salga falso), un acorralado de pie a 0,4 plazas del final y dos caminantes sueltos entre ellos. Que compruebe como mucho una vuelta por caminante en 15 s y ningún par a < 0,4 u más de 2 s seguidos. Debe fallar en 2ad0c55; hoy da 36 y 37 vueltas. Después, repetir Takayama 2201–2236."
+      },
+      {
+       "titulo": "P3 sigue sin cumplirse con mis semillas: +27 giros rápidos a las 8:00 sobre cb20cc8",
+       "gravedad": "declarar",
+       "donde": "Vuelta en el final del camino de un grupo o seguidor (mecanismo publicado). Nara 8:00, semilla 2042, caminantes 11 y 14 en la posición 5,00.",
+       "evidencia": "escR con semillas 2001–2060:\n- 8:00: árbol 145, f943012 122, cb20cc8 118, base 824.\n- 13:00: árbol 146, f943012 140, cb20cc8 136, base 176.\n\nLa diferencia a las 8:00 es una ráfaga: en la semilla 2042, el caminante 14 gira 32 veces en un fotograma tras otro en la posición 5,00 (49,1–49,6 s). El caminante 11 tiene la misma ráfaga, de 26 giros, en f943012 y cb20cc8. Sin esa ráfaga: 113 frente a 118.\n\nFicheros: …/calle-esc-2/rapid/*.txt y rv-*.txt.",
+       "arreglo": "Declararlo con la cifra, como hace el ingeniero. Es el mecanismo publicado al que se llega por divergencia."
+      },
+      {
+       "titulo": "P4: «de pie ≥ 20 s» en la réplica sigue por encima de f943012",
+       "gravedad": "declarar",
+       "donde": "Réplica de Nara (escP), semillas 2001–2120",
+       "evidencia": "stand20:\n- 8:00: árbol 50, f943012 45, c91f16a 50, base 2.\n- 13:00: árbol 29, f943012 19, c91f16a 29, base 0.\n\nn = 120 + 120. Fichero: …/calle-esc-2/rep/{tree,f94,base,c91}.",
+       "arreglo": "Declararlo. P4 pide no superar f943012 y no se cumple, igual que dice el ingeniero."
+      },
+      {
+       "titulo": "La guarda «lado libre» de groupFacesStill (~sideTaken) no tiene test que falle sin ella, pero cambia el comportamiento",
+       "gravedad": "menor",
+       "donde": "groupFacesStill: «if (this.asideAt(run, pi) & ~this.sideTaken(i, run, pi, this.aside[i])) continue»",
+       "evidencia": "Mis mutantes (tools/mymut2.py, mut/my2.txt) contra streetOverlap, streetLife y npcLife2:\n- facesStillIgnoreTaken (sin el ~sideTaken) sobrevive y cambia la réplica de Tokio 8:00 en la semilla 2058 (pares WW distintos).\n- recheckSoloSkip (la segunda pregunta de kidAsked solo para grupos) sobrevive y no cambia nada: 288 trazas y 360 réplicas idénticas. Es una guarda sin efecto medible para quien va solo.\n- facesStillLe, shortBehindLe y wayTopLt sobreviven, son de frontera y sin efecto: 288 trazas idénticas.\n- Mueren 5: recheckNoGrouped, facesStillNeedKidHold, facesStillNoSideCheck y shortBehindHalf con streetOverlap, y settleLastNoOnPointPairs.",
+       "arreglo": "Un caso en el test 75: un grupo con el lado libre ocupado por otro apartado (sideTaken) debe contar como encajonado. O quitar el ~sideTaken y medir."
+      },
+      {
+       "titulo": "Tokio 8:00 en la réplica: más pares seguidos con 60 semillas, ruido con 120",
+       "gravedad": "declarar",
+       "donde": "Dos caminantes retenidos (hold 1), apartados al mismo lado en la misma posición, camino 802. Es el mecanismo publicado: la base hace lo mismo en la semilla 2028.",
+       "evidencia": "Semillas 2001–2060:\n- run2: árbol 7, base 3, f943012 4.\n- Semilla 2033: par 13-65 7,6 s seguidos, a la vista. Está en c91f16a y en el árbol, no en f943012 ni en la base.\n\nSemillas 2061–2180:\n- run2: árbol 9, f943012 10, base 12.\n- pairs5: 4 / 4 / 6.",
+       "arreglo": "Declararlo. Lo publicado se alcanza por divergencia."
+      },
+      {
+       "titulo": "npm test no se puede certificar por debajo de 45 s con esta máquina",
+       "gravedad": "declarar",
+       "donde": "npm test",
+       "evidencia": "Árbol: 1275/1275 en 64,2, 62,4 y 67,4 s, con la carga de mis barridos.\n\nPareja intercalada con la media de carga en 21:\n- base 55,0 s (1211 tests);\n- árbol 50,3 s;\n- base 43,7 s.\n\nEl árbol está dentro de la horquilla de la base. Los tests nuevos tardan 2–119 ms.",
+       "arreglo": "Volver a medirlo con la máquina en reposo antes del panel."
+      }
+     ],
+     "medidas": [
+      {
+       "que": "Réplica de Nara 8:00 / 13:00: pen1 (acorralado con acorralado o plantado, < 0,4 u, ≥ 1 s seguido)",
+       "valor": "Árbol 0/0. f943012 1/0 (2078, 13,6 s). Base 0/0",
+       "n": "120 + 120 (2001–2120)",
+       "fuente": "…/calle-esc-2/rep/{tree,f94,base}"
+      },
+      {
+       "que": "Réplica de Nara 8:00 / 13:00: run2 (par a < 0,4 u con racha seguida > 2 s)",
+       "valor": "Árbol 0/1. El de las 13:00 es la semilla 2001, par 6-11, 2,4 s; f943012 y la base dan lo mismo",
+       "antes": "Base 6/2; f943012 1/1",
+       "n": "120 + 120",
+       "fuente": "rep/*/r1-2001-2020.txt"
+      },
+      {
+       "que": "Réplica de Nara 8:00 / 13:00: pares ≥ 5 s acumulados",
+       "valor": "Árbol 4/0",
+       "antes": "f943012 8/0; base 122/61",
+       "n": "120 + 120",
+       "fuente": "rep/"
+      },
+      {
+       "que": "Reproducción de R1 (760 y 944, Nara 8:00)",
+       "valor": "Árbol: 760 sin pen1 (solo un run2 de 2,2 s, igual en la base); 944 sin pen1 (pares ≥ 5 s acumulados con 1,0 s seguido como máximo; la base tiene 4)",
+       "antes": "f943012: 760 pen1 11-18, 6,0 s; 944 pen1 5-8, 14,0 s seguidos",
+       "n": "2 semillas × 3 árboles",
+       "fuente": "ejecución directa de escP"
+      },
+      {
+       "que": "Giros por episodio de acorralado (penTurnMax), Nara 8:00 / 13:00",
+       "valor": "1 / 0; penEp 89 / 68",
+       "n": "120 + 120",
+       "fuente": "rep/tree"
+      },
+      {
+       "que": "Fracción en movimiento en la réplica, 8:00 / 13:00",
+       "valor": "0,4294 / 0,4406, es decir 0,974× y 0,963× de la base",
+       "antes": "Base 0,4408 / 0,4574",
+       "n": "120 + 120",
+       "fuente": "rep/"
+      },
+      {
+       "que": "Gente vista por fotograma en la réplica, 8:00 / 13:00",
+       "valor": "15,51 / 14,49 (−6,0 % y −3,9 %)",
+       "antes": "Base 16,5 / 15,08",
+       "n": "120 + 120",
+       "fuente": "rep/"
+      },
+      {
+       "que": "De pie ≥ 20 s en la réplica, 8:00 / 13:00",
+       "valor": "50 / 29",
+       "antes": "f943012 45/19; base 2/0",
+       "n": "120 + 120",
+       "fuente": "rep/"
+      },
+      {
+       "que": "Giros rápidos (escR), 8:00 / 13:00",
+       "valor": "Árbol 145 / 146",
+       "antes": "cb20cc8 118/136; f943012 122/140; base 824/176",
+       "n": "60 + 60 (2001–2060)",
+       "fuente": "…/calle-esc-2/rapid/"
+      },
+      {
+       "que": "esck4: adulto no maestro a < 0,9 u de un niño",
+       "valor": "kid09 0; kidMin 0,921 (Susukino y Tokio). Apariciones y desapariciones: 0",
+       "antes": "Base: kid09 0, kidMin 0,921",
+       "n": "2160 + 2160 (semillas 2201–2212)",
+       "fuente": "…/calle-esc-2/k4/"
+      },
+      {
+       "que": "esck4: pares ≥ 5 s acumulados y racha seguida más larga",
+       "valor": "Árbol 22 pares; racha máxima 24,6 s (Takayama 2207)",
+       "antes": "Base 38 pares; racha máxima 17,4 s (Ginza)",
+       "n": "2160 + 2160",
+       "fuente": "k4/"
+      },
+      {
+       "que": "Vaivén de un fotograma (≥ 1 s seguido, a la vista) en 8 estaciones",
+       "valor": "Árbol 10: 8 en Takayama y 2 en Ginza. Ginza es idéntico en la base",
+       "antes": "Base 6 (4 en Takayama y 2 en Ginza); f943012 10",
+       "n": "1440 por árbol (2201–2212)",
+       "fuente": "…/calle-esc-2/jit/"
+      },
+      {
+       "que": "Sueltas en bucle por penOnPoint (≥ 3 en 10 s, a la vista)",
+       "valor": "Takayama: 13 caminantes, 1753 sueltas. Nara 8 y 13, Tokio 8, Nagoya, Yokohama, Ginza, Susukino y Tokio: 0",
+       "n": "180 por estación; 360 recorridos de réplica",
+       "fuente": "…/calle-esc-2/onpt/"
+      },
+      {
+       "que": "Navegador, Nara 8:00 (intercalado mine :5412 / base :5400, 60 s a 5 Hz)",
+       "valor": "Mine:\n- pares ≥ 5 s: 0; racha máxima 1,0 s; ida y vuelta: 0; apariciones 0:0; congelado 0,6 s;\n- en movimiento 0,49; vistos 15,21; de pie ≥ 20 s: 2 (máx. 24 s); pares de quietos < 1,5 u ≥ 5 s: 1 (19 s).",
+       "antes": "Base: pares 7 (10,4 s); ida y vuelta 3; en movimiento 0,45; vistos 15,59; de pie ≥ 20 s: 0; pares de quietos 0",
+       "n": "8 + 8 cargas",
+       "fuente": "…/calle-esc-2/ov/sum16.txt, ov/runs/M-*.json"
+      },
+      {
+       "que": "Navegador, Nara 13:00",
+       "valor": "Mine:\n- pares 0; ida y vuelta 0; apariciones 0:0; congelado 0,4 s;\n- en movimiento 0,45; vistos 15,24; de pie ≥ 20 s: 2; pares de quietos: 2 (6,8 s).",
+       "antes": "Base: pares 1; ida y vuelta 2; una aparición por el salto de 135 u; en movimiento 0,40; vistos 15,47; de pie ≥ 20 s: 3",
+       "n": "6 + 6",
+       "fuente": "ov/sum16.txt"
+      },
+      {
+       "que": "Navegador, Tokio 8:00",
+       "valor": "Mine: pares 2 (5,6 s acumulados, 0,8 s seguidos); en movimiento 0,39; vistos 33,12; una aparición «born» a 109,8 u a los 3,8 s (en el borde de 110 u)",
+       "antes": "Base: pares 0; en movimiento 0,43; vistos 34,22",
+       "n": "6 + 6",
+       "fuente": "ov/sum16.txt, tools/app16.mjs"
+      },
+      {
+       "que": "Navegador, Nagoya, Dōtonbori y Takayama a las 8:00 y 13:00",
+       "valor": "Pares ≥ 5 s: 0 en todas, en los dos árboles. Apariciones 0. Racha máxima ≤ 1 s.\nTakayama 8:00: en movimiento 0,45 contra 0,64 y vistos −10 % (n 3)",
+       "n": "3 + 3 por caso",
+       "fuente": "ov/sum16.txt"
+      },
+      {
+       "que": "Trazas de búferes: vida apagada y solo niños, plan abierto y real",
+       "valor": "Idénticas byte a byte a acbb7ab en las 4 configuraciones",
+       "n": "4 × 287 líneas",
+       "fuente": "…/calle-esc-2/tr/"
+      },
+      {
+       "que": "Trazas con la vida encendida: líneas que difieren",
+       "valor": "Contra acbb7ab: 229 (abierto) y 228 (real). Contra f943012: 10 y 13",
+       "n": "287 + 287",
+       "fuente": "tr/"
+      },
+      {
+       "que": "Plan y rejilla",
+       "valor": "12 configuraciones × 30 campos y 4 rejillas: idénticos (fail=0)",
+       "n": "16 cargas",
+       "fuente": "…/calle-esc-2/plan/ident.txt"
+      },
+      {
+       "que": "checkWorld (:5412)",
+       "valor": "Idéntico en las cuatro estaciones, semántico y estructural",
+       "n": "1 carga",
+       "fuente": "plan/cw-mine.json"
+      },
+      {
+       "que": "Colegiales a su hora (Tokio, Nara y Nagoya)",
+       "valor": "A las 8:30: 5–10 niños. A las 20:00 y a las 22:00: 0",
+       "n": "3 semillas × 3 estaciones",
+       "fuente": "ejecución directa de escQ"
+      },
+      {
+       "que": "npcSweeps all",
+       "valor": "ok:\n- aside: pares 234027, wrongSide 0, stillSlides 0;\n- noside: giros 558, rapid 0;\n- home 18/16;\n- shuttle: turnsMax 1, resumed 21.",
+       "n": "220 casos",
+       "fuente": "…/calle-esc-2/sweeps.txt"
+      },
+      {
+       "que": "npm test",
+       "valor": "1275/1275 tres veces: 64,2, 62,4 y 67,4 s con carga; 50,3 s en la pareja",
+       "antes": "Base 55,0 y 43,7 s (1211 tests) en la misma pareja",
+       "n": "3 + 3",
+       "fuente": "npmtest-*.log"
+      },
+      {
+       "que": "Llamadas por fotograma (Nara 8:00 / 13:00)",
+       "valor": "penSettle, penRoom y penWay: < 0,005. penShy: 5,38 / 4,93 (nuevo). kidCloser: 5,41 / 4,94 (base 6,22 / 5,26)",
+       "n": "20 semillas, 72180 fotogramas",
+       "fuente": "tools/callsRun.ts"
+      },
+      {
+       "que": "Recortes de Nara 8:00 con los mismos dados (cap6): distancia mínima de un adulto no maestro a un niño",
+       "valor": "Mine 17,26 / 15,25 / 16,81 u. Base 17,26 / 15,25 / 16,81 u. Ningún adulto quieto a < 1,5 u de un niño",
+       "n": "3 semillas × 2 árboles × 121 instantes",
+       "fuente": "…/calle-esc-2/cap/*/meta.json, cap/crops/"
+      }
+     ],
+     "objetivos": [
+      {
+       "objetivo": "P1 (réplica de Nara 8:00 / 13:00): 0 pares con un acorralado ≥ 1 s seguido; ningún par con racha > 2 s; pares ≥ 5 s, dilo",
+       "cumple": "en parte",
+       "cifra": "pen1 0/0 (120 + 120 semillas mías). run2 0/1: la semilla 2001 a las 13:00, 2,4 s, igual en la base. Pares ≥ 5 s: 4/0 (f943012 8/0; base 122/61). Fuera de Nara, Takayama tiene rachas de 22–25 s del mecanismo nuevo de penOnPoint"
+      },
+      {
+       "objetivo": "P2 (navegador, Nara 8:00 y 13:00): ≤ 1 par ≥ 5 s y ninguno con acorralado; ≤ 1 que va y viene; nadie aparece; congelado ≤ 0,6 s",
+       "cumple": "sí",
+       "cifra": "Nara 8:00 (8 + 8): pares 0 (base 7), ida y vuelta 0, apariciones 0:0, congelado 0,6 s. Nara 13:00 (6 + 6): pares 0 (base 1), ida y vuelta 0, apariciones 0:0, congelado 0,4 s"
+      },
+      {
+       "objetivo": "P3: giros rápidos ≤ cb20cc8 + 10",
+       "cumple": "no",
+       "cifra": "8:00: 145 contra 118 (+27). 13:00: 146 contra 136 (+10). 60 semillas; la ráfaga es la del mecanismo publicado (semilla 2042)"
+      },
+      {
+       "objetivo": "P4: en movimiento ≥ 0,92×; de pie ≥ 20 s ≤ f943012; vistos ±10 %; nadie a < 0,9 u de un niño",
+       "cumple": "en parte",
+       "cifra": "En movimiento 0,974× / 0,963×. Vistos −6,0 % / −3,9 %. kid09 0 en 2160 recorridos (kidMin 0,921). De pie ≥ 20 s: 50/29 contra 45/19 de f943012 (no cumple)"
+      },
+      {
+       "objetivo": "P5: contratos, tests, mutantes, doubleFields",
+       "cumple": "en parte",
+       "cifra": "Trazas, plan, rejilla, checkWorld, tsc, build y npcSweeps: bien. npm test 1275/1275 (incluye doubleFields), 50–67 s con carga (la base, 44–55 s en la misma carga). Mutantes míos de las guardas nuevas: mueren 5 de 9. Sobrevive con efecto medible facesStillIgnoreTaken; sobreviven sin efecto en 288 trazas y 360 réplicas recheckSoloSkip y tres de frontera"
+      }
+     ],
+     "queVeElOjo": "Miré seis recortes ampliados ×3 de Nara 8:00: semillas 31, 32 y 33, en el árbol y en la base, en los instantes 24 s y 48 s tras el arranque, con los mismos dados (cap6.mjs). Es la zona de la valla de la derecha.\n\n- **Adultos y niños:** no hay ningún racimo de adultos quietos pegado a los niños en ninguno de los dos árboles. En esas cargas el adulto no maestro más cercano está a 15,3–17,3 u de cualquier niño, con la misma cifra en los dos, y nadie quieto a < 1,5 u de un niño. El racimo del verificador no se reproduce con estas semillas.\n- **Niños encimados:** en los dos árboles se ven colegiales con su gorra y su ランドセル, en corros junto a un poste de la valla, a veces uno medio tapado por otro. En mine-32-048 y mine-33-048 hay dos niños solapados a la derecha. En los mismos instantes de la base están separados, pero junto al poste también se tapan.\n- **Divergencia:** los niños divergen entre los árboles aunque los dados son iguales, porque el orden de actualización consume el azar dinámico de otra manera. No se puede atribuir el solape de niños a la rama: es el «corro yendo y viniendo» que los jueces vieron en lo publicado.\n- **Ningún adulto encima de otro** en esos seis recortes.\n\nLo de Takayama (el trío y la pareja encima, temblando en el final del camino 1018) lo vi solo en trazas, no en imágenes.",
+     "comprobado": [
+      "Reproducciones de R1: la 760 y la 944 dan pen1 en f943012 y no en el árbol.",
+      "Lectura del código: cada escritura de penned = 1 es penStand; su único llamador es penStandAll, y este solo se llama desde penSettle (dos sitios). La guarda de urbanity del constructor sigue (líneas 2899–2900).",
+      "Parcela:\n- git diff acbb7ab..2ad0c55 toca solo src/game/streetLife.ts, test/streetOverlap.test.ts, test/support/penGate.ts y test/support/penWorld.ts.\n- El plan y ObstacleGrid son idénticos a la base (diff de la región entre STREET_LIFE y la clase).\n- Ni Passengers, ni Game, ni docs, ni streetPlanReference.",
+      "Réplicas de node (escP) con 120 semillas mías en Nara 8:00 y 13:00, en el árbol, f943012, c91f16a y la base. Tokio 8:00 con 180 semillas, más Nagoya, Takayama y Dōtonbori con 60.",
+      "escR (giros rápidos) con 60 semillas en el árbol, f943012, cb20cc8 y la base.",
+      "esck4: 2160 + 2160 recorridos (semillas 2201–2212). Además, el detector de vaivén de un fotograma (escJ) y el contador del bucle penOnPoint (escO), con su diagnóstico por traza: escD con instrumentación en una copia.",
+      "Trazas de búferes: 18 configuraciones (base, árbol y f943012 × abierto/real × vida/solo niños/sin vida).",
+      "Plan (12 configuraciones), rejilla (4) y checkWorld en :5412, sirviendo el árbol: un curl de streetLife.ts encuentra groupFacesStill, kidAsked y shortBehind en :5412 y ninguno en :5400.",
+      "Tanda intercalada en el navegador: 16 cargas (Nara 8:00 8 + 8; Nara 13:00 y Tokio 8:00 6 + 6; Nagoya, Dōtonbori y Takayama a las 8:00 y 13:00, 3 + 3).",
+      "Seis cargas sembradas con cap6 y seis recortes mirados.",
+      "npm test (3 veces más una pareja con la base), tsc, npm run build, npcSweeps all y colegiales a su hora.",
+      "9 mutantes míos de las guardas nuevas; los supervivientes, pasados por trazas y réplicas.",
+      "Llamadas por fotograma de los métodos pen*.",
+      "Procesos: Vite :5412 (pid 65609) parado; ningún Chrome en 9815–9818 (lsof vacío)."
+     ],
+     "noComprobado": [
+      "No volví a pasar los 91 mutantes de mutK.py ni los 125 del ingeniero. Solo pasé los míos de las guardas nuevas de 0aa1fdf y 2ad0c55, contra streetOverlap, streetLife y npcLife2, no contra npcLife.",
+      "La duración de npm test con la máquina en reposo: hubo media de carga 21 todo el rato por otros agentes.",
+      "El navegador de Nara 8:00 tiene n = 8 + 8, no 12 + 12. calle.js no registra penned, así que en el navegador no puedo atribuir pares a acorralados.",
+      "No miré en el navegador el mecanismo nuevo de Takayama (solo réplica y trazas).",
+      "El arreglo propuesto para penOnPoint no está probado. La variante barata, shortBehind sin penShy, no lo arregla: con ella sigue 22,2 s.",
+      "No comprobé las ráfagas de giros en JavaScriptCore ni nada de rendimiento en milisegundos."
+     ]
+    }
+   }
+  ],
+  "revisadoElUltimoCommit": true,
+  "limpia": false,
+  "seriosAbiertos": [
+   {
+    "titulo": "El punto único crea un vaivén nuevo: la salida penOnPoint de penSettle suelta (penned 0) y da la vuelta en cada reentrada, sin memoria de episodio. Dos caminantes uno encima del otro 22–25 s seguidos en Takayama",
+    "gravedad": "importante",
+    "donde": "src/game/streetLife.ts, clase StreetLife: penSettle, rama «if (this.penOnPoint(i)) { … this.dir[j] = away; this.penned[j] = 0 }». Se entra por el bloque penAhead/penShy de step (penStretch → penIn) y por noRoom (penStretch → penIn).",
+    "evidencia": "Takayama 8:12, 30 km/h, semilla 2217, camino 1018:\n- Hay 4 niños quietos en 8,8–10,1 y dos acorralados de pie (13 en 11,15 y 21 en 11,52).\n- Los caminantes sueltos 10 y 14 (grp −1, penned 0) van y vienen entre 11,88 y 12,00.\n- La traza DBG muestra el ciclo: PENBLK 14, stretch true → penIn → penSettle → penOnPoint (10 está encima) → penned 0 y vuelta. Mientras, 10 gira en el final (ENDTURN 3 veces en 5 fotogramas).\n- Par 10-14: 22,2 s seguidos a < 0,4 u (23,4 acumulados), a la vista. escR: 73 giros rápidos en ese recorrido; la base, 0.\n- c91f16a da lo mismo. f943012, la base y la copia sin penShy dan 22,2 igual, así que no es penShy.\n\nTakayama 8:12, 30 km/h, semilla 2207:\n- El trío del grupo 3 queda encima de los dos plantados 3 y 17 (d 0,01) 24,6 s seguidos (pares 3-9 y 10-17), temblando ±0,003 plazas en cada fotograma.\n- La traza: noRoom → turnGroup y luego queueTurn del final, en cada fotograma. El contador del penOnPoint de penSettle da 601 sueltas del miembro 8 en 10 s.\n\nFrecuencia (contador en penSettle, mut/ONPT, escO.ts, a la vista):\n- Takayama, 180 recorridos (2201–2212 × 5 horas × 3 velocidades): 1753 sueltas; 13 caminantes con ≥ 3 en 10 s.\n- Nara 8:00 / 13:00 y Tokio 8:00 (360 recorridos), Nagoya, Yokohama, Ginza, Susukino y Tokio (180 cada una): 0.\n\nRachas seguidas más largas en Takayama:\n- k4, 2201–2212: 24,6 s en el árbol contra 6,8 en la base.\n- 2213–2236 (360 recorridos): 22,2 contra 4,8.\n- En total hay menos pares en el árbol (9 + 11 contra 13 + 33), pero estos son más largos.\n\nFicheros: …/calle-esc-2/k4/tk-tree.txt, jit/x-*.txt, onpt/s-takayama.txt y tools/escD.ts con mut/DBG.",
+    "arreglo": "Dentro de StreetLife. El que sale por penOnPoint guarda que ya salió en este episodio (por ejemplo con penGoal, o con un byte de episodio que se borre al alejarse sideNear). Si vuelve a pasar por penSettle en el mismo episodio:\n- si nadie lo ve, se va (release);\n- si lo ven, espera de pie con la puerta penRoom(false) relajada solo frente a quien no está quieto, sin girar.\nAsí no hay segunda vuelta.\n\nTest sembrado en penWorld: plan allSide (los lados libres hacen que penStretch salga falso), un acorralado de pie a 0,4 plazas del final y dos caminantes sueltos entre ellos. Que compruebe como mucho una vuelta por caminante en 15 s y ningún par a < 0,4 u más de 2 s seguidos. Debe fallar en 2ad0c55; hoy da 36 y 37 vueltas. Después, repetir Takayama 2201–2236."
+   }
+  ]
+ },
+ "vistos": [
+  {
+   "hallazgo": "giro",
+   "titulo": "la persona que parece otra al girarse",
+   "diagnostico": {
+    "resumen": "La persona que «cambia de aspecto de golpe» en Nara a las 8:00 (escena 2, semilla 12) es la plaza 6 de la calle: un STAND adulto que no es niño, en la fila 2 de la hoja (la chica de instituto: coleta, camisa blanca, bandolera), a 40,5 u del ojo. Lo he reproducido en :5400 con la captura sembrada: rcLoad 6941 y rcHash −235391862, los mismos que en la captura de los jueces. No hay ningún fallo de código ni ningún relevo. La fila es la 2 en los 2100 fotogramas medidos y lo único que cambia es la celda. Es el «mirar» de StreetLife.idle (streetLife.ts:4351-4361): el 37 % de las veces llama a showLook, que pone el modo POSE con las celdas 3/5 y un espejo al azar; el resto llama a show(0|1) en IDLE, de frente y sin espejo. Medido: perfil hasta t=20,22 s, de frente de 20,22 a 29,77 s y otra vez perfil, lo mismo que vieron los jueces en t=20-21 y t=30. La paleta es la misma en las dos vistas, porque las dos salen del mismo Variant, y las pruebas por píxel lo confirman fila a fila. Lo que no casa es el DIBUJO de la fila 2, y solo de esa fila: (a) de frente la coleta es un nudo de 6×5 sobre la coronilla, encima del flequillo recto: la copa y el ala de un sombrero; de perfil cuelga hasta la nuca; (b) la correa de la bandolera solo se pinta de frente («la banda en diagonal»). A eso se suma lo que es inherente a dos vistas: de frente el cuerpo es más ancho (torso de 34 frente a 23 px en la celda). Las otras 10 filas, la del empleado y las dos de los niños incluidas, casan en color por bandas, cabeza y accesorios. El arreglo propuesto toca solo a quien pinta la fila 2: de frente, el pelo cuelga detrás de la cabeza y no hay nudo; de perfil, la bandolera lleva su correa. Lleva un test de node de 0,3-0,55 s y tres mutantes que mata. La advertencia es importante: a 40 u la cabeza ocupa unos 5 px y el mipmap se come casi todo el detalle. En el fotograma t=21 el parche cambia 14 píxeles de 1920×1080, y el «sombrero» que leyeron los jueces sigue siendo sobre todo la cúpula oscura que tiene de frente cualquier cabeza de pelo oscuro. Que deje de verse está sin demostrar: haría falta otra mirada a ciegas. Frecuencia: en 60 s con la cabina parada, las figuras en pantalla a menos de 40 u pasan de frente a perfil o al revés 135 veces en Nara 8:00 (130 de ellas de 3 colegiales quietos), 131 en Tokio 8:00 y 6 en Takayama 13:00. La fila 2 sale 0, 0 y 6 veces a menos de 40 u, y 7, 2 y 6 a menos de 45 u (en Nara, la chica de la escena, cada ~8,6 s). En las tres poses no hubo ningún cambio de fila a la vista.",
+    "hallazgos": [
+     {
+      "queVieronLosJueces": "Tres de cinco jueces vieron lo mismo en la escena 2 (Nara 8:00, semilla 12) y en los dos lados: en primer plano a la izquierda, junto a la valla, una chica de perfil con coleta, camisa blanca y bolso que en t=20-21 s pasa a ser una figura de frente, más ancha, con «algo oscuro y con ala» en la cabeza («hombre con sombrero») y una banda en diagonal, y vuelve a ser la chica en t≈30 s. Otro juez habló de «relevos de sprite a la vista» como defecto común.",
+      "reproducido": "sí",
+      "quienes": "Plaza 6 de la calle (índice global 586 = sink.base 580 + 6), tipo 'stand', adulta, sin maestro, a 40,5 u. Fila 2 de la hoja (VARIANTS[2], 'high-school girl': hairStyle 'ponytail', bag 'satchel'). Es de la calle, no del andén. Perfil = celdas 3/5 en MODE_POSE con espejo −1; frente = celdas 0/1 en MODE_IDLE con espejo 1. Por píxeles, la única fila con el desajuste es la 2; las filas 0-7, 9 y 10 casan y la 8 (empleado y bicis) no tiene perfil.",
+      "mecanismo": "Es comportamiento previsto más dibujo; no hay fallo de código. (1) Código: StreetLife.idle (src/game/streetLife.ts:4336-4362). Cada shiftRural/shiftUrban segundos tira d=rng(): con d<0,22 o d>0,85 llama a showLook(i) (l. 3321: look=1, draw MODE_POSE con swayFrame = celda 3 o 5) y a setFlip(±1 al azar); si no, llama a show(i, 0|1) (l. 3312: MODE_IDLE) con setFlip(1). La fila aData.x solo la escribe dress() (l. 3298) al nacer la plaza (l. 3416, floor(r()*peopleRows)) y el mirar nunca la toca. Medido por CDP sobre los búferes del draw (tools/t.js), plaza 586, 2100 fotogramas de 1/60 s: fila 2 en todos; [0,017 s POSE celda 3 espejo −1] → [5,98 IDLE celda 0] → [11,12 POSE celda 5 −1] → [20,22 IDLE celda 0 espejo 1] → [29,77 POSE celda 5 −1]. Coincide con los fotogramas de los jueces (raw/escena-02/X/meta.json: modo 3 hasta t=20, 0 de 21 a 29, 3 en 30) y con su mismo rcLoad/rcHash. (2) Dibujo: makePassengerSheet pinta las celdas 0-1 con drawFront y las 2-5 con drawSide, las dos con el mismo Variant, así que los colores cuadran. Pero drawHead (Passengers.ts:359-363 en acbb7ab) pinta la coleta de frente como rr(cx-3, cy-r-4, 6, 5), un nudo sobre la coronilla, y de perfil como rr(cx-r-6, cy-r*0.4, 6, r*1.6), colgando hasta la nuca. El flequillo de frente (l. 326-330) es una cúpula r+1,5, más ancha que la cara y de borde recto a la altura de las sienes: con el nudo encima se lee como copa y ala. Además drawFront pinta la correa de la bandolera (l. 437-445) y drawSide solo pinta el bolso (l. 554-556), sin correa. Por píxeles (tools/sheet.js + feat.py sobre la hoja que pinta el juego): las filas de cabeza de frente miden [4,6,6,12,…] (nudo de 3 filas) frente a [3,12,16,…] de perfil. Por transcripción (test nuevo, sobre acbb7ab): de frente el pelo sube 20,0 px sobre el centro de la cabeza y de perfil 18,5; en la fila 2 falta la correa en las celdas 2-5. Ninguna otra fila incumple ninguno de los dos criterios.",
+      "clase": "dibujo de la hoja",
+      "alcance": "Hoja: 1 fila de 11 (la 2), en sus 6 celdas; la versión mojada igual (mismo pintor). La fila 2 la usan 1/8 de los adultos de la calle (peopleRows=8) y 1/8 del andén. Cada cuánto, en 60 s de juego con la cabina parada (3 h de reloj: 1 h = 20 s), figuras en pantalla, sin prueba de oclusión (rep/q4b-*/meta.json, tools/q4b.py). Nara 8:00 s12: a menos de 40 u, 135 cambios frente↔perfil (130 de los colegiales parados, filas 9/10, a 25-27 u; 5 de adultos); a menos de 45 u, 150, y 7 son de la fila 2: la chica de la escena, a 40,5 u, en t=5,98/11,12/20,22/29,77/37,07/47,08/51,03, uno cada ~8,6 s. Tokio 8:00 s31: 131 a menos de 40 u (89 de STAND, 42 de caminantes; 14 figuras); la fila 2 no sale a menos de 40 u y sale 2 veces a menos de 45 u (a 43 u). Takayama 13:00 s51: 6 a menos de 40 u, y los 6 son de la fila 2 (dos caminantes a 31-38 u). Cambios de fila a la vista (relevos de persona): 0 en las tres poses. Los colegiales también se giran mucho, pero su frente y su perfil casan.",
+      "arreglo": {
+       "descripcion": "Solo el pintor de la fila 2 (drawHead con hairStyle 'ponytail' y drawSide con bag 'satchel'). (a) De frente, la coleta deja de ser un nudo en la coronilla: es pelo detrás de la cabeza, un rr de (r+2,5)·2 × 1,2r pintado antes de la cara, que asoma a los dos lados de la cara desde las sienes hasta el cuello. De perfil la coleta queda como estaba. (b) De perfil, la bandolera lleva su correa (stroke en bagColor, 3,5 px, del hombro al bolso de la cadera), como de frente. Se exportan makePassengerSheet, VARIANTS y Variant, que solo sirven para el test. Ni un dado, ni filas nuevas, ni otro tamaño de hoja (768×2112 con niños, 768×1728 sin ellos).",
+       "parche": "scratch/npc/final13/visto-giro/fila2-coleta-y-bandolera.diff (contra acbb7ab; patch -p1 --dry-run aplica limpio)",
+       "probadoEnCopia": "En la copia (tree/, servida en :5421 y ya parada): npx tsc --noEmit sin errores; npm test 1214/1214 en verde, 34,2 s según el runner (42,6 s de reloj con la máquina cargada por otros agentes); test nuevo 0,3-0,55 s. Hoja con lienzo 2D por software (--disable-accelerated-2d-canvas): base contra parche, 0 píxeles distintos en las filas 0-1 y 3-10, y 102-327 px en cada celda de la fila 2. Con lienzo de GPU salen 1-15 px de ruido en otras filas, y entre dos cargas de la base hay 0 (es el atlas de rutas de Skia, no el código: con lienzo por software desaparece). Montajes: img/fila2-antes-despues.png e img/hoja-frente-perfil-{antes,despues}.png. En el juego, escena 2 en :5421 con los mismos dados: rcHash igual, la traza de la plaza 6 idéntica en sus 2100 muestras, __B.all() final idéntico y los eventos a menos de 40 u idénticos (81 de 81). Píxeles del fotograma entero que cambian (>8/255): 5 en t=15 (perfil, la correa) y 14 en t=21 (frente). Recortes: img/escena02-plaza6-antes-despues.png e img/escena02-plaza6-x10.png. A esa distancia el cambio es casi subpíxel.",
+       "queVeriaElJugador": "De cerca, o a ~44 px de altura (montaje): de frente, una chica de pelo largo sin «sombrero», y de perfil la misma chica, con la correa cruzándole el pecho. A 40 u desde la cabina, que es justo donde la vieron los jueces, apenas cambia: 14 píxeles del fotograma. La cabeza mide unos 5 px, el nudo y los mechones quedan por debajo del píxel en el mipmap, y la cúpula oscura del frente, común a todas las cabezas de pelo oscuro, se sigue leyendo como un gorro. Que deje de verse el «hombre con sombrero» no está demostrado; hace falta otra mirada a ciegas. El giro en sí (vida pedida por Rubén) sigue ocurriendo.",
+       "contratosEnRiesgo": "Ninguno de comportamiento: no toca streetLife ni ningún búfer. La traza de búferes, el plan, los dados y el número de plazas son idénticos en la escena medida. Cambia el ARTWORK de la fila 2 en todo el juego, también con ?npclife=off&kids=off (la gente del andén y de la calle publicada con esa fila se ve distinta). Es un cambio de dibujo, no de «la calle al número», pero el integrador tiene que decidirlo. __artworkHash (passengers/uniforms.uMap) cambiará a propósito. El mundo estático no se toca (Passengers es dynamic), aunque ?checkWorld no lo he ejecutado. Sin asignaciones por frame: solo cambia el pintor, que se ejecuta una vez.",
+       "tamano": "Passengers.ts: +18 −3 líneas (3 export, 6 de la coleta, 10 de la correa). test/passengerSheet.test.ts nuevo, 147 líneas.",
+       "test": "test/passengerSheet.test.ts, con recordingCanvas. (1) Tamaño de hoja y digest de la transcripción de todas las celdas menos las de la fila 2, igual al grabado en acbb7ab para seco sin bicis ni niños, seco con bicis y niños y mojado con bicis y niños: 05476a00c431c99c, 6d33cb65822ac949, 396e0f64c7958ef7. (2) Toda fila con bandolera hace stroke en bagColor en sus 6 celdas. (3) En ninguna fila de VARIANTS el pelo o la gorra suben más de frente que de perfil, medido sobre el centro de la cabeza (el círculo de piel de radio 16). Sobre acbb7ab fallan (2), en la fila 2 col 2, y (3), en la fila 2: 20,00 frente a 18,50. Mutantes sobre el parche: sin correa de perfil → falla solo (2); el nudo vuelve a la coronilla → falla solo (3); tocar el moño de la fila 6 (radio 4,6) → falla solo (1). El pelo detrás de la cabeza no tiene test propio: (3) solo impide que el nudo vuelva."
+      },
+      "evidencia": [
+       "scratch/npc/final13/visto-giro/rep/base-nara8-s12/meta.json (T.trace['586']: fila, modo, celda, espejo y distancia en cada fotograma; rcLoad 6941, rcHash −235391862)",
+       "scratch/npc/final13/visto-giro/img/escena02-plaza6-base.png (t=15/20/20,5/21/25/30 en :5400: perfil → frente con «sombrero» → perfil)",
+       "scratch/npc/final12/ciegas/privado/raw/escena-02/X/meta.json (en la captura de los jueces, la plaza 6 está en modo 3 hasta t=20, en 0 de 21 a 29 y en 3 en t=30; all0: fila 2, 'stand')",
+       "scratch/npc/final13/visto-giro/img/hoja-frente-perfil-antes.png (11 filas: celdas 0, 1, 3 y 5 a ×2 y a 44 px ×8)",
+       "scratch/npc/final13/visto-giro/rep/sheet-base/features.json + tools/feat.py (color dominante de cabeza, torso y piernas por fila y silueta de la coronilla)",
+       "scratch/npc/final13/visto-giro/rep/q4b-nara8, q4b-tokyo8, q4b-takayama13 (meta.json T.ev) y tools/q4b.py",
+       "scratch/npc/final13/visto-giro/img/fila2-antes-despues.png",
+       "scratch/npc/final13/visto-giro/img/escena02-plaza6-x10.png (base t=15, base t=21, parche t=15, parche t=21, a ×10: en el juego apenas cambia)",
+       "scratch/npc/final13/visto-giro/rep/npmtest.log"
+      ],
+      "comoSeReproduce": "cd scratch/npc/final13/visto-giro/tools && node trace.mjs 9821 http://localhost:5400 12 nara 8 0 <salida> trace 35 \"15,20,20.5,21,25,30\". Es la misma siembra de cap.mjs/b.js (Math.random y generateUUID desviados, rAF congelado), más t.js, que vigila sink.base+6 y apunta cada fotograma. Las capturas sN.png se recortan en crop=80:100:770:540.",
+      "enLaRamaDeLaCalle": "No cambia. La rama 5c75ed4 tiene Passengers.ts idéntico a acbb7ab y no toca StreetLife.idle (solo añade un showLook para el adulto acorralado). En la Y de la escena 2 (la calle) está la misma plaza 6 con la fila 2 y también se gira, con otros tiempos (de frente hasta t=19 y de perfil de 20 a 31), porque la rama consume dados de forma distinta. Por eso los jueces lo vieron en los dos lados."
+     }
+    ],
+    "noComprobado": [
+     "Que el parche quite la impresión de «hombre con sombrero» a la distancia de los jueces: a 40 u cambia 14 píxeles del fotograma y no he repetido la mirada a ciegas. Con los recortes a ×10, la cúpula oscura del frente (común a todas las cabezas de pelo oscuro) sigue pareciendo un gorro.",
+     "La hoja mojada: solo la cubre la transcripción del test (digest de las demás filas y correa); no he sacado sus píxeles.",
+     "?canon&capture&checkWorld en las cuatro estaciones y npm run build: no los he ejecutado. El parche solo toca pintores de una textura marcada dynamic.",
+     "scripts/measure/npcSweeps.ts: no lo he ejecutado, porque StreetLife no se toca.",
+     "Oclusión: los recuentos de giros cuentan figuras dentro del encuadre y a menos de 40/45 u, sin prueba de rayo; alguna puede estar tapada.",
+     "Gente del andén: en las tres poses de cabina parada no hubo ninguna figura del andén en pantalla a menos de 60 u, así que el recuento solo tiene gente de la calle.",
+     "Parpadeos de un fotograma en caminantes: en 60 s hay 7 pares (Tokio) y 2 (Takayama) de un caminante que muestra un frente durante ≤ 2 fotogramas y vuelve al perfil (p. ej. Takayama, plaza 589, t=3,683→3,700, fila 2). Están medidos (q4b-*/meta.json), pero no he buscado su camino en el código.",
+     "Las celdas de perfil 2 y 4 (paso) no las he mirado a ojo: solo las cubren el test (correa y coronilla) y la diferencia por píxeles."
+    ],
+    "recortes": [
+     {
+      "fichero": "scratch/npc/final13/visto-giro/img/escena02-plaza6-antes-despues.png",
+      "que": "Plaza 6 en t=15/20/20,5/21/25/30 s: arriba lo publicado (:5400), abajo el parche (:5421), con los mismos dados"
+     },
+     {
+      "fichero": "scratch/npc/final13/visto-giro/img/escena02-plaza6-x10.png",
+      "que": "La cabeza a ×10: base de perfil, base de frente, parche de perfil, parche de frente"
+     },
+     {
+      "fichero": "scratch/npc/final13/visto-giro/img/fila2-antes-despues.png",
+      "que": "Fila 2, frente (0, 1) y perfil (3, 5), antes y después: a ×2 y reducida a 44 px ×8"
+     },
+     {
+      "fichero": "scratch/npc/final13/visto-giro/img/hoja-frente-perfil-antes.png",
+      "que": "Las 11 filas de la hoja publicada, frente y perfil lado a lado"
+     },
+     {
+      "fichero": "scratch/npc/final13/visto-giro/img/hoja-frente-perfil-despues.png",
+      "que": "Lo mismo con el parche (solo cambia la fila 2)"
+     },
+     {
+      "fichero": "scratch/npc/final13/visto-giro/img/hoja-antes.png",
+      "que": "La hoja que pinta el juego (window.__passengerSheet), 768×2112, publicada"
+     },
+     {
+      "fichero": "scratch/npc/final13/visto-giro/img/hoja-despues.png",
+      "que": "La misma hoja con el parche"
+     }
+    ]
+   },
+   "refutacion": {
+    "resumen": "Lo reproduje en :5400 con la captura sembrada. Semilla 12, Nara 8:00: rcLoad 6941 y rcHash −235391862, los mismos números que en la captura de los jueces. La figura es la plaza 586 (sink.base 580 + 6), un STAND de la calle en la fila 2 de la hoja. Medí 2100 fotogramas y está en la fila 2 en todos. La secuencia es POSE celda 3 con espejo −1, IDLE celda 0 en t=5,98, POSE celda 5 con espejo −1 en t=11,12, IDLE celda 0 con espejo 1 en t=20,22 y POSE celda 5 con espejo −1 en t=29,77. Es el «mirar» de StreetLife.idle (streetLife.ts:4351-4361), sin relevo de fila. Con la semilla 7, Tokio 8:00 (semilla 4) y Takayama 13:00 (semilla 9) no hay ningún cambio de fila a menos de 45 u. En las cuatro poses aparecen fuera de la vista ingeniero, a 375-3591 u y todos en un mismo fotograma (t=17,85 o t=13), cambios de fila de niño a adulto en instancias que no son de la calle. Así que «es dibujo y no código» se sostiene. Lo que no se sostiene es el alcance ni el mecanismo visual. (1) El «sombrero» lo hace sobre todo la cúpula de pelo de frente, y esa cúpula es común a todas las filas adultas de pelo oscuro, de la 0 a la 6. Medido por píxeles en la cabeza: de frente el pelo cubre el 63-69 % frente al 48-54 % de perfil. La cúpula baja hasta cy+0,15r y termina en un borde recto. En la fila 2 la diferencia (0,63 frente a 0,54) es incluso MENOR que en las demás. (2) El ingeniero dice que las otras filas casan en accesorios, y no es así: drawSide nunca pinta el cuello (v.collar). Las filas 0, 1, 2 y 4 llevan cuello de frente (72-87 px en mi recuento de las filas 0, 1 y 4) y lo pierden de perfil; en la 2 es el cuello marinero azul marino sobre la camisa blanca, otra marca oscura que aparece y desaparece al girarse. En Tokio 8:00 (semilla 4), 52 de los 111 giros a menos de 40 u son de las filas 0, 1 y 4. (3) El parche hace lo que dice en la hoja: solo cambian las 6 celdas de la fila 2 (327/327/138/122/104/102 px), el tamaño sigue en 768×2112, la traza de la plaza 586 es idéntica (2100 muestras), los 80 giros y __B.all() final también, tsc pasa, npm test da 1214/1214 y su test falla sin el parche (tests 2 y 3). Pero en el juego, a 40 u, el frente parcheado en t=21 SIGUE leyéndose como un hombre con sombrero: lo he mirado a ×5 y la cúpula oscura de borde recto sigue ahí, ahora con laterales. No arregla lo que vieron los jueces.",
+    "porHallazgo": [
+     {
+      "hallazgo": "La persona que «cambia de aspecto de golpe» al girarse (Nara 8:00, semilla 12, escena 2)",
+      "diagnostico": "se sostiene en parte",
+      "porque": "Lo que se sostiene, porque lo he medido yo: plaza 586, STAND de la calle, fila 2 en los 2100 fotogramas, giro hecho por idle/showLook, ningún relevo. Lo que no se sostiene es la causa visual y el alcance. (a) «Algo oscuro y con ala» en la cabeza sale sobre todo de la cúpula de pelo de frente: un arco de r+1,5 que baja hasta cy+0,15r con borde recto, en drawHead, Passengers.ts:326-330. De perfil la cara enseña mucha más piel. Esa cúpula la tienen todas las filas adultas de pelo oscuro: fracción de pelo en la cabeza de frente/perfil = fila 0 0,64/0,48, fila 1 0,69/0,52, fila 2 0,63/0,54, fila 3 0,64/0,48, fila 5 0,63/0,48, fila 6 0,64/0,51 (la 4, canosa, 0,64/0,48). El nudo de la fila 2 solo añade la «copa». (b) Que las otras 10 filas casen en accesorios es falso: drawSide no pinta nunca v.collar (lo pinta drawFront, l. 420-428). Las filas 0, 1, 2 y 4 pierden el cuello al girarse: 77, 72 y 87 px de frente y 0 de perfil en las filas 0, 1 y 4. En la 2 el recuento no sirve porque el cuello es del mismo azul que la falda, pero el código no lo pinta de perfil y en el montaje se ve que falta. Para la chica, la V azul marino sobre la camisa blanca es otra marca oscura que aparece al ponerse de frente. Su métrica por bandas de color dominante no podía ver un triángulo pequeño. (c) Lo de «más ancha» (torso de 34 frente a 23 px) es inherente y él mismo lo reconoce.",
+      "parche": "aplicar con cambios",
+      "parcheProbado": "Lo apliqué en mi copia de acbb7ab (tree/) y lo serví en :5422; comprobé por contenido que el Passengers.ts servido lleva el parche (curl con «hangs behind the head»: 1). npx tsc --noEmit sin errores. npm test 1214/1214 en verde: 54 s, pero con la máquina cargada por otros agentes, así que la cifra no vale; el test nuevo tarda 0,31 s. Sin el parche, con solo los export, el test 1 pasa y fallan el 2 («row 2 col 2: the satchel's strap is missing») y el 3 («front 20.00 … profile 18.50»). Hoja sacada del juego con lienzo 2D por software, base (:5400) contra parche (:5422): 768×2112 en las dos, y solo cambian las celdas de la fila 2 (2,0:327, 2,1:327, 2,2:138, 2,3:122, 2,4:104, 2,5:102 px); ninguna otra celda cambia. Escena 2 con los mismos dados: rcHash igual, traza de la plaza 586 idéntica (2100 muestras), los mismos 80 giros a menos de 40 u y __B.all() final idéntico. Cambios para integrarlo: 1) no venderlo como el arreglo de lo que vieron los jueces, porque a 40 u sigue viéndose el sombrero; 2) si se quiere que un giro no cambie de persona, falta el cuello de perfil en drawSide para las filas 0, 1, 2 y 4 (en la 2, la solapa del cuello marinero en la espalda), y bajar o redondear el borde de la cúpula de frente, que es común a todas las filas. Ese segundo cambio toca toda la hoja: es una decisión de arte de Rubén y necesita otra mirada a ciegas. 3) El test 3 no detecta un bulto en la coronilla vista de frente cuando el perfil sube lo mismo: el moño de la fila 6, de 4,5 de radio en cy−0,9r, pinta de frente la misma «copa» y pasa el test. El nombre del test promete más de lo que mide.",
+      "queVeElOjo": "Comparo recortes de 80×100 px ampliados ×5 del fotograma de 1920×1080 (scratch/npc/final13/visto-giro-ref/out/c20.0x5.png, c21.0x5.png y fc21.0x5.png). En la base, en t=20, se ve la chica de perfil con cara de piel y pelo atrás; en t=21, una figura más ancha con una cúpula oscura de borde recto y un bultito encima (un bombín), la V oscura del cuello y la correa. Con el parche, en t=21, desaparece el bultito, pero la cúpula oscura con el borde recto sigue ahí y ahora baja por los lados: se sigue leyendo como un gorro. De cerca (out/row2-fix.png) el parche sí hace una chica coherente, con melena y correa en las dos vistas, pero de perfil sigue sin el cuello marinero. No veo nada peor: la vida es idéntica, no cambia ninguna fila y nadie aparece.",
+      "evidencia": [
+       "scratch/npc/final13/visto-giro-ref/rep/nara8-s12/meta.json (mi sampler m.js: T.trace['586'] de 2100 muestras, fila 2 siempre; rowEv y clsEv)",
+       "scratch/npc/final13/visto-giro-ref/rep/fix-nara8-s12/meta.json (lo mismo con el parche: traza, giros y all final idénticos)",
+       "scratch/npc/final13/visto-giro-ref/out/base-sheet.json (feats: hairFrac y collarN por fila y celda) y scratch/npc/final13/visto-giro-ref/out/base-montage.png (frente 0/1 y perfil 3/5 de las 11 filas, ×2 y a 44 px ×4)",
+       "scratch/npc/final13/visto-giro-ref/out/celldiff.json (celdas que cambian entre las hojas base y parche)",
+       "scratch/npc/final13/visto-giro-ref/out/c20.0x5.png, c21.0x5.png, fc21.0x5.png, row2-base.png y row2-fix.png",
+       "scratch/npc/final13/visto-giro-ref/rep/npmtest.log",
+       "src/game/Passengers.ts:326-330 (cúpula de frente hasta cy+0,15r), 420-428 (cuello solo en drawFront) y 468-564 (drawSide sin cuello)"
+      ],
+      "efectosSecundarios": "Cambia el artwork de la fila 2 en todo el juego, también con ?npclife=off&kids=off (andén y calle). No toca búferes, plan ni dados. Además exporta makePassengerSheet, VARIANTS y Variant solo para el test.",
+      "loQueFalta": "El cuello de perfil (filas 0, 1, 2 y 4). Decidir sobre la cúpula de frente común a todas las filas. Repetir la mirada a ciegas a la distancia de la cabina. checkWorld y npcSweeps no los he ejecutado (no se toca StreetLife y Passengers es dynamic)."
+     }
+    ],
+    "otroMecanismo": "Lo que hace parecer otra persona al girarse no es sobre todo el nudo de la fila 2. Son tres diferencias de dibujo entre drawFront/drawHead(dir 0) y drawSide/drawHead(dir 1), y las tres afectan a varias filas: (1) la cúpula de pelo de frente, de r+1,5 y con borde recto a la altura de los ojos, que se lee como gorro a 5-8 px de cabeza; es común a las filas 0-6 (fracción de pelo de frente 0,63-0,69 frente a 0,48-0,54 de perfil); (2) el cuello (v.collar), que drawSide no pinta nunca: filas 0, 1, 2 y 4, y en Tokio 8:00 (semilla 4) 52 de los 111 giros a menos de 40 u son de las filas 0, 1 y 4; (3) la anchura del torso, 40·build de frente frente a 27·build de perfil. El nudo y la correa de la fila 2 se suman a esto. Hay además algo aparte: cambios de fila de niño a adulto en instancias que no son de la calle, todos en un mismo fotograma (t=17,85 en Nara y Tokio, t=13 en Takayama), a 375-3591 u, dentro del encuadre por proyección pero sin visibilidad real. No se ven, pero son el tipo de «relevo a la vista» que un juez mencionó y no lo he seguido en el código.",
+    "noComprobado": [
+     "Que ninguna versión del parche quite el «hombre con sombrero» a 40 u: no he repetido la mirada a ciegas. Mi recorte ×5 dice que este parche no lo quita.",
+     "No he hecho el parche alternativo (cuello de perfil y cúpula más baja) ni he medido su efecto.",
+     "?canon&capture&checkWorld en las cuatro estaciones, npm run build y scripts/measure/npcSweeps.ts: no los he ejecutado.",
+     "Trazas de búferes con ?npclife=off&kids=off contra acbb7ab: no las he ejecutado; el parche no toca ningún escritor de búfer y la traza con vida de la escena 2 es idéntica.",
+     "La hoja mojada: no he sacado sus píxeles.",
+     "El origen de los cambios de fila a ≥375 u en t=17,85 y t=13: no lo he buscado en el código ni he comprobado si se ven.",
+     "Duración de npm test con la máquina en reposo: medí 54 s con otros agentes cargando la máquina, así que la cifra no vale.",
+     "Mis recuentos de giros (Nara s12: 80 en 35 s; Nara s7: 241 en 60 s, 233 de colegiales; Tokio s4: 111 en 60 s, ninguno de la fila 2; Takayama s9: 6 en 60 s) no tienen prueba de oclusión.",
+     "Mi servidor :5422 está parado y no quedan Chrome escuchando en 9825-9828 (comprobado con lsof y pgrep)."
+    ]
+   }
+  },
+  {
+   "hallazgo": "corros",
+   "titulo": "los corros de colegiales de Nara",
+   "diagnostico": {
+    "resumen": "Los «corros de colegiales que van y vienen» de Nara son dos grupos de 3 niños, y salen iguales en las cuatro escenas (1, 3, 4 y 6). Lo reproduje en la base :5400: mi traza coincide con la de los jueces en 121 de 121 fotogramas en las cuatro.\n\n1) Grupo de la derecha: un 集合場所 (kidGather) en el camino 274, que mide 2 plazas, es decir 2,5 u. No tiene camino enlazado (linkRun = −1), así que nunca echa a andar y se queda esperando para siempre. Mientras espera, `mill()` hace que cada niño salga 0,4–0,9 u y vuelva unas 9–10 veces por minuto y esté de pie y andando el 31–35 % del tiempo. Ese es el «va y viene en 1–2 cuerpos».\n\n2) Grupo de junto al poste: una fila (kidFile) en el camino 18, que mide 12,5 u, también sin enlace. Recorre el camino en unos 10 s y, como `turnAgain` = 32 s, después espera en el extremo hasta unos 22 s. Durante esa espera también hace `mill`. El extremo del camino (pos 0) cae justo detrás del poste de la valla. Mientras espera, el 20–25 % de los fotogramas de cada niño los tiene tapados al menos a la mitad por el poste y el travesaño (medido por píxeles). El velo de la regla 11 no los cuenta a propósito, porque un poste o un travesaño son objetos finos.\n\nNo es un artefacto del reloj: a las 14:30 pasa lo mismo. La rama de la calle no lo cambia, porque solo toca a los adultos.\n\nAlcance: medí 14 estaciones × 2 horas × 4 semillas (n = 112, réplica de node). Los pasos de `mill` existen en todas las que tienen niños. Pero el solape en pantalla es mucho mayor en Takayama, Shinsekai y Kamakura (0,77–0,95 pares por fotograma de niño a la vista), y ahí la causa es otra: filas vistas casi de frente, o niños esperando en su plaza alineados a lo largo del camino. En Nara es 0,051.\n\nArreglo propuesto (parche contra acbb7ab, probado en una copia): un niño que espera solo da un paso cuando el dado lo fuerza, es decir, tras `millForce` (5 s) quieto; antes, el dado del paso se queda en un momento quieto con el balanceo del sombreador. Resultado:\n- Nara: de 7,4 a 4,8 pasos por niño y minuto (réplica); en el navegador el grupo de la derecha baja de 9 a 6 (escena 1) y de 9,3 a 6,3 (escena 6).\n- Toda la muestra: de 5,35 a 3,76.\n\nEl precio:\n- Niños algo más quietos (Rubén se quejó de que la gente estaba estática).\n- En ciudad, más niños dibujados uno encima de otro, porque pasan más tiempo en su plaza alineados: Tokio de 0,232 a 0,280, Kawasaki de 0,358 a 0,417.\n- El vaivén baja un tercio, no desaparece.\n\nEl cambio del dado reordena la secuencia de números aleatorios y destapó en la batería dos huecos que ya estaban en lo publicado. Les añadí dos guardas, cada una con un test que falla si se quita:\n- `strangerKid`: un niño que ha dado un paso a un lado vuelve a su sitio cuando pasa uno de otro grupo. Con las semillas 5 y 6 de Ginza, lo publicado deja a dos niños a 0,537 u.\n- `foldSwerves`: la fila que nace junto a un adulto que se está apartando para pasar a otro le convierte ese apartado en su paso a un lado, como ya hace `makeWay`.\n\nCon el parche: `npm test` pasa 1212 de 1212; `tsc` sin errores; `npcSweeps all` termina con código 0. La traza con la vida y los niños apagados es idéntica en 288 de 288 recorridos. La traza con solo niños cambia en 171 de 288 (ninguno de los de las 21:00) y la de vida+niños en 146 de 288.",
+    "hallazgos": [
+     {
+      "queVieronLosJueces": "Nara 8:00, 8:12, 8:24 y 14:30 (escenas 1, 3, 4 y 6), en los dos lados: «dos corros de colegiales que se mueven sin parar en un tramo corto junto al poste y a la derecha», «el grupo de la derecha va y viene en 1–2 cuerpos sin ir a ninguna parte», «dos o tres niños fundidos en uno».",
+      "reproducido": "sí",
+      "mecanismo": "src/game/streetLife.ts. En Nara (zona tranquila, como mucho 6 niños) salen siempre los mismos dos grupos de 3; en las cuatro escenas cambian los dados pero no los caminos.\n\n(1) Grupo de la derecha (a 25–27 u del ojo): kidGather (l. ~3771) lo planta en el camino 274, de runLength 2, es decir 2,5 u. spots.linkRun[274] = −1, así que setOff no lo saca nunca: «where there is none it goes on waiting, alive». Cada fotograma pasa por mill() (l. 3836). Cada millEvery (0,9–2,2 s) se tira el dado d: <0,25 mira a un amigo; 0,25–0,72 da un paso de 0,4–0,9 u a lo largo del tramo o a un lado y vuelve, a 0,85 u/s, con una espera de 0,9–2,2 s fuera (estado 4); 0,72–0,85 marca el paso; el resto cambia el peso. Además, si el niño lleva millForce (5 s) sin moverse, el paso es obligatorio. Medido en el navegador (base, ventana de los jueces t = 15–34 s): 8,4–10,5 pasos por niño y minuto, y el 31–35 % del tiempo de pie y andando. Eso es el «va y viene».\n\n(2) Grupo del poste (a 30–34 u): kidFile en el camino 18, de runLength 6, es decir 12,5 u, con kLo..kHi = 0..5 (ninguna plaza velada) y linkRun = −1. Anda a ≈1 u/s, recorre el camino en ≈10 s y, como turnAgain = 32 s, restAtEnd lo deja en el extremo hasta ≈22 s haciendo mill (con waitT > 0); después restOver lo devuelve. Traza de la escena 1: gira a t = 6,5 s; espera de 16,7 a 38,5 s; anda de 38,5 a 48,7 s; vuelve a esperar desde 48,7 s. Media en las cuatro escenas: 0,5 giros por niño y minuto. El extremo pos 0 cae detrás del poste de la valla.\n\nEl reloj no lo explica: a las 8:00 schoolNow pasa a falso a las 9:25, pero los dos grupos siguen ahí porque se ven (fileDepartures solo los quita fuera de la vista). A las 14:30 la escena 6 da lo mismo dentro de la franja.",
+      "clase": "comportamiento a propósito que se ve mal",
+      "quienes": "Plazas de la hoja = filas de niños (KID_ROWS). En las escenas 1, 3, 4 y 6, las plazas 0–5 son todos los niños de la calle: el grupo 集合場所 en el camino 274 y la fila en el camino 18. En la escena 1 el grupo de la derecha son las plazas 3–5 y el del poste las 0–2; en las escenas 3, 4 y 6 es al revés (0–2 a la derecha, 3–5 en el poste).",
+      "alcance": "Réplica de node con el plan real (real.json), cabina parada, 60 s con el reloj corriendo, semillas 1–4; n = 4 por fila (fichero runs/base-all.json). Por estación y hora: tiempo de niño en grupo que espera / fila descansando / fila andando; pasos por niño y minuto; pares fundidos por fotograma de niño a la vista (pies a menos de 0,13 de altura en horizontal y 0,5 de altura en vertical; es una aproximación, no píxeles); longitud de los tramos de fila.\n- Nara 8 y 14,5: 0,50/0,28/0,22; 7,4; 0,051; [12,5 u].\n- Tokio 8: 0,45/0,32/0,22; 6,7; 0,232; [15; 22,5].\n- Nagoya 8: 0/0,56/0,44; 4,4; 0,043; [15; 20].\n- Takayama 8: 0/0,06/0,94; 0,3; 0,774; [37,5].\n- Kawasaki 8: 0,80/0/0,20; 7,7; 0,358; [35; 50].\n- Hiroshima 8: 0,57/0,26/0,16; 6,6; 0,201; [12,5].\n- Kamakura 8: 1,00 en grupo que espera; 10,4; 0,838.\n- Yokohama 8: 2,1; 0,126.\n- Ginza 8: 6,6; 0,158.\n- Shinsekai 8: 3,3; 0,887.\n- Karuizawa 8: 9,5; 0,047.\n- Kanazawa 8: 3,7; 0,349.\n- Kiyomizu y Uji: ningún niño a la vista.\n- Las 14:30 dan casi lo mismo.\n\nEn el navegador (4 escenas de Nara, base), la parte del cuerpo tapada por otras personas es 4,5–7,9 % de media en el grupo de la derecha, y el 4–13 % de los fotogramas de cada niño tienen más del 30 % tapado. Conclusión: el vaivén es de toda la muestra, porque cualquier grupo que espera hace mill. El «fundidos» de Nara es moderado. El solape grande está en Takayama, Shinsekai y Kamakura, y su causa es la geometría, no mill: filas vistas casi de frente y plazas de espera alineadas a lo largo del camino.",
+      "arreglo": {
+       "descripcion": "Cambio mínimo en mill(): justo después de `const d = force ? 0.5 : this.rng()`, `if (!force && d >= 0.25 && d < 0.72) return`. Es decir, un paso solo cuando el niño lleva millForce quieto; el dado del paso se queda en un momento quieto con el balanceo del sombreador. No añade ningún dado ni ninguna constante. Las tres opciones del encargo:\n- (a) Umbral para que una fila corta espere como 集合場所: empeoraría, porque convierte la fila del camino 18 en más mill.\n- (b) Pausa larga en los extremos: ya existe (turnAgain 32 s) y es justo donde la fila hace mill.\n- (c) Más separación en fila vista de frente: es lo que pediría Takayama, no el vaivén de Nara.\n\nTambién medí una variante más fuerte, millForce 9: Nara de 7,4 a 3,1 pasos por niño y minuto (−58 %), pero relaja el mínimo de vida que se puso por la queja de «estáticos», y el apilamiento en ciudad sube más (Kawasaki de 0,358 a 0,500). La dejo como decisión de Rubén.\n\nEl cambio del dado destapó en npm test dos huecos que ya estaban en lo publicado. Les añadí guarda:\n- strangerKid(): un niño que da un paso o está fuera de su sitio vuelve si se acerca un niño de otro grupo. En lo publicado, Ginza con las semillas 5 y 6 deja dos niños a 0,537 u, por debajo de gap·millRoom = 0,66, en el test «los que esperan se mueven».\n- foldSwerves(): un niño que nace en kidFile o kidGather convierte en paso a un lado el desvío de un adulto que tenga a menos de sideNear, como hace makeWay. Era 1 fotograma en Nagoya 13:00, semilla 3.",
+       "parche": "scratch/npc/final13/visto-corros/corros-mill.diff (contra acbb7ab; aplica limpio con patch -p1; toca src/game/streetLife.ts y test/npcLife2.test.ts)",
+       "probadoEnCopia": "Copia en scratch/npc/final13/visto-corros/tree.\n- Comprobaciones: npx tsc --noEmit sin errores. npm test: 1212 de 1212 (la base, 1211 de 1211), con 152,7 s de CPU frente a 146,0 s en la base; el tiempo de reloj no es fiable, la carga media estaba en 60. El test nuevo tarda 6 ms. npcSweeps all: código 0, con aside, noside, home y shuttle en ok.\n- Trazas de búferes (trace.ts, 2400 fotogramas, plan real): vida y niños apagados, 0 de 288 distintos; solo niños, 171 de 288 distintos (fukuoka 10, ginza 17, kamakura 17, kawasaki 14, nagoya 15, nara 18, shinsekai 15, susukino 18, takayama 14, tokyo 17, yokohama 16; ninguno de las 21:00); vida+niños, 146 de 288.\n- Mutantes: sin la guarda del dado falla el test nuevo; sin strangerKid falla npcLife «los que esperan se mueven… sin pisarse»; sin foldSwerves falla streetOverlap «un desvío nunca se suma…».\n- Réplica, n = 112 (runs/fix-all.json): pasos por niño y minuto de 5,35 a 3,76 en total; Nara de 7,4 a 4,8; parte del tiempo andando en Nara de 0,24 a 0,17; fundidos en Nara de 0,051 a 0,030, en Tokio de 0,232 a 0,280, en Kawasaki de 0,358 a 0,417, en Ginza de 0,158 a 0,201.\n- Navegador con los mismos dados (base :5400 frente a copia :5431, comprobada por contenido): escena 1, grupo de la derecha de 9,0 a 6,0 pasos por niño y minuto y de 0,31 a 0,21 del tiempo dando pasos; fila de 7,0 a 4,0. Escena 6, grupo de 9,3 a 6,3; fila de 7,0 a 5,0. La parte tapada por personas apenas cambia: escena 1 de 0,047 a 0,043; escena 6 de 0,036 a 0,036 y de 0,051 a 0,038.\n- Los adultos también cambian (0 de 121 fotogramas idénticos), porque comparten el generador de números con la vida.",
+       "queVeriaElJugador": "Los mismos dos corros en Nara, pero en vez de salir y volver sin parar, cada niño da un paso cada ~8–9 s y el resto del tiempo se balancea, mira a un amigo, cambia el peso o marca el paso. El vaivén baja un tercio; no desaparece. Los niños tapados por el poste siguen igual: este parche no toca eso.",
+       "contratosEnRiesgo": "- Rubén: «están estáticos». Los niños que esperan dan un 30–35 % menos de pasos.\n- Contrato 1: la traza con solo niños (?npclife=off) cambia en 171 de 288 recorridos, como avisaba el encargo; con la vida y los niños apagados no cambia ninguno.\n- El apilamiento en pantalla SUBE en ciudad (Tokio +21 %, Kawasaki +16 %, Ginza +27 % por la medida aproximada), porque los niños pasan más tiempo alineados en su plaza. Hay que mirarlo con una tanda intercalada en el navegador antes de integrar.\n- Las dos guardas nuevas cambian la vida+niños (146 de 288).\n- El mundo estático (checkWorld) no lo comprobé en el navegador. El parche no toca el plan ni nada estático, y streetPlanReference y el test 5d231f7 siguen en verde.",
+       "tamano": "+46 líneas en src/game/streetLife.ts (1 línea de la regla + 2 guardas con su comentario) y +45 en test/npcLife2.test.ts (1 test).",
+       "test": "test/npcLife2.test.ts «colegiales: un niño que espera no da un paso hasta llevar SCHOOL.millForce quieto — antes, el dado del paso es un momento quieto»: llama a mill() a mano 120 veces por caso con millStill = millForce/2 y = millForce+1, en 4 estaciones. Sin el cambio falla; con él pasa en 6 ms."
+      },
+      "evidencia": [
+       "scratch/npc/final13/visto-corros/runs/base-e01/meta.json (y base-e03, base-e04, base-e06): estado de cada niño cada 0,1 s, eventos fotograma a fotograma, pruebas de píxeles; seen idéntico al de los jueces en 121 de 121 fotogramas",
+       "scratch/npc/final13/visto-corros/runs/base-all.json, fix-all.json, v2-all.json (réplica, n = 112 cada uno); tabla con tools/tab.py",
+       "scratch/npc/final13/visto-corros/tr/ (trazas base-* y tree-* con none, kids y lifekids)",
+       "scratch/npc/final13/visto-corros/runs/npmtest2.log, npmtest-base.log, sweeps-tree.log",
+       "Herramientas: tools/k.js (trazador dentro de la página + medidor de píxeles), tools/trace.mjs (captura sembrada derivada de cap.mjs), tools/kidsm.ts, an.py, mill.py, px.py"
+      ],
+      "comoSeReproduce": "cd scratch/npc/final13/visto-corros/tools && node trace.mjs 9831 http://localhost:5400 11 nara 8 0 <salida> 1 60 ; python3 an.py <salida>/meta.json ; python3 mill.py <salida>/meta.json 15 34 ; python3 px.py <salida>/meta.json 15 34",
+      "enLaRamaDeLaCalle": "No cambia. Los recuentos de vaivén de los jueces dan 62 y 62 en los dos lados. La rama solo trata a los adultos acorralados, y los dos grupos son de niños (mill, restAtEnd); en la escena 1, el lado de la rama (X) solo difiere de la base desde el fotograma 8, y por los adultos."
+     },
+     {
+      "queVieronLosJueces": "«Hay niños tapados por el poste y unos encima de otros junto a él (17–23 s)», escenas 1 y 6.",
+      "reproducido": "sí",
+      "mecanismo": "La fila del camino 18 espera hasta ≈22 s en su extremo pos 0 (restAtEnd con turnAgain = 32 s). Desde la cabina parada en el andén de Nara, el poste de la valla del corredor cae delante de ese extremo, y el travesaño cruza a los tres niños a la altura de la cara y los hombros (recorte f040). En la escena 1, fotograma 40, la plaza 1 se ve solo en 107 de 359 píxeles (70 % tapado por el poste). El velo de la regla 11 (veilRun = 2 sondas seguidas, veilProbe 0,3) deja fuera a propósito postes y travesaños, «a post or a rail the line passes by hides no body», y kLo..kHi del camino 18 abarca entero (0..5): el plan no ve ningún velo ahí.",
+      "clase": "comportamiento a propósito que se ve mal",
+      "quienes": "La fila del camino 18: plazas 0–2 en la escena 1, plazas 3–5 en las escenas 3, 4 y 6.",
+      "alcance": "Fotogramas de niño de la fila con más de la mitad tapada por lo estático (poste y travesaño), sobre el total, cuando espera / cuando anda: escena 1, 59 de 246 / 7 de 117; escena 3, 54 de 291 / 7 de 72; escena 4, 69 de 276 / 8 de 87; escena 6, 44 de 261 / 4 de 102. Media de cuerpo tapado por lo estático: 0,28–0,32. Solo lo medí en Nara.",
+      "arreglo": {
+       "descripcion": "No hice parche. Hay dos caminos y ninguno es mínimo. (i) Que restAtEnd elija como sitio de espera, dentro del tramo de niños, el punto más cercano al extremo que no deje a ningún niño detrás de un objeto fino desde la parada de cabina. Necesita preguntar al mundo por rayos en tiempo de ejecución o un dato nuevo del plan, y el plan está congelado. (ii) Que el velo cuente los postes cuando un niño va a estar quieto ahí. Eso relaja la excepción de los objetos finos del plan y cambia el plan, que está congelado. Lo dejo a decisión del integrador.",
+       "parche": "sin parche: los dos arreglos posibles tocan el plan congelado o necesitan preguntar al mundo en tiempo de ejecución",
+       "queVeriaElJugador": "Hoy: uno de los tres niños metido detrás del poste durante ~20 s y el travesaño cruzando la cara de los tres.",
+       "contratosEnRiesgo": "Contrato 2: el plan no cambia y la rejilla contesta lo mismo. Contrato 7: el velo por plaza no se relaja."
+      },
+      "evidencia": [
+       "scratch/npc/final13/visto-corros/recortes/base-e01-f040-poste.png",
+       "runs/base-e0N/meta.json, campo px (area, visStatic, visAll por niño y fotograma)"
+      ],
+      "comoSeReproduce": "El mismo trace.mjs de la escena 1; se mira px de las plazas 0–2 entre t = 9 y 30 s.",
+      "enLaRamaDeLaCalle": "No cambia: la rama no toca a los niños."
+     },
+     {
+      "queVieronLosJueces": "«dos niños fundidos en uno», «tres niños apilados» (en Nara y, por los recuentos, en otras zonas).",
+      "reproducido": "en parte",
+      "mecanismo": "Las plazas de espera de un 集合場所 se reparten en línea a lo largo de su camino, a SCHOOL.gap = 1,1 u (kidGather: pos = p0 + k·gap). Los caminos van paralelos a la vía, así que desde la cabina se ven casi de frente y los niños quedan superpuestos en pantalla aunque en el mundo estén a 1,1 u. Las filas que andan se ven igual de frente (Takayama, 37,5 u). No hay ningún camino compartido por dos grupos: en las 4 escenas de Nara cada grupo tiene su camino (274 y 18).",
+      "clase": "comportamiento a propósito que se ve mal",
+      "quienes": "Cualquier grupo que espera o fila a lo largo de un camino paralelo a la vía.",
+      "alcance": "Pares fundidos por fotograma de niño a la vista (réplica, base, n = 4 por estación): Takayama 0,774; Shinsekai 0,89; Kamakura 0,84–0,86; Kawasaki 0,36; Kanazawa 0,35; Tokio 0,23; Nara 0,051. La medida es aproximada (cajas en pantalla, no píxeles); en el navegador, en Nara, la parte tapada por otras personas es 4–8 % de media.",
+      "arreglo": {
+       "descripcion": "Propuesta sin parche: escalonar las plazas de espera en zigzag (paso a un lado validado, StreetSpots.aside, uno sí y otro no), para que de frente no queden en una sola línea. Es la opción (c) aplicada a los que esperan. Exige que mill vuelva a esa plaza escalonada y no a aside 0, y tocar los tests de mill. No lo probé.",
+       "parche": "sin parche: no hubo tiempo de probarlo con sus tests; además el parche del vaivén EMPEORA esto en ciudad, así que va junto a él",
+       "queVeriaElJugador": "Corros con los niños uno al lado de otro en vez de uno detrás de otro.",
+       "contratosEnRiesgo": "Contrato 10 (millRoom, stopRoom) y contrato 7. El rodeo a un lado solo donde el plan lo valida."
+      },
+      "evidencia": [
+       "runs/base-all.json, runs/fix-all.json (columna pares·frame/kidframe)"
+      ],
+      "comoSeReproduce": "node --experimental-strip-types tools/kidsm.ts <árbol> tools/real.json <salida> 60 ; python3 tools/tab.py <salida>",
+      "enLaRamaDeLaCalle": "No cambia."
+     }
+    ],
+    "noComprobado": [
+     "No ejecuté ?canon&capture&checkWorld en las cuatro estaciones del año con el parche. Solo toca la clase StreetLife (dinámica) y npm test, incluido worldHash, pasa entero.",
+     "No hice la tanda de 30 casos intercalada en el navegador para medir el solape entre personas, que es el medidor de la regla 13. El aumento del apilamiento en ciudad sale solo de la réplica con su medida aproximada.",
+     "Solo comprobé en el navegador 2 de las 3 estaciones pedidas (Nara, escenas 1 y 6). Tokio, Nagoya y Takayama solo están medidas con la réplica de node.",
+     "Las cifras de la réplica salen con semillas propias (mulberry 1–4), no con los dados del navegador; las del navegador salen con los dados de los jueces.",
+     "Es posible que alguna prueba aleatoria de npm test con otras semillas vuelva a destapar otros huecos que ya existían, como pasó con las semillas 5 y 6 de Ginza. Solo barrí 32 casos de streetOverlap y 12 semillas del test de los que esperan.",
+     "La variante millForce 9 la medí solo con la réplica; no tiene tests ni trazas.",
+     "El tiempo de reloj de npm test no se puede comparar con la máquina cargada (carga media de 60). Comparé tiempo de CPU: 152,7 s frente a 146,0 s.",
+     "Al terminar paré el servidor de mi copia en :5431, comprobado con lsof. No queda abierto ningún Chrome mío en 9831–9834 (pgrep vacío). El :5400 no lo toqué."
+    ],
+    "recortes": [
+     {
+      "fichero": "scratch/npc/final13/visto-corros/recortes/antes-despues-e06-t15-33.png",
+      "que": "Escena 6 (Nara 14:30, semilla 22), t = 15–33 s cada 2 s. Arriba la base publicada, abajo el parche, con los mismos dados."
+     },
+     {
+      "fichero": "scratch/npc/final13/visto-corros/recortes/antes-despues-e01-t15-33.png",
+      "que": "Escena 1 (Nara 8:00, semilla 11). Arriba la base, abajo el parche."
+     },
+     {
+      "fichero": "scratch/npc/final13/visto-corros/recortes/base-e01-f040-poste.png",
+      "que": "La fila esperando en el extremo del camino 18, detrás del poste; la plaza 1 tiene el 70 % del cuerpo tapado (escena 1, base, fotograma 40)."
+     },
+     {
+      "fichero": "scratch/npc/final13/visto-corros/recortes/base-e01-t15-24.png",
+      "que": "Escena 1 en la base, t = 15–20 s cada 0,5 s: los dos corros, uno haciendo mill a la derecha y la fila esperando junto al poste."
+     }
+    ]
+   },
+   "refutacion": {
+    "resumen": "El diagnóstico se sostiene: lo reproduje con dados míos (semilla 37 a las 8:30 y semilla 53 a las 15:30, Nara, en la base :5400). Salen los mismos dos grupos que describe el ingeniero:\n- un 集合場所 en el camino 274 (runLength 2, kLo 0 y kHi 1, linkRun −1), que en las dos semillas da exactamente 9,0 pasos por niño y minuto y pasa el 30–32 % del tiempo dando pasos;\n- una fila en el camino 18 (kLo 0 a kHi 5, linkRun −1), que está el 61–67 % del tiempo descansando en el extremo, con el 31–33 % del cuerpo tapado por el poste y el travesaño.\n\nEn lo que no se sostiene es en el arreglo. El parche no quita el vaivén: lo lleva hasta el suelo que ya pone millForce. Con la regla nueva todo paso es un paso forzado, así que cada niño da uno cada unos 5 s quieto más los 3 s que dura el paso, unos 6–7 por minuto. En el navegador, con los mismos dados, el grupo baja de 9,0 a 6,0 pasos por niño y minuto en las dos semillas, y el solape entre personas no cambia (0,051→0,048 y 0,054→0,048). En los recortes de antes y después el corro sigue recolocándose en cada fotograma de 2 s y sigue habiendo dos niños fundidos.\n\nAdemás, el parche relaja de rebote una guarda. Antes, un paso no forzado no se daba con un adulto a menos de sideNear (`force || !adultNear`). Ahora todos los pasos son forzados, así que esa guarda deja de actuar. En la réplica con mis semillas (5–8), los pasos dados con un adulto a menos de sideNear suben de 245 de 2971 (8,2 %) a 282 de 2100 (13,4 %). Suben en números absolutos aunque haya un 30 % menos de pasos. Esa fragilidad es probablemente la que destapó los dos huecos que el ingeniero tuvo que tapar con strangerKid y foldSwerves.\n\nSus cifras de comprobación sí las confirmo:\n- tsc limpio y npm test 1212 de 1212;\n- su test falla sin el parche (159 pasos de 360 antes de millForce);\n- los dos mutantes fallan donde dice;\n- trazas: 0 de 288 cambian con la vida y los niños apagados, 171 de 288 con solo niños y 146 de 288 con vida+niños.\n\nSu afirmación de que el apilamiento sube en ciudad no se repite con otras semillas: Tokio baja de 0,209 a 0,197 y el total queda en 0,263 frente a 0,263. Es ruido de la medida aproximada. Veredicto: no aplicar tal cual.",
+    "porHallazgo": [
+     {
+      "hallazgo": "Corros de colegiales de Nara que van y vienen en un tramo corto (grupo 集合場所 en el camino 274 haciendo mill; fila en el camino 18 que descansa en su extremo)",
+      "diagnostico": "se sostiene",
+      "porque": "Instrumentado fotograma a fotograma (k.js cada 0,1 s) en la base :5400 con dados distintos de los de los jueces (semilla 37 a las 8:30 y semilla 53 a las 15:30):\n- Grupo 1: kidGather en el camino 274, runLength 2 (pitch 2,5, es decir 2,5 u para 3 niños a 1,1 u), kLo 0, kHi 1, linkRun −1. Está el 100 % del tiempo esperando y da 9,0 pasos por niño y minuto en las dos semillas.\n- Grupo 2: fila en el camino 18, kLo 0 a kHi 5, linkRun −1. Descansa el 61 % (semilla 37) y el 67 % (semilla 53) del tiempo y da 5,5 y 6,5 pasos por niño y minuto.\nEs el mecanismo que describe el ingeniero, y no depende ni de la semilla ni de la hora.\nUn matiz que él no dice: con 3 niños en 2,5 u, cada paso a lo largo del tramo va forzosamente hacia un amigo (millRoom 0,66). Y como el camino va paralelo a la vía, desde la cabina eso se ve en profundidad. Por eso el «va y viene» es a la vez un «se funden».",
+      "parche": "no aplicar",
+      "parcheProbado": "Copia de acbb7ab con corros-mill.diff en scratch/npc/final13/visto-corros-ref/tree.\n- npx tsc --noEmit: sin errores.\n- npm test: 1212 de 1212 (54 s de reloj con una carga media de 45; ese tiempo no es comparable).\n- Su test nuevo sobre el árbol base falla: «159 pasos de 360 antes de millForce».\n- Mutantes: sin strangerKid falla npcLife «los que esperan se mueven…»; sin foldSwerves falla streetOverlap «un desvío nunca se suma…».\n- Trazas (trace.ts de calle-esc-3 con real.json, 2400 fotogramas): none, 0 de 288 distintas; kids, 171 de 288 (Tokio 17, Nagoya 15, Kamakura 17, Yokohama 16, Nara 18, Takayama 14, Ginza 17, Shinsekai 15, Kawasaki 14, Susukino 18, Fukuoka 10; ninguna a las 21:00); life+kids, 146 de 288. Coincide con lo que da él.\n- Navegador, mismos dados, base :5400 frente a mi copia :5432 (demostrada por contenido: strangerKid 0 frente a 3 apariciones; longitud del fuente 766425 frente a 773770):\n  · Grupo 1: 9,0 → 6,0 pasos por niño y minuto en las dos semillas; tiempo dando pasos 0,32 → 0,20 y 0,30 → 0,21.\n  · Cuerpo tapado por personas: 0,051 → 0,048 y 0,054 → 0,048; fotogramas con más del 30 % tapado: 0,062 → 0,082 y 0,082 → 0,066.\n- Réplica kidsm2.ts (la suya más un recuento de los pasos dados con un adulto a menos de sideNear), semillas 5–8, n = 112:\n  · Pasos por niño y minuto: 5,26 → 3,71.\n  · Fundidos: 0,263 → 0,263.\n  · Pasos con un adulto a menos de sideNear: 245 de 2971 (8,2 %) → 282 de 2100 (13,4 %).\n  · Distancia mínima adulto–niño: 0,95 en los dos árboles, igual a kidRoom.",
+      "queVeElOjo": "Recorte scratch/npc/final13/visto-corros-ref/recortes/zoom-s37-h85.png: semilla 37, t = 15–25 s cada 2 s; arriba la base, abajo el parche. En los dos el corro de la derecha cambia de disposición entre fotogramas, con dos niños solapados en algunos, y la fila sigue detrás del poste. No distingo cuál es el arreglo sin saberlo: el vaivén sigue ahí y solo es algo menos frecuente.",
+      "evidencia": [
+       "scratch/npc/final13/visto-corros-ref/runs/base-s37-h85/meta.json, base-s53-h155, fix-s37-h85, fix-s53-h155 (salida de mill.py y px.py, ventana t = 0–40 s)",
+       "scratch/npc/final13/visto-corros-ref/rep/base-s5-8.json y tree-s5-8.json (réplica kidsm2.ts, n = 112)",
+       "scratch/npc/final13/visto-corros-ref/tr/ (trazas base-* y tree-*: none, kids y lifekids)",
+       "scratch/npc/final13/visto-corros-ref/npmtest.log",
+       "streetLife.ts l. 3947 en la copia: `(force || !(this.lifeOn && this.adultNear(i, STREET_LIFE.sideNear)))`. Con el parche, todo paso que llega ahí es force."
+      ],
+      "efectosSecundarios": "- Relaja de hecho la guarda «no dar un paso con un adulto pasando» (adultNear a sideNear). La proporción de pasos con un adulto cerca sube de 8,2 % a 13,4 %, y su número absoluto sube de 245 a 282 aunque haya menos pasos. El contrato 10 dice que las guardas no se relajan.\n- Los pasos se vuelven periódicos: uno cada millForce más el paso, casi de metrónomo.\n- Los niños quedan un 30 % más quietos, justo lo que Rubén se quejaba de que no pasara.\n- Necesitó dos guardas nuevas para tapar huecos que destapó él mismo.\n- La traza con solo niños cambia en 171 de 288 recorridos.",
+      "loQueFalta": "El vaivén solo se quita de verdad cambiando la naturaleza del paso en un tramo tan corto. Dos opciones, sin probar:\n(1) En un 集合場所 cuyo tramo no deje sitio para un paso a lo largo sin acercarse a un amigo, solo pasos a un lado validados o ningún paso, y que el mínimo de vida lo ponga el giro o el marcar el paso, no el desplazamiento.\n(2) Que millForce cuente también los giros y el marcar el paso como «no estar quieto».\nCualquiera de las dos tiene que conservar la guarda adultNear para todo paso que no sea el forzado de verdad."
+     },
+     {
+      "hallazgo": "Niños de la fila tapados por el poste de la valla mientras descansan en el extremo del camino 18",
+      "diagnostico": "se sostiene",
+      "porque": "Con mis semillas: la parte del cuerpo de la fila tapada por lo estático es de 0,328 (semilla 37) y 0,306 (semilla 53) de media. Los fotogramas de niño con un 30 % o más tapado por lo estático son el 21,8 % y el 21,4 %, y es el poste y el travesaño. En las mismas cifras el grupo 1 tiene 0,000. Lo provoca el descanso en el extremo pos 0 (restAtEnd con turnAgain).",
+      "parche": "no hay parche",
+      "parcheProbado": "Su parche no lo toca. Con él, el cuerpo tapado por lo estático queda en 0,319 y 0,305; los fotogramas con un 30 % o más tapado, en 19,3 % y 23,5 %.",
+      "queVeElOjo": "En el recorte zoom-s37-h85.png los tres niños de la fila están junto al poste de la izquierda, con el travesaño cruzándolos, tanto en la fila de arriba (base) como en la de abajo (parche).",
+      "evidencia": [
+       "scratch/npc/final13/visto-corros-ref/runs/*/meta.json (campo px; resumen con px.py)"
+      ],
+      "loQueFalta": "No he evaluado su propuesta de cambiar el punto de espera. Me parece razonable que no sea mínima."
+     },
+     {
+      "hallazgo": "Niños «fundidos» por plazas de espera alineadas a lo largo de un camino paralelo a la vía (Takayama, Shinsekai, Kamakura) y el aumento del apilamiento en ciudad que atribuye al parche",
+      "diagnostico": "se sostiene en parte",
+      "porque": "El orden de magnitud por estación se repite con mis semillas 5–8. Fundidos en la base: Kamakura 0,91–0,95; Shinsekai 0,91–1,04; Takayama 0,56; Kanazawa 0,33–0,40; Kawasaki 0,32; Tokio 0,21; Nara 0,067.\nLo que no se repite es que el parche suba el apilamiento en ciudad: Tokio 0,209 → 0,197, Ginza 0,169 → 0,179, Kawasaki 0,320 → 0,357, total 0,263 → 0,263. Esa conclusión suya sale del ruido de la medida aproximada.\nOjo también con su n = 112: en la réplica las 8:00 y las 14:30 dan cifras idénticas en casi todas las estaciones (Nara, Tokio, Takayama, Hiroshima…), así que la muestra efectiva es de unos 56 casos distintos, no de 112.",
+      "parche": "no hay parche",
+      "parcheProbado": "Sin parche propio. La réplica de su parche, con mis semillas, aparece en el primer hallazgo.",
+      "queVeElOjo": "No lo miré en el navegador fuera de Nara.",
+      "evidencia": [
+       "scratch/npc/final13/visto-corros-ref/rep/base-s5-8.json y tree-s5-8.json"
+      ],
+      "loQueFalta": "Una tanda intercalada en el navegador con un medidor por píxeles en Takayama, Kamakura y Shinsekai."
+     }
+    ],
+    "noComprobado": [
+     "No ejecuté checkWorld en las cuatro estaciones del año ni comparé el plan en sus 12 configuraciones. El parche solo toca la clase dinámica, y streetPlanReference pasa dentro de npm test.",
+     "No ejecuté scripts/measure/npcSweeps.ts all sobre la copia.",
+     "En el navegador solo medí Nara (2 semillas propias). No hice Tokio, Nagoya ni Takayama, ni la tanda intercalada de 30 casos.",
+     "La réplica de node es aproximada (cajas, no píxeles) y usa mulberry 5–8, no los dados del navegador.",
+     "No comprobé la regla de cero asignaciones por frame con el perfilador. Por lectura, strangerKid y foldSwerves no asignan nada.",
+     "Limpieza: paré mi vite en :5432 por pid y con pkill de su línea de comando. Los Chrome 9835–9838 se cerraron solos; lsof y pgrep salen vacíos. El :5400 no lo toqué. En mi carpeta quedan dos copias de mutantes, mut-m1 y mut-m2."
+    ],
+    "otroMecanismo": "Es una causa añadida a la del ingeniero, no distinta. En el camino 274 caben exactamente 3 niños a 1,1 u en 2,5 u (kHi 1). Cada paso a lo largo del tramo va, por tanto, hacia un amigo, y como el camino es paralelo a la vía, desde la cabina eso se ve en profundidad. El vaivén y el «se funden» son el mismo gesto. Bajar la frecuencia de pasos no lo cambia; cambiar la dirección de los pasos permitida en tramos sin holgura sí podría."
+   }
+  },
+  {
+   "hallazgo": "pegados",
+   "titulo": "el adulto pegado a los niños y el trío de Takayama",
+   "diagnostico": {
+    "resumen": "Reproduje las tres escenas en el árbol publicado (:5400, demostrado por contenido: streetLife.ts y Passengers.ts servidos son idénticos byte a byte a acbb7ab). Usé la captura sembrada sin PNG y volqué el estado interno de StreetLife cada 1/12 s: 721 muestras por escena, y el `seen` coincide con el de la mirada a ciegas en 121 de 121 fotogramas en las escenas 5, 7 y 11.\n\n(A) Tokio 8:00. El «adulto morado pegado a los niños» es la plaza 14. Es un plantado del plan (STAND, spot 3717) que no se mueve en los 60 s. Está a 5,84–6,88 u del niño más cercano, que es un corro de 4 colegiales parados. En pantalla los separan entre 2 y 15 px a 1920. Es escorzo: el adulto queda ~6 u por delante de los niños en profundidad. El contrato 8 se cumple: el mínimo adulto–niño de la escena es 0,999 u, y en 60 semillas en node el mínimo es 0,952 u.\n\n(C) Nara 13:00. La «pareja superpuesta» son las plazas 5 y 6, del grupo 2: van juntas a propósito, una detrás de otra, a groupGap = 1,51 u constante durante los 60 s. Su camino (run 999) forma ~9° con el rayo de la cámara, así que en pantalla quedan a 2–4 px con sprites de 27–32 px. Es escorzo de un diseño a propósito (los acompañantes van en fila, no de lado).\n\n(B) Takayama 13:00. El «trío» son tres caminantes sueltos (6, 8 y 9, grupo −1) por el run 1021. Ese camino forma 10–13° con el rayo de la cámara: andan ~1 u/s y en pantalla avanzan ~3 px/s, de ahí que parezcan «andar sin avanzar». No van y vienen: en el árbol publicado van en el mismo sentido de t=0 a t=45. Entre t=25 y t=34 lo que se ve es escorzo, no superposición en el mundo: 6 sigue a 8 a followGap (0,92 u, 1–2 px) y 9 queda a ≥1,11 u.\n\nSí hay dos superposiciones reales en el mundo: 9 llega a 0,53 u de 6 (t≈22) y 6 atraviesa a 8 a 0,23–0,31 u (t=40,5–41,5). Las dos tienen el mismo mecanismo: un caminante se para un momento (pauseT) en el tramo del camino donde el plan no dejó ningún lado libre (aside = 0 en los spots 0–19), y quien viene detrás no puede desviarse y lo atraviesa. Es una guarda que falta (regla 13): quien se para no mira si alguien viene por su camino cuando nadie puede adelantarle. En node, con el plan del juego, ese mecanismo explica las 11 parejas ≥ 5 s (acumulados) de Takayama 13:00 en 300 casos, y además parejas ≥ 5 s en Nara 8:00, Kōyasan, Kanazawa y Yoshino.\n\nLa rama de la calle ya lo quita con otra regla: no se para nunca donde no hay lado libre. Pero esa misma regla, aislada (variante A), quita el 85 % de las paradas vistas en Takayama.\n\nPropongo un parche más estrecho, comingThrough: no pararse sin lado libre solo si un adulto que anda por ese camino hacia él llegaría antes de que acabe la parada. Resultados medidos:\n- Parejas ≥ 5 s: de 11 a 0 en 60 semillas × 8 configuraciones, y de 10 a 0 en otras 240 semillas de Takayama.\n- Tiempo total de pares a < 0,4 u: entre −4 % y −20 %, según configuración.\n- Paradas vistas: entre −0,7 % y −20 %.\n- Tokio 8:00: trazas idénticas (60 de 60), el arreglo no se dispara.\n- Trazas con la vida apagada y con solo niños: idénticas.\n- npm test: 1212 de 1212 en verde. npcSweeps: ok. tsc: limpio. checkWorld: idéntico en las 4 estaciones.\n\nEl parche no cambia lo que los jueces vieron entre t=25 y t=34 (escorzo). Y en Takayama la mayor fuente de pares a < 0,4 u sigue siendo otra, publicada y sin tocar: caminantes que atraviesan a un plantado del plan en un tramo sin lado libre (~50 % del tiempo).\n\nLo que arranqué ya está parado: dos vite en :5441 (pids 34099 y 40879) y mis Chrome en 9841/9842. :5400 sigue arriba. No toqué el repositorio.",
+    "hallazgos": [
+     {
+      "queVieronLosJueces": "Escena 7, Tokio 8:00, semilla 31, en los dos lados: «t=17–18 s y t=36–39 s: el adulto de morado está pegado a los niños» (calle japonesa), «t=25 y 28: adulto pegado a los niños» (defectos), «t=17 s y t=22 s: el adulto de morado aparece metido entre los niños».",
+      "reproducido": "sí",
+      "mecanismo": "No hay mecanismo de la vida de la calle. Es escorzo.\n\nEl adulto morado es la plaza 14: kind STAND (plantado del plan), spot 3717, row 6, grupo −1, chat 0. Está en (81,651, −2252,027) los 721 volcados de los 60 s, sin moverse, a 54,5 u del ojo.\n\nLos niños que tiene «encima» son las plazas 0–3, un corro de colegiales de pie en el run 973 (kind STAND, grupo 1, millState 0/2/4). Están a 60,4–64,2 u del ojo: unas 6 u detrás del adulto en profundidad.\n\nDistancia mundo adulto 14 – niño más cercano: mínimo 5,84 u (t=28,4) y máximo 6,88 u, en 721 muestras. En pantalla (lienzo 1920×1080): |dx| mínimo 2 px; los pies de los niños quedan 7–8 px por encima de los del adulto.\n\nNo es un apartado que espera, ni un kidHold, ni un maestro: hold=0, kidHold=0, aside=0 y teacher=0 todo el rato.\n\nLos adultos que sí se acercan a niños en esa escena son caminantes que se apartan 1 u para que pase la fila del run 1855 (plazas 103, 108, 36 y 91 con los niños 4–6): mínimo 0,999 u, a ~80 u del ojo. Respetan kidRoom (0,95).",
+      "clase": "artefacto de la captura",
+      "alcance": "Dura los 60 s de la escena: el adulto 14 es un plantado fijo y el corro de niños está quieto detrás de él.\n\nContrato 8, en la escena: mínimo adulto (no maestro) – niño 0,999 u (ak.py sobre runs/b07/dump.json).\n\nContrato 8, en node con el plan del juego, Tokio 8:00, cabina parada, 68 s, 60 semillas: kidMin 0,952 u, 0 muestras por debajo de kidRoom−0,03 (rep/b2-tokyo-8.txt).\n\nCuántas veces se alinea por escorzo un adulto delante de un corro desde la cabina: no lo medí.",
+      "arreglo": {
+       "descripcion": "Ninguno. Están a 5,8–6,9 u y la cámara los junta. No es un fallo de la vida de la calle.",
+       "parche": "sin parche: es escorzo (5,84 u mínimo en mundo, 2 px en pantalla), no una guarda que falte",
+       "queVeriaElJugador": "Lo mismo que hoy: un plantado delante de un corro de colegiales que, desde la cabina, parece pegado a ellos.",
+       "contratosEnRiesgo": "ninguno"
+      },
+      "evidencia": [
+       "scratch/npc/final13/visto-pegados/runs/b07/dump.json (721 volcados; seen idéntico al de la ciega en 121/121, cmpseen.py)",
+       "scratch/npc/final13/visto-pegados/tools/scr.py y ak.py (quién está en el recorte y la distancia mínima adulto–niño)",
+       "scratch/npc/final13/visto-pegados/recortes/e07-base-t17.png, e07-base-t28.png, e07-base-t36.png (el morado es la plaza 14, en x≈843 del lienzo)",
+       "scratch/npc/final13/visto-pegados/rep/b2-tokyo-8.txt (60 semillas, kidMin 0,952)"
+      ],
+      "comoSeReproduce": "cd scratch/npc/final13/visto-pegados && node tools/capd.mjs 9841 http://localhost:5400 31 tokyo 8 0 runs/b07 full 0 ; python3 tools/scr.py runs/b07/dump.json '[753,540,127,95]' '[17,28,36]'",
+      "quienes": "Adulto: plaza 14 (STAND del plan, spot 3717, row 6, d=54,5 u). Niños: plazas 0–3 (corro parado, run 973, grupo 1, d=60,4–64,2 u).",
+      "enLaRamaDeLaCalle": "No cambia. El adulto 14 es un plantado del plan y la rama no toca a los plantados. Los jueces lo vieron igual en X (rama) y en Y (base), y en el árbol con mi parche la escena 7 sale idéntica a la publicada (seen 121 de 121)."
+     },
+     {
+      "queVieronLosJueces": "Escena 11, Takayama 13:00, semilla 51. «Un trío de adultos (blanco, rojo, morado) camina junto a la valla pero va y viene en un tramo corto, y la figura roja se solapa con la morada» (t=15–34). «Al final (t=31–34) tres personas se funden en el centro». «La pareja que camina acaba superpuesta con otra persona varios recortes seguidos». Dos jueces prefirieron X (la rama).",
+      "reproducido": "sí",
+      "mecanismo": "Quiénes: plazas 6 (roja), 8 (morada) y 9 (blanca). Las tres son WALK, grupo −1 (tres sueltos, no un grupo), run 1021 (28 spots), dir +1 de t=0 a t=45, a 0,43, 0,37 y 0,42 spots/s.\n\nEl run 1021 forma 10–13° con el rayo de la cámara. En 10 s andan 6,2–8,3 u y en pantalla se desplazan 21–36 px (sprites de 37–42 px). De ahí el «andar sin avanzar»: es escorzo, no ir y venir. No hay ningún giro hasta t=45, cuando llega una fila de niños.\n\nEntre t=25 y t=34 no hay superposición en el mundo. 6 sigue a 8 (leadOf=8, passBy/followGap) a 0,92 u de t=26 a t=30,5: 1–2 px en pantalla. 9 queda a ≥1,11 u de 6. Lo que los jueces llaman «fundidos» son tres personas a 1–4 u a lo largo de la línea de visión.\n\nSuperposiciones reales en el mundo:\n1. t=19–22: 6 se para (pauseT) en pos 12,33. 9 viene detrás y passBy lo ve como alguien quieto (meet=2), no como líder (passBy solo sigue a quien va «going»). swerveStep no puede desviarlo porque asideAt(1021, 12,3) = 0 (los spots 0–19 del run tienen aside 0). 9 llega a 0,53 u (t=22).\n2. t=39–41: 8 se para en 19,18. 6 llega desde detrás con meet=2 y desvío 0, y lo atraviesa: 0,23–0,31 u durante ~1 s (t=40,5–41,5), con 1 px de separación en pantalla.\n\nLa guarda que falta (regla 13): en step(), al vencer nextPause, solo se mira alone(i, stopRoom), es decir, que no haya nadie a 0,9 u en ese instante. No se mira si alguien viene por el mismo camino donde no hay lado para adelantar. narrowRun no lo cubre porque el run mide 28 ≥ 6. No es la regla 17 (confinados entre el final de un camino y una fila de niños).\n\nAparte, y publicado: la plaza 10 es un plantado (STAND) a 46,9 u en el mismo tramo sin lado libre, y los caminantes que pasan lo atraviesan «as published, a moment»: 7-10, 8-10, 9-10 y 6-10 a 0,00–0,04 u, 0,7–1,4 s cada uno. Es la fuente mayor de pares en esta escena, y no la toco.",
+      "clase": "fallo de código",
+      "alcance": "Réplica node (escV.ts) con el plan del juego (real.json), cabina parada en el andén (kmh 0), 68 s, árbol publicado (acbb7ab). Pares de adultos a < 0,4 u con uno visible, muestreo 5 Hz, «≥ 5 s» = tiempo ACUMULADO.\n\nTakayama 13:00, 60 semillas:\n- 1 pareja ≥ 5 s (5,2 s acumulados; racha seguida más larga 0,8 s); 212 pares ≥ 1 s; 0 tríos (trío = tres adultos a < 0,4 u entre sí; máximo 0,4 s).\n- Tiempo total cerca: 576 s. Por causa: P= (atraviesa a uno parado que iba en su sentido) 97,8 s; Px (parado y otro de frente) 40 s; S (con un plantado) 291 s; C (cruce) 129 s.\n- Adulto–niño mínimo: 0,962 u.\n\nTakayama 13:00, semillas 61–300: 10 parejas ≥ 5 s, todas P=; máximo 7,2 s acumulados y 1,6 s seguidos.\n\nTokio 8:00, 60 semillas: 0 parejas ≥ 5 s, 25 pares ≥ 1 s, 0 tríos, kidMin 0,952.\n\nOtras configuraciones con parejas ≥ 5 s en lo publicado (60 semillas cada una): Nara 8:00 (4), Kanazawa 13:00 (3), Kōyasan 13:00 (2), Yoshino 13:00 (1), Shinsekai 13:00 (2, por otra causa).\n\nEn la escena 11: 6-8 0,04 u (t=40,75) y 6-9 0,53 u (t=22). Lo que los jueces miraron entre t=25 y t=34 es escorzo (0,92 u y 1,11 u).",
+      "arreglo": {
+       "descripcion": "comingThrough(i), llamado donde ya se llama a alone() al decidir una parada: `if (!alone(...) || comingThrough(i)) nextPause[i] = 1`.\n\nSolo actúa donde asideAt(run, pos) = 0. Recorre los WALK adultos (no niños ni maestros) del mismo run y comprueba si i está por delante de j en el sentido de j a menos de speed_j × 5 s (la parada más larga, rural o urbana) + followGap. Si es así, no se para y lo vuelve a intentar 1 s después, igual que cuando alone() falla.\n\nNi un campo nuevo, ni asignaciones, ni dados nuevos en el plan; el rng solo cambia de orden en la vida dinámica.\n\nLa variante A (no pararse nunca donde no hay lado libre: la línea que ya lleva la rama) está en variantes/A-sin-parar-sin-lado.diff. La descarto porque en Takayama baja las paradas vistas de 780 a 118.",
+       "parche": "scratch/npc/final13/visto-pegados/comingThrough-acbb7ab.diff (src/game/streetLife.ts +23/−1 y test/streetOverlap.test.ts +61; git apply limpio sobre acbb7ab, comprobado)",
+       "queVeriaElJugador": "Un caminante ya no se para delante de otro que viene por un camino sin hueco para adelantar, así que no hay quien lo atraviese. En la escena 11 con los mismos dados, en t=40,5–41 ya no hay dos figuras en una: los tres quedan separados (6 y 8 parados a 2,99 u, 9 a 3,3 u).\n\nLo que no cambia: el escorzo de t=25–34 (siguen a followGap por un camino que apunta a la cabina) y el paso a través del plantado 10. En la escena 11 el tiempo a < 0,4 u con uno en pantalla baja de 5,9 s a 5,2 s. Aparece un cruce nuevo 6-9 a 0,04 u en t=44,8: otros dados, causa C.\n\nHay algo menos de paradas en lo rural donde viene alguien: −19 % de paradas vistas en Takayama, −6 % en Nara 8:00, −3 % en Nara 13:00.",
+       "contratosEnRiesgo": "Comprobado en la copia (tree/ = acbb7ab + parche):\n- (1) Trazas de búferes (offsets+data+misc cada fotograma, hash FNV en escV.ts) idénticas a acbb7ab con OPTS=none y OPTS=kids: Takayama 13, Nara 8, Tokio 8 y Kōyasan 13, 20 de 20 cada una. El test contra streetLife-5d231f7 pasa dentro de npm test.\n- (2) El plan no se toca (planStreetSpots no cambia) y npm test incluye streetPlanReference.\n- (3) ?canon&capture&checkWorld en la copia: «Idéntico a la referencia en las cuatro estaciones, semántico y estructural».\n- (4) comingThrough solo usa números locales: cero asignaciones.\n- (8) kidMin con el parche ≥ 0,95 en las 8 configuraciones (mínimo 0,950, Kawasaki).\n- (9) npm test 1212/1212 en 52,6 s de reloj con la máquina cargada (load 12–21): ese tiempo no es comparable; el test nuevo tarda 78 ms.\n- (10) No relaja ninguna guarda; solo añade una.\n- (11) El test falla sin la guarda (mutante: «se paró con otro viniendo detrás (a 3.40 u)»).\n- (12) No hay campos nuevos.\n- npcSweeps all: exit 0.\n\nRiesgo de diseño, que decide Rubén: menos paradas en caminos rurales sin lado libre (hasta −20 % de las vistas). Además, si se integra la rama de la calle, su regla más fuerte (no pararse nunca sin lado libre) hace redundante este parche: hay que elegir una de las dos.",
+       "tamano": "1 método de 14 líneas + 1 condición; 1 test de 61 líneas que reutiliza el mundo de streetOverlap.test.ts",
+       "test": "«calle con vida: nadie se para donde no hay lado libre si alguien viene por su camino — tendría que atravesarlo (comingThrough)», en test/streetOverlap.test.ts. Tres casos sembrados (mulberry(5), Tokio, 120 fotogramas):\n- noSide con uno detrás a 2 spots → no se para;\n- noSide sin nadie → se para;\n- plan con lados libres y uno detrás → se para.\n\nCon la guarda: ok en 78 ms. Sin la guarda (mutante quitando `|| this.comingThrough(i)`): not ok, «se paró con otro viniendo detrás (a 3.40 u)».",
+       "probadoEnCopia": "Réplica node, plan del juego, cabina parada, 68 s, 60 semillas por fila; publicado → con parche:\n- Takayama 13:00: parejas ≥5 s 1→0; pares ≥1 s 212→157; tiempo a < 0,4 u 576→480 s; P= 98→0 s; Px 40→2 s; S 291→310 s; C 129→159 s; paradas vistas 780→631.\n- Takayama 13:00, semillas 61–300: parejas ≥5 s 10→0; pares ≥1 s 899→617; tiempo 2469→1979 s; paradas vistas 3018→2410.\n- Nara 8:00: 4→0; tiempo 377→330 s; paradas 961→902.\n- Nara 13:00: 0→0; tiempo 192→179 s; paradas 832→805.\n- Kōyasan 13:00: 2→0; tiempo 561→458 s.\n- Kanazawa 13:00: 3→0; tiempo 488→422 s.\n- Yoshino 13:00: 1→0; tiempo 512→423 s.\n- Kawasaki 8:00: 0→0; tiempo 393→376 s.\n- Tokio 8:00: todo idéntico, 60 de 60 trazas iguales.\n- Tríos ≥1 s: 0 en todas, antes y después.\n\nTrazas con vida que divergen: Takayama 53 de 60, Nara 8:00 37 de 60, Nara 13:00 26 de 60, Kōyasan 59 de 60, Kanazawa 51 de 60, Yoshino 58 de 60, Kawasaki 25 de 60, Tokio 0 de 60.\n\nNavegador, mismos dados: escena 7 con parche idéntica a la publicada (seen 121/121). Escena 11 diverge desde t=5 s; los recortes de antes y después están en recortes/."
+      },
+      "evidencia": [
+       "scratch/npc/final13/visto-pegados/runs/b11/dump.json (publicado; seen idéntico a la ciega Y en 121/121)",
+       "scratch/npc/final13/visto-pegados/runs/c11/dump.json (rama 5c75ed4 servida en :5441; seen idéntico a la ciega X en 121/121)",
+       "scratch/npc/final13/visto-pegados/runs/f11/dump.json y f000–f120.png (copia con el parche)",
+       "scratch/npc/final13/visto-pegados/tools/trio.py (traza de 6, 8 y 9: pos, dir, pauseT, leadOf, meetOf, swerve y distancias en u y px) y tools/pairs.py",
+       "scratch/npc/final13/visto-pegados/tools/escV.ts (réplica node: pares, causas, tríos, kidMin, paradas, hash de traza)",
+       "scratch/npc/final13/visto-pegados/rep/ (b2-*, B-*, base-*, tree-*, calle-*, x-*, npmtest-fix.txt, npcSweeps-fix.txt, checkWorld-fix.txt)",
+       "Plan real.json: run 1021 con aside = 0 en los spots 0–19 y 1 en los 20–27"
+      ],
+      "comoSeReproduce": "node tools/capd.mjs 9841 http://localhost:5400 51 takayama 13 0 runs/b11 full 0 ; python3 tools/trio.py runs/b11/dump.json '[6,8,9]' 6. Réplica: node --experimental-strip-types tools/escV.ts <árbol> takayama 13 0 1-60 (PV=1 lista las parejas ≥5 s con su causa).",
+      "quienes": "Plazas 6 (roja, row 5), 8 (morada, row 6) y 9 (blanca, row 2): caminantes sueltos (grupo −1) del run 1021. Plantado 10 (STAND, row 3) a 46,9 u, en el mismo tramo.",
+      "enLaRamaDeLaCalle": "La rama ya quita este mecanismo con otra regla: no se para nunca donde asideAt = 0 (además de penClear). En la escena 11, lado X (dump c11), nadie se para en los spots 0–19.\n\nEl escorzo sigue igual: 6 sigue a 8 a 0,92 u de t=29 a t=34, a 1–2 px. Los jueces lo vieron en los dos lados. La parada solo se traslada al tramo con lado libre: 8 se para en 20,07 y 6 lo adelanta desviándose 0,27 u, a 0,27 u de distancia (t=35).\n\nRéplica, Takayama 13:00, 60 semillas, rama: parejas ≥5 s 0; P= 1 s; Px 0; tiempo total 532 s (publicado 576).\n\nLas paradas de la rama no las medí. Las de su misma condición aislada (mi variante A) bajan de 780 a 118 vistas.\n\nEs decir: la rama sí arregla el mecanismo, no es solo suerte, pero a costa de casi todas las paradas rurales. Y no arregla lo que vieron los jueces, que es escorzo."
+     },
+     {
+      "queVieronLosJueces": "Escena 5, Nara 13:00, semilla 21, idéntica en los dos lados: «la pareja del fondo a la derecha, superpuesta (28–40 s)», «pareja del fondo a la derecha dibujada una encima de otra (s 28–44)» (deuda declarada D1).",
+      "reproducido": "sí",
+      "mecanismo": "Son las plazas 5 y 6, WALK del mismo grupo (grp 2): una pareja que va junta a propósito (company). company() coloca al acompañante en fila detrás del líder a groupGap = 0,6 spots × 2,5 = 1,5 u, en el mismo camino y con la misma velocidad. turnGroups los gira como uno solo, así que la separación es exactamente 1,50–1,51 u en las 61 muestras de 1 s de los 60 s.\n\nSu camino, run 999 (9 spots, aside = 0 en todos), forma 9,1–9,3° con el rayo de la cámara, a 52–62 u del ojo. En pantalla quedan a 2–4 px de separación con sprites de 27–32 px: uno tapa casi entero al otro.\n\nNo hay ninguna guarda implicada. Ni se paran (pauseT = 0: los grupos no se paran) ni se apartan.",
+      "clase": "comportamiento a propósito que se ve mal",
+      "alcance": "Toda pareja o trío de company va en fila a 1,5 u por su camino. Se ve «una encima de otra» siempre que el camino apunte a la cabina: aquí los 60 s de la escena. No medí con qué frecuencia ocurre en otras estaciones.\n\nEl grupo 3 de la misma escena (plazas 13, 14 y 15, run 996 de 6 spots) es el «grupo de la izquierda que va y viene». No es mi hallazgo y no lo analicé a fondo.",
+      "arreglo": {
+       "descripcion": "Ninguno. Es escorzo de una disposición a propósito (acompañantes en fila a groupGap). Ponerlos codo con codo sería un cambio de diseño, no una guarda que falta.",
+       "parche": "sin parche: es escorzo de una pareja que va junta por diseño (1,51 u constantes, 2–4 px en pantalla)",
+       "queVeriaElJugador": "Lo mismo que hoy.",
+       "contratosEnRiesgo": "ninguno"
+      },
+      "evidencia": [
+       "scratch/npc/final13/visto-pegados/runs/b05/dump.json (seen idéntico a la ciega en 121/121)",
+       "python3 tools/trio.py runs/b05/dump.json '[5,6]' 12 → 5-6: 1,50–1,51 u / 2–4 px en todas las muestras",
+       "Plan real.json: run 999 de 9 spots, aside = 0 en todos; ángulo con el rayo 9,1–9,3° (cálculo sobre el dump, de t=0 a t=10)"
+      ],
+      "comoSeReproduce": "node tools/capd.mjs 9841 http://localhost:5400 21 nara 13 0 runs/b05 full 0 ; python3 tools/scr.py runs/b05/dump.json '[707,546,165,124]' '[28,32,36,40]'",
+      "quienes": "Plazas 5 (row 3) y 6 (row 6), grupo 2, run 999, d 52–62 u.",
+      "enLaRamaDeLaCalle": "No cambia. La escena 5 sale idéntica en X e Y durante los 121 fotogramas (lo dice el preparador, y los jueces lo vieron igual en los dos lados): la pista de la rama no se dispara."
+     }
+    ],
+    "noComprobado": [
+     "La duración de npm test con la máquina en reposo: solo la medí con carga (52,6 s de reloj, load 12–21) y no medí la base en las mismas condiciones. Lo que sí tengo es un recuento: el test nuevo tarda 78 ms.",
+     "Las paradas vistas con la rama completa (5c75ed4). Solo medí su misma condición aislada (variante A: de 780 a 118 en Takayama).",
+     "Cuántas veces, en todo el anillo, un plantado queda alineado por escorzo delante de un corro de niños (A) o una pareja de company va en fila por un camino que apunta a la cabina (C). No lo medí.",
+     "Que el parche se vea en el juego (mirada a ciegas o a ojo en movimiento). Solo tengo cifras de la réplica y los recortes de la escena 11 con los mismos dados.",
+     "El parche con la cabina en marcha, más allá de dos trazas: a 30 km/h, 20 semillas, las trazas de vida con parche son iguales a las publicadas en 2 de 20 en Takayama y en 20 de 20 en Nara 8:00. No medí pares ni paradas en marcha.",
+     "La causa principal que queda en Takayama (S, caminantes que atraviesan a un plantado del plan en un tramo sin lado libre: 291 de 576 s cerca en lo publicado; la plaza 10 en la escena 11). Es comportamiento publicado («as published, a moment») y no lo toqué.",
+     "Las configuraciones dotonbori 22 y uji 8 de la tanda grande: el script de resumen falló al formatear y no las leí."
+    ],
+    "recortes": [
+     {
+      "fichero": "scratch/npc/final13/visto-pegados/recortes/e07-base-t17.png",
+      "que": "Escena 7, publicado, t=17 s, lienzo x 735–885 × 6: el adulto morado (plaza 14, plantado) delante del corro de niños 0–3, a 5,9–6,4 u en el mundo"
+     },
+     {
+      "fichero": "scratch/npc/final13/visto-pegados/recortes/e07-base-t28.png",
+      "que": "Lo mismo en t=28 (mínimo en el mundo: 5,84 u)"
+     },
+     {
+      "fichero": "scratch/npc/final13/visto-pegados/recortes/e07-base-t36.png",
+      "que": "Lo mismo en t=36"
+     },
+     {
+      "fichero": "scratch/npc/final13/visto-pegados/recortes/e11-t40.5-41-arriba-publicado-abajo-arreglo.png",
+      "que": "Escena 11, recorte de la ciega ([796,535,127,95] ×3), mismos dados. Arriba, publicado: t=40,5 y t=41, 6 atraviesa a 8 parado (0,31 / 0,23 u). Abajo, con el parche: 6 y 8 parados a 2,99 u y 9 a 3,3 u"
+     },
+     {
+      "fichero": "scratch/npc/final13/visto-pegados/recortes/e11-t22-publicado-vs-arreglo.png",
+      "que": "Escena 11, t=22. Izquierda, publicado: 9 a 0,53 u de 6 parado. Derecha: con el parche"
+     },
+     {
+      "fichero": "scratch/npc/final13/visto-pegados/recortes/e11-t40.5-publicado-vs-arreglo.png",
+      "que": "Escena 11, t=40,5. Publicado a la izquierda, con el parche a la derecha"
+     },
+     {
+      "fichero": "scratch/npc/final13/visto-pegados/recortes/e11-t41-publicado-vs-arreglo.png",
+      "que": "Escena 11, t=41. Publicado a la izquierda, con el parche a la derecha"
+     }
+    ]
+   },
+   "refutacion": {
+    "resumen": "Reproduje las tres escenas en :5400 con la captura sembrada. Mis volcados de las escenas 7 y 11 son idénticos a los del ingeniero, fotograma a fotograma (721 de 721 en b07 y b11). El parche aplicado en mi copia de acbb7ab (tree/, servida en :5442 y comprobada por contenido: el streetLife.ts servido contiene comingThrough y el de :5400 no) reproduce también su f11 en 721 de 721.\n\n(A) y (C) se sostienen: son escorzo, con las cifras que da él.\n- (A): el adulto morado es el plantado 14, quieto, a 5,84–6,88 u del corro de niños. Lo confirmé en los fotogramas en bruto de la ciega (t=17–18).\n- (C): es la pareja 5-6, del grupo 2, a 1,503–1,513 u constantes.\n\n(B) se sostiene en parte. Acierta en que t=25–34 es escorzo (6 sigue a 8 a 0,92 u) y en el mecanismo de las dos superposiciones reales (t=22 y t=40,5–41,1): alguien se para (pauseT) donde aside=0, y el de detrás lo atraviesa, porque passBy solo sigue a quien va «going» y swerveStep no puede desviarse. Pero se le escapa parte de lo que se ve como «oscilar sin avanzar»: en 45 s, 6, 8, 9 y 7 hacen 13 paradas en el run 1021 (lista de pauses.py). Ese parar y arrancar, sumado al escorzo, es lo que parece ir y venir. El parche no lo cambia a ojo: en los recortes de antes y después el trío sigue amontonado en los dos árboles.\n\nEn mi tanda (semillas 401–700, réplica escV, cabina parada) el parche lleva las parejas ≥ 5 s acumulados de causa P= a 0 en Takayama 13, Nara 8, Nara 13, Kanazawa 13 y Kōyasan 13. No toca Tokio 8:00, donde también hay 2 parejas ≥ 5 s, de causa S. Contratos limpios en mi copia: tsc limpio; npm test 1212 de 1212 en 33,4 s de reloj con carga ~7; npcSweeps exit 0; checkWorld idéntico; trazas sin vida y con solo niños idénticas.\n\nSu test, en cambio, no prueba el daño. En el caso que usa (el otro a 2 spots), sin la guarda nadie atraviesa a nadie: el mínimo es 2,70 u en 8 s. Solo comprueba que la guarda se dispara. Veredicto: aplicar con cambios en el test.",
+    "porHallazgo": [
+     {
+      "hallazgo": "(A) Tokio 8:00, escena 7, semilla 31: «un adulto pegado a los niños»",
+      "diagnostico": "se sostiene",
+      "porque": "Mi volcado de b07 en :5400 es idéntico al suyo (721 de 721). Lo comprobé con mi propio script (an.py, modo kid):\n- La plaza 14 está en un único estado los 721 volcados: k=1 (STAND), grupo −1, run 0, spot 3717, hold 0, kh 0, te 0. Tiene una sola posición.\n- Distancia al niño más cercano: 5,840–6,881 u.\n- Mínimo adulto (no maestro) – niño de la escena: 0,9994 u (la plaza 103 con el niño 5, t=17,08). Es ≥ kidRoom 0,95.\n\nEn los fotogramas en bruto de la ciega (lado Y, recorte [753,540,127,95], t=17, 18, 25, 28, 36 y 38), el morado está en x≈843 del lienzo, igual que el sx de la plaza 14. Es más grande que los niños porque está ~6 u más cerca de la cámara.\n\nCon mi medida de «pegado en pantalla» (|Δsx| ≤ 4 px y pies a ≤ 12 px) aparecen además otros adultos solapados con niños en pantalla, todos a ≥ 2,14 u en el mundo: la 92 a ≥ 6,81 u, la 95 a ≥ 7,58 u, y las 103/36/108/91 a 2,1–2,2 u. Ninguno baja de kidRoom.\n\nOtra semilla y otra hora (Tokio, semilla 77, 8:30, :5400): mínimo adulto–niño 4,33 u y ningún adulto solapado en pantalla con un niño.\n\nNo es un fallo de la vida de la calle.",
+      "parche": "no hay parche",
+      "parcheProbado": "No hay parche. Reproduje b07 en :5400 (idéntico al suyo en 721 de 721) y lancé t77 (Tokio, semilla 77, 8,5 h). Con an.py kid y scrclose.py (míos) salen las cifras de arriba.",
+      "queVeElOjo": "En mi recorte de los fotogramas de la ciega en t=17 y 18, el adulto morado tapa con el cuerpo la parte baja del corro de colegiales que tiene detrás. En t=25 y 28 aparece a su izquierda, casi tocándolos. En t=36 y 38 está más separado en pantalla. Es un plantado inmóvil delante de un corro: una superposición de profundidad, no una persona dentro del corro.",
+      "evidencia": [
+       "scratch/npc/final13/visto-pegados-ref/runs/b07/dump.json (mío; idéntico al del ingeniero en 721 de 721)",
+       "scratch/npc/final13/visto-pegados-ref/runs/t77/dump.json (Tokio, semilla 77, 8:30: mínimo adulto–niño 4,33 u)",
+       "scratch/npc/final13/visto-pegados-ref/tools/an.py y scrclose.py",
+       "scratch/npc/final13/visto-pegados-ref/recortes/e07-Y-t17-18-25-28-36-38.png"
+      ]
+     },
+     {
+      "hallazgo": "(B) Takayama 13:00, escena 11, semilla 51: el trío que se solapa y oscila sin avanzar, y las superposiciones reales 6-9 (t=22) y 6-8 (t=40,5–41)",
+      "diagnostico": "se sostiene en parte",
+      "porque": "Reproducido. Mi b11 en :5400 y mi f11 en :5442 son idénticos a los suyos en 721 de 721.\n\nEn lo que acierta:\n- 6, 8 y 9 son WALK sueltos (grupo −1) en el run 1021, todos con dir +1 de t=0 a t=45.\n- Entre t=25 y t=30 hay escorzo: 6 sigue a 8 (lead 8) a 0,92 u, con 1–2 px en pantalla.\n- Hay dos superposiciones reales en el mundo: 6-9 a 0,529 u (t=22) y 6-8 por debajo de 0,4 u de t=40,5 a 41,08, con mínimo 0,038 u.\n- El código confirma el mecanismo. passBy solo toma como líder a quien está «going» (pauseT ≤ 0, sin hold, sin crossWait). swerveStep no tiene bits en asideAt donde aside=0. Y en step solo se mira alone(stopRoom) antes de pararse.\n\nLo que le falta:\n1. El «oscilar sin avanzar» no es solo escorzo. En el run 1021 hay 13 paradas en 45 s de los caminantes 6, 8, 9 y 7: 9 en t=3,75, 22,7 y 35,9; 6 en 5,6, 18,75 y 30,6; 8 en 6,75, 20,2 y 39,0; 7 en 8,25 y 23,6. Cada uno se para cada 10–15 s en fila por un camino que apunta a la cabina, y el que va detrás alcanza al de delante. Visto a 3 px/s, ese parar y arrancar es el ir y venir. Su resumen dice «no van y vienen» y es cierto en dirección, pero no explica lo que se ve.\n2. En la escena 11 la mayor parte del tiempo a < 0,4 u es contra el plantado 10, no entre caminantes: 6-10, 8-10 y 9-10 suman 28 muestras de 1/12 s, frente a 8 de 6-8. Él lo declara, pero el parche no lo toca.\n3. Alcance, con mis semillas (401–700, réplica escV, kmh 0): en lo publicado hay parejas ≥ 5 s acumulados en Takayama 13 (12), Nara 8 (20), Nara 13 (11), Kanazawa 13 (21), Kōyasan 13 (6) y Tokio 8 (2). Todas son P= salvo las 2 de Tokio, que son S. Su «Nara 13:00: 0→0» y su «Tokio 8:00: 0» salen de 60 semillas y se quedan cortos. Racha seguida más larga: 1,6 s. Tríos ≥ 1 s: 0 en todas.",
+      "parche": "aplicar con cambios",
+      "parcheProbado": "Copia mía de acbb7ab con su diff (git apply limpio): scratch/npc/final13/visto-pegados-ref/tree.\n\nComprobaciones de contrato:\n- npx tsc --noEmit: exit 0.\n- npm test: 1212 de 1212 en verde, «duration_ms» 29,5 s y 33,4 s de reloj, con load 7–11 y la máquina compartida.\n- El test nuevo: ok en 63 ms. El mutante (sin `|| this.comingThrough(i)`) da not ok, «se paró con otro viniendo detrás (a 3.40 u)».\n- npcSweeps all: exit 0.\n- checkWorld en :5442: idéntico a la referencia en las cuatro estaciones, semántico y estructural.\n\nTrazas de búferes (escV HASH=1, semillas 401–440, base frente a parche):\n- OPTS=none: 40 de 40 idénticas en Takayama 13, Nara 8, Kōyasan 13 y Tokio 8.\n- OPTS=kids: 40 de 40 idénticas en las mismas cuatro.\n- Con vida e iguales: Takayama 6/40, Nara 8 14/40, Kōyasan 0/40, Tokio 40/40.\n\nTanda propia de 300 semillas (401–700), publicado → con parche:\n- Takayama 13: parejas ≥5 s 12→0; pares ≥1 s 1087→738; tiempo cerca 2888→2331 s; P= 513→3; C 654→755; paradas vistas 3652→2964 (−19 %).\n- Kōyasan 13: 6→0; 3234→2665 s; C 1044→1263; paradas 5611→4721 (−16 %).\n- Kanazawa 13: 21→0; 2361→2096 s; paradas −6 %.\n- Nara 8: 20→0; 1860→1608 s; paradas −5 %.\n- Nara 13: 11→0; 1152→995 s; paradas −3,5 %.\n- Kawasaki 8: 0→0; 1859→1799 s.\n- Tokio 8 y Nagoya 8: idénticos (en Tokio quedan 2 parejas S).\n- kidMin ≥ 0,95 en todas.\n\nNavegador, mismos dados: en f11 desaparece 6-8 (mínimo 1,318 u) y aparece un cruce nuevo 6-9 a 0,044 u en t=44,7–45,1 (6 muestras). Paradas en la escena: 29→20.\n\nLo que hay que cambiar: el test no ejerce el daño. Con el caso que usa (el otro 2 spots detrás) y una ventana de 8 s, sin la guarda el más cercano queda a 2,698 u: con la pausa urbana de Tokio (≤ 2,2 s) nadie llega a atravesar a nadie. Solo con 1 spot detrás hay atravesado sin la guarda (0,208 u), y 2,490 u con ella (sonda _harm, guardada en tools/_harm.test.ts.txt). El test debería ponerse a 1 spot, con ventana ≥ 6 s, y afirmar nearest ≥ 0,4 con la guarda (el mutante da 0,208).\n\nProbé también acotar la duración por la urbanidad en lugar de 5 s fijos (var/). En 300 semillas no se distingue del parche, salvo Kawasaki (pares ≥1 s 572 frente a 580), así que no lo propongo: una guarda sin efecto medible no se queda.",
+      "queVeElOjo": "Miré recortes de la ciega ([796,535,127,95] ×3), arriba lo publicado y abajo el parche:\n- t=39–42: arriba, la roja (6) se mete en la morada (8) en t=40,5–41. Abajo siguen tres figuras juntas junto a la valla, algo más repartidas.\n- t=26–34: en los dos lados la roja y la morada siguen una encima de otra a 1–3 px, por escorzo.\n- t=20–23: diferencias mínimas.\n\nEl arreglo quita un solape de un segundo, pero el trío sigue leyéndose como un grupo amontonado que para y arranca. Un juez probablemente no vería la diferencia. No vi a nadie aparecer ni irse a la vista ni a ningún niño tapado nuevo, y el mínimo adulto–niño en f11 es 0,9995 u.",
+      "evidencia": [
+       "scratch/npc/final13/visto-pegados-ref/runs/b11/dump.json y f11/dump.json + f000–f120.png (míos; idénticos a los suyos en 721 de 721)",
+       "scratch/npc/final13/visto-pegados-ref/tools/pauses.py (29 paradas en lo publicado y 20 con el parche; 13 en el run 1021 en 45 s)",
+       "scratch/npc/final13/visto-pegados-ref/rep/x/{base,tree,var}-*.txt (300 semillas, 9 configuraciones)",
+       "scratch/npc/final13/visto-pegados-ref/rep/tr/ (hashes de traza none/kids/life)",
+       "scratch/npc/final13/visto-pegados-ref/rep/npmtest.txt, npcSweeps.txt, checkWorld.txt, tsc.txt",
+       "scratch/npc/final13/visto-pegados-ref/tools/_harm.test.ts.txt (sonda: el caso del test a 2 spots no produce atravesado sin la guarda; a 1 spot sí, 0,208 u)",
+       "scratch/npc/final13/visto-pegados-ref/recortes/e11-t39-42.png, e11-t26-34.png, e11-t20-23.png"
+      ],
+      "efectosSecundarios": "Todas las cifras de esta lista son de la tanda de 300 semillas.\n- Menos paradas en lo rural: −16 % a −19 % de las vistas en Kōyasan y Takayama. Lo decide Rubén.\n- El tiempo de cruces (C) sube: +15 % en Takayama, +21 % en Kōyasan, +16 % en Nara 8. Son momentáneos y el total cerca baja.\n- Un caminante con otro detrás a menos de ~2,4 spots no se para nunca, porque la guarda reintenta cada segundo.\n- La guarda cuenta como «viene» a un j que esté parado, en hold o esperando para cruzar. Es conservadora y le quita paradas de más.",
+      "loQueFalta": "El test dirigido debe ejercer el daño: a 1 spot, con ventana ≥ 6 s, afirmando nearest ≥ 0,4 con la guarda; el mutante da 0,208 u. Además, que alguien juzgue a ojo y en movimiento si perder ~1 de cada 5 paradas rurales compensa quitar un solape que dura un segundo."
+     },
+     {
+      "hallazgo": "(C) Nara 13:00, escena 5, semilla 21: «pareja lejana dibujada una encima de otra» (D1)",
+      "diagnostico": "se sostiene",
+      "porque": "Sobre su volcado b05, con mi script (an.py, modos minpair y pair):\n- 5-6 a 1,503–1,513 u en las 721 muestras, del mismo grupo (g2) y en el run 999, a 2–4 px en pantalla, con D de 52 a 69 u.\n- groupGap = 0,6 spots (streetLife.ts:182), así que van en fila a propósito. No se paran ni se apartan.\n\nLo que no dice: la pareja va y viene por el run 999 (9 spots). En t=0 va con dir +1 en pos 0,62, en t=20 con dir −1 en 6,77, en t=40 con +1 en 0,64 y en t=60 con −1: unos 40 s de vuelta completa. El grupo 3 (13, 14 y 15, run 996 de 6 spots) hace lo mismo. Es el mismo patrón de «grupos que van y vienen en un tramo corto» que vieron los jueces en Nara, aunque no sea lo que se juzgó en esta escena.\n\nPara el solape, el escorzo está demostrado.",
+      "parche": "no hay parche",
+      "parcheProbado": "No hay parche. Releí su b05 con mis propias herramientas. No recapturé b05 (el determinismo está probado en b07 y b11, ambos 721 de 721).",
+      "queVeElOjo": "No hice recorte propio de la escena 5. Sus cifras de 2–4 px con sprites de 27–32 px implican que uno tapa casi entero al otro durante toda la escena.",
+      "evidencia": [
+       "scratch/npc/final13/visto-pegados/runs/b05/dump.json (suyo; leído con scratch/npc/final13/visto-pegados-ref/tools/an.py)",
+       "src/game/streetLife.ts:182 (groupGap 0.6) y 3499–3558 (company en fila)"
+      ],
+      "loQueFalta": "Cuántas parejas de company van en fila por caminos que apuntan a la cabina en todo el anillo. Y si el ir y venir de las parejas y tríos de grupo por runs de 6–9 spots en Nara es lo que los jueces llamaron «corros que van y vienen»: no lo medí."
+     }
+    ],
+    "otroMecanismo": "En (B) hay dos cosas que se ven en lo publicado y que el ingeniero no nombra como causa.\n\n1. El «oscilar sin avanzar» del trío es sobre todo parar y arrancar. En el run 1021 hay 13 paradas en 45 s de los caminantes 6, 8, 9 y 7: cada uno se para cada 10–15 s, en fila, por un camino que apunta a la cabina. Visto a ~3 px/s, el que se para y el que lo alcanza parecen ir y venir. El parche quita algunas de esas paradas (29→20 en toda la escena), pero el aspecto no cambia de forma apreciable.\n\n2. En la escena 11, y en Takayama en general, la mayor parte del tiempo a < 0,4 u es contra un plantado del plan en el tramo sin lado libre. passBy lo atraviesa «as published». Es la causa S: 1468 de 2888 s en 300 semillas de Takayama 13, y también la de las 2 parejas ≥ 5 s de Tokio 8:00 que el parche no toca.\n\nEn (C) la pareja y el grupo de la izquierda van y vienen por runs de 9 y 6 spots, con vuelta completa cada ~40 s. Es el mismo patrón de «grupo que va y viene en un tramo corto» que vieron los jueces en Nara.",
+    "noComprobado": [
+     "La escena 5 no la recapturé: releí su volcado b05. El determinismo de la captura sí está comprobado con b07 y b11, ambos 721 de 721.",
+     "Las parejas ≥ 5 s y las paradas con la cabina en marcha: solo medí con la cabina parada (kmh 0).",
+     "No hubo mirada a ciegas ni juicio en movimiento del parche. Solo tengo recortes de la escena 11 con los mismos dados.",
+     "Dotonbori 22: la tanda de 300 semillas terminó (el proceso salió con código 0), pero no leí ni resumí esos tres ficheros.",
+     "La duración de npm test con la máquina en reposo: medí 33,4 s de reloj con load 7–11.",
+     "No reescribí el test del parche a 1 spot: solo comprobé con una sonda que ese caso sí falla sin la guarda (0,208 u) y pasa con ella (2,490 u).",
+     "Cuántas veces en todo el anillo un plantado queda delante de un corro por escorzo (A), o una pareja de company va en fila hacia la cabina (C).",
+     "Paré mi vite (:5442) y mis Chrome (9845–9847): no queda ningún proceso mío en esos puertos y :5400 sigue arriba. No toqué el repositorio."
+    ]
+   }
+  }
+ ]
+}

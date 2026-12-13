@@ -1,30 +1,108 @@
+import { passport } from './passport'
+import { readSkyClock, saveSkyClock } from './skyClock'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { Track, TrackOffsetCurve, CatenaryCurve, HILL_PEAK, EMBANKMENT, embankmentSurface, terrainRelief, trenchPortalOffset } from './Track'
-import { Train, notchLabel, MIN_NOTCH, MAX_NOTCH, MAX_SPEED_KMH, SPEED_SCALE, OPEN_INSTANT_SECONDS, OPEN_QUICK_SECONDS, CLOSE_WINDOW_SECONDS, CLOSE_HURRY_SECONDS, RAIL_ADVISORY_KMH, type DoorActionInfo, type RailCondition } from './Train'
+import { Track, TrackOffsetCurve, CatenaryCurve, HILL_PEAK, EMBANKMENT, embankmentSurface, groundHeightAt, terrainRelief, trenchPortalOffset } from './Track'
+import { buildBallastBed, ribbonIndicesPlusFirst, nextWetness, wetMultiplier, SLEEPER_PITCH, SLEEPER_WOOD, SLEEPERS_PER_TILE, WET, type BedSample } from './trackBed'
+import { makeBallastBedTexture } from './signage'
+import { arcStarts, arcVisible, SLEEPER_ARCS } from './trackArcs'
+import { focalPixels } from './projectedSize'
+import { Train, notchLabel, MAX_NOTCH, MAX_SPEED_KMH, SPEED_SCALE, OPEN_INSTANT_SECONDS, OPEN_QUICK_SECONDS, CLOSE_HURRY_SECONDS, railAdvisoryKmh, isSharpDeparture, type DoorActionInfo, type RailCondition } from './Train'
 import { WindshieldFX } from './WindshieldFX'
-import { City } from './City'
-import { Passengers } from './Passengers'
+import { City, PLATFORM_GEOM } from './City'
+import { CCTV_AIM, CCTV_BACK, CCTV_HEIGHT, CCTV_LATERAL, CCTV_PITCH_MAX, CCTV_PITCH_MIN, CCTV_YAW_LIMIT } from './cctvMount'
+import { Passengers, type PassengerContext } from './Passengers'
+import { timeBuild } from './buildTimes'
 import { Precipitation } from './Precipitation'
-import { TrainConsist, CAB_OFFSET } from './TrainConsist'
+import { TrainConsist, CAB_OFFSET, CAR_OFFSETS, CONTACT_WIRE_Y } from './TrainConsist'
+import { TrainRide } from './trainRide'
+import { getRideMotion } from './rideSettings'
+import { controlHaptic, railHaptic, stopRideHaptics } from './rideHaptics'
+import { interpolateLoopProgress, stepAlpha } from './renderInterp'
+import { CabInterior, CAB_FRAMING } from './CabInterior'
+import { measureFraming, readHudRects, solveFraming, type Framing, type FramingInput } from './framing'
+import { requestedSectors, sectorizeWorld, setSectorsEnabled, type SectorizeReport } from './sectorize'
+import {
+  graphicsProbeSegment,
+  NOON_PORTAL_LINGER_SECONDS,
+  NOON_PROBE_LEGS,
+  NOON_PROBE_PLACES,
+  NOON_PROBE_ROUTE,
+  NOON_PROBE_SCENE,
+  NOON_TUNNEL_LANDING_UNITS,
+  noonProbeLeg,
+  noonProbeSegment,
+  probeLegPlan,
+} from './probePlan'
+import { AmbienceTrack, GROUND_NIGHT_LOOKAHEAD, GroundToneSwap, darkGroundSoak, groundToneSet, nightGroundTint } from './zoneAmbience'
+import { ATMO_UNIFORMS, HAZE_GROUND_EXTRA, HAZE_SCALE_HEIGHT, MORNING_MIST_GROUND, SUN_HAZE_TINT, atmosphereStrengths, findUnhazed, installAtmosphere, newAtmosphereInput, type AtmosphereInput } from './atmosphere'
+import { doubleFields } from './doubleFields'
+import { GlowCards, wetShownOf } from './glowCards'
+import { SODE_FRONT_GROUPS, hangSodeSigns, sodeFacadeFronts, sodeLot, type SodeFront } from './neonAtlas'
+import { ObstacleGrid, POOL_WALL_FROM, STREET_OBSTACLE_GROUPS, STREET_SOFT_GROUPS, planStreetSpots, streetBustle, streetCorridorMask, streetGroundSampler, zoneOfT } from './streetLife'
+import { fabricBlocks, getFabricLots } from './cityFabricTypes'
+import { FACADE_STOPS_UNIFORM, prepareFacadeStatic } from './facadeShader'
+import { ArtPass021, type ArtPass021Report } from './ArtPass021'
+import { ArtPass023, type ArtPass023Report } from './ArtPass023'
+import { artPlatformObstacles } from './artStations'
+import { hybridModelLodDistance, setHybridModelFocal, type HybridPassengerReport } from './HybridPassengers021'
+import { StationKit, stationKitPlan } from './StationKit'
+import { ShellClearance, recordStationKit } from './stationShells'
+import { auditShellClearance, enforceShellClearance } from './shellAudit'
+import type { StationKitReport } from './stationKitContract'
+import { NEON_SIGNS } from './Scenery'
+import { platformSound } from './platformSound'
 import type { CameraMode } from './cameraModes'
-import { PerfLog, setActivePerfLog, perfMark, perfPhase } from './PerfLog'
+import { PerfLog, setActivePerfLog, perfMark, perfPhase, perfHeadline } from './PerfLog'
+import { drawDistance } from './drawDistance'
 import { PassengerFlow, TRAIN_CAPACITY } from './PassengerFlow'
 import { Schedule, ON_TIME_TOLERANCE, LATE_TOLERANCE, type ScheduleLevel } from './Schedule'
 import { registerPool, applySeasonToPool, overcastTarget, precipProfile, type Season, type Weather, type SeasonalPool } from './Seasons'
 import { WORLD_SEED, worldStream } from './Rng'
 import { CANONICAL_SCENARIO, FORCE_CANONICAL, tagGroup, type WorldScenario } from './worldHash'
+import { GFX, activeGfxFlags } from './gfxFlags'
+import { CAB_VIEW_EVENT, getCabView, getCabViewSource } from './cabView'
+import { catenaryMasts, enforcePoleClearance, platformStops, poleClearanceReport, utilityPoles, POLE_CLEARANCE } from './poleLayout'
+import { fabricBalconies } from './cityFabricLayout'
+import { writeRenderInfo } from '../dev/renderInfo'
 import { TextureUploadWatch } from './textureWatch'
+import { startWarmup } from './warmup'
 import { Scenery } from './Scenery'
-import { DayNightCycle } from './DayNightCycle'
+import { DayNightCycle, ENVIRONMENT_ENCLOSED } from './DayNightCycle'
+import { QUALITY, renderPixelRatio } from './quality'
 import { audio } from '../audio/AudioEngine'
 import { Controls } from '../ui/Controls'
 import { UI } from '../ui/UI'
-import { STATIONS } from '../data/stations'
+import { DriveCoach } from '../ui/driveCoach'
+import '../ui/driveCoach.css'
+import { WIDE_HUD_CLASS, refitToHud } from '../ui/cabViewHud'
+import { STATIONS, nextStationIndex } from '../data/stations'
 import { getStationMelody, DOOR_CHIME_OPEN, DOOR_CHIME_CLOSE, BOARDING_DONE_CUE } from '../data/melodies'
-import { makeBallastTexture, makeScuffedPanelTexture, makeDestinationTexture, makeGroundTexture, makeTracksideWearTexture, WINDOW_DUSK_UNIFORM } from './signage'
+import { stationJingle } from '../data/jingles'
+import { makeBallastTexture, makeTracksideWearTexture, WINDOW_DUSK_UNIFORM } from './signage'
+import { setNearRowLamp } from './nearRow.ts'
+import { createTerrainMaterial, setTerrainCctv, setTerrainSeason, setTerrainSnow, warmTerrain, EMBANKMENT_UV_TILE, NO_WEAR_LATERAL } from './terrainMaterial'
+import { GROUND_TONE_FADE_FAR, GROUND_TONE_FADE_NEAR, PARCEL_CROSSINGS, TERRAIN_ALBEDO, TERRAIN_BASE, relAlbedo, writeGroundTone } from './terrainArt'
+// The shell: safe storage, the error/notice screens and the wake lock. Kept as
+// their own import lines (and the value lists below apart from the type
+// imports above) so they do not collide with edits to the lines above.
+import { writePref, readEnumPref, readFlagPref, readCountPref } from '../storage'
+import { showFatalError, graphicsLost, graphicsRestored, bootTiming } from '../boot'
+import { ScreenWakeLock } from '../boot/wakeLock'
+import { FrameLoop } from '../boot/frameLoop'
+import { SEASONS, WEATHERS } from './Seasons'
+import { CAMERA_MODES } from './cameraModes'
+import { SCHEDULE_LEVELS } from './Schedule'
+import { t, onLocaleChange } from '../i18n'
+import { tt } from '../i18n/tester'
+import { isTesterMode } from '../tester'
+import { Trackside } from './Trackside'
+import { frameDrivesAmbient, melodyStartsAfterChime } from './pauseAudio'
+import { playerSceneChange } from './probeGuard'
+import { skipRefreshesScore } from './skipScore'
+import { startsNewLap } from './lapResults'
 
-const LOOK_YAW_LIMIT = 1.7 // ~97°, enough to look out the side windows
+const LOOK_YAW_LIMIT = 1.2 // ~97°, enough to look out the side windows
 const LOOK_PITCH_LIMIT = 0.55
 
 // Fixed-timestep physics: train integration/scoring must be identical
@@ -36,30 +114,13 @@ const LOOK_PITCH_LIMIT = 0.55
 const FIXED_DT = 1 / 60
 const MAX_FRAME_DT = 0.25
 const MAX_CATCHUP_STEPS = 15
-
-// ————————————————————————————————————————————————————————————————
-// PA language. Japanese is never dropped — it IS the sound of the line — but
-// three languages per stop take ~15 s, and at line speed you pass a station
-// every ~14 s, so the announcements piled up and drifted a station or two
-// behind the train (Rubén, on the first real lap). Two languages fit inside
-// the gap. The second one follows the player's browser; the pause menu can
-// override it.
-// ————————————————————————————————————————————————————————————————
-export type PaSecondLang = 'en' | 'es' | 'off'
-const PA_LANG_KEY = 'yamanote-pa-lang'
-
-function detectSecondLang(): PaSecondLang {
-  const stored = localStorage.getItem(PA_LANG_KEY)
-  if (stored === 'en' || stored === 'es' || stored === 'off') return stored
-  return (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en'
-}
-
-/** Door-side wording per language, so every announcement really states the side. */
-function doorSidePhrases(side: 'left' | 'right'): { ja: string; en: string; es: string } {
-  return side === 'left'
-    ? { ja: '左側', en: 'left', es: 'izquierdo' }
-    : { ja: '右側', en: 'right', es: 'derecho' }
-}
+// The picture is drawn BETWEEN the last two physics states (renderInterp.ts),
+// so a frame that owes zero steps still moves and one that owes two does not
+// lurch. A gap between those two states wider than this many world units
+// cannot be one step's travel — top speed covers about half a unit — so it is
+// a jump (the tester sheet, a probe leg, a dev console) and is drawn at its
+// landing point instead of being blended across the ring.
+const INTERP_SNAP_UNITS = MAX_SPEED_KMH * SPEED_SCALE * FIXED_DT * 4
 
 const CAMERA_KEY = 'yamanote-camera'
 const SCHEDULE_KEY = 'yamanote-schedule'
@@ -81,7 +142,7 @@ const RAIL_TIP_KEY = 'yamanote-tip-rail'
 // H3: the sky with a life of its own. In AUTO mode weather fronts arrive and
 // pass on their own schedule — a Markov walk over the four states, with
 // dwell times long enough that a front feels like an EVENT and short enough
-// that an 8-minute game day usually sees one. Picking any specific weather
+// that a journey day can see several. Picking any specific weather
 // in the panel takes manual control back; the AUTO chip hands it over again.
 // ————————————————————————————————————————————————————————————————
 const FRONT_CHAIN: Record<Weather, [Weather, number][]> = {
@@ -91,10 +152,10 @@ const FRONT_CHAIN: Record<Weather, [Weather, number][]> = {
   storm: [['rain', 0.6], ['cloudy', 0.4]],
 }
 const FRONT_DWELL: Record<Weather, [number, number]> = {
-  clear: [80, 200],
-  cloudy: [60, 150],
-  rain: [70, 150],
-  storm: [45, 95],
+  clear: [180, 360],
+  cloudy: [120, 240],
+  rain: [105, 210],
+  storm: [60, 120],
 }
 /** The Kamakura coast arc of the loop (see Scenery.buildCoast) — where the sea is audible. */
 const BAY_T0 = 0.775
@@ -108,8 +169,6 @@ const DOOR_OPEN_INSTANT_POINTS = 30
 const DOOR_OPEN_QUICK_POINTS = 15
 const DOOR_CLOSE_SHARP_POINTS = 30
 /** Boarding takes longer in the rush hours: base + crowd-scaled extra. */
-/** Platform edge offset from the track centreline (City's TRACK_CLEARANCE). */
-const PLATFORM_INNER = 3
 /** Height of the driver's eye above the rail head. */
 const CAB_EYE_Y = 3.15
 /** Orbit radius of the outside view, and what it aims at. */
@@ -118,19 +177,27 @@ const EXT_FOCUS_Y = 2.8
 /** Elevation limits: never at train height, never a map view. */
 const EXT_PITCH_MIN = 0.18
 const EXT_PITCH_MAX = 0.95
+/**
+ * Where the outside view starts: a rear three-quarter, which is how you look at
+ * a train. Both properties are load-bearing and were measured, not guessed.
+ *
+ * BEHIND comes from the negative sine (the along-track term), and this flank
+ * from the negative cosine. The flank matters because a platform canopy is
+ * opaque: standing on the platform side, the camera watches a roof instead of a
+ * train. Neither flank clears every station (the door side alternates around
+ * the ring), but this one is blocked at 15 of the 30 rather than 16 — and,
+ * decisively, it is the one that leaves TOKYO clear, which is where a session
+ * begins. Raising the elevation does not help: the canopy is tall enough that
+ * every pitch in the allowed range is blocked at the same stations.
+ */
+const EXT_DEFAULT_YAW = -(Math.PI - 0.55)
 /** How far past a platform the train must get before the platform camera hands over. */
 const PLATFORM_HANDOVER_UNITS = 150
-/** Where the station's own camera hangs: high, at the back, under the canopy. */
-const CCTV_HEIGHT = 5.15
-const CCTV_LATERAL = 12.2
-const CCTV_BACK = 22
-/** Pan/tilt limits from its mount — enough to follow the platform, never enough to lose it. */
-const CCTV_YAW_LIMIT = 0.62
-const CCTV_PITCH_MIN = -0.28
-const CCTV_PITCH_MAX = 0.2
-/** Security lenses are wide; the game's normal view is not. */
-const CCTV_FOV = 84
-const NORMAL_FOV = 68
+// The station camera's mount (lateral, height, back, pan/tilt) lives in
+// cctvMount.ts: the station kit's contract keeps that view clear and has to
+// read the same numbers. The lenses (68° for the cab and the orbit, the
+// CCTV's 95°) live in framing.ts with the rule that fits the cab's to the HUD
+// on wide screens.
 /** Shared read-only up vector for camera solves — never mutated. */
 const WORLD_UP = new THREE.Vector3(0, 1, 0)
 /**
@@ -154,6 +221,31 @@ const BOARDING_CROWD_SECONDS = 5.5
 const SKIP_PENALTY_CAP = 120
 /** What the air inside the tunnel looks like — warm-dark, sodium-tinged. */
 const TUNNEL_FOG = new THREE.Color(0x16120d)
+/** Scratch for the district tint — zoneAmbience hands back plain numbers. */
+const ZONE_TINT = new THREE.Color()
+/** The open-air fog colour of this frame, kept before the tunnel overrides it: the haze the sky's band and Fuji's foot dissolve into. */
+const ATMO_HORIZON = new THREE.Color()
+/** Scratch for the haze colour toward a low sun. */
+const ATMO_SUN_TINT = new THREE.Color()
+const ATMO_INPUT: AtmosphereInput = newAtmosphereInput(GFX.air === 'legacy')
+const ATMO_STRENGTHS = { height: 0, sun: 0 }
+/**
+ * Game's numbers that are whole for whole drives and fractional after (the night, the wetness and the tunnel as
+ * shown): doubles from birth (doubleFields.ts, in the constructor). test/doubleFields.test.ts holds this list.
+ */
+export const GAME_DOUBLE_FIELDS = ['nightShown', 'wetShown', 'tunnelF', 'viewTunnelF', 'lastTunnelAudioF'] as const
+/** Colour multiplier of the plain and the embankment at full night (linear RGB). Winter keeps its own snow tint. */
+const NIGHT_GROUND: readonly [number, number, number] = [0.56, 0.55, 0.7]
+/**
+ * Share of the ground-haze layer the exterior orbit keeps. Measured effect:
+ * small — the pink veil of a dusk seen from outside is mostly the sky's own
+ * horizon band, not this layer. Kept because from 40 u up it only ever adds.
+ */
+const EXTERIOR_GROUND_HAZE = 0.35
+/** How much of a district's fog and sun tint gives way to the sunset (DayNightCycle.sunsetAir). */
+const SUNSET_DISTRICT_YIELD = 0.85
+/** Dev only: frames between two walks of the scene for fogged materials the haze missed. */
+const ATMO_ASSERT_EVERY = 240
 
 export class Game {
   private renderer: THREE.WebGLRenderer
@@ -161,8 +253,22 @@ export class Game {
   readonly scene = new THREE.Scene()
   private camera: THREE.PerspectiveCamera
   private track: Track
+  private readonly ride: TrainRide
+  private ambience: AmbienceTrack
+  private glowCards!: GlowCards
   private train: Train
   private city: City
+  private artPass021: ArtPass021
+  private artPass023: ArtPass023
+  /** The 0.2.4 railway corridor; null under `?corridor=off`. */
+  readonly trackside: Trackside | null = null
+  private stationKit: StationKit
+  /**
+   * What the station shells occupy, known before anything else is planted
+   * (stationShells.ts): the pole lines, the scatter and the corridor all ask
+   * it. Empty under `?stationkit=legacy`.
+   */
+  private shells: ShellClearance = ShellClearance.none
   private passengers: Passengers
   private scenery: Scenery
   private dayNight: DayNightCycle
@@ -170,17 +276,21 @@ export class Game {
   private windshield!: WindshieldFX
   private consist!: TrainConsist
   private cabRig!: THREE.Group
+  private cab!: CabInterior
   /**
    * Which eye the player is looking through. The train is only BUILT into the
    * world in the outside views, so the default cab view costs exactly what it
    * always did.
    */
-  private cameraMode: CameraMode = (localStorage.getItem(CAMERA_KEY) as CameraMode) || 'cab'
+  private cameraMode: CameraMode = readEnumPref(CAMERA_KEY, CAMERA_MODES.map((m) => m.id), 'cab')
   // `?canon` pins season/weather/auto to the scenario the reference hashes are
   // quoted in, so a capture cannot silently inherit whatever this browser
   // profile was last left on. See CANONICAL_SCENARIO in worldHash.
-  private season: Season = FORCE_CANONICAL ? CANONICAL_SCENARIO.season : (localStorage.getItem(SEASON_KEY) as Season) || 'spring'
-  private weather: Weather = FORCE_CANONICAL ? CANONICAL_SCENARIO.weather : (localStorage.getItem(WEATHER_KEY) as Weather) || 'clear'
+  // Stored values are validated against the real lists: an id that no longer
+  // exists used to reach `SEASONS.find(...)!` / `FRONT_CHAIN[weather]` and throw
+  // on every launch, because the bad value stays stored.
+  private season: Season = FORCE_CANONICAL ? CANONICAL_SCENARIO.season : readEnumPref(SEASON_KEY, SEASONS.map((s) => s.id), 'spring')
+  private weather: Weather = FORCE_CANONICAL ? CANONICAL_SCENARIO.weather : readEnumPref(WEATHER_KEY, WEATHERS.map((w) => w.id), 'clear')
   /** Last rain/wind levels actually pushed to the audio engine — the per-frame profile only reaches it when they have moved. */
   private lastRainAudioLevel = -1
   private lastWindAudioLevel = -1
@@ -188,60 +298,135 @@ export class Game {
   private lastTunnelAudioF = -1
   /** 0 = open air, 1 = inside the Shibuya tunnel — recomputed each frame from the cab's position. */
   private tunnelF = 0
+  /**
+   * The same factor at the EYE — what the picture (light, fog, far plane,
+   * rain curtain) reads. Only the platform view tells them apart: its camera
+   * stands on a platform while the train may be anywhere, and with the
+   * train's own factor the open-air platform at Otaru went tunnel-dark and
+   * lost its rain for the 370 units the train spends underground on its way
+   * there. Sound and everything aboard the train keep `tunnelF`.
+   */
+  private viewTunnelF = 0
   private wasInTunnel = false
   /** What the windshield overlay needs from the last precipitation profile. */
   private wsIntensity = 0
   private wsSnow = false
   /** H3 auto weather: on by default for a sky with a life of its own — off under `?canon`, where a front arriving mid-capture would move the sky under the measurement. */
-  private weatherAuto = FORCE_CANONICAL ? CANONICAL_SCENARIO.weatherAuto : localStorage.getItem(WEATHER_AUTO_KEY) !== '0'
-  private frontTimer = 50 + Math.random() * 60
+  private weatherAuto = FORCE_CANONICAL ? CANONICAL_SCENARIO.weatherAuto : readFlagPref(WEATHER_AUTO_KEY, true)
+  private frontTimer = 120 + Math.random() * 120
   /** Atmosphere-panel discovery: pulse + one hint until the player opens it once. */
-  private atmoSeen = localStorage.getItem(ATMO_SEEN_KEY) === '1'
-  private atmoTipTimer = 0
+  private atmoSeen = readFlagPref(ATMO_SEEN_KEY, false)
+  private dismissAtmo?: () => void
   private atmoTipShown = false
-  private railTipShown = localStorage.getItem(RAIL_TIP_KEY) === '1'
-  private muted = localStorage.getItem(MUTE_KEY) === '1'
+  private railTipShown = readFlagPref(RAIL_TIP_KEY, false)
+  private muted = readFlagPref(MUTE_KEY, false)
   /** Which station the perf log has already been told about — one mark per change, not per frame. */
   private lastMarkedStation = -1
   /** DayNightCycle's own starting hour, so the line starts already populated for it. */
   private readonly dayNightStartHour = 7.5
-  private paLang: PaSecondLang = detectSecondLang()
   private flow!: PassengerFlow
   private schedule!: Schedule
   /** Shown once, the first time the player cuts a boarding short. */
-  private interruptTipShown = localStorage.getItem(INTERRUPT_TIP_KEY) === '1'
+  private interruptTipShown = readFlagPref(INTERRUPT_TIP_KEY, false)
   /** Throttles the sprite refresh — the counts move slowly, the queue redraw is a DOM-free but non-trivial pass. */
   private waitingRefresh = 0
   /** Ground + embankment vertex-color pools, retinted per season alongside the vegetation. */
   private terrainPools: SeasonalPool[] = []
+  /** Nara and Nishiki's green ground in spring and summer, the release candidate's in autumn and winter (D2-4; empty under `?greentone=legacy`). */
+  private groundToneSwaps: { swap: GroundToneSwap; attr: THREE.BufferAttribute }[] = []
+  private groundMat!: THREE.MeshStandardMaterial
+  private embMat!: THREE.MeshStandardMaterial
   private ballastMat!: THREE.MeshStandardMaterial
   private wearMat!: THREE.MeshStandardMaterial
   private headlight!: THREE.SpotLight
-  private cabLight!: THREE.PointLight
   private controls: Controls
   private ui: UI
+  private readonly coach: DriveCoach
   private clock = new THREE.Clock()
   private started = false
   /** Whether the WebGL animation loop is actually spinning (false = single static frame, no rAF). */
   private running = false
+  /**
+   * three's animation loop, behind a start/stop that is safe to call from
+   * inside a frame — a bare `setAnimationLoop(null)` in there leaves a zombie
+   * rAF and doubles the tick rate on resume (boot/frameLoop.ts has the story).
+   * Stopping repaints once: the frame a paused game shows.
+   */
+  private loop = new FrameLoop(
+    { setAnimationLoop: (callback) => this.renderer.setAnimationLoop(callback) },
+    () => this.tick(),
+    () => {
+      // Not after a fatal error: the render may be the very thing that threw.
+      if (!this.fatal) this.renderOnce()
+    },
+  )
+  /** Between webglcontextlost and webglcontextrestored there is nothing to draw with. */
+  private contextLost = false
+  /** How many times that has happened to this Game — the performance log says so (see togglePerfRecording). */
+  private contextLosses = 0
+  /** «Resume» pressed while the context was lost — honoured when it comes back. */
+  private resumeOnRestore = false
+  /** The loop died on an exception and the error screen is up; nothing may restart it. */
+  private fatal = false
+  /** Held exactly while the loop runs: driving keeps the screen on, the pause menu lets the phone sleep. */
+  private wakeLock = new ScreenWakeLock()
   /** Leftover real time not yet consumed by a fixed physics step. */
   private physicsAccumulator = 0
-  private timeScale = 1
+  /**
+   * Where the picture sits between the previous physics state (0) and the
+   * latest one (1): the blend the last step() placed the world with.
+   *
+   * KEPT between frames on purpose. A camera switch while paused re-places
+   * the camera and nothing else — the consist, the headlight and the tunnel
+   * air stay where the last frame of the loop put them — so it has to land on
+   * that same frame's blend. Snapped back to 1 after each tick, that camera
+   * would sit a fraction of a step ahead of the train it is framing, and
+   * slide back by as much on the first frame after resuming.
+   *
+   * It is 1 until the loop first runs (the start screen) and again whenever
+   * step() is called by hand (the dev harness), which is what keeps those at
+   * the physics state itself.
+   */
+  private renderAlpha = 1
+  private readonly skyClock = readSkyClock(FORCE_CANONICAL)
+  private timeScale: number = this.skyClock.fixed === null ? this.skyClock.pace : 0
   private lookYaw = 0
   private lookPitch = 0
-  /** Outside-view orbit: yaw is free, pitch is fenced (see EXT_PITCH_*). */
-  private extYaw = 0.55
+  /** Outside-view orbit: yaw is free, pitch is fenced (see EXT_PITCH_*). Starts on a rear three-quarter view. */
+  private extYaw = EXT_DEFAULT_YAW
   private extPitch = 0.42
   /** Which platform the standing camera is on — it lags the train's target on purpose. */
   private platformStation = 0
+  private readonly platformMix = doubleFields({
+    level: 0, pan: 0, stationDistance: 0, trainDistance: 0,
+  }, ['level', 'pan', 'stationDistance', 'trainDistance'])
   /** Pan/tilt of the platform camera, relative to its mounted aim. */
   private platYaw = 0
   private platPitch = 0
-  private leverPivot!: THREE.Object3D
-  private destinationMat!: THREE.MeshBasicMaterial
   private lastDestinationIdx = -1
+  /** What the sectorisation pass actually did — read by the dev harness. */
+  sectorReport!: SectorizeReport
+  /** Auditable cost and scope of the 0.2.1 visual vertical slice. */
+  artReport!: ArtPass021Report
+  /** Auditable incremental cost and scope of the 0.2.3 Nara green slice. */
+  art023Report!: ArtPass023Report
+  /** RC2 station shells: what was built, retired and checked (dev: `data-stationkit`). */
+  stationKitReport!: StationKitReport
+  /** The 0.2.1 figures' budget report; null with `?npc3d` off (the default: they are not built). */
+  passengerArtReport!: HybridPassengerReport | null
+  /** Seconds since the last `data-npc` (DEV, ≤ 1 Hz). */
+  private npcReportAccum = 0
+  /** Track fractions of the station markers, for the district of the eye's zone (streetLife.zoneOfT). */
+  private streetMarkers: number[] = []
+  /** Reused every rainy frame — the windscreen's screen-space box. */
+  private readonly wsClip = { x0: -1, y0: -1, x1: 1, y1: 1 }
+  /** What the cab asks of the pane beyond the weather: frost, flare. */
+  private readonly glassState = { frost: 0, flare: 0, flareX: 0, flareY: 0, coreMul: 1 }
+  /** Blended 0..1 urbanity at the cab, refreshed each frame by f:ambience. */
+  private zoneUrbanity = 0
+  private readonly sunNdc = new THREE.Vector3()
   private lastCrossingPhase = false
-  private perf = new PerfLog()
+  private readonly perf = import.meta.env.DEV && isTesterMode() ? new PerfLog() : null
   private score = 0
   /** The transfer in progress at a stop: people cross the doorway over time, not all at once. */
   private transfer: {
@@ -256,7 +441,7 @@ export class Game {
     phase: 'waiting' | 'alighting' | 'boarding' | 'done'
   } | null = null
   private perfectStreak = 0
-  private bestScore = Number(localStorage.getItem(BEST_SCORE_KEY) ?? 0)
+  private bestScore = readCountPref(BEST_SCORE_KEY, 0)
 
   /**
    * Everything that decides WHICH world got built, for the fingerprint to
@@ -281,20 +466,36 @@ export class Game {
   }
 
   constructor(mount: HTMLElement) {
+    // Doubles from birth (doubleFields.ts): numbers that stay whole for whole drives and turn fractional at the first
+    // dusk or the first tunnel mouth. Their first fraction rewrote Game's map there, and 25–36 functions that read
+    // Game lost their optimized code in one frame (whole ring under --trace-deopt).
+    doubleFields(this as unknown as Record<(typeof GAME_DOUBLE_FIELDS)[number], number>, GAME_DOUBLE_FIELDS)
+    // QUALITY was resolved when its module loaded — before this line, which
+    // is the point: MSAA belongs to the context being created right here and
+    // cannot be changed afterwards. A new preference applies on reload.
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: QUALITY.antialias,
       powerPreference: 'high-performance',
       // Screenshot harness only (?capture): keeps the drawing buffer
       // readable for canvas.drawImage-based captures. Costs memory/perf, so
-      // never on by default — nobody plays with this flag.
-      preserveDrawingBuffer: new URLSearchParams(window.location.search).has('capture'),
+      // never on by default — nobody plays with this flag. A tester tool: a
+      // player's URL cannot switch it on, and a store build has no code for it.
+      preserveDrawingBuffer:
+        import.meta.env.DEV && isTesterMode() && new URLSearchParams(window.location.search).has('capture'),
     })
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    // One fixed ratio for the whole session (quality.ts). Never adapted at
+    // runtime: two laps are only comparable at the same ratio. `?dpr=` (dev
+    // and tester mode only, see gfxFlags) overrides it so a probe can be
+    // repeated with more pixels than the phone normally draws — that is how
+    // headroom gets measured instead of assumed.
+    this.renderer.setPixelRatio(GFX.dpr ?? renderPixelRatio())
     // Mobile GPUs dither blended gradients by default (GL_DITHER is on unless
     // someone turns it off), which speckled the soft cloud sprites into visible
     // static on phones. A no-op on desktop GPUs.
-    this.renderer.getContext().disable(this.renderer.getContext().DITHER)
-    this.renderer.shadowMap.enabled = true
+    this.applyOwnGlState()
+    // 'low' has no shadow pass at all. The sun's own castShadow is gated on
+    // the same field (DayNightCycle), so nothing is left asking for a map.
+    this.renderer.shadowMap.enabled = QUALITY.shadows
     // PCFShadowMap explicitly: PCFSoftShadowMap is deprecated in three 0.185
     // and the renderer silently swaps it for exactly this, warning as it goes.
     // Same pixels as before — we simply stop believing we have soft shadows.
@@ -311,10 +512,11 @@ export class Game {
     // A single generic, soft-lit environment map so metallic materials (rails,
     // signage frames, towers) pick up plausible reflections instead of
     // flat black — generated once, never regenerated per Marco's perf budget.
-    const pmrem = new THREE.PMREMGenerator(this.renderer)
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    // (The one exception is a restored GL context: see buildEnvironment.)
+    this.buildEnvironment()
+    // 0.15 is the night (and tunnel) value; under a high sun DayNightCycle
+    // trims it every frame so the shade is lit by the sky, not by a room.
     this.scene.environmentIntensity = 0.15
-    pmrem.dispose()
 
     // Near plane at 0.3 (nearest cab prop sits ~0.5 away): 3x the depth
     // precision of the old 0.1, which is what made distant geometry shimmer.
@@ -322,8 +524,22 @@ export class Game {
     this.scene.add(this.camera)
 
     this.track = new Track()
+    this.ride = new TrainRide(this.track)
+    this.streetMarkers = STATIONS.map((_, s) => this.track.markerFor(s).tFraction)
+    // The ring's air: each station marker carries its district's atmosphere
+    // profile, and step() blends between them as the train moves.
+    this.ambience = new AmbienceTrack(
+      this.track.stationMarkers.map((m) => ({ tFraction: m.tFraction, district: STATIONS[m.index].theme.district, id: STATIONS[m.index].id })),
+    )
     this.train = new Train(this.track, {
-      onDepartAnnounce: (_cur, next) => this.handleDepartAnnounce(next),
+      onDepartAnnounce: (cur, next) => {
+        // The timetable changes target exactly when the train does: here,
+        // with the doors shut and the train released — see Schedule.depart.
+        this.schedule.depart(next)
+        if (startsNewLap({ kind: 'departed', from: cur })) this.ui.clearStationResults()
+        this.handleDepartAnnounce(next)
+        this.applyRailCondition(next)
+      },
       onArrivingAnnounce: (idx) => {
         perfMark('arriving')
         this.handleArrivingAnnounce(idx)
@@ -339,7 +555,9 @@ export class Game {
           BOARDING_BASE_SECONDS,
           BOARDING_BASE_SECONDS + BOARDING_CROWD_SECONDS * 2.2,
         )
-        this.transfer = {
+        // rate and carry are fractions from the first stop on: doubled from birth so the first one does not
+        // rewrite the transfer's map under the functions that read it (doubleFields.ts).
+        this.transfer = doubleFields({
           station: idx,
           alightLeft: plan.toAlight,
           boardLeft: plan.toBoard,
@@ -349,54 +567,93 @@ export class Game {
           // enough that a rushed one visibly does not.
           rate: Math.max(6, moving / Math.max(2.5, this.train.boardingSeconds * 0.72)),
           carry: 0,
-          phase: 'waiting',
-        }
+          phase: 'waiting' as const,
+        }, ['rate', 'carry'])
         const gained = this.applyScore(result.grade)
-        this.ui.showStopToast(idx, result, gained)
+        // Diagnostics drive the same train. Only the player's own arrivals
+        // get a stamp, and a jump breaks the three-stop introductory service.
+        const driving = this.started && !this.probe && !FORCE_CANONICAL
+        const stamp = driving ? passport.record(idx, result.grade) : null
+        this.ui.showStopToast(idx, result, gained, driving && passport.latestMilestone > 0, stamp?.improved)
         this.ui.setStationResult(idx, result.grade)
         // Punctuality is scored separately from stopping accuracy: they are
         // two different skills and conflating them hides which one you failed.
-        const delay = this.schedule.arrive(idx)
+        const beforeTime = this.score
+        const delay = this.schedule.arrive(idx, this.train.boardingSeconds)
         if (delay <= ON_TIME_TOLERANCE) {
           this.score += ON_TIME_POINTS
         } else if (delay > LATE_TOLERANCE) {
           this.score = Math.max(0, this.score - Math.min(LATE_PENALTY_CAP, Math.round((delay - LATE_TOLERANCE) * LATE_PENALTY_PER_SECOND)))
         }
-        this.ui.setScore(this.score, this.bestScore, this.perfectStreak)
-        this.ui.showPunctualityToast(delay)
+        this.commitScore()
+        this.ui.showPunctualityToast(delay, this.score - beforeTime)
       },
       onMissed: (idx) => {
+        passport.interrupt()
         perfMark('missed')
+        // The train moves its target on as this returns; the timetable goes
+        // with it, or the chip spends the whole next segment measuring
+        // against the platform that was skipped.
+        this.schedule.depart((idx + 1) % STATIONS.length)
+        const streakBefore = this.perfectStreak
         this.perfectStreak = 0
         // Skipping is not free any more: the platform's crowd stays (and
         // grows), and the riders who wanted this station are still aboard.
         const skipped = this.flow.skip(idx)
+        const beforeSkip = this.score
         const penalty = Math.min(SKIP_PENALTY_CAP, Math.round(skipped.stranded * 0.5 + skipped.carried * 1.5))
-        if (penalty > 0) {
-          this.score = Math.max(0, this.score - penalty)
-          this.ui.setScore(this.score, this.bestScore, 0)
-        }
-        this.ui.showSkipToast(idx, skipped.stranded, skipped.carried, penalty)
+        if (penalty > 0) this.score = Math.max(0, this.score - penalty)
+        if (skipRefreshesScore(penalty, streakBefore)) this.commitScore()
+        this.ui.showSkipToast(idx, skipped.stranded, skipped.carried, this.score - beforeSkip)
+        if (startsNewLap({ kind: 'missed', station: idx })) this.ui.clearStationResults()
         this.ui.setStationResult(idx, 'missed')
+        // Train moves its target only AFTER this callback (railAdvisory.test.ts
+        // pins that order): the station now being run at is the next one.
+        this.applyRailCondition(nextStationIndex(idx))
       },
       onDoorsOpen: (idx, info) => this.handleDoorsOpen(idx, info),
-      onBoardingComplete: () => audio.playMelody(BOARDING_DONE_CUE, 'attention', 0.4),
-      onCloseHurryUp: () => this.handleDoorsClosingWarning(),
-      onDoorsClose: (idx, info) => {
-        this.schedule.depart(this.train.targetStationIndex === idx ? (idx + 1) % STATIONS.length : this.train.targetStationIndex)
-        this.handleDoorsClose(info)
+      onBoardingComplete: () => {
+        this.closeAtmoTip()
+        audio.playMelody(BOARDING_DONE_CUE, 'attention', 0.4)
       },
+      onCloseHurryUp: () => this.handleDoorsClosingWarning(),
+      onDoorsClose: (_idx, info) => this.handleDoorsClose(info),
     })
-    this.city = new City(this.scene, this.track)
-    this.flow = new PassengerFlow(this.dayNightStartHour)
+    // Which stations wear a StationKit shell is decided before City builds the
+    // platforms: it must leave out the legacy props each shell replaces.
+    const kitPlan = stationKitPlan()
+    // …and every recipe is RECORDED here, once, before anything else is
+    // planted: the pieces are cheap numbers (no mesh yet), and they are what
+    // the pole lines, the trees, the houses, the city blocks and the corridor
+    // must keep clear of. StationKit fuses these same records further down.
+    const kitRecords = recordStationKit(this.track, kitPlan, GFX.boardingMarks)
+    this.shells = ShellClearance.fromRecords(this.track, kitRecords)
+    this.city = new City(this.scene, this.track, kitPlan, this.shells)
+    // A board painted on the move (a train that never dwells) is uploaded at once, not on the frame it enters the view.
+    this.city.useSignUploader(this.renderer)
+    this.flow = new PassengerFlow(this.skyClock.fixed ?? this.dayNightStartHour)
     this.schedule = new Schedule(
       this.track,
       MAX_SPEED_KMH * SPEED_SCALE,
-      (localStorage.getItem(SCHEDULE_KEY) as ScheduleLevel) || 'normal',
+      readEnumPref<ScheduleLevel>(SCHEDULE_KEY, SCHEDULE_LEVELS.map((l) => l.id), 'normal'),
     )
     this.passengers = new Passengers(this.scene, this.track, this.camera)
-    this.scenery = new Scenery(this.scene, this.track)
+    // What stands on each platform (columns, benches, posts): the waiting crowd's steps and strolls route round it —
+    // the kit's pieces, and what ArtPass021/023 plant at Susukino, Nishiki and Nara, recorded from their own recipes.
+    this.passengers.setPlatformObstacles(
+      kitRecords.map((r) => ({ index: r.entry.index, pieces: r.rec.lod0 })),
+      artPlatformObstacles(),
+    )
+    this.passengerArtReport = this.passengers.hybridReport
+    this.scenery = new Scenery(this.scene, this.track, this.shells)
+    this.artPass021 = new ArtPass021(this.scene, this.track)
+    this.artReport = this.artPass021.report
+    this.artPass023 = new ArtPass023(this.scene, this.track)
+    this.art023Report = this.artPass023.report
+    this.stationKit = new StationKit(this.scene, this.track, kitRecords, this.city.retiredLegacy)
+    this.stationKitReport = this.stationKit.report
     this.dayNight = new DayNightCycle(this.scene)
+    if (this.skyClock.fixed !== null) this.dayNight.timeOfDay = this.skyClock.fixed
     this.consist = new TrainConsist(this.scene, this.track)
     this.buildTrackVisual()
     this.buildCabRig()
@@ -404,62 +661,129 @@ export class Game {
 
     // Registered once, here, so the upload watch is already tracking them long
     // before anyone presses record — that is what keeps its baseline honest.
-    this.city.collectSignTextures(this.uploadWatch)
-    this.uploadWatch.watch(this.destinationMat.map)
+    if (this.uploadWatch) this.city.collectSignTextures(this.uploadWatch)
+    // The draw-distance pass runs before the frame's camera solve; a CUT
+    // (teleport, change of view, the platform camera handing over) is caught
+    // again here, before three collects what to draw — and so are the frames
+    // drawn outside the loop.
+    // …and the station shells' LOD, by projected size, for whichever camera is
+    // about to draw — the loop, a paused frame, the capture harness alike.
+    this.scene.onBeforeRender = (renderer, _s, camera) => {
+      drawDistance.beforeRender(camera)
+      this.scenery.beforeRender(camera) // D2-3: groves past the fog (Scenery.beforeRender)
+      this.trackside?.beforeRender(renderer, camera)
+      this.stationKit.beforeRender(camera, renderer.domElement.height)
+    }
+    // The corridor goes in LAST among the static world (after the track, the
+    // cab and the headlight): appended at the end of the traversal, it keeps
+    // every existing key of the structural fingerprint where it was.
+    this.trackside = GFX.corridor ? new Trackside(this.scene, this.track, this.shells) : null
+    // D5-4: the 袖看板 of the loud streets, fused into the neon mesh Scenery
+    // built (same draw), BEFORE the shell audit checks the world and the
+    // halos read it back; and the street's spots, asked of the world as built.
+    if (GFX.sodeKanban || GFX.streetLife) timeBuild('street', () => this.buildStreetNight())
+    // The static world is complete: does any of it stand inside a station
+    // shell? Each builder asked before planting; this checks what they built
+    // (the catenary, the utility line, the scatter, the landmark props), so a
+    // builder that forgets to ask is caught at load, not by a reviewer.
+    if (import.meta.env.DEV && this.shells.shells.length > 0) {
+      const audit = auditShellClearance(this.scene, this.shells)
+      // `refused`: what the scatter rolled and did not plant because a shell
+      // stands there — the size of the hash change, by group.
+      document.documentElement.dataset.shellClearance = JSON.stringify({ ...audit, refused: { ...this.scenery.shellRefusals, ...this.city.shellRefusals } })
+      enforceShellClearance(audit, true)
+    }
 
+    // AFTER every builder has finished: the night halos read the lit fixtures'
+    // instance positions back from the tagged pools (a post-pass, no new dice),
+    // and the sectorizer cuts the ring. Order between the two is free — the
+    // halos are dynamic and the sectorizer skips them.
+    this.glowCards = new GlowCards(this.scene, NEON_SIGNS.map((d) => d.fg), { pools: GFX.sodeKanban })
+    // Only when asked for with `?sectors=N`. Cutting the ring's pools into
+    // angular sectors is the experiment that buys the graphics budget for what
+    // comes next; leaving it behind a flag is what makes it measurable against
+    // the world exactly as it is today.
+    // A tester tool as well, and for a sharper reason than tidiness: with the
+    // pieces live, a season change repaints pools that are not the ones being
+    // drawn (see setSectorsEnabled), so `?sectors=6` on the public URL was a
+    // visual bug anyone could switch on.
+    this.sectorReport = sectorizeWorld(this.scene, {
+      sectors: import.meta.env.DEV && isTesterMode() ? requestedSectors() : 1,
+    })
+    
     this.controls = new Controls(mount, {
-      onNotchChange: (n) => this.train.setNotch(n),
+      onNotchChange: (n) => {
+        // The detent is the sound of the handle the cab now visibly moves.
+        audio.notchDetent(n, this.train.notch)
+        this.train.setNotch(n)
+      },
       onLook: (dx, dy) => this.handleLook(dx, dy),
     })
+    this.coach = new DriveCoach(mount, this.track, FIXED_DT, FORCE_CANONICAL)
     this.ui = new UI(mount, {
+      onReplayCoach: () => {
+        this.closeAtmoTip()
+        this.coach.replay()
+      },
       onStart: () => this.start(),
       onPauseToggle: (p) => this.setPaused(p),
-      onTimeScaleChange: (s) => (this.timeScale = s),
-      onTimeSet: (hour) => (this.dayNight.timeOfDay = hour),
+      onTimeScaleChange: (pace) => this.byPlayer(() => {
+        if (pace) this.skyClock.pace = pace
+        this.timeScale = pace ?? (this.timeScale === 0 ? this.skyClock.pace : 0)
+        this.syncSkyClock()
+      }),
+      onTimeSet: (hour) => this.byPlayer(() => {
+        this.dayNight.timeOfDay = hour
+        this.syncSkyClock()
+        this.previewAtmosphere()
+      }),
       onDoorAction: () => this.handleDoorButton(),
-      onSeasonSet: (s) => {
+      onSeasonSet: (s) => this.byPlayer(() => {
+        if (this.season === s) return
         this.season = s
-        localStorage.setItem(SEASON_KEY, s)
+        writePref(SEASON_KEY, s)
         this.applyAtmosphere()
-        if (!this.running) this.renderOnce()
-      },
-      onCameraSet: (m) => this.setCameraMode(m),
+        this.previewAtmosphere()
+      }),
+      onCameraSet: (m) => this.byPlayer(() => this.setCameraMode(m)),
       onScheduleLevelSet: (level) => {
         this.schedule.setLevel(level, this.track, MAX_SPEED_KMH * SPEED_SCALE)
-        localStorage.setItem(SCHEDULE_KEY, level)
+        writePref(SCHEDULE_KEY, level)
         this.ui.setScheduleLevel(level)
-      },
-      onPaLangSet: (lang) => {
-        this.paLang = lang
-        localStorage.setItem(PA_LANG_KEY, lang)
       },
       onTeleport: (idx) => this.teleportToStation(idx),
       onPerfToggle: () => this.togglePerfRecording(),
-      onProbeStart: () => this.startProbe(),
-      onPerfExport: () => (this.perf.frames > 0 ? this.perf.export() : PerfLog.stored()),
+      onProbeStart: () => this.startProbe('sectors'),
+      onGraphicsProbeStart: () => this.startProbe('graphics023'),
+      onNoonProbeStart: () => this.startProbe('noon'),
+      onPerfExport: () => import.meta.env.DEV && this.perf ? (this.perf.frames > 0 ? this.perf.export() : PerfLog.stored()) : '',
       onPerfClear: () => {
+        if (!import.meta.env.DEV || !isTesterMode()) return
         PerfLog.clearStored()
         this.pushPerfState()
       },
-      onWeatherSet: (w) => {
+      onJingleAudition: (stationId, source) => this.auditionStation(stationId, source),
+      onJingleAuditionStop: () => { if (import.meta.env.DEV && isTesterMode()) audio.stopAudition() },
+      onWeatherSet: (w) => this.byPlayer(() => {
         // Picking a specific weather takes the sky back from the director.
         this.setWeatherAuto(false)
         this.applyWeather(w)
-        if (!this.running) this.renderOnce()
-      },
-      onWeatherAutoSet: () => {
-        this.setWeatherAuto(true)
-        // Something should visibly happen soon after handing over the sky.
-        this.frontTimer = 6 + Math.random() * 14
-      },
+        this.previewAtmosphere()
+      }),
+      onWeatherAutoSet: () => this.byPlayer(() => {
+        this.setWeatherAuto(!this.weatherAuto)
+        // Let the chosen weather settle before the next front rolls in.
+        this.frontTimer = 120 + Math.random() * 120
+      }),
       onMuteToggle: (m) => {
         this.muted = m
-        localStorage.setItem(MUTE_KEY, m ? '1' : '0')
+        writePref(MUTE_KEY, m ? '1' : '0')
         audio.setMuted(m)
       },
       onAtmoOpened: () => {
+        this.closeAtmoTip()
         this.atmoSeen = true
-        localStorage.setItem(ATMO_SEEN_KEY, '1')
+        writePref(ATMO_SEEN_KEY, '1')
       },
     })
 
@@ -472,42 +796,170 @@ export class Game {
     this.ui.setMuted(this.muted)
     this.ui.setWeatherAuto(this.weatherAuto)
     this.ui.setAtmoPulse(!this.atmoSeen)
+    this.ui.setSkyClock(this.skyClock.pace, this.timeScale === 0)
     this.applyAtmosphere()
 
     window.addEventListener('resize', () => this.onResize())
     // iOS can move the VISUAL viewport (toolbar collapse, PWA chrome)
     // without firing a window resize — track it explicitly (RC gate item).
     window.visualViewport?.addEventListener('resize', () => this.onResize())
+    // Pause → Cab view (cabView.ts): a new lens, nothing else. Re-measures the
+    // HUD and re-solves the framing; no onResize, so no renderer.setSize and
+    // no reallocated buffers (D4-1, Marco).
+    window.addEventListener(CAB_VIEW_EVENT, () => {
+      this.applyProjection(true)
+      if (!this.running) this.renderOnce()
+    })
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'KeyP') this.togglePerfRecording()
+      // One press, one act. Both keys are toggles: held past the system's
+      // repeat delay, D opened the doors and shut them again on the boarding
+      // it had just started (and P started and stopped the recording).
+      if (e.repeat) return
+      // P starts and stops the frame-time recording: a tester tool, like the
+      // block in the pause menu it mirrors.
+      if (import.meta.env.DEV && e.code === 'KeyP' && isTesterMode()) this.togglePerfRecording()
       if (e.code === 'KeyD') this.handleDoorButton()
     })
-    // The render loop freezes on its own when the tab hides, but audio does
-    // not — silence everything in the background and pick back up on return.
-    document.addEventListener('visibilitychange', () => {
-      audio.setBackgrounded(document.hidden)
+    if (import.meta.env.DEV) onLocaleChange(() => this.pushPerfState())
+    // Leaving the page is a PAUSE, not just silence. This used to only mute:
+    // rAF freezes by itself while the tab is hidden, so the simulation simply
+    // carried on from where it was the moment the player came back — after a
+    // phone call or a notification, with the train at line speed, the notch
+    // still set and a platform arriving. Going through the pause menu stops
+    // the loop for real (nothing advances in the background, and resuming
+    // discards the stale clock interval, so there is no jump of dt either),
+    // and it is where the player finds themselves on return: they decide when
+    // the train moves again.
+    //
+    // Through the UI rather than setPaused() directly — the menu owns the
+    // paused flag, and a loop stopped behind its back would leave a HUD that
+    // looks live over a train that is not. Like any pause, this abandons a
+    // probe in progress (see setPaused); the wake lock is what keeps a probe
+    // from being interrupted by the screen locking in the first place.
+    const onHidden = () => {
+      audio.setBackgrounded(true)
+      if (this.started) this.ui.openPauseMenu()
+    }
+    const onShown = () => {
+      // Behind the error screen there is nothing to wake up.
+      if (this.fatal) return
+      audio.setBackgrounded(false)
+      // The system drops a wake lock whenever the page hides. A no-op unless
+      // the loop is (still) meant to be running.
+      this.wakeLock.reacquire()
+      // Nobody repaints a stopped loop, and a browser is free to discard a
+      // hidden canvas: the start screen and the pause menu get a fresh frame.
+      if (!this.running) this.renderOnce()
+    }
+    document.addEventListener('visibilitychange', () => (document.hidden ? onHidden() : onShown()))
+    // pagehide/pageshow cover what visibilitychange misses on WebKit: a page
+    // parked in (and revived from) the back/forward cache. Both handlers are
+    // idempotent, so the usual double delivery costs nothing.
+    window.addEventListener('pagehide', onHidden)
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) onShown()
+    })
+
+    // The GL context can be taken away — phones do it to a backgrounded page
+    // under memory pressure. three restores its OWN state when it comes back;
+    // everything else about the moment was unhandled: render() returns
+    // silently on a lost context while tick() kept driving, so the train ran
+    // blind, scoring and announcing stations behind a frozen frame.
+    const canvas = this.renderer.domElement
+    canvas.addEventListener('webglcontextlost', (e) => {
+      // three calls this too — without it the browser never restores — but
+      // our recovery must not hang on another module's listener.
+      e.preventDefault()
+      this.contextLost = true
+      this.contextLosses++
+      if (this.started) this.ui.openPauseMenu()
+      graphicsLost()
+    })
+    canvas.addEventListener('webglcontextrestored', () => {
+      // Listeners run in registration order and three registered its own in
+      // the renderer's constructor, so by now it has rebuilt its state on the
+      // new context and rendering works again. What three cannot know about is
+      // ours to put back.
+      try {
+        this.applyOwnGlState()
+        this.buildEnvironment()
+      } catch (err) {
+        // A context that came back unusable. Stay "lost": the notice is still
+        // up and turns into a request to reload on its own.
+        console.error('[webgl] could not restore the game\'s GL state', err)
+        return
+      }
+      this.contextLost = false
+      graphicsRestored()
+      // If the player pressed «resume» while the context was gone, that wish
+      // was parked (see setRunning). Otherwise the loop is stopped and nobody
+      // else would repaint the pause menu's backdrop.
+      if (this.resumeOnRestore) this.setRunning(true)
+      else this.renderOnce()
     })
     this.pushPerfState()
-    this.ui.setPaLang(this.paLang)
+    // The HUD's markup says "MEJOR 0"; a returning player's record should be
+    // there from the first frame, not from their first stop.
+    this.ui.setScore(this.score, this.bestScore, 0)
     this.ui.setScheduleLevel(this.schedule.level)
+    // Every facade pool gets its per-building answer NOW, before anything is drawn (D5-2's aFacStatic):
+    // setCameraMode below is the scene's first render, and a pool answered inside its own first draw is
+    // held out of that draw — the first picture of the game came out without towers, fabric or houses.
+    prepareFacadeStatic(this.scene, this.renderer)
     this.setCameraMode(this.cameraMode)
     this.onResize()
     this.updateCameraFromTrain()
+    // The haze's uniforms (atmosphere.ts) go to every fogged material NOW:
+    // after the last builder, before the first program is linked. A material
+    // made later must call withAtmosphere() itself — the dev assert in
+    // writeAtmosphere() names it if it does not.
+    installAtmosphere(this.scene)
     // No animation loop yet: the start screen is a single static render, not
     // a spinning render loop burning battery behind the overlay. tick()
     // proper only starts once the player actually taps "start".
     this.renderOnce()
+    // LAST, once every builder has added its objects and the start-screen
+    // frame exists: link each light-signature variant of every shader now, in
+    // slices behind the overlay, instead of on the frame that first needs it
+    // (dusk, the tunnel mouth, the first closed sky). `warmupReady` in
+    // warmup.ts is what a loading screen waits for.
+    startWarmup({
+      renderer: this.renderer,
+      scene: this.scene,
+      camera: this.camera,
+      sun: this.dayNight.sunLight,
+      headlight: this.headlight,
+      // The rainy-day passenger sheet: baked AND uploaded here, so the first
+      // front of the ride swaps a texture that is already on the GPU.
+      textures: () => [this.passengers.prebakeWet()],
+      busy: () => this.running,
+    })
   }
 
-  /** Japanese plus the player's language — see the PA note at the top of the file. */
-  private paSegments(ja: string, en: string, es: string) {
-    // 'off' keeps the chime and the PA bed and speaks nothing — the station
-    // still announces itself, it just does not talk.
-    if (this.paLang === 'off') return []
-    return [
-      { lang: 'ja' as const, text: ja },
-      this.paLang === 'es' ? { lang: 'es' as const, text: es } : { lang: 'en' as const, text: en },
-    ]
+  /**
+   * GL state three does not manage, so a restored context comes back without
+   * it. Applied at construction and again on webglcontextrestored.
+   */
+  private applyOwnGlState() {
+    const gl = this.renderer.getContext()
+    gl.disable(gl.DITHER)
+  }
+
+  /**
+   * The environment map is a PMREM render target: it has no image three could
+   * re-upload, so after a context loss it is an empty texture and every
+   * metallic surface reflects black for the rest of the session. Regenerating
+   * costs a visible hitch (a few shader compiles and cube renders), which is
+   * why it happens exactly twice in the worst case — at start-up, and when a
+   * context comes back, behind the pause menu.
+   */
+  private buildEnvironment() {
+    const pmrem = new THREE.PMREMGenerator(this.renderer)
+    // 64 px a face (LUZ-1/PRE-5): the room is a soft blur sampled by rough
+    // metals, and 256 px bought ~6 MiB of RGBA16F for detail nobody can see
+    // through a roughness above 0.3. `?light=legacy` keeps 0.2.3's 256.
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04, 0.1, 100, { size: GFX.lightLegacy ? 256 : 64 }).texture
+    pmrem.dispose()
   }
 
   /**
@@ -516,7 +968,11 @@ export class Game {
    * the moment it starts, because a frame-time number without the context it
    * was measured in is unfalsifiable.
    */
-  private togglePerfRecording(persistDuringRun = true) {
+  private togglePerfRecording(persistDuringRun = true, runContext: Record<string, unknown> = {}) {
+    // Nothing below exists in a store build: the recorder reads the user
+    // agent and the unmasked GPU, and a game sold to players has no business
+    // collecting either, even into a log that never leaves the device.
+    if (!import.meta.env.DEV || !this.perf) return
     if (this.perf.recording) {
       this.perf.stop()
       setActivePerfLog(null)
@@ -553,10 +1009,30 @@ export class Game {
         // in the summary: under a closed sky the sun stops casting, so a rainy
         // lap reports `shadows: true` and never pays for one.
         shadows: this.renderer.shadowMap.enabled,
+        // The static quality level and the opaque draw order this lap ran
+        // with. 'low' is uncertified and `occluder: false` is the 0.2.3 order
+        // (?occluder=legacy): a lap is only comparable with one that matches.
+        quality: QUALITY.level,
+        msaa: QUALITY.antialias,
+        occluder: GFX.occluder,
         // The audio A/B needs this on the record: two cold runs, one muted,
         // are the only way left to test the audio path now that the stall is
         // known to be outside every synchronous phase we measure.
         muted: this.muted,
+        // The rest of the v6 header (PerfLog lifts these, with `muted`, into
+        // `head`). `quality` above is live; so are the framing and, beside it,
+        // the cab view (D4-1). `gfx` already is live;
+        // `?sectors=N` predates gfxFlags and keeps its own parser, so it is
+        // appended by hand rather than read twice.
+        frame: `${GFX.frame}`,
+        // The cab view EFFECTIVELY framed (the solver's, not the request: a
+        // 'wide' it cannot honour on this screen is 'classic') and where the
+        // choice came from (url, pref, default, canon), always — a probe run
+        // in the installed PWA with «wide» picked in Pause must not read as
+        // the default (D4-1, Sam).
+        cabView: this.framing.view ?? getCabView(),
+        cabViewSource: getCabViewSource(),
+        gfx: requestedSectors() > 1 ? [...activeGfxFlags(), `sectors=${requestedSectors()}`] : activeGfxFlags(),
         // Seconds since this Game was built. Cold versus warm decided a whole
         // A/B once: a muted run taken minutes into a session had everything
         // already uploaded, so "the stalls went away" was equally consistent
@@ -569,6 +1045,19 @@ export class Game {
         // work at all; this says whether the honest measurement is on the
         // table here or whether we are stuck with inference.
         gpuTimer: !!gl.getExtension('EXT_disjoint_timer_query_webgl2'),
+        // Whether the system was holding the screen awake for us as the lap
+        // began. A probe drives for minutes with nobody touching the glass;
+        // without the lock it only finishes if the tester's own auto-lock
+        // happens to be off, and the log should say which of the two it was.
+        wakeLock: this.wakeLock.held,
+        // GL contexts lost since this Game was built. A lap taken after one
+        // runs on re-uploaded textures and relinked programs — not the same
+        // starting conditions as a session that never lost its context.
+        glLosses: this.contextLosses,
+        // How the launch went on THIS device: ms until the world build began,
+        // and ms the build took (see boot/bootTiming).
+        boot: bootTiming(),
+        ...runContext,
       }, {
         // Read here, before the lap's first render. Inferring this from the
         // first sample instead would fold whatever that render compiled into
@@ -578,24 +1067,59 @@ export class Game {
         textures: this.renderer.info.memory.textures,
         // Already true when we get here: the watch polls every frame, not
         // only while recording, so nothing resident gets counted as new.
-        texUploads: this.uploadWatch.poll(),
+        texUploads: this.uploadWatch?.poll() ?? 0,
       }, persistDuringRun)
     }
     this.pushPerfState()
   }
 
   private pushPerfState() {
-    this.ui.setPerfState(this.perf.recording, this.perf.headline, this.perf.frames > 0 || PerfLog.hasStored())
+    // The block this feeds is only built for a tester (UI.perfToolsHtml), so
+    // for a player there is nothing to format — and nothing to read from
+    // storage on every pause.
+    if (!import.meta.env.DEV || !this.perf) return
+    this.ui.setPerfState(this.perf.recording, perfHeadline(this.perf), this.perf.frames > 0 || PerfLog.hasStored())
   }
 
   private start() {
     this.schedule.reset(this.train.targetStationIndex)
-    audio.unlock()
-    // Bake the rainy-day sprite sheet while nothing is happening: the front
-    // director can start rain mid-drive, and a canvas bake + texture upload
-    // on that frame would be a hitch with PerfLog pointing at nothing.
-    const idle = (window as any).requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 2500))
-    idle(() => this.passengers.prebakeWet())
+    // A phone with no usable Web Audio must still be drivable. unlock() creates
+    // the AudioContext, and if that threw it did so AFTER the UI had hidden the
+    // start overlay and BEFORE `started` was set: a still frame under a HUD
+    // that answered nothing. Silent is a far better failure than that.
+    try {
+      audio.unlock()
+    } catch (err) {
+      console.warn('[audio] unlock failed — running silent', err)
+    }
+    // Mark the initial station on the first frame of a new run.
+    this.lastMarkedStation = -1
+    // Bake AND upload the rainy-day sprite sheet here, on the tap, while the
+    // picture is still the static start screen: the front director can start
+    // rain mid-drive, and the first frame to bind that sheet would otherwise
+    // pay for its upload (768×1728 RGBA plus mipmaps) with the train at speed.
+    // Baking alone never covered that — three uploads a texture the first
+    // time it is DRAWN, not when it is created — and where requestIdleCallback
+    // does not exist (iOS) even the bake used to land 2.5 s into the drive.
+    // Watched like the station boards, so if this upload ever slips back into
+    // a lap, PerfLog's texUploads says so on the very frame.
+    //
+    // The dry sheet goes through the same door, because the debt is not
+    // rain's, it is whichever sheet the session did NOT open on: the weather
+    // is remembered between sessions, so one that opens under rain has only
+    // ever drawn the wet sheet and would pay this same upload on the first
+    // dry frame. On a fair-weather start it is already resident and this is
+    // a bind.
+    if (!this.started) {
+      const wetSheet = this.passengers.prebakeWet()
+      const drySheet = this.passengers.drySheet
+      if (this.uploadWatch) {
+        this.uploadWatch.watch(wetSheet)
+        this.uploadWatch.watch(drySheet)
+      }
+      this.renderer.initTexture(wetSheet)
+      this.renderer.initTexture(drySheet)
+    }
     this.started = true
     this.clock.start()
     this.setRunning(true)
@@ -610,8 +1134,15 @@ export class Game {
     // nobody records, which warms resources outside the log — the exact thing
     // the probe exists to prevent. Better to abandon it loudly than to hand
     // back a lap that looks fine and is not.
+    if (p) this.closeAtmoTip()
+    const leavingProbe = p && this.probe !== null
     if (p && this.probe) this.abortProbe()
     if (this.started) this.setRunning(!p)
+    if (leavingProbe) this.previewAtmosphere()
+    // The menu must not sit on top of a running motor: the engine parks the
+    // moving sounds and the melody loop, and the first frame after resuming
+    // brings the levels back on their usual time constants.
+    audio.setGamePaused(p)
     // The menu is where the recording is read, so refresh its numbers as it opens.
     if (p) this.pushPerfState()
   }
@@ -623,18 +1154,60 @@ export class Game {
    * previously called every frame regardless of game state.
    */
   private setRunning(running: boolean) {
+    // After a fatal error the screen says «reload»; a key press reaching the
+    // menu underneath must not restart a loop that already failed once.
+    if (this.fatal) return
+    // With the GL context gone there is nothing to draw with: a loop started
+    // now would drive the train blind. Park the wish; the restore handler
+    // honours it (and pausing again withdraws it).
+    this.resumeOnRestore = running && this.contextLost
+    if (this.resumeOnRestore) return
     this.running = running
+    // Awake while driving, and ONLY while driving: the start screen and the
+    // pause menu let the phone sleep, or a forgotten phone never would.
+    this.wakeLock.hold(running)
     if (running) {
       this.clock.getDelta() // discard the stale interval built up while stopped
-      this.renderer.setAnimationLoop(() => this.tick())
+      this.loop.start()
     } else {
-      this.renderer.setAnimationLoop(null)
-      this.renderOnce()
+      this.loop.stop()
+      stopRideHaptics()
     }
   }
 
+  /**
+   * The loop threw. three does not re-request the frame after an exception,
+   * so until now that meant a frozen picture with the audio still playing and
+   * no word of explanation. Stop cleanly, go quiet, and say so.
+   */
+  private failLoop(err: unknown) {
+    if (this.fatal) return
+    this.fatal = true
+    this.running = false
+    this.resumeOnRestore = false
+    this.wakeLock.hold(false)
+    this.loop.stop()
+    stopRideHaptics()
+    try {
+      // Muted rather than backgrounded: the engine resumes a backgrounded
+      // context on the next tap, and the next tap is on the error screen.
+      // Not persisted — the player's own mute setting is untouched on reload.
+      audio.setMuted(true)
+    } catch {
+      // Silencing is best-effort; the screen below is what matters.
+    }
+    showFatalError('runtime', err)
+  }
+
   /** Renders exactly one frame without advancing simulation — the start screen backdrop and the frame shown right when pausing/resizing. */
+  /** Keeps a ground's autumn/winter organic set where it differs from the green one (D2-4); nothing under `?greentone=legacy`. */
+  private addGroundToneSwap(attr: THREE.BufferAttribute, dry: Float32Array) {
+    const swap = new GroundToneSwap(attr.array as Float32Array, dry)
+    if (swap.size > 0) this.groundToneSwaps.push({ swap, attr })
+  }
+
   private renderOnce() {
+    this.updateSleeperArcs()
     this.renderer.render(this.scene, this.camera)
   }
 
@@ -648,16 +1221,43 @@ export class Game {
     this.scenery.setSeason(this.season)
     this.scenery.setWeather(this.weather)
     this.city.setSeason(this.season)
+    this.artPass021.setSeason(this.season)
+    this.artPass023.setSeason(this.season)
+    this.trackside?.setSeason(this.season)
+    this.stationKit.setSeason(this.season)
     for (const pool of this.terrainPools) applySeasonToPool(pool, this.season)
-    // The rail corridor joins the winter: ballast whites over (overdriven
-    // against its dark texture) and the beaten-earth band fades under snow.
+    for (const { swap, attr } of this.groundToneSwaps) if (swap.apply(groundToneSet(this.season))) attr.needsUpdate = true
+    // The rail corridor joins the winter: the open-air bed moves onto the
+    // atlas's snow tile and the beaten-earth band fades under snow. This used
+    // to be `ballastMat.color × 1.65`, tuned while the bed was still facing
+    // the ground and nobody could see it — on a rust-brown gravel that gives
+    // tan, not snow, and it would have whitened the painted sleeper
+    // footprints along with it (see trackBed.ts). A UV swap whitens only what
+    // snow would lie on, and leaves the tunnel's bed alone.
     const winter = this.season === 'winter'
-    this.ballastMat.color.setScalar(winter ? 1.65 : 1)
+    const bedUv = this.ballastUv
+    ;(bedUv.attribute.array as Float32Array).set(winter ? bedUv.snow : bedUv.dry)
+    bedUv.attribute.needsUpdate = true
     this.wearMat.opacity = winter ? 0.25 : 1
+    // The lines below reset the ground tints, so the wet look has to be
+    // written again on the next frame even if the wetness itself has not moved.
+    this.wetShown = -1
+    // There used to be a winter counter-tint here (1.24, 1.06, 1.32): the
+    // frost vertex colours multiplied a GREEN grass texture and a blizzard
+    // fell on sage. The terrain shader's detail is neutral now and winter's
+    // albedo is neutral too (terrainArt.ts), so the material colour is plain
+    // white in every season and only the wet look writes it. The shader
+    // learns about the snow so the hue drift and the earth band stand down.
+    this.groundMat.color.setRGB(1, 1, 1)
+    this.embMat.color.setRGB(1, 1, 1)
+    setTerrainSnow(winter ? 1 : 0)
+    // Spring's flecks and fresh green, summer's harder mottle (seasonLook.ts).
+    setTerrainSeason(this.season)
     this.dayNight.overcastGoal = overcastTarget(this.weather)
     // Snow bounces the light back up: an overcast winter noon stays BRIGHT
     // (H1's "invierno apagado bajo nublado" fix lives in DayNightCycle).
     this.dayNight.snowAlbedo = winter ? 1 : 0
+    this.dayNight.season = this.season
     // Thundersnow is a freak event, not a Tokyo January: a winter storm is a
     // ventisca — all wind and snow, no lightning.
     this.dayNight.stormy = this.weather === 'storm' && !winter
@@ -678,7 +1278,7 @@ export class Game {
    */
   private applyWeather(w: Weather) {
     this.weather = w
-    localStorage.setItem(WEATHER_KEY, w)
+    writePref(WEATHER_KEY, w)
     this.scenery.setWeather(w)
     this.dayNight.overcastGoal = overcastTarget(w)
     this.dayNight.stormy = w === 'storm' && this.season !== 'winter'
@@ -687,9 +1287,23 @@ export class Game {
     this.ui.setAtmo(this.season, w, this.dayNight.timeOfDay)
   }
 
-  private setWeatherAuto(auto: boolean) {
+  private syncSkyClock() {
+    this.skyClock.fixed = this.timeScale === 0 ? this.dayNight.timeOfDay : null
+    if (!FORCE_CANONICAL) saveSkyClock(this.skyClock.pace, this.skyClock.fixed)
+    this.ui.setSkyClock(this.skyClock.pace, this.timeScale === 0)
+  }
+
+  /** One redraw per selection. No animation loop, train tick or timetable tick. */
+  private previewAtmosphere() {
+    if (this.running || this.contextLost || this.fatal) return
+    this.dayNight.overcast = this.dayNight.overcastGoal
+    this.step(0, this.renderAlpha, true)
+    this.renderOnce()
+  }
+
+  private setWeatherAuto(auto: boolean, persist = true) {
     this.weatherAuto = auto
-    localStorage.setItem(WEATHER_AUTO_KEY, auto ? '1' : '0')
+    if (persist) writePref(WEATHER_AUTO_KEY, auto ? '1' : '0')
     this.ui.setWeatherAuto(auto)
   }
 
@@ -714,33 +1328,251 @@ export class Game {
     // Narrate only the moments that change the driving: precipitation
     // starting or stopping. Cloud cover comes and goes without commentary.
     if (!wasFalling && (next === 'rain' || next === 'storm')) {
-      this.ui.showWeatherToast(winter ? 'Empieza a nevar ❄️' : next === 'storm' ? 'Un frente de tormenta encima ⛈️' : 'Empieza a llover 🌧️')
+      this.ui.showWeatherToast(t(winter ? 'front.snowStart' : next === 'storm' ? 'front.stormStart' : 'front.rainStart'))
     } else if (wasFalling && next !== 'rain' && next !== 'storm') {
-      this.ui.showWeatherToast(winter ? 'Deja de nevar' : 'Escampa ☂️')
+      this.ui.showWeatherToast(t(winter ? 'front.snowStop' : 'front.rainStop'))
     }
   }
 
   /** Seconds of reduced adhesion left after the rain stops — a railhead doesn't dry the instant the sky closes. */
   private wetLingerSeconds = 0
+  /** 0 dry … 1 soaked: how wet the ground LOOKS. Rises with the rain, dries on the adhesion clock above. */
+  private wetness = 0
+  /** The wetness last written into the material colours; −1 forces a rewrite. */
+  private wetShown = -1
+  private nightShown = -1
+  /** The district's night ground (zoneAmbience `groundNight`), sampled with the air; and the value last written. */
+  private zoneGroundNight = 1
+  private groundNightShown = -1
+  private sleeperMat!: THREE.MeshStandardMaterial
+  /** The sleepers, as 48 contiguous arcs of track, and each arc's bounding sphere (x, y, z, radius). */
+  private sleeperArcs: THREE.InstancedMesh[] = []
+  private sleeperArcBounds = new Float32Array(0)
+  /**
+   * Dev switch for A/B-ing the sleeper cut from the console
+   * (`__game.sleeperArcLod = false` draws every arc the frustum keeps).
+   */
+  sleeperArcLod = true
+  /** The bed's uv attribute and its two mappings: bare gravel, and winter's (open-air segments on the snow tile). */
+  private ballastUv!: { attribute: THREE.BufferAttribute; dry: Float32Array; snow: Float32Array }
 
-  /** What the railhead is like right now — and everything that reacts when it changes. */
-  private applyRailCondition() {
+  /**
+   * Draws the sleeper arcs whose boards the camera could still resolve and
+   * hides the rest — 48 distance tests against precomputed spheres, nothing
+   * allocated. By projected size, not by a distance in units: the cut lands
+   * where the ladder's period falls under ~2 device pixels even face-on,
+   * whatever the screen, the lens or the camera mode (trackArcs.ts,
+   * SLEEPER_LOD). Beyond it the bed's painted footprints carry the ladder.
+   *
+   * Runs before EVERY render, including the single frames drawn while paused:
+   * a teleport or a camera change from the pause menu moves the eye across
+   * the ring with no step() in between.
+   */
+  private updateSleeperArcs() {
+    const arcs = this.sleeperArcs
+    const bounds = this.sleeperArcBounds
+    const eye = this.camera.position
+    const focal = focalPixels(this.camera.projectionMatrix.elements[5], this.renderer.domElement.height)
+    for (let a = 0; a < arcs.length; a++) {
+      const o = a * 4
+      arcs[a].visible = !this.sleeperArcLod || arcVisible(arcs[a].visible, eye.x, eye.y, eye.z, bounds[o], bounds[o + 1], bounds[o + 2], bounds[o + 3], focal)
+    }
+  }
+
+  /**
+   * D5-4, once, after every builder: the 袖看板 (`?sode`) hung on the loud
+   * lots and fused into the neon mesh, and the street's spots (`?street`)
+   * found in the world as built. Each has its own stream ('neon-sode',
+   * 'street-life'); with both fuses off nothing here runs and nothing rolls.
+   */
+  private buildStreetNight() {
+    const t0 = performance.now()
+    // Every approach board as placed (Scenery dropped some and nudged others):
+    // the track point abreast of it and the direction of travel, the layout
+    // of facadeShader's own board uniform — which holds only the loud ones.
+    const boards: THREE.Vector4[] = []
+    if (GFX.sodeKanban || GFX.streetLife) {
+      const m = new THREE.Matrix4()
+      const p = new THREE.Vector3()
+      const f = new THREE.Vector3()
+      this.scene.traverse((o) => {
+        const inst = o as THREE.InstancedMesh
+        if (!inst.isInstancedMesh || !/^approach-boards-/.test((o.userData.semanticGroup as string) ?? '')) return
+        for (let i = 0; i < inst.count; i++) {
+          inst.getMatrixAt(i, m)
+          p.setFromMatrixPosition(m)
+          // The board's face looks back down the line: its +Z is −tangent; it stands 7.5 to the driver's left.
+          f.setFromMatrixColumn(m, 2).setY(0).normalize().negate()
+          boards.push(new THREE.Vector4(p.x - f.z * 7.5, p.z + f.x * 7.5, f.x, f.z))
+        }
+      })
+    }
+    // The street fronts the cab sees (the strip's houses, the authored edges), read back from the built world.
+    let sodeFronts: SodeFront[] = []
+    if (GFX.sodeKanban) {
+      const walls: THREE.Mesh[] = []
+      this.scene.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh && !o.userData.dynamic && SODE_FRONT_GROUPS.test((o.userData.semanticGroup as string) ?? '')) walls.push(o as THREE.Mesh)
+      })
+      sodeFronts = sodeFacadeFronts(walls, this.track)
+    }
+    const tFronts = performance.now()
+    // What stands on the ground near the streets, once for both: the pools keep out of it, and so do the people.
+    let grid: ObstacleGrid | null = null
+    if (GFX.sodeKanban || GFX.streetLife) {
+      const meshes: THREE.Mesh[] = []
+      const soft = new Set<THREE.Mesh>()
+      this.scene.traverse((o) => {
+        if (!(o as THREE.Mesh).isMesh || o.userData.dynamic) return
+        // A mesh takes its group from the nearest ancestor that declares one (a landmark's props are children of their group).
+        let group: unknown = undefined
+        for (let a: THREE.Object3D | null = o; a && group === undefined; a = a.parent) group = a.userData.semanticGroup
+        if (!STREET_OBSTACLE_GROUPS.test((group as string) ?? '')) return
+        meshes.push(o as THREE.Mesh)
+        if (STREET_SOFT_GROUPS.test(group as string)) soft.add(o as THREE.Mesh)
+      })
+      grid = new ObstacleGrid(meshes, streetCorridorMask(this.track), (m) => soft.has(m))
+    }
+    const tGrid = performance.now()
+    const solid = (x: number, z: number, y: number, r: number) => grid!.blocked(x, z, y, r) || fabricBlocks(x, z, r) || this.shells.propBlocked(x, z, r)
+    // A pool of light lies under a hedge's leaves and across a garden fence's foot, never through a wall (what stands above 1.6).
+    const wall = (x: number, z: number, y: number, r: number) => grid!.blocked(x, z, y, r, true, POOL_WALL_FROM) || fabricBlocks(x, z, r) || this.shells.propBlocked(x, z, r)
+    const sode = GFX.sodeKanban
+      ? hangSodeSigns(
+          this.scene,
+          this.track,
+          getFabricLots(),
+          worldStream('neon-sode'),
+          {
+            stops: FACADE_STOPS_UNIFORM.value,
+            boards,
+            solid: wall,
+            // The utility line exactly as Scenery lays it (the same stops and shells, the same `?poles=legacy`
+            // switch, as cityFabric asks it): its wires cross the band of the signs on the driver's left.
+            poles: utilityPoles(this.track, GFX.poleClearance ? platformStops(this.track) : [], undefined, GFX.poleClearance ? this.shells : undefined),
+            // The balconies cityFabric built (its own call, read-only; none under ?facdepth=off or the legacy facade),
+            // asked only for the lots that hang signs and with neither of the two things that only ever take a
+            // balcony away (the driver's sight lines and the orbit's gate): a superset of what was built, whatever
+            // the front, for a few ms instead of ~130. A sign is refused where a balcony might be.
+            balconies: GFX.facadeDepth && !GFX.facadeLegacy ? fabricBalconies(getFabricLots().filter(sodeLot), this.track, [], GFX.facadeFamilies, false, false) : [],
+          },
+          sodeFronts,
+        )
+      : null
+    const t1 = performance.now()
+    let street: Record<string, unknown> | null = null
+    if (GFX.streetLife && grid) {
+      const spots = planStreetSpots(
+        this.track,
+        {
+          blocked: solid,
+          crossings: PARCEL_CROSSINGS,
+          boards,
+          // The ground the terrain paints there (terrainArt.parcelAt, read-only, the shader's twin): never a 畑 or a paddy.
+          // As nearRow.ts asks it for its cars: no mineral under ?groundtone=off or in a trench, nothing under ?parcels=off.
+          ground: streetGroundSampler(this.track, (t) => this.ambience.sample(t).groundMineral.w, GFX),
+          lotMarks: GFX.lots5,
+        },
+        worldStream('street-life'),
+      )
+      // The grid goes along for the dev report's line of sight only (`data-npc` calle.aLaVista).
+      this.passengers.enableStreet(spots, undefined, import.meta.env.DEV ? grid : null)
+      street = { spots: spots.count, runs: spots.runCount, bikes: spots.bikes.length, boxes: grid.boxCount, refused: spots.refused }
+    }
+    if (import.meta.env.DEV) {
+      // Milliseconds: the fronts and the boards read back, the obstacle grid, the 袖看板, the street's plan.
+      const ms = { fronts: +(tFronts - t0).toFixed(1), grid: +(tGrid - tFronts).toFixed(1), sode: +(t1 - tGrid).toFixed(1), street: +(performance.now() - t1).toFixed(1), total: +(performance.now() - t0).toFixed(1) }
+      document.documentElement.dataset.streetNight = JSON.stringify({ sode, street, ms })
+    }
+  }
+
+  /**
+   * What the track needs once per frame: the sleeper cut above, and the wet
+   * look. Rain darkens the bed, the boards, the plain and the embankment
+   * through their material colours (trackBed.ts, WET) — no shader, no
+   * specular, nothing that touches the fingerprinted vertex data. The colours
+   * are only written when the value has actually moved.
+   *
+   * Winter is excluded on purpose: what falls then is snow, and the ground
+   * tints belong to the season's counter-tint. Under the tunnel lining
+   * nothing is wet, so the look fades out with the same `tunnelF` that drives
+   * the fog and the light — one material covers the whole ring, and this is
+   * the cheapest way to keep a storm from soaking the bore.
+   */
+  private updateTrackView(dt: number) {
+    this.updateSleeperArcs()
+    const winter = this.season === 'winter'
     const falling = this.weather === 'rain' || this.weather === 'storm'
-    if (falling) this.wetLingerSeconds = 75
+    this.wetness = winter ? 0 : nextWetness(this.wetness, falling, this.wetLingerSeconds, dt)
+    // The EYE's tunnel, not the train's: from the platform camera the slab
+    // and the bed are under the rain even while the train is underground —
+    // with the train's factor Otaru's platform stood dry under a downpour.
+    const shown = wetShownOf(this.wetness, this.viewTunnelF)
+    const night = this.dayNight.nightFactor
+    const zoneNight = this.zoneGroundNight
+    if (shown === this.wetShown && night === this.nightShown && zoneNight === this.groundNightShown) return
+    this.wetShown = shown
+    this.nightShown = night
+    this.groundNightShown = zoneNight
+    this.ballastMat.color.setScalar(wetMultiplier(shown, WET.ballast))
+    this.sleeperMat.color.setScalar(wetMultiplier(shown, WET.sleepers))
+    if (!winter) {
+      // The terrain shader gave the ground a real albedo, and under the same
+      // moon a brighter albedo is a brighter night: the lawn glowed green at
+      // 21:30, lighter than the sky above it. The same colour multiplier that
+      // wets it also takes it down and towards blue as the night comes (moonlit
+      // grass is grey to the eye), back to where the 0.2.3 night sat.
+      // A district whose ground is lighter than its night (business and
+      // downtown, D2-4) goes further down, on the same night curve — and the
+      // rain keeps taking away what it took before (darkGroundSoak).
+      const { r, g: gr, b, share } = nightGroundTint(NIGHT_GROUND, night, zoneNight)
+      const g = wetMultiplier(shown, darkGroundSoak(WET.ground, share))
+      const e = wetMultiplier(shown, darkGroundSoak(WET.embankment, share))
+      this.groundMat.color.setRGB(g * r, g * gr, g * b)
+      this.embMat.color.setRGB(e * r, e * gr, e * b)
+    }
+  }
+
+  /**
+   * The HUD's wet/snow advice for the station being run at. Per destination:
+   * the flat-track figure rolled through Shirakawa-go's descent (Train.ts,
+   * railAdvisoryKmh). Asked when the condition or the destination changes —
+   * the setter is idempotent by text — and each answer is kept: it is a few
+   * hundred integrator steps, not something for a frame.
+   */
+  private syncRailAdvisory(stationIdx: number): number {
+    const cond = this.train.railCondition
+    const key = `${cond}:${stationIdx}`
+    let kmh = this.railAdvisoryByStation.get(key)
+    if (kmh === undefined) {
+      kmh = railAdvisoryKmh(this.track, cond, stationIdx)
+      this.railAdvisoryByStation.set(key, kmh)
+    }
+    this.ui.setRailCondition(cond, kmh)
+    return kmh
+  }
+  private readonly railAdvisoryByStation = new Map<string, number>()
+
+  /** Sky changes immediately. Physics, timetable and advice change together at a leg boundary. */
+  private applyRailCondition(newTarget?: number) {
+    const falling = this.weather === 'rain' || this.weather === 'storm'
+    if (falling) this.wetLingerSeconds = WET.lingerSeconds
     const slick = falling || this.wetLingerSeconds > 0
     const cond: RailCondition = !slick ? 'dry' : this.season === 'winter' ? 'snow' : 'wet'
-    if (cond === this.train.railCondition) return
-    this.train.railCondition = cond
-    this.ui.setRailCondition(cond, RAIL_ADVISORY_KMH[cond])
-    if (cond !== 'dry' && !this.railTipShown && this.started) {
+    if (!this.train.setRailCondition(cond, newTarget !== undefined)) {
+      if (newTarget !== undefined) this.syncRailAdvisory(newTarget)
+      return
+    }
+    this.schedule.setRailCondition(cond)
+    const kmh = this.syncRailAdvisory(newTarget ?? this.train.targetStationIndex)
+    if (cond !== 'dry' && !this.railTipShown && this.started && !this.probe) {
       this.railTipShown = true
-      localStorage.setItem(RAIL_TIP_KEY, '1')
-      this.ui.showHint(
-        'Adherencia reducida',
-        cond === 'wet'
-          ? 'Con el carril mojado los frenos altos patinan: B4–B7 rinden igual (poco). Empieza a frenar antes — desde la baliza de 250 m, mejor por debajo de 65 km/h.'
-          : 'Nieve en el carril: B3 en adelante rinden igual (poco). Frena mucho antes — desde la baliza de 250 m, mejor por debajo de 55 km/h.',
-      )
+      writePref(RAIL_TIP_KEY, '1')
+      // The same figure as the chip. Written into the sentence it was 65/55
+      // for everyone — and the first rain of a profile on the way down to
+      // Shirakawa-go put «below 65» on screen next to a chip saying 45.
+      this.closeAtmoTip()
+      this.ui.showHint(t('hint.rail.title'), t(cond === 'wet' ? 'hint.rail.wet' : 'hint.rail.snow', { kmh }))
     }
   }
 
@@ -758,8 +1590,12 @@ export class Game {
     // Inside the tunnel there is no sky: the curtain thins to nothing and
     // the rain bed goes with it (the profile is a scratch object — mutating
     // it here is exactly what it is for).
+    // Two questions, asked of two places: the curtain is what the EYE sees
+    // (viewTunnelF), the bed is what the train hears. Kept as two tests —
+    // nesting the first inside the second ties the picture back to where
+    // the train is, which is the mistake viewTunnelF exists to undo.
+    if (this.viewTunnelF > 0.001) p.density *= 1 - this.viewTunnelF
     if (this.tunnelF > 0.001) {
-      p.density *= 1 - this.tunnelF
       // Floor, not zero, while it IS raining outside: the storm keeps
       // resonating faintly down the trench, and — the real reason — the
       // rain sources never sleep+restart across a 20-second tunnel transit
@@ -812,8 +1648,9 @@ export class Game {
       tr.alighted += moved
       if (tr.alightLeft <= 0 || moved === 0) {
         tr.phase = 'boarding'
-        // The doorway is clear: now the files may step in.
-        this.passengers.releaseQueue(tr.station, this.train.boardingSeconds)
+        // The doorway is clear: now the files may step in — in the time the
+        // alighters have LEFT them, which is what decides who has to hurry.
+        this.passengers.releaseQueue(tr.station, Math.max(0, this.train.boardingRemaining))
       }
     } else if (tr.phase === 'boarding') {
       const moved = this.flow.board(tr.station, Math.min(step, tr.boardLeft))
@@ -825,26 +1662,48 @@ export class Game {
   }
 
   /**
-   * Tester teleport (the line-diagram sheet): land 300 units short of the
-   * chosen platform, driving. Any half-open stop is abandoned WITHOUT the
-   * left-behind penalty — a jump is a test action, not a service failure —
-   * and the timetable resyncs to ON TIME at the landing point.
+   * «Go to a station» (DEV pause menu and automated probes): land 300 units short of the chosen platform, at a
+   * stand. Any half-open stop is abandoned WITHOUT the left-behind penalty —
+   * a jump is a fresh start, not a service failure — and the timetable
+   * resyncs to ON TIME at the landing point.
    */
-  private teleportToStation(idx: number) {
-    if (!this.started) return
+  private teleportToStation(idx: number, announce = true, landingUnits = 300) {
+    if (!import.meta.env.DEV || !isTesterMode() || !this.started) return
+    passport.interrupt()
+    // Do not carry a braking instruction across a jump. Probe teleports
+    // must not consume the first-run guide on behalf of the player.
+    this.coach.finish(announce)
+    this.closeAtmoTip()
     // Abandon any in-progress stop cleanly: melody off, sprites back to
-    // their queues, no transfer left half-counted.
+    // their queues, no transfer left half-counted. «Melody off» is both
+    // halves: no next pass, and the one in the air faded out rather than
+    // ringing on at the landing point.
     this.transfer = null
-    audio.stopMelodyLoop()
+    this.stopStationMelody()
+    audio.silenceStationMelody()
     this.passengers.endBoarding()
 
-    const UNITS_BEFORE = 300
+    // The landing has to sit BEHIND this station's own announcement threshold,
+    // not behind the global one. A flat 300 was 40 units of slack past the
+    // usual 260 — about nine seconds of driving, which is what gives `step()`
+    // time to ask for the arc's voice sprite. Otaru asks to be called at 450,
+    // so a flat landing fired the announcement in the first physics step with
+    // the train still at a stand and nothing decoded: the chime played and the
+    // words were silently skipped. Same cushion, measured from the real
+    // threshold; for Otaru that is 490, still deep inside the tunnel.
+    // `landingUnits` only ever moves the landing FURTHER back (the noon
+    // probe's tunnel leg starts before the entry portal); the cushion above
+    // still holds as a floor.
+    const UNITS_BEFORE = Math.max(landingUnits, (STATIONS[idx].announceUnitsBefore ?? 0) + 40)
     this.train.jumpToApproach(idx, UNITS_BEFORE)
-    // Segment progress at the landing point feeds the schedule resync.
-    const prevT = this.track.markerFor(this.train.currentStationIndex).tFraction
-    const targetT = this.track.markerFor(idx).tFraction
-    const segLen = ((((targetT - prevT) % 1) + 1) % 1) * this.track.getLength() || 1
-    this.schedule.resync(idx, THREE.MathUtils.clamp(1 - UNITS_BEFORE / segLen, 0, 1))
+    this.applyRailCondition(idx)
+    this.ride.reset()
+    stopRideHaptics()
+    // The timetable is told the DISTANCE, not a share of the segment: the
+    // landing can sit before the previous station altogether (Nishiki→Nara is
+    // 197 units, Kanazawa→Takayama 230), and a share clamped to zero booked
+    // the train a run it had not been given the room for.
+    this.schedule.resync(idx, UNITS_BEFORE)
     // The platform camera should watch the platform being approached now.
     if (this.cameraMode === 'platform') {
       this.platformStation = idx
@@ -853,7 +1712,7 @@ export class Game {
     }
     this.controls.syncNotch(0)
     perfMark('teleport')
-    this.ui.showTeleportToast(idx)
+    if (announce) this.ui.showTeleportToast(idx)
     this.updateCameraFromTrain()
     if (!this.running) this.renderOnce()
   }
@@ -863,30 +1722,32 @@ export class Game {
     if (!this.started) return
     const wasBoarding = this.train.state === 'doors_open' && !this.train.boardingComplete
     if (!this.train.requestDoorAction()) return
-    navigator.vibrate?.(12)
+    controlHaptic('doors')
     // The first time you cut a boarding short, say what the trade actually is.
     // It is the central decision of the job and it is not obvious from a button.
     if (wasBoarding && !this.interruptTipShown) {
       this.interruptTipShown = true
-      localStorage.setItem(INTERRUPT_TIP_KEY, '1')
-      this.ui.showHint(
-        'Has cortado el embarque',
-        'Ganas tiempo para el horario, pero quien no haya llegado a la puerta se queda en el andén — y cuenta en tu contra.',
-      )
+      writePref(INTERRUPT_TIP_KEY, '1')
+      this.ui.showHint(t('hint.interrupt.title'), t('hint.interrupt'))
     }
   }
 
   private handleLook(dx: number, dy: number) {
     if (this.cameraMode === 'exterior') {
       // Free all the way round the sides; the elevation is what gets fenced.
-      this.extYaw -= dx * 0.005
+      // Outside views pan opposite to the cab: dragging moves the CAMERA,
+      // not the head, so the sign flips (Rubén, 0.1.9).
+      this.extYaw += dx * 0.005
       this.extPitch = THREE.MathUtils.clamp(this.extPitch + dy * 0.004, EXT_PITCH_MIN, EXT_PITCH_MAX)
       if (!this.running) this.renderOnce()
       return
     }
     if (this.cameraMode === 'platform') {
-      this.platYaw = THREE.MathUtils.clamp(this.platYaw - dx * 0.0035, -CCTV_YAW_LIMIT, CCTV_YAW_LIMIT)
-      this.platPitch = THREE.MathUtils.clamp(this.platPitch - dy * 0.003, CCTV_PITCH_MIN, CCTV_PITCH_MAX)
+      // Same camera-not-head convention as the exterior view for the horizontal
+      // axis. The vertical one is the OPPOSITE sign by Rubén's decision
+      // (2026-07-30, pending since 0.1.9): finger down tilts the lens down.
+      this.platYaw = THREE.MathUtils.clamp(this.platYaw + dx * 0.0035, -CCTV_YAW_LIMIT, CCTV_YAW_LIMIT)
+      this.platPitch = THREE.MathUtils.clamp(this.platPitch + dy * 0.003, CCTV_PITCH_MIN, CCTV_PITCH_MAX)
       if (!this.running) this.renderOnce()
       return
     }
@@ -896,56 +1757,48 @@ export class Game {
     this.lookPitch = THREE.MathUtils.clamp(this.lookPitch - dy * sens, -LOOK_PITCH_LIMIT, LOOK_PITCH_LIMIT)
   }
 
-  /** The session's one-time welcome cue: next stop, with a retro chiptune fanfare. */
+  /** The original fanfare and chimes are synthesized locally in both builds. */
   private handleWelcomeAnnounce() {
-    const next = STATIONS[this.train.targetStationIndex]
-    const sides = doorSidePhrases(next.doorSide)
-    audio.announce(
-      this.paSegments(
-        `次は、${next.nameJa}、${next.nameJa}です。お出口は${sides.ja}です。`,
-        `The next station is ${next.nameEn}. Doors will open on the ${sides.en} side.`,
-        `Próxima estación: ${next.nameEn}. Las puertas se abrirán por el lado ${sides.es}.`,
-      ),
-      { fanfare: true, kind: 'depart' },
-    )
+    audio.announce({ fanfare: true, kind: 'depart' })
   }
 
-  /** Always names the door side. Japanese first — it's the host country's line — then the player's language. */
   private handleDepartAnnounce(nextIdx: number) {
-    const next = STATIONS[nextIdx]
-    const sides = doorSidePhrases(next.doorSide)
-    audio.announce(
-      this.paSegments(
-        `次は、${next.nameJa}、${next.nameJa}です。お出口は${sides.ja}です。`,
-        `The next station is ${next.nameEn}. Doors will open on the ${sides.en} side.`,
-        `Próxima estación: ${next.nameEn}. Las puertas se abrirán por el lado ${sides.es}.`,
-      ),
-      { kind: 'depart', valid: () => this.train.targetStationIndex === nextIdx },
-    )
+    audio.announce({
+      kind: 'depart',
+      valid: () => this.train.targetStationIndex === nextIdx,
+    })
   }
 
   private handleArrivingAnnounce(idx: number) {
-    const station = STATIONS[idx]
-    const sides = doorSidePhrases(station.doorSide)
-    const transferJa = station.transferLines?.length ? ` ${station.transferLines.join('、')}はお乗り換えです。` : ''
-    const transferEn = station.transferLines?.length ? ` Please change here for ${station.transferLines.join(', ')}.` : ''
-    audio.announce(
-      this.paSegments(
-        `まもなく、${station.nameJa}、${station.nameJa}です。${transferJa} お出口は${sides.ja}です。`,
-        `We will soon arrive at ${station.nameEn}.${transferEn} The doors on the ${sides.en} side will open.`,
-        `Llegamos a ${station.nameEn}. Las puertas se abrirán por el lado ${sides.es}.`,
-      ),
-      // Still relevant only while that station is the one we're heading for.
-      { kind: 'arriving', valid: () => this.train.targetStationIndex === idx },
-    )
+    audio.announce({
+      kind: 'arriving',
+      valid: () => this.train.targetStationIndex === idx,
+    })
+  }
+
+  private closeAtmoTip() {
+    this.dismissAtmo?.()
+    this.dismissAtmo = undefined
   }
 
   private handleDoorsOpen(idx: number, info: DoorActionInfo) {
     this.controls.syncNotch(0)
     audio.playDoorCycle(true)
     const chimeDuration = audio.playMelody(DOOR_CHIME_OPEN, 'attention', 0.45) || 0.5
-    window.setTimeout(() => {
-      audio.startMelodyLoop(getStationMelody(STATIONS[idx].id), 'bell', 0.4)
+    this.stopStationMelody()
+    this.melodyStartTimer = window.setTimeout(() => {
+      this.melodyStartTimer = null
+      // Belt and braces with stopStationMelody(): the loop re-arms itself for
+      // ever, so it only starts if these doors are still the ones open. Under
+      // the pause menu or behind a hidden page it DOES start: the engine
+      // parks it and plays it on resume. Dropping it there (as this guard
+      // once did) left the whole stop without its melody. See pauseAudio.ts.
+      const moment = {
+        fatal: this.fatal, running: this.running, hidden: document.hidden,
+        doors: this.train.state, target: this.train.targetStationIndex,
+      }
+      if (!melodyStartsAfterChime(idx, moment)) return
+      this.startStationMelody(STATIONS[idx].placeId)
     }, chimeDuration * 1000 + 120)
     // The platform reacts to the doors actually opening: waiting sprites
     // stream aboard, a few riders step off first.
@@ -956,20 +1809,72 @@ export class Game {
       this.passengers.beginAlighting(idx, Math.round(this.transfer.alightLeft / 6))
       if (this.transfer.phase === 'boarding') this.passengers.releaseQueue(idx, this.train.boardingSeconds)
     }
-    if (!info.auto) {
-      if (info.delaySeconds <= OPEN_INSTANT_SECONDS) this.applyDoorBonus(DOOR_OPEN_INSTANT_POINTS, '¡Puertas al instante!')
-      else if (info.delaySeconds <= OPEN_QUICK_SECONDS) this.applyDoorBonus(DOOR_OPEN_QUICK_POINTS, 'Puertas rápidas')
+    // Standing with the doors open is when the next stretch's name boards
+    // reach the GPU (signResidency.ts): never at speed, never on a cue.
+    this.city.armSignUploads(this.renderer, this.train)
+    // The old fixed 22 s hint arrived as a new driver needed to brake
+    // for Yokohama. Leave the first guided boarding to the door prompts.
+    if (!this.atmoSeen && !this.atmoTipShown && !this.coach.active && !this.probe && !FORCE_CANONICAL && !this.ui.hasHint) {
+      this.atmoTipShown = true
+      this.dismissAtmo = this.ui.showHint(t('hint.atmo.title'), t('hint.atmo'))
     }
+    if (!info.auto) {
+      if (info.delaySeconds <= OPEN_INSTANT_SECONDS) this.applyDoorBonus(DOOR_OPEN_INSTANT_POINTS, t('bonus.doorsInstant'))
+      else if (info.delaySeconds <= OPEN_QUICK_SECONDS) this.applyDoorBonus(DOOR_OPEN_QUICK_POINTS, t('bonus.doorsQuick'))
+    }
+  }
+
+  /**
+   * Loops a station's departure jingle: the one composed for it
+   * (data/jingles.ts), or — with `?jingles=legacy`, or for a station nobody
+   * has written one for — the melody the published game drew from a hash.
+   */
+  private startStationMelody(stationId: string) {
+    const jingle = GFX.jingles === 'legacy' ? null : stationJingle(stationId)
+    if (jingle) audio.startJingleLoop(jingle)
+    else audio.startMelodyLoop(getStationMelody(stationId), 'bell', 0.4)
+  }
+
+  /**
+   * The tester's listening screen (ui/jukebox.ts): one pass of a station's
+   * jingle or legacy melody, directly, as a reference without the speaker.
+   * Returns the duration in seconds, or zero when unavailable.
+   */
+  private auditionStation(stationId: string, source: 'new' | 'legacy'): number {
+    if (!import.meta.env.DEV || !isTesterMode()) return 0
+    const jingle = source === 'new' ? stationJingle(stationId) : null
+    if (jingle) return audio.auditionJingle(jingle)
+    if (source === 'new') return 0
+    return audio.auditionMelody(getStationMelody(stationId), 'bell', 0.4)
+  }
+
+  /** The pending start of the station melody loop, armed when the doors open — null once it has fired or been cancelled. */
+  private melodyStartTimer: number | null = null
+
+  /**
+   * Silences the station melody whether it is already looping or still
+   * waiting behind the door chime.
+   *
+   * The second half is the point. The loop starts ~640 ms after the doors
+   * open, off a timer nobody used to keep hold of, and audio.stopMelodyLoop()
+   * can only cancel a loop that exists. Close the doors (or teleport) inside
+   * that window and the stop found nothing to stop; the timer then started a
+   * loop that re-arms itself, and the station's melody played over the whole
+   * run to the next platform.
+   */
+  private stopStationMelody() {
+    if (this.melodyStartTimer !== null) {
+      window.clearTimeout(this.melodyStartTimer)
+      this.melodyStartTimer = null
+    }
+    audio.stopMelodyLoop()
   }
 
   private handleDoorsClosingWarning() {
     // Stop future melody repeats so the closing-warning window reads
     // clearly instead of competing with the next loop iteration.
-    audio.stopMelodyLoop()
-    audio.announce(
-      this.paSegments('ドアが閉まります。ご注意ください。', 'The doors are closing.', 'Las puertas se cierran.'),
-      { kind: 'closing' },
-    )
+    this.stopStationMelody()
+    audio.announce({ kind: 'closing' })
   }
 
   /** Doors shut: settle up. Whoever did not cross is simply still where they were. */
@@ -979,18 +1884,21 @@ export class Game {
     this.transfer = null
     const missed = tr.alightLeft + tr.boardLeft
     this.ui.setOccupancy(this.flow.onboard, TRAIN_CAPACITY, false)
-    this.ui.showTransferToast(tr.station, tr.alighted, tr.boarded, missed)
+    const beforeTransfer = this.score
     // Cutting a transfer short is a real failure of the job, not a shortcut.
     if (missed > 12) {
       const penalty = Math.min(60, Math.round(missed * 0.35))
       this.score = Math.max(0, this.score - penalty)
-      this.ui.setScore(this.score, this.bestScore, this.perfectStreak)
+      this.commitScore()
     }
+    this.ui.showTransferToast(tr.station, tr.alighted, tr.boarded, missed, this.score - beforeTransfer)
   }
 
   private handleDoorsClose(info: DoorActionInfo) {
+    this.closeAtmoTip()
+    this.coach.finish()
     this.settleTransfer()
-    audio.stopMelodyLoop()
+    this.stopStationMelody()
     audio.playDoorCycle(false)
     audio.playMelody(DOOR_CHIME_CLOSE, 'attention', 0.4)
     this.passengers.endBoarding()
@@ -998,48 +1906,95 @@ export class Game {
       // Manual closes announce as they act (like a real conductor) — unless
       // the hurry-up warning already said it seconds ago.
       if (info.delaySeconds < CLOSE_HURRY_SECONDS) this.handleDoorsClosingWarning()
-      if (info.delaySeconds <= CLOSE_WINDOW_SECONDS) this.applyDoorBonus(DOOR_CLOSE_SHARP_POINTS, '¡Salida puntual!')
     }
+    // Not for a close that cut the boarding short — see isSharpDeparture.
+    if (isSharpDeparture(info)) this.applyDoorBonus(DOOR_CLOSE_SHARP_POINTS, t('bonus.departure'))
+  }
+
+  /**
+   * Publishes the score after it has moved: lifts and persists the record if
+   * it was beaten, then refreshes the HUD. The punctuality bonus used to add
+   * its +40 and go straight to the HUD, which showed a score above "MEJOR"
+   * and, if the session ended on that stop, saved a record forty points short
+   * of what was earned. A penalty can call this too: the record only moves up.
+   */
+  private commitScore() {
+    if (this.score > this.bestScore) {
+      this.bestScore = this.score
+      // Every score event ends here, most of them from inside the train's own
+      // update. writePref never throws: a browser that refuses the write
+      // (storage blocked or full) costs the saved record, not the rest of the
+      // stop — the record still stands for this session.
+      writePref(BEST_SCORE_KEY, String(this.bestScore))
+    }
+    this.ui.setScore(this.score, this.bestScore, this.perfectStreak)
   }
 
   /** Door bonuses ride the same score pool but never touch the perfect-stop streak. */
   private applyDoorBonus(points: number, label: string) {
     this.score += points
-    if (this.score > this.bestScore) {
-      this.bestScore = this.score
-      localStorage.setItem(BEST_SCORE_KEY, String(this.bestScore))
-    }
-    this.ui.setScore(this.score, this.bestScore, this.perfectStreak)
+    this.commitScore()
     this.ui.showDoorToast(label, points)
   }
 
   private buildTrackVisual() {
     const segments = 900
-    const halfWidth = 4.2
-    const positions: number[] = []
-    const uvs: number[] = []
-    for (let i = 0; i <= segments; i++) {
-      const t = i / segments
+    const trackLen = this.track.getLength()
+    // The same count the sleeper loop below lays. The bed's texture is indexed
+    // in boards (five to a tile), which is what keeps its painted footprints
+    // and contact shadows under the real ones all the way round the ring.
+    const sleeperCount = Math.floor(trackLen / SLEEPER_PITCH)
+
+    // ——— The ballast bed ———
+    // Section, winding and mapping live in trackBed.ts, where they are
+    // tested. Until this build the bed was triangulated facing the ground and
+    // FrontSide-culled from every camera: what you saw under the track was
+    // the embankment's crown, 0.4 units below the sleepers.
+    //
+    // Ring stations are the 900 the rails and the embankment also use — so
+    // all three bend at the same places and the bed keeps its 45 cm over the
+    // crown through every vertical curve — plus one exactly at each tunnel
+    // mouth, so winter's snow line sits ON the lining's edge instead of up to
+    // a segment (14 units) inside or outside it.
+    const tunnelCentre = this.track.trenchCenterFraction
+    const tunnelHalf = trenchPortalOffset()
+    const bedTs: number[] = []
+    for (let i = 0; i <= segments; i++) bedTs.push(i / segments)
+    for (const mouth of [tunnelCentre - tunnelHalf, tunnelCentre + tunnelHalf]) {
+      const t = THREE.MathUtils.euclideanModulo(mouth, 1)
+      if (!bedTs.some((ring) => Math.abs(ring - t) < 1e-7)) bedTs.push(t)
+    }
+    bedTs.sort((a, b) => a - b)
+    const bedSamples: BedSample[] = bedTs.map((t) => {
       const p = this.track.pointAt(t)
       const tangent = this.track.tangentAt(t)
-      const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
-      const pl = p.clone().addScaledVector(normal, halfWidth)
-      const pr = p.clone().addScaledVector(normal, -halfWidth)
-      positions.push(pl.x, p.y - 0.06, pl.z, pr.x, p.y - 0.06, pr.z)
-      uvs.push(0, t * 300, 1, t * 300)
-    }
-    const indices: number[] = []
-    for (let i = 0; i < segments; i++) {
-      const a = i * 2, b = i * 2 + 1, c = (i + 1) * 2, d = (i + 1) * 2 + 1
-      indices.push(a, b, c, b, d, c)
-    }
+      return { x: p.x, y: p.y, z: p.z, tx: tangent.x, ty: tangent.y, tz: tangent.z, v: (t * sleeperCount) / SLEEPERS_PER_TILE }
+    })
+    const bedBuffers = buildBallastBed(bedSamples, (segment) => {
+      // Under the lining? Both of a segment's rings are on the same side of a
+      // mouth (the mouths are rings), so its midpoint answers for all of it.
+      let d = (bedTs[segment] + bedTs[segment + 1]) / 2 - tunnelCentre
+      d -= Math.round(d)
+      return Math.abs(d) < tunnelHalf
+    })
     const bedGeo = new THREE.BufferGeometry()
-    bedGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-    bedGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
-    bedGeo.setIndex(indices)
-    bedGeo.computeVertexNormals()
-    const ballast = makeBallastTexture()
-    const bedMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: ballast.map, roughnessMap: ballast.roughnessMap, roughness: 1 })
+    bedGeo.setAttribute('position', new THREE.BufferAttribute(bedBuffers.positions, 3))
+    bedGeo.setAttribute('normal', new THREE.BufferAttribute(bedBuffers.normals, 3))
+    const bedUvAttr = new THREE.BufferAttribute(new Float32Array(bedBuffers.uvDry), 2)
+    bedGeo.setAttribute('uv', bedUvAttr)
+    bedGeo.setIndex(new THREE.BufferAttribute(bedBuffers.indices, 1))
+    this.ballastUv = { attribute: bedUvAttr, dry: bedBuffers.uvDry, snow: bedBuffers.uvSnow }
+    // The old 256² gravel map is no longer drawn, but its maker still runs:
+    // every maker in signage.ts pulls from ONE shared sequence, so dropping
+    // this call would re-grain the ground, the wear band and the cab panels
+    // that are built after it. It goes the day each maker has its own seed.
+    makeBallastTexture()
+    const ballastTex = makeBallastBedTexture()
+    // The bed is only ever seen at a grazing angle; without this the mip
+    // chain that stops the gravel boiling also smears it to one flat tone a
+    // few units ahead of the cab.
+    ballastTex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy())
+    const bedMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: ballastTex, roughness: 1 })
     this.ballastMat = bedMat
     const bed = new THREE.Mesh(bedGeo, bedMat)
     bed.receiveShadow = true
@@ -1050,12 +2005,30 @@ export class Game {
     // little placement/size jitter and its own wood tone — and a warm honey
     // tint inside every station's stop zone so the braking area reads at a
     // glance from the cab.
-    const sleeperSpacing = 1.7
-    const sleeperCount = Math.floor(this.track.getLength() / sleeperSpacing)
     const sleeperMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 })
-    const sleepers = new THREE.InstancedMesh(new THREE.BoxGeometry(3.4, 0.15, 0.95), sleeperMat, sleeperCount)
-    sleepers.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(sleeperCount * 3), 3)
-    sleepers.receiveShadow = true
+    // Kept: rain darkens the boards together with the bed (updateTrackView).
+    this.sleeperMat = sleeperMat
+    // Not one pool but 48, each a contiguous run of boards — i.e. a contiguous
+    // arc of track, since they are laid in order of track fraction. One pool
+    // spanned the whole ring, so its bounding sphere was always in the
+    // frustum and all 89,472 triangles were drawn every frame; an arc is
+    // local, so the frustum can drop it and updateSleeperArcs() can switch it
+    // off once its boards are too small to resolve. See trackArcs.ts.
+    //
+    // The world is the same world: ONE shared geometry, the same group name,
+    // the same loop below with the same draws in the same order. Only which
+    // mesh an instance lands in changes — the semantic fingerprint cannot
+    // tell, and the structural one is supposed to.
+    const sleeperGeo = new THREE.BoxGeometry(3.4, 0.15, 0.95)
+    const arcStart = arcStarts(sleeperCount, SLEEPER_ARCS)
+    const sleeperArcs: THREE.InstancedMesh[] = []
+    for (let a = 0; a < SLEEPER_ARCS; a++) {
+      const n = arcStart[a + 1] - arcStart[a]
+      const arc = new THREE.InstancedMesh(sleeperGeo, sleeperMat, n)
+      arc.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)
+      arc.receiveShadow = true
+      sleeperArcs.push(tagGroup(arc, 'sleepers'))
+    }
     // Baked contact shadow: a soft-edged AO pad barely larger than each
     // board — a hard black rectangle read as a floating slab of its own.
     const shadowTex = (() => {
@@ -1082,9 +2055,13 @@ export class Game {
     const sleeperDummy = new THREE.Object3D()
     const sleeperTint = new THREE.Color()
     const zoneTint = new THREE.Color(0x7d5f2e)
-    const trackLen = this.track.getLength()
     const markerTs = STATIONS.map((_, i) => this.track.markerFor(i).tFraction)
+    let arcIndex = 0
     for (let i = 0; i < sleeperCount; i++) {
+      // Boards arrive in index order, so the arc only ever steps forward.
+      if (i >= arcStart[arcIndex + 1]) arcIndex++
+      const sleepers = sleeperArcs[arcIndex]
+      const slot = i - arcStart[arcIndex]
       const t = i / sleeperCount
       const p = this.track.pointAt(t)
       const tangent = this.track.tangentAt(t)
@@ -1101,7 +2078,7 @@ export class Game {
       sleeperDummy.rotateY((tracksideRnd() - 0.5) * 0.018)
       sleeperDummy.scale.set(0.97 + tracksideRnd() * 0.06, 1, 0.95 + tracksideRnd() * 0.1)
       sleeperDummy.updateMatrix()
-      sleepers.setMatrixAt(i, sleeperDummy.matrix)
+      sleepers.setMatrixAt(slot, sleeperDummy.matrix)
 
       sleeperDummy.position.y = p.y - 0.088
       sleeperDummy.rotateX(-Math.PI / 2)
@@ -1110,7 +2087,13 @@ export class Game {
       sleeperDummy.rotation.set(0, 0, 0)
 
       // Dark creosote wood with slight per-board variation…
-      sleeperTint.setHSL(0.075 + tracksideRnd() * 0.015, 0.26 + tracksideRnd() * 0.1, 0.085 + tracksideRnd() * 0.035)
+      // (The ranges live in trackBed.ts: the bed paints each board's footprint
+      // in their mean, so the two cannot be allowed to drift apart.)
+      sleeperTint.setHSL(
+        SLEEPER_WOOD.hue + tracksideRnd() * SLEEPER_WOOD.hueSpan,
+        SLEEPER_WOOD.sat + tracksideRnd() * SLEEPER_WOOD.satSpan,
+        SLEEPER_WOOD.light + tracksideRnd() * SLEEPER_WOOD.lightSpan,
+      )
       // …shifted toward honey inside a stop zone: the braking guide.
       let minDist = Infinity
       for (const mt of markerTs) {
@@ -1118,22 +2101,38 @@ export class Game {
         if (d < minDist) minDist = d
       }
       if (minDist < 26) sleeperTint.lerp(zoneTint, 0.55)
-      sleepers.setColorAt(i, sleeperTint)
+      sleepers.setColorAt(slot, sleeperTint)
     }
-    sleepers.instanceMatrix.needsUpdate = true
+    // Each arc's bounding sphere, taken once: it is what the frustum culls
+    // against and what the size test measures the camera's distance to.
+    this.sleeperArcs = sleeperArcs
+    this.sleeperArcBounds = new Float32Array(SLEEPER_ARCS * 4)
+    sleeperArcs.forEach((arc, a) => {
+      arc.instanceMatrix.needsUpdate = true
+      if (arc.instanceColor) arc.instanceColor.needsUpdate = true
+      arc.computeBoundingSphere()
+      const sphere = arc.boundingSphere!
+      this.sleeperArcBounds.set([sphere.center.x, sphere.center.y, sphere.center.z, sphere.radius], a * 4)
+    })
     sleeperShadows.instanceMatrix.needsUpdate = true
-    if (sleepers.instanceColor) sleepers.instanceColor.needsUpdate = true
-    this.scene.add(tagGroup(sleepers, 'sleepers'), tagGroup(sleeperShadows, 'sleeper-shadows'))
+    // The contact pads are switched off, not removed. They were placed while
+    // the bed was invisible and sit 5.8 cm UNDER it (−0.088 against −0.03), so
+    // now that the gravel draws they are buried anyway — and the bed's own
+    // artwork carries a contact shadow round every board. Hidden rather than
+    // deleted because removing the pool (or lifting it) changes the world
+    // fingerprint; `visible` does not. 7,456 blended quads the frame no
+    // longer pays for.
+    sleeperShadows.visible = false
+    this.scene.add(...sleeperArcs, tagGroup(sleeperShadows, 'sleeper-shadows'))
 
     // Wide ground plane so the world doesn't feel like it ends at the ballast
-    // edge — with a faint city-block texture so it reads as streets from the
-    // cab. Sized well past the skyline belt (see LOOP_SCALE in Track.ts) so no edge is
-    // ever visible, even with the longer night fog range.
-    const groundTex = makeGroundTexture()
-    groundTex.repeat.set(56, 56)
-    // Segmented + vertex-colored: neutral in the corridor the embankment
-    // ribbon rides on, opening into broad meadow-green patches farther out —
-    // the uniform billiard felt made the whole plain read as one flat slab.
+    // edge. Sized well past the skyline belt (see LOOP_SCALE in Track.ts) so no
+    // edge is ever visible, even with the longer night fog range. Its detail
+    // comes from the shared terrain shader (terrainMaterial.ts), read in world
+    // space; its value and hue from the vertex colours below.
+    // Segmented + vertex-colored: the corridor grass the embankment ribbon
+    // rides on, opening into meadow and dry-field patches farther out — the
+    // uniform billiard felt made the whole plain read as one flat slab.
     const GROUND_SEGS = 96
     const groundGeo = new THREE.PlaneGeometry(14000, 14000, GROUND_SEGS, GROUND_SEGS)
     const trackPts: { x: number; z: number }[] = []
@@ -1143,11 +2142,22 @@ export class Game {
     }
     const gPos = groundGeo.attributes.position
     const gColors = new Float32Array(gPos.count * 3)
-    // Bright multipliers on purpose: the ground texture's base is dark, so a
-    // subtle tint drowned in it — these push the far fields clearly green.
-    const meadow = new THREE.Color(0xb4dc92)
-    const scorch = new THREE.Color(0xd2bc8e)
+    // Albedos relative to the shader's grey base (terrainArt.ts): a vertex
+    // colour of 1 is the luminance of the retired 0.2.3 map, so these may
+    // exceed 1 — the seasons repaint them from here.
+    const corridor = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.corridor))
+    const meadow = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.meadow))
+    const scorch = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.scorch))
     const vCol = new THREE.Color()
+    // The district's ground (WP-32): sampled from the same AmbienceTrack as
+    // the air, at the nearest point of the line, and faded out with distance
+    // so the plain between far-apart stretches of the ring does not become a
+    // patchwork of whichever station happens to be closest.
+    const gOrg = new Float32Array(gPos.count * 4)
+    const gMin = new Float32Array(gPos.count * 4)
+    // Autumn and winter's organic pull (zoneAmbience.groundToneSet), written alongside: the same mineral.
+    const gOrgDry = new Float32Array(gPos.count * 4)
+    const toneOn = GFX.groundTone
     for (let i = 0; i < gPos.count; i++) {
       // Plane is later rotated -90° around X, so local (x, y) is world (x, -z).
       const wx = gPos.getX(i)
@@ -1179,14 +2189,22 @@ export class Game {
       // meadows with the occasional dry scorched field.
       const n = Math.sin(wx * 0.0021 + wz * 0.0013) + Math.sin(wx * 0.0007 - wz * 0.0019 + 2.1)
       const green = THREE.MathUtils.clamp(0.55 + n * 0.42, 0, 1)
-      vCol.setRGB(1, 1, 1)
+      vCol.copy(corridor)
         .lerp(meadow, far * green)
         .lerp(scorch, far * (1 - green) * 0.35)
       gColors[i * 3] = vCol.r
       gColors[i * 3 + 1] = vCol.g
       gColors[i * 3 + 2] = vCol.b
+      // Written even when off (k = 0): a zeroed buffer would mean "weight 1, black".
+      const zone = this.ambience.sample(nearT)
+      const kTone = toneOn ? 1 - THREE.MathUtils.smoothstep(dist, GROUND_TONE_FADE_NEAR, GROUND_TONE_FADE_FAR) : 0
+      writeGroundTone(gOrg, gMin, i, zone.groundOrganic, zone.groundMineral, kTone)
+      writeGroundTone(gOrgDry, gMin, i, zone.groundOrganicDry, zone.groundMineral, kTone)
     }
     groundGeo.setAttribute('color', new THREE.BufferAttribute(gColors, 3))
+    groundGeo.setAttribute('aTerrOrg', new THREE.BufferAttribute(gOrg, 4))
+    this.addGroundToneSwap(groundGeo.getAttribute('aTerrOrg') as THREE.BufferAttribute, gOrgDry)
+    groundGeo.setAttribute('aTerrMin', new THREE.BufferAttribute(gMin, 4))
     groundGeo.computeVertexNormals() // the displaced hills need real normals to shade
     this.terrainPools.push(registerPool('terrain', groundGeo.getAttribute('color') as THREE.BufferAttribute))
     // ——— The hole over the Shibuya trench ———
@@ -1205,7 +2223,11 @@ export class Game {
     // resample under off<44, City blocks clamp to ≥59 (off − 16.61 − reach
     // must beat 26). If the ground ever gains castShadow, it also needs
     // clipShadows=true or its shadow won't have the hole.
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: groundTex, roughness: 1, vertexColors: true })
+    const maxAniso = this.renderer.capabilities.getMaxAnisotropy()
+    const groundMat = createTerrainMaterial('plane', maxAniso)
+    // Kept for the wet look (trackBed.ts WET), which darkens the material
+    // colour. The shader multiplies after it, so the two never fight.
+    this.groundMat = groundMat
     {
       const holeHalfWidth = 26
       const capMargin = 6
@@ -1232,6 +2254,7 @@ export class Game {
     ground.position.y = -0.5
     ground.receiveShadow = true
     this.scene.add(tagGroup(ground, 'ground-plane'))
+    warmTerrain(groundMat, ground)
 
     // Trackside embankment: a ribbon that follows the rails and carries the
     // ground up and over the hill in the quiet green zone. On flat stretches its
@@ -1245,25 +2268,31 @@ export class Game {
     const embPositions: number[] = []
     const embColors: number[] = []
     const embUvs: number[] = []
-    // The ribbon IS the visible ground beside the rails, so it carries the
-    // "worked earth" corridor: warm dusty crown near the track, fading to the
-    // plain's neutral at the skirt foot (which tucks under the ground plane,
-    // so the two can never show a seam), and greening as the land rises.
-    const crownEarth = new THREE.Color(0xc9b48f)
-    const plainCol = new THREE.Color(0xffffff)
-    const grassCol = new THREE.Color(0x93c46b)
+    // The district's ground, per ring (WP-32); the trench rings keep none.
+    const embOrg = new Float32Array((segments + 1) * 16)
+    const embMin = new Float32Array((segments + 1) * 16)
+    const embOrgDry = new Float32Array((segments + 1) * 16)
+    // The ribbon IS the visible ground beside the rails. Its vertex colour is
+    // the same corridor grass as the plain it tucks under at the skirt foot
+    // (so the two can never show a seam), deepening as the land rises; the
+    // beaten earth beside the ballast is painted by the terrain shader from
+    // the lateral distance in uv.x, not by the crown vertices, which sit 24 u
+    // out and could only ever give a 48-unit smear.
+    const crownGrass = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.corridor))
+    const grassCol = new THREE.Color().setRGB(...relAlbedo(TERRAIN_ALBEDO.hill))
     // Inside the trench the ground is ballast and slab, not meadow — and it
     // must NOT join the seasonal repaint (snow doesn't fall inside a covered
     // tunnel). The trench rings get this fixed tone and are excluded from
     // the pool registration below (Yui, round 1).
-    const trenchFloor = new THREE.Color(0x8b8d90)
+    // 0x8b8d90 times the retired #6d7361 map, over the shader's grey base:
+    // the 0.2.3 floor, unchanged.
+    const trenchFloor = new THREE.Color(0x8b8d90).multiply(new THREE.Color(0x6d7361)).multiplyScalar(1 / TERRAIN_BASE)
     let trenchRingFirst = -1
     let trenchRingLast = -1
     const embCol = new THREE.Color()
-    // Same texel density as the ground plane (14000 wide at repeat 56 = one
-    // tile per 250 units), so the ribbon's detail matches the terrain it sits
-    // in instead of reading as a bare untextured shape.
-    const EMB_TILE = 250
+    // uv.x carries the lateral distance for the shader's earth band (the
+    // detail itself is read in world space and needs no UVs).
+    const EMB_TILE = EMBANKMENT_UV_TILE
     const embTrackLen = this.track.getLength()
     for (let i = 0; i <= segments; i++) {
       const t = i / segments
@@ -1276,16 +2305,21 @@ export class Game {
         if (trenchRingFirst < 0) trenchRingFirst = i
         trenchRingLast = i
       }
+      const zone = this.ambience.sample(t)
+      const kTone = inTrench || !GFX.groundTone ? 0 : 1
       for (let k = 0; k < 4; k++) {
+        writeGroundTone(embOrg, embMin, i * 4 + k, zone.groundOrganic, zone.groundMineral, kTone)
+        writeGroundTone(embOrgDry, embMin, i * 4 + k, zone.groundOrganicDry, zone.groundMineral, kTone)
         const crown = k === 1 || k === 2
         const y = embankmentSurface(p.y, embLateral[k])
         const pos = p.clone().addScaledVector(normal, embLateral[k])
         embPositions.push(pos.x, y, pos.z)
         if (inTrench) embCol.copy(trenchFloor)
-        else if (crown) embCol.copy(crownEarth).lerp(grassCol, climb)
-        else embCol.copy(plainCol).lerp(grassCol, climb * 0.6)
+        else embCol.copy(crownGrass).lerp(grassCol, crown ? climb : climb * 0.6)
         embColors.push(embCol.r, embCol.g, embCol.b)
-        embUvs.push(embLateral[k] / EMB_TILE, (t * embTrackLen) / EMB_TILE)
+        // The trench floor is slab and ballast, not a path: no earth band.
+        const lat = inTrench ? NO_WEAR_LATERAL : embLateral[k]
+        embUvs.push(lat / EMB_TILE, (t * embTrackLen) / EMB_TILE)
       }
     }
     // Winding matters: with the lateral axis running along the track normal and
@@ -1305,6 +2339,9 @@ export class Game {
     embGeo.setAttribute('position', new THREE.Float32BufferAttribute(embPositions, 3))
     embGeo.setAttribute('color', new THREE.Float32BufferAttribute(embColors, 3))
     embGeo.setAttribute('uv', new THREE.Float32BufferAttribute(embUvs, 2))
+    embGeo.setAttribute('aTerrOrg', new THREE.BufferAttribute(embOrg, 4))
+    this.addGroundToneSwap(embGeo.getAttribute('aTerrOrg') as THREE.BufferAttribute, embOrgDry)
+    embGeo.setAttribute('aTerrMin', new THREE.BufferAttribute(embMin, 4))
     embGeo.setIndex(embIndices)
     embGeo.computeVertexNormals()
     // Two pools bracketing the trench window, so the seasons never repaint
@@ -1316,19 +2353,15 @@ export class Game {
     } else {
       this.terrainPools.push(registerPool('terrain', embAttr))
     }
-    const embTex = makeGroundTexture()
-    embTex.wrapS = embTex.wrapT = THREE.RepeatWrapping
-    const embMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      map: embTex,
-      vertexColors: true,
-      roughness: 1,
-    })
+    // The same shader as the plane, so grain and green agree across the seam.
+    const embMat = createTerrainMaterial('embankment', maxAniso)
+    this.embMat = embMat
     const embankment = new THREE.Mesh(embGeo, embMat)
     embankment.receiveShadow = true
     // No castShadow: a ribbon this large self-shadows into acne across the
     // slope, and the ground plane it blends into doesn't cast either.
     this.scene.add(tagGroup(embankment, 'embankment'))
+    warmTerrain(embMat, embankment)
 
     // Worn corridor beside the rails: a wider, alpha-edged band of beaten
     // earth riding just above the ground plane, so the trackside looks used
@@ -1349,7 +2382,9 @@ export class Game {
     const wearGeo = new THREE.BufferGeometry()
     wearGeo.setAttribute('position', new THREE.Float32BufferAttribute(wearPositions, 3))
     wearGeo.setAttribute('uv', new THREE.Float32BufferAttribute(wearUvs, 2))
-    wearGeo.setIndex(indices)
+    // Its own index list: it used to borrow the bed's, and so shared the
+    // bed's upside-down winding — this band has never been drawn either.
+    wearGeo.setIndex(ribbonIndicesPlusFirst(segments))
     wearGeo.computeVertexNormals()
     const wearMat = new THREE.MeshStandardMaterial({
       map: makeTracksideWearTexture(),
@@ -1360,14 +2395,41 @@ export class Game {
     this.wearMat = wearMat
     const wear = new THREE.Mesh(wearGeo, wearMat)
     wear.receiveShadow = true
+    // Fixed, and then left OFF: turned the right way up it is a 28-unit
+    // blended band across the foreground of every cab frame, on top of an
+    // embankment tone that was approved without it. The worked-earth corridor
+    // belongs to the terrain material's pass; until then it stays in the
+    // scene (and in the fingerprint) but out of the frame.
+    wear.visible = false
     this.scene.add(tagGroup(wear, 'trackside-wear'))
 
-    const railMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.35, metalness: 0.85 })
+    // Rails: still the six-sided tube (four sides would turn the head into a
+    // knife edge, and this is the first build where the rail reads against
+    // gravel). What changes is colour only: polished steel on the running
+    // surface, rust down the web, as a vertex attribute — the material colour
+    // stays what it was, so the head is exactly the rail of the last release.
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.35, metalness: 0.85, vertexColors: true })
+    const railHead = new THREE.Color(1, 1, 1)
+    const railWeb = new THREE.Color(0.46, 0.25, 0.15)
+    const railTint = new THREE.Color()
     for (const offset of [0.75, -0.75]) {
       const curve = new TrackOffsetCurve(this.track, offset)
       const railGeo = new THREE.TubeGeometry(curve, segments, 0.09, 6, true)
+      // From the tube's own normals rather than from the vertex order, so it
+      // holds wherever the Frenet frames happen to put the seam.
+      const railNormal = railGeo.getAttribute('normal')
+      const railColor = new Float32Array(railNormal.count * 3)
+      for (let i = 0; i < railNormal.count; i++) {
+        railTint.copy(railWeb).lerp(railHead, THREE.MathUtils.smoothstep(railNormal.getY(i), 0.15, 0.9))
+        railColor[i * 3] = railTint.r
+        railColor[i * 3 + 1] = railTint.g
+        railColor[i * 3 + 2] = railTint.b
+      }
+      railGeo.setAttribute('color', new THREE.BufferAttribute(railColor, 3))
       const rail = new THREE.Mesh(railGeo, railMat)
-      rail.castShadow = true
+      // No castShadow: an 18 cm rail is well under a texel of the sun's
+      // shadow map, so its 21,600 triangles went through the shadow pass to
+      // draw nothing. The dark line under each rail is painted into the bed.
       rail.receiveShadow = true
       this.scene.add(tagGroup(rail, 'rails'))
     }
@@ -1376,40 +2438,70 @@ export class Game {
   }
 
   private buildCatenary() {
-    const trackLen = this.track.getLength()
-    const poleSpacing = 42
-    const poleCount = Math.max(8, Math.floor(trackLen / poleSpacing))
-    const poleOffset = 5.6
+    // Where each mast stands is decided in poleLayout.ts: the platform
+    // clearance test measures that same list, so it cannot drift from this.
+    // The masts that stood in a right-door platform cross to the other side
+    // of the track for its length (WP-P); `?poles=legacy` keeps 0.2.3's line.
+    // Masts a station shell reaches past its slab cross over as well (the
+    // shells are known before any of this is built: see stationShells.ts).
+    const stops = GFX.poleClearance ? platformStops(this.track) : []
+    const shells = GFX.poleClearance ? this.shells : undefined
+    const masts = catenaryMasts(this.track, stops, shells)
+    if (GFX.poleClearance) {
+      const report = poleClearanceReport('catenary', this.track, masts, stops, shells)
+      enforcePoleClearance(report, import.meta.env.DEV)
+      if (import.meta.env.DEV) document.documentElement.dataset.polesCatenary = JSON.stringify(report)
+    }
+    const poleCount = masts.length
     const poleHeight = 7
     const armLength = 4.6
-    const wireHeight = 6.6
+    const wireHeight = CONTACT_WIRE_Y
 
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x3a3f45, metalness: 0.5, roughness: 0.5 })
     // Shafts run longer so their feet sink just below the ground plane
     // (-0.58) instead of hovering at track height.
     const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.16, poleHeight + 0.58, 8), poleMat, poleCount)
-    poles.castShadow = true
+    // No castShadow: a 30 cm shaft is about one texel of the sun's shadow map
+    // at best, so all 301 went through the shadow pass for a line too thin to
+    // survive its filtering.
+    poles.castShadow = false
     const arms = new THREE.InstancedMesh(new THREE.BoxGeometry(armLength, 0.1, 0.1), poleMat, poleCount)
 
     const dummy = new THREE.Object3D()
     for (let i = 0; i < poleCount; i++) {
-      const t = i / poleCount
+      const t = masts[i].t
       const p = this.track.pointAt(t)
       const tangent = this.track.tangentAt(t)
       const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
-      const base = p.clone().addScaledVector(normal, poleOffset)
+      const base = p.clone().addScaledVector(normal, masts[i].offset)
       // Inside the tunnel the wire hangs from the lining, not from poles —
       // bury the instances that would otherwise stab through the ceiling.
-      const buried = this.track.trenchDepthAt(t) > 1 ? -500 : 0
+      const buried = masts[i].buried ? -500 : 0
+      // +1 on the driver's right (where the line runs), −1 for a mast moved
+      // across the track: the arm always reaches in towards the wire.
+      const side = Math.sign(masts[i].offset)
 
-      dummy.position.set(base.x, base.y + (poleHeight - 0.58) / 2 + buried, base.z)
-      dummy.rotation.set(0, 0, 0)
-      dummy.updateMatrix()
+      if (masts[i].relocated) {
+        // A moved mast is planted on the ground it now stands on, not on the
+        // track's Y: the shaft runs from just under `groundHeightAt` up to
+        // the same top as every other mast, so the arm still meets the wire.
+        const foot = groundHeightAt(p.y, masts[i].offset) - POLE_CLEARANCE.footSink
+        const top = p.y + poleHeight
+        dummy.position.set(base.x, (foot + top) / 2, base.z)
+        dummy.rotation.set(0, 0, 0)
+        dummy.scale.set(1, (top - foot) / (poleHeight + 0.58), 1)
+        dummy.updateMatrix()
+        dummy.scale.set(1, 1, 1)
+      } else {
+        dummy.position.set(base.x, base.y + (poleHeight - 0.58) / 2 + buried, base.z)
+        dummy.rotation.set(0, 0, 0)
+        dummy.updateMatrix()
+      }
       poles.setMatrixAt(i, dummy.matrix)
 
-      const armCenter = base.clone().addScaledVector(normal, -armLength / 2)
+      const armCenter = base.clone().addScaledVector(normal, (-armLength / 2) * side)
       dummy.position.set(armCenter.x, base.y + poleHeight + buried, armCenter.z)
-      const inward = normal.clone().multiplyScalar(-1)
+      const inward = normal.clone().multiplyScalar(-side)
       dummy.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), inward)
       dummy.updateMatrix()
       arms.setMatrixAt(i, dummy.matrix)
@@ -1420,7 +2512,14 @@ export class Game {
 
     const wireMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.6, roughness: 0.4 })
     const wireCurve = new CatenaryCurve(this.track, wireHeight, 0.18, poleCount)
-    const wireGeo = new THREE.TubeGeometry(wireCurve, Math.max(600, poleCount * 8), 0.035, 5, true)
+    // Four segments a span (~10.5 units), down from eight. The wire is 7 cm
+    // across and 6.6 up: its 18 cm sag is all it shows, and four chords sample
+    // it at 0, 0.71, 1, 0.71 of full depth — the kink at each quarter point is
+    // about a degree. Real contact wire is a run of near-straight chords
+    // between droppers anyway. Being a whole multiple of the pole count keeps
+    // a ring of vertices on every pole, so the wire still meets each arm.
+    // Halves the wire's triangles (~24k → ~12k).
+    const wireGeo = new THREE.TubeGeometry(wireCurve, poleCount * 4, 0.035, 5, true)
     const wire = new THREE.Mesh(wireGeo, wireMat)
     this.scene.add(tagGroup(wire, 'catenary-wire'))
   }
@@ -1434,135 +2533,46 @@ export class Game {
    * cab stays bolted to the train and you look around inside it.
    */
   private buildCabRig() {
-    const cab = new THREE.Group()
-    this.cabRig = cab
-    // Re-planted at the driver's eye every frame in cab view, so it is placed
-    // by the simulation and not by the world seed. The flag is inherited, so
-    // this one line covers the whole console, pillars, lever and lamps.
-    cab.userData.dynamic = true
-    this.scene.add(cab)
-
-    // Cab dome light: a soft warm pool over the console so the controls and
-    // pillars stay readable after dark (stronger at night, ember-low by day).
-    this.cabLight = new THREE.PointLight(0xffdfb0, 0.25, 3.2, 1.6)
-    this.cabLight.position.set(0.1, 0.35, -0.5)
-    cab.add(this.cabLight)
-
-    // Tinted windshield, set behind the dashboard hardware so it reads as
-    // glass between the driver and the world rather than a filter on top.
-    // The tint FADES OUT toward the plane's edges: a constant-alpha quad
-    // drew a hard vertical exposure line across the view whenever the head
-    // turned toward a side window (Yui caught it crossing the coast).
-    const tintAlpha = (() => {
-      const cnv = document.createElement('canvas')
-      cnv.width = 64
-      cnv.height = 8
-      const cctx = cnv.getContext('2d')!
-      const grad = cctx.createLinearGradient(0, 0, 64, 0)
-      grad.addColorStop(0, '#000')
-      grad.addColorStop(0.28, '#fff')
-      grad.addColorStop(0.72, '#fff')
-      grad.addColorStop(1, '#000')
-      cctx.fillStyle = grad
-      cctx.fillRect(0, 0, 64, 8)
-      return new THREE.CanvasTexture(cnv)
-    })()
-    const windshieldMat = new THREE.MeshBasicMaterial({ color: 0x9fc4ff, transparent: true, opacity: 0.045, alphaMap: tintAlpha, depthWrite: false })
-    const windshield = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.6), windshieldMat)
-    windshield.position.set(0, 0.05, -1.05)
-    cab.add(windshield)
-
-    const panelTex = makeScuffedPanelTexture('#3a3f4a')
-    panelTex.repeat.set(1.5, 1.5)
-    // Faint self-illumination so the desk never falls to pure black between lamps.
-    const consoleMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: panelTex, roughness: 0.55, metalness: 0.35, emissive: 0x2a2c33, emissiveIntensity: 0.22 })
-    const consoleMesh = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.5, 0.5), consoleMat)
-    consoleMesh.position.set(0, -0.62, -0.85)
-    consoleMesh.rotation.x = -0.25
-    cab.add(consoleMesh)
-
-    const pillarTex = makeScuffedPanelTexture('#33363d')
-    const pillarMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: pillarTex, roughness: 0.65 })
-    const pillarGeo = new THREE.BoxGeometry(0.12, 1.3, 0.12)
-    const pillarL = new THREE.Mesh(pillarGeo, pillarMat)
-    pillarL.position.set(-0.86, -0.05, -0.88)
-    pillarL.rotation.z = 0.12
-    cab.add(pillarL)
-    const pillarR = pillarL.clone()
-    pillarR.position.x = 0.86
-    pillarR.rotation.z = -0.12
-    cab.add(pillarR)
-
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.35), pillarMat)
-    visor.position.set(0, 0.56, -0.85)
-    cab.add(visor)
-
-    const lampGeo = new THREE.SphereGeometry(0.022, 8, 8)
-    const lampColors = [0x33ff66, 0xffcc33, 0xff3333]
-    lampColors.forEach((color, i) => {
-      const lamp = new THREE.Mesh(lampGeo, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.9 }))
-      lamp.position.set(-0.55 + i * 0.12, -0.42, -0.82)
-      cab.add(lamp)
-    })
-
-    // Destination roll sign, updated only when the target station changes.
-    this.destinationMat = new THREE.MeshBasicMaterial({ map: makeDestinationTexture('---'), toneMapped: false })
-    const destPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.14), this.destinationMat)
-    destPlane.position.set(-0.48, -0.48, -0.83)
-    destPlane.rotation.x = -0.25
-    cab.add(destPlane)
-
-    // The physical master controller — a modeled lever that tilts with the
-    // train's notch, in front of the DOM lever the player actually drags.
-    // The master controller sits in a slot it can actually travel along —
-    // a raised plate with a dark slit cut down it and notch marks either
-    // side, so the lever reads as part of the desk instead of stuck to it.
-    const slotPlateMat = new THREE.MeshStandardMaterial({ color: 0x23262d, roughness: 0.5, metalness: 0.45 })
-    const slotPlate = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.012, 0.30), slotPlateMat)
-    slotPlate.position.set(0.58, -0.375, -0.74)
-    slotPlate.rotation.x = -0.25
-    cab.add(slotPlate)
-    const slitMat = new THREE.MeshBasicMaterial({ color: 0x05060a })
-    const slit = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.004, 0.25), slitMat)
-    slit.position.set(0.58, -0.368, -0.74)
-    slit.rotation.x = -0.25
-    cab.add(slit)
-    // Detent ticks along the slot: P5…N…B7, the marks the notch clicks into.
-    const tickMat = new THREE.MeshStandardMaterial({ color: 0xb9bec7, roughness: 0.6, emissive: 0x33373f, emissiveIntensity: 0.5 })
-    const tickGeo = new THREE.BoxGeometry(0.035, 0.005, 0.008)
-    for (let i = 0; i < 7; i++) {
-      const tick = new THREE.Mesh(tickGeo, tickMat)
-      const along = -0.105 + i * 0.035
-      tick.position.set(0.505, -0.368 + along * 0.25, -0.74 + along)
-      tick.rotation.x = -0.25
-      cab.add(tick)
+    // The cab used to be assembled right here: a windscreen tint, a console
+    // box, two uprights, a visor, three lamp beads and a stick. It now lives in
+    // CabInterior, which derives every measurement from the same TrainConsist
+    // constants the exterior is built from — that agreement is the point.
+    this.cab = new CabInterior(this.scene)
+    this.cabRig = this.cab.group
+    // Only worth voicing from inside: outside you cannot hear the cylinders.
+    this.cab.onBrakeAir = (d) => {
+      if (this.cameraMode === 'cab') audio.brakeAir(d * 12)
     }
-
-    const leverMount = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.06, 10), consoleMat)
-    leverMount.position.set(0.58, -0.38, -0.72)
-    cab.add(leverMount)
-
-    this.leverPivot = new THREE.Object3D()
-    this.leverPivot.position.copy(leverMount.position)
-    cab.add(this.leverPivot)
-
-    const shaftMat = new THREE.MeshStandardMaterial({ color: 0x888a8f, metalness: 0.6, roughness: 0.35 })
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.021, 0.22, 8), shaftMat)
-    shaft.position.set(0, 0.11, 0)
-    this.leverPivot.add(shaft)
-
-    const knobMat = new THREE.MeshStandardMaterial({ color: 0x2d3340, metalness: 0.25, roughness: 0.5 })
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), knobMat)
-    knob.position.set(0, 0.22, 0)
-    this.leverPivot.add(knob)
   }
 
   /** Train headlight — a soft forward spot that only matters after dusk, when it sweeps the ballast ahead of the cab. */
   private buildHeadlight() {
     this.headlight = new THREE.SpotLight(0xfff4d8, 0, 130, 0.42, 0.55, 1.2)
+    // A double from birth (doubleFields.ts): 0 all day, its first fraction at dusk rewrote the light's map.
+    doubleFields(this.headlight, ['intensity'])
     this.headlight.castShadow = false
     this.scene.add(this.headlight)
     this.scene.add(this.headlight.target)
+  }
+
+  /**
+   * Where along the loop the train is DRAWN this frame: between its last two
+   * physics states, by as much as the leftover frame time reaches into the
+   * next step. Camera, cab rig, consist, headlight and the tunnel/district air
+   * all take this one value — two of them disagreeing by a fraction of a step
+   * is the train shivering against its own camera in the outside views.
+   *
+   * Anything that DECIDES something (stop detection, scoring, the timetable,
+   * announcements, the platform crowd, PerfLog) keeps reading
+   * train.progressFraction.
+   */
+  private presentedProgress(): number {
+    return interpolateLoopProgress(
+      this.train.prevProgressFraction,
+      this.train.progressFraction,
+      this.renderAlpha,
+      INTERP_SNAP_UNITS / this.track.getLength(),
+    )
   }
 
   private readonly headlightPos = new THREE.Vector3()
@@ -1572,13 +2582,12 @@ export class Game {
     const night = this.dayNight.nightFactor
     // The tunnel counts as night for every lamp the train owns.
     const dark = Math.max(night, this.tunnelF)
-    // Cab light breathes with the dark: ember by day, warm pool at night.
-    this.cabLight.intensity = 0.25 + night * 1.3 + this.tunnelF * 0.9
+    // The cab's own lamp breathes with the dark from inside CabInterior.update.
     // Fully off (and skipped by the renderer) in daylight — an intensity-0
     // spot still costs per-fragment work in every standard material.
     this.headlight.visible = dark > 0.01
     if (!this.headlight.visible) return
-    const t = this.train.progressFraction
+    const t = this.presentedProgress()
     this.track.pointAt(t, this.headlightPos)
     this.track.tangentAt(t, this.headlightDir).normalize()
     const y = this.headlightPos.y
@@ -1598,33 +2607,45 @@ export class Game {
       this.perfectStreak = 0
     }
     this.score += gained
-    if (this.score > this.bestScore) {
-      this.bestScore = this.score
-      localStorage.setItem(BEST_SCORE_KEY, String(this.bestScore))
-    }
-    this.ui.setScore(this.score, this.bestScore, this.perfectStreak)
+    this.commitScore()
     return gained
   }
 
-  private updateLever() {
-    this.leverPivot.rotation.x = THREE.MathUtils.mapLinear(this.train.notch, MIN_NOTCH, MAX_NOTCH, 0.5, -0.35)
+  private updateLever(dt: number) {
+    this.cab.update(dt, {
+      // The needle is drawn, so it reads the drawn state like the rest of the cab.
+      speedKmh: THREE.MathUtils.lerp(this.train.prevSpeedKmh, this.train.speedKmh, this.renderAlpha),
+      notch: this.train.notch,
+      doorsOpenAmount: this.train.doorsOpenAmount,
+      nightFactor: this.dayNight.nightFactor,
+      tunnelFactor: this.tunnelF,
+      // A closed winter sky presses the warmth harder — the amber must
+      // survive even a whiteout JPEG (Yui, round 2).
+      coldOutside: this.season === 'winter' ? 1 + 0.35 * this.dayNight.overcast : 0,
+      // Eased in the windshield block (last frame's value: the frost creeps
+      // over seconds, one frame of lag is nothing). The pane repaints itself
+      // on quantised steps.
+      frost: this.glassState.frost,
+      // The horizon seen through the glass, by reference (no copy): the room
+      // takes the hour's warmth from it, under ?cabsky=on (opt-in).
+      skyTint: this.dayNight.horizonColor,
+    })
     if (this.train.targetStationIndex !== this.lastDestinationIdx) {
       this.lastDestinationIdx = this.train.targetStationIndex
-      // The outgoing roll may never have been drawn; stop waiting for it.
-      this.uploadWatch.forget(this.destinationMat.map)
-      this.destinationMat.map?.dispose()
-      this.destinationMat.map = makeDestinationTexture(this.train.targetStation.nameEn.toUpperCase())
       // Watch the REPLACEMENT: its upload is a real per-station cost that the
-      // resident texture count cannot see.
-      this.uploadWatch.watch(this.destinationMat.map)
-      this.destinationMat.needsUpdate = true
+      // resident texture count cannot see. The outgoing roll may never have
+      // been drawn, so stop waiting for it first.
+      const watch = this.uploadWatch
+      const fresh = this.cab.setDestination(this.train.targetStation.nameEn.toUpperCase(),
+        watch ? (old) => watch.forget(old) : undefined)
+      watch?.watch(fresh)
     }
   }
 
   /** Cycles cab → exterior → platform. The consist only exists in the outside views. */
   setCameraMode(mode: CameraMode) {
     this.cameraMode = mode
-    localStorage.setItem(CAMERA_KEY, mode)
+    writePref(CAMERA_KEY, mode)
     this.cabRig.visible = mode === 'cab'
     this.consist.setVisible(mode !== 'cab')
     this.ui.setCameraMode(mode)
@@ -1639,12 +2660,144 @@ export class Game {
       this.platYaw = 0
       this.platPitch = 0
     }
-    // A security lens is wide; everything else keeps the game's own framing.
-    this.camera.fov = mode === 'platform' ? CCTV_FOV : NORMAL_FOV
-    this.camera.updateProjectionMatrix()
+    // A security lens is wide; everything else keeps the game's own framing
+    // (fitted to the HUD on wide screens — see applyProjection).
+    this.applyProjection(true)
     this.ui.setCctv(mode === 'platform')
+    // Spring's flowers are hue; in the CCTV's grey they would read as glare.
+    setTerrainCctv(mode === 'platform')
+    // Remember the perspective even before the first tap unlocks Web Audio.
+    audio.setListenerView(mode)
     this.updateCameraFromTrain()
     if (!this.running) this.renderOnce()
+  }
+
+  /** The lens currently applied: field of view and lens shift (framing.ts). */
+  private framing: Framing = { fovY: 68, fovX: 0, shiftY: 0 }
+  /** Last HUD measurement and the viewport it was taken at — see measureHudGap. */
+  private hudGap: { w: number; h: number; wide: boolean; input: FramingInput | null } = { w: 0, h: 0, wide: false, input: null }
+  private safeProbe: HTMLDivElement | null = null
+
+  /**
+   * THE place the camera's projection is built. Three things used to call
+   * updateProjectionMatrix on their own (a change of view, a resize, the
+   * tunnel's far plane); with a lens shift that is no longer a one-liner, and
+   * any caller that rebuilt the matrix without it would make the picture jump
+   * as the cab entered a tunnel. The shift goes through three's view offset,
+   * which updateProjectionMatrix itself applies, so even a stray rebuild
+   * elsewhere (warm-up, the harness) keeps it.
+   *
+   * `refit` re-solves the framing — reads the HUD's rects, which forces a
+   * layout — and only happens on a resize or a change of view. The tunnel's
+   * far-plane swap passes nothing: same lens, new far plane, no DOM read on
+   * the frame path.
+   */
+  private applyProjection(refit = false) {
+    const cam = this.camera
+    const w = Math.max(1, this.renderer.domElement.clientWidth || window.innerWidth)
+    const h = Math.max(1, this.renderer.domElement.clientHeight || window.innerHeight)
+    // The lens is fitted to the HUD as it is laid out for the view the lens really takes (cabViewHud.refitToHud:
+    // measure for the view asked for, solve, and if the wide solver fell back to the classic lens, once more
+    // against the classic HUD). On a refit only — a resize, a change of view or of camera — never per frame.
+    let input: FramingInput | null = null
+    if (refit) {
+      const fitted = refitToHud({
+        setEffective: (view) => this.ui?.setEffectiveCabView(view) ?? false,
+        measure: () => this.measureHudGap(w, h),
+        solve: (i, forceClassic) => solveFraming(forceClassic ? { ...i, view: 'classic' } : i),
+      })
+      input = fitted.input
+      this.framing = fitted.framing
+    }
+    cam.fov = this.framing.fovY
+    if (this.framing.shiftY !== 0) {
+      // +shift NDC moves the picture up: the frustum window slides DOWN by
+      // shift × h/2 px of a full view the same size as the canvas.
+      cam.setViewOffset(w, h, 0, (this.framing.shiftY * h) / 2, w, h)
+    } else if (cam.view) {
+      cam.clearViewOffset()
+    }
+    cam.updateProjectionMatrix()
+    // The 3D figures' cut follows the lens (art021Contract.ART021_MODEL_LOD) — only when they exist (`?npc3d=on`).
+    if (GFX.npc3d) setHybridModelFocal(focalPixels(cam.projectionMatrix.elements[5], this.renderer.domElement.height))
+    // `data-frame`: what the lens gives the world, for the acta's framing
+    // gates. Always measured for the CAB lens (the gates are about the
+    // windscreen), whichever view is live; only on a refit, never per frame.
+    if (import.meta.env.DEV && input) {
+      const f = this.framing
+      const cabInput = { ...input, mode: 'cab' as const }
+      const cabLens = input.mode === 'cab' ? f : solveFraming(cabInput)
+      const r = measureFraming(cabInput, cabLens)
+      document.documentElement.setAttribute(
+        'data-frame',
+        JSON.stringify({
+          mode: input.mode,
+          frame: GFX.frame,
+          viewport: [w, h],
+          fovY: +f.fovY.toFixed(2),
+          fovX: +f.fovX.toFixed(2),
+          shiftY: +f.shiftY.toFixed(4),
+          cab: { fovY: +cabLens.fovY.toFixed(2), shiftY: +cabLens.shiftY.toFixed(4), ...r },
+          figureLod: Math.round(hybridModelLodDistance()),
+          hudRects: input.hud.length,
+          safe: input.safe,
+        }),
+      )
+    }
+  }
+
+  /**
+   * The HUD's free gap for the framing: its persistent rects and the safe-area.
+   *
+   * A capture with the HUD switched off (`hud: false` hides the layers with
+   * display:none) must still be framed exactly as the game with its HUD, or
+   * the harness would be measuring a lens no player sees. So a measurement
+   * that finds the layers not laid out reuses the last one at the same size,
+   * and failing that lifts the harness's switch for the duration of one
+   * synchronous read (layout only, no paint in between).
+   */
+  private measureHudGap(w: number, h: number): FramingInput {
+    const mode = this.cameraMode
+    // Read even when the result cannot use it (legacy lens, CCTV): the
+    // instrument still has to say how much of the glass the HUD covers.
+    const base = { width: w, height: h, mode, legacy: GFX.frame === 'legacy', cab: CAB_FRAMING }
+    const layers = Array.from(document.querySelectorAll('.hud, .controls-layer'))
+    const laidOut = layers.length > 0 && layers.every((el) => el.getClientRects().length > 0)
+    const root = document.documentElement
+    // The remembered rects are those of ONE layout: the wide view's HUD and the classic one's are not each
+    // other's (after a fall back to the classic lens, a capture without HUD would fit the wide lens to the
+    // classic rects).
+    const wide = root.classList.contains(WIDE_HUD_CLASS)
+    if (!laidOut && this.hudGap.input && this.hudGap.w === w && this.hudGap.h === h && this.hudGap.wide === wide) {
+      return { ...base, hud: this.hudGap.input.hud, safe: this.hudGap.input.safe }
+    }
+    const captureHud = root.getAttribute('data-capture-hud')
+    if (!laidOut && captureHud !== null) root.removeAttribute('data-capture-hud')
+    try {
+      const hud = readHudRects(layers, w)
+      const safe = this.readSafeArea()
+      const input: FramingInput = { ...base, hud, safe }
+      // Only a real measurement is remembered.
+      if (hud.length > 0) this.hudGap = { w, h, wide, input }
+      return input
+    } finally {
+      if (!laidOut && captureHud !== null) root.setAttribute('data-capture-hud', captureHud)
+    }
+  }
+
+  /** The safe-area insets in px, through a probe element: `env()` only resolves inside a property. */
+  private readSafeArea() {
+    if (!this.safeProbe) {
+      const el = document.createElement('div')
+      el.style.cssText =
+        'position:fixed;visibility:hidden;pointer-events:none;left:0;top:0;width:0;height:0;' +
+        'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'
+      document.body.appendChild(el)
+      this.safeProbe = el
+    }
+    const cs = getComputedStyle(this.safeProbe)
+    const px = (v: string) => parseFloat(v) || 0
+    return { top: px(cs.paddingTop), right: px(cs.paddingRight), bottom: px(cs.paddingBottom), left: px(cs.paddingLeft) }
   }
 
   // Scratch space for the per-frame camera solve — this runs every rendered
@@ -1665,7 +2818,7 @@ export class Game {
     // half-train ahead of it — which also means a perfect stop now leaves the
     // cab at the platform's leading end, the way a real one does.
     const len = this.track.getLength()
-    const t = this.train.progressFraction
+    const t = this.presentedProgress()
 
     if (this.cameraMode === 'cab') {
       const tCab = THREE.MathUtils.euclideanModulo(t + CAB_OFFSET / len, 1)
@@ -1677,27 +2830,44 @@ export class Game {
       eye.y += CAB_EYE_Y
       this.camMat.lookAt(eye, this.camAim.copy(eye).add(tangent), WORLD_UP)
       const baseQuat = this.camQuatBase.setFromRotationMatrix(this.camMat)
-      const lookQuat = this.camQuatLook.setFromEuler(this.camEuler.set(this.lookPitch, this.lookYaw, 0, 'YXZ'))
-      // The rig takes the BASE transform only — that is what keeps the cab
-      // still while the head turns.
+      // Car +X/+Z are camera -X/-Z. Rotate the eye around the same point
+      // under the leading car as the exterior, preserving the original lens.
+      const car = this.ride.cars[0]
+      if (car.roll || car.pitch || car.sway || car.heave) {
+        const offset = CAB_OFFSET - CAR_OFFSETS[0]
+        const body = this.camQuatLook.setFromEuler(this.camEuler.set(-car.pitch, 0, -car.roll, 'ZXY'))
+        const delta = this.camNormal.set(0, CAB_EYE_Y, -offset).applyQuaternion(body)
+        delta.set(delta.x - car.sway, delta.y - CAB_EYE_Y + car.heave, delta.z + offset)
+        eye.add(delta.applyQuaternion(baseQuat))
+        baseQuat.multiply(body)
+      }
       this.cabRig.position.copy(eye)
       this.cabRig.quaternion.copy(baseQuat)
       this.camera.position.copy(eye)
+      // Only the driver's head takes the inertial nod and the manual look.
+      const { headPitch, headRoll } = this.ride
+      if (headPitch || headRoll) {
+        this.camera.position.add(this.camNormal.set(headRoll * 1.1, 0, -headPitch * 0.8).applyQuaternion(baseQuat))
+        baseQuat.multiply(this.camQuatLook.setFromEuler(this.camEuler.set(-headPitch, 0, -headRoll, 'ZXY')))
+      }
+      const lookQuat = this.camQuatLook.setFromEuler(this.camEuler.set(this.lookPitch, this.lookYaw, 0, 'YXZ'))
       this.camera.quaternion.copy(baseQuat).multiply(lookQuat)
       return
     }
 
-    const side = STATIONS[this.train.targetStationIndex].doorSide === 'left' ? 1 : -1
     if (this.cameraMode === 'exterior') {
       // An orbit around the consist, deliberately fenced in: you can swing all
       // the way around the sides, but the elevation is clamped so the camera
       // never drops to train height (which put you inside the bodywork and
       // lost the train entirely) and never rises to a map view. Distance is
-      // fixed, so the train cannot leave the frame.
+      // fixed, so the train cannot leave the frame. The orbit ignores the
+      // station's door side on purpose: mirroring by doorSide flipped the
+      // drag direction half the time and snapped the view 180° whenever the
+      // target station changed.
       const point = this.track.pointAt(t, this.camPoint)
       const tangent = this.track.tangentAt(t, this.camTangent)
       const normal = this.camNormal.set(tangent.z, 0, -tangent.x).normalize()
-      const yaw = this.extYaw + (side > 0 ? 0 : Math.PI)
+      const yaw = this.extYaw
       const dist = EXT_DISTANCE * Math.cos(this.extPitch)
       const height = EXT_DISTANCE * Math.sin(this.extPitch)
       const focus = this.camAim.copy(point)
@@ -1743,14 +2913,16 @@ export class Game {
     // can never end up staring at the sky or away down the line.
     const aim = this.camAim
       .copy(pPoint)
-      .addScaledVector(pNormal, pSide * (PLATFORM_INNER + 1.6))
-      .addScaledVector(pTangent, CCTV_BACK * 0.55)
-    aim.y += 1.6
+      .addScaledVector(pNormal, pSide * (PLATFORM_GEOM.inner + CCTV_AIM.insideEdge))
+      .addScaledVector(pTangent, CCTV_BACK * CCTV_AIM.aheadFraction)
+    aim.y += CCTV_AIM.up
     // `aim` is fully consumed as the base direction before being reused below.
     const baseDir = aim.sub(eye)
     const baseYaw = Math.atan2(baseDir.x, baseDir.z)
     const basePitch = Math.asin(THREE.MathUtils.clamp(baseDir.y / baseDir.length(), -1, 1))
-    const yaw = baseYaw + this.platYaw * pSide
+    // platYaw is a world-yaw delta, NOT mirrored by pSide: mirroring made the
+    // drag direction depend on which side the platform was on.
+    const yaw = baseYaw + this.platYaw
     const pitch = basePitch + this.platPitch
     const target = this.camAim
       .set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
@@ -1769,7 +2941,7 @@ export class Game {
    * (`updateLever`), so one leaves as one arrives and the total never moves —
    * the single texture we KNOW churns once per stop is invisible to it.
    *
-   * It polls on EVERY frame, recording or not. Gating it on `recording` was a
+   * In DEV it polls on EVERY frame, recording or not. Gating it on `recording` was a
    * bug with the same shape as the one-frame offset it was added to replace:
    * the counter stayed at zero until the moment the lap began, so the first
    * recorded frame discovered every already-resident board at once and booked
@@ -1778,11 +2950,11 @@ export class Game {
    * already true when `start()` reads it, and the loop stops costing anything
    * once everything has arrived.
    */
-  private uploadWatch = new TextureUploadWatch<THREE.Texture>((tex) => {
+  private readonly uploadWatch = import.meta.env.DEV && isTesterMode() ? new TextureUploadWatch<THREE.Texture>((tex) => {
     // three's own bookkeeping: an uploaded texture has a __webglTexture.
     const props = (this.renderer as unknown as { properties?: { get(o: object): { __webglTexture?: unknown } } }).properties
     return !!props?.get(tex)?.__webglTexture
-  })
+  }) : null
 
   // ————————————————————————————————————————————————————————————————
   // The automated hitch probe.
@@ -1793,63 +2965,275 @@ export class Game {
   // `targetStationIndex`, so the destination roll is never rebuilt and that
   // hypothesis goes untested), stay in the CAB (the roll hangs off `cabRig`,
   // which is hidden in the outside views, so it would be rebuilt and never
-  // uploaded), let each leg reach the arrival announcement (it fires at 260
-  // units and the jump lands at 300, so leaving early tests the visuals and
-  // never the audio), and never open Pause in between (`setRunning(false)`
+  // uploaded), let each leg reach the arrival announcement (the jump lands 40
+  // units behind the threshold — 300 against the usual 260 — so leaving early
+  // tests the visuals and never the audio; the gap is what matters, not the
+  // pair of numbers, since a station can move its own threshold with
+  // `announceUnitsBefore`), and never open Pause in between (`setRunning(false)`
   // renders a frame that no one records, warming resources outside the log).
   //
   // Four conditions to hold in your head while driving a phone is how a lap
   // gets thrown away. So the game drives instead.
   // ————————————————————————————————————————————————————————————————
 
-  /** Kiyomizu and Fushimi Inari, alternating: two stations far enough apart to share nothing. */
-  private static readonly PROBE_STATIONS = [9, 18]
+  /** The historical sector A/B remains on its two distant, deliberately unequal scenes. */
+  private static readonly SECTOR_PROBE_STATIONS = [9, 18]
+  /** 0.2.3 alternates the adjacent control (Nishiki) and authored green hero (Nara). */
+  private static readonly GRAPHICS_PROBE_STATIONS = [3, 4]
+  /**
+   * The noon run's destinations in NOON_PROBE_PLACES order (tunnel → Otaru,
+   * urban → Nagoya, quiet → Takayama), resolved by id so that reordering the
+   * ring cannot silently swap a place for another.
+   */
+  private static readonly NOON_PROBE_STATIONS = NOON_PROBE_PLACES.map((place) =>
+    STATIONS.findIndex((s) => s.id === NOON_PROBE_ROUTE[place]))
+  /**
+   * The world each long probe forces for its whole run (restored by endProbe).
+   * 0.2.3's is the heaviest precipitation costume under a closed winter night;
+   * the noon one is the opposite worst case — clear sky, sun high, the shadow
+   * pass on every open-air frame — which no phone run had ever paid for.
+   */
+  private static readonly PROBE_SCENES = {
+    graphics023: { hour: 22, season: 'winter', weather: 'storm' },
+    noon: NOON_PROBE_SCENE,
+  } as const satisfies Record<'graphics023' | 'noon', { hour: number; season: Season; weather: Weather }>
+  /**
+   * The button's job CHANGED with the sectorisation experiment (Rubén's call).
+   * The per-station hitch it used to hunt is closed — it was speechSynthesis,
+   * fixed and shipped — so the probe now answers the question that is open:
+   * does cutting the ring into sectors buy frame time ON THIS PHONE?
+   *
+   * A/B INTERLEAVED within one run: two separate runs would be worthless here
+   * — this phone throttles from 58.8 fps to 43-44 in six minutes with LESS on
+   * screen, so condition B would always run on a hotter chip than condition A
+   * and the lap would measure the thermals. The leg schedule (which station,
+   * which world) lives in probePlan.ts with its own tests, after the first
+   * real run shipped with station and condition locked in phase and measured
+   * scenery instead of sectorisation.
+   *
+   * The old protocol's own rules still carry: alternate two stations so the
+   * destination roll rebuilds, stay in the cab, reach each announcement, never
+   * pause. `perfMark('sectors:on'/'sectors:off')` stamps every leg so the log
+   * splits cleanly by condition.
+   */
+  private static readonly PROBE_AB = true
   /** Four visits each — the first two arrive cold, the rest with everything already warm. */
   private static readonly PROBE_LEGS = 8
+  /**
+   * Three times the A/B run: long enough to cross the six-minute point where
+   * the reference iPhone previously throttled. Twelve legs per half keep the
+   * same two station approaches balanced in both thermal windows.
+   */
+  private static readonly GRAPHICS_PROBE_LEGS = 24
   /** After the announcement fires, keep going: the speech itself starts a couple of seconds later. */
   private static readonly PROBE_LINGER_SECONDS = 5
   /** A leg that never announces (something went wrong) must not hang the run. */
   private static readonly PROBE_LEG_TIMEOUT = 40
+  /**
+   * A noon tunnel leg is twice as long (~460 units from a standing start in
+   * the open trench to the exit portal: ~30 s at P5's 3.3 km/h/s); this bounds
+   * the wait for the exit portal if the cab never reports leaving the tunnel.
+   */
+  private static readonly NOON_TUNNEL_LEG_TIMEOUT = 60
 
   /** Frames to draw in the cab BEFORE recording starts — see `arming` in startProbe. */
   private static readonly PROBE_ARM_FRAMES = 3
 
-  private probe: { leg: number; linger: number; legTime: number; arming: number; cameraBefore: CameraMode } | null = null
+  private probe: {
+    kind: 'sectors' | 'graphics023' | 'noon'
+    leg: number
+    /**
+     * Noon tunnel legs only: the leg is not over until the cab has gone
+     * through the tunnel AND out of the exit portal (see updateProbe).
+     * `sawTunnel` tells "not in yet" from "already out".
+     */
+    portalPending: boolean
+    sawTunnel: boolean
+    totalLegs: number
+    linger: number
+    legTime: number
+    arming: number
+    cameraBefore: CameraMode
+    seasonBefore: Season
+    weatherBefore: Weather
+    weatherAutoBefore: boolean
+    overcastBefore: number
+    hourBefore: number
+    timeScaleBefore: number
+    sectorsBefore: boolean
+    abReady: boolean
+  } | null = null
 
   /**
    * Runs the whole diagnostic by itself: forces the cab view, starts the
    * recording, alternates the two stations waiting for each arrival, then
    * stops and opens the menu with the log ready to copy.
    */
-  private startProbe() {
+  private startProbe(kind: 'sectors' | 'graphics023' | 'noon') {
+    if (!import.meta.env.DEV || !this.perf) return
     if (!this.started || this.probe) return
     if (this.perf.recording) this.togglePerfRecording()
-    const cameraBefore = this.cameraMode
+    const before = {
+      cameraBefore: this.cameraMode,
+      seasonBefore: this.season,
+      weatherBefore: this.weather,
+      weatherAutoBefore: this.weatherAuto,
+      overcastBefore: this.dayNight.overcast,
+      hourBefore: this.dayNight.timeOfDay,
+      timeScaleBefore: this.timeScale,
+      // A developer may enter with `?sectors=6`. The graphics log promises
+      // sectors:off, so remember the actual tree state instead of inferring it
+      // from the normal production URL.
+      sectorsBefore: this.sectorReport.pairs.some(({ original }) => !original.parent),
+    }
     this.setCameraMode('cab')
+    this.lookYaw = 0
+    this.lookPitch = 0
+    if (kind !== 'sectors') {
+      // Whole world BEFORE the seasonal pass: seasonal pools retain handles
+      // to the originals, so recolouring while pieces are live would update a
+      // hidden copy and make the winter probe visually false.
+      if (before.sectorsBefore) setSectorsEnabled(this.sectorReport, false)
+      // Reproducible worst case for the run: a fixed season, sky and hour
+      // and no moving clock (PROBE_SCENES). These are temporary test
+      // conditions; endProbe restores every prior setting.
+      const scene = Game.PROBE_SCENES[kind]
+      this.timeScale = 0
+      this.dayNight.timeOfDay = scene.hour
+      this.setWeatherAuto(false, false)
+      this.season = scene.season
+      this.weather = scene.weather
+      this.applyAtmosphere()
+      // Pin the actual lid as well as the target, independent of the
+      // previous frame. Both probes must start under their stated sky.
+      this.dayNight.overcast = this.dayNight.overcastGoal
+    }
     // Armed for a few frames before recording begins: coming from an outside
     // view, the cab's own textures and shaders reach the GPU on its first
     // draw, and starting the log before that would open the lap with a spike
     // that belongs to the camera switch and not to any station.
-    this.probe = { leg: -1, linger: 0, legTime: 0, arming: Game.PROBE_ARM_FRAMES, cameraBefore }
+    // The A/B needs both worlds on hand. Built lazily HERE, not at startup:
+    // the pass costs a couple hundred ms and only the probe wants it.
+    const abReady = kind === 'sectors' && Game.PROBE_AB
+      && (this.sectorReport.pairs.length > 0 || (this.sectorReport = sectorizeWorld(this.scene, { sectors: 6 })).pairs.length > 0)
+    this.probe = {
+      kind,
+      totalLegs: kind === 'graphics023' ? Game.GRAPHICS_PROBE_LEGS : kind === 'noon' ? NOON_PROBE_LEGS : Game.PROBE_LEGS,
+      leg: -1,
+      portalPending: false,
+      sawTunnel: false,
+      linger: 0,
+      legTime: 0,
+      arming: Game.PROBE_ARM_FRAMES,
+      ...before,
+      abReady,
+    }
   }
 
   private nextProbeLeg() {
+    if (!import.meta.env.DEV || !this.perf) return
     const p = this.probe!
     p.leg++
-    if (p.leg >= Game.PROBE_LEGS) {
+    if (p.leg >= p.totalLegs) {
       this.finishProbe()
       return
     }
     p.linger = Game.PROBE_LINGER_SECONDS
     p.legTime = 0
-    this.teleportToStation(Game.PROBE_STATIONS[p.leg % Game.PROBE_STATIONS.length])
+    p.portalPending = false
+    p.sawTunnel = false
+    let station: number
+    let landing = 300
+    let sectorsNote = ''
+    if (p.kind === 'noon') {
+      // Its own schedule (a three-place Latin square, see probePlan.ts) and
+      // its own landing: the tunnel leg starts in the open trench before the
+      // entry portal and is held until it is out of the exit one.
+      const noon = noonProbeLeg(p.leg)
+      const label = noonProbeSegment(p.leg, p.totalLegs, noon.place)
+      // Six rows, place × thermal half, like the 0.2.3 run's four.
+      perfMark(label)
+      this.perf.setSegment(label)
+      station = Game.NOON_PROBE_STATIONS[noon.slot]
+      if (noon.place === 'tunnel') {
+        p.portalPending = true
+        landing = NOON_TUNNEL_LANDING_UNITS
+      }
+    } else {
+      // The schedule lives in probePlan.ts with its own tests, because the first
+      // real run shipped confounded: station and condition both came from
+      // `leg % 2`, so sectors:off only ever measured the Kiyomizu climb and
+      // sectors:on only ever the Fushimi run. Now stations alternate every leg
+      // and the condition runs ABBA over them.
+      const stations = p.kind === 'graphics023' ? Game.GRAPHICS_PROBE_STATIONS : Game.SECTOR_PROBE_STATIONS
+      const plan = probeLegPlan(p.leg, stations.length)
+      station = stations[plan.stationSlot]
+      // Flip BEFORE the teleport: the jump already absorbs a discontinuity, so
+      // the swap's own cost lands in the between-legs seam and not mid-drive.
+      if (p.abReady) {
+        setSectorsEnabled(this.sectorReport, plan.sectorsOn)
+        // The mark annotates hitches; the SEGMENT is what splits the frame
+        // statistics into the log's A and B rows.
+        const label = plan.sectorsOn ? 'sectors:on' : 'sectors:off'
+        perfMark(label)
+        this.perf.setSegment(label)
+        sectorsNote = tt(plan.sectorsOn ? 'probe.sectorsOn' : 'probe.sectorsOff')
+      } else if (p.kind === 'graphics023') {
+        const label = graphicsProbeSegment(p.leg, p.totalLegs, plan.stationSlot)
+        // Four rows isolate place and thermal half. Mark each transition because
+        // station alternates every leg while the segment owns the actual split.
+        perfMark(label)
+        this.perf.setSegment(label)
+      }
+    }
+    // The persistent probe status already names the destination. Suppress the
+    // ordinary teleport toast or both cards overlap for three seconds on each
+    // mobile leg, exactly where the tester needs a clean progress readout.
+    this.teleportToStation(station, false, landing)
     // Full power: the leg is 300 units and we want it driven, not crawled.
     this.train.setNotch(MAX_NOTCH)
     this.controls.syncNotch(MAX_NOTCH)
-    this.ui.showProbeToast(`Prueba de tirones${this.muted ? ' (SILENCIADA)' : ''} — tramo ${p.leg + 1} de ${Game.PROBE_LEGS}`)
+    this.ui.showProbeToast(tt('probe.progress', {
+      label: tt(p.kind === 'graphics023' ? 'probe.graphics' : p.kind === 'noon' ? 'probe.noon' : 'probe.sectors'),
+      muted: this.muted ? tt('probe.muted') : '',
+      leg: p.leg + 1,
+      total: p.totalLegs,
+      sectors: sectorsNote,
+    }))
+  }
+
+  /** What each probe stamps on its log, beside the ordinary context. */
+  private probeRunContext(kind: 'sectors' | 'graphics023' | 'noon'): Record<string, unknown> {
+    if (!import.meta.env.DEV || !isTesterMode()) return {}
+    if (kind === 'graphics023') {
+      return {
+        probe: 'graphics-023-mobile',
+        art023: this.art023Report,
+        cab0212: this.cab.report,
+        route: ['nishiki', 'nara'],
+        sectors: 'off',
+      }
+    }
+    if (kind === 'noon') {
+      // `shadows` in the ordinary context is the renderer SETTING; whether the
+      // sun actually cast is `summary.shadowFrames` (and per row in
+      // `segments`). A noon lap with shadowFrames 0 — 'low' quality, or a sky
+      // that never opened — did not measure what it is named after.
+      return {
+        probe: 'noon-mobile',
+        scene: NOON_PROBE_SCENE,
+        route: NOON_PROBE_PLACES.map((place) => (place === 'tunnel' ? 'dotonbori-otaru' : NOON_PROBE_ROUTE[place])),
+        tunnelLanding: NOON_TUNNEL_LANDING_UNITS,
+        art023: this.art023Report,
+        cab0212: this.cab.report,
+        sectors: 'off',
+      }
+    }
+    return { probe: 'sectors-ab' }
   }
 
   private updateProbe(dt: number) {
+    if (!import.meta.env.DEV || !isTesterMode()) return
     const p = this.probe!
     if (p.arming > 0) {
       p.arming--
@@ -1859,15 +3243,28 @@ export class Game {
         // that store on its own schedule and the flush would land exactly
         // where the unexplained stall lands — outside every timer we own.
         // The run stops by itself, and stopping persists.
-        this.togglePerfRecording(false)
+        this.togglePerfRecording(false, this.probeRunContext(p.kind))
         this.nextProbeLeg()
       }
       return
     }
     p.legTime += dt
+    if (p.portalPending) {
+      // `tunnelF` is last frame's cab value (it is recomputed after this
+      // call), which is all a portal crossing needs. Once out, a short linger
+      // keeps the first open-air frames — sky, fog and shadow pass coming
+      // back — inside this leg rather than in the teleport seam.
+      if (this.tunnelF > 0) p.sawTunnel = true
+      else if (p.sawTunnel) {
+        p.portalPending = false
+        p.linger = Math.max(p.linger, NOON_PORTAL_LINGER_SECONDS)
+      }
+    }
     if (this.train.announcedArriving) {
       p.linger -= dt
       if (p.linger > 0) return
+      // Only a noon tunnel leg can still be waiting here, and never forever.
+      if (p.portalPending && p.legTime < Game.NOON_TUNNEL_LEG_TIMEOUT) return
     } else if (p.legTime < Game.PROBE_LEG_TIMEOUT) {
       return
     }
@@ -1875,26 +3272,63 @@ export class Game {
   }
 
   private finishProbe() {
+    if (!import.meta.env.DEV || !isTesterMode()) return
+    const kind = this.probe!.kind
     this.endProbe()
     // Straight to the menu, where the log is waiting behind «Copiar log».
     this.ui.openPauseMenu()
+    // Both long runs end asking how hot the phone got: the thermal state is
+    // half of what a mobile certification records.
+    if (kind === 'graphics023') this.ui.showHint(tt('probe.done.title'), tt('probe.done'))
+    if (kind === 'noon') this.ui.showHint(tt('probe.noon.done.title'), tt('probe.done'))
   }
 
-  /** Pausing mid-run makes the log unusable, so say so instead of leaving a half-run behind. */
-  private abortProbe() {
+  /**
+   * A scene or camera change made by the PLAYER (the Atmosphere panel, the
+   * camera chip): during a probe it cancels the run first, then applies — see
+   * probeGuard.ts. The probe's own changes call setCameraMode and the scene
+   * directly and must never come through here.
+   */
+  private byPlayer(apply: () => void) {
+    playerSceneChange(this.probe !== null, () => this.abortProbe('scene'), apply)
+  }
+
+  /**
+   * Pausing mid-run makes the log unusable, and so does changing the scene
+   * it declares: say which one happened instead of leaving a half-run behind.
+   */
+  private abortProbe(reason: 'pause' | 'scene' = 'pause') {
+    if (!import.meta.env.DEV || !isTesterMode()) return
+    const kind = this.probe?.kind
+    const minutes = kind === 'graphics023' ? 6 : kind === 'noon' ? 8 : 2
     this.endProbe()
-    this.ui.showHint(
-      'Prueba cancelada',
-      'Se ha pausado a mitad, y eso deja recursos cargados fuera del registro: el log ya no diría la verdad. Vuelve a lanzarla y déjala terminar sola (unos 2 minutos).',
-    )
+    this.ui.showHint(tt('probe.cancelled.title'), tt(reason === 'scene' ? 'probe.cancelled.scene' : 'probe.cancelled', { minutes }))
   }
 
   private endProbe() {
+    if (!import.meta.env.DEV || !this.perf) return
     const p = this.probe!
     this.probe = null
+    this.ui.hideProbeProgress()
     this.train.setNotch(0)
     this.controls.syncNotch(0)
     if (this.perf.recording) this.togglePerfRecording()
+    this.perf.setSegment(null)
+    // However the run ended, the world goes back to WHOLE: the sectorised
+    // copy is a measurement rig, not (yet) how the game ships.
+    if (p.abReady) {
+      setSectorsEnabled(this.sectorReport, false)
+    }
+    if (p.kind !== 'sectors') {
+      this.timeScale = p.timeScaleBefore
+      this.dayNight.timeOfDay = p.hourBefore
+      this.season = p.seasonBefore
+      this.weather = p.weatherBefore
+      this.setWeatherAuto(p.weatherAutoBefore, false)
+      this.dayNight.overcast = p.overcastBefore
+      this.applyAtmosphere()
+      if (p.sectorsBefore) setSectorsEnabled(this.sectorReport, true)
+    }
     this.setCameraMode(p.cameraBefore)
   }
 
@@ -1909,8 +3343,8 @@ export class Game {
     // buffer to zero blanks the canvas until the next real resize.
     if (w === 0 || h === 0) return
     this.camera.aspect = w / h
-    this.camera.updateProjectionMatrix()
     this.renderer.setSize(w, h)
+    this.applyProjection(true)
     this.windshield?.resize()
     // The animation loop won't pick up the new size on its own if it isn't
     // running (start screen / paused) — repaint once so a rotate mid-pause
@@ -1918,11 +3352,27 @@ export class Game {
     if (!this.running) this.renderOnce()
   }
 
+  /**
+   * The animation callback. Everything a frame does lives in frame(); this
+   * wrapper exists so that an exception in there ends in an error screen
+   * instead of a frozen one (see failLoop).
+   */
   private tick() {
+    try {
+      this.frame()
+    } catch (err) {
+      this.failLoop(err)
+      // Development keeps its loud failure: the budget reports THROW in dev on
+      // purpose (AGENTS.md, rule 8) and the console must show the real stack.
+      if (import.meta.env.DEV) throw err
+    }
+  }
+
+  private frame() {
     // Taken FIRST, before anything else in the callback: the gap is the time
     // the page spent outside our code, and measuring it after any work of ours
     // would fold that work into it.
-    const tickStart = performance.now()
+    const tickStart = import.meta.env.DEV ? performance.now() : 0
     const gapMs = this.lastTickEnd > 0 ? tickStart - this.lastTickEnd : 0
     // The raw interval is what the player felt; the clamped one is what the
     // simulation is allowed to swallow. The recorder wants the former.
@@ -1942,20 +3392,39 @@ export class Game {
     perfPhase('f:physics', () => {
       while (this.physicsAccumulator >= FIXED_DT) {
         this.train.update(FIXED_DT)
+        this.ride.step(this.train, FIXED_DT)
         this.physicsAccumulator -= FIXED_DT
       }
     })
-    perfPhase('f:step', () => this.step(frameDt))
+    // What is left in the accumulator is real time physics has not simulated
+    // yet. Draw that far into the latest step (renderInterp.ts) rather than
+    // the step itself, which only moves on the frames a step happens to land
+    // in — a frozen frame, then a double one, at a flawless frame rate.
+    const alpha = stepAlpha(this.physicsAccumulator, FIXED_DT)
+    perfPhase('f:step', () => this.step(frameDt, alpha))
     // Timed around the call itself. `rawDt` above is the interval BEFORE this
     // frame, so pairing it with resources read after this render mis-attributes
     // a stall by exactly one frame — the render that compiled would look fast
     // and the frame that reported it would look resourceless.
-    const renderT0 = performance.now()
+    const renderT0 = import.meta.env.DEV ? performance.now() : 0
     this.renderer.render(this.scene, this.camera)
+    if (!import.meta.env.DEV) return
     const renderMs = performance.now() - renderT0
     // Sampled AFTER the draw: renderer.info resets per render, so these are
     // the counts for the frame that was just put on screen.
     const info = this.renderer.info.render
+    if (import.meta.env.DEV && tickStart - this.lastDevRenderReport > 500) {
+      this.lastDevRenderReport = tickStart
+      // One writer, shared with the capture harness (which stops this loop and
+      // draws by hand): the frame's draws and triangles as before, plus the
+      // renderer's programs, geometries and textures.
+      writeRenderInfo(this.renderer, {
+        station: this.train.targetStationIndex,
+        camera: this.cameraMode,
+        shadowPass: this.dayNight.shadowPassThisFrame,
+      })
+    }
+    if (!this.perf) return
     this.perf.record({
       frameMs: rawDt * 1000,
       renderMs,
@@ -1972,8 +3441,8 @@ export class Game {
       // material is drawn, so growth here IS first-draw work happening.
       programs: this.renderer.info.programs?.length ?? 0,
       textures: this.renderer.info.memory.textures,
-      texUploads: this.uploadWatch.poll(),
-      shadowPass: this.dayNight.sunLight.castShadow,
+      texUploads: this.uploadWatch?.poll() ?? 0,
+      shadowPass: this.dayNight.shadowPassThisFrame,
     })
     this.ui.updatePerfChip(this.perf.fpsNow, this.perf.recording)
     // Last line of the callback, so `lastTickCpuMs` covers EVERYTHING we do —
@@ -1989,18 +3458,80 @@ export class Game {
   /** End of the previous animation callback, and how long that whole callback took. */
   private lastTickEnd = 0
   private lastTickCpuMs = 0
+  /** Dev-only cadence for the DOM-readable renderer snapshot. */
+  private lastDevRenderReport = 0
+
+  /** What step() hands the HUD each frame: one object for the game's life, filled in place. */
+  private readonly hudTrain: Parameters<UI['updateTrain']>[0] = {
+    speedKmh: 0,
+    notchLabel: 'N',
+    currentStationIdx: 0,
+    targetStationIdx: 0,
+    doorsOpenAmount: 0,
+    doorPhase: 'idle',
+    boardingProgress: 1,
+    segmentProgress: 0,
+  }
+
+  /**
+   * The haze's uniforms for this frame (atmosphere.ts), AFTER the tunnel
+   * override, so the same viewTunnelF that pulls the fog to the lining takes
+   * the thinning with height and the glow toward the sun away with it.
+   * Colours go up in OUTPUT space: the fog chunk mixes them after the
+   * colour-space conversion, exactly as three does with fogColor.
+   */
+  private writeAtmosphere() {
+    const dn = this.dayNight
+    ATMO_INPUT.lightElevationDeg = dn.lightElevationDeg
+    ATMO_INPUT.overcast = dn.overcast
+    ATMO_INPUT.tunnel = this.viewTunnelF
+    const s = atmosphereStrengths(ATMO_INPUT, ATMO_STRENGTHS)
+    const u = ATMO_UNIFORMS
+    u.uAtmo.value.x = 1 / HAZE_SCALE_HEIGHT
+    u.uAtmo.value.y = s.height
+    u.uAtmo.value.z = s.sun
+    // The morning mist thickens only the thin ground layer (atmosphere.ts):
+    // it sits inside the height term, so the tunnel still cancels it.
+    u.uAtmo.value.w = (this.cameraMode === 'exterior' ? HAZE_GROUND_EXTRA * EXTERIOR_GROUND_HAZE : HAZE_GROUND_EXTRA) * (1 + MORNING_MIST_GROUND * dn.morningMist)
+    u.uAtmoSunDir.value.x = dn.sunDirection.x
+    u.uAtmoSunDir.value.y = dn.sunDirection.y
+    u.uAtmoSunDir.value.z = dn.sunDirection.z
+    ATMO_HORIZON.getRGB(u.uAtmoHorizon.value, THREE.SRGBColorSpace)
+    // Toward the sun the AIR glows: the haze's own colour leaning to the
+    // sun's, never the bare sun colour.
+    ATMO_SUN_TINT.copy(ATMO_HORIZON).lerp(dn.sunColor, SUN_HAZE_TINT).getRGB(u.uAtmoSunTint.value, THREE.SRGBColorSpace)
+    if (import.meta.env?.DEV && ++this.atmoAssertFrames >= ATMO_ASSERT_EVERY) {
+      this.atmoAssertFrames = 0
+      // Thrown like the art budgets: a fogged material that missed the haze
+      // draws the flat 0.2.3 fog, and nobody would ever see why.
+      const missed = findUnhazed(this.scene)
+      if (missed.length) throw new Error(`[atmosphere] ${missed.length} material(es) con niebla sin la bruma (llama a withAtmosphere() al crearlos): ${missed.slice(0, 6).join('; ')}`)
+    }
+  }
+
+  private atmoAssertFrames = 0
 
   /**
    * Presentation layer: runs once per rendered frame with the real frame
    * delta (not the fixed physics step) — camera, ambient visuals, audio and
    * UI only ever READ the train's state here, so nothing here needs to be
    * re-run per physics step.
+   *
+   * `alpha` is how far between the last two physics states this frame is
+   * drawn (see renderAlpha). tick() passes the accumulator's leftover. Anyone
+   * stepping by hand — the dev harness: train.update() + step() +
+   * renderOnce() — leaves it out and gets the latest physics state, exactly
+   * as it did before the picture was interpolated.
    */
-  private step(dt: number) {
-    if (this.probe) this.updateProbe(dt)
+  private step(dt: number, alpha = 1, preview = false) {
+    // First, before anything is placed: the probe just below can teleport the
+    // train and re-place the camera from inside this very call.
+    this.renderAlpha = alpha
+    if (!preview && this.probe) this.updateProbe(dt)
+    this.ride.sample(alpha, GFX.rideMotion ? getRideMotion() : 0)
     // H3: the front director only runs while the sky is on AUTO and the
     // world is actually moving (a paused menu shouldn't ambush anyone).
-    if (this.started && this.weatherAuto) {
+    if (!preview && this.started && this.weatherAuto) {
       this.frontTimer -= dt
       if (this.frontTimer <= 0) this.advanceFront()
     }
@@ -2008,7 +3539,18 @@ export class Game {
     // H4: how deep inside the tunnel the cab is right now. Everything that
     // follows (lighting, fog, precipitation, audio, headlight) reads this.
     const trackLen = this.track.getLength()
-    this.tunnelF = this.track.tunnelAmountAt(this.train.progressFraction + CAB_OFFSET / trackLen)
+    // Everything PLACED this frame reads this one value (see
+    // presentedProgress). Taken after the probe above, which may just have
+    // teleported the train. The portal whoosh below rides it too, on purpose:
+    // it lands with the portal the player sees, a step at most after physics.
+    const drawnT = this.presentedProgress()
+    this.tunnelF = this.track.tunnelAmountAt(drawnT + CAB_OFFSET / trackLen)
+    // Where the eye is on the ring: aboard (or orbiting) the train, except in
+    // the platform view, whose camera stands at its station's mark.
+    const viewT = this.cameraMode === 'platform'
+      ? this.track.markerFor(this.platformStation).tFraction
+      : drawnT + CAB_OFFSET / trackLen
+    this.viewTunnelF = this.cameraMode === 'platform' ? this.track.tunnelAmountAt(viewT) : this.tunnelF
     const inTunnel = this.tunnelF > 0.5
     if (inTunnel !== this.wasInTunnel) {
       this.wasInTunnel = inTunnel
@@ -2027,59 +3569,170 @@ export class Game {
     // (fog closed at 260) and the world is simply there, behind fog, when
     // the portal arrives. Entering, the ahead point is always deeper, so
     // culling still starts at the cab's own crossing, buried in the lining.
-    const aheadF = this.track.tunnelAmountAt(this.train.progressFraction + (CAB_OFFSET + FAR_RESTORE_LOOKAHEAD) / trackLen)
-    const wantFar = this.tunnelF > 0.6 && aheadF > 0.6 ? 900 : 9000
+    const aheadF = this.track.tunnelAmountAt(drawnT + (CAB_OFFSET + FAR_RESTORE_LOOKAHEAD) / trackLen)
+    const wantFar = this.viewTunnelF > 0.6 && aheadF > 0.6 ? 900 : 9000
     if (this.camera.far !== wantFar) {
       this.camera.far = wantFar
-      this.camera.updateProjectionMatrix()
+      this.applyProjection()
     }
 
-    perfPhase('f:daynight', () => this.dayNight.update(dt * this.timeScale, this.camera.position))
+    // The camera mode and the track's forward (last frame's, like the eye
+    // position itself) only steer the sun's shadow box — see shadowRig.ts.
+    perfPhase('f:daynight', () => this.dayNight.update(dt, this.camera.position, this.cameraMode, this.camTangent, this.timeScale))
+
+    // The district's air — a modest tint and density bias that follows the
+    // train around the ring (zoneAmbience.ts). Applied AFTER the sky writes
+    // its frame values and BEFORE the tunnel override, so the day cycle and
+    // the weather keep their authority and the tunnel keeps its word. Under
+    // a closed sky the district colour cedes to the weather's gray.
+    // Measured as its own phase: what runs every frame gets a number in the
+    // PerfLog (Marco, round 3).
+    perfPhase('f:ambience', () => {
+      const zone = this.ambience.sample(viewT)
+      this.zoneUrbanity = zone.urbanity
+      // The night ground follows what the eye looks at: from the cab, the
+      // stretch ahead (zoneAmbience.groundNightAt); the orbit and the
+      // platform look at the ground around the train, so they take its own.
+      this.zoneGroundNight = this.cameraMode === 'cab' ? this.ambience.groundNightAt(viewT + GROUND_NIGHT_LOOKAHEAD / trackLen) : zone.groundNight
+      const night = this.dayNight.nightFactor
+      const zw = 1 - 0.55 * this.dayNight.overcast
+      ZONE_TINT.setRGB(
+        THREE.MathUtils.lerp(zone.fogTintDay.r, zone.fogTintNight.r, night),
+        THREE.MathUtils.lerp(zone.fogTintDay.g, zone.fogTintNight.g, night),
+        THREE.MathUtils.lerp(zone.fogTintDay.b, zone.fogTintNight.b, night),
+      )
+      // At sunset the hour owns the air: a district's daytime tint (pink at
+      // Nagoya, lilac at Kiyomizu) turned the orange dusk into a pastel veil,
+      // the one pose of the blind pairs where the new build lost a reading.
+      const hourOwns = 1 - SUNSET_DISTRICT_YIELD * this.dayNight.sunsetAir
+      const tintW = THREE.MathUtils.lerp(zone.fogTintW, zone.fogTintWNight, night) * hourOwns
+      if (this.scene.fog instanceof THREE.Fog) {
+        this.scene.fog.color.lerp(ZONE_TINT, tintW * zw)
+        this.scene.fog.near *= THREE.MathUtils.lerp(1, zone.fogNearMul, zw)
+        this.scene.fog.far *= THREE.MathUtils.lerp(1, zone.fogFarMul, zw)
+      }
+      // The horizon band is where a district's air reads first — tie the
+      // sky's bottom stop to the same tint, at half strength.
+      const skyMat = this.dayNight.skyMesh.material as THREE.ShaderMaterial
+      skyMat.uniforms.bottomColor.value.lerp(ZONE_TINT, tintW * zw * 0.5)
+      ZONE_TINT.setRGB(zone.hemiTint.r, zone.hemiTint.g, zone.hemiTint.b)
+      // The bounce tint eases off after dark — a quiet lawn under lanterns
+      // must not keep its daylight saturation (Yui, round 3).
+      this.dayNight.ambient.color.lerp(ZONE_TINT, zone.hemiW * zw * (1 - 0.3 * night))
+      ZONE_TINT.setRGB(zone.sunTint.r, zone.sunTint.g, zone.sunTint.b)
+      this.dayNight.sunLight.color.lerp(ZONE_TINT, zone.sunW * zw * hourOwns)
+      // The lamp halos follow the lamps, not the sky.
+      this.glowCards.update(this.dayNight.lampFactor, Math.max(0, this.wetShown))
+    })
+
+    // Draw distance = fog (drawDistance.ts), decided HERE: after the sky and
+    // the district have written this frame's fog, before the tunnel pulls it
+    // in to 260 — on the tunnel's fog everything would switch off inside and
+    // sweep back in at the portal (Diego, C15).
+    perfPhase('f:drawdist', () => drawDistance.update(this.camera, this.scene.fog instanceof THREE.Fog ? this.scene.fog.far : Infinity))
+    if (this.trackside) this.trackside.fogFar = this.scene.fog instanceof THREE.Fog ? this.scene.fog.far : Infinity
+
+    // The open air's haze, before the tunnel takes the fog over: the sky seen
+    // through a portal is still the outside sky (atmosphere.ts).
+    if (this.scene.fog instanceof THREE.Fog) ATMO_HORIZON.copy(this.scene.fog.color)
 
     // The tunnel overrides the sky's word on light and fog: the lining is
     // close, dark and warm-lit, whatever the weather is doing overhead.
-    if (this.tunnelF > 0.001) {
-      const f = this.tunnelF
+    if (this.viewTunnelF > 0.001) {
+      const f = this.viewTunnelF
       this.dayNight.sunLight.intensity *= 1 - 0.97 * f
-      this.dayNight.moonLight.intensity *= 1 - 0.97 * f
-      this.dayNight.ambient.intensity = this.dayNight.ambient.intensity * (1 - 0.78 * f) + 0.15 * f
+      // Since LUZ-1 the moon IS the sun light (one directional): dim it once.
+      if (this.dayNight.moonLight !== this.dayNight.sunLight) this.dayNight.moonLight.intensity *= 1 - 0.97 * f
+      // 0.84 (0.78 under ?light=legacy): LUZ-1's day hemisphere is ~1.5× the
+      // 0.2.3 one, and the lining must not come out brighter than it was.
+      this.dayNight.ambient.intensity = this.dayNight.ambient.intensity * (1 - (GFX.lightLegacy ? 0.78 : 0.84) * f) + 0.15 * f
+      // The day's environment fill is trimmed for the sun (DayNightCycle);
+      // underground there is no sun, so it goes back to the enclosed value.
+      this.scene.environmentIntensity = THREE.MathUtils.lerp(this.scene.environmentIntensity, ENVIRONMENT_ENCLOSED, f)
       if (this.scene.fog instanceof THREE.Fog) {
         this.scene.fog.color.lerp(TUNNEL_FOG, f)
         this.scene.fog.near = THREE.MathUtils.lerp(this.scene.fog.near, 22, f)
         this.scene.fog.far = THREE.MathUtils.lerp(this.scene.fog.far, 260, f)
       }
     }
-    if (Math.abs(this.tunnelF - this.lastTunnelAudioF) > 0.04 || (this.tunnelF === 0) !== (this.lastTunnelAudioF === 0)) {
-      this.lastTunnelAudioF = this.tunnelF
-      perfPhase('a:setTunnel', () => audio.setTunnel(this.tunnelF))
+    this.writeAtmosphere()
+    if (Math.abs(this.viewTunnelF - this.lastTunnelAudioF) > 0.04 || (this.viewTunnelF === 0) !== (this.lastTunnelAudioF === 0)) {
+      this.lastTunnelAudioF = this.viewTunnelF
+      perfPhase('a:setTunnel', () => audio.setTunnel(this.viewTunnelF))
     }
     // Every window-lit material shares this: windows pop on one by one
-    // through dusk as it rises from 0 to 1.
-    WINDOW_DUSK_UNIFORM.value = this.dayNight.nightFactor
+    // through dusk as it rises from 0 to 1. (The halos ride the same dusk,
+    // updated inside f:ambience above.)
+    // lampFactor, not nightFactor: lights run a little ahead of the clock in
+    // the evening only, so sunset shows the first windows and morning none.
+    WINDOW_DUSK_UNIFORM.value = this.dayNight.lampFactor
+    // The lineside strip's unlit pieces go down with the same lamps (a colour write when it moves) —
+    // except under snow, where the ground takes no night multiplier either (updateTrackView) and a
+    // darkened shed would be a black box on a pale field.
+    setNearRowLamp(this.season === 'winter' ? 0 : this.dayNight.lampFactor)
     if (this.train.targetStationIndex !== this.lastMarkedStation) {
       this.lastMarkedStation = this.train.targetStationIndex
       perfMark('station')
     }
-    perfPhase('f:city', () => this.city.update(dt, this.dayNight.nightFactor, this.train.targetStationIndex))
+    const lamps = this.dayNight.lampFactor
+    perfPhase('f:city', () => this.city.update(dt, lamps, this.train.targetStationIndex))
+    perfPhase('f:art021', () => this.artPass021.update(lamps))
+    perfPhase('f:art023', () => this.artPass023.update(lamps))
+    perfPhase('f:stationkit', () => this.stationKit.update(lamps, this.dayNight.ambient))
+    if (preview) {
+      // Draw the same lighting path including district, tunnel and lamps.
+      // Settle only the particle curtain. Flow, doors, schedule and audio
+      // must not run even a zero-length gameplay update behind the panel.
+      this.scenery.update(0, this.dayNight, this.train.progressFraction)
+      this.applyPrecipitation()
+      this.precipitation.update(2, this.camera.position, this.dayNight.nightFactor)
+      this.updateLever(0)
+      this.updateHeadlight()
+      this.updateTrackView(0)
+      this.ui.updateClock(this.dayNight.timeOfDay, this.dayNight.phase)
+      this.ui.setAtmo(this.season, this.weather, this.dayNight.timeOfDay)
+      return
+    }
     // Real seconds, not clock-scaled: the train runs in real time, so if
     // arrivals followed the accelerated day the platform would win by default.
     perfPhase('f:flow', () => this.flow.update(dt, this.dayNight.timeOfDay))
     const dwelling = this.train.state === 'stopped' || this.train.state === 'doors_open' || this.train.state === 'doors_closing'
-    perfPhase('f:schedule', () => this.schedule.update(dt, dwelling))
+    perfPhase('f:schedule', () => this.schedule.update(dt, dwelling, this.train.distanceToTarget))
     this.waitingRefresh += dt
     if (this.waitingRefresh > 1.4) {
       this.waitingRefresh = 0
       this.passengers.setWaitingCounts(this.flow.waiting)
     }
     const prevMarkerT = this.track.markerFor(this.train.currentStationIndex).tFraction
-    perfPhase('f:passengers', () => this.passengers.update(dt, this.dayNight.nightFactor, {
+    const passengerCtx: PassengerContext = {
       targetStation: this.train.targetStationIndex,
       distanceToTarget: this.train.distanceToTarget,
       distanceBehind: ((((this.train.progressFraction - prevMarkerT) % 1) + 1) % 1) * this.track.getLength(),
-      stopped: this.train.state === 'stopped' || this.train.state === 'doors_open',
+      // Closing doors are still a train at a stand. Left out, the last few
+      // frames of the close (doors under 5 % open, target not yet moved on)
+      // fell through to "approaching" and the attendant's arm twitched out —
+      // at every stop, now that a long one no longer reads a lap away.
+      stopped: dwelling,
       doorsOpen: this.train.doorsOpenAmount,
+      doorsClosing: this.train.state === 'doors_closing',
       speed01: this.train.speed01,
-    }))
+      eyeT: viewT,
+      urbanity: this.zoneUrbanity,
+      // The clock: the schoolchildren are out at school hours only (streetLife.SCHOOL).
+      hour: this.dayNight.timeOfDay,
+      // How busy the eye's district is: the street's pace and crowd with GFX.npcLife (streetLife.STREET_BUSTLE).
+      bustle: streetBustle(zoneOfT(this.streetMarkers, viewT)),
+    }
+    perfPhase('f:passengers', () => this.passengers.update(dt, this.dayNight.nightFactor, passengerCtx))
+    if (import.meta.env.DEV) {
+      // `data-npc`: what the characters are doing, measured (Passengers.report), at most once a second.
+      this.npcReportAccum += dt
+      if (this.npcReportAccum >= 1) {
+        this.npcReportAccum = 0
+        // From the cab only the windscreen sees out (last frame's box: windscreenNdc runs every cab frame).
+        document.documentElement.dataset.npc = JSON.stringify(this.passengers.report(passengerCtx, this.cameraMode === 'cab' ? this.wsClip : null))
+      }
+    }
     perfPhase('f:scenery', () => this.scenery.update(dt, this.dayNight, this.train.progressFraction))
     // Kan-kan: one bell strike per blink flip while the crossing is active.
     if (this.scenery.crossingBlinkPhase !== this.lastCrossingPhase) {
@@ -2093,10 +3746,11 @@ export class Game {
     // two consecutive platforms disagreed.
     perfPhase('f:consist', () =>
       this.consist.update(
-        this.train.progressFraction,
+        drawnT,
         this.train.doorsOpenAmount,
         STATIONS[this.train.targetStationIndex].doorSide,
         this.dayNight.nightFactor,
+        this.ride.cars,
       ),
     )
     this.applyPrecipitation()
@@ -2108,8 +3762,57 @@ export class Game {
         this.applyRailCondition()
       }
     }
+    perfPhase('f:camera', () => this.updateCameraFromTrain())
+    this.precipitation.setCabView(this.cameraMode === 'cab')
     perfPhase('f:precip', () => this.precipitation.update(dt, this.camera.position, this.dayNight.nightFactor))
-    perfPhase('f:windshield', () => this.windshield.update(dt, this.wsIntensity, this.wsSnow, this.train.speed01, this.cameraMode === 'cab'))
+    perfPhase('f:windshield', () => {
+      // The head's pose was applied to the camera earlier this frame, but
+      // matrixWorldInverse is only refreshed by render() — one frame late.
+      // Rubén read that lag as the overlay "accompanying" his look-around:
+      // refresh it here so the clip rect and the flare are projected with
+      // the SAME pose this frame will draw. render() redoes this anyway.
+      this.camera.updateMatrixWorld()
+      this.camera.matrixWorldInverse.copy(this.camera.matrixWorld).invert()
+      // Rain belongs on the glass, not on the instrument panel.
+      if (this.cameraMode === 'cab') {
+        this.cabRig.updateWorldMatrix(false, false)
+        this.cab.windscreenNdc(this.camera, this.wsClip)
+      }
+      // Frost creeps in and thaws slowly — winter's grip on the pane, gone
+      // inside the tunnel where the air is milder than the open ring.
+      const frostGoal = this.season === 'winter' ? (this.wsSnow && this.wsIntensity > 0.02 ? 0.85 : 0.5) * (1 - this.tunnelF) : 0
+      this.glassState.frost += (frostGoal - this.glassState.frost) * Math.min(1, dt * 0.4)
+      // The sun stands in the glass: project the sprite and let the flare
+      // fade in from the windscreen's edge. The sprite's own opacity already
+      // folds elevation and overcast, so night and storms cost nothing here.
+      let flare = 0
+      const sprite = this.dayNight.sunSprite
+      if (this.cameraMode === 'cab' && sprite.visible && this.tunnelF < 0.45) {
+        const op = (sprite.material as THREE.SpriteMaterial).opacity
+        if (op > 0.03) {
+          const v = this.sunNdc.copy(sprite.position).applyMatrix4(this.camera.matrixWorldInverse)
+          if (v.z < 0) {
+            v.applyMatrix4(this.camera.projectionMatrix)
+            const c = this.wsClip
+            const hx = Math.max(0.001, (c.x1 - c.x0) / 2)
+            const hy = Math.max(0.001, (c.y1 - c.y0) / 2)
+            const dx = Math.abs(v.x - (c.x0 + c.x1) / 2) / (hx * 1.15)
+            const dy = Math.abs(v.y - (c.y0 + c.y1) / 2) / (hy * 1.15)
+            const inGlass = Math.max(0, 1 - Math.max(dx, dy))
+            flare = op * (1 - this.tunnelF / 0.45) * Math.min(1, inGlass * 2.2)
+            this.glassState.flareX = v.x
+            this.glassState.flareY = v.y
+            // No real occlusion fits the budget, but a low sun in a tower
+            // canyon WOULD be behind something most of the time — so the
+            // core (not the veil) concedes to the skyline (Haruto, round 3).
+            const sunHeight01 = THREE.MathUtils.clamp((sprite.position.y - this.camera.position.y) / 1900 / 0.14, 0, 1)
+            this.glassState.coreMul = 1 - 0.45 * this.zoneUrbanity * (1 - sunHeight01)
+          }
+        }
+      }
+      this.glassState.flare = flare
+      this.windshield.update(dt, this.wsIntensity, this.wsSnow, this.train.speed01, this.cameraMode === 'cab', this.cameraMode === 'cab' ? this.wsClip : null, this.glassState)
+    })
     this.updateHeadlight()
 
     // H5: the sea is audible along the bay arc — loudest standing at a
@@ -2126,39 +3829,22 @@ export class Game {
       perfPhase('a:setShore', () => audio.setShore(shore))
     }
 
-    // Atmosphere discovery: one gentle nudge, ~20 s into the first session
-    // that hasn't found the panel yet. The pulsing clock does the rest.
-    if (!this.atmoSeen && !this.atmoTipShown && this.started) {
-      this.atmoTipTimer += dt
-      if (this.atmoTipTimer > 22) {
-        this.atmoTipShown = true
-        this.ui.showHint('El cielo es tuyo', 'Toca el reloj de arriba para abrir «Atmósfera»: hora del día, estación del año y clima — el mundo cambia al instante.')
-      }
+    const mix = this.platformMix
+    platformSound(mix, this.track, this.train.progressFraction, this.train.currentStationIndex,
+      this.train.targetStationIndex, this.cameraMode, this.platformStation, this.extYaw)
+    audio.setStreet(this.zoneUrbanity)
+    // Not on the frame that paused from inside itself (finishProbe opens the
+    // menu mid-step): updateAmbient would lift that pause and leave motor and
+    // weather at running levels behind the menu. See pauseAudio.ts.
+    const strike = this.ride.takeStrike()
+    if (frameDrivesAmbient(this.running)) {
+      perfPhase('f:audio', () => audio.updateAmbient(this.train.speed01, this.train.brakeAmount01, this.dayNight.timeOfDay, this.train.doorsOpenAmount, mix.level, mix.pan, strike, mix.stationDistance, mix.trainDistance))
+      if (strike > 0 && !preview && !this.probe) railHaptic(this.train.speed01, strike)
     }
-    // Positional platform murmur: nearest station (ahead or just passed)
-    // wins; louder for landmark hubs, panned toward the platform side.
-    const distAhead = this.train.distanceToTarget
-    const prevMarker = this.track.markerFor(this.train.currentStationIndex)
-    const distBehind = (((this.train.progressFraction - prevMarker.tFraction) % 1) + 1) % 1 * this.track.getLength()
-    // Unrolled (no per-frame array allocation, per Marco's rule).
-    let murmurLevel = 0
-    let murmurPan = 0
-    const ahead = this.train.targetStation
-    const behind = this.train.currentStation
-    const levelAhead = Math.max(0, 1 - Math.min(distAhead / 180, 1)) * (ahead.landmark ? 1 : 0.55)
-    const levelBehind = Math.max(0, 1 - Math.min(distBehind / 180, 1)) * (behind.landmark ? 1 : 0.55)
-    if (levelAhead >= levelBehind && levelAhead > 0) {
-      murmurLevel = levelAhead
-      murmurPan = ahead.doorSide === 'left' ? -0.55 : 0.55
-    } else if (levelBehind > 0) {
-      murmurLevel = levelBehind
-      murmurPan = behind.doorSide === 'left' ? -0.55 : 0.55
-    }
-    perfPhase('f:audio', () => audio.updateAmbient(this.train.speed01, this.train.brakeAmount01, this.dayNight.timeOfDay, this.train.doorsOpenAmount, murmurLevel, murmurPan))
     this.controls.syncNotch(this.train.notch)
-    perfPhase('f:camera', () => this.updateCameraFromTrain())
-    perfPhase('f:lever', () => this.updateLever())
-    this.ui.updateClock(this.dayNight.timeOfDay, this.dayNight.phaseLabel)
+    perfPhase('f:track', () => this.updateTrackView(dt))
+    perfPhase('f:lever', () => this.updateLever(dt))
+    this.ui.updateClock(this.dayNight.timeOfDay, this.dayNight.phase)
     if (this.cameraMode === 'platform') this.ui.setCctvLabel(STATIONS[this.platformStation].nameEn)
     this.ui.updateAtmoPhase(this.season, this.weather, this.dayNight.timeOfDay)
     // Progress along the current segment for the HUD's reference bar.
@@ -2172,16 +3858,19 @@ export class Game {
       : this.train.state === 'doors_open' ? (this.train.boardingComplete ? 'can-close' : 'boarding')
       : this.train.state === 'doors_closing' ? 'closing'
       : 'idle'
-    this.ui.setDelay(this.schedule.delay(segmentProgress))
-    perfPhase('f:hud', () => this.ui.updateTrain({
-      speedKmh: this.train.speedKmh,
-      notchLabel: notchLabel(this.train.notch),
-      currentStationIdx: this.train.currentStationIndex,
-      targetStationIdx: this.train.targetStationIndex,
-      doorsOpenAmount: this.train.doorsOpenAmount,
-      doorPhase,
-      boardingProgress: this.train.boardingSeconds > 0 ? 1 - this.train.boardingRemaining / this.train.boardingSeconds : 1,
-      segmentProgress,
-    }))
+    this.ui.setDelay(this.schedule.delay())
+    perfPhase('f:hud', () => {
+      const o = this.hudTrain
+      o.speedKmh = this.train.speedKmh
+      o.notchLabel = notchLabel(this.train.notch)
+      o.currentStationIdx = this.train.currentStationIndex
+      o.targetStationIdx = this.train.targetStationIndex
+      o.doorsOpenAmount = this.train.doorsOpenAmount
+      o.doorPhase = doorPhase
+      o.boardingProgress = this.train.boardingSeconds > 0 ? 1 - this.train.boardingRemaining / this.train.boardingSeconds : 1
+      o.segmentProgress = segmentProgress
+      this.ui.updateTrain(o)
+      if (this.started && !this.probe) this.coach.update(this.train, doorPhase)
+    })
   }
 }

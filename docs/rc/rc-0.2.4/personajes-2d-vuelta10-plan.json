@@ -1,0 +1,363 @@
+{
+ "_": "Vuelta de corrección tras el panel de los personajes 2D, pista del PLAN. Base 3738bf0 (publicado). Integrada en rc-0.2.4 como c27d66c + 029219f. No cambia el comportamiento: trazas de búferes idénticas (288 de 288 en los tres modos), plan idéntico (12 configuraciones x 30 campos), rejilla idéntica (439.082 consultas), checkWorld idéntico en las cuatro estaciones.",
+ "fecha": "2026-12-11",
+ "base": "3738bf0",
+ "commits": [
+  "c27d66c",
+  "029219f"
+ ],
+ "puntos": {
+  "P1": "ARREGLADO. Con ?street=off la rejilla de obstáculos quedaba retenida por el estático ObstacleGrid.asked (135.188 cajas, 14,75 MiB). Ahora solo se apunta dentro de la ventana ObstacleGrid.listen de planStreetSpots. Producción con street=off: 37,97 -> 23,22 MiB de typed arrays; por defecto 23,60 = 23,60.",
+  "P2": "NO HECHO. buildMs.street sigue por encima de 200 ms (mediana 235,8 ms; base 236,2; 8 parejas). No hay un punto caliente único: rejilla ~55 ms, plan 141-146 ms (velo 77-80). Bajarlo pide tocar el algoritmo del velo o el tamaño de celda de la rejilla, que son contrato.",
+  "P3": "ARREGLADO. npm test: de 54-57 s a 27,8-32 s (1206 tests). Los cuatro barridos largos de npcLife viven en scripts/measure/npcSweeps.ts; en los tests queda el caso mínimo, que cae con los mismos mutantes que cazaba el barrido completo (28 pares mutante x árbol)."
+ },
+ "integrador": {
+  "arbol": "029219f",
+  "tsc": "rc 0",
+  "npmTest": {
+   "tests": 1206,
+   "pass": 1206,
+   "fail": 0,
+   "duration_ms": 27754,
+   "reloj_s": 31.35,
+   "carga": "5,2"
+  },
+  "build": "ok",
+  "barridos": [
+   {
+    "sweep": "aside",
+    "cases": 72,
+    "s": 7.5,
+    "ok": true,
+    "broken": [],
+    "pairs": 232560,
+    "asideMoves": 401765,
+    "pausedAside": 856,
+    "closest": 0.999777508828457,
+    "maxEase": 0.02666667103767395,
+    "maxJump": 0.026782752338767146,
+    "wrongSide": 0,
+    "stillSteps": 4540,
+    "stillSlides": 0
+   },
+   {
+    "sweep": "noside",
+    "cases": 72,
+    "s": 5.3,
+    "ok": true,
+    "broken": [],
+    "pairs": 45295,
+    "turns": 553,
+    "closest": 0.9540273550648426,
+    "rapid": 0
+   },
+   {
+    "sweep": "home",
+    "cases": 36,
+    "s": 3,
+    "ok": true,
+    "broken": [],
+    "watched": 18,
+    "gone": 16
+   },
+   {
+    "sweep": "shuttle",
+    "cases": 40,
+    "s": 3.2,
+    "ok": true,
+    "broken": [],
+    "turnsMax": 1,
+    "resumed": 21,
+    "groupsSeen": 117889
+   }
+  ],
+  "comoSeLanzan": "node --experimental-strip-types scripts/measure/npcSweeps.ts all   (sale con código 1 si algo se rompe; relanzar al tocar la clase StreetLife)"
+ },
+ "ingeniero": {
+  "rama": "rc/npc-v10-plan",
+  "sha": "029219f",
+  "worktree": "worktrees/wf_7e3e1fc4-f64-2",
+  "resumen": "Dos commits sobre 3738bf0. P1 (c27d66c): ObstacleGrid.asked solo se rellena dentro de la ventana de planStreetSpots (ObstacleGrid.listen), así que con ?street=off nadie retiene la rejilla de 14,75 MiB, ni en dev ni en prod. P3 (029219f): `npm test` bajó de 56,7/62,5 s a 32,2/32,0/28,7 s (runner). Los cuatro barridos largos de npcLife pasaron a scripts/measure/npcSweeps.ts. En los tests se queda el caso mínimo, que cae con su mutante, y el fichero se partió en dos mitades que corren en paralelo. P2 NO se alcanzó: buildMs.street sigue en una mediana de 235,8 ms frente a 236,2 de la base (8 parejas). Mi único intento (cachear las celdas de cada caja en el constructor de la rejilla) no ganó nada medible y lo revertí. El plan sale idéntico en las 12 configuraciones, la rejilla en 439.082 consultas, los trazados de búfer en 288 de 288 casos y checkWorld en las cuatro estaciones.",
+  "porPunto": [
+   {
+    "punto": "P1 — con ?street=off la rejilla queda retenida en ObstacleGrid.asked",
+    "estado": "arreglado",
+    "causa": "blocked() escribía ObstacleGrid.asked = this en CADA llamada. Con ?street=off los 袖看板 preguntan a la rejilla y no se planifica nada, así que nadie la soltaba: el estático guardaba 135.188 cajas (14,75 MiB).",
+    "como": "Nuevo `static listen = false`; blocked() solo apunta la rejilla si `listen` está encendido. planStreetSpots lo enciende en un try/finally alrededor de su única pregunta, lee la rejilla y la suelta enseguida (asked = null). Game.ts no se tocó. Passengers.occluder sigue reteniendo la rejilla en dev a propósito (135.188 cajas, 14,75 MiB, comprobado).",
+    "prueba": "Test nuevo en test/streetLife.test.ts: una rejilla preguntada fuera del plan no queda en asked, y con listen sí. Dos mutantes: el set incondicional hace caer el test nuevo; con listen sin encender cae el test existente del velo con la rejilla. Dev (p1/dev-*.json): en la base 5400 con ?street=off asked retiene 14,75 MiB; en la mía, null. Prod (2 rondas alternas): con street=off, JSArrayBufferData 37,97 MiB en la base frente a 23,22 MiB en la mía, y 1 búfer de cajas de rejilla frente a 0. Por defecto, 23,60 frente a 23,60 MiB, 0 frente a 0."
+   },
+   {
+    "punto": "P3 — batería por encima del minuto",
+    "estado": "arreglado",
+    "causa": "node:test lanza un proceso por fichero y el reloj lo marca el más lento: npcLife.test.ts tardaba 53,5 s (51,2 s solo). Dentro de él, cuatro barridos sumaban unos 19 s (aside 7,5 s, noside 5,4 s, shuttle 3,3 s, home 3,1 s).",
+    "como": "El mundo de prueba (anillo, plan, conducción) pasó a test/support/npcWorld.ts y los cuerpos de los barridos a test/support/npcSweeps.ts. scripts/measure/npcSweeps.ts recorre las listas completas con los umbrales originales; se lanza con `node --experimental-strip-types scripts/measure/npcSweeps.ts [aside|noside|home|shuttle|all] [--cases]` y sale con código 1 si se rompe algo. Casos que se quedan en los tests: aside 6 casos con los umbrales originales; noside 6 casos (semilla 1), con turns>30 en vez de >100; home 5 casos, watched≥6; shuttle 4 casos, groupsSeen>5000 y resumed≥2. La segunda mitad de npcLife (desde las zonas tranquilas) pasó a test/npcLife2.test.ts. No se borró ninguna guarda.",
+    "prueba": "Con las pruebas recortadas caen todos los mutantes que cazaban las originales: T14_sides, T14_rate y T14_stillStep (aside), T15_coolAgainWait (noside), T20_want (home), T27_groups y T15_again (shuttle). Sin mutar, pasan. Los demás mutantes probados (T14_kidCloserAside/Walk, T14_ahead, T14_walkSide, T15_cool/hold/turn/room/stillKids/release/noRoomOff/adultCloser/closer2/3, T20_home/both, T27_home) tampoco caían con los barridos COMPLETOS originales: son guardas redundantes en esos casos, no una pérdida del recorte. Después: 1206/1206 en las tres pasadas."
+   },
+   {
+    "punto": "P2 — planStreetSpots / buildMs.street < 200 ms de mediana",
+    "estado": "no hecho",
+    "causa": "No hay un único punto caliente. Fases medidas con marcas temporales (n=3, nunca commiteadas): constructor de la rejilla unos 55 ms (recoger cajas 26, contar celdas 17-20, prefijo 3,3, rellenar 4, copias 1,6); plan 141-146 ms (velo 77-80, rechazos y suelo antes de los frentes 42-45, enlaces 10, previo 5-7); fronts 14-20; sode 14. Contadores de una carga: 543.689 lowAcrossBoth, 81.674 capAcross, 37.613 líneas. Ya están optimizados (sondas cada veilRun con caché, búsqueda binaria por celda). El conteo por celdas está limitado por la memoria: escrituras al azar sobre 983.773 celdas (3,75 MiB).",
+    "como": "Probé a cachear el rango de celdas de cada caja (Int32Array) para no recalcularlo entre el conteo y el relleno, con atajo para las cajas de una sola celda: 17,7 ms frente a 17,6 (n=3). No sirvió y lo revertí. Bajar 35 ms sin cambiar respuestas pide tocar el algoritmo del velo o el tamaño de celda de la rejilla (que cambia la memoria y el coste por frame del occluder). No lo hice: tocaba el contrato del plan y medirlo no cabía en este paso.",
+    "prueba": "Ocho parejas alternando el orden: base 5400 con mediana 236,2 ms (243,3 232,7 228,5 229,4 245,5 234,5 243,2 237,9); mía 5463 con mediana 235,8 ms; delta por pareja con mediana -0,4 ms (carga 3,7-4,8). No hay cambio en P2, así que no medí la memoria de construcción en 4 parejas de prod; la memoria de prod de P1 está arriba."
+   }
+  ],
+  "medidas": [
+   {
+    "que": "npm test, duración del runner (duration_ms) y tiempo real",
+    "antes": "56,7 s / 62,5 s (real 60,5 / 66,5 s; carga 5,9→10,6 y 10,6→28,7)",
+    "despues": "32,2 s / 32,0 s (real 36,2 / 36,1 s; carga 6,6→15,6); pasada final 28,7 s (real 32,6 s; carga 3,7→6,0)",
+    "fuente": "final10/plan/p3/after-1.tap, after-2.tap, final.tap (+ .time, .uptime)",
+    "n": "2 antes, 3 después; 1206 tests en todas"
+   },
+   {
+    "que": "Fichero más lento de la batería",
+    "antes": "npcLife.test.ts 53,5 s (57 tests)",
+    "despues": "npcLife.test.ts 28,2 s (41) + npcLife2.test.ts 16,1 s (16) en paralelo; luego cityFabricTall 9,4 s, platformArtObstacles 8,2, streetLife 6,3, cityFabric 5,8, ridgeLayout 5,3, walkAroundFuse 4,7",
+    "fuente": "p3/after-1.tap con tools/perfile.py",
+    "n": "1 pasada"
+   },
+   {
+    "que": "Barrido aside completo (scripts/measure/npcSweeps.ts aside)",
+    "despues": "72 casos, 7,2 s: pairs 232560, asideMoves 401765, pausedAside 856, closest 0,9998, maxEase 0,02667, maxJump 0,02678, wrongSide 0, stillSteps 4540, stillSlides 0 — ok",
+    "fuente": "p3/sweeps-cases-base.jsonl",
+    "n": "1"
+   },
+   {
+    "que": "Barrido noside completo",
+    "despues": "72 casos, 5,5 s: pairs 45295, turns 553, closest 0,954, rapid 0 — ok",
+    "fuente": "p3/sweeps-cases-base.jsonl",
+    "n": "1"
+   },
+   {
+    "que": "Barrido home completo",
+    "despues": "36 casos, 3,0 s: watched 18, gone 16 (0,89 ≥ 0,66) — ok",
+    "fuente": "p3/sweeps-cases-base.jsonl",
+    "n": "1"
+   },
+   {
+    "que": "Barrido shuttle completo",
+    "despues": "40 casos, 3,3 s: groupsSeen 117889, turnsMax 1, resumed 21 — ok",
+    "fuente": "p3/sweeps-cases-base.jsonl",
+    "n": "1"
+   },
+   {
+    "que": "Memoria de prod con ?street=off (suma de JSArrayBufferData)",
+    "antes": "37,97 MiB, 1 búfer de cajas de la rejilla",
+    "despues": "23,22 MiB, 0 búferes",
+    "fuente": "raw/p1-streetoff (tools/prodsnap.mjs)",
+    "n": "2 rondas alternas"
+   },
+   {
+    "que": "Memoria de prod por defecto",
+    "antes": "23,60 MiB, 0 búferes de la rejilla",
+    "despues": "23,60 MiB, 0",
+    "fuente": "raw/p1-default",
+    "n": "2 rondas alternas"
+   },
+   {
+    "que": "buildMs.street (navegador, dev)",
+    "antes": "mediana 236,2 ms (base 5400)",
+    "despues": "mediana 235,8 ms; delta por pareja con mediana -0,4 ms",
+    "fuente": "p2/pairs-head.jsonl",
+    "n": "8 parejas alternando el orden"
+   },
+   {
+    "que": "Desglose de street en una carga (perfil CPU)",
+    "despues": "planStreetSpots 153,5 ms incluido el perfilador; lowAcrossBoth 33 ms propios; constructor de ObstacleGrid 41 ms; velo 78 ms; recoger cajas 26 ms; contar celdas 18 ms",
+    "fuente": "p2/prof1.json.cpuprofile, p2/ph*.json",
+    "n": "1 perfil + 3 cargas con marcas"
+   }
+  ],
+  "comprobaciones": [
+   {
+    "que": "npx tsc --noEmit y tsc -p tsconfig.test.json --noEmit",
+    "resultado": "ambos limpios"
+   },
+   {
+    "que": "npm test",
+    "resultado": "1206/1206, 0 fallos; 28,7 s de runner (32,6 s reales) en la pasada final"
+   },
+   {
+    "que": "npm run build",
+    "resultado": "ok (código 0)"
+   },
+   {
+    "que": "checkWorld (shoot.mjs, ?canon&capture&checkWorld en 5463)",
+    "resultado": "«Idéntico a la referencia en las cuatro estaciones, semántico y estructural» (spring d828c361, summer 3cfe20f8, autumn 7f43edff, winter bd9dbb62)"
+   },
+   {
+    "que": "Identidad del plan: 12 configuraciones (4 semillas × {—, kids=off, npclife=off}) contra pd-new",
+    "resultado": "30 de 30 campos IDÉNTICOS en las 12"
+   },
+   {
+    "que": "Identidad de la rejilla con esc/gq.js sembrado, 5400 (base) frente a 5463",
+    "resultado": "439.082 consultas (blocked 189.082, low 70.000, both 90.000, sight 70.000, cap 20.000), 0 diferencias, 135.188 cajas en ambas"
+   },
+   {
+    "que": "Trazados de búfer contra 3738bf0 (trace.ts, 2400 frames por caso; 12 estaciones × 6 horas × 2 velocidades × 2 semillas)",
+    "resultado": "npclife=off&kids=off: 288 casos, 0 divergentes; solo niños: 288 casos, 0 divergentes"
+   },
+   {
+    "que": "Mutantes de P1 y de los recortes de P3",
+    "resultado": "todos cazados (detalle en porPunto); sin mutar, todo pasa"
+   },
+   {
+    "que": "Procesos propios parados",
+    "resultado": "vite 5463 (pid 75269) parado; los Chrome de cdp.mjs y shoot.mjs se cierran solos; pgrep sin restos; git status limpio"
+   }
+  ],
+  "ficherosTocados": [
+   "src/game/streetLife.ts (solo ObstacleGrid.listen/asked y la ventana del velo en planStreetSpots; nada de la clase StreetLife ni de STREET_LIFE)",
+   "test/streetLife.test.ts",
+   "test/npcLife.test.ts",
+   "test/npcLife2.test.ts (nuevo)",
+   "test/support/npcWorld.ts (nuevo)",
+   "test/support/npcSweeps.ts (nuevo)",
+   "scripts/measure/npcSweeps.ts (nuevo)"
+  ],
+  "noHecho": [
+   "P2: buildMs.street no bajó de 200 ms. Se queda a unos 36 ms (mediana 235,8 ms); el porqué y el desglose están en porPunto.",
+   "P2: medida de memoria de construcción en 4 parejas de prod (no hubo cambio de P2 que medir; la de P1 se midió en 2 rondas).",
+   "No se tocó Game.ts, ni docs/AGENTS.md, ni la versión, ni gfxFlags.ts."
+  ],
+  "paraElIntegrador": [
+   "Cifras de los barridos movidos para docs/rc/ (scripts/measure/npcSweeps.ts all, sobre 3738bf0 más P1): aside 72 casos ok (pairs 232560, asideMoves 401765, pausedAside 856, closest 0,9998, maxEase 0,02667, maxJump 0,02678, wrongSide 0, stillSteps 4540, stillSlides 0); noside 72 ok (pairs 45295, turns 553, closest 0,954, rapid 0); home 36 ok (watched 18, gone 16); shuttle 40 ok (groupsSeen 117889, turnsMax 1, resumed 21). Hay que relanzarlo tras fusionar la pista de la clase StreetLife.",
+   "npcLife.test.ts ahora importa de test/support/npcWorld.ts y npcSweeps.ts, y su segunda mitad vive en npcLife2.test.ts. Si la otra pista añade tests a npcLife.test.ts habrá conflicto de cabecera: los helpers ya no están en el fichero.",
+   "streetOverlap.test.ts (de la otra pista) tarda 3,4-4,0 s: no es crítico. Los ficheros lentos que quedan, fuera de mi parcela: cityFabricTall 9,4 s, platformArtObstacles 8,2 s, cityFabric 5,8 s, ridgeLayout 5,3 s.",
+   "AGENTS.md, regla 14 de Personajes: dice que planStreetSpots suelta la rejilla al terminar. Ahora además ObstacleGrid.asked solo se rellena con ObstacleGrid.listen encendido, dentro del plan. Conviene anotarlo (yo no toco docs).",
+   "Para bajar P2 de verdad hay dos vías, y las dos tocan contrato: el tamaño de celda de la rejilla (afecta a la memoria y al occluder por frame) o un rechazo por línea entera en el velo. Hay que medirlas con ident (12 configuraciones) y con gq.js (más de 300.000 consultas)."
+  ]
+ },
+ "esceptico": {
+  "veredicto": "integrar",
+  "resumen": "No he conseguido romper 029219f. P1 está arreglado y lo he comprobado en el navegador. En dev, con ?street=off, la base retiene en ObstacleGrid.asked 135.188 cajas (14,75 MiB); la rama deja null. Por defecto, las dos lo dejan en null y Passengers.occluder sigue reteniendo la rejilla en dev (14,75 MiB), como debe. En producción, con street=off, los búferes de typed arrays pasan de 37,97 MiB a 23,22 MiB en 2 de 2 parejas, y por defecto se quedan en 23,60 frente a 23,60 en 4 de 4. Los 袖看板 salen iguales: 72 carteles, el mismo informe de rechazos y el mismo __semanticHash d828c361 con street=off. El test nuevo cae con su mutante.\n\nP3 está arreglado. Mido 1.206 de 1.206 en 27,9, 28,0 y 28,3 s, frente a 54,7 s de la base en la misma sesión. Los nombres de test son los mismos más el nuevo. Los 28 pares mutante × árbol dan exactamente el mismo resultado en el test recortado que en el original: lo que cazaba el barrido completo lo sigue cazando el caso mínimo, y lo que no cazaba no lo cazaba antes tampoco. El guion de medida reproduce al número las cifras del ingeniero.\n\nP2 no se alcanza, y así lo declara él: buildMs.street queda en una mediana de 225,6 ms frente a 234,0 ms (8 parejas). La fase del plan no se mueve (delta mediano 0,0 ms) y sigue por encima de 200 ms.\n\nContratos comprobados:\n- El plan es idéntico en 12 configuraciones × 30 campos.\n- La rejilla contesta igual en 439.082 consultas.\n- Las trazas de búferes no divergen en ningún caso: 288 de 288 con la vida apagada, solo niños y vida completa.\n- checkWorld sale idéntico en las cuatro estaciones.\n- No hay ningún dado nuevo.\n- No toca la clase StreetLife (desde la línea 2614), STREET_LIFE, streetPlanReference, las fixtures ni streetOverlap.test.ts.\n\nSolo quedan cosas a declarar.",
+  "hallazgos": [
+   {
+    "titulo": "P2 sin cumplir: buildMs.street sigue por encima de 200 ms",
+    "gravedad": "declarar",
+    "evidencia": "8 parejas alternando el orden contra http://localhost:5400 (s_boot.js, carga de 3,2 a 3,8). bt.street: base, mediana 234,0 ms (rango 228,4–236,7); rama, 225,6 ms (222,1–251,6); delta por pareja, mediana −7,2 ms. La fase del plan (streetNight.ms.street): 139,6 frente a 139,9 ms, delta mediano 0,0. Toda la diferencia está en la fase de la rejilla (62,5 frente a 53,7 ms, −7,9 ms), cuyo código no cambia en este diff. No se le puede atribuir: es ruido o efecto de GC/servidor. Fichero: p2/pairs.jsonl.",
+    "arreglo": "Ninguno en esta vuelta. El integrador debe anotar P2 como «no hecho». La rejilla tampoco debe contarse como mejora: su código es idéntico."
+   },
+   {
+    "titulo": "AGENTS.md, regla 14 de Personajes, queda desfasada",
+    "gravedad": "menor",
+    "evidencia": "La regla dice que planStreetSpots suelta la rejilla al terminar. En 029219f ya no hay un `asked = null` al final del plan (se quitó en la línea ~1741). El estático solo se rellena con ObstacleGrid.listen encendido, en la ventana del velo (líneas 1377–1385).",
+    "arreglo": "El integrador anota en la regla 14 que `ObstacleGrid.asked` solo se rellena dentro de la ventana `listen` de planStreetSpots, y que la rejilla preguntada fuera, como los 袖看板 con ?street=off, no queda retenida."
+   },
+   {
+    "titulo": "Riesgo de conflicto de fusión: npcLife.test.ts reestructurado",
+    "gravedad": "menor",
+    "evidencia": "git diff 3738bf0 --stat: npcLife.test.ts pierde 1.182 líneas. Los helpers pasan a test/support/npcWorld.ts y npcSweeps.ts, y la segunda mitad a test/npcLife2.test.ts. Si la pista de la clase StreetLife añade tests a npcLife.test.ts usando los helpers locales, chocará.",
+    "arreglo": "Al fusionar, mover los tests nuevos de la otra pista al fichero que corresponda e importar los helpers de test/support/. Después, relanzar `node --experimental-strip-types scripts/measure/npcSweeps.ts all` sobre el árbol integrado."
+   },
+   {
+    "titulo": "Guardas que ningún barrido caza, ni antes ni ahora (hueco anterior, no lo introduce el recorte)",
+    "gravedad": "declarar",
+    "evidencia": "De 28 pares mutante × árbol (mut/res.jsonl), ni el test original de 3738bf0 ni el recortado caen con estos mutantes: T14_kidCloserAside, T14_kidCloserWalk, T14_ahead, T14_walkSide, T15_cool, T15_again (en noside), T15_hold, T15_turn, T15_room, T15_adultCloser, T15_noRoomOff, T20_home, T20_both y T27_home. En noside solo cae el mutante triple T15_coolAgainWait. Todos los mutantes que cazaba el original los caza el recortado: T14_sides, T14_rate, T14_stillStep, T15_coolAgainWait, T20_want, T27_groups y T15_again en shuttle.",
+    "arreglo": "Fuera de esta pista. Si se quiere cubrir, hace falta un test dirigido por guarda (regla 13), no ampliar el barrido."
+   }
+  ],
+  "medidas": [
+   {
+    "que": "P1 dev: ObstacleGrid.asked tras construir, con ?canon&capture&street=off",
+    "antes": "base 5400: 135.188 cajas, 14,75 MiB retenidas",
+    "valor": "rama 5464: null (ObstacleGrid.listen=false); occluder null",
+    "fuente": "plan-esc-1/p1/dev-5400-street.json, dev-5464-street.json",
+    "n": "1 carga por árbol"
+   },
+   {
+    "que": "P1 dev: ObstacleGrid.asked y Passengers.occluder por defecto",
+    "antes": "base: asked null; occluder 135.188 cajas, 14,75 MiB",
+    "valor": "rama: asked null; occluder 135.188 cajas, 14,75 MiB (se retiene en dev a propósito)",
+    "fuente": "plan-esc-1/p1/dev-5400-x.json, dev-5464-x.json",
+    "n": "1 carga por árbol"
+   },
+   {
+    "que": "袖看板 con street=off y por defecto",
+    "antes": "base: signs 72, onFronts 54, fronts 102, pools 7, triangles 288, refused idéntico",
+    "valor": "rama: idéntico. __semanticHash d828c361 igual en los dos árboles y los dos modos; __worldHash estático f245ae62 igual (solo difieren las partes dynamic de pasajeros, sin sembrar)",
+    "fuente": "plan-esc-1/p1/dev-*.json",
+    "n": "4 cargas"
+   },
+   {
+    "que": "Producción, ?canon&street=off: suma de JSArrayBufferData tras GC",
+    "antes": "base: 37,97 MiB, 2.226 búferes, mayores de 1 MiB: 4,13 / 4,12 / 3,75 / 2,66",
+    "valor": "rama: 23,22 MiB, 2.221 búferes, ninguno mayor de 1 MiB",
+    "fuente": "plan-esc-1/raw/prod-streetoff/ (t/prodsnap.mjs)",
+    "n": "2 parejas alternando el orden"
+   },
+   {
+    "que": "Producción, ?canon por defecto: suma de JSArrayBufferData tras GC (memoria tras construir)",
+    "antes": "base: 23,60 MiB en las 4",
+    "valor": "rama: 23,60 MiB en las 4; 2.318 búferes en los dos árboles",
+    "fuente": "plan-esc-1/raw/prod-default/",
+    "n": "4 parejas alternando el orden"
+   },
+   {
+    "que": "npm test (runner node:test, TAP duration_ms) en la rama",
+    "antes": "base 3738bf0 en la misma sesión: 1.205 tests, 54,7 s (54,8 s de reloj; carga 9,5→7,6)",
+    "valor": "1.206 de 1.206: 27,9 / 28,0 / 28,3 s (reloj 28,0 / 28,1 / 28,4 s); carga al empezar 2,9 / 8,3 / 8,4, porque había otro agente con vite activo",
+    "fuente": "plan-esc-1/p3/run1-3.tap, base.tap",
+    "n": "3 en la rama, 1 en la base"
+   },
+   {
+    "que": "Test más lento de la rama",
+    "antes": "base: aside 7,8 s; noside 5,4 s; shuttle 3,3 s; home 2,9 s",
+    "valor": "rama: «zonas tranquilas … 石垣» 6,1 s; Yui (c) 4,0 s; el resto ≤ 2,4 s",
+    "fuente": "p3/run1.tap, p3/base.tap (t/perfile.py)",
+    "n": "1"
+   },
+   {
+    "que": "scripts/measure/npcSweeps.ts all (cifras para docs/rc/)",
+    "valor": "aside: 72 casos, 7,6 s, ok, pairs 232.560, asideMoves 401.765, pausedAside 856, closest 0,99978, maxEase 0,026667, maxJump 0,026783, wrongSide 0, stillSteps 4.540, stillSlides 0. noside: 72 casos, 5,3 s, ok, pairs 45.295, turns 553, closest 0,954, rapid 0. home: 36 casos, 3,0 s, ok, watched 18, gone 16. shuttle: 40 casos, 3,2 s, ok, turnsMax 1, resumed 21, groupsSeen 117.889. Código de salida 0; coincide al número con el ingeniero",
+    "fuente": "plan-esc-1/p3/sweeps-all.jsonl",
+    "n": "1"
+   },
+   {
+    "que": "buildMs.street (bt.street), dev",
+    "antes": "base 5400: mediana 234,0 ms (228,4–236,7)",
+    "valor": "rama 5464: mediana 225,6 ms (222,1–251,6); delta por pareja, mediana −7,2 ms. Plan (streetNight.street): 139,6 frente a 139,9 ms, delta 0,0. Rejilla: 62,5 frente a 53,7 ms, con el código sin cambios (no atribuible)",
+    "fuente": "plan-esc-1/p2/pairs.jsonl, p2/uptime.txt (carga 3,2→3,8)",
+    "n": "8 parejas alternando el orden"
+   },
+   {
+    "que": "Identidad de la rejilla: consultas sembradas (final7/plan-esc-1/t/gq.js)",
+    "valor": "439.082 consultas (blocked 189.082, low 70.000, both 90.000, sight 70.000, cap 20.000), 0 diferencias; 135.188 cajas en los dos árboles",
+    "fuente": "plan-esc-1/id/gq-5400.json, gq-5464.json (t/cmpgq.py)",
+    "n": "1 por árbol"
+   },
+   {
+    "que": "Identidad del plan contra pd-new",
+    "valor": "12 de 12 configuraciones, 30 de 30 campos IDÉNTICOS",
+    "fuente": "plan-esc-1/id/pd*.json",
+    "n": "12"
+   },
+   {
+    "que": "Trazas de búferes contra 3738bf0 (trace.ts, plan abierto, 2.400 frames por caso)",
+    "valor": "vida apagada (OPTS vacío): 288 casos, 0 divergentes; solo niños: 288, 0; vida y niños: 288, 0",
+    "fuente": "plan-esc-1/tr/{off,kids,life}-{base,tree}.txt",
+    "n": "3 × 288"
+   }
+  ],
+  "comprobado": [
+   "git diff 3738bf0 029219f --stat: 7 ficheros. En src/game/streetLife.ts solo cambian líneas dentro de planStreetSpots (1095–1879) y de ObstacleGrid (1880–2613). La clase StreetLife empieza en 2614 y no se toca; STREET_LIFE (146) tampoco.",
+   "Sin cambios en test/streetOverlap.test.ts, test/support/streetPlanReference.ts, test/fixtures ni package.json.",
+   "Ningún `rng` añadido ni quitado en el diff (grep sobre las líneas +/-).",
+   "P1, mutante «set incondicional en blocked»: caen el test nuevo y el del velo con rejilla. P1, mutante «el plan no abre la ventana listen»: caen el del velo con rejilla y «coste del plan … el de 2413d75». Sin mutar, pasan.",
+   "P1 en dev y en producción, con street=off y por defecto (ver medidas). El árbol servido se identifica por contenido: ObstacleGrid.listen solo existe en la rama.",
+   "Los 袖看板 salen iguales con street=off: mismo recuento e informe y __semanticHash d828c361.",
+   "Mutantes de los cuatro tests recortados, en base y en rama: 28 pares con el mismo resultado (mut/res.jsonl).",
+   "Los nombres de test de la base siguen todos en la rama; solo se añade el de P1.",
+   "npx tsc --noEmit y tsc -p tsconfig.test.json --noEmit limpios; npm run build con código 0 en mi copia.",
+   "checkWorld en la copia de la rama: idéntico a la referencia en las cuatro estaciones (spring d828c361/f245ae62, summer 3cfe20f8, autumn 7f43edff, winter bd9dbb62).",
+   "Mi vite 5464 (pid 77095 y el relanzado) parado; los Chrome de cdp.mjs y prodsnap.mjs se cierran solos; pgrep sin restos en 5464 ni en 9885/9886. El worktree del ingeniero sigue limpio en 029219f."
+  ],
+  "noComprobado": [
+   "No he perfilado el plan para buscar el recorte de P2 por mi cuenta. Solo he verificado que el ingeniero no cambió nada que lo mueva.",
+   "Medidor por rayo de dev (data-npc → calle.aLaVista): no se rellenó en mis cargas (npc null en las dos ramas). Sí comprobé que occluder es la misma rejilla con 135.188 cajas y que sightBlocked contesta igual en 70.000 consultas.",
+   "No he medido la batería con la máquina cargada a propósito (la carga ya estaba en 8 al empezar dos de las tres pasadas).",
+   "No he revisado línea a línea que el cuerpo de cada sweep* en test/support/npcSweeps.ts sea idéntico al del test original. Lo he cubierto por equivalencia: mismos mutantes cazados y mismas cifras del barrido completo.",
+   "No he comprobado la vida del andén ni la partida en el navegador con el reloj corriendo. Las trazas de búferes y el diff (sin tocar la clase) lo hacen innecesario para esta pista."
+  ]
+ }
+}

@@ -1,0 +1,173 @@
+diff --git a/src/game/streetLife.ts b/src/game/streetLife.ts
+index 0642b2a..bbdd7bb 100644
+--- a/src/game/streetLife.ts
++++ b/src/game/streetLife.ts
+@@ -5411,7 +5411,13 @@ export class StreetLife {
+    * that soon is the last one for SCHOOL.turnAgain: the next grown-up it comes at waits.
+    */
+   private turnFile(j: number, f: StreetFrame, boxed = false) {
+-    if (this.kidTurnT[j] > 0) return
++    // (The SCHOOL.turnAgain a forced turn leaves here — longer than any SCHOOL.turnCool — only stops another TURN once
++    // its first turnCool is over: for a grown-up who is not boxed the file waits at an end, as after any turn. Kept
++    // from waiting too, it stood in file for the rest of it and the walkers behind it stopped on one point: Nagoya
++    // 13:00 at 40 km/h, walkway 1086, two walkers 10 s on top of each other. Before a second boxed walker it still
++    // stands in file: waiting at an end there, the walker turned on one point every frame — noRoom.)
++    const lock = this.kidTurnT[j]
++    if (lock > 0 && (boxed || lock <= SCHOOL.turnCool || lock > SCHOOL.turnAgain - SCHOOL.turnCool)) return
+     const id = this.grp[j]
+     if (this.settingOff(id)) return
+     // Turned less than SCHOOL.turnAgain ago: it waits here instead, as at an end (revision: Takayama, a file
+diff --git a/test/streetOverlap.test.ts b/test/streetOverlap.test.ts
+index 3835c26..842fe1a 100644
+--- a/test/streetOverlap.test.ts
++++ b/test/streetOverlap.test.ts
+@@ -1009,3 +1009,149 @@ test('calle con vida: una fila que gira ante un adulto plantado, sin haber girad
+     assert.ok(cool <= SCHOOL.turnCool, `semilla ${seed}: tras un giro normal la fila no puede volver a girar en ${cool.toFixed(1)} s`)
+   }
+ })
++
++// ————————————————————————————————————————————————————————————————
++// What the SCHOOL.turnAgain a forced turn leaves stops (turnFile): another
++// TURN, not the wait. Kept from waiting too, the file stood in file for the
++// rest of it in front of any grown-up it came at and the walkers behind
++// stopped on one point (Nagoya 13:00 at 40 km/h, walkway 1086, two walkers
++// 10 s on top of each other). Within a cool-down (the first SCHOOL.turnCool
++// of the forced one, or a normal turn's) it does nothing, as published.
++// ————————————————————————————————————————————————————————————————
++
++/** Grown-up `a` planted (kind STAND, at a spot) on walkway `r` at `at`. */
++function plantAt(X: BoxedInner, a: number, r: number, at: number) {
++  X.kind[a] = 1
++  X.run[a] = r
++  X.pos[a] = at
++  X.spot[a] = noSide.runStart[r] + at
++  X.placeAtSpot(a, X.spot[a])
++}
++
++/** boxedScene's file, a spot short of the end it walks to, turned round by walker `a` boxed at that end (a forced turn). */
++function forcedTurn(seed: number) {
++  const s = boxedScene(seed)
++  const { life, X, frame, head, a } = s
++  const { kind, grp, run, pos, dir } = X
++  const r = run[head]
++  const d = dir[head]
++  const end = d > 0 ? noSide.runLength[r] - 1 : 0
++  const shift = end - d - pos[head]
++  for (let j = 0; j < life.cap; j++) if (kind[j] >= 0 && grp[j] === grp[head]) { pos[j] += shift; X.place(j) }
++  run[a] = r
++  pos[a] = end - d * 0.05
++  dir[a] = d
++  X.place(a)
++  let k = s.k
++  for (let n = 0; n < 240 && !(kind[head] === 0 && dir[head] !== d); n++) life.update(frame(k++))
++  assert.ok(kind[head] === 0 && dir[head] !== d, `semilla ${seed}: la fila no se dio la vuelta ante quien está encerrado`)
++  assert.ok(X.kidTurnT[head] > SCHOOL.turnAgain - SCHOOL.turnCool, `semilla ${seed}: no fue un giro forzado (${X.kidTurnT[head].toFixed(2)} s)`)
++  return { ...s, k, r, d: -d as -1 | 1 }
++}
++
++/** The member of `head`'s file furthest its way `d` (after a turn the old head is last). */
++function leadOf(X: BoxedInner, cap: number, head: number, d: number): number {
++  let lead = head
++  for (let j = 0; j < cap; j++) if (X.kind[j] === 0 && X.grp[j] === X.grp[head] && (X.pos[j] - X.pos[lead]) * d > 0) lead = j
++  return lead
++}
++
++/** Does `head`'s file rest (restAtEnd), and has it turned from `d`? */
++function fileState(X: BoxedInner, cap: number, head: number, d: number) {
++  let rested = false
++  let turned = false
++  for (let j = 0; j < cap; j++) {
++    if (X.grp[j] !== X.grp[head] || X.kind[j] < 0) continue
++    if (X.rest[j]) rested = true
++    if (X.kind[j] === 0 && X.dir[j] !== d) turned = true
++  }
++  return { rested, turned }
++}
++
++test('calle con vida: tras un giro forzado, pasado su primer SCHOOL.turnCool, una fila que llega a un adulto plantado en su camino espera allí, como en un extremo tras cualquier giro — no se queda parada en fila el resto de SCHOOL.turnAgain', () => {
++  // The file turned for a walker boxed at the end of its walkway (SCHOOL.turnAgain to go before it may turn again).
++  // 4 s on (its first SCHOOL.turnCool over) a grown-up stands 1.6 spots ahead of its new head: the file waits there,
++  // milling, as a file that turned a moment ago does (restAtEnd) — at once, and without turning. Kept from waiting by
++  // the lock, it stood in file in front of him for the rest of the 32 s (Nagoya 13:00 at 40 km/h, walkway 1086).
++  for (const seed of [2, 3]) {
++    const { life, X, frame, k, head, a, r, d } = forcedTurn(seed)
++    let kk = k
++    while (X.kidTurnT[head] > SCHOOL.turnAgain - SCHOOL.turnCool) life.update(frame(kk++))
++    const lead = leadOf(X, life.cap, head, d)
++    plantAt(X, a, r, Math.round(X.pos[lead] + d * 1.6))
++    let at = -1
++    for (let n = 0; n < 240 && at < 0; n++) {
++      life.update(frame(kk++))
++      const s = fileState(X, life.cap, head, d)
++      assert.equal(s.turned, false, `semilla ${seed}: la fila volvió a girar dentro de SCHOOL.turnAgain`)
++      if (s.rested) at = X.kidTurnT[head]
++    }
++    assert.ok(at >= 0, `semilla ${seed}: la fila no esperó en 4 s ante el plantado`)
++    assert.ok(at > SCHOOL.turnAgain - SCHOOL.turnCool - 1.5, `semilla ${seed}: la fila esperó tarde (quedaban ${at.toFixed(2)} s del bloqueo)`)
++    assert.equal(X.kind[a], 1, `semilla ${seed}: el plantado sigue ahí`)
++  }
++})
++
++test('calle con vida: dentro del primer SCHOOL.turnCool de un giro forzado la fila no hace nada ante un adulto plantado — ni gira ni espera; pasado, espera', () => {
++  // Right after the forced turn the grown-up stands 1.6 spots ahead of the file's new head. For the first
++  // SCHOOL.turnCool of the lock the file neither turns nor waits (as published after any turn: once, not again for
++  // SCHOOL.turnCool); as soon as it is over it waits there (restAtEnd), still without turning.
++  for (const seed of [2, 3]) {
++    const { life, X, frame, k, head, a, r, d } = forcedTurn(seed)
++    const lead = leadOf(X, life.cap, head, d)
++    plantAt(X, a, r, Math.round(X.pos[lead] + d * 1.6))
++    let kk = k
++    let rested = false
++    for (;;) {
++      life.update(frame(kk++))
++      const s = fileState(X, life.cap, head, d)
++      assert.equal(s.turned, false, `semilla ${seed}: la fila giró dentro del primer SCHOOL.turnCool`)
++      // (The lock is counted down before the file meets anyone: a frame that ends it may already see the wait.)
++      if (X.kidTurnT[head] <= SCHOOL.turnAgain - SCHOOL.turnCool) { rested = s.rested; break }
++      assert.equal(s.rested, false, `semilla ${seed}: la fila esperó dentro del primer SCHOOL.turnCool (quedaban ${X.kidTurnT[head].toFixed(2)} s)`)
++    }
++    for (let n = 0; n < 30 && !rested; n++) {
++      life.update(frame(kk++))
++      const s = fileState(X, life.cap, head, d)
++      assert.equal(s.turned, false, `semilla ${seed}: la fila volvió a girar dentro de SCHOOL.turnAgain`)
++      rested = s.rested
++    }
++    assert.ok(rested, `semilla ${seed}: pasado el primer SCHOOL.turnCool la fila no esperó ante el plantado`)
++  }
++})
++
++test('calle con vida: tras un giro normal, dentro de SCHOOL.turnCool la fila no hace nada ante otro adulto plantado — ni gira ni espera (lo publicado); pasado, espera', () => {
++  // A file that last turned long ago turns for a grown-up standing 1.6 spots ahead (SCHOOL.turnCool). Planted again
++  // 1.6 spots ahead of its new head, the same grown-up meets it inside that cool-down: it does nothing until it is
++  // over, then waits (it turned less than SCHOOL.turnAgain ago).
++  for (const seed of [2, 3]) {
++    const { life, X, frame, k, head, a } = boxedScene(seed)
++    const { kind, grp, run, pos, dir } = X
++    for (let j = 0; j < life.cap; j++) if (kind[j] >= 0 && grp[j] === grp[head]) X.turnedT[j] = SCHOOL.turnAgain
++    const r = run[head]
++    const d0 = dir[head]
++    plantAt(X, a, r, Math.round(pos[head] + d0 * 1.6))
++    let kk = k
++    for (let n = 0; n < 240 && !(kind[head] === 0 && dir[head] !== d0); n++) life.update(frame(kk++))
++    assert.ok(kind[head] === 0 && dir[head] !== d0, `semilla ${seed}: la fila no se dio la vuelta ante el plantado`)
++    assert.ok(X.kidTurnT[head] > 0 && X.kidTurnT[head] <= SCHOOL.turnCool, `semilla ${seed}: no fue un giro normal`)
++    const d = -d0 as -1 | 1
++    const lead = leadOf(X, life.cap, head, d)
++    plantAt(X, a, r, Math.round(pos[lead] + d * 1.6))
++    let rested = false
++    for (;;) {
++      life.update(frame(kk++))
++      const s = fileState(X, life.cap, head, d)
++      assert.equal(s.turned, false, `semilla ${seed}: la fila giró dentro de SCHOOL.turnCool`)
++      if (X.kidTurnT[head] <= 0) { rested = s.rested; break }
++      assert.equal(s.rested, false, `semilla ${seed}: la fila esperó dentro de SCHOOL.turnCool (quedaban ${X.kidTurnT[head].toFixed(2)} s)`)
++    }
++    for (let n = 0; n < 30 && !rested; n++) {
++      life.update(frame(kk++))
++      const s = fileState(X, life.cap, head, d)
++      assert.equal(s.turned, false, `semilla ${seed}: la fila volvió a girar sin haber pasado SCHOOL.turnAgain`)
++      rested = s.rested
++    }
++    assert.ok(rested, `semilla ${seed}: pasado SCHOOL.turnCool la fila no esperó ante el plantado`)
++  }
++})

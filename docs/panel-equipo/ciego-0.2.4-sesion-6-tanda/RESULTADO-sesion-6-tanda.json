@@ -1,0 +1,953 @@
+{
+ "que": "Candidata publicada (6679b89) frente al build integrado (3e5c1d9), 13 parejas × 7 jueces, lados barajados",
+ "medianaGlobal": 12,
+ "porPose": {
+  "takayama-cab-day-4x3": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    10.5,
+    12,
+    12,
+    11,
+    11,
+    11,
+    11
+   ],
+   "mediana": 11
+  },
+  "kamakura-cab-day-4x3": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    10.5,
+    12,
+    12,
+    10.5,
+    11,
+    11,
+    11
+   ],
+   "mediana": 11
+  },
+  "nishiki-cab-day": {
+   "prefiereNueva": 0,
+   "prefiereVieja": 0,
+   "igual": 7,
+   "magnitudes": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ],
+   "mediana": 10
+  },
+  "nagoya-cab-day": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    14,
+    14,
+    14,
+    14,
+    14,
+    14,
+    13
+   ],
+   "mediana": 14
+  },
+  "tokyo-cab-day-4x3": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    12,
+    13,
+    12,
+    12,
+    12,
+    12,
+    12
+   ],
+   "mediana": 12
+  },
+  "nagoya-cab-night": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    14,
+    14,
+    15,
+    15,
+    14,
+    14,
+    13
+   ],
+   "mediana": 14
+  },
+  "fukuoka-cab-day-4x3": {
+   "prefiereNueva": 6,
+   "prefiereVieja": 0,
+   "igual": 1,
+   "magnitudes": [
+    10.5,
+    11,
+    11,
+    10.5,
+    10.5,
+    10.5,
+    10
+   ],
+   "mediana": 10.5
+  },
+  "susukino-cab-day": {
+   "prefiereNueva": 0,
+   "prefiereVieja": 0,
+   "igual": 7,
+   "magnitudes": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ],
+   "mediana": 10
+  },
+  "enoshima-exterior-day": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    13,
+    13,
+    15,
+    14,
+    13,
+    14,
+    13
+   ],
+   "mediana": 13
+  },
+  "kiyomizu-exterior-dusk": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    13,
+    14,
+    14,
+    13,
+    13,
+    14,
+    13
+   ],
+   "mediana": 13
+  },
+  "tokyo-platform-cctv": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    14,
+    13,
+    14,
+    14,
+    14,
+    13,
+    13
+   ],
+   "mediana": 14
+  },
+  "nara-cab-day": {
+   "prefiereNueva": 5,
+   "prefiereVieja": 0,
+   "igual": 2,
+   "magnitudes": [
+    10,
+    11,
+    11,
+    10.5,
+    10.5,
+    11,
+    10
+   ],
+   "mediana": 10.5
+  },
+  "dotonbori-cab-night": {
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    14,
+    14,
+    15,
+    15,
+    14,
+    13,
+    14
+   ],
+   "mediana": 14
+  }
+ },
+ "votos": [
+  {
+   "nombre": "Aiko Tanabe",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "queCambia": "Fondo izquierdo: x tiene setos o árboles verdes y una colina, y tiene torres grises desvaídas. Bloque de la derecha: más claro en x, más oscuro en y. El pasajero del andén también es distinto.",
+     "queLeFalta": "Que el andén tenga vida (más gente, detalle en el suelo) y que el fondo no sean bloques lavados por la niebla."
+    },
+    {
+     "id": "02",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "queCambia": "Casi iguales. La torre roja se ve más saturada en x y más rosada en y. Los edificios de la derecha y del fondo cambian un poco de tono y de ventanas.",
+     "queLeFalta": "Un andén con más presencia y una ciudad intermedia entre la vía y las torres; el suelo es un llano vacío."
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "No veo ninguna diferencia.",
+     "queLeFalta": "Más densidad y variedad en las casas, y que el césped no sea un plano liso uniforme."
+    },
+    {
+     "id": "04",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "En x, entre la valla y las torres hay un frente de calle con edificios bajos y rótulos de color. En y ese llano gris está vacío.",
+     "queLeFalta": "Que el suelo gris tenga calles, textura y sombras; las torres siguen pareciendo cajas clonadas."
+    },
+    {
+     "id": "05",
+     "mejor": "x",
+     "magnitud": 12,
+     "queCambia": "x tiene más edificios a la izquierda y montañas al fondo; en y la izquierda es un llano casi vacío con pocos bloques.",
+     "queLeFalta": "Llenar el gran llano verde-gris de primer plano y darle más carácter a la estación."
+    },
+    {
+     "id": "06",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "De noche, x tiene edificios bajos con ventanas encendidas que llenan el frente de calle; en y hay un llano oscuro vacío entre la vía y las torres.",
+     "queLeFalta": "Luz que caiga al suelo (farolas, reflejos), más variedad en las ventanas y un andén iluminado."
+    },
+    {
+     "id": "07",
+     "mejor": "y",
+     "magnitud": 10.5,
+     "queCambia": "y tiene montañas en el fondo izquierdo; en x ese horizonte está vacío. El resto es igual.",
+     "queLeFalta": "Que el llano entre la vía y las torres tenga algo; ahora las torres parecen pegadas a un plano verde."
+    },
+    {
+     "id": "08",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "No veo diferencias.",
+     "queLeFalta": "Fachadas con relieve (balcones, rótulos) y un suelo menos plano."
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "magnitud": 13,
+     "queCambia": "En y el tren tiene techo gris con equipos de aire acondicionado y pantógrafo; en x el techo es verde plano. y añade además un edificio blanco en primer plano a la derecha.",
+     "queLeFalta": "Más vida en la playa y en el pueblo, una hierba con más textura y una mejor integración del edificio que corta el encuadre."
+    },
+    {
+     "id": "10",
+     "mejor": "x",
+     "magnitud": 13,
+     "queCambia": "En x el tren tiene techo gris con equipos, hay un bosquecillo de árboles redondos a la izquierda y la silueta de las montañas se lee más. En y el techo es verde plano y no hay arboleda.",
+     "queLeFalta": "Que las torres no floten como cajas en la neblina naranja y que el atardecer ilumine también el suelo."
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 14,
+     "queCambia": "y llena los dos lados con hileras de edificios bajos; en x hay un llano gris enorme y vacío con torres sueltas. Hay un objeto distinto en el andén: un cono naranja en x, un banco azul en y.",
+     "queLeFalta": "Que el suelo gris tenga calles o textura y que la gran sombra de la marquesina sobre el andén se lea mejor."
+    },
+    {
+     "id": "12",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "Casi idénticas. Los edificios del fondo izquierdo tienen un tono algo distinto (más azulado o con más neblina en x).",
+     "queLeFalta": "Más detalle en la estación y una pradera con variación, no un verde uniforme."
+    },
+    {
+     "id": "13",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "En x hay edificios bajos iluminados que bordean la vía a los dos lados; en y hay un llano gris oscuro vacío con torres al fondo.",
+     "queLeFalta": "Plantas bajas con escaparates o rótulos en vez de paredes blancas lisas; neón y luz que caiga sobre la calle."
+    }
+   ],
+   "defectos": [
+    "par-13-x: las plantas bajas de los edificios junto a la vía son franjas blancas lisas muy claras de noche. Parecen quemadas o sin iluminar, no escaparates.",
+    "par-11-x: un llano gris enorme y vacío ocupa la mitad del encuadre. Las torres parecen posadas sobre un plano sin calles, y el cono naranja del andén no se entiende.",
+    "par-04-y, par-06-y, par-13-y: el suelo entre la valla y las torres es un plano gris liso vacío; se lee como mundo sin terminar.",
+    "par-10-x y par-10-y: las torres del fondo son cajas desvaídas que parecen flotar en la neblina naranja. Las montañas son siluetas planas.",
+    "par-09-y: el edificio blanco del primer plano derecho está cortado por el borde del encuadre y tapa la escena. Además está muy cerca de la vía.",
+    "par-01-x y par-01-y: los bloques lejanos lavados por la niebla parecen recortes sin base sobre el horizonte.",
+    "General (todas las vistas de cabina): el césped y los llanos son planos uniformes sin variación; las torres se repiten como cajas idénticas."
+   ]
+  },
+  {
+   "nombre": "Marco Ferretti",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "x",
+     "magnitud": 12,
+     "queCambia": "x tiene una arboleda oscura detrás del andén izquierdo y el bloque de la derecha más claro y con ventanas legibles; y deja el fondo izquierdo pelado, solo con torres grises.",
+     "queLeFalta": "Que el andén tenga vida (más gente, bancos, rótulos), relieve real y vegetación junto a la vía. El llano de la derecha sigue siendo un tapete verde uniforme."
+    },
+    {
+     "id": "02",
+     "mejor": "x",
+     "magnitud": 12,
+     "queCambia": "x añade una fila de bloques bajos y casas a la derecha y la torre roja se ve maciza; en y la derecha está más vacía y la torre es una celosía fina.",
+     "queLeFalta": "Calles con textura: aceras, coches, árboles, carteles. El suelo gris y liso entre los edificios parece una maqueta sin terminar."
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "No veo ninguna diferencia. Si la hay, es un matiz mínimo en el tono de la hierba.",
+     "queLeFalta": "Que la hierba tenga variación y bordes con las casas, que la línea de casas tradicionales no se corte en seco y que las torres del fondo tengan más carácter."
+    },
+    {
+     "id": "04",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "x mete a los dos lados una fachada de calle de edificios medianos con rótulos de color y bandas rosas; en y hay un llano gris vacío entre la valla y las torres.",
+     "queLeFalta": "Que esa fachada de calle tenga profundidad (calles transversales, tráfico, neón) y que el llano gris del primer plano deje de ser hormigón liso."
+    },
+    {
+     "id": "05",
+     "mejor": "x",
+     "magnitud": 13,
+     "queCambia": "x tiene más bloques a la izquierda, montañas al fondo y una fila de edificios a la derecha detrás del andén; y queda más desnuda y con el horizonte vacío.",
+     "queLeFalta": "Una estación de Tokio que se sienta grande: cubierta y gente en el andén, y la estación de ladrillo más presente. El árbol cónico del andén parece de juguete."
+    },
+    {
+     "id": "06",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "De noche, x pone fachadas de calle con ventanas iluminadas de colores a los dos lados; y tiene un cielo morado más claro con montaña nevada, pero el llano está vacío y oscuro.",
+     "queLeFalta": "Neón y luz de calle que bañe el suelo (farolas, reflejos) y el cielo morado de y, que tenía más atmósfera."
+    },
+    {
+     "id": "07",
+     "mejor": "y",
+     "magnitud": 11,
+     "queCambia": "y tiene una línea de montañas azuladas en el horizonte y la rejilla del techo de cabina; x deja el horizonte en blanco con neblina y no tiene esa rejilla.",
+     "queLeFalta": "Que el llano entre las casas tenga uso (huertos, caminos) y que las torres blancas sin detalle del fondo no parezcan cilindros de prueba."
+    },
+    {
+     "id": "08",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "Las veo idénticas.",
+     "queLeFalta": "Detalle a pie de calle bajo los bloques (tiendas, rótulos, bicis) y suelo con textura. Las fachadas son planos con rectángulos de color sin profundidad."
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "magnitud": 13,
+     "queCambia": "En y el tren tiene techo gris con equipos de aire acondicionado y pantógrafo, y aparece un edificio blanco en primer plano a la derecha; en x el techo es verde liso, de juguete.",
+     "queLeFalta": "Que el mar y la playa tengan oleaje y orilla con detalle, y que la hierba deje de ser una alfombra con motas. El edificio de primer plano está cortado y tapa media escena."
+    },
+    {
+     "id": "10",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "x tiene techo gris con equipos en el tren, una arboleda a la izquierda y siluetas de montaña oscuras; y tiene techo verde liso y ningún árbol.",
+     "queLeFalta": "Que la niebla naranja del atardecer no aplane el fondo y que las montañas oscuras tengan volumen, porque parecen recortes."
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 13,
+     "queCambia": "y añade fachadas de bloques bajos a los dos lados detrás del andén; x deja un llano verde-gris enorme y vacío con torres sueltas.",
+     "queLeFalta": "Andén con más elementos (bancos, máquinas, gente). La sombra gigante y dura que cruza todo el suelo debería suavizarse, y el borde izquierdo del andén necesita su propia cubierta o un muro."
+    },
+    {
+     "id": "12",
+     "mejor": "x",
+     "magnitud": 11,
+     "queCambia": "x tiene la hierba menos lima y más natural, con colinas azuladas a lo lejos; y tiene la hierba verde lima saturada.",
+     "queLeFalta": "Que la estación de madera tenga gente y entorno. El campo sigue vacío, sin cultivos, setos ni caminos."
+    },
+    {
+     "id": "13",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "x encierra la vía con una fachada de calle baja con ventanas iluminadas y bandas rosas; y deja un llano oscuro vacío con torres al fondo.",
+     "queLeFalta": "Neón de Dotonbori de verdad (carteles, reflejos, color en el suelo). Las plantas bajas son paneles blancos planos que se leen quemados."
+    }
+   ],
+   "defectos": [
+    "par-13-x.jpg: las plantas bajas de la fachada de calle son paneles blancos planos que se ven quemados y sin detalle, y las ventanas iluminadas son rectángulos enormes y uniformes.",
+    "par-11-x.jpg y par-11-y.jpg: una sombra enorme y dura cruza todo el andén y el llano. El borde izquierdo del andén se funde con la hierba sin muro ni remate, y hay un objeto suelto en el andén (cono naranja en x, bulto azul en y) que no se entiende.",
+    "par-10-x.jpg: las siluetas de montaña oscuras arriba en el centro tienen bordes duros que parecen recortes, y en el lado de la arboleda parece haber un objeto pequeño difícil de leer.",
+    "par-09-y.jpg: el edificio blanco del primer plano derecho queda cortado por el encuadre y tapa media escena. La casa oscura del borde inferior también está cortada en las dos versiones.",
+    "par-07-x.jpg / par-07-y.jpg: torres blancas sin ningún detalle (cilindros y prismas lisos) en el fondo, y casas tradicionales sueltas sobre un llano vacío.",
+    "par-04-y.jpg y par-06-y.jpg: un llano de hormigón gris completamente vacío entre la valla y las torres.",
+    "par-01-y.jpg: el fondo izquierdo detrás del andén está vacío. Las torres grises parecen pegadas al horizonte, sin base.",
+    "par-03 y par-12: la hierba es una alfombra uniforme y las casas tradicionales se alinean sin transición con el terreno.",
+    "Todas las de cabina: la parte inferior de la cabina es muy oscura y casi no se lee el texto del panel ni de la hoja de horario."
+   ]
+  },
+  {
+   "nombre": "Yui Sakamoto",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "x",
+     "magnitud": 12,
+     "queCambia": "x pone una arboleda de copas redondas detrás del andén y el suelo más verde; y deja a la izquierda torres blancas lavadas por la bruma. El bloque de pisos de la derecha cambia de tono.",
+     "queLeFalta": "Que el andén tenga vida (más pasajeros, rótulos legibles) y que el fondo tenga relieve propio en lugar de la llanura uniforme."
+    },
+    {
+     "id": "02",
+     "mejor": "x",
+     "magnitud": 12,
+     "queCambia": "x tiene más volumen urbano: un bloque grande a la izquierda y una fila más densa a la derecha. La torre de celosía es roja en x y rosa pálido en y.",
+     "queLeFalta": "Una calle o un frente a pie de vía. Entre la valla y los edificios sigue habiendo una explanada gris vacía."
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "No veo ninguna diferencia.",
+     "queLeFalta": "Más carácter de Nishiki (faroles, rótulos, un tejado de calle comercial) y un horizonte que no acabe en torres sueltas sobre césped."
+    },
+    {
+     "id": "04",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "x añade a los dos lados un frente de calle bajo, con carteles rosas y morados, delante de las torres; en y las torres salen directamente de una explanada gris vacía.",
+     "queLeFalta": "Variedad en el frente de calle (se repite el mismo módulo), gente o tráfico, y suelo que no sea un gris liso."
+    },
+    {
+     "id": "05",
+     "mejor": "x",
+     "magnitud": 12,
+     "queCambia": "x llena la izquierda con una fila de bloques medianos y un skyline más continuo; y deja la izquierda casi vacía, con dos bloques sueltos.",
+     "queLeFalta": "Una estación de Tokio con más presencia (marquesina, gente) y un suelo urbano en lugar de la pradera verde grisácea."
+    },
+    {
+     "id": "06",
+     "mejor": "x",
+     "magnitud": 15,
+     "queCambia": "De noche, x pone un frente de edificios bajos con ventanas iluminadas de colores a los dos lados; y tiene torres lejanas y una explanada oscura vacía.",
+     "queLeFalta": "Neón de calle, farolas con charcos de luz en el suelo y algo de reflejo. Las ventanas son cuadros planos de color."
+    },
+    {
+     "id": "07",
+     "mejor": "y",
+     "magnitud": 11,
+     "queCambia": "Casi iguales. En y se ven montañas azuladas en el horizonte izquierdo; en x esa zona queda más blanca y lavada.",
+     "queLeFalta": "Que Fukuoka tenga un frente urbano que conecte las casas bajas con las torres; ahora hay un salto sobre la hierba."
+    },
+    {
+     "id": "08",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "No veo ninguna diferencia.",
+     "queLeFalta": "Detalle en las fachadas (son paneles planos de color) y un suelo que no sea un gris verdoso liso."
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "magnitud": 15,
+     "queCambia": "y pinta el techo del tren de gris, con equipos de aire acondicionado y un pantógrafo que toca la catenaria; x tiene el techo verde entero, de juguete. y añade además un edificio en primer plano a la derecha.",
+     "queLeFalta": "Suciedad y desgaste en el tren, y un primer plano que no tape tanto. El agua y la playa siguen siendo muy planas."
+    },
+    {
+     "id": "10",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "x tiene techo gris con equipos y pantógrafo, y una arboleda de copas redondas a la izquierda; y tiene el techo verde liso y el campo vacío. El atardecer y las casas son iguales.",
+     "queLeFalta": "Luz del atardecer que alcance de verdad al tren (reflejo cálido en el techo) y más profundidad en la bruma naranja, que es muy plana."
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 14,
+     "queCambia": "y pone a los dos lados del andén un frente de edificios de oficinas bajos; x tiene llanura vacía con torres sueltas. En el andén, x tiene un objeto naranja (¿un cono?) donde y tiene un banco oscuro.",
+     "queLeFalta": "La sombra de la marquesina es un bloque negro duro que corta el suelo; además faltan pasajeros y mobiliario."
+    },
+    {
+     "id": "12",
+     "mejor": "x",
+     "magnitud": 11,
+     "queCambia": "x tiene más perspectiva aérea: los edificios lejanos se tiñen de bruma azulada. En y salen más nítidos y planos. Lo demás es igual.",
+     "queLeFalta": "Que la estación de Nara y su entorno (ciervos, faroles, bosque) se lean desde la cabina; ahora hay pradera con torres sueltas."
+    },
+    {
+     "id": "13",
+     "mejor": "x",
+     "magnitud": 15,
+     "queCambia": "De noche, x pone a los dos lados un frente con zócalo y ventanas iluminadas de colores, con una franja rosa; y deja una explanada oscura con torres lejanas.",
+     "queLeFalta": "El zócalo blanco brilla igual que de día y queda plano. Faltan luz de calle, rótulos de neón propios de Dotonbori y reflejos."
+    }
+   ],
+   "defectos": [
+    "par-13-x.jpg: los zócalos blancos del frente de calle se ven casi blancos de noche, como si se iluminaran solos, y quedan planos y quemados contra la escena oscura.",
+    "par-09-y.jpg: el edificio blanco del primer plano, a la derecha, queda pegado a la cámara y cortado por el encuadre. Tapa parte de la escena y su tejado se ve plano.",
+    "par-09-x.jpg y par-09-y.jpg: hay una forma oscura y plana en la arena, a la izquierda (¿una barca o un coche?). No se entiende qué es y parece apoyada sin contacto con el suelo.",
+    "par-11-x.jpg: un objeto naranja triangular en mitad del andén; no se entiende qué es. En par-11-x.jpg y par-11-y.jpg, la sombra de la marquesina es un bloque negro de bordes duros que no se corresponde con la cubierta.",
+    "par-02-x.jpg y par-02-y.jpg: la torre de celosía sale sola de la llanura, sin base ni entorno, y parece pegada al suelo.",
+    "par-04-y.jpg, par-06-y.jpg y par-13-y.jpg: las torres nacen de una explanada gris uniforme y no hay nada entre la valla y los edificios.",
+    "par-06-x.jpg: en el borde izquierdo, los edificios cercanos se ven cortados por el marco de la ventanilla, con ventanas en bloques de color sin profundidad.",
+    "par-01-x.jpg y par-01-y.jpg: el remolque o rótulo blanco sobre el tejado de la marquesina de la izquierda no se entiende bien y parece flotar.",
+    "En todas las imágenes de cabina, el rótulo del andén y el horario de la derecha no se pueden leer a esta resolución."
+   ]
+  },
+  {
+   "nombre": "Diego Reyes",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "x",
+     "magnitud": 11,
+     "queCambia": "x pone una arboleda verde detrás del andén izquierdo donde y deja torres grises; el edificio de la derecha sale más claro en x; cambia el pasajero del andén",
+     "queLeFalta": "que el andén y la marquesina tengan más vida (gente, carteles, banco); que los árboles dejen de parecer bolas sueltas y el prado de la derecha deje de ser plano y vacío"
+    },
+    {
+     "id": "02",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "queCambia": "la torre roja es maciza en x y de celosía rosada en y; los bloques de la derecha cambian (blancos con ventanas en x, torre gris oscura en y). Diferencia mínima",
+     "queLeFalta": "un barrio de verdad a pie de vía: el suelo es una explanada gris lisa y el depósito blanco del andén se queda solo"
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "no veo ninguna diferencia",
+     "queLeFalta": "textura y escala en el prado vacío de la derecha; las casas tradicionales son cajas repetidas"
+    },
+    {
+     "id": "04",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "x pone una fachada continua de edificios bajos con rótulos de colores a los dos lados; en y solo hay torres sueltas sobre una explanada gris",
+     "queLeFalta": "aceras, calle y alguna luz u objeto entre la valla y las fachadas; las torres de fondo siguen siendo cajas blancas iguales"
+    },
+    {
+     "id": "05",
+     "mejor": "x",
+     "magnitud": 12,
+     "queCambia": "x llena la izquierda de bloques blancos y montañas al fondo; en y es un prado gris casi vacío con dos torres",
+     "queLeFalta": "que se lea Tokio: la estación roja y el árbol en maceta no bastan, el suelo gris sigue vacío"
+    },
+    {
+     "id": "06",
+     "mejor": "x",
+     "magnitud": 15,
+     "queCambia": "de noche, x pone frentes de calle con ventanas encendidas de colores y el suelo oscuro; en y el suelo de la explanada se ve gris claro, casi de día, y solo brillan las torres",
+     "queLeFalta": "faroles y luz que caiga al suelo; las ventanas son paneles planos sin interior y todas brillan igual"
+    },
+    {
+     "id": "07",
+     "mejor": "y",
+     "magnitud": 10.5,
+     "queCambia": "y añade montañas azules en el horizonte izquierdo; x tiene más bruma blanca",
+     "queLeFalta": "un primer plano rico: el prado entre la vía y las casas es plano, y las torres del fondo son cilindros sin detalle"
+    },
+    {
+     "id": "08",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "no veo diferencias",
+     "queLeFalta": "que las fachadas tengan ventanas con marco y profundidad en lugar de rectángulos color carne; suelo con calles"
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "magnitud": 14,
+     "queCambia": "en y el techo del tren es gris, con aparatos de aire acondicionado y un pantógrafo que toca el cable; en x el techo es verde liso. y añade además un edificio blanco en primer plano a la derecha",
+     "queLeFalta": "bogies y bajos del tren con detalle; el edificio del primer plano tapa mucho y es una caja muy simple"
+    },
+    {
+     "id": "10",
+     "mejor": "x",
+     "magnitud": 13,
+     "queCambia": "x lleva el techo gris del tren, una arboleda de árboles oscuros a la izquierda y más montañas tras la bruma; y lleva el techo verde y el prado sin árboles",
+     "queLeFalta": "que el atardecer ilumine el tren y el prado (luz rasante, sombras largas); las torres de la bruma son prismas"
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 14,
+     "queCambia": "y pone hileras de edificios bajos con ventanas a los dos lados de la estación; x deja un prado gris vacío con torres sueltas. El objeto del andén cambia (cono naranja en x, banco azul en y)",
+     "queLeFalta": "arreglar la gran franja de sombra oscura que corta el andén en diagonal y dar textura al suelo gris"
+    },
+    {
+     "id": "12",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "queCambia": "x añade montañas y bruma verdosa en el horizonte izquierdo; lo demás es igual",
+     "queLeFalta": "el prado verde saturado y uniforme pide variación; la estación de madera parece apoyada sobre una plataforma suelta"
+    },
+    {
+     "id": "13",
+     "mejor": "x",
+     "magnitud": 15,
+     "queCambia": "de noche, x pone frentes bajos con ventanas iluminadas a pie de vía; y deja una explanada gris con torres al fondo",
+     "queLeFalta": "las ventanas de x son grandes losetas pastel planas, sin variación; falta neón, rótulos y reflejos en el suelo para que se lea Dotonbori"
+    }
+   ],
+   "defectos": [
+    "par-11-x.jpg y par-11-y.jpg: una franja de sombra muy oscura cruza el andén en diagonal y parece un corte, no la sombra de la marquesina",
+    "par-06-y.jpg: el suelo de la explanada se ve gris claro en plena noche, casi como de día",
+    "par-09-y.jpg: el edificio blanco del primer plano queda cortado por el borde del encuadre y tapa parte de la escena; el tejado oscuro de abajo también está cortado",
+    "par-09-x.jpg y par-09-y.jpg: tejado negro sin textura en el borde inferior",
+    "par-13-x.jpg y par-06-x.jpg: las ventanas encendidas son paneles planos pastel que se leen como azulejos, no como ventanas",
+    "par-04-y.jpg, par-05-y.jpg, par-11-x.jpg y par-13-y.jpg: explanadas grises enormes y vacías entre la vía y las torres",
+    "par-01-x.jpg: los árboles de detrás del andén parecen bolas pegadas y se cruzan con la marquesina",
+    "par-12-x.jpg y par-12-y.jpg: la estación de madera parece posada sobre una losa elevada sin apoyo claro con el terreno",
+    "par-02-x.jpg: la torre roja es una silueta plana sin estructura"
+   ]
+  },
+  {
+   "nombre": "Haruto Endo",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "x",
+     "magnitud": 11,
+     "queCambia": "Casi iguales. En x hay una arboleda oscura detrás del andén izquierdo y un bloque de pisos de ladrillo con más volumen a la derecha. En y, detrás del andén se ven torres blancas sueltas y el bloque de la derecha queda más gris y plano. El pasajero cambia de ropa.",
+     "queLeFalta": "El andén está vacío y es muy plano: faltan gente, carteles legibles y textura en el pavimento. La llanura de la derecha es un verde uniforme sin cultivos, caminos ni casas a media distancia."
+    },
+    {
+     "id": "02",
+     "mejor": "x",
+     "magnitud": 11,
+     "queCambia": "En x el skyline del fondo está más lleno: hay una fila de bloques medios a la derecha y la torre roja es más esbelta. En y quedan huecos de cielo entre torres sueltas y se ve más césped vacío.",
+     "queLeFalta": "El suelo entre la vía y los edificios es un liso gris verdoso sin calles, coches ni vallas con detalle. Las torres son cajas repetidas sin base urbana."
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "No distingo ninguna diferencia.",
+     "queLeFalta": "Faltan textura y variación en el césped de la derecha, que es un plano liso. Las casas de madera necesitan más profundidad (aleros, sombras de contacto) y la ciudad del fondo debería integrarse mejor en la bruma."
+    },
+    {
+     "id": "04",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "x tiene fachadas comerciales bajas a ambos lados, con franjas de color y rótulos, que cierran la llanura entre la valla y las torres. En y esa llanura gris está completamente vacía y las torres salen directamente del suelo.",
+     "queLeFalta": "Las fachadas bajas todavía son cajas con bandas de color: faltan escaparates, toldos y profundidad. El suelo sigue siendo un gris liso, sin calles ni aceras que lo expliquen."
+    },
+    {
+     "id": "05",
+     "mejor": "x",
+     "magnitud": 12,
+     "queCambia": "En x hay más bloques de oficinas y pisos a la izquierda, con montañas detrás, y la ciudad se lee continua. En y el lado izquierdo es casi todo explanada con edificios sueltos.",
+     "queLeFalta": "La explanada gris del primer término no tiene uso legible (calles, aparcamiento, plaza). Los edificios son cajas repetidas sin calle a pie de fachada."
+    },
+    {
+     "id": "06",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "De noche, x tiene una fila de edificios bajos con ventanas iluminadas a la derecha y la calle se siente habitada. En y la derecha es un suelo oscuro vacío bajo un cielo morado y las torres quedan aisladas.",
+     "queLeFalta": "El suelo nocturno es un gris plano sin reflejos ni luz de farolas. Los halos verdes de las farolas flotan sin un charco de luz debajo. Falta tráfico o algún neón a pie de calle."
+    },
+    {
+     "id": "07",
+     "mejor": "y",
+     "magnitud": 10.5,
+     "queCambia": "Prácticamente iguales. En y se ven montañas azuladas detrás de los edificios lejanos a la izquierda y el techo de la cabina parece algo más trabajado. En x ese horizonte queda más blanco y vacío.",
+     "queLeFalta": "El césped de alrededor es liso y uniforme. Las torres altas del fondo son cilindros y cajas blancas sin detalle, y hay poca transición entre las casas bajas y la ciudad."
+    },
+    {
+     "id": "08",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "No distingo ninguna diferencia.",
+     "queLeFalta": "Las fachadas son planos de color con ventanas pintadas como rectángulos crema y no tienen relieve. El suelo gris verdoso entre los bloques está vacío y el cielo apenas asoma."
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "magnitud": 13,
+     "queCambia": "En y el tren tiene el techo gris con equipos de aire acondicionado y un pantógrafo que toca la catenaria; en x el techo es verde liso de juguete. y además añade un edificio blanco en primer plano a la derecha.",
+     "queLeFalta": "El edificio del primer plano tapa mucha escena y es una caja muy simple. El suelo de hierba sigue siendo una textura plana con manchas, y la playa y el mar son muy limpios."
+    },
+    {
+     "id": "10",
+     "mejor": "x",
+     "magnitud": 13,
+     "queCambia": "En x el tren tiene el techo gris con equipos, a la izquierda hay una arboleda densa y las montañas se recortan contra el ocaso. En y el techo es verde, casi no hay arbolado y el fondo queda más vacío y lavado.",
+     "queLeFalta": "La niebla naranja aplana todo el fondo y las torres se ven como siluetas recortadas. Faltan luces en el pueblo y algo de contraluz que dé volumen al tren."
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 14,
+     "queCambia": "En y hay fachadas bajas de varios pisos a ambos lados de la estación, que cierran el horizonte. En x hay llanura vacía con torres sueltas. El objeto del andén cambia: un cono naranja en x, un banco o caja azul en y.",
+     "queLeFalta": "La sombra de la marquesina es una banda negra enorme y dura sobre el andén y el terreno. El suelo del entorno es un plano gris verdoso sin uso, y el andén está casi desierto."
+    },
+    {
+     "id": "12",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "queCambia": "Casi iguales. En x los edificios lejanos de la izquierda tienen un tinte cian de perspectiva aérea y el aire se ve algo más profundo. En y esos edificios son grises y nítidos.",
+     "queLeFalta": "Los campos verdes son lisos y muy saturados. La estación de madera se ve pequeña y aislada, y las torres del fondo no casan con el paisaje rural. Faltan cultivos, caminos y casas dispersas."
+    },
+    {
+     "id": "13",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "De noche, x tiene bloques bajos con ventanas iluminadas a pie de vía en ambos lados, lo que da un cañón urbano. En y hay suelo vacío y oscuro con torres al fondo.",
+     "queLeFalta": "Las ventanas cercanas son rectángulos blancos o pastel muy brillantes y casi planos, sin interiores. Faltan neones y rótulos (es Dotonbori), y el suelo no tiene reflejos ni luz de calle."
+    }
+   ],
+   "defectos": [
+    "par-11-x.jpg / par-11-y.jpg: la sombra de la marquesina es una banda negra enorme y dura que corta el andén y se extiende por el terreno de la izquierda, y se lee como un error.",
+    "par-11-x.jpg: el objeto naranja del andén (un cono o algo caído) no se entiende.",
+    "par-11-x.jpg: las torres salen de una llanura vacía sin ningún tipo de base.",
+    "par-13-x.jpg: las ventanas cercanas se ven quemadas, como rectángulos casi blancos sin matiz.",
+    "par-06-x.jpg / par-06-y.jpg: los halos verdes de las farolas flotan en el aire sin luz en el suelo.",
+    "par-09-y.jpg: el edificio blanco del primer plano invade el encuadre y tapa media escena con una caja sin detalle.",
+    "par-04-y.jpg, par-05-y.jpg, par-06-y.jpg, par-13-y.jpg: hay grandes explanadas grises vacías entre la vía y las torres, y no se entiende qué son.",
+    "par-12-x.jpg: el tinte cian de los edificios lejanos de la izquierda puede leerse como un fallo de color más que como bruma.",
+    "par-10-x.jpg / par-10-y.jpg: la niebla naranja convierte las torres del fondo en placas recortadas y planas.",
+    "par-08-x.jpg / par-08-y.jpg: las fachadas son planos con ventanas pintadas sin relieve y algunos balcones parecen láminas sin grosor."
+   ]
+  },
+  {
+   "nombre": "Lena Vogt",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "x",
+     "magnitud": 11,
+     "queCambia": "x tiene una arboleda oscura detrás del andén izquierdo que tapa el vacío y la torre gris fantasma de y; el bloque de la derecha cambia de color (crema en x, marrón oscuro en y). Cabina, andén y vía, iguales.",
+     "queLeFalta": "Que el fondo sea un paisaje de verdad: el campo de la derecha es un césped liso sin nada, el bloque de pisos está solo, y del andén no se lee la madera ni la gente."
+    },
+    {
+     "id": "02",
+     "mejor": "x",
+     "magnitud": 11,
+     "queCambia": "x tiene más ciudad a la derecha (bloques medianos detrás de la casa) y una torre roja maciza; y deja más cielo vacío, con edificios más oscuros y una torre de celosía rosada, que es más fina pero se queda sola.",
+     "queLeFalta": "Una calle a la altura de la vía: entre la valla y las torres hay una explanada gris vacía, y el andén son cuatro piezas sueltas."
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "No veo ninguna diferencia; como mucho, un matiz del verde del suelo que no sabría asegurar.",
+     "queLeFalta": "Suelo con textura (ahora es una superficie verde lisa), sombras de los edificios y que las casas tradicionales tengan algo de detalle de cerca."
+    },
+    {
+     "id": "04",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "x llena la explanada de los dos lados con una fachada de calle baja, con letreros de color y una franja magenta; y es una llanura gris vacía con torres blancas al fondo.",
+     "queLeFalta": "Que la fachada tenga relieve y escala humana (toldos, rótulos legibles, gente): ahora es una cinta continua de cajas. El suelo sigue siendo un gris liso."
+    },
+    {
+     "id": "05",
+     "mejor": "x",
+     "magnitud": 12,
+     "queCambia": "x tiene más ciudad a la izquierda (bloques, montañas al fondo) y más bloques a la derecha; y está más vacía y con torres pálidas de niebla. Andén, jefe de estación y árbol, iguales.",
+     "queLeFalta": "El primer plano: el suelo a la izquierda de la vía es una losa verde grisácea sin nada, y la marquesina del andén solo se ve como placas grises cortadas arriba."
+    },
+    {
+     "id": "06",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "De noche, x rellena la llanura con fachadas de calle con ventanas de colores encendidas, y se ve más cálida y viva; y deja un suelo oscuro vacío entre la vía y las torres.",
+     "queLeFalta": "Luz que caiga en el suelo y en la vía (charcos de luz, farolas, reflejos) y algún neón: ahora las ventanas brillan, pero no iluminan nada."
+    },
+    {
+     "id": "07",
+     "mejor": "y",
+     "magnitud": 10.5,
+     "queCambia": "y tiene una línea de montañas azuladas al fondo, a ambos lados, y el techo de la cabina con paneles y rejilla visibles; x tiene el horizonte plano y el techo liso. Todo lo demás es idéntico.",
+     "queLeFalta": "Que el paisaje entre la vía y las torres tenga algo (las casas están sueltas sobre una explanada verde) y que las torres blancas sin ventanas dejen de parecer cilindros de maqueta."
+    },
+    {
+     "id": "08",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "No encuentro diferencias.",
+     "queLeFalta": "Ventanas a escala: los rectángulos beige enormes parecen recortes vacíos. Hace falta textura y sombra en las fachadas y algo en la calle."
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "magnitud": 14,
+     "queCambia": "En y el tren tiene techo gris con aparatos de aire acondicionado y un pantógrafo que llega al hilo, y aparece un edificio blanco en primer plano a la derecha; en x el techo es todo verde, como de juguete, y el edificio de la izquierda cambia de forma.",
+     "queLeFalta": "Sombras del tren y de los edificios en el suelo, una vía con más relieve y que la hierba dejara de ser una manta lisa salpicada de manchas."
+    },
+    {
+     "id": "10",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "x tiene el tren con techo gris y aparatos, una arboleda de copas redondas a la izquierda y montañas oscuras a contraluz detrás de la niebla naranja; y tiene el techo verde y no tiene arboleda.",
+     "queLeFalta": "Que los árboles tuvieran más forma que una gota y que el suelo del fondo no fuera un verde oscuro uniforme hasta la niebla."
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 13,
+     "queCambia": "y añade a ambos lados una hilera de edificios bajos de calle y montañas al fondo; x es una llanura vacía con torres sueltas. Además cambia un objeto del andén (naranja en x, azul en y).",
+     "queLeFalta": "El andén está flotando en mitad de un prado: le falta un borde, vallas o edificios pegados por la izquierda, y la sombra de la marquesina es una cuña negra enorme que no se lee."
+    },
+    {
+     "id": "12",
+     "mejor": "x",
+     "magnitud": 11,
+     "queCambia": "x tiene colinas azuladas al fondo a la izquierda y un verde algo menos chillón; en y la hierba es casi lima y el horizonte está vacío.",
+     "queLeFalta": "Un verde natural con variación y algo que conecte la estación de madera con el entorno (ahora está sola en el prado); los bloques de pisos sueltos rompen el sitio."
+    },
+    {
+     "id": "13",
+     "mejor": "x",
+     "magnitud": 13,
+     "queCambia": "x encierra la vía con fachadas de calle a ambos lados, con ventanas de colores y bajos claros; y deja una llanura oscura vacía entre la vía y las torres.",
+     "queLeFalta": "Para ser Dotonbori faltan neón, rótulos y reflejos; los bajos blancos salen planos y demasiado claros, como pintados y no iluminados."
+    }
+   ],
+   "defectos": [
+    "par-11-x.jpg / par-11-y.jpg: el andén parece flotar en mitad de un prado; por la izquierda no tiene borde ni límite y la hierba llega hasta él. La sombra de la marquesina es una cuña negra enorme y dura que corta el andén en diagonal.",
+    "par-11-x.jpg / par-11-y.jpg: hay una esfera blanca suelta sobre el andén (hacia el centro-derecha, junto al pilar) que no se entiende qué es; parece flotar.",
+    "par-08-x.jpg / par-08-y.jpg: las ventanas de los edificios son rectángulos beige enormes y planos, fuera de escala; se leen como agujeros o recortes, no como ventanas.",
+    "par-05-x.jpg / par-05-y.jpg: la marquesina del andén solo asoma como placas grises cortadas en el borde superior del parabrisas, desconectadas de todo.",
+    "par-13-x.jpg: los bajos de las fachadas son bandas blancas casi quemadas y uniformes de noche, sin gradación; parecen planos sin luz propia.",
+    "par-06-x.jpg: halo verde junto al poste de la derecha que no ilumina nada a su alrededor; parece pegado en el aire.",
+    "par-12-y.jpg (y, en menor grado, par-12-x.jpg): hierba lima muy saturada; en la esquina inferior izquierda hay motas rosas sueltas en el borde del cristal lateral.",
+    "par-01-y.jpg, par-05-y.jpg y par-07-x.jpg: torres pálidas sin detalle que se funden con la niebla, como siluetas fantasma.",
+    "par-09-y.jpg: el edificio blanco del primer plano corta el encuadre de golpe y tapa la escena.",
+    "par-10-x.jpg: los árboles de la arboleda son gotas lisas idénticas, como de juguete.",
+    "En general (casi todas las tomas desde cabina): el suelo es una superficie lisa sin textura ni sombras de edificios, y los objetos no parecen asentados sobre él."
+   ]
+  },
+  {
+   "nombre": "Sam Okafor",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "x",
+     "magnitud": 11,
+     "queCambia": "Detrás del andén izquierdo x tiene una arboleda (copas verdes redondas) donde y pone bloques grises de torres. El edificio de la derecha cambia un poco de tono. El resto es idéntico.",
+     "queLeFalta": "Más fondo y capas en el horizonte. El llano verde de la derecha sigue vacío y el andén es casi todo plano de color."
+    },
+    {
+     "id": "02",
+     "mejor": "x",
+     "magnitud": 11,
+     "queCambia": "En x el skyline de la derecha está más lleno (bloques de torres pegados) y la torre de celosía es roja y más sólida. En y la torre es rosada y fina y hay más cielo vacío entre edificios.",
+     "queLeFalta": "Primer plano con vida: el solar gris entre la valla y las casas está desnudo y los edificios son cajas sin calle."
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "No veo diferencias.",
+     "queLeFalta": "Detalle a ras de suelo: el llano derecho es césped uniforme y las casas son volúmenes lisos."
+    },
+    {
+     "id": "04",
+     "mejor": "x",
+     "magnitud": 13,
+     "queCambia": "En x aparece a la derecha un frente de calle bajo con rótulos de color (rosa, azul) y las torres llevan banda magenta. En y ese lado es un llano gris vacío hasta las torres.",
+     "queLeFalta": "El frente de calle es una fila de cajas planas sin profundidad ni gente, y el suelo sigue siendo una losa gris sin textura."
+    },
+    {
+     "id": "05",
+     "mejor": "x",
+     "magnitud": 12,
+     "queCambia": "x llena el lado izquierdo con bloques bajos largos y edificios hasta el horizonte, y hay montañas detrás. En y la izquierda es casi todo llano vacío con dos o tres edificios sueltos.",
+     "queLeFalta": "El llano entre la vía y los edificios sigue sin calle ni detalle, y la estación de ladrillo rojo queda pequeña y lejana."
+    },
+    {
+     "id": "06",
+     "mejor": "x",
+     "magnitud": 13,
+     "queCambia": "De noche, x tiene a la derecha un frente de edificios bajos con ventanas iluminadas de colores y más ventanas encendidas en las torres. En y la derecha es un llano oscuro vacío y las torres tienen menos luz.",
+     "queLeFalta": "Luz que llegue al suelo (calles, farolas, reflejos). Las ventanas son rectángulos planos y el suelo es una losa negra uniforme."
+    },
+    {
+     "id": "07",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "Casi idénticas. y deja ver unas montañas azuladas en el horizonte izquierdo y derecho, donde x tiene más torres blancas.",
+     "queLeFalta": "Las torres del fondo son cajas blancas sin ventanas y el cilindro blanco gigante no se entiende. Falta ciudad intermedia entre las casas y las torres."
+    },
+    {
+     "id": "08",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "No veo diferencias.",
+     "queLeFalta": "Las ventanas son parches planos beige que parecen pegados, y las fachadas no tienen relieve ni planta baja con tiendas."
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "magnitud": 13,
+     "queCambia": "En y el techo del tren es gris, con aparatos de aire acondicionado y pantógrafo, y se lee como tren eléctrico. En x el tren es todo verde, de juguete. y añade además un edificio blanco en primer plano a la derecha.",
+     "queLeFalta": "Las ventanas del tren son franjas negras sin reflejo. El edificio de primer plano tapa media escena y la playa y el césped son planos."
+    },
+    {
+     "id": "10",
+     "mejor": "x",
+     "magnitud": 13,
+     "queCambia": "x tiene el techo gris con equipos y una arboleda de copas oscuras a la izquierda. y tiene el techo todo verde y el campo izquierdo más vacío.",
+     "queLeFalta": "El horizonte de atardecer es una niebla naranja con torres fantasma. Faltan luces de calle y el tren se ve sin iluminación propia."
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 13,
+     "queCambia": "y rodea la estación a ambos lados con edificios bajos de varias plantas (frente urbano). En x hay solo llano verde vacío y torres sueltas. Cambia también un objeto del andén (cono naranja en x, banco azul en y).",
+     "queLeFalta": "El llano entre andén y edificios sigue vacío y la sombra diagonal del techo es una mancha dura. El andén lejano está poco poblado."
+    },
+    {
+     "id": "12",
+     "mejor": "igual",
+     "magnitud": 10,
+     "queCambia": "Prácticamente iguales. x tiene algo más de bruma azulada en las torres de la izquierda.",
+     "queLeFalta": "La estación de madera es bonita pero el entorno es césped plano con torres grises sueltas. Falta un pueblo alrededor."
+    },
+    {
+     "id": "13",
+     "mejor": "x",
+     "magnitud": 14,
+     "queCambia": "De noche, x pone frentes de edificios bajos con ventanas de colores pegados a la vía a ambos lados, con banda magenta. En y hay un llano gris vacío hasta las torres del fondo.",
+     "queLeFalta": "Las ventanas son paneles enormes y uniformes que parecen pantallas, no ventanas. Faltan neones y rótulos legibles para Dotonbori, además de reflejos o luz en el suelo."
+    }
+   ],
+   "defectos": [
+    "par-06-y.jpg: el llano de la derecha es una losa oscura vacía, y el halo verde de la farola flota sin que se vea nada iluminado debajo.",
+    "par-07-x.jpg y par-07-y.jpg: el cilindro blanco gigante del fondo no se entiende (no tiene ventanas ni escala).",
+    "par-09-y.jpg: el edificio blanco del primer plano derecho entra cortado y muy pegado a la vía, y tapa una parte grande del encuadre.",
+    "par-11-x.jpg y par-11-y.jpg: la sombra diagonal del techo sobre el andén es una banda oscura de borde duro que parece una mancha. La figura del andén es diminuta respecto al mobiliario.",
+    "par-13-x.jpg: las ventanas iluminadas son rectángulos planos enormes y uniformes que parecen pantallas pegadas a cajas.",
+    "par-08-x.jpg y par-08-y.jpg: las ventanas beige son parches planos sin marco que parecen calcomanías.",
+    "par-05-x.jpg y par-05-y.jpg: el revisor del borde derecho queda cortado por el marco de la ventana.",
+    "par-04-x.jpg: los rótulos de color del frente de calle son bandas planas sobre las cajas, sin relieve.",
+    "General (cabina): el suelo de los llanos es casi siempre de un solo color, sin textura ni transición, lo que deja grandes zonas vacías en la mitad del encuadre."
+   ]
+  }
+ ]
+}

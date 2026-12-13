@@ -1,0 +1,532 @@
+diff --git a/src/game/streetLife.ts b/src/game/streetLife.ts
+index b28105a..3e2411e 100644
+--- a/src/game/streetLife.ts
++++ b/src/game/streetLife.ts
+@@ -395,6 +395,19 @@ export const SCHOOL = Object.freeze({
+   millEvery: [0.9, 2.2] as readonly number[],
+   millReach: 0.9,
+   millRoom: 0.6,
++  /**
++   * A step ALONG the stretch never ends nearer than SCHOOL.gap·millAlong to a friend — its place, where it stands,
++   * where it is stepping to (StreetLife.towardFriend). The places of a waiting group are SCHOOL.gap apart along a
++   * walkway that runs beside the line: every step along between two friends went toward one and read from the cab,
++   * in depth, as children going to and fro over one another (blind look, Nara: a 集合場所 of three on 2.5 u stepped
++   * along ≈ 9 times a child-minute, the to and fro and the «fused» one gesture). A step toward a friend ends 0.2–0.78 u
++   * from it (gap less 0.32–0.9 u), one away from all of them ≥ gap: any value over 0.71 and up to 1 parts the two;
++   * 0.9 (0.99 u) keeps a hand's margin on both sides. A step aside the plan validated (millRoom only) still goes:
++   * beside a friend the cab sees two, not one. No room for any step: the moment is a march or a turn, never lost.
++   */
++  millAlong: 0.9,
++  /** …and forced with no room for a step, the shuffle of its feet along its stretch (u): what gap·(1 − millAlong) leaves. */
++  millShuffle: 0.1,
+   millSpeed: 0.85,
+   millMarch: [0.5, 0.9] as readonly number[],
+   /**
+@@ -3852,14 +3865,19 @@ export class StreetLife {
+       this.runPoint(this.run[i], np)
+       if (na !== 0) this.stepAside(this.run[i], np, na)
+       // (A hand more than kidRoom: the grown-up's own step this frame comes after the child's.)
+-      if (this.adultCloser(i, this.qx, this.qz, 0.05)) {
++      if (this.adultCloser(i, this.qx, this.qz, 0.05) || this.strangerKid(i, this.qx, this.qz, SCHOOL.gap * SCHOOL.millRoom + 0.05, true)) {
+         this.millHeld[i] = 1
+         if (st === 1) this.millState[i] = 2
+         else {
+           this.millState[i] = 4
+           this.idleT[i] = SCHOOL.millEvery[0]
+         }
+-        this.show(i, 0)
++        // Kept off its place it is not a post either: between its tries home it turns to a friend a moment, then
++        // stands (a grown-up standing by held a child 34–37 s on one frame in view, Nagoya 8:00 — published too).
++        if (st === 2 && !this.look[i]) {
++          this.millTurn(i, f)
++          if (this.look[i]) this.idleT[i] = SCHOOL.millEvery[0] + (SCHOOL.millEvery[1] - SCHOOL.millEvery[0]) * this.rng()
++        } else this.show(i, 0)
+         return
+       }
+       const ox = this.wx[i]
+@@ -3899,6 +3917,15 @@ export class StreetLife {
+       this.idleT[i] = SCHOOL.millEvery[0] + (SCHOOL.millEvery[1] - SCHOOL.millEvery[0]) * this.rng()
+       return
+     }
++    // Out on its step, a child of another group coming by (a file on the next walkway): it steps home now, not when
++    // its moment is over (a waiting child stepped aside toward a walkway a file then walked along, 0.54 u from one of
++    // it — Ginza, the published street too, seeds 5 and 6 of the waiting-children test). Not once held (millHeld): its
++    // try home was refused a moment ago and it waits its idleT, as published — else it tried every frame, turning and
++    // facing front each one (revision: Ginza, the linked plan, seed 50, 142 frames in view).
++    if (st === 4 && !this.millHeld[i] && this.strangerKid(i, this.wx[i], this.wz[i], SCHOOL.gap * SCHOOL.millRoom + SCHOOL.millReach, false)) {
++      this.millState[i] = 2
++      return
++    }
+     if (this.idleT[i] > 0) return
+     if (st === 4) {
+       this.millState[i] = 2
+@@ -3915,21 +3942,14 @@ export class StreetLife {
+     const force = this.millStill[i] > SCHOOL.millForce
+     const d = force ? 0.5 : this.rng()
+     if (d < 0.25) {
+-      // Turned to the nearest friend (a profile, its way).
+-      let near = -1
+-      let nd = Infinity
+-      for (let j = 0; j < this.cap; j++) {
+-        if (j === i || this.kind[j] < 0 || this.grp[j] !== this.grp[i]) continue
+-        const e = (this.wx[j] - this.wx[i]) ** 2 + (this.wz[j] - this.wz[i]) ** 2
+-        if (e < nd) {
+-          nd = e
+-          near = j
+-        }
+-      }
+-      if (near < 0) return
+-      this.showLook(i)
+-      this.setFlip(i, f.rightX * (this.wx[near] - this.wx[i]) + f.rightZ * (this.wz[near] - this.wz[i]) >= 0 ? 1 : -1)
+-    } else if (d < 0.72 && (this.waitT[i] > 0 || !this.spots.linkRun || this.spots.linkRun[this.run[i]] < 0) && (force || !(this.lifeOn && this.adultNear(i, STREET_LIFE.sideNear)))) {
++      this.millTurn(i, f)
++    } else if (
++      d < 0.72 &&
++      // (A group kept from setting off by a grown-up holding one of its children off its place mills on, as a file
++      // resting at its walkway's end does: it cannot leave yet — revision, Ginza 7:30, three children 29 s frozen.)
++      (this.waitT[i] > 0 || !this.spots.linkRun || this.spots.linkRun[this.run[i]] < 0 || this.groupHeld(this.grp[i])) &&
++      (force || !(this.lifeOn && this.adultNear(i, STREET_LIFE.sideNear)))
++    ) {
+       // A step or two, along the stretch or aside, where nobody is (not once the group is ready to go, nor with a
+       // grown-up passing: it waits, the child keeps its place).
+       const run = this.run[i]
+@@ -3957,12 +3977,28 @@ export class StreetLife {
+         // places as it asks them: after it this looked at a friend's place, not the step — revision, the test of the
+         // forced step found it.)
+         if (force && this.lifeOn && this.nearerAdult(i, this.qx, this.qz, STREET_LIFE.sideNear)) continue
+-        if (!this.millRoom(i, this.qx, this.qz)) continue
++        // (Along: never toward a friend, SCHOOL.millAlong. Before millRoom, for the same reason: both move qx/qz.)
++        const sx = this.qx
++        const sz = this.qz
++        if (a === 0 && this.towardFriend(i, sx, sz)) continue
++        if (!this.millRoom(i, sx, sz)) continue
+         this.millTo[i] = p
+         this.millAside[i] = a
+         this.millState[i] = 1
+         return
+       }
++      // No step has room (a group with no slack on its stretch and no side to step to). Forced, it shuffles its feet:
++      // SCHOOL.millShuffle along, where that keeps SCHOOL.gap·millAlong from every friend (their places are gap apart:
++      // the room left is a tenth of a unit) — else a group that cannot set off stood 30 s without anyone moving
++      // (Yokohama, «nadie se queda como un poste»).
++      if (force && this.millShuffle(i, home, lo, hi)) return
++      // Else the moment is not lost — it marks time or turns to a friend. Forced, that is something done: else it
++      // would be forced every moment after.
++      if (force) this.millStill[i] = 0
++      if (this.look[i] || this.rng() < 0.5) {
++        this.millState[i] = 3
++        this.idleT[i] = SCHOOL.millMarch[0] + (SCHOOL.millMarch[1] - SCHOOL.millMarch[0]) * this.rng()
++      } else this.millTurn(i, f)
+     } else if (d < 0.85) {
+       this.millState[i] = 3
+       this.idleT[i] = SCHOOL.millMarch[0] + (SCHOOL.millMarch[1] - SCHOOL.millMarch[0]) * this.rng()
+@@ -3972,6 +4008,81 @@ export class StreetLife {
+     }
+   }
+ 
++  /**
++   * A forced child with no room for a step shuffles its feet SCHOOL.millShuffle along its stretch (`lo`…`hi`) and back,
++   * either way the die says first, where nobody is (towardFriend, millRoom, no nearer a grown-up). Did it?
++   */
++  private millShuffle(i: number, home: number, lo: number, hi: number): boolean {
++    const way = this.rng() < 0.5 ? 1 : -1
++    for (let s = 0; s < 2; s++) {
++      const p = Math.min(hi, Math.max(lo, home + ((s === 0 ? way : -way) * SCHOOL.millShuffle) / STREET.pitch))
++      if (Math.abs(p - home) * STREET.pitch < SCHOOL.millShuffle * 0.5) continue
++      this.runPoint(this.run[i], p)
++      const sx = this.qx
++      const sz = this.qz
++      if (this.lifeOn && this.nearerAdult(i, sx, sz, STREET_LIFE.sideNear)) continue
++      if (this.towardFriend(i, sx, sz) || !this.millRoom(i, sx, sz)) continue
++      this.millTo[i] = p
++      this.millAside[i] = 0
++      this.millState[i] = 1
++      return true
++    }
++    return false
++  }
++
++  /** A waiting child turned to the nearest friend (a profile, its way). */
++  private millTurn(i: number, f: StreetFrame) {
++    let near = -1
++    let nd = Infinity
++    for (let j = 0; j < this.cap; j++) {
++      if (j === i || this.kind[j] < 0 || this.grp[j] !== this.grp[i]) continue
++      const e = (this.wx[j] - this.wx[i]) ** 2 + (this.wz[j] - this.wz[i]) ** 2
++      if (e < nd) {
++        nd = e
++        near = j
++      }
++    }
++    if (near < 0) return
++    this.showLook(i)
++    this.setFlip(i, f.rightX * (this.wx[near] - this.wx[i]) + f.rightZ * (this.wz[near] - this.wz[i]) >= 0 ? 1 : -1)
++  }
++
++  /**
++   * Would child i, stepping along its stretch to (x, z), end within SCHOOL.gap·SCHOOL.millAlong of a friend — the
++   * friend's place (millHome), its body, or where it is stepping to? (Moves qx/qz.)
++   */
++  private towardFriend(i: number, x: number, z: number): boolean {
++    const r2 = (SCHOOL.gap * SCHOOL.millAlong) ** 2
++    for (let j = 0; j < this.cap; j++) {
++      if (j === i || this.kind[j] < 0 || this.grp[j] !== this.grp[i]) continue
++      if ((this.wx[j] - x) ** 2 + (this.wz[j] - z) ** 2 < r2) return true
++      if (this.kind[j] !== STAND || this.kid[j] !== 1) continue
++      this.runPoint(this.run[j], this.millHome[j])
++      if ((this.qx - x) ** 2 + (this.qz - z) ** 2 < r2) return true
++      if (this.millState[j] === 1 || this.millState[j] === 4) {
++        this.runPoint(this.run[j], this.millTo[j])
++        if (this.millAside[j] !== 0) this.stepAside(this.run[j], this.millTo[j], this.millAside[j])
++        if ((this.qx - x) ** 2 + (this.qz - z) ** 2 < r2) return true
++      }
++    }
++    return false
++  }
++
++  /**
++   * Is a child of another group (a file walking by, another waiting group's) within `r` of (x, z)? With `nearer`, only
++   * one that (x, z) is nearer than child i is now: a step that opens the distance is never held.
++   */
++  private strangerKid(i: number, x: number, z: number, r: number, nearer: boolean): boolean {
++    const r2 = r * r
++    for (let j = 0; j < this.cap; j++) {
++      if (j === i || this.kind[j] < 0 || this.kid[j] !== 1 || this.grp[j] === this.grp[i]) continue
++      const d2 = (this.wx[j] - x) ** 2 + (this.wz[j] - z) ** 2
++      if (d2 >= r2) continue
++      if (!nearer || d2 < (this.wx[j] - this.wx[i]) ** 2 + (this.wz[j] - this.wz[i]) ** 2 - 1e-6) return true
++    }
++    return false
++  }
++
+   /** Is a grown-up holding a child of group `g` off its place (millHeld)? */
+   private groupHeld(g: number): boolean {
+     for (let j = 0; j < this.cap; j++) if (this.millHeld[j] && this.kind[j] >= 0 && this.kid[j] === 1 && this.grp[j] === g) return true
+diff --git a/test/npcLife2.test.ts b/test/npcLife2.test.ts
+index c1f6b6c..7d9be3f 100644
+--- a/test/npcLife2.test.ts
++++ b/test/npcLife2.test.ts
+@@ -651,6 +651,323 @@ test('colegiales: el paso de un niño que espera, pedido a mano — no se elige
+   assert.ok(cases >= 6 && forced > 200, `${cases} casos, ${forced} pasos forzados`)
+ })
+ 
++/** mill() asked by hand (the tests below): a waiting child of a group of three or more, the frame it was found in. */
++type MillInner = KidInner & {
++  millState: Uint8Array
++  millStill: Float32Array
++  millTo: Float32Array
++  millAside: Float32Array
++  millHeld: Uint8Array
++  idleT: Float32Array
++  look: Uint8Array
++  shown: Int8Array
++  qx: number
++  qz: number
++  place(i: number): void
++  mill(i: number, f: StreetFrame): void
++  release(i: number): void
++  runPoint(run: number, p: number): void
++  stepAside(run: number, p: number, a: number): void
++}
++function waitingChild(station: string, seed: number): { life: StreetLife; X: MillInner; i: number; f0: StreetFrame } | null {
++  const life = new StreetLife(stationPlan(false), makeSink(120), mulberry(seed), { life: true, kids: true })
++  const X = life as unknown as MillInner
++  let f0: StreetFrame | null = null
++  drive(life, 30, 0, station, (_f, next) => (f0 = next), 7.5, undefined, CAB_OFFSET, undefined, true)
++  for (let q = 0; q < life.cap; q++) {
++    if (!life.isKid(q) || life.kindOf(q) !== 'stand' || X.millState[q] !== 0) continue
++    let friends = 0
++    for (let j = 0; j < life.cap; j++) if (j !== q && life.kindOf(j) && X.grp[j] === X.grp[q]) friends++
++    if (friends >= 2) return { life, X, i: q, f0: f0! }
++  }
++  return null
++}
++
++test('colegiales: el paso a lo largo de un niño que espera nunca acaba a menos de SCHOOL.gap·millAlong de un amigo — su sitio, su cuerpo o adonde va', () => {
++  // Revision (mirada a ciegas, Nara): the places of a waiting group are SCHOOL.gap apart along a walkway beside the
++  // line, and every step along between two friends went toward one: from the cab, in depth, children going to and fro
++  // over each other. Asked of mill() itself, forced and by the die; the friends at their places, or every other time
++  // out on a step 0.9 u along away from the child (their places then asked apart from their bodies). Two bounds: the
++  // constant's (gap·millAlong), and none at all — no step along ends nearer a friend than the child's place is (but
++  // the shuffle of a forced child with no room, SCHOOL.millShuffle, which keeps the constant's bound).
++  const R = SCHOOL.gap * SCHOOL.millAlong
++  let along = 0
++  let toward = 0
++  let nearer = 0
++  let shuffles = 0
++  let worst = Infinity
++  let cases = 0
++  for (const station of ['tokyo', 'nagoya', 'ginza', 'yokohama'])
++    for (let seed = 1; seed <= 2; seed++) {
++      const c = waitingChild(station, seed)
++      if (!c) continue
++      const { life, X, i, f0 } = c
++      for (let q = 0; q < life.cap; q++) if (life.kindOf(q) && !life.isKid(q) && !life.isTeacher(q)) X.release(q)
++      cases++
++      const friends: number[] = []
++      for (let j = 0; j < life.cap; j++) if (j !== i && life.kindOf(j) && X.grp[j] === X.grp[i]) friends.push(j)
++      for (let k = 0; k < 1000; k++) {
++        // 0: at their places; 1: out 0.9 u away from the child; 2: two of them (coming back) 1.4 u either side of the
++        // child's place, their places where they were; 3: two stepping to there (millTo), their bodies at their places.
++        // (1.4 u: past millRoom's 0.66 for every step of 0.32–0.9 u, so only this guard can refuse the step.) 4: two
++        // coming back 1.05 u either side: no step has room, and a forced shuffle toward one would end 0.95 u from it.
++        const mode = (k >> 1) % 5
++        friends.forEach((j, q) => {
++          const side = q === 0 ? 1 : -1
++          X.millState[j] = mode === 0 ? 0 : mode === 2 || mode === 4 ? 2 : 4
++          X.pos[j] = X.millHome[j]
++          X.millTo[j] = X.millHome[j]
++          if (mode === 1) X.pos[j] = X.millTo[j] = X.millHome[j] + (Math.sign(X.millHome[j] - X.millHome[i]) * 0.9) / STREET.pitch
++          if (mode === 2 && q < 2) X.pos[j] = X.millHome[i] + (side * 1.4) / STREET.pitch
++          if (mode === 3 && q < 2) X.millTo[j] = X.millHome[i] + (side * 1.4) / STREET.pitch
++          if (mode === 4 && q < 2) X.pos[j] = X.millHome[i] + (side * 1.05) / STREET.pitch
++          X.millAside[j] = 0
++          X.aside[j] = 0
++          X.place(j)
++        })
++        X.millState[i] = 0
++        X.pos[i] = X.millHome[i]
++        X.aside[i] = 0
++        X.place(i)
++        X.waitT[i] = 5
++        X.idleT[i] = 0
++        X.millStill[i] = k % 2 ? SCHOOL.millForce + 1 : 0
++        X.mill(i, { ...f0, dt: 0.001 })
++        if (X.millState[i] !== 1 || X.millAside[i] !== 0) continue
++        along++
++        const shuffle = Math.abs(X.millTo[i] - X.millHome[i]) * STREET.pitch < 0.3
++        if (shuffle) shuffles++
++        if (shuffle) assert.ok(Math.abs(X.millTo[i] - X.millHome[i]) * STREET.pitch <= SCHOOL.millShuffle + 1e-6, 'un arrastre de pies más largo que millShuffle')
++        X.runPoint(X.run[i], X.millTo[i])
++        const tx = X.qx
++        const tz = X.qz
++        X.runPoint(X.run[i], X.millHome[i])
++        const hx = X.qx
++        const hz = X.qz
++        for (const j of friends) {
++          X.runPoint(X.run[j], X.millHome[j])
++          let d = Math.min(Math.hypot(X.qx - tx, X.qz - tz), Math.hypot(X.wx[j] - tx, X.wz[j] - tz))
++          let d0 = Math.min(Math.hypot(X.qx - hx, X.qz - hz), Math.hypot(X.wx[j] - hx, X.wz[j] - hz))
++          if (X.millState[j] === 4) {
++            X.runPoint(X.run[j], X.millTo[j])
++            d = Math.min(d, Math.hypot(X.qx - tx, X.qz - tz))
++            d0 = Math.min(d0, Math.hypot(X.qx - hx, X.qz - hz))
++          }
++          worst = Math.min(worst, d)
++          if (d < R) toward++
++          if (mode < 2 && !shuffle && d < d0 - 1e-6) nearer++
++        }
++      }
++    }
++  assert.ok(cases >= 6 && along > 50, `${cases} casos, ${along} pasos a lo largo`)
++  assert.equal(toward, 0, `${toward} de ${along} pasos a lo largo acaban a ${worst.toFixed(2)} u de un amigo (< ${R.toFixed(2)})`)
++  assert.equal(nearer, 0, `${nearer} de ${along - shuffles} pasos a lo largo acaban más cerca de un amigo que su sitio`)
++})
++
++test('colegiales: sin sitio para ningún paso el momento no se pierde — el niño marca el paso o se gira a un amigo, y el forzado cuenta como hecho', () => {
++  // A group with no slack on its stretch and no side to step to: the die's step found no room and the moment was
++  // nothing; forced (SCHOOL.millForce) it found none every moment after, and the child stood on one frame for good
++  // (revision: Shinsekai, 20–22 s in view). Asked of mill() itself with no room anywhere.
++  let lost = 0
++  let calls = 0
++  let forcedLeft = 0
++  let marches = 0
++  let turns = 0
++  // (Forced, the die is not thrown — it is the step's branch: a turn there is the fallback's, not the die's d < 0.25.)
++  let forcedMarches = 0
++  let forcedTurns = 0
++  for (const station of ['tokyo', 'nagoya', 'ginza']) {
++    const c = waitingChild(station, 1)
++    if (!c) continue
++    const { life, X, i, f0 } = c
++    for (let q = 0; q < life.cap; q++) if (life.kindOf(q) && !life.isKid(q) && !life.isTeacher(q)) X.release(q)
++    // (No room anywhere: every step millRoom is asked of is refused.)
++    ;(X as unknown as { millRoom: () => boolean }).millRoom = () => false
++    for (let k = 0; k < 400; k++) {
++      const forced = k % 2 === 1
++      X.millState[i] = 0
++      X.look[i] = 0
++      X.waitT[i] = 5
++      X.idleT[i] = 0
++      X.millStill[i] = forced ? SCHOOL.millForce + 1 : 0
++      ;(life as unknown as { show(i: number, f: number): void }).show(i, 0)
++      const flip = X.flip[i]
++      X.mill(i, { ...f0, dt: 0.001 })
++      calls++
++      if (X.millState[i] === 3) {
++        marches++
++        if (forced) forcedMarches++
++      } else if (X.look[i]) {
++        turns++
++        if (forced) forcedTurns++
++      }
++      // (A weight shift shows the other standing frame: something too.)
++      else if (X.shown[i] === 0 && X.flip[i] === flip) lost++
++      if (forced && X.millStill[i] > SCHOOL.millForce) forcedLeft++
++    }
++  }
++  assert.ok(calls >= 800, `${calls} momentos`)
++  assert.equal(lost, 0, `${lost} de ${calls} momentos sin nada (${marches} marcan el paso, ${turns} se giran)`)
++  assert.equal(forcedLeft, 0, `${forcedLeft} forzados sin sitio que siguen forzando en el momento siguiente`)
++  assert.ok(marches > 100 && turns > 100, `${marches} marcan el paso, ${turns} se giran`)
++  // (Both, where there is no room: marking time alone would be a metronome.)
++  assert.ok(forcedMarches > 50 && forcedTurns > 50, `sin sitio: ${forcedMarches} marcan el paso, ${forcedTurns} se giran`)
++})
++
++test('colegiales: un niño fuera de su sitio al que no dejan volver (un niño de otro grupo en su sitio) espera su momento entre intentos — no parpadea de perfil a frente cada fotograma', () => {
++  // Revision: the stranger check of state 4 skipped the idleT its refused try home had just set, and a child held by a
++  // child of another group tried every frame, turning to a friend and facing front each one — 30 times a second, and it
++  // did not get home meanwhile (Ginza, the linked plan, seed 50: 142 frames in view; published, none). Asked of mill():
++  // out on a step, a child of another group standing at its place.
++  let cases = 0
++  let worst = 0
++  for (const station of ['tokyo', 'nagoya', 'ginza']) {
++    const c = waitingChild(station, 1)
++    if (!c) continue
++    const { life, X, i, f0 } = c
++    for (let q = 0; q < life.cap; q++) if (life.kindOf(q) && !life.isKid(q) && !life.isTeacher(q)) X.release(q)
++    let j = -1
++    for (let q = 0; q < life.cap; q++) if (q !== i && life.isKid(q) && X.grp[q] === X.grp[i]) {
++      j = q
++      break
++    }
++    if (j < 0) continue
++    cases++
++    // (Another group's now: grp is all strangerKid asks.)
++    X.grp[j] = 9999
++    X.millState[j] = 0
++    X.pos[i] = X.millHome[i] + 0.8 / STREET.pitch
++    X.aside[i] = 0
++    X.place(i)
++    X.millTo[i] = X.pos[i]
++    X.millAside[i] = 0
++    X.millState[i] = 4
++    X.idleT[i] = 0
++    X.runPoint(X.run[i], X.millHome[i])
++    X.wx[j] = X.qx + 0.3
++    X.wz[j] = X.qz
++    let changes = 0
++    let prev = -1
++    for (let k = 0; k < 600; k++) {
++      X.mill(i, { ...f0, dt: 1 / 60 })
++      const face = X.look[i] * 4 + X.shown[i] + 2
++      if (prev >= 0 && face !== prev) changes++
++      prev = face
++    }
++    worst = Math.max(worst, changes)
++  }
++  assert.ok(cases >= 2, `${cases} casos`)
++  assert.ok(worst < 20, `${worst} cambios de cara en 10 s retenido`)
++})
++
++test('colegiales: un niño al que un adulto no deja volver a su sitio no se queda como un poste — se gira a un amigo entre intento e intento, y no se acerca al adulto', () => {
++  // Published: kept off its place by a grown-up standing by it, a child showed one frame 34–37 s in view (Nagoya 8:00,
++  // the game's plan). Asked of mill() itself: out on a step, the grown-up at its place.
++  let cases = 0
++  let longest = 0
++  let closer = 0
++  for (const station of ['tokyo', 'nagoya', 'ginza']) {
++    const c = waitingChild(station, 1)
++    if (!c) continue
++    const { life, X, i, f0 } = c
++    let j = -1
++    for (let q = 0; q < life.cap; q++) if (life.kindOf(q) && !life.isKid(q) && !life.isTeacher(q) && life.kindOf(q) !== 'bike') {
++      if (j < 0) j = q
++      else X.release(q)
++    }
++    if (j < 0) continue
++    cases++
++    X.pos[i] = X.millHome[i] + 0.8 / STREET.pitch
++    X.aside[i] = 0
++    X.place(i)
++    X.millTo[i] = X.pos[i]
++    X.millAside[i] = 0
++    X.millState[i] = 4
++    X.idleT[i] = 0
++    X.runPoint(X.run[i], X.millHome[i])
++    X.wx[j] = X.qx
++    X.wz[j] = X.qz
++    const d0 = Math.hypot(X.wx[i] - X.wx[j], X.wz[i] - X.wz[j])
++    const sig = () => `${X.shown[i]}|${X.look[i]}|${X.flip[i]}|${X.wx[i].toFixed(3)},${X.wz[i].toFixed(3)}`
++    let last = sig()
++    let still = 0
++    for (let k = 0; k < 600; k++) {
++      X.mill(i, { ...f0, dt: 1 / 60 })
++      const s = sig()
++      still = s === last ? still + 1 / 60 : 0
++      last = s
++      longest = Math.max(longest, still)
++      if (Math.hypot(X.wx[i] - X.wx[j], X.wz[i] - X.wz[j]) < d0 - 1e-6) closer++
++    }
++  }
++  assert.ok(cases >= 2, `${cases} casos`)
++  assert.equal(closer, 0, `${closer} fotogramas más cerca del adulto`)
++  assert.ok(longest < 3, `retenido ${longest.toFixed(1)} s sin un gesto`)
++})
++
++test('colegiales: un corro sin sitio para un paso arrastra los pies (SCHOOL.millShuffle) — un grupo a la vista que no puede echar a andar no pasa 10 s sin que se mueva nadie', () => {
++  // With no step along toward a friend (millAlong) a group of three SCHOOL.gap apart, no side to step to and a walkway
++  // it cannot set off for stood 30.8 and 10.8 s with nobody moving (Yokohama, seeds 11 and 22 of npcLife's «nadie se
++  // queda como un poste», the same drive). Forced, a child shuffles a tenth of a unit, never nearer than gap·millAlong.
++  let worst = 0
++  let shuffles = 0
++  for (const seed of [11, 22]) {
++    const life = new StreetLife(stationPlan(true), makeSink(120), mulberry(seed), { life: true, kids: true })
++    const X = life as unknown as KidInner & { millTo: Float32Array }
++    const was = new Float32Array(life.cap * 2).fill(NaN)
++    const wasSt = new Uint8Array(life.cap)
++    const still = new Map<number, number>()
++    drive(life, 2400, 0, 'yokohama', (f) => {
++      const moved = new Map<number, boolean>()
++      const seen = new Set<number>()
++      // (Waiting groups only: a file on its way, held mid-step by a grown-up crossing, is crossHold's — not mill's.)
++      const walking = new Set<number>()
++      for (let i = 0; i < life.cap; i++) if (life.isKid(i) && life.kindOf(i) !== 'stand') walking.add(life.groupOf(i))
++      for (let i = 0; i < life.cap; i++) {
++        if (!life.isKid(i) || walking.has(life.groupOf(i))) continue
++        const g = life.groupOf(i)
++        const p = life.positionOf(i)
++        if (Math.hypot(p.x - was[i * 2], p.z - was[i * 2 + 1]) > 0.003) moved.set(g, true)
++        was[i * 2] = p.x
++        was[i * 2 + 1] = p.z
++        if (wasSt[i] === 0 && X.millState[i] === 1 && Math.abs(X.millTo[i] - X.millHome[i]) * STREET.pitch <= SCHOOL.millShuffle + 1e-6) shuffles++
++        wasSt[i] = X.millState[i]
++        if (seenAt(f, p.x, sinkOf(life).offsets[(sinkOf(life).base + i) * 3 + 1], p.z)) seen.add(g)
++      }
++      for (const g of seen) {
++        const c = moved.get(g) ? 0 : (still.get(g) ?? 0) + f.dt
++        still.set(g, c)
++        worst = Math.max(worst, c)
++      }
++    }, (k) => 7.5 + k / 1200, undefined, CAB_OFFSET, undefined, true)
++  }
++  assert.ok(shuffles > 0, 'ningún niño arrastró los pies')
++  assert.ok(worst <= 10, `un grupo que espera a la vista ${worst.toFixed(1)} s sin que nadie dé un paso`)
++})
++
++test('colegiales: un niño que espera, fuera de su sitio, vuelve cuando pasa uno de otro grupo — dos niños de grupos distintos nunca a menos de SCHOOL.gap·millRoom', () => {
++  // Published: a waiting child stepped aside toward the next walkway and a file then walked along it, 0.537 u from it
++  // (Ginza, seeds 5 and 6 of «los que esperan se mueven»: the same drive, 20 s at the cab's stop at 7:30). Coming
++  // back it does not step nearer one passing either: Ginza seed 97 and Shinsekai seed 79 were 0.547 and 0.584 u.
++  let closest = Infinity
++  for (const [station, seed] of [['ginza', 5], ['ginza', 6], ['ginza', 97], ['shinsekai', 79]] as const) {
++    const life = new StreetLife(stationPlan(false), makeSink(120), mulberry(seed), { life: true, kids: true })
++    const X = life as unknown as KidInner
++    drive(life, 1200, 0, station, () => {
++      for (let i = 0; i < life.cap; i++) {
++        if (!life.isKid(i)) continue
++        for (let j = i + 1; j < life.cap; j++) {
++          if (!life.isKid(j) || X.grp[j] === X.grp[i]) continue
++          closest = Math.min(closest, Math.hypot(X.wx[j] - X.wx[i], X.wz[j] - X.wz[i]))
++        }
++      }
++    }, (k) => 7.5 + k / 1200, undefined, CAB_OFFSET, undefined, true)
++  }
++  assert.ok(closest >= SCHOOL.gap * SCHOOL.millRoom - 1e-3, `dos niños de grupos distintos a ${closest.toFixed(3)} u`)
++  // (Somebody did pass by: else the test asks nothing.)
++  assert.ok(closest < 1.2, `el más cerca a ${closest.toFixed(3)} u: nadie pasó junto a un niño fuera de su sitio`)
++})
++
+ test('colegiales: a un adulto que espera apartado, un niño lo pasa a STREET_LIFE.passRoom; a uno en su línea no se le acerca a menos de kidRoom', () => {
+   // adultCloser asked directly: passRoom (two bodies and a hand) is less than kidRoom, so between the two the answer
+   // depends on whether the grown-up waits stepped off the line (revision: a file turned back 1 u from one that had

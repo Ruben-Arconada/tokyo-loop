@@ -1,0 +1,1423 @@
+{
+ "panel": [
+  {
+   "nombre": "Aiko Tanabe — Dirección creativa e inmersión",
+   "nota": 7,
+   "veredicto": "He mirado las trece parejas una a una (candidata publicada arriba, build integrado abajo, montadas en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/aiko/pair-*.jpg), además de las tres hojas de 30 estaciones, B, C-D-F, E, los dos HUD y los pares de cabina del integrador. Esta tanda no empeora nada importante y mejora la ciudad allí donde ya había ciudad: Dōtonbori de noche, Nagoya de día y de noche, el CCTV de Tokio y la exterior de Nagoya parada ganan plano medio. Pero no ataca la llanura vacía, que era su encargo. Mirando desde la cabina en menos de 3 s, tokyo-cab-day-4x3 sigue siendo, sobre todo, suelo liso entre la valla y una fila de bloques que ahora está más lejos en el horizonte. fukuoka-cab-day-4x3 es idéntica salvo por la cordillera, y tokyo-platform-cctv conserva media pantalla de suelo verde-gris. La causa la mide el propio informe: la franja de 7–15 u y los tramos quiet, que el acta prohibió. Fuimos nosotros quienes nos cerramos la puerta. En cabina, D3-1 se ve de verdad, pero solo en 4:3: el techo fabricado lee como techo y la cabecera ya no es una losa plana. Aun así, la mitad del cuadro sigue siendo, a primera vista, la misma cabina. Encuentro tres cosas que rompen la inmersión. (1) En enoshima-exterior-day, un bloque blanco del tejido se mete en primer plano a la derecha, ocupa un cuarto del cuadro y parece una caja de juguete. (2) En kiyomizu-exterior-dusk, la cordillera sale más oscura y nítida que las torres veladas que tiene delante: se lee como un decorado de cartón. (3) Los bosquetes de Takayama, Kanazawa y Uji se leen como masa, pero se acercan peligrosamente a los pompones que veté: copas ovaladas iguales y en fila. Publicarlo como release candidate es razonable, porque es el vehículo de las sondas y porque los fusibles devuelven cualquier cosa sin tocar código. Publicarlo con orgullo, no: en la mitad de las poses una persona no distingue las dos capturas.",
+   "decisiones": [
+    {
+     "punto": 1,
+     "voto": "firmo con condición",
+     "condicion": "Enmiendo mi propia puerta y no la doy por cumplida. Fabric sale encendido como release candidate, pero en el acta queda escrito que la puerta de −50 % de suelo liso NO se cumplió (−9,4 % / −11,7 % / 0 %; −19,4 % en la franja de 15–110 u). Mi cláusula «si D2-2 no pasa la ocupación, D2-5 no entra» se mantiene: D2-5 llega a la cuarta reunión con la franja de 7–15 u y los tramos quiet como primer punto del orden del día, no como deuda."
+    },
+    {
+     "punto": 2,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 3,
+     "voto": "firmo"
+    },
+    {
+     "punto": 4,
+     "voto": "firmo con condición",
+     "condicion": "Que la nota de versión y SISTEMAS §10 citen enoshima-exterior-day: un bloque del tejido ocupa ~25 % del cuadro en primer plano, a la derecha. Que la colisión de cámara de Game.ts entre en la siguiente tanda con esa captura como prueba de cierre (en esa pose, ningún bloque a menos de N u de la cámara orbital)."
+    },
+    {
+     "punto": 5,
+     "voto": "firmo"
+    },
+    {
+     "punto": 6,
+     "voto": "firmo",
+     "condicion": "Apoyo la propuesta del integrador tal cual: encendido en la RC, `?fabric=off` como primer peldaño C2 y el compromiso escrito de pasarlo a apagado sin revertir código si una sonda suspende por su culpa."
+    },
+    {
+     "punto": 7,
+     "voto": "firmo"
+    },
+    {
+     "punto": 8,
+     "voto": "firmo con condición",
+     "condicion": "Lo acepto como «mismo pool». Pero en kiyomizu-exterior-dusk la silueta sale más oscura y contrastada que las torres veladas que tiene delante, y la perspectiva aérea se invierte. Condición barata: el color de la silueta tiende al horizonte en la hora dorada y la azul (un uniforme ya existente, 0 programas) y en la captura queda por encima de la luma de la torre velada más cercana. Si no da tiempo antes de publicar, va escrito como defecto conocido y entra en la siguiente tanda."
+    },
+    {
+     "punto": 9,
+     "voto": "firmo",
+     "condicion": "Firmo VEG-2 con el contrato real: 0 oclusiones, 3 px y 261 copas. Pido que el test que exige ±30 % de altura dentro de cada bosquete se cite en SISTEMAS §12, porque en el CCTV de Takayama y en la exterior de Kiyomizu las copas se parecen demasiado entre sí."
+    },
+    {
+     "punto": 10,
+     "voto": "firmo"
+    },
+    {
+     "punto": 11,
+     "voto": "firmo",
+     "condicion": "No aplicable mientras facadefill sea opt-in. Si se enciende por defecto, la puerta de 1,3:1 vuelve completa, en nagoya-cab-day y en una pose de Susukino con cara a contraluz que sí sea medible."
+    },
+    {
+     "punto": 12,
+     "voto": "firmo"
+    },
+    {
+     "punto": 13,
+     "voto": "firmo"
+    },
+    {
+     "punto": 14,
+     "voto": "firmo con condición",
+     "condicion": "Enmiendo mi umbral de 1,6 a ≥ 1,5 en las cuatro 4:3 de día (medido: 1,54–1,59, frente a 1,09 en legacy). Antes de publicar se cumple mi condición (2), que el informe no menciona: la hoja A/B de las 11 poses de cabina, horneada frente a `?cabbake=legacy&cabceil=legacy`, en orden aleatorio y sin etiquetas, a Aiko y a Yui; entra si las dos eligen la horneada en ≥ 9 de 11. Se adjunta la hoja al aviso a Rubén."
+    },
+    {
+     "punto": 15,
+     "voto": "firmo",
+     "condicion": "Retiro la puerta de ≥ 1,3 en el borde del pupitre: el tablero legible en legacy (Lena) tiene prioridad y en pantalla no aporta."
+    },
+    {
+     "punto": 16,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 17,
+     "voto": "firmo"
+    },
+    {
+     "punto": 18,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 19,
+     "voto": "firmo con condición",
+     "condicion": "cabbake y cabceil siguen encendidos si pasa la hoja A/B a ciegas del punto 14 (≥ 9 de 11 en las dos juezas). Si no pasa, los dos van a legacy por defecto, como dice la regla de Sam."
+    },
+    {
+     "punto": 20,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 21,
+     "voto": "no firmo: a legacy",
+     "condicion": "Queda opt-in (`?cabsky=on`). Retiro mi ΔE ≥ 3 para esta RC. Con un ΔE de 0,9 no hay nada que publicar. Para la cuarta reunión: si vuelve, el tinte trabaja en valor y temperatura sobre la cabecera y no gira el matiz del uguisu, para que las dos condiciones dejen de chocar."
+    },
+    {
+     "punto": 22,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 23,
+     "voto": "firmo",
+     "condicion": "En enoshima-exterior-day y en kiyomizu-exterior-dusk el gris del techo no compite con la librea (queda entre la banda blanca y el faldón) y el panhead no flota bajo el hilo en ninguna de las dos. Visualmente me vale."
+    }
+   ],
+   "bloqueos": [
+    "La llanura vacía sigue ahí. tokyo-cab-day-4x3, fukuoka-cab-day-4x3 y tokyo-platform-cctv del build integrado conservan casi todo el suelo liso entre la valla y la primera fila (puerta −50 % medida: −9,4 % / 0 % / −11,7 %). Para un 8, el plano medio tiene que cambiar a la primera mirada en al menos 7 de las 13 poses; hoy cambia en ~5 (Dōtonbori noche, Nagoya día y noche, CCTV de Tokio y Tokio cabina, en menor grado).",
+    "La cabina sigue siendo la mitad del cuadro idéntica en las poses anchas. D3-1 solo se lee en 4:3, y mi prueba A/B a ciegas (≥ 9 de 11) no se ha hecho.",
+    "enoshima-exterior-day: el bloque blanco en primer plano parece de juguete y empeora el encuadre respecto a la candidata publicada.",
+    "kiyomizu-exterior-dusk: cordillera más oscura que las torres veladas que tiene delante (perspectiva aérea invertida)."
+   ],
+   "etiqueta": "ninguna",
+   "magnitudPropia": 19.5,
+   "paraLlegarAlX4": [
+    {
+     "idea": "Bajar la lente de cabina de 68° a ~60° en 4:3 y 16:10, como ya hace el móvil apaisado, con `?frame=legacy` para volver. Es la pregunta de una línea que el acta de la ronda 3 debía elevar a Rubén y que sigue sin respuesta.",
+     "queSeVeria": "En las 11 poses de cabina el parabrisas pasa del ~40 % al ~50 % del cuadro. Todo lo que hicieron D2-1/2/3 (rótulos, tejido, cordillera, bosquetes) se ve un 25 % más grande, y la losa de la cabecera pierde protagonismo. Es lo que más cambia la primera mirada en tokyo, fukuoka, kamakura y takayama 4:3.",
+     "coste": "0 draws, 0 triángulos, 0 texturas, 0 programas. Algo más de fragmentos de mundo y menos de cabina: neutro en GPU. Hay que revisar la colocación de instrumentos que queden recortados.",
+     "vetoQueToca": "No-regresión del acta original («4:3 y 16:10 conservan FOV 68») y la decisión personal de Rubén sobre el encuadre.",
+     "cuantoSube": "+2 a +4 sobre la mediana (de ~19 a ~22)."
+    },
+    {
+     "idea": "Construir la franja de 7–15 u y los tramos quiet: frente de calle pegado a la valla (muros bajos, postes de luz, máquinas expendedoras, casas de dos plantas, aparcamientos de bicicletas) y, en los tramos quiet, arrozales y huertos parcelados en lugar de pradera lisa.",
+     "queSeVeria": "Desaparece la llanura en tokyo-cab-day-4x3, fukuoka-cab-day-4x3, tokyo-platform-cctv, kamakura y en media hoja de 30 estaciones de día. Es la diferencia entre «un plano con bloques al fondo» y «una línea que cruza un barrio».",
+     "coste": "+2 a +4 draws (pools instanciados sin sombra, como el tejido), +15–25k triángulos, 0 texturas, 0 programas si reutiliza ArtKit y la capa de fachada.",
+     "vetoQueToca": "La prohibición del acta de construir en la franja de 7–15 u y de poner tejido en tramos quiet. Hay que comprobar el gálibo y el CCTV (regla 4 de AGENTS).",
+     "cuantoSube": "+3 a +5 sobre la mediana; es la pieza que falta del ×1,8."
+    },
+    {
+     "idea": "Un suelo con material de verdad: un albedo por zonas en el shader del terreno (parcelas de asfalto y grava, juntas, arrozales con agua en quiet) y D2-5 con contraste real, no entre 0,08 y 0,20.",
+     "queSeVeria": "La mitad inferior del parabrisas deja de ser un color plano en las 13 poses y también desde la exterior y el CCTV. Se lee escala y velocidad.",
+     "coste": "1–2 texturas (~2–4 MiB), 0 draws, 0 programas nuevos si entra en el material del terreno; algo más de fragmentos en el pase principal.",
+     "vetoQueToca": "El «albedo por zonas» que el acta dejó fuera, el moteado sobre mineral (MINERAL_CALM) y mi propia horquilla de contraste del asfalto, que yo misma relajaría.",
+     "cuantoSube": "+2 a +3 sobre la mediana."
+    },
+    {
+     "idea": "Rótulos de noche con energía: 看板 verticales emisivos que rebasen la luma neutra en las calles youth y downtown, de varios pisos, con color saturado y reflejo en el balasto.",
+     "queSeVeria": "dotonbori-cab-night, nagoya-cab-night, la hoja de 30 estaciones de noche y chukagai pasan de «ventanas pastel» a una calle comercial japonesa. Hoy los rótulos de D2-1 quedan en bandas horizontales pequeñas, tapadas por el tejido (comparar d21-off/d21-on con after/dotonbori-cab-night.jpg).",
+     "coste": "0 draws (mismo atlas y misma capa de fachada), +0,5 MiB de atlas, 0 programas.",
+     "vetoQueToca": "La «energía neutra» y la luma ±3 % de la puerta de D2-1, y la luma del parabrisas nocturno ≤ +10 % (hoy +8,6 % en Nagoya). No toca las señales encendidas ferroviarias.",
+     "cuantoSube": "+1 a +2 sobre la mediana (solo poses de noche)."
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/enoshima-exterior-day.jpg, cuadrante inferior derecho (x 560–800, y 130–370); zoom en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/aiko/zoom-eno.jpg",
+     "que": "Un bloque blanco del tejido entra en primer plano delante de la cámara orbital, ocupa ~25 % del cuadro y parece una caja de juguete (ventanas pegadas, cubierta gris plana). En la candidata publicada esa zona era pradera. Es peor que la RC en esta pose.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/kiyomizu-exterior-dusk.jpg, franja superior (x 330–800, y 0–110); zoom en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/aiko/zoom-kiyo.jpg",
+     "que": "Cordillera sin niebla: más oscura y nítida que las torres veladas que tiene delante. La perspectiva aérea se invierte y se lee como un decorado de cartón.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/30-estaciones-exterior.jpg, celdas kanazawa, takayama y uji de la mitad inferior; /Users/clickcom/tokyo-loop/docs/art-0.2.4/after/takayama-cab-day-4x3.jpg, izquierda (x 40–200, y 190–240)",
+     "que": "Bosquetes en fila de copas ovaladas casi iguales: rozan el «pompón repetido» que motivó mi veto VEG-2. Se leen como masa, pero la variación de altura apenas se ve.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/fukuoka-cab-day-4x3.jpg y /Users/clickcom/tokyo-loop/docs/art-0.2.4/after/tokyo-platform-cctv.jpg, mitad inferior del mundo",
+     "que": "La llanura vacía sigue intacta. En Fukuoka la única diferencia con la candidata es la cordillera; en el CCTV de Tokio los bloques nuevos quedan en el horizonte y el suelo liso ocupa media pantalla.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/aiko/d21-doto.jpg (d21-off arriba, d21-on abajo) frente a /Users/clickcom/tokyo-loop/docs/art-0.2.4/after/dotonbori-cab-night.jpg",
+     "que": "Los 看板 de D2-1 son bandas horizontales pequeñas al pie de las torres y en el build integrado quedan tapados por el tejido bajo. Mi puerta de «≥ 3 columnas distinguibles en el 60 % central» no se reconoce a ojo: las fachadas del tejido se leen como ventanas pastel y la planta baja como una tira de paneles blancos.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/aiko/cab-tokyo-cab-day-4x3.jpg (izquierda legacy, derecha horneada)",
+     "que": "D3-1 mejora el techo (cornisa, juntas, carcasa de lámpara), pero la cabecera sigue siendo la masa oscura dominante del tercio superior. La ganancia solo se ve en 4:3, y la prueba A/B a ciegas de mi condición (2) no consta como hecha.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    }
+   ],
+   "notaDeVersion": [
+    "Esta release candidate NO es «×4» ni «×3»: la última prueba a ciegas midió ×1,8 y esta tanda añade poco (estimación del equipo: entre ×1,0 y ×1,05 por paquete).",
+    "La llanura vacía entre la valla y la ciudad sigue sin resolverse: el tejido urbano llena el plano medio en Dōtonbori, Nagoya y Tokio, pero no la franja de 7–15 u ni los tramos tranquilos como Fukuoka.",
+    "Todo se puede apagar sin tocar código: ?fabric=off, ?kanban=off, ?groves=off, ?cabbake=legacy&cabceil=legacy y el resto de fusibles de SISTEMAS §9. El tinte horario de la cabina sale apagado (?cabsky=on para verlo).",
+    "Rubén: esta RC existe para que corras las dos sondas del iPhone (nocturna y de mediodía) con el tejido encendido. Si una suspende por su culpa, el defecto pasa a apagado.",
+    "Rubén, falta tu decisión: ¿bajamos la lente de cabina de 68° a ~60° en 4:3 y 16:10, con ?frame=legacy para volver? Es el cambio más visible que queda y solo lo puedes firmar tú.",
+    "Defectos conocidos: bloque en primer plano en la vista exterior de Enoshima y cordillera sin niebla al atardecer en Kiyomizu."
+   ],
+   "comprobado": [
+    "Leído entero /Users/clickcom/tokyo-loop/docs/panel-equipo/informe-integracion-tanda2.md y mis condiciones en acta-diseno-0.2.4-ronda2.md (líneas 128, 234, 332, 402, 496, 519) y ronda3.md (90, 148, 201, 228).",
+    "Las 21 parejas candidata publicada frente a build integrado, montadas en vertical en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/aiko/pair-*.jpg y miradas una a una: las 13 poses, las tres hojas de 30 estaciones, B, C-D-F, E y los dos HUD.",
+    "Pares de cabina del integrador (d3c-off/on, tokyo-cab-day-4x3) y de rótulos (d21-off/on, dotonbori-cab-night), con recortes ampliados de Dōtonbori, Enoshima, Kiyomizu y Takayama.",
+    "git show 3e5c1d9: ratio de la cabecera 1,54–1,59 frente a 1,09, D3-2 opt-in por ΔE 0,9, contrato de cabina 20 draws / 3.288 tri / 10 texturas.",
+    "En SISTEMAS-0.2.4.md no hay sección de D3-1 y en el informe no consta la prueba A/B a ciegas de 11 poses (mi condición 2 de D3-1) ni la medida de 6 px bajo la tira del HUD (mi condición 3). En hud-apaisado-en-marcha no veo ruido de juntas bajo la tira.",
+    "No he hecho capturas nuevas ni he tocado el repositorio, el servidor ni la carpeta de la sesión a ciegas."
+   ]
+  },
+  {
+   "nombre": "Marco Ferretti",
+   "nota": 7,
+   "veredicto": "En lo técnico la tanda está limpia y el código hace lo que dice en lo que he podido comprobar. tsc está limpio y npm test pasa 810 de 810, ejecutados por mí. Los contratos los invoca el builder (enforceFabricBudget en cityFabric.ts:225, enforceGroveBudget en Scenery.ts:3268, enforceCab0212Budget en CabInterior.ts:633). El tejido usa el mismo objeto material de themeGroups. Codifica su energía nocturna en el instanceColor, que las torres ya tienen, y no añade ningún programa. receiveShadow del techo del tren es de verdad un uniform en three 0.185 (WebGLRenderer.js:2687). El pantógrafo no proyecta sombra y se recorta con su esfera, que se actualiza sin asignaciones. El neón fusionado cuesta +0,42 MiB, dentro de mi +0,5. Los draws bajan en las 66 poses.\n\nNo llego al 8 por tres cosas baratas que no están hechas.\n(1) Hay trabajo nuevo por frame que nadie ha medido: Scenery.paintRidge llama a skyFloor en CADA frame antes de su propia comprobación de salida (74 domeAt y unos 150 arrays por frame). Además repinta 960 texels, con asignaciones por texel y subida de textura, cada vez que el cielo se mueve 0,25/255: es continuo al atardecer y en cada cambio de zona. Son 0,62 ms por repintado en node en el Mac. Las sondas del iPhone congelan la hora (timeScale=0) y no lo verían.\n(2) Mi condición (e) de D2-2, GPU de cabina a mediodía intercalada ×3 con ?fabric=off, no se ha medido. Partíamos de ×1,17, que ya suspende, y el tejido cambia terreno barato por fragmentos de fachada métrica.\n(3) La tabla de 66 poses no se volvió a capturar tras los merges de D3-3 y D3-1, que era mi condición transversal (2).\n\nEn lo visual, con las parejas delante: la tanda se nota en Dōtonbori y Nagoya de noche, en la CCTV y la cabina de Tokio y en el techo gris de Enoshima. En el resto es casi imperceptible. Nada ha quedado peor de forma clara frente a la candidata. Anoto la cordillera oliva sin niebla contra el naranja de Kiyomizu al atardecer.\n\nSe puede publicar como release candidate en la URL de siempre, que es el único vehículo para las sondas, sin etiqueta y diciendo que el rendimiento no está certificado.",
+   "decisiones": [
+    {
+     "punto": 1,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 2,
+     "voto": "firmo",
+     "condicion": "Enmiendo mi (c): el objetivo era el tope de draws, no la esfera por zona. Son dos pools de medio anillo, +1/+2 draws y 6.380 tri en todo el anillo, por debajo del tope (≤+3 de día, ≤+2 de noche), y el contrato lo exige (drawsInViewMax = pools ≤ 2). Por zona costaba +13 draws: la alternativa era peor."
+    },
+    {
+     "punto": 3,
+     "voto": "firmo",
+     "condicion": "La puerta se reescribe como «shadowDraws idénticos y shadowTriangles ≤ RC». −182 tri es menos coste, y los dados se tiran igual."
+    },
+    {
+     "punto": 4,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 5,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 6,
+     "voto": "firmo con condición",
+     "condicion": "Se publica encendido SOLO como vehículo de las sondas: (i) la cabecera del PerfLog lleva fabric/towergrid y el commit (comprobar en un log de prueba antes del push); (ii) la sonda de mediodía corre en esta RC, y si suspende, el defecto pasa a fabric=off sin revertir código, que es el primer peldaño de la escalera; (iii) antes del push se mide la GPU de cabina a mediodía intercalada ×3 frente a ?fabric=off (mi condición (e), ≤ +5 %) y se publica la cifra."
+    },
+    {
+     "punto": 7,
+     "voto": "firmo",
+     "condicion": "Enmienda: pine-foliage y canopy-cards entran en la lista del diff porque los cambia el propio punto (4) del acta. Coste nulo."
+    },
+    {
+     "punto": 8,
+     "voto": "firmo con condición",
+     "condicion": "Vale como «mismo pool»: 1 draw, 0 programas, sin castShadow. Condición: paintRidge (Scenery.ts:3372) tiene que salir ANTES de llamar a skyFloor, comparando los floats crudos de los uniforms de la cúpula y del horizonte contra una caché, y no puede asignar memoria por frame (sin arrays de rgb(), spread, every ni ridgeTexel con map). Test en node: con entradas iguales, cero repintados y cero llamadas a skyFloor."
+    },
+    {
+     "punto": 9,
+     "voto": "firmo",
+     "condicion": "Levanto VEG-2: groveContract lo invoca el builder (Scenery.ts:3268): ≤2 draws y ≤18k tri en vista, 17.226 tri en el anillo, 0 emisores de sombra, 0 alphaTest, 0 texturas. El recorte por copa de beforeRender es CPU acotada (261 copas) y no asigna memoria."
+    },
+    {
+     "punto": 10,
+     "voto": "firmo",
+     "condicion": "Es un peldaño de emergencia de la escalera C2: una copa velada lejos es aceptable mientras ese peldaño esté puesto."
+    },
+    {
+     "punto": 11,
+     "voto": "firmo",
+     "condicion": "facadefill se queda opt-in por mi propia regla (GPU de Nagoya +6,7 %). La puerta de contraste es «no aplicable» mientras siga apagado."
+    },
+    {
+     "punto": 12,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 13,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 14,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 15,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 16,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 17,
+     "voto": "firmo",
+     "condicion": "Mi condición (2) se cumple: luma media por área 1,0000 en las cuatro mallas, test «kept faces and hidden faces stay at legacy» y legacy idéntico byte a byte. Dejar en legacy las caras que no se ven no cuesta nada en fragmentos."
+    },
+    {
+     "punto": 18,
+     "voto": "firmo con condición",
+     "condicion": "4,0–4,6 ms en escritorio, por debajo de 5: me vale. Pero bakeMs solo se publica en DEV (CabInterior.ts:636-638), así que nadie lo leerá en el iPhone. Condición: el tiempo de horneado, junto con el de construcción de tejido, bosquetes y cordillera, va a la cabecera del PerfLog en producción. Puerta en el teléfono: ≤ 25 ms una sola vez; si se pasa, cabbake=legacy."
+    },
+    {
+     "punto": 19,
+     "voto": "firmo",
+     "condicion": "En rendimiento, cabbake y cabceil quedan cerrados: mismo programa, mismo overdraw, 3.288/3.500 tri, 20 draws. Las puertas abiertas (14–16) son de criterio visual, no de coste. Por mi parte se quedan encendidos; si Aiko o Yui los quieren en legacy, que lo digan ellos."
+    },
+    {
+     "punto": 20,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 21,
+     "voto": "no firmo: a legacy",
+     "condicion": "Sigue de opt-in (?cabsky=on). Un ΔE de 0,9 no justifica un camino de código por frame. Si nadie elige una de las dos condiciones en la próxima reunión, se retira."
+    },
+    {
+     "punto": 22,
+     "voto": "firmo con condición",
+     "condicion": "Me abstengo en la colocación (es de Haruto). El coste sí es mío: antes de publicar, __table() de las 66 poses en HEAD, con D3-3 y D3-1 ya integrados, con draws ≤ +1 solo en exteriores, programas idénticos y fukuoka-platform-2200 ≤ 141."
+    },
+    {
+     "punto": 23,
+     "voto": "firmo",
+     "condicion": "Un material y un color es la decisión correcta de coste. El clon gris oscuro del pantógrafo comparte programa, porque el color es un uniform."
+    }
+   ],
+   "bloqueos": [
+    "Scenery.paintRidge (src/game/Scenery.ts:3372-3398): skyFloor() se ejecuta en cada frame antes de la comprobación de salida (74 domeAt, unos 150 arrays por frame) y repinta 960 texels con asignaciones más una subida de textura cada vez que el cielo cambia 0,25/255. Hay que reescribirlo para que salga primero y no asigne memoria, con un test que lo demuestre.",
+    "La GPU de cabina a mediodía, intercalada ×3 frente a ?fabric=off (mi condición (e) de D2-2, tope +5 %), no se ha medido en ningún momento. Partimos de ×1,17, que ya suspende.",
+    "La tabla __table() de 66 poses no se volvió a capturar después de los merges de D3-3 (0fa8c54) y D3-1 (3e5c1d9). Mi condición transversal (2) exige que se re-capture tras cada merge.",
+    "El tiempo de horneado de cabina y el de construcción de tejido, bosquetes y cordillera solo existen en DEV o en tests: la sonda del iPhone no los registrará."
+   ],
+   "etiqueta": "ninguna",
+   "magnitudPropia": 19,
+   "paraLlegarAlX4": [
+    {
+     "idea": "Encuadre de cabina: mover el ojo hacia la luna y/o estrechar el FOV vertical en 4:3 y 16:10, para que la cabecera y el pupitre pasen de ser ~57–64 % del cuadro a ~30 %. El mundo que ya hemos pagado ocupa el doble de pantalla.",
+     "queSeVeria": "En 11 de las 13 poses (todas las de cabina, sobre todo las cuatro 4:3: tokyo, fukuoka, kamakura, takayama), la primera mirada cambia de «una cabina gris con una ventana» a «una ciudad vista desde un tren». Es el único cambio que se ve en todas las poses a la vez.",
+     "coste": "0 draws, 0 tri, 0 texturas, 0 programas. Los fragmentos de cabina BAJAN (menos superficie de cabina en pantalla); los de mundo suben en proporción. Neutro o mejor en GPU.",
+     "cuantoSube": "Es la palanca más grande que queda: de ×1,8–1,9 a ×2,5–3 en mediana, porque las poses 4:3 son las que anclan la mediana hacia abajo.",
+     "vetoQueToca": "Ninguno técnico. El acta de la ronda 3 lo dejó como pregunta a Rubén (encuadre). Toca la regla de cabina: cotas compartidas, y que el ojo no atraviese WINDSCREEN."
+    },
+    {
+     "idea": "Llenar la llanura de verdad: levantar la prohibición de la franja 7–15 u junto a la valla y el «nada en tramo quiet» con una segunda fila de cubiertas bajas, aparcamientos y traseras de lote, al 100 % de su energía y sin igualar el valor del suelo.",
+     "queSeVeria": "tokyo-cab-day-4x3, fukuoka-cab-day-4x3, nagoya-cab-day y tokyo-platform-cctv: hoy el 50–64 % del suelo visible es una losa gris-verde lisa. El suelo pasaría a leerse como ciudad en las poses diurnas.",
+     "coste": "Un pool instanciado más de 2–4k cajas de 10 tri (20–40k tri en el anillo), +1/+2 draws, 0 programas (material de themeGroups), 0 sombra. Hay margen: ~116k tri y los −2/−4 draws del neón.",
+     "cuantoSube": "+0,5 a +1 en mediana de día (unas 5 poses).",
+     "vetoQueToca": "Las prohibiciones del acta de D2-2 (franja de valla, tramos quiet con casas), la puerta de suelo liso de Aiko y la condición de neutralidad de Yui."
+    },
+    {
+     "idea": "Que la noche de ciudad brille de verdad: soltar el tope «noche intacta ≤ +10 %» en downtown y youth, poner tarjetas de luz de calle y escaparate (el glowCards que ya existe) a lo largo del frente del tejido, y dejar el tejido a energía 0,9 también fuera de youth.",
+     "queSeVeria": "dotonbori-cab-night, nagoya-cab-night y la hoja de 30 estaciones de noche: calles con charcos de luz y fachadas encendidas en primer plano, en lugar de bloques con un cuadrado blanco por vano.",
+     "coste": "+1 draw (programa aditivo de glowCards ya compilado), unos 2–4k tri y 0 texturas. El riesgo es el overdraw aditivo: hay que medirlo en la sonda nocturna.",
+     "cuantoSube": "+1 a +2 en las 2 poses nocturnas de la prueba. En la mediana, +0,3 a +0,5.",
+     "vetoQueToca": "La puerta de luma nocturna de Yui (+10 % sobre 0.2.3) y la exposición nocturna certificada. No toca el tone mapper ni las señales encendidas."
+    },
+    {
+     "idea": "Horizonte con forma: cambiar el blanco vacío del horizonte diurno por una silueta lejana de ciudad y montaña con perspectiva aérea fuerte (tarjetas sin luz en una sola malla, como la cordillera), y corregir el tono de la cordillera al atardecer.",
+     "queSeVeria": "tokyo-cab-day-4x3, fukuoka-cab-day-4x3, nara-cab-day y kiyomizu-exterior-dusk: el tercio superior de la luna deja de ser cielo plano con torres sueltas.",
+     "coste": "1 draw, ~5k tri, 1 textura pequeña (≤ 64 KiB) o ninguna, 0 programas (MeshBasic sin luz, como la cordillera).",
+     "cuantoSube": "+0,3 a +0,5 en mediana.",
+     "vetoQueToca": "Capa alta de nubes (vetada): esto no lo es, pero hay que separarlo claramente. Regla 3 de espacio de color cielo/niebla."
+    }
+   ],
+   "comprobado": [
+    "npx tsc --noEmit limpio y npm test 810/810 en /Users/clickcom/tokyo-loop, ejecutados por mí.",
+    "cityFabric.ts: buildCityFabric llama a enforceFabricBudget (línea 225). Los pools usan site.districtMaterial = el objeto material de themeGroups (City.ts:238), castShadow=false y receiveShadow=true igual que las torres (City.ts:291-293), e instanceColor igual que las torres: 0 programas nuevos.",
+    "fabricContract.ts: trianglesPerLot sale de la constante FABRIC_BUDGET (10), no de la geometría: el contrato no puede fallar por triángulos aunque cambie floorlessBox.",
+    "facadeShader.ts: kanban y facadefill son uniforms (FACADE_KANBAN_UNIFORM y FACADE_FILL_UNIFORM, líneas 187/196) y customProgramCacheKey no cambia ('metric-facade-v1', línea 811). La decisión del rótulo se toma por vértice (flat) y los glifos solo se evalúan dentro de la máscara: mi condición se cumple. Pero ?kanban=off NO devuelve el coste de ALU/registros de la RC: el fusible no sirve como A/B de GPU.",
+    "facadeShader.ts:596-601: la energía nocturna del tejido se codifica como rojo − azul en vColor. Comprobado que los tintes de las torres son grises (City.ts:401-403), así que fNight=1 en las torres.",
+    "Scenery.ts:3299-3398: beforeRender es nuevo y por frame. El recorte de bosquetes (261 copas) no asigna memoria. paintRidge llama a skyFloor en cada frame antes de su comprobación de salida y repinta con asignaciones por texel. Benchmark en node (fichero de prueba en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/marco/bench.ts): skyFloor 0,021 ms por frame, repintado completo 0,62 ms. Día de 480 s (DayNightCycle.ts:45); las sondas ponen timeScale=0 (Game.ts:2862).",
+    "neonAtlas.ts: celda de 96×512 con gutter de 16 px y 5 niveles de mip (la protección del gutter llega exactamente al nivel 4): cumple mi padding de ≥4 px y el nivel de mip máximo; +0,42 MiB netos según el informe.",
+    "TrainConsist.ts: el pantógrafo es un clon de skirtMat con solo el color cambiado (mismo programa); sin castShadow; computeBoundingSphere por frame con 1 instancia, sin asignar memoria; placePantograph usa vectores scratch de módulo. ContactWire.find recorre la escena una sola vez y la tabla se construye en el primer frame. receiveShadow es un uniform en three 0.185.1 (WebGLRenderer.js:2687-2690): la afirmación del commit es correcta.",
+    "CabInterior.ts/cabBake.ts: cabRoomMultiplier escribe en out sin asignar memoria (D3-2, mi condición 2). El único cambio en Game.ts del commit D3 es pasar skyTint por referencia. El horneado es puro y está testado (legacy byte a byte, energía ±2 %, banda [0,75; 1,35]); bakeMs y data-cab0212 solo existen en DEV (CabInterior.ts:636-638).",
+    "Game.ts: zoneGroundNight cambia el early-out del suelo nocturno, pero lo que hace son solo setRGB de material (uniform), no búferes.",
+    "Mis condiciones en las actas: ronda2 líneas 129, 235, 333, 403 y 497-521; ronda3 líneas 91, 149 y 202. La GPU de D2-1 está medida (+0,5 %, SISTEMAS-0.2.4 §11); la de D2-2 (e) y la de D3-1 (4) no aparecen medidas en ningún documento.",
+    "Capturas vistas en parejas candidata/integrado (montadas en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/marco/pairs/): tokyo-cab-day-4x3, dotonbori-cab-night, tokyo-platform-cctv, nagoya-cab-night, nagoya-cab-day, enoshima-exterior-day, nara-cab-day, fukuoka-cab-day-4x3, kiyomizu-exterior-dusk, susukino-cab-day, takayama-cab-day-4x3, más un recorte de la cordillera de Kiyomizu."
+   ],
+   "defectos": [
+    {
+     "donde": "src/game/Scenery.ts:3372-3398 (paintRidge), llamado desde beforeRender en Scenery.ts:3309",
+     "que": "Trabajo y asignaciones nuevas en cada frame: skyFloor() (ridgeLayout.ts:183, 74 domeAt con map/forEach) más cinco arrays rgb() y un spread ANTES de la comprobación de salida, en todos los frames. Al cambiar el cielo más de 0,25/255 (continuo al atardecer y en cada cambio de zona), además, se repintan 120×8 texels con arrays por texel y se sube la textura. Son 0,62 ms por repintado en node en el Mac. Las sondas del iPhone congelan la hora y solo verían los cambios de zona.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "docs/panel-equipo/informe-integracion-tanda2.md §2 (tabla de coste)",
+     "que": "La tabla de 66 poses es anterior al merge de D3-3 y D3-1: no hay __table() del HEAD real que se publica. Incumple la condición transversal (2) de Marco en la ronda 2.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "src/game/cityFabric.ts (tejido) frente a la condición (e) del acta ronda2:235",
+     "que": "La GPU de cabina a mediodía intercalada ×3 frente a ?fabric=off nunca se midió. El tejido cambia terreno barato por fragmentos de fachada métrica en la banda media, con la GPU de mediodía ya en ×1,17.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "src/game/CabInterior.ts:636-638",
+     "que": "bakeMs y el informe de cabina solo se publican en DEV: en el iPhone no hay forma de leer cuánto tarda el horneado (ni la construcción del tejido, los bosquetes y la cordillera, que no se cronometran en ningún sitio).",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "src/game/fabricContract.ts:118-121 (fabricReportOf)",
+     "que": "trianglesPerLot se toma de FABRIC_BUDGET y no de la geometría construida (geo.index.count/3): la comprobación de triángulos no puede fallar nunca. El contrato se mide a sí mismo.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "src/game/facadeShader.ts:350 y 488-626",
+     "que": "?kanban=off solo pone a cero un uniform: el programa conserva todo el código del rótulo (varyings flat extra y ramas), así que no sirve como A/B de GPU ni como peldaño de rendimiento. Así debe constar en la escalera de fusibles.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/art-0.2.4/after/kiyomizu-exterior-dusk.jpg, tercio superior central (x≈280–480, y≈0–90 a 800×370)",
+     "que": "La cordillera nueva, sin luz ni niebla, sale oliva oscuro sobre un cielo y unos picos antiguos naranjas: se lee como una silueta pegada encima, no como la capa más cercana. En la candidata no estaba.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/art-0.2.4/after/dotonbori-cab-night.jpg, bloque cercano de la derecha (x≈460–690, y≈150–215 a 800×370), frente a scratchpad/int/after-rc/dotonbori-cab-night.jpg",
+     "que": "La planta baja del tejido es una fila de cuadrados blancos idénticos y uniformes: se lee como una tira de paneles encendidos, no como escaparates.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/art-0.2.4/after/enoshima-exterior-day.jpg, tercio derecho inferior, frente a scratchpad/int/after-rc/enoshima-exterior-day.jpg",
+     "que": "Aparece un bloque blanco grande muy cerca de la cámara orbital, donde en la candidata había hierba. No tapa el tren, pero corta el cuadro. Hay que confirmar si es la retícula de torres o el tejido.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "notaDeVersion": [
+    "Release candidate, no versión aprobada: el rendimiento en teléfono de esta tanda NO está certificado. Las dos sondas del iPhone (nocturna y de mediodía) se corren sobre esta misma URL.",
+    "El tejido urbano sale encendido para poder medirlo en el teléfono. Si una sonda suspende por su culpa, el defecto pasa a ?fabric=off sin revertir código; ese es el primer peldaño de la escalera de fusibles.",
+    "Coste medido en escritorio: draws −2 a −4 en las 66 poses, triángulos +6k a +22k, texturas +0,42 MiB, 0 programas nuevos. El techo del tren suma +1 draw solo desde la cámara exterior.",
+    "Quedan de opt-in y apagados por defecto: ?facadefill=on (relleno de sombra) y ?cabsky=on (tinte de hora en cabina).",
+    "No se declara «×4» ni ninguna otra etiqueta de magnitud: la prueba a ciegas midió ×1,8 y esta tanda añade poco.",
+    "Aviso a Rubén: en la sonda de mediodía, apunta la temperatura y si el arranque tarda más que en 0.2.3. El horneado de cabina y el tejido se construyen al arrancar y en el teléfono no están medidos."
+   ]
+  },
+  {
+   "nombre": "Yui Sakamoto — Arte, paleta y jerarquía",
+   "nota": 7,
+   "veredicto": "He mirado las trece poses en tres versiones (0.2.3, la candidata publicada y el build integrado), las hojas B, C-D-F, E y de 30 estaciones, y los pares off/on del integrador. También he hecho mi propia prueba de acabado: series de fotogramas a 80 km/h, en alta calidad a 800×370 y en `quality=low` a 667×375 con DSF 1,5, comparando con y sin tejido.\n\n**Dónde se nota la tanda.** Es honesta, pero solo se ve en media docena de sitios:\n- Dōtonbori de noche: el plano medio pasa de solar a calle.\n- Nagoya, Tokio y el CCTV de Tokio: aparece un barrio.\n- La hoja exterior de las 30 estaciones: el tejido y el techo gris del tren.\n- Kiyomizu y Takayama: los bosquetes.\n\n**Dónde no se nota.** En Susukino, Nishiki y Nara no cambia nada. La cabina horneada es casi imperceptible: la franja de la cabecera pasa de 31,8 a 34,2 de luma y el pupitre no se mueve (62,3 y 65,5).\n\n**Jerarquía.** El 駅名標 y la línea amarilla siguen siendo lo más saliente en las poses de estación. Los rótulos son de croma bajo: lavanda con S≈0,28 en nagoya-cab-day. Pero hay tres cosas que bajan la lectura:\n- La franja magenta de los bajos (176/66/121, S≈0,63) cruza ahora todo el horizonte de Nagoya. Es una línea de 2–3 px con un croma igual o mayor que el borde de andén (S≈0,52). No es un rótulo, pero compite como línea.\n- En enoshima-exterior-day entra un bloque blanco en el primer plano derecho. Es el plano claro más grande del cuadro y le quita protagonismo al tren.\n- En kamakura-cab-day-4x3 y en «kamakura parado» (hoja E) un bloque de la fila 2 tapa las patas de la torre landmark. Queda una aguja roja que se lee como campanario.\n\n**Cordillera.** Es mi puerta y no la doy por buena tal como está. Al mediodía funciona y da profundidad: en kamakura parado se lee bien escalonada. Pero la capa cercana sale con la misma luma que el tejido a 100 u (93/130/140 en tokyo-cab-day-4x3, con el cielo a ≈200), así que la perspectiva aérea se invierte: las torres empañadas quedan delante de una montaña más oscura y más saturada que ellas.\n\nAl atardecer el fallo es claro. En kiyomizu-exterior-dusk sale una sierra oliva oscura (cresta ≈104/73/37, luma ≈80) contra una niebla naranja de luma ≈140. Es lo más oscuro del horizonte, más que las torres que tiene delante, y en la candidata publicada no estaba. Mi condición (c) se cumple al pie de la letra (capas monótonas, ninguna más clara que el cielo), pero lo que quería conseguir no. La causa es `light: 0.3` en `RIDGE_LAYERS`, multiplicado por el suelo de cielo en espacio lineal, y se arregla cambiando constantes.\n\n**Acabado.**\n- En el CCTV fijo la diferencia entre fotogramas consecutivos del tejido y del cielo es 0,00–0,01 de media: sin centelleo ni z-fight.\n- En las series de cabina no he visto pop de lotes, nada flotando ni hundido.\n- En `quality=low`, las ventanas rasantes del extremo lejano de la fila 1 de Dōtonbori bajan a astillas de 1–2 px. Con este muestreo no he medido reptado, pero hay riesgo.\n- Los bosquetes se leen como masa, más oscuros que la pradera, y no como recortes.\n- El techo del tren cumple: luma ≈90 frente a la banda blanca ≈194, y el pantógrafo es una silueta oscura y fina.\n- Las juntas y la rejilla de `cabceil` quedan como relieve de bajo contraste, sin ruido.\n\n**Nota: 7.** Lo que bloquea mi 8 es la cordillera al atardecer, que está peor que en la candidata y cuesta cambiar unas constantes. Lo siguen, si son baratos, el bloque de Enoshima y las patas de la torre de Kamakura. Sobre la magnitud: esto no es «otra cosa». Es la candidata con barrio.",
+   "decisiones": [
+    {
+     "punto": 1,
+     "voto": "firmo con condición",
+     "condicion": "La puerta se enmienda a la franja que se puede construir (15–110 u), donde Tokio baja un 19,4 %. En la nota se declara que la llanura de 7–15 u y la llegada quiet a Fukuoka siguen lisas, y su arreglo queda para D2-5 o la siguiente tanda."
+    },
+    {
+     "punto": 2,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 3,
+     "voto": "firmo"
+    },
+    {
+     "punto": 4,
+     "voto": "firmo con condición",
+     "condicion": "Los porcentajes medidos (12,3 % y 6,5 % con el pitch mínimo) se declaran en la nota de versión y la colisión de cámara se abre como deuda con dueño en Game.ts."
+    },
+    {
+     "punto": 5,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 6,
+     "voto": "firmo con condición",
+     "condicion": "Se publica encendido solo como vehículo de las sondas, con el compromiso escrito de Lena (si una sonda suspende por su culpa, el defecto pasa a fabric=off sin revertir código) y `?fabric=off` como primer peldaño en SISTEMAS §9. Además, antes de publicar y si es barato: ningún lote en el cono de vista del landmark de Kamakura (las patas de la torre visibles en kamakura-cab-day-4x3 y en la hoja E) ni el bloque blanco de primer plano en enoshima-exterior-day (zona x 560–800, y 130–370)."
+    },
+    {
+     "punto": 7,
+     "voto": "firmo"
+    },
+    {
+     "punto": 8,
+     "voto": "firmo con condición",
+     "condicion": "El pool vale (1 draw, 0 programas), pero la capa cercana no puede quedar más oscura que lo que la niebla deja delante. Se suben solo las constantes `light` de RIDGE_LAYERS (o `RIDGE_SKY_GAIN`) hasta que la cresta de la capa cercana tenga una luma ≥ 0,75 × la del cielo inmediatamente encima en tokyo-cab-day-4x3, fukuoka-cab-day-4x3 y kiyomizu-exterior-dusk (hoy ≈0,61, ≈0,65 y ≈0,57), y hasta que en kiyomizu-exterior-dusk el matiz de la cresta quede a ≤ 25° del de la banda de niebla (hoy sale oliva contra naranja). Se mantiene «nunca más clara que el cielo». Si no se hace antes de publicar, el defecto es ridge=legacy."
+    },
+    {
+     "punto": 9,
+     "voto": "firmo"
+    },
+    {
+     "punto": 10,
+     "voto": "firmo"
+    },
+    {
+     "punto": 11,
+     "voto": "firmo con condición",
+     "condicion": "Se declara no aplicable porque facadefill sigue de opt-in. Si un día se enciende por defecto, la puerta de contraste ≥ 1,3 entre cara al sol y cara en sombra vuelve a ser exigible en el fotograma de arranque y en fukuoka-cab-day-4x3."
+    },
+    {
+     "punto": 12,
+     "voto": "firmo"
+    },
+    {
+     "punto": 13,
+     "voto": "firmo"
+    },
+    {
+     "punto": 14,
+     "voto": "firmo"
+    },
+    {
+     "punto": 15,
+     "voto": "firmo"
+    },
+    {
+     "punto": 16,
+     "voto": "firmo con condición",
+     "condicion": "Enmiendo mi puerta: el horneado no puede subir ningún rectángulo fuera de la luna (pupitre, paredes, jambas) más de 1/255 sobre legacy, y la franja de la cabecera junto a la luna tiene que subir. Lo he medido en d3c off/on de tokyo-cab-day-4x3: cabecera de 31,8 a 34,2, jambas de 40,8 a 39,6, pupitre 62,3 y 65,5 sin cambio. Cumple. La frase «el máximo cae en el marco» se retira del acta."
+    },
+    {
+     "punto": 17,
+     "voto": "firmo"
+    },
+    {
+     "punto": 18,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 19,
+     "voto": "firmo con condición",
+     "condicion": "Encendidos solo si el panel cierra 14–17 por enmienda, como hago yo con el 16, y la prueba de Lena a 667×375 con quality=low queda escrita en el informe. Si cualquiera queda abierta, se aplica la regla de Sam y van a legacy."
+    },
+    {
+     "punto": 20,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 21,
+     "voto": "no firmo: a legacy",
+     "condicion": "Mantengo el tope de giro de matiz de ≤ 10° del uguisu. Un tinte que no se ve (ΔE 0,9) no justifica ni su fusible encendido ni que se afloje la guarda. cabsky se queda off y D3-2 sale de esta RC sin revertir código."
+    },
+    {
+     "punto": 22,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 23,
+     "voto": "firmo"
+    }
+   ],
+   "bloqueos": [
+    "La cordillera al atardecer está peor que en la candidata. En /Users/clickcom/tokyo-loop/docs/art-0.2.4/after/kiyomizu-exterior-dusk.jpg (zona x 330–480, y 20–50) sale una sierra oliva oscura (cresta ≈104/73/37, luma ≈80) contra una niebla naranja de luma ≈140, más oscura que las torres empañadas que tiene delante. Al mediodía la capa cercana (93/130/140, en /Users/clickcom/tokyo-loop/docs/art-0.2.4/after/tokyo-cab-day-4x3.jpg, x 230, y 216) iguala en valor al tejido a 100 u y aplasta los planos. Se arregla con las constantes `light` de RIDGE_LAYERS en src/game/ridgeLayout.ts:121-125; si no se hace, `ridge=legacy` por defecto.",
+    "Si es barato: el bloque blanco del primer plano de /Users/clickcom/tokyo-loop/docs/art-0.2.4/after/enoshima-exterior-day.jpg (x 560–800) le roba el protagonismo al tren, y el lote de la fila 2 tapa las patas de la torre landmark en /Users/clickcom/tokyo-loop/docs/art-0.2.4/after/kamakura-cab-day-4x3.jpg (x 460–510, y 195–215)."
+   ],
+   "etiqueta": "ninguna",
+   "magnitudPropia": 19.5,
+   "notaDeVersion": [
+    "Release candidate gráfica de 0.2.4, segunda tanda. No es «×4» ni «×3»: las dos sondas del iPhone siguen sin correr.",
+    "Novedades visibles: tejido urbano de baja altura y rótulos de comercio en las fachadas de los distritos de ciudad, cordillera lejana en tres capas, bosquetes en el lado verde, un solo techo de andén en Tokio y un techo gris en el tren con aire acondicionado y un pantógrafo.",
+    "La cabina recibe un horneado por posición y un techo con juntas y rejilla; el cambio es deliberadamente sutil. El tinte de hora en la cabina queda desactivado (?cabsky=on solo para pruebas).",
+    "Si el teléfono se calienta o baja de fotogramas, el primer peldaño es ?fabric=off; la cabina de la candidata se recupera con ?cabbake=legacy&cabceil=legacy&cabsky=off.",
+    "El techo del tren es una corrección ferroviaria, no una mejora de magnitud.",
+    "Pendiente y declarado: suelo liso junto a la valla (7–15 u) y llegada a Fukuoka, verde lima del resto del shitamachi, bloques que en la cámara orbital con el pitch mínimo quedan delante del tren en el 6–12 % del anillo, y las calles (D2-5), que no han entrado."
+   ],
+   "paraLlegarAlX4": [
+    {
+     "idea": "Reencuadre de la cabina, que hay que elevar a Rubén: bajar el pupitre y la cabecera para que la luna ocupe ≥ 65 % del cuadro (hoy ≈40 % en 4:3), o un modo de cabeza adelantada. La mitad del cuadro es idéntica en las 11 poses de cabina: con este peso ninguna mejora de mundo puede doblar la primera mirada.",
+     "queSeVeria": "En las 11 poses de cabina, sobre todo en las 4:3 (tokyo, fukuoka, kamakura, takayama), el mundo pasa de franja a protagonista y todo lo hecho en D2 se ve el doble de grande.",
+     "coste": "0 draws, 0 programas y 0 texturas. Cambian las cotas compartidas de WINDSCREEN y de la cámara: retocar CabInterior, el recorte de lluvia de WindshieldFX y el HUD apaisado. Algún triángulo más de mundo visible, que cabe en el margen de ≈116k.",
+     "vetoQueToca": "No toca ningún veto escrito, pero cambia lo que Rubén aprobó (encuadre y cabina): decide él.",
+     "cuantoSube": "Es la que más mueve: estimo ×1,3–1,5 sobre la mediana en las poses de cabina."
+    },
+    {
+     "idea": "Perspectiva aérea y estructura de valor de verdad, sin «energía neutra»: niebla por distancia más fuerte en los planos lejanos (torres, cordillera y tejido lejano fundiéndose hacia la banda), primer plano más oscuro y contrastado, y una relación sol/sombra ≥ 1,6 en las fachadas (lo que pretendía facadefill, pero empujado). Tres planos de valor legibles en una miniatura en blanco y negro.",
+     "queSeVeria": "Tokio, Nagoya, Fukuoka y Kamakura de día y el CCTV: el cuadro gana profundidad y deja de ser una maqueta gris uniforme. La cordillera queda dentro del aire y no pegada encima.",
+     "coste": "0 draws y 0 programas si se hace con uniforms de atmósfera ya existentes y con las constantes de la paleta de fachadas. Coste de fragmento casi nulo.",
+     "vetoQueToca": "Hay que tener cuidado con el veto del tone mapper (no se toca) y con la puerta de «noche intacta». Exige retirar las condiciones de luma ±3 % de las fachadas.",
+     "cuantoSube": "×1,15–1,25 en las poses de día."
+    },
+    {
+     "idea": "Noche comercial encendida: los kanban y los bajos de los distritos youth y downtown emiten de noche con color saturado y su reflejo en el suelo mojado o la losa (tarjeta aditiva barata, sin bloom). Los bajos grises de Dōtonbori (luma ≈122, persiana plana) pasan a escaparates con rótulo luminoso.",
+     "queSeVeria": "dotonbori-cab-night, nagoya-cab-night, la hoja B de 18:45 y 21:30 y la hoja de cabina nocturna: el plano medio nocturno pasa de cajas pastel a calle japonesa reconocible.",
+     "coste": "+1–2 draws (una malla aditiva fusionada por pool), 0 programas nuevos si se reutiliza el atlas de neón (+0,42 MiB ya pagados) y fragmento aditivo en una franja estrecha.",
+     "vetoQueToca": "Hay que dejar claro que «señales encendidas» se refiere a las ferroviarias y no a los comercios. Choca con mi propia puerta de luma de noche (≤ +10 % en el parabrisas de Nagoya), que habría que enmendar para youth y downtown.",
+     "cuantoSube": "×1,2–1,3 en las poses nocturnas de ciudad; poco en la mediana global."
+    },
+    {
+     "idea": "Variedad de material en el tejido y las torres: 5–6 familias de acabado (azulejo cálido, hormigón, cristal oscuro, chapa) con su color por instancia y remates de cubierta (depósitos, aire acondicionado, carteles de azotea) en la misma malla. Hoy todo es el mismo gris lila con la misma retícula de ventanas.",
+     "queSeVeria": "La hoja exterior de las 30 estaciones (Tokio, Yokohama, Chukagai, Nagoya, Ginza…), el CCTV de Tokio y las cabinas de ciudad: deja de leerse como un muro repetido.",
+     "coste": "0 draws (color por instancia y geometría en los pools existentes), +3–6k tri en los remates, 0 texturas y 0 programas.",
+     "vetoQueToca": "Ninguno. Hay que mantener mi condición anti-patrón (≤ 6 lotes con el mismo par) y que ningún acabado supere en croma al 駅名標.",
+     "cuantoSube": "×1,1–1,15."
+    }
+   ],
+   "comprobado": [
+    "Leídos el informe de integración completo y mis condiciones en acta-diseno-0.2.4-ronda2.md (D2-1 a D2-5) y ronda3.md (D3-1 a D3-3).",
+    "Vistas una a una las trece poses en tres versiones: base-arnes (0.2.3), int/after-rc (candidata publicada) y docs/art-0.2.4/after (integrado). También las hojas C-D-F, E, B y las 30 estaciones exterior, en la publicada y en la integrada.",
+    "Pares d22-off/on de Enoshima: el bloque blanco del primer plano lo trae D2-2. Pares d3c-off/on de tokyo-cab-day-4x3, medidos por rectángulo: cabecera 31,8→34,2, techo 27,2→29,5, jambas 40,8→39,6 y 39,0→38,2, pupitre 62,3 y 65,5 sin cambio.",
+    "Pares d33 en Nagoya y Enoshima: techo del tren con luma ≈90 frente a la banda blanca ≈194; el pantógrafo es oscuro y fino.",
+    "Muestreo de píxeles de la cordillera. Tokio: capa cercana 93/130/140 y siguiente 116/153/171, con el cielo a ≈200. Fukuoka: 118/145/162 frente a la base de torres empañada. Kiyomizu al atardecer: cresta ≈104/73/37 frente a niebla ≈225/120/75. Código revisado en src/game/ridgeLayout.ts:121-125 (light 0,3/0,45/0,62).",
+    "Croma en nagoya-cab-day: franja magenta de los bajos 176/66/121 (S≈0,63), línea amarilla de andén S≈0,52 de media, rótulo lavanda S≈0,28, 駅名標 luma ≈199.",
+    "Prueba de acabado: series de 6 fotogramas a 80 km/h (paso de 0,4267 u por fotograma) en tokyo-platform-cctv, fukuoka, dotonbori y nagoya a 800×370, y de 4 fotogramas en `quality=low` a 667×375 con DSF 1,5 (dotonbori, nagoya, tokyo), con y sin fabric/kanban. En el CCTV fijo, el tejido y el cielo cambian 0,00–0,01 de luma media entre fotogramas: cero centelleo. Sin pop de lotes ni nada flotante. En `quality=low` las ventanas rasantes del extremo lejano de Dōtonbori bajan a 1–2 px. Capturas en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/yui/ser-hi, ser-low y ser-low-off.",
+    "No he abierto la carpeta de la sesión a ciegas ni he tocado el repositorio."
+   ],
+   "defectos": [
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/kiyomizu-exterior-dusk.jpg, zona x 330–480, y 20–50; src/game/ridgeLayout.ts:121-125",
+     "que": "Al atardecer la capa cercana de la cordillera sale como una sierra oliva oscura (luma ≈80) contra una niebla naranja de ≈140, más oscura que las torres empañadas que tiene delante. La perspectiva aérea queda invertida y en la candidata publicada no existía.",
+     "gravedad": "bloquea la publicación"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/tokyo-cab-day-4x3.jpg x 140–240, y 204–222; /Users/clickcom/tokyo-loop/docs/art-0.2.4/after/fukuoka-cab-day-4x3.jpg x 60–140, y 200–215",
+     "que": "Al mediodía la capa cercana de la cordillera (93/130/140) tiene el mismo valor que el tejido a 100 u y más croma que las torres que tiene delante: los planos lejanos se aplastan y se lee como un decorado pegado.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/enoshima-exterior-day.jpg, zona x 560–800, y 130–370 (comparar con /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/int/d22-off/enoshima-exterior-day.png)",
+     "que": "D2-2 pone un bloque blanco en el primer plano de una pose de playa. Es el plano claro más grande del cuadro y le quita protagonismo al tren.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/kamakura-cab-day-4x3.jpg x 460–510, y 195–215; /Users/clickcom/tokyo-loop/docs/art-0.2.4/after/E-parado-y-cctv.jpg, tile «kamakura parado»",
+     "que": "Un bloque de la fila 2 del tejido tapa las patas abiertas de la torre landmark y queda una aguja roja que se lee como campanario.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/nagoya-cab-day.jpg, y 172–176 de x 470 a 690 y en el lado izquierdo",
+     "que": "La franja magenta de los bajos (S≈0,63) recorre ahora todo el horizonte: una línea de 2–3 px con croma igual o mayor que la línea amarilla del andén, que compite con los elementos lineales de la vía.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/yui/ser-low/dot0.png, zona x 300–500, y 200–300",
+     "que": "En `quality=low` a 667×375, las ventanas rasantes del extremo lejano de la fila 1 de Dōtonbori bajan a astillas de 1–2 px. No he visto pop, pero hay riesgo de reptado sin MSAA.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/dotonbori-cab-night.jpg, zona x 115–260 y 600–685, y 188–215",
+     "que": "Los bajos de Dōtonbori de noche son persianas grises planas (luma ≈122) y las ventanas pastel miden dos plantas: se lee como cajas de luz y no como calle comercial.",
+     "gravedad": "siguiente tanda"
+    }
+   ]
+  },
+  {
+   "nombre": "Diego Reyes — Sonido y sincronía con lo que se ve",
+   "nota": 7,
+   "veredicto": "Mi P0 se cumple: `git diff 6679b89..HEAD -- src/audio src/data/paClips.ts src/data/melodies.ts public/audio` sale vacío y no se ha añadido, quitado ni cambiado de disparador ninguna llamada audio.* en Game.ts. Las condiciones de sincronía que pedí están escritas en código y en tests:\n- Conos de visión libre hacia estación (300 u), paso a nivel (260 u) y portal de túnel (150 u), con 0 oclusiones, en test/cityFabric.test.ts:332 y test/groveLayout.test.ts:256.\n- Los rótulos son estáticos y se encienden con uWindowDusk, la misma curva que las ventanas (facadeShader.ts:585).\n- La lluvia sigue mojando el suelo nocturno más oscuro de Nagoya: darkGroundSoak en zoneAmbience.ts:153 es continuo y no salta al escampar; lo prueba test/finishD24.test.ts.\n- El horneado de cabina no sabe de noche, túnel ni hora (test/cabBake.test.ts:328). El oscurecimiento sigue saliendo del mismo multiplicador `room`, alimentado por el mismo tunnelF que recibe audio.setTunnel.\n- La matriz del pantógrafo se escribe en el mismo bucle que la de los coches (TrainConsist.ts:956). El test barre todo el anillo, túnel incluido, con el panhead entre 0 y 0,18 bajo el hilo.\n\nLo que NO he podido comprobar es lo mío de verdad: no he oído nada. Las filas P1 con sonido (anuncio a 260 u con los rótulos ya a la vista en Dōtonbori, «empieza a llover / escampa» en nagoya-cab-night, portal del túnel) siguen sin grabar. El informe lo deja para personas, igual que las sondas.\n\nEn las imágenes la tanda mejora a la candidata publicada en tres poses, y en ninguna de las que miré queda peor:\n- dotonbori-cab-night: los bajos comerciales encendidos llenan el vacío lateral.\n- nagoya-cab-night: el tejido medio llena la llanura y el suelo está más bajo.\n- tokyo-platform-cctv: aparece un frente de calle donde antes había campo.\n\nEn nara-cab-day y en la cabina de 16:9 no distingo la candidata del integrado. Mi problema de oficio crece justo donde la tanda se nota: en Dōtonbori de noche hay ahora una calle entera iluminada a 0–100 u del ojo, sin una persona y sin un solo sonido. Es la deuda de audio por zonas, ahora a la vista.\n\nMi nota es 7 y no 8 porque faltan dos cosas baratas y comprobables. Primera: docs/SISTEMAS-0.2.4.md no tiene sección de D3-1/D3-2 (cabbake, cabceil, cabsky); la asimetría túnel→reverb con τ 0,4 s solo está escrita en el acta, y es justo lo que alguien «arreglará» con un retardo visual. Segunda: las sondas del iPhone tienen que correr con sonido, con mis filas P1 escritas como lista para Rubén. Con eso publico. Etiqueta: ninguna; ni ×4 ni ×3 antes de las sondas con sonido.",
+   "decisiones": [
+    {
+     "punto": 1,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 2,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 3,
+     "voto": "firmo"
+    },
+    {
+     "punto": 4,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 5,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 6,
+     "voto": "firmo con condición",
+     "condicion": "Las dos sondas del iPhone se corren con el sonido activo (no muted) y el PerfLog muestra p95 de f:audio y suma de a:* ≤ candidata publicada + 10 % (mi puerta de D2-1). Si alguna sonda suspende por el tejido, el defecto pasa a fabric=off sin revertir código, como propone el integrador."
+    },
+    {
+     "punto": 7,
+     "voto": "firmo"
+    },
+    {
+     "punto": 8,
+     "voto": "firmo con condición",
+     "condicion": "La cordillera es una silueta sin luz: en un relámpago se queda oscura contra el destello y no cambia ni el instante ni la zona respecto al trueno. Se comprueba con un fotograma de destello con tormenta en el portal de Dōtonbori (en ese mismo fotograma, la cordillera no tapa el portal), adjunto a SISTEMAS §12."
+    },
+    {
+     "punto": 9,
+     "voto": "firmo"
+    },
+    {
+     "punto": 10,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 11,
+     "voto": "firmo"
+    },
+    {
+     "punto": 12,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 13,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 14,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 15,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 16,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 17,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 18,
+     "voto": "firmo con condición",
+     "condicion": "El horneado corre solo en la construcción de CabInterior y nunca dentro de un frame; un test o un grep lo fija (ninguna llamada a bakeCabLight fuera del constructor). Su coste en ms va en la cabecera del PerfLog de la sonda del iPhone para medirlo en el teléfono."
+    },
+    {
+     "punto": 19,
+     "voto": "firmo con condición",
+     "condicion": "Se añade a docs/SISTEMAS-0.2.4.md una sección de D3-1/D3-2. Debe decir que el horneado es estático; que el túnel y la noche oscurecen la cabina con el mismo multiplicador `room`, que lee el tunnelF que va a audio.setTunnel; y que la reverb va 0,4–1,2 s detrás a propósito (setTargetAtTime τ 0,4 s). Nadie añade un retardo visual ni toca ese τ. Mis condiciones (1) y (3) están cumplidas por test/cabBake.test.ts:328 y por el diff de audio vacío. La (2) se sigue del diseño: un horneado estático por el mismo multiplicador da la misma curva salvo una constante (−2,4 %…+0,35 % por pose)."
+    },
+    {
+     "punto": 20,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 21,
+     "voto": "firmo con condición",
+     "condicion": "cabsky queda en opt-in en esta release candidate. Elijan Aiko o Yui la condición de color que prefieran, mis condiciones de sincronía siguen en pie: el mismo tunnelF, sin curva ni copia suavizada, y 0 asignaciones por frame (test/cabSky.test.ts)."
+    },
+    {
+     "punto": 22,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 23,
+     "voto": "me abstengo: no es mi área"
+    }
+   ],
+   "bloqueos": [
+    "docs/SISTEMAS-0.2.4.md no tiene sección de D3-1/D3-2 (cabbake/cabceil/cabsky): falta escribir la sincronía túnel→cabina→reverb (mismo tunnelF, τ 0,4 s del audio, prohibido el retardo visual). Hoy solo vive en el acta y en el mensaje del commit 3e5c1d9.",
+    "Las filas P1 de sincronía con sonido no están grabadas. Tienen que entrar, escritas como lista, en el encargo de las sondas del iPhone, que deben correr con sonido: anuncio a 260 u con los rótulos de Dōtonbori ya a la vista desde ~300 u; nagoya-cab-night «empieza a llover» (el suelo se oscurece cuando empieza el sonido) y «escampa» (sin salto); portal de entrada y de salida del túnel; campana del paso a nivel con la barrera a la vista."
+   ],
+   "etiqueta": "ninguna",
+   "magnitudPropia": 19,
+   "paraLlegarAlX4": [
+    {
+     "idea": "Calle viva de noche, en imagen y en sonido a la vez: siluetas de peatones (sprites fusionados, el LOD que ya existe para pasajeros) a lo largo de la fila 1 del tejido youth/business, y la primera capa de audio por zonas, una base de calle (murmullo, tintineo de comercio) gobernada por la misma AmbienceTrack que ya tiñe el suelo.",
+     "queSeVeria": "dotonbori-cab-night, nagoya-cab-night y tokyo-platform-cctv: la calle que hoy es un decorado encendido y vacío pasa a tener gente. Es la diferencia entre «hay edificios» y «hay ciudad». Y deja de contradecir al oído.",
+     "coste": "Imagen: 1–2 draws instanciados, ~6–10k tri (cartas de 2 tri por figura), 0 texturas nuevas si se reutiliza el atlas de pasajeros, 0 programas. Audio: 1 bucle .m4a por familia (≈3 ficheros, ~300 KB en la precarga) y un nodo de ganancia; p95 de a:* ≤ +10 %.",
+     "cuantoSube": "+1,5 a +2 en las tres poses nocturnas de ciudad; mediana +0,5 a +1.",
+     "vetoQueToca": "Mi propio P0 (audio por zonas fuera de este ciclo): lo levanto yo para la cuarta reunión si imagen y sonido entran en el MISMO paquete y con el mismo fusible. La regla 5 de art021Contract (personaje 3D ≤ 6 draws / 10k tri) aplica al LOD de cerca."
+    },
+    {
+     "idea": "Suelo mojado que refleja el neón: cartas aditivas estiradas en vertical bajo cada rótulo y cada ventana encendida de la fila 1, con su intensidad atada a la misma wetness que ya gobierna darkGroundSoak (empieza y acaba con el sonido de la lluvia).",
+     "queSeVeria": "Todas las poses nocturnas con lluvia (nagoya y dotonbori de noche, hoja C-D-F): el asfalto negro se vuelve un espejo de colores. Es el plano más «Japón de noche» que puede dar el juego y hoy no existe.",
+     "coste": "1 draw (las GlowCards que ya existen, con otra instancia), ~3–5k tri, 0 texturas (atlas de neón), 0 programas; fragmentos aditivos en la mitad baja del parabrisas: vigilar el p95 de la sonda nocturna.",
+     "cuantoSube": "+2 en las poses nocturnas con lluvia, +0,5 en la mediana: solo se ve de noche y con lluvia.",
+     "vetoQueToca": "Ninguno de los escritos: no son señales ferroviarias encendidas ni tocan el tone mapper. Su fusible (?wetglow=off) sería el primer peldaño de la escalera C2 si la sonda nocturna suspende."
+    },
+    {
+     "idea": "Bajar la lente de cabina en 4:3 y 16:10 de 68° a ~60° (lo que ya hace el móvil apaisado), con ?frame=legacy para volver. La cabina ocupa medio cuadro y es idéntica antes y después: más mundo en el parabrisas multiplica todo lo que ya se ha hecho fuera.",
+     "queSeVeria": "Las nueve poses de cabina: el tejido, los rótulos y los bosquetes pasan de ser una franja a llenar el cuadro, y la cabina deja de dominar la primera mirada.",
+     "coste": "0 draws, 0 tri, 0 texturas, 0 programas; algo más de relleno de pantalla con mundo y menos con cabina; revisar que el binnacle y el 駅名標 no se salgan del cuadro.",
+     "cuantoSube": "+1 a +1,5 en la mediana, por ser la única que toca nueve de trece poses.",
+     "vetoQueToca": "Ninguno técnico; necesita la firma de Rubén sobre el encuadre que aprobó (pregunta de una línea ya escrita en el acta de la ronda 3)."
+    },
+    {
+     "idea": "Rellenar la franja de 7–15 u junto a la valla, que hoy es el 51–64 % del suelo liso: canaletas de cable, matorral bajo y postes de señal pintados, en una malla fusionada por tramo y sin altura que tape nada.",
+     "queSeVeria": "tokyo-platform-cctv, fukuoka-cab-day-4x3 y nara-cab-day: desaparece el césped de maqueta del primer plano, lo primero que delata el juego en una captura.",
+     "coste": "1–2 draws, ~10–15k tri, 0 texturas (colores de vértice), 0 programas; los conos de visión de estación, paso a nivel y portal se aplican igual que en el tejido.",
+     "cuantoSube": "+1 en las poses de día con llanura; mediana +0,5.",
+     "vetoQueToca": "El acta prohibió construir en 7–15 u: hay que enmendar esa prohibición limitando la altura (≤ 1,2 m) para que no toque ni el gálibo ni la visión de señales."
+    }
+   ],
+   "comprobado": [
+    "git diff 6679b89..HEAD -- src/audio src/data/paClips.ts src/data/melodies.ts public/audio: vacío (P0 cumplido)",
+    "git diff 6679b89..HEAD -- src/game/Game.ts: ninguna línea audio.* añadida, quitada ni cambiada; solo cambian el suelo nocturno/tono, el beforeRender de los bosquetes y el import de CONTACT_WIRE_Y",
+    "zoneAmbience.ts:136-187: darkGroundSoak mantiene la caída de albedo por lluvia sobre el suelo nocturno más oscuro, es continuo y no salta al escampar; test/finishD24.test.ts lo ejerce",
+    "Ground night lookahead de 300 u solo desde cabina (zoneAmbience.ts:593): hoy no choca con ningún sonido porque no hay audio por zonas; el día que lo haya tiene que decidir si comparte ese lookahead",
+    "test/cityFabric.test.ts:332 y test/groveLayout.test.ts:256: conos de estación 300 u, paso a nivel 260 u y portal 150 u con 0 oclusiones",
+    "facadeShader.ts:585: los rótulos solo dependen de uWindowDusk, sin tiempo, parpadeo ni barrido",
+    "test/cabBake.test.ts:328: el horneado no conoce noche, túnel ni hora; CabInterior.ts:381-421: el multiplicador de cabina usa el tunnelFactor que manda Game, sin curva propia",
+    "TrainConsist.ts:956: la matriz del pantógrafo se escribe en el mismo bucle que la del coche; test/trainRoof.test.ts:147 barre el anillo y el túnel; flicker2.json de la revisión D3-3: área del panhead estable hasta la entrada al túnel",
+    "Pares candidata/integrado mirados: dotonbori-cab-night, nagoya-cab-night, tokyo-platform-cctv, nara-cab-day; además enoshima-exterior-day integrado, la hoja B integrada y tunnel-entry-exterior--on de D3-3",
+    "docs/SISTEMAS-0.2.4.md:423 ya incluye la nota «la calle llena sigue muda»; no existe sección D3-1/D3-2"
+   ],
+   "defectos": [
+    {
+     "donde": "docs/SISTEMAS-0.2.4.md (no hay §15; las secciones acaban en §14 D3-3)",
+     "que": "Faltan cabbake/cabceil/cabsky y la regla de sincronía túnel→cabina→reverb (mismo tunnelF, τ 0,4 s en AudioEngine, prohibido el retardo visual). Sin documentar, la asimetría parece un error y alguien la «arreglará».",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/dotonbori-cab-night.jpg, mitades izquierda y derecha del parabrisas (x 110–360 y 460–690, y 110–215)",
+     "que": "Un frente de calle entero iluminado a 0–100 u del ojo, sin una persona y sin sonido. Comparado con la candidata (/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/int/after-rc/dotonbori-cab-night.jpg), la imagen gana, pero la falta de audio por zonas se hace mucho más visible. Es deuda declarada, no una regresión.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/panel-equipo/informe-integracion-tanda2.md §5",
+     "que": "Las filas P1 de sincronía con sonido (anuncio a 260 u, lluvia en nagoya-cab-night, portal, campana del paso a nivel) no se han grabado. Están en el acta como puerta de D2-1, D2-2 y D2-4 y siguen pendientes; tienen que viajar en el encargo de las sondas del iPhone.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "src/game/zoneAmbience.ts:593 (groundNightAt con GROUND_NIGHT_LOOKAHEAD 300 u)",
+     "que": "Desde cabina, el suelo de Nagoya se oscurece 300 u antes de que el ojo entre en su zona. Hoy no hay sonido de zona con el que chocar; el día que exista audio por zonas debe usar el mismo muestreo o la noche se verá antes de oírse.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "notaDeVersion": [
+    "La calle llena sigue muda: el tejido urbano, los rótulos y los bajos comerciales encendidos no tienen sonido propio. El audio por zonas es deuda declarada, no un olvido.",
+    "Esta tanda no toca el sonido: ni instrumentos, ni avisos, ni melodías, ni cuándo suenan.",
+    "La cabina se oscurece en el túnel en el mismo instante que antes; la reverberación la sigue con medio segundo de retraso a propósito, como una sala.",
+    "Ninguna etiqueta ×4 ni ×3: las dos sondas del iPhone todavía no se han corrido, y tienen que correrse con el sonido activo.",
+    "Aviso a Rubén: en la sonda, escucha la llegada a Dōtonbori de noche (el anuncio tiene que sonar con la estación ya a la vista) y deja empezar y parar la lluvia en Nagoya de noche (el suelo se oscurece cuando empieza a sonar y no da un salto al escampar)."
+   ]
+  },
+  {
+   "nombre": "Haruto Endo",
+   "nota": 7.5,
+   "veredicto": "Esta tanda se puede publicar como release candidate. No hay nada ferroviariamente falso y corrige un error que se veía: el tren eléctrico ya no circula bajo el hilo con el techo verde y vacío. En int/d33-on/enoshima-exterior-day.png y en nagoya-exterior-stop.png hay un solo pantógrafo シングルアーム sobre el bogie trasero del coche M, con el codo hacia ese extremo. El aire acondicionado es 分散式, bajo y hacia dentro de los bogies, y el techo es gris ねずみ. Es lo que firmé. El tejido es honesto: Kioto sigue bajo (kiyomizu-cab-day sin bloques; fushimi con fila 1 de 2 a 4 plantas, fijado en cityFabricLayout.ts:123). Las calles terminan en la valla y las líneas de visión a 250 m y a los 踏切 están en test. Los pseudo-glifos son rectángulos y barras paralelas, sin un solo trazo que parezca kanji roto (lo he ampliado en Dōtonbori a 2x). La cabecera de cabina tiene 室内灯 apagado y una ラインデリア de lamas paralelas al eje: se lee como un EMU, no como un autobús. Pero no la publico con orgullo, por dos motivos. (1) Es casi invisible. Donde de verdad cambia la primera mirada es en Dōtonbori de noche (fila 1 con frente de calle), en la CCTV de Tokio y en el día de Nagoya. Susukino, Nara, Takayama y Fukuoka quedan prácticamente iguales que en la candidata. En el escaparate que pedí (dotonbori-cab-night) no se ve ni un rótulo por la regla de «energía ≤ ventanas». (2) En kiyomizu-exterior-dusk la cordillera nueva sale más oscura (luma 104) que las torres veladas que tiene delante (138). Es perspectiva aérea invertida y se lee como un recorte de cartón en la pose canónica del crepúsculo. En la candidata ahí había una silueta velada correcta. Nada de esto es ×4: estimo unos 19 sobre 10.",
+   "decisiones": [
+    {
+     "punto": 1,
+     "voto": "firmo",
+     "condicion": "La franja de 7 a 15 u la prohíbe la propia acta (en parte por mis líneas de visión). Acepto el −19,4 % en la franja alcanzable como cifra honesta. No se enmienda a la baja: se anota."
+    },
+    {
+     "punto": 2,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 3,
+     "voto": "firmo",
+     "condicion": "Se redacta como «182 tri menos en todas las poses, 13 pinos no plantados, dados intactos», no como «idéntica»."
+    },
+    {
+     "punto": 4,
+     "voto": "firmo con condición",
+     "condicion": "El 12,3 % / 6,5 % con bloque delante del tren con pitch mínimo va escrito en SISTEMAS §9 y en la nota de versión, y la colisión de cámara de Game.ts entra como deuda con dueño. No bloquea la RC."
+    },
+    {
+     "punto": 5,
+     "voto": "firmo",
+     "condicion": "La cota de la fórmula de las casas queda fijada por el test (ya lo está). Así no hay un 60 a ojo que se pueda desincronizar."
+    },
+    {
+     "punto": 6,
+     "voto": "firmo con condición",
+     "condicion": "Se publica encendido solo si en SISTEMAS §9 y en el aviso a Rubén queda escrito que, si una sonda suspende por el tejido, el defecto pasa a fabric=off sin revertir código, y que ?fabric=off es el primer peldaño de la escalera C2."
+    },
+    {
+     "punto": 7,
+     "voto": "firmo con condición",
+     "condicion": "Se enmienda el acta nombrando pine-foliage, canopy-cards (D2-3) y pine-trunks (D2-2) como cambios autorizados. El recuento de instancias se comprueba: en D2-3, igual que en la RC para los dos grupos (solo cambia la geometría: cono asentado y copa cerrada); en D2-2, exactamente −13 pinos. Se verifica con __semanticDiff y el recuento por tagGroup en el commit de la enmienda."
+    },
+    {
+     "punto": 8,
+     "voto": "firmo con condición",
+     "condicion": "Vale como «mismo pool» (1 draw, 0 programas). Pero en after/kiyomizu-exterior-dusk.jpg la capa más cercana de la cordillera (x 340–400, y 28–43, luma media 104) no puede quedar más oscura que la torre velada de delante (x 398–423, luma 138): exijo luma ≥ 0,9 × la de la torre. Si no sale con un valor de paleta en ridgeShade, se anota como deuda del cielo para la siguiente tanda. No apago ridge por esto."
+    },
+    {
+     "punto": 9,
+     "voto": "firmo",
+     "condicion": "El contrato real queda en el test: oclusiones a cero contadas por el builder, 3 px y 261 copas. Lo mío (屋敷林 al norte y oeste de la casa, ningún bosquete delante de un santuario ni a menos de 20 u del andén) ya está en groveLayout.test.ts."
+    },
+    {
+     "punto": 10,
+     "voto": "firmo",
+     "condicion": "Solo aparece en un peldaño de emergencia (air=legacy). Se anota en la escalera C2 como efecto conocido."
+    },
+    {
+     "punto": 11,
+     "voto": "firmo",
+     "condicion": "facadefill se queda opt-in y la puerta de contraste vano/muro en susukino-cab-day se declara no aplicable mientras siga apagado. Si algún día se enciende, la puerta vuelve entera."
+    },
+    {
+     "punto": 12,
+     "voto": "firmo",
+     "condicion": "Opción (a): columnas en paleta fría. La (b), pared completa, solo con prueba a ciegas y otra revisión mía de glifos."
+    },
+    {
+     "punto": 13,
+     "voto": "firmo",
+     "condicion": "Los landmarks horneados (estación de ladrillo, templos, castillos) NO deben llevar rótulo comercial: es correcto y así se queda, con un test que lo impida. Los bloques de autor de Susukino y Nishiki (錦市場 y la calle de neón de Sapporo) son los dos sitios de Japón que más rótulos llevan: van a la siguiente tanda en ArtPass021, con las mismas reglas (a)–(e) y mi revisión."
+    },
+    {
+     "punto": 14,
+     "voto": "firmo",
+     "condicion": "1,54 / 1,59 frente a 1,6 no se distingue a simple vista. La puerta de Aiko se enmienda a ≥ 1,5 si ella lo acepta. Si no, manda su voto."
+    },
+    {
+     "punto": 15,
+     "voto": "firmo",
+     "condicion": "Gana la legibilidad del tablero que pide Lena, y va en el mismo sentido que mi 防眩 (tope 1,15 × legacy en cabBake.test.ts:258). La puerta de Aiko se retira por incompatible."
+    },
+    {
+     "punto": 16,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 17,
+     "voto": "firmo",
+     "condicion": "Las caras que nunca entran en el cuadro frontal se quedan en legacy, con test que lo fije (cabBake.test.ts:292). La cabecera cuadra sobre su propia media."
+    },
+    {
+     "punto": 18,
+     "voto": "firmo con condición",
+     "condicion": "El PerfLog de las dos sondas del iPhone registra los ms del horneado de cabina. Si en el teléfono pasa de 5 ms, cabbake pasa a legacy por defecto sin revertir código."
+    },
+    {
+     "punto": 19,
+     "voto": "firmo",
+     "condicion": "cabbake y cabceil quedan encendidos en la RC porque es el vehículo de las sondas, con ?cabbake=legacy&cabceil=legacy escrito como peldaño. Lo que veo en la cabecera (int/d3c-on/tokyo-cab-day-4x3.png) no lee como lámpara encendida ni como reflejo."
+    },
+    {
+     "punto": 20,
+     "voto": "firmo",
+     "condicion": "La asimetría es correcta: el techo de un 乗務員室 real no es simétrico. El 室内灯 apagado va a un lado (difusor a +10 % como mucho, CabInterior.ts:131) y la ラインデリア de 4 lamas paralelas al eje al otro. En pantalla las lamas fugan hacia el punto de fuga de la vía, como deben. La lista de piezas está en cabBake.test.ts:343 y no hay asideros, ventilador ni texto."
+    },
+    {
+     "punto": 21,
+     "voto": "firmo con condición",
+     "condicion": "Elijo el guard de matiz ≤ 10° de Yui y el paquete se queda opt-in (?cabsky=on). Se retira la puerta ΔE ≥ 3 de Aiko por incompatible. Mis condiciones (rumbo, túnel a 0, noche ≤ 0,036) siguen en cabSky.test.ts. No se presenta como mejora."
+    },
+    {
+     "punto": 22,
+     "voto": "firmo",
+     "condicion": "Comprobado en int/d33-on/enoshima-exterior-day.png y nagoya-exterior-stop.png, y en TrainConsist.ts:291-300. Hay un solo pantógrafo de brazo único en el coche central (CAR_COUNT/2), en z = −BOGIE_Z, con facing −1 (el codo hacia el extremo trasero), gris oscuro y sin emisión. El aire está a ±1,6 y ±3,9 m, hacia dentro de los bogies (±6,1 m), y sobresale 0,28 m, por debajo del tope de 0,35. El hilo queda dentro de ±0,55 de la pletina en todo el anillo (trainRoof.test.ts:184)."
+    },
+    {
+     "punto": 23,
+     "voto": "firmo",
+     "condicion": "0x5c6066 es un gris ferroviario oscuro y verosímil para bogies de serie JR. Un segundo material solo por el bogie no justifica un programa nuevo."
+    }
+   ],
+   "bloqueos": [
+    "kiyomizu-exterior-dusk: la cordillera nueva sale más oscura (luma 104) que las torres veladas que tiene delante (luma 138), y en la candidata esa zona era una silueta velada correcta. En esa pose es peor que la candidata. Se comprueba en /Users/clickcom/tokyo-loop/docs/art-0.2.4/after/kiyomizu-exterior-dusk.jpg (x 340–400, y 28–43) frente a /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/int/after-rc/kiyomizu-exterior-dusk.jpg.",
+    "El paquete de rótulos no se ve en su propio escaparate: en dotonbori-cab-night no se lee ni un kanban desde la cabina (/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/haruto/cap/doto-cab-night.png). No bloquea publicar, pero sí mi orgullo.",
+    "Ninguna sonda del iPhone ha corrido sobre el build integrado (tejido +22k tri en la peor pose, horneado de cabina sin medir en teléfono)."
+   ],
+   "etiqueta": "ninguna",
+   "magnitudPropia": 19,
+   "paraLlegarAlX4": [
+    {
+     "idea": "Neón de verdad en los distritos youth de noche: 袖看板 (cajas de rótulo SALIENTES, perpendiculares a la fachada, que se escorzan desde la cabina en lugar de ser una capa plana) y paredes de rótulos con emisión por encima de la de las ventanas, solo en Dōtonbori, Shinsekai, Susukino, Fukuoka (Nakasu) y Kabukichō-tipo. Se levanta la regla «nunca más energía que las ventanas que tapa» solo para esa familia.",
+     "queSeVeria": "dotonbori-cab-night, nagoya-cab-night y la hoja nocturna de 30 estaciones (Dōtonbori, Shinsekai, Susukino, Chūkagai, Fukuoka). Se pasa de un polígono de oficinas con ventanas a una calle de neón japonesa a la primera mirada.",
+     "coste": "Un pool instanciado de cajas en el programa de fachada (+1 draw, ~6–8k tri en el anillo), reutilizando el atlas de neón ya pagado (0 MiB nuevos), 0 programas. Más fragmentos en la mitad superior del cuadro de noche: luma +10–15 % en esas poses.",
+     "vetoQueToca": "La puerta de energía de Diego / acta D2-1 y la luma nocturna ±3 % de Sam. Señales encendidas: ningún rojo ni verde puro por debajo de 6 m ni a menos de 20 u de la vía, que se confunda con un aspecto de señal (ya hay un halo verde a altura de señal en nagoya-cab-night que viene de la RC).",
+     "cuantoSube": "En las 3–4 poses nocturnas youth, de 10 a 13–15. En la mediana de las 13, +1 a +1,5."
+    },
+    {
+     "idea": "Encuadre de cabina: bajar la lente en 4:3 y 16:10 de 68° a ~60°, como ya hace el móvil apaisado, para que el parabrisas pase del ~40 % al ~50 % del cuadro. Con ?frame=legacy para volver.",
+     "queSeVeria": "Las 10 poses de cabina de las 13. Todo lo que añadimos (tejido, rótulos, cordillera, verde) gana un 25 % de superficie y la losa oscura de la cabecera deja de ser media imagen.",
+     "coste": "0 draws, 0 tri, 0 texturas, 0 programas. Lo que cuesta es revisar windscreenNdc, el recorte de lluvia y la legibilidad de los instrumentos en 4:3.",
+     "vetoQueToca": "No es un veto técnico: lo decide Rubén porque cambia qué instrumentos se ven. Lena exige que el tope salga de los rects reales del HUD y de la safe-area.",
+     "cuantoSube": "Es lo que más mueve: +2 a +3 en la mediana. Es el techo estructural que ya señalamos en las rondas 2 y 3."
+    },
+    {
+     "idea": "El primer plano ferroviario, que ocupa el tercio inferior del parabrisas en todas las poses de cabina: 架線柱 con ビーム y 碍子 en vez del poste suelto, canaleta de cables (トラフ) a un lado de la vía, 地上子 ATS entre carriles al llegar a estación, hombro de balasto con su talud, y brillo de cabeza de carril.",
+     "queSeVeria": "Las 10 poses de cabina y la CCTV. Lo que hoy parece una maqueta de vía pasa a leerse como línea de JR a la primera mirada, que es lo que un jugador japonés reconoce antes que una fachada.",
+     "coste": "Tres pools instanciados (+3 draws, ~15–20k tri), 1 textura pequeña de balasto o トラフ (<0,5 MiB), 0 programas nuevos si va en materiales existentes.",
+     "vetoQueToca": "«Reescribir la catenaria» está vetado: las vigas y los aisladores tienen que ir como pieza añadida al poste existente sin mover CONTACT_WIRE_Y ni el hilo, con test de semántico. Señales encendidas: el 地上子 es pasivo, sin luz.",
+     "cuantoSube": "+1 a +1,5 en la mediana, porque se ve en casi todas las poses."
+    },
+    {
+     "idea": "Perspectiva aérea y hora: la cordillera y el horizonte lejano toman el color de la bruma de su hora (en el crepúsculo, más clara y cálida que lo que tienen delante, nunca más oscura), y el alba se distingue del crepúsculo (defecto anotado por Lena).",
+     "queSeVeria": "kiyomizu-exterior-dusk, la hoja B de horas (Nagoya y Takayama) y nara/takayama de día. Profundidad de paisaje japonés en capas (山並み velados) en lugar de recortes.",
+     "coste": "Parámetros de paleta en ridgeShade y atmosphere.ts. 0 draws, 0 tri, 0 programas si usa el uniform de horizonte ya existente.",
+     "vetoQueToca": "Cambiar el tone mapper (vetado: no se toca) y la regla de que cielo y niebla comparten espacio de color.",
+     "cuantoSube": "+0,5 a +1. Sobre todo quita un «peor que la candidata» en la pose del crepúsculo."
+    }
+   ],
+   "comprobado": [
+    "Techo del tren: pares off/on en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/int/d33-off|d33-on (enoshima-exterior-day, nagoya-exterior-stop), ampliación a 3x en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/haruto/eno-roof-on.png, kiyomizu-exterior-dusk y kiyomizu-platform-day del ingeniero, y la hoja de 30 estaciones exterior integrada.",
+    "Código del techo: /Users/clickcom/tokyo-loop/src/game/TrainConsist.ts:158-310 (ROOF_COLOR, PANTOGRAPH car, z, facing, stripHalfW, ac.fromCentre, maxRise) y test/trainRoof.test.ts (holgura de 0 a 0,18, hilo dentro de la pletina, ningún aire en el bogie del pantógrafo).",
+    "Cabina: int/d3c-off frente a d3c-on (tokyo y takayama en 4:3), cabecera ampliada en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/haruto/ceil-pair.png. Lista de piezas en test/cabBake.test.ts:343-352 y albedo del difusor en src/game/CabInterior.ts:124-137.",
+    "Rótulos: capturas propias a DSF 2 de Dōtonbori (andén de día y cabina de noche), Shinsekai de noche, Kiyomizu, Fushimi y Ginza de día en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/haruto/cap/, con recortes z-doto-left.png y z-doto-right.png. Glifos: solo bloques y dos barras. Ni bermellón con blanco ni rojo con dorado. Tests en facadeKanban.test.ts:188-300.",
+    "Tejido: pares candidata/integrado de tokyo-cab-day-4x3, tokyo-platform-cctv, nagoya-cab-day, nagoya-cab-night, dotonbori-cab-night, susukino, nara y fukuoka (aceptacion/haruto/pair-*.jpg). Kioto bajo en cityFabricLayout.ts:120-123 y 535-537. Tests de líneas de visión, 踏切 y calles en fondo de saco en test/cityFabric.test.ts:332 y 439.",
+    "Cordillera frente al Fuji: pares D2-3 fuji-nagoya-cab, fuji-fushimi-platform y fuji-dotonbori-cab (el Fuji sigue único y visible), test ridgeLayout.test.ts:200. Luma medida con ffmpeg en after/kiyomizu-exterior-dusk.jpg: cordillera 104, torre velada 138, bruma 145.",
+    "Hoja nocturna de 30 estaciones, candidata frente a integrado (aceptacion/haruto/sheet-n-pair.png). La barra roja de Nagoya, el halo verde y el punto azul de Fushimi ya estaban en la candidata: no los introduce esta tanda.",
+    "Cuña naranja: clasificada como banco de viajeros y repintada, no borrada (acta ronda 2, línea 414), como pedí."
+   ],
+   "defectos": [
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/kiyomizu-exterior-dusk.jpg, cordillera en x 330–480, y 15–50 (frente a int/after-rc/kiyomizu-exterior-dusk.jpg)",
+     "que": "La cordillera nueva queda más oscura y saturada (luma 104) que las torres veladas que tiene delante (138): perspectiva aérea invertida y silueta de cartón. En esa pose es peor que la candidata.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/haruto/cap/doto-cab-night.png, fachadas de la fila 1 a ambos lados (x 225–450 y 1020–1375)",
+     "que": "En la pose de escaparate de los rótulos no se ve ningún kanban desde la cabina de noche: la regla de energía los apaga. Dōtonbori de noche se lee como un polígono de oficinas.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/haruto/z-doto-left.png (de cap/doto-plat-day.png, x 85–210, y 195–350)",
+     "que": "La columna tategaki dobla la arista de la torre y se ve translúcida, con las ventanas transparentándose a través. Parece una calcomanía, no un rótulo montado. Mejor un 袖看板 saliente o una columna en una sola cara.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/nagoya-cab-night.jpg (halo verde en x≈570, y≈160) y la celda de Nagoya de 30-estaciones-cabina-noche.jpg (barra roja vertical al final del andén)",
+     "que": "Hay luz verde y roja a altura de señal junto a la vía: se lee como aspectos de señal, que están vetados. Ya estaban en la candidata; esta tanda no los introduce.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/susukino-cab-day.jpg (todo el cuadro)",
+     "que": "Susukino, el barrio de neón de Sapporo, sigue sin un solo rótulo porque los bloques de autor de ArtPass021 no llevan kanban (punto 13).",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/30-estaciones-exterior.jpg, celdas de Takayama y Kanazawa (borde superior)",
+     "que": "Desde la órbita, los bosquetes se leen como una fila de cúpulas verde oscuro saturado, más seto de cartón que 雑木林 o 屋敷林.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "notaDeVersion": [
+    "Esta release candidate no es «×4». La prueba a ciegas midió ×1,8 sobre 0.2.3 y esta tanda se nota en media docena de poses; ningún texto ni pantalla dice «×4».",
+    "El techo del tren es una corrección ferroviaria, no una mejora de magnitud: techo gris, aire acondicionado 分散式 y un solo pantógrafo de brazo único sobre el bogie trasero del coche central, que ahora sí toca el hilo. ?trainroof=off devuelve el de la candidata.",
+    "El tejido urbano entre la valla y las torres va encendido por defecto porque esta RC es el vehículo de las sondas del iPhone. Si una sonda suspende por su culpa, pasa a apagado sin revertir código; ?fabric=off es el primer peldaño.",
+    "Los rótulos de fachada son pseudo-glifos sin texto real ni marcas: no hay nada que traducir. Ninguno es una señal.",
+    "La cabina horneada por posición y la fabricación del techo (室内灯 apagado, ラインデリア, juntas y tapa) van encendidas; ?cabbake=legacy&cabceil=legacy vuelven a la candidata. El tinte de hora de cabina queda opt-in (?cabsky=on).",
+    "Nada de esta tanda se ha medido en un teléfono: el coste de escritorio no certifica un iPhone.",
+    "Para Rubén: la pregunta del encuadre sigue abierta. ¿Bajamos la lente de cabina en 4:3 y 16:10 de 68° a ~60° (con ?frame=legacy para volver)? Es lo único que movería la mediana de verdad sin coste de GPU."
+   ]
+  },
+  {
+   "nombre": "Lena Vogt",
+   "nota": 7,
+   "veredicto": "Se puede publicar como release candidate en la URL de siempre. Desde mi aspecto, ni lo legible ni lo funcional ha empeorado, pero a tamaño de teléfono la tanda casi no se ve. Hice capturas propias a 667×375, DSF 1,5, ?quality=low, con el HUD en siete aproximaciones (Nagoya 13:00, Dōtonbori 21:30, y Tokio, Fukuoka, Susukino, Nara y Kamakura a las 10:30). Las comparé con ?fabric=off y con ?cabbake=legacy&cabceil=legacy. En las 7 localizo la vía y la estación a la primera, con y sin tejido. Es una sola observadora, no mi protocolo de ≥10. Ningún rótulo de fachada compite con la señalética: el 駅名標 verde/blanco, el NEXT ámbar y el cartel 250 siguen siendo lo más saliente de su zona. Los paneles de Dōtonbori son pastel, sin tonos de señal, y la paleta pasa el test ΔE2000 ≥ 15. La cabina horneada no le quita contraste a nada que se lea. Medí la luminancia relativa bajo los rectángulos del HUD: reloj, TIMETABLE, ON BOARD, palanca y chip de estación varían ≤ 0,5 % entre horneado y legacy, y el texto blanco sigue a ~7:1. La única zona que se aclara (+9–11 %) es la franja de cabecera entre la tira superior y la luna, que sigue casi negra (L≈0,017) y no lleva texto. El contraste de esferas, testigos y NEXT a 667 low es idéntico (final-667.json, low667.json). En vertical y en apaisado, la fabricación del techo queda como una sola línea fina bajo la tira del HUD. No centellea porque la cabina va fija a la cámara (no hay balanceo en el código). En exterior a 667 low, el pantógrafo tiene ~2 px de brazo. En la serie de 600 fotogramas (flicker2.json) se parte en 170, pero las tiras muestran que son los postes de catenaria cruzando por delante, no reptado. Doy por cumplida mi condición de D3-3. Hay tres cosas peores que en la candidata, ninguna bloqueante. En enoshima-exterior-day un bloque del tejido ocupa el tercio derecho del primer plano. En Kamakura el tejido tapa el pie del hito rojo. En Dōtonbori la banda blanca de bajos toca el borde superior del cartel 250, aunque se sigue leyendo. Sobre mi puerta (punto 6) acepto la propuesta del integrador. La RC es el vehículo de las sondas, y una PWA instalada no admite fusibles. Pero «release candidate» no es «main final»: 0.2.4 no se cierra ni va a tiendas hasta que las dos sondas corran sobre este commit. No pongo un 8 porque «con orgullo» exige que se vea, y en el teléfono esta tanda vale ×1,0–×1,05.",
+   "decisiones": [
+    {
+     "punto": 1,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 2,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 3,
+     "voto": "firmo"
+    },
+    {
+     "punto": 4,
+     "voto": "firmo con condición",
+     "condicion": "La nota de versión dice que la cámara exterior, con el pitch mínimo, puede quedar tapada por un bloque en ~12 % del anillo. La colisión de cámara con el tejido en Game.ts queda como tarea con dueño para la siguiente tanda. Se añade enoshima-exterior-day (bloque en primer plano, tercio derecho) como pose de regresión."
+    },
+    {
+     "punto": 5,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 6,
+     "voto": "firmo con condición",
+     "condicion": "fabric sale ENCENDIDO solo como release candidate. 0.2.4 no se declara final ni se empaqueta para tiendas hasta que las dos sondas (nocturna y de mediodía) hayan corrido sobre este commit. Si una suspende, se repite en Safari (no instalada) con ?tester=1&fabric=off. Si con eso pasa, GFX_DEFAULTS.fabric = false sin revertir código, en el commit siguiente. Las dos lecturas se apuntan en certificacion-movil-0.2.4 con versión y commit. Mi prueba de 3 s con observadores sigue pendiente y no se da por pasada con mi mirada única."
+    },
+    {
+     "punto": 7,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 8,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 9,
+     "voto": "firmo"
+    },
+    {
+     "punto": 10,
+     "voto": "firmo"
+    },
+    {
+     "punto": 11,
+     "voto": "firmo"
+    },
+    {
+     "punto": 12,
+     "voto": "firmo"
+    },
+    {
+     "punto": 13,
+     "voto": "firmo"
+    },
+    {
+     "punto": 14,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 15,
+     "voto": "firmo"
+    },
+    {
+     "punto": 16,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 17,
+     "voto": "firmo"
+    },
+    {
+     "punto": 18,
+     "voto": "firmo con condición",
+     "condicion": "Durante la sonda del iPhone se registra en el PerfLog (o en la consola de tester) el tiempo de horneado de la cabina al construir. Si supera 50 ms en el teléfono, se anota como deuda de arranque. No cuenta como fallo de frame, porque solo ocurre una vez."
+    },
+    {
+     "punto": 19,
+     "voto": "firmo con condición",
+     "condicion": "cabbake y cabceil siguen encendidos por defecto. Mis puertas de D3-1 están cumplidas: contraste de instrumentos idéntico a 667 low y fondo de los paneles HUD ±0,5 % (lo medí). La de centelleo de cabceil no aplica, porque la cabina va fija a la cámara. Condición: que SISTEMAS-0.2.4 lo escriba con las cifras (paneles HUD ±0,5 %, texto blanco ≈7:1, instrumentos idénticos en low667) para que no quede como puerta abierta."
+    },
+    {
+     "punto": 20,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 21,
+     "voto": "firmo con condición",
+     "condicion": "cabsky sigue de opt-in. Si algún día se enciende por defecto, manda el guard de matiz de Yui (≤10°) y no el ΔE ≥ 3, y antes se pasan mis condiciones 1–3 de D3-2: Δluma por frame ≤ 1 % en la boca del túnel, contraste deutan/protan de testigos y NEXT ≥ cabsky=off, y ningún estilo del HUD lee el tinte."
+    },
+    {
+     "punto": 22,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 23,
+     "voto": "me abstengo: no es mi área"
+    }
+   ],
+   "bloqueos": [
+    "Mi 8 exige que la tanda se vea a tamaño de teléfono. En mis siete capturas a 667×375 low con HUD, la diferencia con ?fabric=off solo se nota a la primera en Dōtonbori de noche y algo en Nagoya. En el resto hay que buscarla (ver /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/lena/def frente a fabricoff).",
+    "El informe de integración no declara el resultado de dos condiciones mías: contraste del HUD sobre la cabina horneada (D3-1, condición 2) y reptado del pantógrafo a 667 low (D3-3). Las he medido y pasan, pero tienen que quedar escritas en SISTEMAS-0.2.4 §14 y en la sección de D3-1.",
+    "Ninguna sonda del iPhone ni mi prueba con ≥10 observadores ha corrido sobre esta tanda. Mientras tanto, esto no puede llamarse 0.2.4 final."
+   ],
+   "etiqueta": "ninguna",
+   "magnitudPropia": 19,
+   "paraLlegarAlX4": [
+    {
+     "idea": "Reabrir el encuadre apaisado. Hoy la cabina y el HUD tapan más de la mitad del cuadro a 667×375. Propongo bajar la cabecera y el pupitre o abrir la lente para que la luna ocupe ≥ 60 % de la altura útil, con el tope sacado de los rects reales del DOM del HUD y de la safe-area, no a ojo.",
+     "queSeVeria": "En las 11 poses de cabina y en hud-apaisado-en-marcha: más mundo, más cielo y más ciudad. Todo lo que ya se ha construido (tejido, rótulos, cordillera) empezaría a verse. Es lo único que multiplica el valor de las tandas anteriores en el teléfono.",
+     "coste": "0 draws, 0 triángulos, 0 texturas, 0 programas. Algo más de fragmentos de mundo por frame (más área de escena y menos de cabina unlit). Requiere tocar CabInterior/cotas compartidas y la lente.",
+     "vetoQueToca": "Ningún veto escrito, pero es la pregunta de encuadre que solo puede decidir Rubén (acta ronda 3). ?frame=legacy debe seguir existiendo.",
+     "cuantoSube": "+2 a +3 en la mediana a tamaño de teléfono; menos en las capturas de escritorio sin HUD"
+    },
+    {
+     "idea": "Neón de verdad en los distritos youth de noche (Dōtonbori, Shinsekai, Hiroshima, Fukuoka…): rótulos verticales emisivos grandes y saturados, con halo del sistema de halos existente, más brillantes que las ventanas. Sin la condición «nunca más saliente que la ventana».",
+     "queSeVeria": "dotonbori-cab-night, la hoja de 30 estaciones de noche y Nagoya de noche. Hoy Dōtonbori se lee como oficinas con ventanas encendidas; pasaría a leerse como calle de neón.",
+     "coste": "+1 o +2 draws (un pool emisivo por distrito o el atlas de neón de D2-3 ampliado). +0 programas si reutiliza el material del neón de estación. Atlas actual +0,42 MiB. Fragmentos aditivos moderados de noche.",
+     "vetoQueToca": "Ninguno. Se mantiene estático (sin parpadeo, por fotosensibilidad) y lejos de los tonos de señal (ΔE2000 ≥ 15, mi condición). Esas dos no se negocian.",
+     "cuantoSube": "+1 a +1,5 en la mediana; +3 o más en las poses nocturnas youth"
+    },
+    {
+     "idea": "La hora del día que se ve: tinte de la sala de cabina con el ΔE ≥ 3 de Aiko en vez del guard de 10° (solo en el forro, nunca en instrumentos ni HUD), más un atardecer y un alba distinguibles en cielo y niebla. Lo anoté como defecto en la sesión 2.",
+     "queSeVeria": "Hoja B (horas de Nagoya y Takayama), kiyomizu-exterior-dusk y cualquier pose de cabina a 6–7 h o 17–18 h. La mitad inferior del cuadro, hoy idéntica a cualquier hora, cambiaría de temperatura.",
+     "coste": "0 draws, 0 programas: uniforms ya existentes (cabsky, atmosphere.ts). Antes hay que medir el contraste deutan/protan de testigos y NEXT.",
+     "vetoQueToca": "Cambiar el tone mapper está vetado: se hace solo con cielo, niebla y tinte de cabina. Hay que elegir entre las condiciones de Yui y de Aiko (punto 21).",
+     "cuantoSube": "+0,5 a +1 en la mediana; mucho en la lectura «¿qué hora es?»"
+    },
+    {
+     "idea": "Rellenar a ras de suelo la franja de 7–15 u junto a la valla, que hoy es el 51–64 % del suelo liso visible: setos, muretes, aparcamientos de bicis, máquinas, maleza, todo por debajo de la altura de los carteles de vía y preguntando a groundHeightAt.",
+     "queSeVeria": "tokyo-cab-day-4x3, fukuoka-cab-day-4x3, nagoya-cab-day y tokyo-platform-cctv. El plano gris liso entre la vía y los bloques es lo que más grita «prototipo» a tamaño de móvil.",
+     "coste": "1–2 draws (un pool instanciado fusionado), ~10–20k triángulos en el anillo, 0 texturas, 0 programas. El test de líneas de visión de carteles debe seguir en 0 oclusiones.",
+     "vetoQueToca": "La prohibición del acta de construir en 7–15 u, que pensó en edificios, no en atrezzo bajo. Hay que enmendarla limitando la altura (p. ej. ≤ 1,2 u) para no tapar carteles ni la línea del andén.",
+     "cuantoSube": "+1 en la mediana; cerraría por fin la puerta de Aiko"
+    }
+   ],
+   "comprobado": [
+    "Leído entero docs/panel-equipo/informe-integracion-tanda2.md y mis condiciones en acta-diseno-0.2.4-ronda2.md (D2-1 a–d, D2-2 a–c, D2-3 a–c, D2-5 1–2) y ronda3.md (D3-1 1–4, D3-2 1–3, D3-3).",
+    "Visto a ojo, la candidata frente al integrado en: hud-apaisado-en-marcha, hud-vertical-parado, tokyo-cab-day-4x3, dotonbori-cab-night, enoshima-exterior-day y 30-estaciones-cabina-noche.",
+    "Capturas propias a 667×375, DSF 1,5, MOBILE, ?quality=low, con HUD, en 7 poses × 3 variantes (por defecto, ?fabric=off, ?cabbake=legacy&cabceil=legacy) en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/lena/{def,fabricoff,cablegacy}. Vía y estación localizadas a la primera en 7 de 7 en ambas variantes de tejido (una sola observadora).",
+    "Luminancia relativa medida por rectángulo (decodificando el PNG) bajo los paneles del HUD a 667 low: reloj, TIMETABLE, ON BOARD, palanca y chip de estación varían ≤ 0,5 % entre cabbake activo y legacy. La franja de cabecera sube de 0,0155 a 0,0169 (Tokio) sin texto encima. El texto blanco del HUD queda ≈7:1, por encima de 4,5:1.",
+    "Contraste de esferas, testigos y NEXT idéntico entre horneado y legacy a 667 low en scratchpad/d3/final-667.json y low667.json (todas las filas «ok», mismos valores).",
+    "En el código, la cabina va fija a la cámara: no hay balanceo ni sacudida en src/, así que la fabricación del techo no puede reptar. En vertical y en apaisado solo asoma como una línea bajo la tira del HUD.",
+    "Pantógrafo a 667 low con ?trainroof=off/on en Enoshima y Kiyomizu (scratchpad/aceptacion/lena/ext-on, ext-off): brazo de ~2 px. La serie de 600 fotogramas (d3/d3-3-techo-tren/flicker2.json) da 170 fotogramas partidos y un salto máximo de área del 20 %. En strips.png se ve que los cortes son postes de catenaria delante, con la silueta del brazo estable.",
+    "Cartel 250 de Dōtonbori recortado con y sin tejido (scratchpad/aceptacion/lena/crop/doto-250-def.png y doto-250-fabricoff.png): legible en las dos variantes. Con tejido, la banda blanca de bajos toca su borde superior.",
+    "test/facadeKanban.test.ts contiene mi puerta de paleta (ΔE2000 ≥ 15 frente a señales y testigos) y la de rótulos estáticos. test/groveLayout.test.ts exige 0 oclusiones de carteles desde 300 u. test/cabBake.test.ts y cabSky.test.ts citan mi guard de matiz y que el HUD no lee el tinte.",
+    "Herramientas de tester en src/tester.ts: no hay forma de cambiar fusibles gráficos en la PWA instalada. El A/B ?fabric=off en el iPhone solo puede hacerse en Safari, sin instalar.",
+    "Fusible streets en src/game/gfxFlags.ts:404/477: declarado y encendido, pero nada en src/ lo lee (D2-5 no ha entrado)."
+   ],
+   "defectos": [
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/enoshima-exterior-day.jpg, tercio derecho (x≈560–800, y≈130–370), frente a /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/int/after-rc/enoshima-exterior-day.jpg",
+     "que": "Un bloque del tejido ocupa el primer plano de la cámara orbital, un ~20 % del cuadro. A 667 con HUD queda bajo la palanca. No tapa el tren, pero es una losa gris donde antes había prado.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/lena/def/kamakura-1030.png, derecha (x≈690–770, y≈170–290), frente a fabricoff/kamakura-1030.png",
+     "que": "El tejido tapa el pie del hito rojo de la llegada a Kamakura y solo asoma la aguja. Resta a «¿dónde estoy?» en la aproximación.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion/lena/crop/doto-250-def.png (cartel 250, borde superior)",
+     "que": "La banda blanca de bajos del tejido de Dōtonbori de noche queda pegada al borde superior del cartel de velocidad 250 y le quita silueta por arriba. Se sigue leyendo. Debería medirse con mi puerta D2-1(c), contraste del cartel frente a su fondo inmediato con y sin tejido.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/panel-equipo/informe-integracion-tanda2.md §3 y docs/SISTEMAS-0.2.4.md §14",
+     "que": "No figura el resultado de dos condiciones firmadas: contraste del HUD sobre la cabina horneada (D3-1, condición 2) y reptado del pantógrafo a 667 low (D3-3). Pasan según mis medidas, pero deben quedar escritas con cifras.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/src/game/gfxFlags.ts:404 y 477",
+     "que": "El fusible streets se declara encendido y ?streets=off se acepta, pero no hay código que lo lea porque D2-5 no ha entrado. Un tester que lo use como peldaño cree que apaga algo.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "notaDeVersion": [
+    "Release candidate, no versión final: 0.2.4 no se cierra ni va a tiendas hasta que las dos sondas del iPhone (nocturna y de mediodía) hayan corrido sobre este commit.",
+    "Aviso a Rubén: el tejido urbano (fabric) va encendido para que puedas medirlo en la PWA instalada. Si una sonda suspende, repítela en Safari sin instalar con ?tester=1&fabric=off. Si con eso pasa, el defecto pasa a apagado sin revertir código.",
+    "No se declara «×4». La prueba a ciegas midió ×1,8 y esta tanda añade poco a tamaño de teléfono; se nota sobre todo en Dōtonbori de noche.",
+    "La cabina se hornea por posición, pero instrumentos, testigos, NEXT y HUD conservan exactamente el contraste anterior (medido a 667×375 con calidad baja). El tinte de hora de la cabina sigue apagado (opt-in ?cabsky=on).",
+    "La cámara exterior, en su ángulo más bajo, puede quedar tapada por un edificio en ~12 % del recorrido. Pendiente: colisión de cámara.",
+    "Los rótulos de fachada no parpadean ni usan colores de señal; no hay texto real en ellos que traducir.",
+    "La calle llena sigue muda: el sonido por zonas no conoce el tejido urbano (deuda de audio declarada)."
+   ]
+  },
+  {
+   "nombre": "Sam Okafor — Producción, cohesión y verdad del release",
+   "nota": 7,
+   "veredicto": "En lo grueso, el informe dice la verdad. Lo he comprobado. `npx tsc --noEmit` sale limpio y `npm test` pasa 810 de 810. `git log acc8b64..HEAD` da 7 commits. En el build integrado (localhost:5400, HEAD 3e5c1d9), `?canon&checkWorld` da ✅ en las cuatro estaciones del año. Además contrasté tres cifras del informe con su fuente. (1) Coste: comparé table-int1.json con docs/rc/rc-0.2.4/cost-table.json. Draws −4…−2 en las 66 poses, triángulos +6.352…+22.066, sombra −182 tri en todas con 0 draws de diferencia, peores poses 176/158/141/394.298 y texturas 29,99→30,41 MiB: todo exacto. (2) `data-cab0212` leído por mí: 20 draws, 3.288 tri, 10 texturas, 0 luces, horneado en 4 ms: exacto. (3) Luma nocturna medida por mí con el mismo arnés: Nagoya 63,67 (el informe dice 63,41) y Dōtonbori 62,50 (el informe, 62,23). Con todos los fusibles apagados sale 57,35, idéntico a la candidata. Cuadra a ±0,5 %.\n\nLo que el informe calla, y yo no:\n(a) La tabla de coste es de las 05:48 y el commit de cabina, de las 05:57: la fila «Integrado» no incluye la cabina.\n(b) Compara programas con protocolos distintos: la RC está precalentada y da 120–143; el build integrado da 105–130. «Programas nuevos: 0» no está demostrado en igualdad de condiciones.\n(c) Rompe tres separaciones de commit que firmamos. dd8b4ac mete neón, bosquetes, cordillera y copas en un solo commit. ec6de59 mete torres y tejido en otro. 3e5c1d9 mete cabbake, cabceil y cabsky en otro. Hoy la reversión solo se puede hacer por fusible.\n(d) Ningún paquete tiene medida de GPU intercalada ×3: no está la de D2-1 (≤ +2 %), ni la de D2-2 (≤ +5 %), ni la de D3-1 (≤ +0,5 %).\n(e) docs/SISTEMAS-0.2.4.md no tiene sección para D3-1/D3-2, ni recoge cabbake, cabceil y cabsky en la tabla de fusibles, ni pone `cabceil=legacy` en la escalera C2. Era mi condición (6).\nMi propia medida aísla los efectos. Los rótulos son neutros: −0,1 % en Dōtonbori y −0,9 % en Nagoya, así que cumplen mi ±3 %. El tejido sube Dōtonbori un +12 % (de 55,61 a 62,50) y Nagoya queda a +9,0 % sobre 0.2.3, con un punto de margen.\n\nLo que se ve, mirado pose a pose. Esta tanda se nota en Dōtonbori y Nagoya de noche, en el CCTV de Tokio, en el HUD apaisado de Nagoya y en el techo del tren de Enoshima. En las cabinas 4:3 apenas se ve: juntas y rejilla en el techo, y un labio algo más claro. En Fukuoka, Nara, Takayama y Kamakura la diferencia es casi nula. La llanura lisa sigue siendo la mitad de cada cuadro de día. Mi estimación es ×1,9 frente a 0.2.3, unos ×1,05 sobre la candidata publicada. No veo nada claramente peor. Dudosos: los bajos de youth de noche se leen como una tapia blanca uniforme, y en el exterior de Enoshima entra un bloque liso enorme en primer plano.\n\nRegla de producción: con puertas abiertas, legacy. Por eso cabbake y cabceil salen en legacy y cabsky sigue apagado. fabric solo sale encendido si Aiko enmienda por escrito su puerta del −50 %, si Lena acepta que la RC es el vehículo de la sonda y si la GPU intercalada ×3 de cabina a mediodía queda dentro de ≤ +5 % (≤ +6 % con rótulos). Si falla cualquiera de las tres, fabric sale apagado. Los bosquetes (groves) siguen encendidos solo con las otras cuatro firmas de VEG-2. La etiqueta que se puede declarar es ninguna.",
+   "decisiones": [
+    {
+     "punto": 1,
+     "voto": "firmo con condición",
+     "condicion": "Aiko firma por escrito en el acta la enmienda de su puerta: −19,4 % en la franja alcanzable de 15 a 110 u en Tokio, y Fukuoka no aplicable por ser tramo quiet. En la misma firma declara si D2-5 puede entrar, porque su cláusula original lo cerraba. Sin esa firma, fabric sale apagado por defecto."
+    },
+    {
+     "punto": 2,
+     "voto": "firmo"
+    },
+    {
+     "punto": 3,
+     "voto": "firmo con condición",
+     "condicion": "Se enmienda el acta: shadowDraws idénticos en las 66 poses; shadowTriangles −182 por 13 pinos que no se plantan; el semanticDiff de D2-2 incluye `pine-*` además de city-buildings-* y city-fabric-*. La puerta de que los dados se tiran igual queda fijada al código por test/cityFabric.test.ts:608-612. Aunque hoy es una comprobación sobre el texto del fuente, la acepto para esta RC."
+    },
+    {
+     "punto": 4,
+     "voto": "firmo con condición",
+     "condicion": "Se anota como deuda conocida en SISTEMAS §10, con dueño (colisión de cámara en Game.ts) y con las cifras 12,3 % / 6,5 %, y aparece en la nota de versión como limitación conocida de la cámara orbital."
+    },
+    {
+     "punto": 5,
+     "voto": "firmo"
+    },
+    {
+     "punto": 6,
+     "voto": "firmo con condición",
+     "condicion": "Fabric va encendido en la RC solo si se cumplen tres cosas. (1) Lena firma la enmienda de que la RC es el vehículo de las sondas. (2) El punto 1 queda firmado. (3) Antes del push, la GPU de cabina a mediodía se mide en el build integrado, intercalada ×3 con ?fabric=off, y queda en ≤ +5 % (≤ +6 % con kanban). Si falla cualquiera de las tres, el defecto pasa a off. El aviso a Rubén dice que ?fabric=off es el primer peldaño si suspende una sonda."
+    },
+    {
+     "punto": 7,
+     "voto": "firmo con condición",
+     "condicion": "El acta se enmienda para añadir pine-foliage y canopy-cards, que salen del propio punto (4) de D2-3; fue un error de mi lista. Se comprueba con __semanticDiff que con ?crowns=legacy esos dos grupos vuelven exactamente a la referencia anterior."
+    },
+    {
+     "punto": 8,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 9,
+     "voto": "firmo con condición",
+     "condicion": "Mi firma vale con el contrato real: enforceGroveBudget se invoca desde el builder (Scenery.ts:3268), 0 oclusiones, 3 px. Hacen falta además las firmas de Marco, Lena, Aiko y Yui sobre ese contrato. Si falta una, groves=off por defecto y el neón y la cordillera siguen, como decía mi condición original."
+    },
+    {
+     "punto": 10,
+     "voto": "firmo"
+    },
+    {
+     "punto": 11,
+     "voto": "firmo con condición",
+     "condicion": "No aplicable mientras facadefill siga en opt-in. Cualquier propuesta de encenderlo por defecto repite TODAS sus puertas: contraste en susukino-cab-day y nagoya-cab-day, lado del sol en el fotograma de arranque, y GPU."
+    },
+    {
+     "punto": 12,
+     "voto": "firmo"
+    },
+    {
+     "punto": 13,
+     "voto": "firmo"
+    },
+    {
+     "punto": 14,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 15,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 16,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 17,
+     "voto": "firmo con condición",
+     "condicion": "Lo firman también Aiko y Lena, porque cambia cómo se cumplen sus puertas. test/cabBake.test.ts:292 ya fija que las caras ocultas y las conservadas quedan en legacy."
+    },
+    {
+     "punto": 18,
+     "voto": "firmo con condición",
+     "condicion": "Se lee bake.ms de data-cab0212 en el iPhone durante la sonda y se anota en la certificación. Si pasa de 5 ms en el teléfono, cabbake no vuelve a 'on' en la siguiente RC."
+    },
+    {
+     "punto": 19,
+     "voto": "no firmo: a legacy",
+     "condicion": "Tal como escribí en mi punto (4) de D3-1, con una sola puerta abierta el defecto es legacy, y hoy hay tres abiertas (14, 15 y 16). Faltan además la GPU ≤ +0,5 % intercalada ×3 en el build integrado, la ciega 9/11 de Aiko y Yui, y la sección de SISTEMAS. Por tanto cabbake=legacy y cabceil=legacy por defecto. gfxFlags.ts:478-479 tiene que aceptar ?cabbake=on&cabceil=on para que el A/B siga existiendo. Pueden volver a 'on' en la siguiente RC cuando los dueños de 14–16 firmen enmiendas y la GPU esté medida."
+    },
+    {
+     "punto": 20,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 21,
+     "voto": "no firmo: a legacy",
+     "condicion": "Cabsky sigue apagado. Con ΔE 0,9 nadie lo ve. Sale del ciclo hasta que Aiko y Yui acuerden una sola condición; producción no va a elegir entre las dos."
+    },
+    {
+     "punto": 22,
+     "voto": "me abstengo: no es mi área"
+    },
+    {
+     "punto": 23,
+     "voto": "me abstengo: no es mi área"
+    }
+   ],
+   "bloqueos": [
+    "Falta la GPU de cabina a mediodía en el build integrado, intercalada ×3, contra la RC y contra ?kanban=off / ?fabric=off. Es la puerta de D2-1 (≤ +2 %), de D2-2 (≤ +5 %, ≤ +6 % acumulado) y de D3-1 (≤ +0,5 %). La table-int1.json solo tiene un pase sin intercalar: la mediana de cabina a mediodía da 1,13× la RC, que es ruido, pero no se puede omitir.",
+    "cabbake y cabceil siguen encendidos con las puertas 14, 15 y 16 abiertas. Tienen que salir en legacy (gfxFlags.ts:478-479), con la opción ?cabbake=on&cabceil=on para el A/B.",
+    "docs/SISTEMAS-0.2.4.md no tiene sección D3-1/D3-2: faltan cabbake, cabceil y cabsky en la tabla de fusibles, y `cabceil=legacy` en la escalera C2 (mi condición 6 de D3-1).",
+    "El informe tiene que corregirse en tres cosas. (1) La tabla de coste es anterior a 3e5c1d9. (2) Los programas se compararon con protocolos distintos (RC precalentada 120–143 frente a 105–130): hay que repetir __table() con el mismo protocolo y confirmar la misma cuenta, 138 en fukuoka-platform. (3) Tiene que declarar que se incumplió la separación de commits que firmamos en dd8b4ac, ec6de59 y 3e5c1d9.",
+    "Fabric encendido depende de dos firmas escritas: la de Aiko (enmienda del punto 1) y la de Lena (punto 6). Sin ellas, fabric=off por defecto, y entonces la tanda casi no se ve."
+   ],
+   "etiqueta": "ninguna",
+   "magnitudPropia": 19,
+   "paraLlegarAlX4": [
+    {
+     "idea": "Encuadre de cabina: devolverle al exterior el cuadro que hoy ocupa la cabina oscura. Hoy la cabecera y el pupitre ocupan entre el 40 y el 50 % de la imagen en 4:3. La propuesta es una cámara algo más adelantada y alta, o una luna aparente mayor, conservando instrumentos, rótulos y cotas.",
+     "queSeVeria": "En las 11 poses de cabina, sobre todo en las cuatro 4:3 (tokyo, fukuoka, kamakura, takayama) y en el HUD apaisado: el mundo pasa del 45 % a cerca del 65 % del cuadro. Es lo primero que nota alguien que compara dos capturas.",
+     "coste": "0 draws, 0 triángulos, 0 texturas, 0 programas. Coste de fragmento ≈ neutro: cambia qué píxel es cabina y cuál es mundo. Hay que revalidar windscreenNdc, el recorte de lluvia y el lens shift.",
+     "vetoQueToca": "El FOV y el ojo que aprobó Rubén, que son el «techo estructural». Lo decide Rubén, no el equipo; el fusible frame=legacy ya es el último peldaño de la escalera C2.",
+     "cuantoSube": "+3 a +5 en la mediana (de ~19 a ~23). Es lo que más mueve por unidad de coste."
+    },
+    {
+     "idea": "Matar la llanura lisa del suelo: calles como geometría (D2-5), más parcelas legibles en el suelo entre la valla y el tejido (aparcamientos, solares, arrozales 田んぼ con sus diques en quiet/green) y relleno bajo en la franja de 7–15 u que hoy se prohíbe (muros, setos, 自販機, bicis).",
+     "queSeVeria": "En todas las poses de día: tokyo-cab-day-4x3, fukuoka-cab-day-4x3, tokyo-platform-cctv, nara-cab-day, nagoya-cab-day. El 40–50 % del cuadro que hoy es suelo verde o gris plano pasa a tener trama y escala.",
+     "coste": "De +3 a +5 draws en vista. De +20k a +40k triángulos. Una textura de detalle del suelo de 2–4 MiB o un pool de calcos. Posiblemente +1 programa si entra en el sombreador del terreno. Fragmento: una lectura de textura más en el suelo.",
+     "vetoQueToca": "SUE-3/C13 (pintura en el suelo), VEG-3 (excepciones de ocupación) y la prohibición de construir en la franja de 7–15 u del acta D2-2.",
+     "cuantoSube": "+2 a +4 si se hace con dirección de arte; +1 si se condiciona otra vez a «energía neutra»."
+    },
+    {
+     "idea": "Que el tejido toque el suelo y tenga volumen: que proyecte sombra (o lleve oclusión de contacto horneada en la base), que la fila 1 tenga un tejadillo o toldo en los bajos, y que de noche los bajos sean escaparates con ritmo y no una banda blanca uniforme.",
+     "queSeVeria": "De día: dotonbori, nagoya, tokyo-platform-cctv, enoshima-exterior. Las cajas pálidas dejan de flotar y se leen como manzanas. De noche: dotonbori-cab-night y nagoya-cab-night. La «tapia blanca» de los bajos pasa a ser una calle comercial.",
+     "coste": "En el pase de sombra, de +2 a +4 draws y de +20k a +40k triángulos, o 0 si la oclusión de contacto va horneada en los colores de vértice. 0 programas si va por el mismo material de fachada con un uniform.",
+     "vetoQueToca": "La condición de D2-2 de que el tejido no proyecte sombra (presupuesto del pase de sombra), y la de «noche intacta ±10 %» en Nagoya, que hoy tiene un punto de margen.",
+     "cuantoSube": "+1,5 a +2,5."
+    },
+    {
+     "idea": "Halo nocturno barato en ventanas, neón y faroles: un glow por sprite o tarjeta aditiva en los emisores (como glowCards), sin pase de posprocesado.",
+     "queSeVeria": "En dotonbori-cab-night, nagoya-cab-night y en la hoja de 30 estaciones de noche: la noche pasa de ventanas planas a ciudad con aire. Es el cambio de «otra cosa» más rápido en las poses nocturnas.",
+     "coste": "+1 o +2 draws (un pool instanciado). 0 texturas si se reutiliza el atlas de halo. Fragmento: sobredibujo aditivo en pantalla que hay que medir en el iPhone.",
+     "vetoQueToca": "«Noche intacta ±10 %» y la exposición nocturna certificada. No toca el tone mapper.",
+     "cuantoSube": "+1 a +2 en las poses nocturnas; en la mediana, +1."
+    }
+   ],
+   "comprobado": [
+    "npx tsc --noEmit: limpio (sin salida).",
+    "npm test: 810 de 810 pasan, 0 fallos.",
+    "git log acc8b64..HEAD: 7 commits (dc724a5, dd8b4ac, ec6de59, 1811fbd, 0fa8c54, 6c6f097, 3e5c1d9). D2-3, D2-2 y D3-1+D3-2 van cada uno en un solo commit, contra lo firmado.",
+    "Cifra 1, coste. Comparé scratchpad/int/table-int1.json con docs/rc/rc-0.2.4/cost-table.json. Draws −4…−2 en las 66 poses. Triángulos +6.352…+22.066. shadowDraws 0 de diferencia, shadowTriangles −182 en todas. Peores poses: nara-platform-1300 176 (antes 178), nagoya-platform-2200 158 (antes 161), fukuoka-platform-2200 141 (antes 144), tokyo-platform-1300 394.298 tri. Texturas 29,99→30,41 MiB. Todo coincide con el informe.",
+    "La misma tabla mide programas con otro protocolo (fukuoka-platform 130 frente a 138 en la RC) y es de las 05:48, anterior al commit de cabina de las 05:57.",
+    "Cifra 2, cabina. `data-cab0212` del build integrado leído por mí: 20 draws, 3.288 tri, 10 texturas, 0 luces, unlit, horneado en 4 ms, ceil=true, sky=false.",
+    "Cifra 3, luma con el mismo arnés. Defecto: Dōtonbori 62,50 y Nagoya 63,67. Con ?kanban=off: 62,59 y 64,27; los rótulos son neutros, así que se cumple mi D2-1 (c) de ±3 %. Con ?fabric=off: 55,61 y 65,01; el tejido sube Dōtonbori un +12 %. Con todos los fusibles apagados: 57,35 y 66,68, idéntico a la candidata. Nagoya queda a +9,0 % sobre 0.2.3 (58,4).",
+    "?canon&checkWorld en localhost:5400: ✅ semántico y estructural en las cuatro estaciones del año.",
+    "gfxFlags.ts: kanban, fabric, towerGrid, neonAtlas, groves, ridge, crowns, terminalFix, nightGround, greenTone, cabBake y cabCeil encendidos. facadeFill y cabSky apagados. streets: true, inerte porque nada lo lee.",
+    "SISTEMAS-0.2.4.md: ?fabric=off figura como primer peldaño C2 (§9, línea 288). No hay sección ni filas de fusible para cabbake, cabceil ni cabsky.",
+    "Scenery.ts:3268 invoca enforceGroveBudget desde el builder. fabricContract.ts:70 invoca assertFabricBudget.",
+    "Capturas miradas una a una, candidata publicada frente a build integrado: dotonbori-cab-night, tokyo-cab-day-4x3, tokyo-platform-cctv, nagoya-cab-night, fukuoka-cab-day-4x3, enoshima-exterior-day, nara-cab-day, 30-estaciones-cabina-noche y hud-apaisado-en-marcha; además las hojas del integrador d22-a.jpg y d3c-a.jpg."
+   ],
+   "defectos": [
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/SISTEMAS-0.2.4.md (no hay sección tras la §14; la tabla de fusibles termina en ?trainroof=off, línea ~274)",
+     "que": "D3-1 y D3-2 no están documentados: faltan cabbake, cabceil y cabsky en la tabla de fusibles, y `cabceil=legacy` en la escalera C2. Es la condición (6) de Sam en D3-1.",
+     "gravedad": "bloquea la publicación"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/src/game/gfxFlags.ts:405-406 y 478-479",
+     "que": "cabBake 'on' y cabCeil true por defecto con las puertas 14, 15 y 16 abiertas. El parse fija el valor por defecto en el código y no acepta ?cabbake=on ni ?cabceil=on, así que pasar a legacy sin perder el A/B requiere tocar el parse.",
+     "gravedad": "bloquea la publicación"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/panel-equipo/informe-integracion-tanda2.md §2 (tabla de coste y «Programas nuevos: 0»)",
+     "que": "La tabla «Integrado» (table-int1.json, 05:48) es anterior al commit de cabina 3e5c1d9 (05:57). Los programas se comparan con protocolos distintos: RC precalentada 120–143 frente a 105–130. No demuestra la cuenta idéntica que pedían Sam (D2-1 a) y Marco.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/panel-equipo/informe-integracion-tanda2.md §2 «GPU»",
+     "que": "Falta la GPU intercalada ×3 que exigen D2-1 (≤ +2 %), D2-2 (≤ +5/+6 %) y D3-1 (≤ +0,5 %). Además, el informe dice que no hay medida, pero table-int1.json contiene una de un solo pase: mediana de cabina a mediodía 1,13× la RC. Es ruido, pero tiene que declararse.",
+     "gravedad": "bloquea la publicación"
+    },
+    {
+     "donde": "git dd8b4ac, ec6de59, 3e5c1d9",
+     "que": "Incumplen la separación de commits firmada: el neón tenía que ir solo en el primer commit, la retícula de torres sola, y cabbake, cabceil y cabsky en tres commits. La reversión solo existe por fusible y el informe no lo declara.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/src/game/gfxFlags.ts:403",
+     "que": "streets: true por defecto con D2-5 sin integrar: la cabecera del PerfLog dirá que las calles están encendidas en una build que no las tiene.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/dotonbori-cab-night.jpg, bajos a izquierda y derecha, y≈180–215",
+     "que": "De noche, los bajos del tejido youth se leen como una banda blanca uniforme (tapia iluminada), no como escaparates. Con ?fabric=off la luma de Dōtonbori baja de 62,50 a 55,61 (+12 % por el tejido).",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/enoshima-exterior-day.jpg, cuadrante inferior derecho (x 560–800, y 130–370)",
+     "que": "Un bloque del tejido en primer plano ocupa casi un cuarto del cuadro: caja lisa con ventanas sobredimensionadas que tapa el paisaje de tierra. En la candidata no estaba (int/after-rc/enoshima-exterior-day.jpg).",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/docs/art-0.2.4/after/fukuoka-cab-day-4x3.jpg, horizonte y≈200–215",
+     "que": "La cordillera nueva sale en un cian saturado y plano detrás de las torres; se lee como recorte. Afecta a la condición (c) de Yui (monótona hacia el color de la niebla).",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/Users/clickcom/tokyo-loop/test/cityFabric.test.ts:608-612",
+     "que": "La garantía de que los pinos tiran los mismos dados es una comprobación por indexOf sobre el texto del fuente, no un recuento de llamadas a rngVeg.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "notaDeVersion": [
+    "Release candidate 0.2.4, segunda tanda. No es ×3 ni ×4: la prueba a ciegas de la candidata midió ×1,8 y esta tanda se estima en torno a ×1,05 sobre ella. Ninguna pantalla, texto ni nota dirá «×3» ni «×4» hasta la re-prueba a ciegas y las dos sondas del iPhone.",
+    "Nuevo: rótulos de comercio en fachadas, frentes de calle bajos entre la valla y las torres (tejido urbano) y torres alineadas con la vía, neón de estación en una sola malla, cordillera en tres capas, bosquetes en tramos tranquilos, andén de Tokio con una sola cubierta, suelo nocturno de Nagoya y verde de Nara corregido.",
+    "El techo del tren (gris, aire acondicionado, pantógrafo) es una corrección ferroviaria, no una mejora de magnitud.",
+    "Las calles llenas siguen mudas: el audio por zonas es deuda pendiente.",
+    "El tejido urbano es geometría nueva que ningún teléfono ha medido. Si una sonda del iPhone suspende, el primer peldaño es apagar ?fabric=off.",
+    "La cabina sale como en la candidata publicada (horneado y techo fabricado en legacy). Para ver la nueva: ?cabbake=on&cabceil=on, una vez el parse lo admita. El tinte de hora (?cabsky=on) queda fuera de este ciclo.",
+    "Aviso a Rubén: no hay medida de GPU en teléfono ni intercalada en escritorio de esta tanda; las dos sondas (nocturna y de mediodía) las tiene que correr él sobre esta RC, y son las que deciden.",
+    "Aviso a Rubén: limitación conocida: con la cámara orbital al pitch mínimo, en el 6–12 % del anillo hay un bloque delante del tren.",
+    "Aviso a Rubén: el siguiente salto visible no está en más paquetes neutros sino en el encuadre de la cabina, que es decisión suya."
+   ]
+  }
+ ]
+}

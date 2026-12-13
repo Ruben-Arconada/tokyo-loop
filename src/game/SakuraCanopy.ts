@@ -2,6 +2,11 @@ import * as THREE from 'three'
 import type { Season } from './Seasons'
 import { mulberry32, Rng } from './Rng'
 import { tagGroup } from './worldHash'
+import { DAY_TINT_UNIFORM } from './DayNightCycle'
+import { GFX } from './gfxFlags'
+
+/** D2-3 crown fix on (default) or `?crowns=legacy`. */
+const CROWNS_FLAT = GFX.crowns
 
 // ————————————————————————————————————————————————————————————————
 // Billboard-cloud sakura canopies (Rubén: the sphere blobs "se ven bastante
@@ -247,8 +252,13 @@ export class SakuraCanopyCloud {
    * grandes y más frondosos, el tronco casi igual"), the broadleaf a
    * rounder, slightly lower head. Broadleaf callers pass their as-built
    * tint (the pool's spring baseline); sakura mixes its own pink.
+   *
+   * `discard`: the caller rolled this tree and a station shell refused it
+   * (Scenery's PlantDraft). Its cards still draw every die from `canopyRng`,
+   * which is one sequence for the whole ring — skipping them would re-deal
+   * the crown of every tree planted after it — and are then not kept.
    */
-  addTree(x: number, groundY: number, z: number, scale: number, family: CanopyFamily, evergreen: boolean, tint?: THREE.Color) {
+  addTree(x: number, groundY: number, z: number, scale: number, family: CanopyFamily, evergreen: boolean, tint?: THREE.Color, discard = false) {
     const sakura = family === 'sakura'
     const cards = sakura ? 15 : 9
     const cores = sakura ? 3 : 2
@@ -262,15 +272,30 @@ export class SakuraCanopyCloud {
       const skirt = i >= cards - 2
       const a = canopyRng.random() * Math.PI * 2
       const shell = sakura ? 0.5 + canopyRng.random() * 1.2 : 0.4 + canopyRng.random() * 0.9
-      const rXZ = (core ? 0.25 : skirt ? (sakura ? 1.5 : 1.1) : shell) * scale
-      const yOff = core
+      let rXZ = (core ? 0.25 : skirt ? (sakura ? 1.5 : 1.1) : shell) * scale
+      let yOff = core
         ? (canopyRng.random() - 0.4) * 0.7 * scale
         : skirt
           ? (sakura ? -1.2 : -0.85) * scale
           : (canopyRng.random() - 0.38) * (sakura ? 2.1 : 1.5) * scale
+      // D2-3 (`?crowns=legacy` undoes it): from the platform camera's mast a
+      // cherry read as a cloud of loose discs, the low shell cards hanging
+      // under the crown on their own. The underside is flattened instead -
+      // no shell card more than 0.25 under the crown's centre, the two skirt
+      // cards drawn in and up to close it - with the same dice, only
+      // re-mapped, so every other tree's cards are where they were.
+      if (CROWNS_FLAT && sakura && !core) {
+        if (skirt) {
+          rXZ *= 0.62
+          yOff = -0.55 * scale
+        } else yOff = Math.max(yOff, -0.25 * scale)
+      }
       if (sakura) this.tint.setHSL(0.93 + canopyRng.random() * 0.03, 0.55, 0.82 + canopyRng.random() * 0.08).multiply(BLOSSOM_BASE)
       else this.tint.copy(tint!)
-      this.pending.push({
+      // …and the closed underside is the crown's own shade: cards below the
+      // centre a little darker, the skirt most (a colour, not a die).
+      if (CROWNS_FLAT && sakura && !core && yOff < 0) this.tint.multiplyScalar(skirt ? 0.72 : 0.86)
+      const card = {
         x: x + Math.cos(a) * rXZ,
         y: crownY + yOff,
         z: z + Math.sin(a) * rXZ,
@@ -282,7 +307,8 @@ export class SakuraCanopyCloud {
         b: this.tint.b,
         rowBase: FAMILY_ROW_BASE[family],
         evergreen,
-      })
+      }
+      if (!discard) this.pending.push(card)
     }
   }
 
@@ -331,7 +357,7 @@ export class SakuraCanopyCloud {
 
     this.uniforms.uMap.value = bakeClumpAtlas()
     const mat = new THREE.ShaderMaterial({
-      uniforms: { ...this.uniforms, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) },
+      uniforms: { ...this.uniforms, uDayTint: DAY_TINT_UNIFORM, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) },
       vertexShader: /* glsl */ `
         attribute vec3 aPos;
         attribute vec3 aData; // size, atlas col, sway phase
@@ -362,6 +388,7 @@ export class SakuraCanopyCloud {
       fragmentShader: /* glsl */ `
         uniform sampler2D uMap;
         uniform float uNight;
+        uniform vec3 uDayTint; // colour of the light (DayNightCycle) — unlit cards follow its hue
         varying vec2 vUv;
         varying vec3 vTint;
         #include <fog_pars_fragment>
@@ -369,7 +396,7 @@ export class SakuraCanopyCloud {
           vec4 c = texture2D(uMap, vUv);
           if (c.a < 0.5) discard;
           // Hand-dimmed at night like the passenger sprites (unlit cards).
-          gl_FragColor = vec4(c.rgb * vTint * mix(1.05, 0.34, uNight), 1.0);
+          gl_FragColor = vec4(c.rgb * vTint * uDayTint * mix(1.05, 0.34, uNight), 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           #include <fog_fragment>

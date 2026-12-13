@@ -1,0 +1,1141 @@
+{
+ "que": "Vuelta 14 · remate del arreglo de la parada (comingThrough): tests que fijan cada término, decisión medida sobre niños y maestros, y la ventana exacta (v2) probada con una regla fijada antes de medir",
+ "fecha": "2026-12-12",
+ "nota": "Resultado completo del flujo de trabajo (ingeniero + escéptico, dos revisiones). Las rutas de trabajo se han acortado. No publica nada.",
+ "base": "bf0c247",
+ "publicado": "bae384b",
+ "v0": "d528e3e",
+ "impl": {
+  "rama": "rc/npc-v14-remate",
+  "sha": "7355021",
+  "worktree": "worktrees/wf_cef500f2-c1e-1",
+  "resumen": "He añadido un commit (7355021) encima de 4d1e07d. Primero reproduje los hallazgos del escéptico en una copia (r2/snap): sameDirOnly, noGroups, speedI y drawn sobrevivían, y teacherToo es un término muerto, porque teacher solo se pone a 1 junto a kid = 1 (streetLife.ts:3654-3657). Qué cambia: (1) en comingThrough quito «|| this.teacher[j] === 1», y el JSDoc dice ahora que kid cubre a los maestros de una excursión y que una pareja o un grupo cuenta como cualquiera; (2) stopAhead acepta face (el otro viene de frente) y pace (velocidad del otro respecto a la de a), y devuelve también el tiempo a menos de 0,4 u; (3) tres casos nuevos sembrados, que ejercen el daño: «de frente a v·3» (con la guarda 0,38 s a menos de 0,4 u; sameDirOnly 0,78 s), «de lejos con el otro a 1,5 veces la velocidad de a» (speedI y halfWin dejan 0,008 u) y «una pareja real 1 spot detrás» (noGroups deja 0,016 u). Ahora mueren 16 mutantes. Sobreviven drawn (v2 como mutante: no hace daño, así que solo se declara) y kidsNotTeachers (contar a los maestros); los dos quedan declarados. La ventana sigue siendo v0. El comportamiento es idéntico a 4d1e07d: 0 de 288 trazas con vida cambian, en el plan real y en el abierto, y las 12 salidas de la réplica con las semillas 4001–4300 son idénticas fichero a fichero. Por eso las cifras de base, v0 y final de la tabla anterior siguen valiendo para el árbol final. Contratos: las trazas sin vida y las de solo niños son idénticas byte a byte a bf0c247 (288/288 en el plan real y en el abierto). El plan da 12/12 con 30 campos, la rejilla 4/4 y checkWorld sale idéntico. npm test: 1215/1215 en 28,1 s. tsc y build sin errores, npcSweeps all rc=0, doubleFields 5/5.",
+  "varianteFinal": "v0",
+  "reglaAdopcion": [
+   {
+    "punto": "V1",
+    "cumple": "sí",
+    "cifra": "v2: parejas P=/Px de 5 s o más = 0 en las seis rurales paradas y en las cuatro en marcha, con las semillas 4001–4300 (mías) y 5101–5400 (del escéptico)"
+   },
+   {
+    "punto": "V2",
+    "cumple": "sí",
+    "cifra": "Con 4001–4300, tiempo P de v0 a v2: Takayama 9,6→10,2, Kōyasan 28,0→27,8, Yoshino 6,8→4,2 (todos bajo el tope)"
+   },
+   {
+    "punto": "V3",
+    "cumple": "sí",
+    "cifra": "Paradas vistas/base de v0 a v2: Takayama 0,821→0,888, Kōyasan 0,827→0,901, Yoshino 0,823→0,866"
+   },
+   {
+    "punto": "V4",
+    "cumple": "no",
+    "cifra": "Con 4001–4300 falla: Nara 13:00 pasa de 1 a 3 parejas de 5 s o más. Con 5101–5400 (escéptico) se cumple, 0/0"
+   },
+   {
+    "punto": "V5",
+    "cumple": "no",
+    "cifra": "Par nuevo con racha seguida de más de 2 s: Takayama, semilla 4061, 2,4 s, causa S; y con las semillas del escéptico, Kōyasan, semilla 5377, 2,2 s, causa F. El escéptico lo atribuye al ruido de los dados, porque v0 tiene otro par parecido en la semilla 5222. La regla se aplica tal como está escrita: se queda v0 y v2 queda «probada, no adoptada»"
+   }
+  ],
+  "ninosCuentan": "excluidos (como v0)",
+  "porPunto": [
+   {
+    "punto": "Hallazgo importante: sameDirOnly sobrevivía",
+    "estado": "cerrado",
+    "como": "stopAhead acepta face; caso nuevo: el otro viene de frente a v·3, parada rural larga (bustle 0, tirada 0,999) durante 9 s. Se afirma que el tiempo a menos de 0,4 u es menor de 0,5 s. Los dos siguen cruzándose (es un cruce C, sin lado libre), pero nadie se queda quieto mientras el otro lo atraviesa",
+    "prueba": "El mutante sameDirOnly muere con «de frente: 0.78 s a menos de 0.4 u»; con la guarda, 0,38 s (r2/mut2.txt)"
+   },
+   {
+    "punto": "Hallazgo importante: noGroups sobrevivía",
+    "estado": "cerrado",
+    "como": "Test nuevo con una pareja de verdad, sin forzar ningún invariante: Tokio a mediodía, plan sin lados, semilla 3. Busco la cabeza de una pareja o grupo que va por el centro de un camino largo y pongo a un adulto solo 1 spot por delante, con la parada pendiente. Se afirma que ningún miembro del grupo baja de 0,4 u",
+    "prueba": "El mutante noGroups muere con «la pareja lo atravesó: a 0.016 u». El test dura 8 ms"
+   },
+   {
+    "punto": "Hallazgo menor: término muerto teacher",
+    "estado": "cerrado",
+    "como": "Quité «|| this.teacher[j] === 1» de comingThrough. El JSDoc dice que kid es 1 también para los maestros de una excursión",
+    "prueba": "Trazas con vida, árbol anterior (4d1e07d) frente al nuevo: 0/288 en el plan real y 0/288 en el abierto. La réplica con semillas 4001–4300 da 12/12 ficheros idénticos"
+   },
+   {
+    "punto": "Hallazgo menor: speedI sobrevivía",
+    "estado": "cerrado",
+    "como": "En el caso «de lejos», el otro va a 1,5 veces la velocidad de a (opción pace), y la ventana se calcula con la velocidad del otro",
+    "prueba": "speedI muere con «de lejos, dentro de la ventana: a 0.008 u»; halfWin y urbanLongest mueren igual"
+   },
+   {
+    "punto": "drawn (v2 como mutante)",
+    "estado": "declarado",
+    "como": "No lo fijo con un test. v2 no hace daño medible (cumple V1–V3 con dos juegos de semillas), y un test que obligara a usar «la parada más larga» solo fijaría el precio. Se queda v0 por la regla, no porque v2 haga daño",
+    "causa": "Lo que separa a v2 de v0 es el precio (paradas vistas), no un daño"
+   },
+   {
+    "punto": "kidsNotTeachers (contar a los maestros pero no a los niños)",
+    "estado": "declarado",
+    "como": "Sobrevive. No hay caso de test para un maestro a la cabeza de una excursión: mi sonda anterior siempre encontraba a un niño como cabeza. Queda fijado solo por la medida: esck4 contando a niños y maestros da kid09 25/25/25 (semillas 1–12) y 0/0/0 (semillas 21–32, escéptico)"
+   },
+   {
+    "punto": "V5 es ruido",
+    "estado": "declarado",
+    "como": "No cambia nada en el código. El integrador decide si la regla V5 se reescribe para comparar recuentos y no pares concretos"
+   },
+   {
+    "punto": "Precio de v0 (= final)",
+    "estado": "declarado",
+    "como": "Las cifras de la tabla son las del árbol final, demostrado idéntico a v0 con las 12 salidas de la réplica y las 288 trazas"
+   },
+   {
+    "punto": "(d) hueco residual y atasco del camino 1018",
+    "estado": "declarado",
+    "como": "Sin cambios respecto a la entrega anterior: el comportamiento es el mismo. Hueco residual: 409 de 300 × 12. Camino 1018: Takayama a 40 km/h, 4 pares S nuevos de 10,8–15,2 s seguidos"
+   }
+  ],
+  "tabla": [
+   {
+    "configuracion": "Takayama 13:00 parada",
+    "parejasP": "14 / 0 / 0",
+    "paradasVistas": "0,821 / 0,821",
+    "tiempoP": "664,8 / 9,6 / 9,6",
+    "crucesC": "688,4 → 781,0 s",
+    "posposicionMax": "7,12 → 50,83 s; 190 episodios > 10 s",
+    "sinParar30s": "0 → 210",
+    "parejasTotal": "14 / 0 / 0"
+   },
+   {
+    "configuracion": "Kōyasan 13:00 parada",
+    "parejasP": "5 / 0 / 0",
+    "paradasVistas": "0,827 / 0,827",
+    "tiempoP": "819,0 / 28,0 / 28,0",
+    "crucesC": "1076,8 → 1270,2 s",
+    "posposicionMax": "6,1 → 58,97 s; 308 > 10 s",
+    "sinParar30s": "0 → 201",
+    "parejasTotal": "5 / 0 / 0"
+   },
+   {
+    "configuracion": "Kanazawa 13:00 parada",
+    "parejasP": "20 / 0 / 0",
+    "paradasVistas": "0,938 / 0,938",
+    "tiempoP": "458,4 / 36,8 / 36,8",
+    "crucesC": "623,4 → 727,6 s",
+    "posposicionMax": "18,3 → 50,83 s; 142 > 10 s",
+    "sinParar30s": "1 → 39",
+    "parejasTotal": "20 / 0 / 0"
+   },
+   {
+    "configuracion": "Nara 8:00 parada",
+    "parejasP": "23 / 0 / 0",
+    "paradasVistas": "0,950 / 0,950",
+    "tiempoP": "383,6 / 37,8 / 37,8",
+    "crucesC": "491,6 → 569,6 s",
+    "posposicionMax": "7,12 → 52,87 s; 96 > 10 s",
+    "sinParar30s": "0 → 42",
+    "parejasTotal": "24 / 1 / 1"
+   },
+   {
+    "configuracion": "Nara 13:00 parada",
+    "parejasP": "10 / 0 / 0",
+    "paradasVistas": "0,968 / 0,968",
+    "tiempoP": "249,6 / 41,6 / 41,6",
+    "crucesC": "323,0 → 389,2 s",
+    "posposicionMax": "17,28 → 47,78 s; 44 > 10 s",
+    "sinParar30s": "1 → 28",
+    "parejasTotal": "13 / 1 / 1 (par C nuevo, 3,4 s seguidos, semilla 4285)"
+   },
+   {
+    "configuracion": "Yoshino 13:00 parada",
+    "parejasP": "5 / 0 / 0",
+    "paradasVistas": "0,823 / 0,823",
+    "tiempoP": "431,2 / 6,8 / 6,8",
+    "crucesC": "548,4 → 641,6 s",
+    "posposicionMax": "15,25 → 52,87 s; 178 > 10 s",
+    "sinParar30s": "0 → 144",
+    "parejasTotal": "5 / 0 / 0"
+   },
+   {
+    "configuracion": "Tokio 8:00 parada",
+    "parejasP": "0 / 0 / 0",
+    "paradasVistas": "1,000 / 1,000",
+    "tiempoP": "206,0 / 206,0 / 206,0",
+    "crucesC": "idéntico",
+    "posposicionMax": "idéntico",
+    "sinParar30s": "22 → 22",
+    "parejasTotal": "idéntico en todo el recuento"
+   },
+   {
+    "configuracion": "Nagoya 8:00 parada",
+    "parejasP": "0 / 0 / 0",
+    "paradasVistas": "1,000 / 1,000",
+    "tiempoP": "301,8 / 301,8 / 301,8",
+    "crucesC": "idéntico",
+    "posposicionMax": "idéntico",
+    "sinParar30s": "70 → 70",
+    "parejasTotal": "1 / 1 / 1"
+   },
+   {
+    "configuracion": "Takayama 13:00 a 20 km/h",
+    "parejasP": "5 / 0 / 0",
+    "paradasVistas": "0,933 / 0,933",
+    "tiempoP": "353,2 / 92,2 / 92,2",
+    "crucesC": "236,0 → 240,4 s",
+    "posposicionMax": "29,48 → 48,8 s",
+    "sinParar30s": "7 → 45",
+    "parejasTotal": "37 / 28 / 28"
+   },
+   {
+    "configuracion": "Takayama 13:00 a 40 km/h",
+    "parejasP": "2 / 0 / 0",
+    "paradasVistas": "0,895 / 0,895",
+    "tiempoP": "646,6 / 128,6 / 128,6",
+    "crucesC": "817,0 → 886,8 s",
+    "posposicionMax": "22,83 → 40,67 s",
+    "sinParar30s": "0 → 4",
+    "parejasTotal": "13 / 7 / 7 (4 pares S nuevos junto al extremo de los caminos 1015/1016/1018)"
+   },
+   {
+    "configuracion": "Nara 8:00 a 20 km/h",
+    "parejasP": "0 / 0 / 0",
+    "paradasVistas": "sin paradas vistas",
+    "tiempoP": "0 / 0 / 0",
+    "parejasTotal": "0 / 0 / 0"
+   },
+   {
+    "configuracion": "Nara 8:00 a 40 km/h",
+    "parejasP": "0 / 0 / 0",
+    "paradasVistas": "1,000 / 1,000",
+    "tiempoP": "24,8 / 24,8 / 24,8",
+    "parejasTotal": "idéntico"
+   }
+  ],
+  "mutantes": [
+   {
+    "mutante": "noguard",
+    "muere": "sí",
+    "mensaje": "el de detrás lo atravesó: a 0.208 u"
+   },
+   {
+    "mutante": "noaside",
+    "muere": "sí",
+    "mensaje": "con lado libre no se paró"
+   },
+   {
+    "mutante": "flipdir",
+    "muere": "sí",
+    "mensaje": "el de detrás lo atravesó: a 0.208 u"
+   },
+   {
+    "mutante": "win0",
+    "muere": "sí",
+    "mensaje": "el de detrás lo atravesó: a 0.208 u"
+   },
+   {
+    "mutante": "halfWin",
+    "muere": "sí",
+    "mensaje": "de lejos, dentro de la ventana: a 0.008 u"
+   },
+   {
+    "mutante": "nobody",
+    "muere": "sí",
+    "mensaje": "en la franja del cuerpo: a 0.249 u"
+   },
+   {
+    "mutante": "aheadGe",
+    "muere": "sí",
+    "mensaje": "con el otro delante alejándose no se paró"
+   },
+   {
+    "mutante": "kidsToo",
+    "muere": "sí",
+    "mensaje": "con una fila de niños detrás no se paró, como en lo publicado"
+   },
+   {
+    "mutante": "anyKind",
+    "muere": "sí",
+    "mensaje": "solo en su camino, sin lado libre, no se paró"
+   },
+   {
+    "mutante": "anyRun",
+    "muere": "sí",
+    "mensaje": "solo en su camino, sin lado libre, no se paró"
+   },
+   {
+    "mutante": "sameDirOnly",
+    "muere": "sí",
+    "mensaje": "de frente: 0.78 s a menos de 0.4 u"
+   },
+   {
+    "mutante": "speedI",
+    "muere": "sí",
+    "mensaje": "de lejos, dentro de la ventana: a 0.008 u"
+   },
+   {
+    "mutante": "noGroups",
+    "muere": "sí",
+    "mensaje": "la pareja lo atravesó: a 0.016 u"
+   },
+   {
+    "mutante": "urbanLongest",
+    "muere": "sí",
+    "mensaje": "de lejos, dentro de la ventana: a 0.008 u"
+   },
+   {
+    "mutante": "winX1_3",
+    "muere": "sí",
+    "mensaje": "con el otro más allá de la ventana no se paró"
+   },
+   {
+    "mutante": "drawn (v2: la parada sorteada en vez de la más larga)",
+    "muere": "no",
+    "mensaje": "declarado: no hace daño medible"
+   },
+   {
+    "mutante": "kidsNotTeachers (contar a los maestros)",
+    "muere": "no",
+    "mensaje": "declarado: fijado solo por la medida esck4"
+   },
+   {
+    "mutante": "teacherToo",
+    "muere": "no",
+    "mensaje": "ya no aplica: el término se quitó (0/288 trazas cambian)"
+   }
+  ],
+  "comprobaciones": [
+   {
+    "que": "npx tsc --noEmit",
+    "resultado": "OK"
+   },
+   {
+    "que": "npm test",
+    "resultado": "1215 tests, 1215 pasan y 0 fallan; duration_ms 28122. Carga 4,4 al empezar y 8,0 al acabar. Los 4 tests de comingThrough suman unos 150 ms"
+   },
+   {
+    "que": "npm run build",
+    "resultado": "rc=0"
+   },
+   {
+    "que": "npcSweeps all",
+    "resultado": "rc=0; aside, noside, home y shuttle en ok, broken vacío"
+   },
+   {
+    "que": "doubleFields.test.ts",
+    "resultado": "5 pasan, 0 fallan"
+   },
+   {
+    "que": "Trazas contra bf0c247 (288 × 2400 fotogramas)",
+    "resultado": "Sin vida ni niños: 0/288 en el plan real y 0/288 en el abierto. Solo niños: 0/288 y 0/288. Con vida: 43/288 en el real y 0/288 en el abierto (igual que v0). Árbol anterior 4d1e07d frente al nuevo, con vida: 0/288 y 0/288"
+   },
+   {
+    "que": "Réplica escR, semillas 4001–4300, 12 configuraciones, árbol nuevo frente al final anterior",
+    "resultado": "12/12 ficheros idénticos"
+   },
+   {
+    "que": "Identidad del plan y de la rejilla (servidor 5481 con el árbol nuevo, comprobado por contenido)",
+    "resultado": "12/12 planes con 30 campos IDENTICAL, 4/4 rejillas IDENTICAL, fail=0"
+   },
+   {
+    "que": "checkWorld en 5481",
+    "resultado": "Idéntico a la referencia en las cuatro estaciones, semántico y estructural"
+   },
+   {
+    "que": "Servidor y Chrome",
+    "resultado": "vite 5481 parado (por su pid); lsof de 5481 y 9881–9884 vacío; carpeta en 517 MB, sin fotogramas en bruto"
+   }
+  ],
+  "queVeElOjo": "Volví a capturar las escenas 11 (Takayama 13:00, semilla 51) y 21 (semilla 77) en base (:5400) y en el árbol (:5481). rcLoad, rcHash y rcAfterPose coinciden en los dos lados. La escena 21 sale idéntica byte a byte a la captura anterior. La 11 cambia de bytes también en la base, cuyo árbol no ha cambiado, pero a ojo es igual que la anterior. En el árbol, de t = 31 a 39 s la gente va en fila a lo largo de la valla y se ve a alguien parado junto al poste «6». De t = 41 a 45 s hay un grupo de 3 o 4 figuras juntas en la valla, el mismo que vio el escéptico; no mido su distancia en el mundo, así que no lo llamo «figura dentro de otra». En la base, en t = 35–37 s, hay figuras apiñadas. En lo rural se sigue viendo gente pararse. No vi a nadie atravesando claramente a otra figura parada.",
+  "recortes": [
+   {
+    "fichero": "scratch/npc/final14/remate/r2/recortes/comparar/escena-11-b.png",
+    "que": "Takayama 13:00, semilla 51, t = 31–45 s: base arriba, árbol abajo"
+   },
+   {
+    "fichero": "scratch/npc/final14/remate/r2/recortes/comparar/escena-11-a.png",
+    "que": "misma escena, t = 15–29 s"
+   },
+   {
+    "fichero": "scratch/npc/final14/remate/r2/recortes/comparar/escena-21-a.png",
+    "que": "Takayama 13:00, semilla 77, t = 15–29 s (byte a byte igual que la entrega anterior; la b también)"
+   }
+  ],
+  "medidas": [
+   {
+    "que": "Tiempo a menos de 0,4 u en el caso «de frente» del test",
+    "antes": "sameDirOnly 0,78 s",
+    "despues": "guarda 0,38 s",
+    "n": "1 caso sembrado",
+    "fuente": "test/streetOverlap.test.ts y scratch/npc/final14/remate/r2/mut2.txt"
+   },
+   {
+    "que": "Distancia mínima entre la pareja y el parado",
+    "antes": "noGroups 0,016 u",
+    "despues": "guarda ≥ 0,4 u",
+    "n": "1 caso sembrado (semilla 3)",
+    "fuente": "r2/mut2.txt"
+   },
+   {
+    "que": "Huellas de las trazas",
+    "despues": "scratch/npc/final14/remate/r2/tr-md5.txt (los .txt se borraron tras comparar)",
+    "n": "14 × 288"
+   }
+  ],
+  "ficherosTocados": [
+   "src/game/streetLife.ts",
+   "test/streetOverlap.test.ts"
+  ],
+  "noHecho": [
+   "v2 no se adopta: incumple V4 con mis semillas y V5 con las dos tandas. Diff en scratch/npc/final14/remate/v2-probada-no-adoptada.diff",
+   "drawn y kidsNotTeachers siguen vivos y quedan declarados (ver porPunto)",
+   "No he vuelto a correr la tanda base/v0/final porque el comportamiento está demostrado idéntico a v0. Las cifras de la tabla son las de la tanda 4001–4300 de la entrega anterior",
+   "El hueco residual y el atasco del camino 1018 siguen sin tocar"
+  ],
+  "paraElIntegrador": [
+   "Docs: comingThrough cuenta también a quien viene de frente y a las parejas o grupos; con kid cubre a niños y maestros, y el término teacher se ha quitado",
+   "V5 tal como está escrita es sensible al ruido de los dados: con dos tandas, v2 cae por un par nuevo distinto en cada una, y v0 tiene otro par parecido. Si se quiere que v2 recupere paradas vistas (+0,045 a +0,07), la regla tendría que reescribirse; no la he cambiado",
+   "Takayama a 40 km/h: 4 pares S nuevos con rachas seguidas de 10–15 s junto al extremo de los caminos 1015/1016/1018. Conviene mirarlo en la próxima vuelta"
+  ]
+ },
+ "historia": [
+  {
+   "vuelta": 1,
+   "sha": "4d1e07d",
+   "esceptico": {
+    "veredicto": "integrar con arreglos",
+    "resumen": "El árbol final 4d1e07d tiene el mismo código que v0 (d528e3e): solo cambia el JSDoc. Las 12 líneas TOTAL de final y v0 coinciden al número con mis semillas 5101–5400. La regla V1–V5 se aplicó tal como estaba escrita. Con mis semillas, v2 cumple V1–V4, pero vuelve a fallar V5 en sentido literal: en Kōyasan aparece un par F nuevo de 2,2 s seguidos, semilla 5377, que v0 no tiene. Ese par es ruido de dados, porque v0 tiene otro par F parecido en la semilla 5222. Mantener v0 se ajusta a la regla. El V4 que falló el ingeniero (Nara 13:00, 1→3) no se repite: con mis semillas queda 0/0. Lo que se pedía para la exclusión de niños sale bien con mis semillas: kid09 da 0 en base, final y kidsToo, y 0:0 apariciones; así que la exclusión se queda. Los 11 mutantes del ingeniero mueren; también mueren dos míos (urbanLongest, winX1_3). Pero sobreviven cuatro mutantes que el test no ve. Dos de ellos rehacen el daño de forma medible: sameDirOnly (no contar al que viene de frente, algo que el JSDoc promete) y noGroups (no contar a una pareja o grupo que viene). Hay además un término muerto, «|| this.teacher[j] === 1»: todo maestro tiene kid = 1, así que no tiene ningún efecto. Pasan todos los contratos: trazas sin vida y solo niños idénticas byte a byte (288/288, plan real y abierto); plan 12/12 con 30 campos; rejilla 4/4; checkWorld; npm test 1214/1214 en unos 28 s; tsc; build; barridos; doubleFields. No veo un mecanismo nuevo en el código: el defecto está en los tests. Los arreglos son dos casos de test más y quitar el término muerto.",
+    "hallazgos": [
+     {
+      "titulo": "El test no fija el sentido «de frente»: sobrevive el mutante sameDirOnly, y con él vuelve el daño",
+      "gravedad": "importante",
+      "donde": "test/streetOverlap.test.ts (stopAhead copia dir de a a b; ningún caso de frente) / src/game/streetLife.ts comingThrough",
+      "evidencia": "Mutante: añadir «this.dir[j] !== this.dir[i] ||» al filtro. Sobrevive a los 3 tests de comingThrough (mutx.py, mut.txt) y cambia 29 de 288 trazas con vida (tr/, cmptrace contra el final). En la réplica escR, semillas 5101–5400 (repm/), el tiempo P=+Px pasa de 10,0 a 140,6 s en Takayama 13:00, de 24,8 a 250,2 s en Kōyasan, de 5,2 a 108,4 s en Yoshino, de 29,2 a 147,0 s en Nara 13:00 y de 36,4 a 230,4 s en Kanazawa. Las paradas atravesadas por quien venía (hitCounted) pasan de 0 a 284 en Takayama y de 1 a 400 en Kōyasan. Ninguna pareja llega a 5 s: son cruces momentáneos. Sonda sintética (stopAhead con b de frente a v·1..4 spots, parada rural larga): con la guarda, 0,38 s a menos de 0,4 u; con sameDirOnly, 0,78 s, lo mismo que sin guarda.",
+      "arreglo": "Añadir a stopAhead la opción face (X.dir[b] = -X.dir[a]) y un caso: b de frente a v·3 spots, bustle 0, tirada 0,999, 10 s. Afirmar que el tiempo a menos de 0,4 u es menor de 0,5 s (con la guarda 0,38 s; sin ella 0,78 s). Muere sameDirOnly y cuesta menos de 100 ms."
+     },
+     {
+      "titulo": "Sobrevive noGroups: nadie fija que una pareja o grupo que viene también cuenta",
+      "gravedad": "importante",
+      "donde": "test/streetOverlap.test.ts",
+      "evidencia": "Mutante: añadir «this.grp[j] >= 0 ||» al filtro. Sobrevive a los tests y cambia 2 de 288 trazas. En la réplica (5101–5400), el tiempo P=+Px pasa de 10,0 a 51,2 s en Takayama, de 24,8 a 111,4 s en Kōyasan, de 5,2 a 44,6 s en Yoshino y de 36,4 a 85,8 s en Kanazawa. Las paradas atravesadas por quien venía pasan de 0 a 58 en Takayama y de 1 a 99 en Kōyasan. A 40 km/h hay 9 parejas de 5 s o más, igual que el final.",
+      "arreglo": "Un caso sembrado con una pareja (grp ≥ 0) andando detrás, a 1 spot, en noSide. Afirmar que la distancia mínima no baja de 0,4 u o que no hay parada mientras vienen. Si fabricar la pareja obliga a forzar invariantes, declararlo y dejarlo fijado por esta medida."
+     },
+     {
+      "titulo": "Término muerto: «|| this.teacher[j] === 1» no tiene efecto, porque todo maestro tiene kid = 1",
+      "gravedad": "menor",
+      "donde": "src/game/streetLife.ts:5586 (comingThrough); teacher solo se pone a 1 en streetLife.ts:3654-3657 junto a kid[i] = 1",
+      "evidencia": "El mutante teacherToo (quitar solo la cláusula de maestros) sobrevive. Da 0 de 288 trazas distintas y TOTAL idéntico en 14 configuraciones, entre ellas 8 en horas de excursión (repT/: Nara, Takayama, Kamakura, Kiyomizu, Tokio y Kōyasan a las 11:00, Yoshino a las 10:00, Nara a las 12:00 a 30 km/h; 150 semillas). Por construcción es imposible que haya efecto. La regla 9 dice que un término sin efecto medible no se queda, y el JSDoc («A child or a teacher is not counted») y el noHecho del ingeniero lo presentan como una exclusión propia.",
+      "arreglo": "Quitar «|| this.teacher[j] === 1» y decir en el comentario que kid[j] === 1 incluye a los maestros de una excursión."
+     },
+     {
+      "titulo": "El mutante speedI (ventana con la velocidad de i en vez de la de j) sobrevive",
+      "gravedad": "menor",
+      "donde": "test/streetOverlap.test.ts (stopAhead copia speed de a a b)",
+      "evidencia": "Cambia 10 de 288 trazas. El daño es pequeño: tiempo P de 10,0 a 9,8 s en Takayama, de 29,2 a 31,6 s en Nara 13:00 y de 36,4 a 37,2 s en Kanazawa; hitCounted de 0 a 1.",
+      "arreglo": "En el caso «de lejos», dar a b una velocidad 1,5 veces la de a (o la de a por 0,6) para que solo la velocidad de j explique la ventana."
+     },
+     {
+      "titulo": "v2 como mutante («la sorteada en vez de la más larga») sobrevive a los tests",
+      "gravedad": "declarar",
+      "donde": "test/streetOverlap.test.ts",
+      "evidencia": "El mutante drawn sobrevive y cambia 42 de 288 trazas. No es daño: con mis semillas v2 cumple V1 a V4 (tabla). El test fija la parada más larga solo con la tirada 0,999, así que nada distingue «más larga» de «sorteada».",
+      "arreglo": "Basta declararlo. Si se quiere fijar la elección de v0, un caso con tirada 0 (parada corta) y b entre v·Tcorta+cuerpo y v·5+cuerpo: v0 no se para y v2 sí."
+     },
+     {
+      "titulo": "V5 tal como está escrita es una prueba de ruido: cualquier variante que mueva los dados la falla",
+      "gravedad": "declarar",
+      "donde": "regla de adopción (enunciado, no código)",
+      "evidencia": "Con mis semillas 5101–5400, v2 tiene en Kōyasan 13:00 un par F nuevo (5377:1-6, 2,2 s seguidos) que v0 no tiene. A cambio, v0 tiene otro par F (5222:0-6, 2,4 s) que v2 no tiene: hay uno en cada lado. V4 se cumple con mis semillas (Nara 13:00 0/0, Kanazawa 1/1). El ingeniero aplicó la regla literalmente y sin doblarla: quedarse con v0 es correcto según la regla.",
+      "arreglo": "Ninguno en el código. Para el integrador: v2 recupera paradas vistas (+0,045 a +0,06) sin parejas P de 5 s o más con dos juegos de semillas, y solo cae por V5 literal."
+     },
+     {
+      "titulo": "Precio de v0 que hay que declarar (mis semillas): paradas perdidas, posposición sin tope y pares nuevos en el extremo del camino 1018",
+      "gravedad": "declarar",
+      "donde": "comportamiento de v0 = final",
+      "evidencia": "Paradas vistas respecto a la base: Takayama 0,826, Kōyasan 0,835, Yoshino 0,812 (rozando el 0,80), Kanazawa 0,930, Nara 8:00 0,936. Caminantes vistos 30 s o más seguidos sin parar: de 0 a 196 en Takayama, de 0 a 168 en Kōyasan, de 0 a 160 en Yoshino. Posposición máxima: de 8,13 a 44,73 s en Takayama y de 8,13 a 57,95 s en Kōyasan. En esck4 (2160 recorridos, semillas 21–32), Nagoya pierde paradas vistas: 0,892 de la base (ciudad, en marcha y a otras horas); parada a las 8:00 es idéntica. Pares nuevos con racha seguida de más de 2 s: Kōyasan parada F 2,4 s (5222, camino 1008); Takayama a 20 km/h Px 2,4 s y C 3,6 s en 1018; Takayama a 40 km/h, 4 pares S de 6,4 a 14,4 s seguidos junto a 1014–1018.",
+      "arreglo": "Declararlo en la documentación y en el panel. Hay que mirar el extremo del camino 1018 en la próxima vuelta."
+     }
+    ],
+    "tabla": [
+     {
+      "configuracion": "Takayama 13:00 parada (base/v0/final/v2)",
+      "parejasP": "10 / 0 / 0 / 0",
+      "parejasTotal": "10 / 0 / 0 / 0",
+      "tiempoP": "582,0 / 10,0 / 10,0 / 9,8 s",
+      "paradasVistas": "3528 / 0,826 / 0,826 / 0,881",
+      "crucesC": "618,2 / 709,6 / 709,6 / 708,2 s",
+      "posposicionMax": "8,13 / 44,73 / 44,73 / 50,83 s; >10 s: 0/185/185/138",
+      "sinParar30s": "0 / 196 / 196 / 117"
+     },
+     {
+      "configuracion": "Kōyasan 13:00 parada",
+      "parejasP": "8 / 0 / 0 / 0",
+      "parejasTotal": "8 / 0 / 0 / 0",
+      "tiempoP": "793,6 / 24,8 / 24,8 / 25,4",
+      "paradasVistas": "5215 / 0,835 / 0,835 / 0,895",
+      "crucesC": "1031,8 / 1221,8 / 1221,8 / 1215,2",
+      "posposicionMax": "8,13 / 57,95 / 57,95 / 44,73; >10 s 0/265/265/178",
+      "sinParar30s": "0 / 168 / 168 / 105"
+     },
+     {
+      "configuracion": "Kanazawa 13:00 parada",
+      "parejasP": "25 / 0 / 0 / 0",
+      "parejasTotal": "26 / 1 / 1 / 1 (S)",
+      "tiempoP": "482,4 / 36,4 / 36,4 / 32,2",
+      "paradasVistas": "4997 / 0,930 / 0,930 / 0,953",
+      "crucesC": "670,0 / 775,6 / 775,6 / 770,0",
+      "posposicionMax": "18,3 / 53,88 / 53,88 / 52,87",
+      "sinParar30s": "1 / 58 / 58 / 37"
+     },
+     {
+      "configuracion": "Nara 8:00 parada",
+      "parejasP": "19 / 0 / 0 / 0",
+      "parejasTotal": "19 / 0 / 0 / 0",
+      "tiempoP": "414,2 / 38,8 / 38,8 / 40,6",
+      "paradasVistas": "4649 / 0,936 / 0,936 / 0,963",
+      "crucesC": "539,8 / 627,0 / 627,0 / 605,6",
+      "posposicionMax": "9,15 / 50,83 / 50,83 / 38,63",
+      "sinParar30s": "0 / 45 / 45 / 31"
+     },
+     {
+      "configuracion": "Nara 13:00 parada",
+      "parejasP": "11 / 0 / 0 / 0",
+      "parejasTotal": "11 / 0 / 0 / 0",
+      "tiempoP": "240,2 / 29,2 / 29,2 / 26,0",
+      "paradasVistas": "4492 / 0,966 / 0,966 / 0,975",
+      "crucesC": "311,4 / 374,6 / 374,6 / 364,2",
+      "posposicionMax": "14,23 / 56,93 / 56,93 / 36,6",
+      "sinParar30s": "1 / 26 / 26 / 12"
+     },
+     {
+      "configuracion": "Yoshino 13:00 parada",
+      "parejasP": "5 / 0 / 0 / 0",
+      "parejasTotal": "5 / 0 / 0 / 0",
+      "tiempoP": "413,0 / 5,2 / 5,2 / 4,4",
+      "paradasVistas": "3588 / 0,812 / 0,812 / 0,857",
+      "crucesC": "496,2 / 603,6 / 603,6 / 600,0",
+      "posposicionMax": "19,32 / 46,77 / 46,77 / 46,77",
+      "sinParar30s": "0 / 160 / 160 / 107"
+     },
+     {
+      "configuracion": "Tokio 8:00 parada",
+      "parejasP": "0 en los cuatro",
+      "parejasTotal": "0, idéntico en todo el recuento",
+      "tiempoP": "235,4 en los cuatro",
+      "paradasVistas": "17511 / 1,000 / 1,000 / 1,000",
+      "crucesC": "56,2 idéntico",
+      "posposicionMax": "41,68 idéntico",
+      "sinParar30s": "19 idéntico"
+     },
+     {
+      "configuracion": "Nagoya 8:00 parada",
+      "parejasP": "0 en los cuatro",
+      "parejasTotal": "0, idéntico",
+      "tiempoP": "274,4 idéntico",
+      "paradasVistas": "16772 / 1,000 / 1,000 / 1,000",
+      "crucesC": "126,0 idéntico",
+      "posposicionMax": "26,43 idéntico",
+      "sinParar30s": "74 idéntico"
+     },
+     {
+      "configuracion": "Takayama 13:00 a 20 km/h",
+      "parejasP": "2 / 0 / 0 / 0",
+      "parejasTotal": "47 / 40 / 40 / 40",
+      "tiempoP": "346,6 / 110,0 / 110,0 / 95,0",
+      "paradasVistas": "3411 / 0,936 / 0,936 / 0,953",
+      "crucesC": "338,6 / 342,2 / 342,2 / 347,2",
+      "posposicionMax": "39,65 / 51,47 / 51,47 / 52,88",
+      "sinParar30s": "7 / 46 / 46 / 37"
+     },
+     {
+      "configuracion": "Takayama 13:00 a 40 km/h",
+      "parejasP": "3 / 0 / 0 / 0",
+      "parejasTotal": "9 / 9 / 9 / 9",
+      "tiempoP": "627,2 / 115,2 / 115,2 / 110,8",
+      "paradasVistas": "4096 / 0,905 / 0,905 / 0,933",
+      "crucesC": "806,8 / 896,4 / 896,4 / 883,0",
+      "posposicionMax": "14,23 / 38,63 / 38,63 / 31,52",
+      "sinParar30s": "0 / 1 / 1 / 1"
+     },
+     {
+      "configuracion": "Nara 8:00 a 20 km/h",
+      "parejasP": "0",
+      "parejasTotal": "0",
+      "tiempoP": "0",
+      "paradasVistas": "0 paradas vistas en todos",
+      "sinParar30s": "0"
+     },
+     {
+      "configuracion": "Nara 8:00 a 40 km/h",
+      "parejasP": "0",
+      "parejasTotal": "0, idéntico",
+      "tiempoP": "28,2 idéntico",
+      "paradasVistas": "1616 / 1,000 / 1,000 / 1,000",
+      "sinParar30s": "0"
+     }
+    ],
+    "reglaAdopcion": [
+     {
+      "punto": "V1 (v2)",
+      "cumple": "sí",
+      "cifra": "Parejas P=/Px de 5 s o más: 0 en las seis rurales paradas y en Takayama y Nara 8:00 a 20 y 40 km/h (300 semillas, 5101–5400)"
+     },
+     {
+      "punto": "V2 (v2)",
+      "cumple": "sí",
+      "cifra": "Tiempo P (v0 → v2, tope): Takayama 10,0 → 9,8 (20,0); Kōyasan 24,8 → 25,4 (49,6); Yoshino 5,2 → 4,4 (12,4)"
+     },
+     {
+      "punto": "V3 (v2)",
+      "cumple": "sí",
+      "cifra": "Takayama 0,826 → 0,881, Kōyasan 0,835 → 0,895, Yoshino 0,812 → 0,857; en ninguna configuración por debajo de v0"
+     },
+     {
+      "punto": "V4 (v2)",
+      "cumple": "sí",
+      "cifra": "Rurales paradas, v0 frente a v2: Kanazawa 1/1, resto 0/0; Tokio y Nagoya idénticos a la base (con las semillas del ingeniero falló en Nara 13:00, 1→3: no se repite)"
+     },
+     {
+      "punto": "V5 (v2)",
+      "cumple": "no",
+      "cifra": "Kōyasan 13:00, par F nuevo 5377:1-6 de 2,2 s seguidos que v0 no tiene (v0 tiene otro, 5222:0-6 de 2,4 s, que v2 no tiene). Las trazas de v2 contra bf0c247 no se corrieron."
+     },
+     {
+      "punto": "Decisión: se queda v0",
+      "cumple": "sí",
+      "cifra": "Final = v0 en el código; las 12 líneas TOTAL son idénticas con mis semillas"
+     }
+    ],
+    "mutantes": [
+     {
+      "mutante": "noguard",
+      "muere": "sí",
+      "trazasQueCambia": "«el de detrás lo atravesó: a 0.208 u»"
+     },
+     {
+      "mutante": "noaside",
+      "muere": "sí",
+      "trazasQueCambia": "«con lado libre no se paró»"
+     },
+     {
+      "mutante": "flipdir",
+      "muere": "sí",
+      "trazasQueCambia": "0.208 u"
+     },
+     {
+      "mutante": "win0",
+      "muere": "sí",
+      "trazasQueCambia": "0.208 u"
+     },
+     {
+      "mutante": "halfWin",
+      "muere": "sí",
+      "trazasQueCambia": "«de lejos, dentro de la ventana: a 0.000 u»"
+     },
+     {
+      "mutante": "nobody (sin + body)",
+      "muere": "sí",
+      "trazasQueCambia": "«en la franja del cuerpo: a 0.249 u»"
+     },
+     {
+      "mutante": "aheadGe",
+      "muere": "sí",
+      "trazasQueCambia": "«con el otro delante alejándose no se paró»"
+     },
+     {
+      "mutante": "kidsToo",
+      "muere": "sí",
+      "trazasQueCambia": "«con una fila de niños detrás no se paró, como en lo publicado»"
+     },
+     {
+      "mutante": "anyKind",
+      "muere": "sí",
+      "trazasQueCambia": "«solo en su camino, sin lado libre, no se paró»"
+     },
+     {
+      "mutante": "anyRun",
+      "muere": "sí",
+      "trazasQueCambia": "igual que anyKind"
+     },
+     {
+      "mutante": "drawn (la sorteada en vez de la más larga = v2)",
+      "muere": "no",
+      "trazasQueCambia": "42/288; sin daño (cumple V1 a V4)"
+     },
+     {
+      "mutante": "teacherToo (mío: contar a los maestros)",
+      "muere": "no",
+      "trazasQueCambia": "0/288; TOTAL idéntico en 14 configuraciones: es un término muerto"
+     },
+     {
+      "mutante": "sameDirOnly (mío: solo los del mismo sentido)",
+      "muere": "no",
+      "trazasQueCambia": "29/288; tiempo P ×14 en Takayama (10,0 → 140,6 s)"
+     },
+     {
+      "mutante": "noGroups (mío: no contar parejas o grupos)",
+      "muere": "no",
+      "trazasQueCambia": "2/288; tiempo P ×5 en Takayama (10,0 → 51,2 s)"
+     },
+     {
+      "mutante": "speedI (mío: velocidad de i)",
+      "muere": "no",
+      "trazasQueCambia": "10/288; daño pequeño"
+     },
+     {
+      "mutante": "urbanLongest (mío: ventana con 2,2 s)",
+      "muere": "sí",
+      "trazasQueCambia": "«de lejos, dentro de la ventana: a 0.000 u»"
+     },
+     {
+      "mutante": "winX1_3 (mío: ventana × 1,3)",
+      "muere": "sí",
+      "trazasQueCambia": "«con el otro más allá de la ventana no se paró»"
+     }
+    ],
+    "medidas": [
+     {
+      "que": "esck4 R1b, semillas mías: kid09 / kidMin / apariciones / paradas vistas",
+      "valor": "base 0 / 0,92 / 0:0 / 71840; final 0 / 0,922 / 0:0 / 70032; kidsToo 0 / 0,922 / 0:0 / 69972 (Takayama 0,894 frente a 0,857)",
+      "n": "2160 recorridos por árbol, semillas 21–32",
+      "fuente": "scratch/npc/final14/remate-esc-1/rep/k4/"
+     },
+     {
+      "que": "Trazas byte a byte, final contra bf0c247",
+      "valor": "Sin vida: 0/288 real y 0/288 abierto. Solo niños: 0/288 y 0/288. Con vida: 43/288 real y 0/288 abierto",
+      "n": "288 × 2400 fotogramas",
+      "fuente": "scratch/npc/final14/remate-esc-1/tr/"
+     },
+     {
+      "que": "Tabla de adopción y precio",
+      "valor": "Ver tabla",
+      "n": "300 semillas, 5101–5400, × 12 configuraciones × 4 árboles en la misma tanda",
+      "fuente": "scratch/npc/final14/remate-esc-1/rep-summary.txt"
+     },
+     {
+      "que": "Mutantes supervivientes en la réplica",
+      "valor": "Ver hallazgos",
+      "n": "300 semillas × 6 configuraciones",
+      "fuente": "scratch/npc/final14/remate-esc-1/repm/ y repT/"
+     },
+     {
+      "que": "npm test (2 veces)",
+      "valor": "1214/1214; duration_ms 28490 y 28192; tiempo real 32 s; carga 8,5–9 (ajena)",
+      "fuente": "scratch/npc/final14/remate-esc-1/npmtest1.log"
+     },
+     {
+      "que": "Tests de comingThrough repetidos",
+      "valor": "0 fallos en 30; 56, 38 y 34 ms",
+      "n": "30"
+     }
+    ],
+    "queVeElOjo": "Capturé cinco escenas con los mismos dados, base (:5400) y árbol final (:5482, comprobado por contenido: comingThrough aparece 0 y 3 veces). rcLoad, rcHash y rcAfterPose coinciden en los dos lados. Las escenas: Takayama 13:00 con semillas 51, 313 y 729; Kōyasan 13:00 con 142; Yoshino 13:00 con 588. Recortes de t = 15 a 45 s cada 2 s, ampliados, con las filas barajadas como X/Y y la clave guardada aparte. Miré s1-a, s1-b, s2-b y s4-b antes de abrir la clave, que resultó X = base e Y = árbol en las cinco escenas. A ciegas no supe decir cuál era mejor. En la s2 y la s4 las dos filas son casi idénticas. En la s1 (semilla 51), la fila Y (el árbol) muestra en t = 41–45 un grupo de 3 o 4 figuras juntas en la valla. La fila X (la base) tiene una pareja muy junta en t = 35, y en t = 31–37 sus figuras van más espaciadas que en Y. Es decir, en esta tanda el montón que el integrador atribuyó a la base aparece en el árbol, más tarde. Sin medir su distancia en el mundo no lo llamo figura dentro de otra (regla 18). En las dos filas se ve gente pararse en lo rural: una figura quieta junto al poste «6» en Takayama y la figura de rojo quieta en s2, t = 35–45, igual en los dos lados. En s4, t = 31, hay dos figuras solapadas en primer plano, en los dos lados por igual. No vi a ninguna figura clara atravesando a otra parada. Los recortes están en scratch/npc/final14/remate-esc-1/recortes/ciego/.",
+    "comprobado": [
+     "Parcela: entre d528e3e y 4d1e07d solo cambian streetLife.ts (únicamente el JSDoc) y streetOverlap.test.ts. Respecto a bf0c247, el código solo cambia en la decisión de la parada y en comingThrough. La guarda «this.urbanity = 0.5; this.urbanity = 0» sigue en el constructor (línea 2818). No hay mecanismo nuevo.",
+     "El final se comporta igual que v0: las 12 líneas TOTAL son iguales con 300 semillas mías.",
+     "La regla V1–V5 se rehízo con las semillas 5101–5400; v2 cae por V5 literal y quedarse con v0 se ajusta a la regla.",
+     "R1b con esck4 y semillas 21–32: la exclusión de niños se queda; 0:0 apariciones; kidMin no empeora (0,92 → 0,922).",
+     "17 mutantes en una copia: los 11 del ingeniero y 2 míos mueren; sobreviven drawn, teacherToo, sameDirOnly, noGroups y speedI (este último no estaba pedido). Trazas cambiadas por superviviente: 42, 0, 29, 2 y 10 de 288.",
+     "Los 3 tests de comingThrough: 0 fallos en 30 pasadas, todos sembrados, menos de 60 ms cada uno.",
+     "Trazas sin vida y solo niños idénticas a bf0c247 (288/288, plan real y abierto); con vida divergen 43 de 288.",
+     "Plan 12/12 con 30 campos y rejilla 4/4 idénticos a pd-new y a 5400 (ident.log); checkWorld idéntico en las cuatro estaciones.",
+     "npm test dos veces: 1214/1214 en unos 28 s; tsc OK; build OK, sw.js con prefijo tokyo-loop- y limpieza por startsWith(CACHE_PREFIX); npcSweeps all rc = 0; doubleFields 5/5.",
+     "Mi servidor 5482 y mis Chrome 9885/9886 están parados: lsof y pgrep vacíos. La carpeta ocupa 480 MB."
+    ],
+    "noComprobado": [
+     "Las trazas de v2 contra bf0c247 (v2 no se adopta).",
+     "Las escenas s3 y s5 se capturaron y compusieron, pero no las miré.",
+     "Distancias en el mundo de los montones vistos en s1 t = 41–45 (árbol) y s4 t = 31: no se volcaron las plazas.",
+     "Kawasaki, Shinsekai y Dōtonbori a las 21:00 en la réplica: solo cubiertos por esck4 (Kawasaki y Shinsekai a otras horas, paradas vistas 0,999 y 1,001).",
+     "La sonda de la pareja que viene (noGroups) en un test sintético: solo hay medida en la réplica.",
+     "Hueco residual sin desglosar con mis semillas; la cifra parecida es hit turned, de 21 a 56 por configuración."
+    ]
+   }
+  },
+  {
+   "vuelta": 2,
+   "sha": "7355021",
+   "esceptico": {
+    "veredicto": "integrar",
+    "resumen": "7355021 (rama rc/npc-v14-remate) se comporta exactamente como v0 (d528e3e). Las trazas con vida coinciden en 0 de 288 recorridos, tanto en el plan real como en el abierto. Las cinco salidas de la réplica salen idénticas a v0 en las 12 configuraciones con mis semillas 6101–6400. Los contratos se cumplen:\n- las trazas sin vida y las de solo niños son idénticas byte a byte a bf0c247 (288/288 × plan real y abierto);\n- plan 12/12 con 30 campos, rejilla 4/4 y checkWorld, todos idénticos;\n- npm test pasa 1215/1215 dos veces (29,8 y 29,6 s, con la máquina cargada);\n- tsc y build sin errores, sw.js con un solo barrido por prefijo, npcSweeps all rc=0 y doubleFields 5/5.\n\nDe los 22 mutantes, 18 mueren con un mensaje que ejerce el daño. Sobreviven cuatro; solo uno es de verdad equivalente. Los otros tres solo afectan al precio, no al daño:\n- noRetry (si viene alguien se pierde la parada en vez de reintentarla en 1 s): cambia 42/288 trazas y ningún test lo ve;\n- kidsNotTeachers: cambia 2/288 trazas y está declarado;\n- speedMax: cambia 5/288 trazas.\n\nLa decisión de quedarse con v0 es correcta y con mis semillas aún más clara que con las suyas. v2 incumple V1: vuelve a aparecer una pareja P/Px de 5 s o más en Takayama a 40 km/h. Incumple también V5: tiene pares nuevos de hasta 16,6 s seguidos junto al camino 1018. La decisión sobre niños y maestros sale de la regla fijada: con mis semillas 41–52, kid09 vale 0 en los tres árboles, así que no puede bajar un 20 %. Contar a los niños pierde 2,3 puntos de paradas vistas en Takayama. Por tanto, la exclusión se queda.\n\nNo encuentro nada que bloquee ni que sea importante. Queda declarar el precio de v0: paradas vistas 0,812 de la base en Takayama, en el borde del 0,80, y 223 de 300 casos con algún caminante visto 30 s seguidos sin pararse. Quedan también los pares nuevos junto al extremo del camino 1018.",
+    "hallazgos": [
+     {
+      "titulo": "El reintento al cabo de 1 s no lo fija ningún test: el mutante noRetry vive y cambia 42 de 288 trazas",
+      "gravedad": "menor",
+      "donde": "src/game/streetLife.ts:4613 (rama comingThrough → nextPause = 1); test/streetOverlap.test.ts",
+      "evidencia": "Mutante noRetry: «if (!alone || comingThrough && false) nextPause = 1; else if (comingThrough(i)) {}». Cuando alguien viene, la parada se pierde entera y la siguiente llega a los pauseEvery s. Los cuatro tests de comingThrough pasan (mut/mut.txt). Cambia 42 de 288 trazas con vida en el plan real (tr/, cmptrace contra el árbol final). No hay daño de cruce: el efecto es solo de precio, menos paradas vistas, justo lo que la regla V3 vigila. Lo que nadie fija es que se reintente al poco.",
+      "arreglo": "Ampliar el caso «coming»: tras 2 s, liberar a b (release) y afirmar que a se para antes de 1,5 s. Cuesta < 50 ms."
+     },
+     {
+      "titulo": "Contar o no a los maestros solo lo fija la medida (kidsNotTeachers vive y cambia 2 de 288 trazas)",
+      "gravedad": "declarar",
+      "donde": "comingThrough, filtro kid[j] === 1",
+      "evidencia": "Mutante kidsNotTeachers: sobrevive y cambia 2 de 288 trazas. En esck4 con mis semillas 41–52 (2160 recorridos, rep/k4-summary.txt), contar a los maestros (treet) da exactamente lo mismo que el final: kidMin 0,911, kid09 0, apariciones 0:0, 71188 paradas vistas. El ingeniero ya lo declara.",
+      "arreglo": "Basta declararlo, como hizo el ingeniero. Si se quiere un test: fabricar una excursión (hora 11) con un maestro en cabeza de fila; él dice que su sonda siempre encontraba a un niño en cabeza."
+     },
+     {
+      "titulo": "El mutante speedMax (ventana con la velocidad mayor de las dos) vive y cambia 5 de 288 trazas",
+      "gravedad": "declarar",
+      "donde": "comingThrough, WIN = speed[j]·longest + body",
+      "evidencia": "Sobrevive a los tests porque en todos los casos sembrados a va igual o más despacio que b. Solo agranda la ventana (es precio, no daño). Cambia 5 de 288 trazas.",
+      "arreglo": "Opcional: en el caso «beyond», que a vaya 1,5 veces más rápido que b."
+     },
+     {
+      "titulo": "v2 no cumple la regla con mis semillas, y por más que ruido de V5: vuelve una pareja P/Px de 5 s o más",
+      "gravedad": "declarar",
+      "donde": "v2 = mutante drawn (mut/m-drawn); rep/r6k-summary.txt",
+      "evidencia": "Semillas 6101–6400, en la misma tanda que base, v0 y final. Takayama 13:00 a 40 km/h: P/Px de 5 s o más vale 0 en v0 y 1 en v2, así que V1 falla. Pares nuevos con racha seguida de más de 2 s que v0 no tiene: Takayama 20 km/h 6204 S 3,2 s (camino 1018); Takayama 40 km/h 6129 S 2,8 s, 6178 S 16,6 s y 6375 S 12,6 s (los tres en 1015/1016/1018); Yoshino 6363 S 2,2 s, así que V5 falla. Aplicar la regla al pie de la letra fue correcto, y con mis semillas v2 cae además por V1.",
+      "arreglo": "Ninguno. Que el integrador no reescriba V5 pensando que v2 solo caía por ruido: hay al menos una pareja P/Px de 5 s o más que vuelve."
+     },
+     {
+      "titulo": "Precio de v0 (= final) con mis semillas",
+      "gravedad": "declarar",
+      "donde": "comportamiento del árbol final",
+      "evidencia": "Paradas vistas respecto a la base: Takayama 0,812 (en el borde del 0,80), Kōyasan 0,843, Yoshino 0,828, Kanazawa 0,948, Nara 8:00 0,950 y Nara 13:00 0,973. Caminantes vistos 30 s o más seguidos sin parar, de base a final: Takayama 0→223, Kōyasan 0→152, Yoshino 0→117, Kanazawa 5→46. Posposición máxima: de 7,12 a 55,92 s en Takayama, con 213 episodios de más de 10 s. Los cruces C suben de 731 a 835 s en Takayama y de 949 a 1135 s en Kōyasan. En esck4 (semillas 41–52), Nagoya conserva 0,896 de las paradas vistas de la base.",
+      "arreglo": "Declararlo en la documentación y ante el panel."
+     },
+     {
+      "titulo": "Pares nuevos con racha seguida de más de 2 s que la base no tiene, casi todos en el extremo del camino 1018",
+      "gravedad": "declarar",
+      "donde": "Takayama 13:00 en marcha, caminos 1015–1018",
+      "evidencia": "Árbol final frente a la base, semillas 6101–6400:\n- Takayama a 20 km/h: 6105 C 3,2 s y 6346 F 8,0 s seguidos (fila, en 1018).\n- Takayama a 40 km/h: 6113 S 10,6 s (1016/1018), 6388 S 10,0 s y 6214 C 3,0 s.\n- Kōyasan parada: 6331 S 2,2 s (1008).\n- Yoshino parada: 6193 F 2,2 s (1124).\nLa F de 8,0 s seguidos en 1018 a 20 km/h no la había citado nadie.",
+      "arreglo": "Para la próxima vuelta (fuera de la parcela): mirar el extremo del camino 1018."
+     }
+    ],
+    "tabla": [
+     {
+      "configuracion": "Takayama 13:00 parada (base / v0 / final; v2)",
+      "parejasP": "20 / 0 / 0; v2 0",
+      "paradasVistas": "3648 / 0,812 / 0,812; v2 0,873. Paradas por minuto sin lado libre: 13,92 / 11,38 / 11,38",
+      "tiempoP": "737,6 / 8,8 / 8,8; v2 10,0",
+      "crucesC": "731,0 / 834,6 / 834,6",
+      "posposicionMax": "7,12 / 55,92 / 55,92 s; >10 s: 0 / 213 / 213",
+      "sinParar30s": "0 / 223 / 223",
+      "parejasTotal": "20 / 0 / 0"
+     },
+     {
+      "configuracion": "Kōyasan 13:00 parada",
+      "parejasP": "7 / 0 / 0; v2 0",
+      "paradasVistas": "5024 / 0,843 / 0,843; v2 0,899. Paradas por minuto sin lado libre: 20,93 / 16,64 / 16,64",
+      "tiempoP": "719,2 / 26,2 / 26,2; v2 30,8",
+      "crucesC": "949,4 / 1135,0 / 1135,0",
+      "posposicionMax": "7,12 / 56,93 / 56,93; >10 s: 0 / 292 / 292",
+      "sinParar30s": "0 / 152 / 152",
+      "parejasTotal": "7 / 0 / 0 (par nuevo 6331 S 2,2 s seguidos)"
+     },
+     {
+      "configuracion": "Kanazawa 13:00 parada",
+      "parejasP": "28 / 0 / 0",
+      "paradasVistas": "5144 / 0,948 / 0,948; v2 0,968",
+      "tiempoP": "517,0 / 68,2 / 68,2",
+      "crucesC": "648,2 / 757,8 / 757,8",
+      "posposicionMax": "18,3 / 56,93 / 56,93; >10 s: 14 / 171 / 171",
+      "sinParar30s": "5 / 46 / 46",
+      "parejasTotal": "28 / 0 / 0"
+     },
+     {
+      "configuracion": "Nara 8:00 parada",
+      "parejasP": "21 / 0 / 0",
+      "paradasVistas": "4611 / 0,950 / 0,950; v2 0,969",
+      "tiempoP": "370,6 / 34,0 / 34,0",
+      "crucesC": "492,2 / 583,0 / 583,0",
+      "posposicionMax": "11,18 / 42,7 / 42,7; >10 s: 1 / 68 / 68",
+      "sinParar30s": "0 / 41 / 41",
+      "parejasTotal": "21 / 0 / 0"
+     },
+     {
+      "configuracion": "Nara 13:00 parada",
+      "parejasP": "6 / 0 / 0",
+      "paradasVistas": "4492 / 0,973 / 0,973; v2 0,987",
+      "tiempoP": "222,0 / 21,2 / 21,2",
+      "crucesC": "302,6 / 354,0 / 354,0",
+      "posposicionMax": "23,38 / 37,62 / 37,62; >10 s: 7 / 50 / 50",
+      "sinParar30s": "4 / 22 / 22",
+      "parejasTotal": "6 / 0 / 0"
+     },
+     {
+      "configuracion": "Yoshino 13:00 parada",
+      "parejasP": "10 / 0 / 0; v2 0",
+      "paradasVistas": "3685 / 0,828 / 0,828; v2 0,864",
+      "tiempoP": "454,0 / 4,6 / 4,6; v2 7,0",
+      "crucesC": "551,0 / 648,0 / 648,0",
+      "posposicionMax": "11,18 / 54,9 / 54,9; >10 s: 2 / 157 / 157",
+      "sinParar30s": "0 / 117 / 117",
+      "parejasTotal": "10 / 0 / 0 (par nuevo 6193 F 2,2 s)"
+     },
+     {
+      "configuracion": "Tokio 8:00 parada",
+      "parejasP": "0 / 0 / 0",
+      "paradasVistas": "17378 / 1,000 / 1,000",
+      "tiempoP": "201,4 en los tres",
+      "crucesC": "61,6 en los tres",
+      "posposicionMax": "52,87 en los tres",
+      "sinParar30s": "18 / 18 / 18",
+      "parejasTotal": "idéntico a la base en todo el recuento"
+     },
+     {
+      "configuracion": "Nagoya 8:00 parada",
+      "parejasP": "0 / 0 / 0",
+      "paradasVistas": "16502 / 1,000 / 1,000",
+      "tiempoP": "279,8 en los tres",
+      "crucesC": "128,0 en los tres",
+      "posposicionMax": "32,53 en los tres",
+      "sinParar30s": "73 / 73 / 73",
+      "parejasTotal": "idéntico a la base en todo el recuento"
+     },
+     {
+      "configuracion": "Takayama 13:00 a 20 km/h",
+      "parejasP": "12 / 0 / 0; v2 0",
+      "paradasVistas": "3514 / 0,926 / 0,926; v2 0,948",
+      "tiempoP": "386,4 / 110,4 / 110,4",
+      "crucesC": "287,4 / 331,2 / 331,2",
+      "posposicionMax": "16,27 / 38,63 / 38,63",
+      "sinParar30s": "1 / 47 / 47",
+      "parejasTotal": "48 / 40 / 40 (nuevos: 6105 C 3,2 s, 6346 F 8,0 s seguidos en 1018)"
+     },
+     {
+      "configuracion": "Takayama 13:00 a 40 km/h",
+      "parejasP": "3 / 0 / 0; v2 1 (incumple V1)",
+      "paradasVistas": "4145 / 0,933 / 0,933; v2 0,942",
+      "tiempoP": "637,4 / 107,8 / 107,8",
+      "crucesC": "762,8 / 883,8 / 883,8",
+      "posposicionMax": "23,58 / 37,62 / 37,62",
+      "sinParar30s": "0 / 6 / 6",
+      "parejasTotal": "6 / 5 / 5 (nuevos: 6113 S 10,6 s, 6388 S 10,0 s, 6214 C 3,0 s, junto a 1016/1018)"
+     },
+     {
+      "configuracion": "Nara 8:00 a 20 km/h",
+      "parejasP": "0 / 0 / 0",
+      "paradasVistas": "sin paradas vistas",
+      "tiempoP": "0",
+      "parejasTotal": "0 / 0 / 0"
+     },
+     {
+      "configuracion": "Nara 8:00 a 40 km/h",
+      "parejasP": "0 / 0 / 0",
+      "paradasVistas": "1592 / 1,000 / 1,000",
+      "tiempoP": "23,0 en los tres",
+      "parejasTotal": "idéntico"
+     }
+    ],
+    "reglaAdopcion": [
+     {
+      "punto": "V1 (v2): parejas P=/Px de 5 s o más = 0 en las rurales paradas y en marcha",
+      "cumple": "no",
+      "cifra": "Takayama 13:00 a 40 km/h: v2 tiene 1 (v0 0). Las otras 9 configuraciones dan 0. Semillas 6101–6400"
+     },
+     {
+      "punto": "V2 (v2): tiempo P=+Px ≤ max(2×v0, 3 % de la base)",
+      "cumple": "sí",
+      "cifra": "Takayama 10,0 ≤ 22,1; Kōyasan 30,8 ≤ 52,4; Yoshino 7,0 ≤ 13,6"
+     },
+     {
+      "punto": "V3 (v2): paradas vistas al menos +0,03 sobre v0 en dos de tres, y nunca más de 0,01 por debajo",
+      "cumple": "sí",
+      "cifra": "Takayama 0,812→0,873 (+0,061); Kōyasan 0,843→0,899 (+0,056); Yoshino 0,828→0,864 (+0,036). Ninguna configuración por debajo de v0"
+     },
+     {
+      "punto": "V4 (v2): parejas de 5 s o más en rural parada ≤ v0+1; Tokio y Nagoya idénticos a la base",
+      "cumple": "sí",
+      "cifra": "Rurales paradas: 0 frente a 0 en las seis. Tokio y Nagoya idénticos (con mis semillas; con las 4001–4300 del ingeniero, Nara 13:00 daba 3 frente a 1 y fallaba)"
+     },
+     {
+      "punto": "V5 (v2): ningún par nuevo con racha seguida de más de 2 s que v0 no tenga",
+      "cumple": "no",
+      "cifra": "6204 S 3,2 s (Takayama 20), 6129 S 2,8 s, 6178 S 16,6 s y 6375 S 12,6 s (Takayama 40), 6363 S 2,2 s (Yoshino)"
+     },
+     {
+      "punto": "Resultado: se queda v0, que es lo que hizo el ingeniero",
+      "cumple": "sí",
+      "cifra": "El final es idéntico a v0 en 12/12 configuraciones de la réplica y en 288/288 trazas"
+     },
+     {
+      "punto": "R1b: los niños pasan a contar solo si kid09 baja un 20 % o más y las paradas no bajan más de 2 puntos",
+      "cumple": "no aplica",
+      "cifra": "esck4, semillas 41–52: kid09 0 / 0 / 0 (base / final / contando niños). Takayama 0,865 → 0,842 contando niños (−2,3 puntos). La exclusión se queda"
+     }
+    ],
+    "mutantes": [
+     {
+      "mutante": "noguard",
+      "muere": "sí",
+      "trazasQueCambia": "«el de detrás lo atravesó: a 0.208 u»"
+     },
+     {
+      "mutante": "noaside",
+      "muere": "sí",
+      "trazasQueCambia": "«con lado libre no se paró»"
+     },
+     {
+      "mutante": "flipdir",
+      "muere": "sí",
+      "trazasQueCambia": "0.208 u"
+     },
+     {
+      "mutante": "win0",
+      "muere": "sí",
+      "trazasQueCambia": "0.208 u"
+     },
+     {
+      "mutante": "halfWin",
+      "muere": "sí",
+      "trazasQueCambia": "«de lejos, dentro de la ventana: a 0.008 u»"
+     },
+     {
+      "mutante": "nobody",
+      "muere": "sí",
+      "trazasQueCambia": "«en la franja del cuerpo: a 0.249 u»"
+     },
+     {
+      "mutante": "aheadGe",
+      "muere": "sí",
+      "trazasQueCambia": "«con el otro delante alejándose no se paró»"
+     },
+     {
+      "mutante": "kidsToo",
+      "muere": "sí",
+      "trazasQueCambia": "«con una fila de niños detrás no se paró»"
+     },
+     {
+      "mutante": "anyKind",
+      "muere": "sí",
+      "trazasQueCambia": "«solo en su camino… no se paró»"
+     },
+     {
+      "mutante": "anyRun",
+      "muere": "sí",
+      "trazasQueCambia": "igual que anyKind"
+     },
+     {
+      "mutante": "sameDirOnly",
+      "muere": "sí",
+      "trazasQueCambia": "«de frente: 0.78 s a menos de 0.4 u»"
+     },
+     {
+      "mutante": "speedI",
+      "muere": "sí",
+      "trazasQueCambia": "0.008 u"
+     },
+     {
+      "mutante": "noGroups",
+      "muere": "sí",
+      "trazasQueCambia": "«la pareja lo atravesó: a 0.016 u»"
+     },
+     {
+      "mutante": "urbanLongest",
+      "muere": "sí",
+      "trazasQueCambia": "0.008 u"
+     },
+     {
+      "mutante": "winX1_3",
+      "muere": "sí",
+      "trazasQueCambia": "«más allá de la ventana no se paró»"
+     },
+     {
+      "mutante": "aheadGt1 (mío: ahead > 1,05)",
+      "muere": "sí",
+      "trazasQueCambia": "0.208 u"
+     },
+     {
+      "mutante": "body2 (mío: 2 × cuerpo)",
+      "muere": "sí",
+      "trazasQueCambia": "«más allá de la ventana no se paró»"
+     },
+     {
+      "mutante": "drawn (v2: la parada sorteada)",
+      "muere": "no",
+      "trazasQueCambia": "42/288. Declarado: no adoptado por la regla, y con mis semillas además falla V1"
+     },
+     {
+      "mutante": "kidsNotTeachers",
+      "muere": "no",
+      "trazasQueCambia": "2/288; esck4 con 41–52 idéntico al final"
+     },
+     {
+      "mutante": "noRetry (mío: pierde la parada en vez de reintentarla en 1 s)",
+      "muere": "no",
+      "trazasQueCambia": "42/288. Hallazgo menor"
+     },
+     {
+      "mutante": "speedMax (mío: max(v_i, v_j) en la ventana)",
+      "muere": "no",
+      "trazasQueCambia": "5/288. Solo precio"
+     },
+     {
+      "mutante": "adultsOnlyNoTeach (mío)",
+      "muere": "no",
+      "trazasQueCambia": "equivalente por construcción (el término es redundante con kid === 1); no cuenta"
+     }
+    ],
+    "medidas": [
+     {
+      "que": "Trazas con vida, final frente a v0",
+      "valor": "0/288 en el plan real y 0/288 en el abierto",
+      "n": "288 × 2400 fotogramas",
+      "fuente": "remate-esc-2/tr/run.log (los .txt se borraron tras comparar)"
+     },
+     {
+      "que": "Trazas sin vida ni niños, y de solo niños, final frente a bf0c247",
+      "valor": "0/288 divergentes en los cuatro casos (real/abierto × none/kids)",
+      "n": "4 × 288"
+     },
+     {
+      "que": "Trazas con vida, final frente a la base",
+      "valor": "43/288 (plan real)",
+      "n": "288"
+     },
+     {
+      "que": "streetOverlap.test.ts repetido 30 veces",
+      "valor": "0 fallos; 17 tests en unos 5,1 s. Los cuatro de comingThrough duran 54, 41, 30 y 22 ms",
+      "n": "30"
+     },
+     {
+      "que": "npm test",
+      "valor": "1215/1215 en 29,8 s y 29,6 s; carga 2,4→7,5 y 7,5→11,5 (máquina cargada por mis propias tandas)",
+      "n": "2",
+      "fuente": "remate-esc-2/npmtest1.log, npmtest2.log"
+     },
+     {
+      "que": "Hueco residual (hit «turned»: el de delante gira y vuelve), suma de las 12 configuraciones",
+      "valor": "final 393 (base 257) de 300 × 12",
+      "n": "3600",
+      "fuente": "rep/r6k-summary.txt"
+     },
+     {
+      "que": "esck4 TOTAL",
+      "valor": "base: kidMin 0,911, kid09 0, 0:0, paradas 73078, p5 30 | final: 0,911, 0, 0:0, 71188, 18 | con niños: 0,911, 0, 0:0, 71151, 16 | con maestros: idéntico al final",
+      "n": "2160 recorridos por árbol, semillas 41–52",
+      "fuente": "remate-esc-2/rep/k4-summary.txt"
+     },
+     {
+      "que": "Réplica escR",
+      "valor": "tabla",
+      "n": "300 semillas, 6101–6400, × 12 configuraciones × 5 árboles en la misma tanda",
+      "fuente": "scratch/npc/final14/remate-esc-2/rep/r6k-summary.txt"
+     }
+    ],
+    "queVeElOjo": "Miré a ciegas. Las claves x/y se sortearon antes de mirar, se guardaron en KEY-privado.json y no van impresas en la imagen. Escenas: Takayama 13:00 con las semillas 51, 1237 y 2741; Kōyasan 13:00 con 3191; Yoshino 13:00 con 4447. En cada escena, los dos lados tienen rcLoad, rcHash y rcAfterPose idénticos.\n- Escenas 32 (Takayama, semilla 2741), 33 (Kōyasan) y 34 (Yoshino): los dos lados son prácticamente iguales a ojo. En Yoshino se ven dos figuras quietas en la valla en ambos lados.\n- Escena 11 (semilla 51): los dos lados muestran grupos a lo largo de la valla y alguien de pie junto al poste «6». Entre t = 41 y 45 s, en la fila de arriba (luego resultó ser el árbol) se ve un corrillo de 3–4 figuras juntas; en la de abajo (la base), las figuras se apiñan entre t = 37 y 45 s. No sabría decir cuál está mejor.\n- Escena 31 (semilla 1237): en ambos lados hay gente andando en fila junto al poste 6. En los dos lados hay momentos con figuras muy juntas (abajo, el árbol, en t = 21–25 s; arriba, la base, en t = 25–27 s). No medí su distancia en el mundo, así que no las llamo «figura dentro de otra».\nEn lo rural se ve gente pararse en los dos lados. No vi ningún caso claro de una figura atravesando a otra parada en ninguno. A ojo no veo diferencia; las cifras dicen que la diferencia está en los recuentos, no en lo que se ve en estos recortes. Recortes: scratch/npc/final14/remate-esc-2/cap/recortes/escena-{11,31,32,33,34}-{a,b}.png",
+    "comprobado": [
+     "Parcela: git diff d528e3e..7355021 toca solo src/game/streetLife.ts (el JSDoc y el filtro de comingThrough) y test/streetOverlap.test.ts. Frente a bf0c247, además, la línea de la decisión de la parada. La guarda «this.urbanity = 0.5» sigue en el constructor (streetLife.ts:2818). No abre ningún mecanismo nuevo.",
+     "Lo que puede alargar una parada después de decidida: con la vida encendida, nada suma a pauseT. hold solo lo ponen makeWay y la llegada de una fila de niños (5043), y noRoom puede acortar la parada (5364). Afecta a v2, no a v0, que usa la cota más larga.",
+     "22 mutantes aplicados sobre una copia del final (mut/mut.txt), con trazas de los supervivientes",
+     "test/streetOverlap.test.ts ejecutado 30 veces, sin ningún fallo. Los tests nuevos están sembrados y duran < 60 ms cada uno",
+     "Réplica escR con base / v0 / final / v2 / ventana a la mitad, semillas 6101–6400, 12 configuraciones en la misma tanda: final = v0 en todas",
+     "Regla V1–V5 reevaluada con mis semillas: v2 falla V1 y V5",
+     "esck4, 2160 recorridos por árbol (semillas 41–52), base / final / contando niños / contando maestros: kid09 0 en todos, apariciones y desapariciones 0:0",
+     "Trazas byte a byte: none y kids idénticas a bf0c247 (288 × plan real y abierto); con vida, 0/288 frente a v0",
+     "Plan 12/12 con 30 campos IDENTICAL y rejilla 4/4 IDENTICAL, en la copia servida en :5482 (contenido demostrado por curl del JSDoc nuevo)",
+     "checkWorld en :5482: idéntico en las cuatro estaciones, semántico y estructural",
+     "npm test ×2 (1215/1215), tsc, build (sw.js con prefijo tokyo-loop- y una sola limpieza por prefijo), npcSweeps all rc=0, doubleFields 5/5",
+     "Captura a ciegas con los mismos dados (cap.mjs + b.js, --mute-audio), 5 escenas × 2 lados",
+     "Servidor :5482 y Chromes 9885–9887 parados; lsof vacío. La carpeta ocupa 381 MB, sin fotogramas en bruto"
+    ],
+    "noComprobado": [
+     "Duración de npm test con la máquina en reposo: las dos medidas se tomaron con carga de 2–11",
+     "El sentido exacto de «hit turned» en escR como medida del hueco residual: lo tomo de la tabla del ingeniero, sin releer escR.ts",
+     "Que la frase del JSDoc «noRoom ends the stop the next frame» sea literal: ningún test lo comprueba fotograma a fotograma",
+     "Un caso de test real para el maestro: no lo fabriqué",
+     "Tiempo de frame o asignaciones por frame en el navegador: no medí. Por código, comingThrough no asigna memoria"
+    ]
+   }
+  }
+ ],
+ "revisadoElUltimoCommit": true,
+ "limpia": true,
+ "seriosAbiertos": []
+}

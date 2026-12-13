@@ -1,0 +1,229 @@
+{
+ "jueces": [
+  "Aiko Tanabe",
+  "Marco Ferretti",
+  "Yui Sakamoto",
+  "Diego Reyes",
+  "Haruto Endo",
+  "Lena Vogt",
+  "Sam Okafor"
+ ],
+ "pares": [
+  {
+   "pose": "dotonbori-cab-night",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    35,
+    35,
+    35,
+    30,
+    30,
+    34,
+    30
+   ],
+   "magnitudMediana": 34
+  },
+  {
+   "pose": "enoshima-exterior-day",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    35,
+    35,
+    30,
+    35,
+    35,
+    30,
+    35
+   ],
+   "magnitudMediana": 35
+  },
+  {
+   "pose": "fukuoka-cab-day-4x3",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    30,
+    30,
+    30,
+    30,
+    28,
+    26,
+    25
+   ],
+   "magnitudMediana": 30
+  },
+  {
+   "pose": "kamakura-cab-day-4x3",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    30,
+    35,
+    30,
+    30,
+    30,
+    28,
+    30
+   ],
+   "magnitudMediana": 30
+  },
+  {
+   "pose": "kiyomizu-exterior-dusk",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    18,
+    25,
+    20,
+    25,
+    16,
+    22,
+    20
+   ],
+   "magnitudMediana": 20
+  },
+  {
+   "pose": "nagoya-cab-day",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    35,
+    40,
+    35,
+    35,
+    35,
+    32,
+    35
+   ],
+   "magnitudMediana": 35
+  },
+  {
+   "pose": "nagoya-cab-night",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    30,
+    30,
+    30,
+    30,
+    28,
+    30,
+    30
+   ],
+   "magnitudMediana": 30
+  },
+  {
+   "pose": "nara-cab-day",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    30,
+    30,
+    30,
+    30,
+    30,
+    28,
+    30
+   ],
+   "magnitudMediana": 30
+  },
+  {
+   "pose": "nishiki-cab-day",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    28,
+    25,
+    25,
+    25,
+    28,
+    22,
+    25
+   ],
+   "magnitudMediana": 25
+  },
+  {
+   "pose": "susukino-cab-day",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    30,
+    30,
+    30,
+    25,
+    28,
+    26,
+    25
+   ],
+   "magnitudMediana": 28
+  },
+  {
+   "pose": "takayama-cab-day-4x3",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    25,
+    30,
+    25,
+    25,
+    25,
+    22,
+    25
+   ],
+   "magnitudMediana": 25
+  },
+  {
+   "pose": "tokyo-cab-day-4x3",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    32,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30
+   ],
+   "magnitudMediana": 30
+  },
+  {
+   "pose": "tokyo-platform-cctv",
+   "prefiereNueva": 7,
+   "prefiereVieja": 0,
+   "igual": 0,
+   "magnitudes": [
+    40,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30
+   ],
+   "magnitudMediana": 30
+  }
+ ],
+ "resumen": {
+  "magnitudMedianaGlobal": 30,
+  "preferencias": {
+   "nueva": 91,
+   "vieja": 0,
+   "igual": 0
+  }
+ }
+}

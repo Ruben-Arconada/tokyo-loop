@@ -1,0 +1,1302 @@
+{
+ "que": "Panel de aceptación, ronda 3: el arreglo de la parada (StreetLife.comingThrough, vuelta 14) contra lo publicado",
+ "fecha": "2026-12-12",
+ "candidato": "3488e35",
+ "codigo": "f790738",
+ "rama": "rc-0.2.4",
+ "publicado": "bae384b",
+ "nota": "Votos tal como los devolvió cada juez. Las rutas de trabajo van abreviadas: S = carpeta temporal de la sesión (no está en el repositorio), . = raíz del repositorio; las rutas sin S/ son relativas a la carpeta de cada juez, S/npc/final14/panel/<juez>/. Después del panel se corrigieron los documentos que pidió, se relanzaron los barridos largos de la calle (docs/rc/rc-0.2.4/personajes-2d-vuelta14-barridos.json) y tres lectores contrastaron los textos con las fuentes (ver aceptacion-parada-ronda3.md); src/ y test/ no cambiaron.",
+ "notas": [
+  {
+   "nombre": "Aiko Tanabe",
+   "nota": 8,
+   "laCalleQueda": "mejor en unas cosas y peor en otras",
+   "bloqueos": 0
+  },
+  {
+   "nombre": "Marco Ferretti",
+   "nota": 8,
+   "laCalleQueda": "mejor en unas cosas y peor en otras",
+   "bloqueos": 0
+  },
+  {
+   "nombre": "Yui Sakamoto",
+   "nota": 8,
+   "laCalleQueda": "mejor",
+   "bloqueos": 0
+  },
+  {
+   "nombre": "Diego Reyes",
+   "nota": 8,
+   "laCalleQueda": "mejor en unas cosas y peor en otras",
+   "bloqueos": 0
+  },
+  {
+   "nombre": "Haruto Endo",
+   "nota": 8,
+   "laCalleQueda": "mejor en unas cosas y peor en otras",
+   "bloqueos": 0
+  },
+  {
+   "nombre": "Lena Vogt",
+   "nota": 8,
+   "laCalleQueda": "igual",
+   "bloqueos": 0
+  },
+  {
+   "nombre": "Sam Okafor",
+   "nota": 8,
+   "laCalleQueda": "mejor en unas cosas y peor en otras",
+   "bloqueos": 0
+  }
+ ],
+ "minimo": 8,
+ "sieteDeSiete": true,
+ "bloqueos": [],
+ "panel": [
+  {
+   "nombre": "Aiko Tanabe",
+   "nota": 8,
+   "veredicto": "Se puede publicar. Para quien juega, la calle queda un poco mejor y nada se rompe. El cambio quita algo feo pero raro: dos adultos metidos uno dentro del otro durante segundos. Solo se ve si miras a la gente, nunca en el encuadre de un teléfono. En mis tres escenas el pueblo sigue leyéndose sosegado y no se ha vuelto un desfile. La gente se para casi igual: 8 paradas frente a 9 en Takayama, 29 frente a 33 en Nara por la mañana, 27 frente a 25 en Kōyasan con el tren llegando. El precio existe: caminantes que pasan 35–48 s a la vista sin pararse, y menos paradas en las medidas de 300 casos. En una escena de 60 s no se distingue del azar de los dados. El informe lo cuenta casi todo con honradez. Una frase del §10.7 («El precio medido no se ve») dice más de lo que demuestra, y otra insinúa que la escena 3 la perdió el arreglo cuando fue azar.",
+   "laCalleQueda": "mejor en unas cosas y peor en otras",
+   "cambiosParaElJugador": [
+    {
+     "donde": "Caminos de la valla en lo rural (Takayama, Kōyasan, Kanazawa) con la cabina parada",
+     "que": "Desaparece la pareja de adultos que va uno dentro del otro varios segundos cuando uno se para en un tramo estrecho y el otro le alcanza",
+     "sentido": "a mejor",
+     "evidencia": "Lo vi en el material ciego con la clave. Escena 1, publicado = X: el de rojo y el granate van fundidos de t=25 a 29 s; en Y van en fila. Escena 4, publicado = Y: rojo y blanco fundidos de 26 a 34 s; en X van separados. Escena 8, publicado = X: dos figuras fundidas en primer plano a 33–34 s. CIEGAS.json, recuento rural: encimados 34 con el arreglo frente a 53 en lo publicado."
+    },
+    {
+     "donde": "Pueblos a mediodía",
+     "que": "Algunos caminantes recorren todo el encuadre sin pararse: el paseo es algo más de «andar y seguir»",
+     "sentido": "a peor",
+     "evidencia": "Escena mía de Takayama 13:00, semilla 7311. En el candidato, el caminante 6 está 35,5 s seguidos a la vista andando sin pararse; en lo publicado se para a los 53 s. Escena mía de Kōyasan 13:00 llegando, semilla 7313: dos caminantes andan 37,5 y 43 s seguidos sin pararse en el candidato y ninguno en lo publicado. Los dos están a 60–130 u, de 12 a 40 px de alto en un lienzo de 1080. Ficheros: raw/{a,c}/{C,P}/meta.json y ana.py en mi carpeta."
+    },
+    {
+     "donde": "Encuadre completo, mirado como en un teléfono",
+     "que": "Nada perceptible",
+     "sentido": "neutro",
+     "evidencia": "En el material ciego, el juez «teléfono» no distinguió los lados en ninguna escena con el encuadre completo (CIEGAS.json). En mis hojas a ×2–×3, Nara 8:00 y Kōyasan se leen igual a los dos lados."
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "docs/panel-equipo/informe-personajes-2d.md §10.7, viñeta «El precio medido no se ve»",
+     "que": "Concluye que el precio no se ve a partir de recuentos que el propio informe da por aproximados: los jueces miraron sobre todo los recortes ampliados. Que los jueces contaran 39 paradas frente a 29, al revés que la medida (0,82), dice que sus recuentos no sirven para eso, no que el precio sea invisible. En mis escenas sí se ven caminantes 35–48 s sin pararse.",
+     "gravedad": "arreglar antes de publicar si es barato",
+     "evidencia": "CIEGAS.json: paranArbol 39, paranBase 29 (n = 9 escenas × 6 jueces). Mi ana.py con raw/a y raw/c: caminantes en movimiento a la vista ≥ 30 s seguidos, 3 + 2 en el candidato frente a 2 + 0 en lo publicado.",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "informe §10.7, viñeta de la escena 3 (Takayama llegando)",
+     "que": "Termina con «Es la configuración donde las medidas encuentran los pares nuevos del §10.6», y eso insinúa una causa. Lo que los jueces vieron fue un montón de adulto y niños, y los niños están fuera de la guarda. Además los pares nuevos del §10.6 son a 40 km/h, contra plantados del plan. Los dados divergen a los 9 s y a partir de ahí todo es otra tirada.",
+     "gravedad": "arreglar antes de publicar si es barato",
+     "evidencia": "CIEGAS.json, escena 3: identicos 18/121, divergeEnS 9. Los defectos citados son «adulto oscuro dentro del grupo de niños» en los dos lados. En comingThrough, `this.kid[j] === 1` hace que no cuente a ningún niño.",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "Calle rural (lo publicado y el candidato)",
+     "que": "Colegiales apelotonados y un adulto que atraviesa un grupo de niños: siguen igual y están declarados",
+     "gravedad": "declarar",
+     "evidencia": "Escena 3 del material, zoom-2, en los dos lados entre t=30 y 39 s.",
+     "yaEstabaEnLoPublicado": true
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "Rubén: esto es una corrección pequeña y limpia, no una mejora que vayas a notar jugando. Quita a la gente que se veía fundida una dentro de otra en los caminos de los pueblos. En el móvil, a tamaño normal, no lo verás; ampliado, sí, y ahí se ve claramente mejor. El precio: en los pueblos, algún paseante cruza el encuadre entero sin pararse. En mis tres escenas el número de gente que se para es casi el mismo (8/9, 29/33, 27/25) y el pueblo sigue sosegado. Los corros de colegiales de Nara siguen como estaban. Yo lo publicaría. Corregiría antes dos frases del informe que venden un poco más de lo que se midió.",
+   "comprobado": [
+    "El cambio de código es solo src/game/streetLife.ts (+27/−1, método comingThrough y su llamada) y test/streetOverlap.test.ts (git diff bae384b 3488e35 -- src)",
+    "Por contenido: localhost:5400 sirve «comingThrough» 3 veces y localhost:5403 0 veces",
+    "npm test en 3488e35: 1215 de 1215 (198 s con la máquina cargada por siete agentes); npx tsc --noEmit sin errores",
+    "Material ciego con la clave: escenas 1, 3, 4 y 8, zoom-2 de los dos lados, y cine de la escena 1. Mismo defecto en los tres casos: dos adultos fundidos en lo publicado y separados en el candidato",
+    "La escena 3 diverge a los 9 s (18/121 fotogramas idénticos) y el defecto discutido es un adulto dentro de un grupo de niños en los dos lados. Lo atribuyo a la tirada, no a la guarda",
+    "Tres escenas mías con cap.mjs (copia con la posición en el mundo de cada fotograma), los dos árboles, 121 fotogramas cada una: Takayama 13:00 semilla 7311 (diverge a 43,5 s), Nara 8:00 semilla 7312 (diverge a 3,5 s) y Kōyasan 13:00 llegando, semilla 7313 (diverge a 13 s)",
+    "Paradas de adultos a la vista (de andar a quieto, con rayo visible), candidato frente a publicado: Takayama 8/9, Nara 27/... corrijo: Nara 29/33, Kōyasan 27/25; con el mismo número de personas distintas que se paran (3/3, 7/7, 9/9)",
+    "Pares de adultos a < 0,4 u ≥ 5 s ACUMULADOS en mis escenas: candidato 0; publicado 1 (Nara, caminantes 13 y 19, 6,0 s acumulados y como mucho 1,0 s seguido: cruces repetidos a unos 107 u, no una fusión)",
+    "Takayama, semilla 7311, de 53 a 57 s en lo publicado: en pantalla parecen dos figuras fundidas junto al poste 6, pero en el mundo solo están a < 0,4 u durante 1 s a los 53 y 1 s a los 58; el resto es la cámara (regla 18)"
+   ],
+   "noComprobado": [
+    "Las cifras de 300 casos (14→0, 0,807–0,852, posposiciones de 38–59 s): no reejecuté la réplica en node",
+    "Los 17 mutantes y las trazas de 288 búferes",
+    "Los builds de producción (no los serví)",
+    "El caso a 40 km/h con caminante sobre plantado junto a los caminos 1015/1016/1018"
+   ],
+   "limpieza": "He borrado todos los fotogramas en bruto y los perfiles de Chrome. Mi carpeta S/npc/final14/panel/aiko/ ocupa 6 MB: meta.json, ana.py, crop.mjs y tres hojas en sheets/. No queda ningún Chrome mío (pgrep vacío) y lsof no muestra nada escuchando en 9931–9934 ni en 5431–5433. El repositorio no se ha tocado: git status limpio en 3488e35.",
+   "medidasPropias": [
+    {
+     "que": "Paradas de adultos a la vista en 60 s, Takayama 13:00 (personas distintas que se paran: 3 y 3)",
+     "publicado": "9",
+     "candidato": "8",
+     "n": "1 escena, semilla 7311, 121 fotogramas",
+     "fichero": "aiko/raw/a/{C,P}/meta.json, ana.py"
+    },
+    {
+     "que": "Paradas de adultos a la vista en 60 s, Nara 8:00 (personas distintas que se paran: 7 y 7)",
+     "publicado": "33",
+     "candidato": "29",
+     "n": "1 escena, semilla 7312",
+     "fichero": "aiko/raw/b/{C,P}/meta.json"
+    },
+    {
+     "que": "Paradas de adultos a la vista en 60 s, Kōyasan 13:00 con el tren llegando (personas distintas que se paran: 9 y 9)",
+     "publicado": "25",
+     "candidato": "27",
+     "n": "1 escena, semilla 7313",
+     "fichero": "aiko/raw/c/{C,P}/meta.json"
+    },
+    {
+     "que": "Pares de adultos a < 0,4 u ≥ 5 s acumulados (en las tres escenas)",
+     "publicado": "1 (6,0 s acumulados, 1,0 s seguido como máximo)",
+     "candidato": "0",
+     "n": "3 escenas",
+     "fichero": "ana.py"
+    },
+    {
+     "que": "Caminantes adultos a la vista andando ≥ 30 s seguidos sin pararse (Takayama + Kōyasan)",
+     "publicado": "2 + 0",
+     "candidato": "3 + 2",
+     "n": "2 escenas",
+     "fichero": "ana.py"
+    }
+   ],
+   "cifrasContrastadas": [
+    {
+     "cifra": "Encimados contados por los jueces en lo rural: 34 con el arreglo, 53 en lo publicado",
+     "fuente": "CIEGAS.json, rural",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "En la escena 3 ganó lo publicado 2–1, con tres «no veo diferencia»",
+     "fuente": "CIEGAS.json, porEscena k=3",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "En lo rural se para un 15–19 % menos de gente",
+     "fuente": "Mis tres escenas",
+     "coincide": "en parte",
+     "nota": "Con n = 1 por configuración, la diferencia va de −11 % a +8 %: queda dentro del azar. No contradice la medida de 300 casos, pero confirma que a ojo no se distingue."
+    },
+    {
+     "cifra": "Hay caminantes que pasan medio minuto sin pararse",
+     "fuente": "Mis escenas de Takayama y Kōyasan",
+     "coincide": "sí",
+     "nota": "35,5–43 s en el candidato; en lo publicado también hay dos de 48 s en Takayama."
+    }
+   ],
+   "correccionesAlTexto": [
+    "§10.7: cambiar «El precio medido no se ve.» por «Los recuentos de los jueces no recogen el precio medido (contaron más paradas en el arreglo, 39 frente a 29, al revés que la medida de 300 casos); son aproximados y no sirven para medirlo.»",
+    "§10.7, escena 203: quitar o matizar «Es la configuración donde las medidas encuentran los pares nuevos del §10.6» por «Los dos lados divergen a los 9 s y el montón que vieron es de adulto con niños, a los que la guarda no mira: lo más probable es la tirada de los dados, no el arreglo.»",
+    "§10.7: «Donde hay diferencia, es siempre la misma» debe decir «salvo en la escena 203».",
+    "§10.6: está bien que diga «A ojo casi no se nota»; mantenerlo sin suavizar."
+   ],
+   "siguiente": [
+    "Mirar el extremo de los caminos 1015/1016/1018 de Takayama a 40 km/h (caminante sobre plantado)",
+    "Si se quiere recuperar el paseo con parada en lo rural, probar una pausa corta a un lado donde el plan deje sitio, en vez de la ventana exacta",
+    "Colegiales apelotonados y adulto que atraviesa un grupo de niños: siguen pendientes y declarados"
+   ]
+  },
+  {
+   "nombre": "Marco Ferretti",
+   "nota": 8,
+   "veredicto": "Se puede publicar. Es un cambio de código pequeño (+27/−1) y su coste no se nota: como mucho 0,95 llamadas por segundo y una media de 0,64 iteraciones por fotograma. Las trazas son idénticas byte a byte a lo publicado con la vida apagada y con solo niños (4×288 de 4×288, con el plan real y con el abierto). Pasan tsc y npm test (1215/1215, 30,6 s), y streetOverlap pasa 30 veces de 30. Mueren los 6 mutantes de su lista y 2 de mis 3 inventados; el tercero es casi seguro equivalente. Lo que dicen el arreglo y su precio coincide con mi réplica (300 semillas mías por configuración): con la cabina parada, las parejas encimadas por una parada desaparecen en lo rural. El precio declarado también es verdad, y hay que contarlo completo: algunos caminantes no se paran en los 68 s del caso, y a 40 km/h aparece algún par nuevo, sobre todo cruces.",
+   "laCalleQueda": "mejor en unas cosas y peor en otras",
+   "cambiosParaElJugador": [
+    {
+     "donde": "Calle rural con la cabina parada (Takayama, Kōyasan y Yoshino a las 13:00; Nara a las 8:00)",
+     "que": "Ya no se ven dos adultos uno dentro de otro porque uno se para y el que viene detrás lo atraviesa. Hay menos solape en total.",
+     "sentido": "a mejor",
+     "evidencia": "Réplica escM.ts, semillas 7001–7300, n=300 por fila. Pares de adultos a < 0,4 u con ≥ 5 s ACUMULADOS: Takayama 10→0, Kōyasan 13→0, Yoshino 7→0, Nara 8:00 16→2 (los 2 que quedan en Nara son de causa S, un plantado del plan, y ya estaban en lo publicado). Veces que alguien atraviesa una parada en tramo sin lado libre: Takayama 982→31, Kōyasan 1451→28, Yoshino 1134→28, Nara 427→37. Tiempo total con adultos encimados: Takayama 2819→2325 s. Ficheros: panel/marco/esc/{bae384b,f790738i}-*.txt"
+    },
+    {
+     "donde": "Calle rural",
+     "que": "Se ve pararse a menos gente.",
+     "sentido": "a peor",
+     "evidencia": "Paradas a la vista, candidato frente a publicado: Takayama 2910/3566 = 0,816; Kōyasan 4365/5232 = 0,834; Yoshino 2942/3585 = 0,821; Nara 8:00 4218/4486 = 0,940 (n=300 cada una). Coincide con el 0,807–0,852 y el 0,93–0,97 que declaran."
+    },
+    {
+     "donde": "Calle rural",
+     "que": "Algunos caminantes pasan el caso entero sin pararse, y una parada puede posponerse casi un minuto.",
+     "sentido": "a peor",
+     "evidencia": "Caminantes que andan solos ≥ 60 s SEGUIDOS sin pararse (en un caso de 68 s), publicado → candidato: Takayama 0→16 (los 16 a la vista), Kōyasan 0→21 (2 a la vista), Yoshino 0→25 (9 a la vista), Nara 0→3. A la vista ≥ 30 s seguidos: Takayama 0→205 (ellos dicen 196–223). Posposición máxima: Takayama 6,1→57,95 s, Kōyasan 10,2→57,95 s, Yoshino 19,3→51,9 s. Más de 10 s pospuestas: Takayama 0→203. Para comparar: en Tokio lo publicado ya tiene 96 caminantes que pasan ≥ 60 s sin pararse."
+    },
+    {
+     "donde": "Calle rural en movimiento (Takayama a 40 km/h)",
+     "que": "Hay más cruces, y aparece algún par nuevo junto al camino 1018.",
+     "sentido": "a peor",
+     "evidencia": "n=300. El total de pares ≥ 5 s ACUMULADOS baja de 8 a 7. Pero los de causa C (cruce) suben de 2 a 5, y aparece un par S que no está en lo publicado: semilla 7276, 10,4 s acumulados, 7,6 s SEGUIDOS, camino 0/1018. Tiempo de cruces momentáneos (causa C), parada: Takayama 633→723 s (+14 %), Kōyasan 1040→1231 s (+18 %), Yoshino 514→623 s (+21 %). esc/pv-*.txt"
+    },
+    {
+     "donde": "Tokio a las 8:00",
+     "que": "Nada cambia.",
+     "sentido": "neutro",
+     "evidencia": "n=300: todas las métricas son idénticas, porque no hay tramos sin lado libre (stopsNoSide 0) y comingThrough no se llega a llamar (0 llamadas)."
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "src/game/streetLife.ts:5586 (comingThrough), la ventana longest = max(pauseRural[1], pauseUrban[1])",
+     "que": "La ventana es siempre la parada rural más larga (5 s), también en ciudad, donde ninguna parada pasa de 2,2 s. Además, cualquier j de tipo WALK cuenta como «viene», aunque esté parado (pauseT > 0), esperando (hold) o esperando para cruzar (crossWait). Es conservador a propósito, y por eso hay posposiciones de hasta 58 s y caminantes que no se paran nunca en un camino concurrido.",
+     "gravedad": "declarar",
+     "evidencia": "Lectura del diff. Posposición máxima de 57,95 s y 16, 21 y 25 caminantes que pasan ≥ 60 s seguidos sin pararse en Takayama, Kōyasan y Yoshino (n=300, esc/). La parte de la ventana larga está declarada en AGENTS regla 19; la de los parados y los que esperan contados como «viene», no.",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "Takayama 13:00 a 40 km/h",
+     "que": "Aparecen pares nuevos que no están en lo publicado (un caminante sobre un plantado junto al camino 1018), y suben los pares de cruce que llegan a ≥ 5 s acumulados.",
+     "gravedad": "declarar",
+     "evidencia": "n=300: par S nuevo en la semilla 7276 (7,6 s SEGUIDOS); causa C ≥ 5 s acumulados 2→5; total 8→7. El informe ya declara los 2–4 pares nuevos, pero no la subida de los pares de cruce ≥ 5 s.",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "comingThrough: no cuenta a quien viene por OTRO camino",
+     "que": "Alguien que llega por otro camino a través de un cruce no cuenta.",
+     "gravedad": "declarar",
+     "evidencia": "No hay daño medible: el tiempo de causa O (adultos de caminos distintos) es 0 en todas las configuraciones de los dos árboles, salvo 0,2 s en lo publicado a 40 km/h (n=300 por configuración).",
+     "yaEstabaEnLoPublicado": true
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "El cambio es pequeño, barato y no toca nada fuera de la vida de la calle. Con ?npclife=off, o con solo niños, el juego es el publicado byte a byte: lo he comprobado en 1152 recorridos. Hace lo que dice: en lo rural, con el tren parado, ya no se ve a uno atravesando a otro que se ha parado. A cambio se para menos gente (un 17–18 % menos a la vista en Takayama, Kōyasan y Yoshino), y algunos caminantes recorren el minuto entero sin pararse. En movimiento hay algo más de cruces. En el móvil casi nadie va a notar ni lo uno ni lo otro. No rompe el despliegue: la batería sigue en unos 31 s.",
+   "comprobado": [
+    "Diff completo bae384b..f790738 -- src test: un solo cambio de código en streetLife.ts (comingThrough y su llamada) y 4 tests en streetOverlap.test.ts. La punta 3488e35 solo añade documentación. Nada en .github, package*.json, vite.config.ts, sw-template.js, public ni index.html.",
+    "Casos límite, por lectura: speed es una pace ≥ 0 (líneas 3448, 3664, 3802, 4078); con speed[j] = 0 la ventana se queda en un cuerpo (0,36 plazas), que ya cubre alone(stopRoom 0,9 u). Un j liberado (kind −1), un ciclista o un plantado no cuentan (kind !== WALK). asideAt recorta pos a [0, len−1], así que en el extremo lee la plaza del borde. En un grupo con el cabeza delante y el último detrás, cuentan los de detrás. j parado, en hold o en crossWait cuenta como «viene» (conservador).",
+    "Réplica escM.ts (escR más el recuento de rachas ≥ 60 s y la instrumentación), semillas 7001–7300, 6 configuraciones × 2 árboles, n=300 cada una (panel/marco/esc/).",
+    "Coste, en una copia instrumentada (f790738i): llamadas por segundo por caso de Takayama 0,62, Kōyasan 0,95, Yoshino 0,82, Nara 8:00 0,27, Tokio 8:00 0, Takayama a 40 km/h 0,57. Iteraciones por fotograma: media de 0,28 a 0,64 y máximo de 240 a 248 (2–3 llamadas en un fotograma, cap 120). No he medido milisegundos.",
+    "doubleFields: comingThrough solo lee typed arrays (Int8/Int32/Float32) y constantes, y no toca urbanity. test/doubleFields.test.ts da 5/5.",
+    "npx tsc --noEmit: rc 0. npm test: 1215/1215 dos veces. La primera tardó 274 s con una carga de 162 (las réplicas de siete personas a la vez); la segunda, 35 s de pared y 30,6 s de runner con la carga entre 7 y 20. Los 4 tests nuevos suman unos 0,7 s.",
+    "test/streetOverlap.test.ts 30 veces (en tandas de 3 en paralelo): 30/30 pasan, 0 fallos, 17 tests en cada ejecución.",
+    "Mutantes en copia: flipdir, halfWin, nobody, kidsToo, sameDirOnly y noGroups mueren, y su mensaje ejerce el daño (0,208 u, 0,008 u, 0,249 u, «no se paró como en lo publicado», «de frente 0,78 s», «la pareja lo atravesó 0,016 u»). De los míos mueren M1 stopLost (pospuesta = perdida; «la parada llegó a los Infinity s») y M2 quickerPace (ventana al paso del más rápido; «llegó a los 3,05 s»). Sobrevive M3 levelCounts (ahead > −body): contaría a quien está a menos de un cuerpo por delante, distancia que ya tapa alone(stopRoom); es casi seguro equivalente.",
+    "Trazas de búferes (trace.ts), bae384b frente a f790738, 288 recorridos por opción: plan real sin vida 0 distintas, solo niños 0, vida con niños 43; plan abierto sin vida 0, solo niños 0.",
+    "Contenido de lo servido: http://localhost:5400 da comingThrough ×3 y http://localhost:5403 ×0. Los builds de producción: cand con GENERATION 04b34a3a y etiqueta 3488e35; pub con 53d86ae2 y bae384b; los dos con CACHE_PREFIX 'tokyo-loop-'.",
+    "deploy.yml: npm ci, npm test, build. Esta entrega no toca ninguna de sus entradas, salvo los tests, que pasan."
+   ],
+   "noComprobado": [
+    "No he mirado capturas ni el material de la mirada a ciegas: mi área no es la estética.",
+    "No he medido rendimiento en el iPhone ni con milisegundos (siete personas en la máquina). El coste lo doy por recuentos.",
+    "No he repetido Kanazawa ni Nara a las 13:00, ni Takayama a 20 km/h. Los otros seis juegos de semillas que citan los ingenieros los he sustituido por uno mío (7001–7300).",
+    "No he comprobado que la variante «exacta» devuelva la pareja ≥ 5 s.",
+    "No he ejecutado npcSweeps.ts (la clase StreetLife cambia en un método y la regla 12 pide relanzarlo) ni el build de producción servido."
+   ],
+   "limpieza": "No dejo ningún proceso mío vivo: lo he comprobado con ps y con lsof sobre 9941–9944 y 5441–5443, y no hay nada escuchando. No he abierto ningún Chrome ni ningún servidor. He borrado los árboles extraídos, las copias de los mutantes y las trazas en bruto. Mi carpeta S/npc/final14/panel/marco ocupa 81 MB: quedan los resultados (esc/, rep30/, mut/*.log, npmtest*.log), las herramientas (tools/) y la copia instrumentada f790738i. El repositorio no se ha tocado: solo he ejecutado tsc y npm test en él.",
+   "medidasPropias": [
+    {
+     "que": "Pares de adultos a < 0,4 u con ≥ 5 s ACUMULADOS, Takayama 13:00, cabina parada",
+     "publicado": "10 (todos P=)",
+     "candidato": "0",
+     "n": "300 (7001–7300)",
+     "fichero": "panel/marco/esc/*-takayama-13-0.txt"
+    },
+    {
+     "que": "Ídem, Kōyasan 13:00",
+     "publicado": "13",
+     "candidato": "0",
+     "n": "300",
+     "fichero": "esc/*-koyasan-13-0.txt"
+    },
+    {
+     "que": "Ídem, Yoshino 13:00",
+     "publicado": "7",
+     "candidato": "0",
+     "n": "300",
+     "fichero": "esc/*-yoshino-13-0.txt"
+    },
+    {
+     "que": "Ídem, Nara 8:00",
+     "publicado": "16 (14 P=, 2 S)",
+     "candidato": "2 (S)",
+     "n": "300",
+     "fichero": "esc/*-nara-8-0.txt"
+    },
+    {
+     "que": "Paradas a la vista (Takayama / Kōyasan / Yoshino / Nara 8:00)",
+     "publicado": "3566 / 5232 / 3585 / 4486",
+     "candidato": "2910 / 4365 / 2942 / 4218 (0,816 / 0,834 / 0,821 / 0,940)",
+     "n": "300 cada una",
+     "fichero": "esc/"
+    },
+    {
+     "que": "Posposición máxima de una parada (Takayama / Kōyasan / Yoshino)",
+     "publicado": "6,1 / 10,2 / 19,3 s",
+     "candidato": "57,95 / 57,95 / 51,9 s",
+     "n": "300 cada una",
+     "fichero": "esc/"
+    },
+    {
+     "que": "Caminantes solos ≥ 60 s SEGUIDOS sin pararse (Takayama / Kōyasan / Yoshino; entre paréntesis, a la vista)",
+     "publicado": "0 / 0 / 0",
+     "candidato": "16 (16) / 21 (2) / 25 (9)",
+     "n": "300 cada una",
+     "fichero": "esc/"
+    },
+    {
+     "que": "Takayama a 40 km/h: pares ≥ 5 s ACUMULADOS; causa C; S nuevos",
+     "publicado": "8; 2; —",
+     "candidato": "7; 5; 1 nuevo (7276, 7,6 s seguidos, camino 1018)",
+     "n": "300",
+     "fichero": "esc/pv-*.txt"
+    },
+    {
+     "que": "Coste de comingThrough: llamadas por segundo; iteraciones por fotograma (media / máximo)",
+     "publicado": "—",
+     "candidato": "0,27–0,95 /s; 0,28–0,64 / 240–248",
+     "n": "300 casos × 6 configuraciones",
+     "fichero": "esc/f790738i-*.txt"
+    },
+    {
+     "que": "Trazas distintas de lo publicado (sin vida / solo niños / vida con niños), plan real",
+     "publicado": "—",
+     "candidato": "0 / 0 / 43",
+     "n": "288 por opción",
+     "fichero": "panel/marco/tr/*.log"
+    },
+    {
+     "que": "npm test",
+     "publicado": "—",
+     "candidato": "1215/1215; runner 30,6 s (carga 7–20)",
+     "n": "2 ejecuciones",
+     "fichero": "npmtest2.log"
+    }
+   ],
+   "cifrasContrastadas": [
+    {
+     "cifra": "Parejas ≥ 5 s → 0 en lo rural con la cabina parada",
+     "fuente": "Réplica propia, semillas 7001–7300",
+     "coincide": "sí",
+     "nota": "Takayama 10→0, Kōyasan 13→0, Yoshino 7→0, Nara 8:00 P= 14→0"
+    },
+    {
+     "cifra": "Paradas a la vista 0,807–0,852 en lo rural; 0,93–0,97 en Nara",
+     "fuente": "esc/",
+     "coincide": "sí",
+     "nota": "0,816 / 0,834 / 0,821; Nara 8:00 0,940"
+    },
+    {
+     "cifra": "Posposición hasta 38–59 s",
+     "fuente": "esc/",
+     "coincide": "sí",
+     "nota": "Máximo 57,95 s"
+    },
+    {
+     "cifra": "Takayama: a la vista 30 s seguidos sin pararse, 0 → 196–223",
+     "fuente": "esc/",
+     "coincide": "sí",
+     "nota": "0→205"
+    },
+    {
+     "cifra": "Cruces momentáneos +11–25 %",
+     "fuente": "esc/ causeS C",
+     "coincide": "sí",
+     "nota": "+14 % / +18 % / +21 % con la cabina parada; +21 % a 40 km/h"
+    },
+    {
+     "cifra": "A 40 km/h, 2–4 pares nuevos; el total baja",
+     "fuente": "esc/pv-*.txt",
+     "coincide": "en parte",
+     "nota": "Con mis semillas el total baja de 8 a 7 (ellos dicen de 13 a 7) y hay 1 S nuevo. Los de cruce ≥ 5 s acumulados suben de 2 a 5, y eso no está declarado."
+    },
+    {
+     "cifra": "Trazas sin vida y solo niños idénticas (288 de 288); con vida cambian 43",
+     "fuente": "tr/",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "npm test 1215 de 1215",
+     "fuente": "npmtest2.log",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "Mueren los mutantes de la guarda",
+     "fuente": "mut/res.txt",
+     "coincide": "sí",
+     "nota": "8 de 8 entre los 6 suyos y 2 míos; mi tercero sobrevive y es casi seguro equivalente"
+    },
+    {
+     "cifra": "Tokio y Nagoya a las 8:00 idénticos",
+     "fuente": "esc/*-tokyo-8-0.txt",
+     "coincide": "en parte",
+     "nota": "Tokio idéntico en todo el recuento; Nagoya no lo he medido"
+    }
+   ],
+   "correccionesAlTexto": [
+    "AGENTS.md, regla 19, después de «lo reintenta al segundo»: añadir «y como ventana cuenta también a quien anda por su camino aunque esté parado o esperando (pauseT, hold, crossWait); por eso hay caminantes que pasan el minuto entero sin pararse en un camino concurrido (Takayama 13:00: 16 de 300 casos de 68 s)».",
+    "En el precio a 40 km/h del informe/RESULTADO, añadir: «los pares de cruce (C) que llegan a ≥ 5 s ACUMULADOS suben (2→5 de 300 con las semillas 7001–7300), aunque ninguno pasa de 2,6 s seguidos»."
+   ],
+   "siguiente": [
+    "Relanzar scripts/measure/npcSweeps.ts all sobre el candidato antes de publicar (regla 12: se ha tocado la clase StreetLife).",
+    "Si se quiere recuperar paradas sin traer de vuelta las parejas: no contar como «viene» a los que no avanzan (pauseT > 0, hold, crossWait), con su test y medido contra esta réplica.",
+    "Juzgar a ojo los cruces a 40 km/h junto al camino 1018 de Takayama (semilla 7276)."
+   ]
+  },
+  {
+   "nombre": "Yui Sakamoto",
+   "nota": 8,
+   "veredicto": "Se publica. Con los mismos dados, donde el cambio no debe notarse no cambia ni un píxel: en Tokio a las 13:00 con mi semilla 7311, y en lo rural con npclife y kids apagados (Takayama, 13:00, semilla 7312), salen 121 de 121 fotogramas idénticos byte a byte frente a lo publicado. Donde sí cambia (Takayama, semilla 51), las diferencias caen solo en la franja de la calle junto a la valla. Vía, 駅名標, cabina y encuadre quedan intactos. El grupo que se ve junto a la valla de t=41 a t=45 en el candidato es casi todo escorzo: una excursión en fila con 1,10 u entre figuras, más un adulto que se ha apartado 1,0 u para dejarla pasar. Dentro de ese grupo hay un único solape real: dos adultos que van solos se cruzan de frente en el mismo carril, a menos de 0,4 u durante 32 fotogramas seguidos (0,53 s), con 0,01 u como mínimo. Es un cruce momentáneo, el precio que ya está declarado, no el defecto de cinco segundos. El grupo de t=35 a t=37 en lo publicado no tiene ninguna pareja a menos de 0,4 u (lo más cerca es 1,11 u): también es escorzo.",
+   "laCalleQueda": "mejor",
+   "cambiosParaElJugador": [
+    {
+     "donde": "Calle rural junto a la valla (Takayama, semilla 51, escena 1 del material)",
+     "que": "Desaparece el cuerpo doble: en lo publicado, de t=8,5 a t=9,5 de la hoja cine, una figura roja y una blanca se funden en una sola. En el candidato las mismas figuras van en fila, separadas",
+     "sentido": "a mejor",
+     "evidencia": "ciegas/material/escena-01/{X=publicado,Y=candidato}/cine.png; montaje en panel/yui/cine-01.png"
+    },
+    {
+     "donde": "Calle rural (Takayama, semilla 203, con llegada; escena 3)",
+     "que": "En el candidato, de t=39 a t=42,5, se ve un grupo apretado de 3 o 4 figuras que en pantalla se lee como un bulto. Medido en el mundo (t=36 a t=44, toda la calle, cada fotograma), el candidato tiene 5 parejas a menos de 0,4 u, todas cruces de 0,37 s seguidos. Lo publicado tiene 9 parejas, con hasta 0,75 s seguidos y 1,50 s acumulados. Se lee como bulto, pero hay menos solape real que en lo publicado",
+     "sentido": "neutro",
+     "evidencia": "panel/yui/raw/f203-cand/meta.json y raw/f203-pub/meta.json (modo fine, 481 fotogramas por árbol); panel/yui/cine-03.png"
+    },
+    {
+     "donde": "Calle rural (Takayama, semilla 51, t=44,63–45,15)",
+     "que": "Los adultos 6 y 9, que van solos por el camino 1021, se cruzan de frente en el mismo carril (diferencia en x de unas 0,03 u): están a menos de 0,4 u durante 0,53 s seguidos y llegan a 0,01 u. El 6 da la vuelta a t=43,5 y el 9 a t=45",
+     "sentido": "a peor",
+     "evidencia": "panel/yui/raw/fine-cand/meta.json (421 fotogramas a 1/60 s); tools/fine.py"
+    },
+    {
+     "donde": "Escenas sin vida de la calle y ciudad con la cabina parada",
+     "que": "Nada: sin un solo píxel distinto",
+     "sentido": "neutro",
+     "evidencia": "diff.mjs: tok-cand-1 frente a tok-pub-1, 121 de 121 idénticos; rur-cand-1 frente a rur-pub-2 y rur-pub-3, 121 de 121 en los dos"
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "src/game/streetLife.ts, guarda comingThrough (solo mira a quien se para)",
+     "que": "La guarda no evita los cruces de frente entre dos adultos que siguen andando. En la semilla 51 hay un cruce de 0,53 s seguidos, con 0,01 u de mínimo, en el grupo de la valla que el panel no había medido",
+     "gravedad": "declarar",
+     "evidencia": "raw/fine-cand/meta.json, pareja 6-9, de t=44,63 a t=45,15",
+     "yaEstabaEnLoPublicado": true
+    },
+    {
+     "donde": "Escena 3 (Takayama, semilla 203, con llegada), candidato de t=39 a t=42,5",
+     "que": "Tres o cuatro figuras en escorzo que, a tamaño de teléfono, se leen como un bulto. Es composición, no solape largo",
+     "gravedad": "siguiente tanda",
+     "evidencia": "cine-03.png; los solapes medidos son menores que en lo publicado (raw/f203-*)",
+     "yaEstabaEnLoPublicado": true
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "Puedes publicarlo. Donde no tenía que cambiar nada, no cambia ni un píxel, y el cartel de la estación, la vía y la cabina siguen igual. En el campo, la gente ya no se queda una metida dentro de otra durante segundos. Sigue habiendo cruces de medio segundo, como ya avisaron. El montón de gente junto a la valla que se veía en Takayama no es nadie solapado: es una excursión en fila vista de frente, más un señor que se aparta para dejarla pasar. Dentro de ese montón, dos adultos se atraviesan medio segundo. En el móvil, con la imagen entera, no se nota.",
+   "comprobado": [
+    "Antes de fiarme de las etiquetas comprobé qué sirve cada puerto. En 5400 «comingThrough» aparece 3 veces y el servidor corre en .. En 5403 aparece 0 veces y corre en el worktree pub-5d231f7, que está en HEAD bae384b sin cambios locales. La diferencia entre los dos árboles en src es solo streetLife.ts (+27/−1)",
+    "Suelo de ruido. Tokio 13:00, semilla 7311: candidato contra candidato, 121 de 121 idénticos. Takayama sin vida: candidato contra candidato, 121 de 121. La primera carga mía contra lo publicado (rur-pub-1) salió con unos 700 píxeles distintos en el fondo lejano, con 23 niveles como máximo; frente a otras dos cargas de lo publicado también difiere, así que era ruido de carga",
+    "A: Tokio 13:00, semilla 7311, cabina parada. Candidato contra publicado: 121 de 121 idénticos byte a byte, y las personas vistas coinciden en los 121",
+    "A: Takayama 13:00, semilla 7312, con npclife=off&kids=off. Candidato contra publicado (dos cargas): 121 de 121 idénticos en las dos. Con el modo probe, los búferes de los 444 objetos de la escena son idénticos tras 8 s",
+    "Takayama, semilla 51, con vida: 10 de 121 fotogramas idénticos. La primera diferencia de píxeles (t=5) coincide con la primera diferencia en la gente vista. Sumando todos los fotogramas distintos (111), las diferencias caen solo en x 678–954, y 551–675 de 1920×1080, la franja de la calle. 駅名標, vía y cabina, sin cambios",
+    "B: grupo del candidato junto a la valla, t=41–45, medido cada fotograma. Ranuras 0 a 5: una excursión (grupo 1, dos maestros con teacher=1 y cuatro niños) con 1,10 u entre figuras. Ranura 8: adulto apartado 1,0 u (aside=1), a 1,00 u como mínimo de los maestros y niños. Ranuras 6 y 9: adultos solos que se cruzan, a menos de 0,4 u durante 32 fotogramas seguidos (0,53 s), con 0,01 u de mínimo. Ninguna otra pareja del grupo baja de 0,4 u",
+    "B: grupo de lo publicado, t=33–39 cada fotograma. Ninguna pareja a menos de 0,4 u. La excursión espera en el sitio con 1,10 u entre figuras; los adultos 6, 8 y 9 van en fila y lo más cerca es 1,11 u. El 9 se para unos 2 s con el 6 por delante. Es escorzo",
+    "Semilla 51, 60 s cada 0,5 s, parejas por debajo de 0,4 u: candidato, 24 muestras en 16 parejas; publicado, 38 muestras en 22 parejas. Todas son de adultos y momentáneas salvo (17,19) en lo publicado: 4 muestras, de t=45 a t=55,5, no seguidas",
+    "Semilla 203 con llegada, t=36–44 cada fotograma: candidato, 5 parejas a menos de 0,4 u, como mucho 0,37 s seguidas; publicado, 9 parejas, como mucho 0,75 s seguidas y 1,50 s acumuladas",
+    "Mi captura reproduce la hoja takayama-1300-semilla51-t31-45: el grupo aparece en los mismos instantes",
+    "Material, escenas 1 y 3, mirado sabiendo la clave. En la escena 1 lo publicado muestra un cuerpo doble de t=8,5 a 9,5 que en el candidato no está",
+    "npx tsc --noEmit sin errores; npm test, 1215 de 1215",
+    "No hay diferencias en src entre 7355021 (el material de la mirada a ciegas) y 3488e35",
+    "CIEGAS.json: pasa=true, R1 a R5 true, en lo rural 15 votos por el candidato, 2 por lo publicado y 37 «no veo diferencia»"
+   ],
+   "noComprobado": [
+    "No he repetido los 300 casos de la réplica en node ni las cifras de cuánta gente se para (0,807–0,852)",
+    "Las escenas 2, 4 y 8 del material no las he mirado una a una; de las del encargo solo miré la 1 y la 3",
+    "El cruce de 0,53 s de la semilla 51: no he medido si ese mismo cruce existe en lo publicado en otro momento; allí el estado de la calle ya es otro",
+    "No he servido los builds de producción ni he comprobado sus generaciones de caché",
+    "Velocidades de 20 y 40 km/h, Nara y Kōyasan, sin medir por mí"
+   ],
+   "limpieza": "Solo he lanzado Chrome headless con --mute-audio en mis puertos 9951 y 9952, como mucho dos a la vez, y cada uno se cerró al terminar su captura. Comprobado con ps sobre sus pid y con lsof sobre 9951–9954 y 5451–5453: ningún proceso sigue escuchando. No he servido nada en 5451–5453. He borrado los fotogramas en bruto y los perfiles. Mi carpeta S/npc/final14/panel/yui/ ocupa 8,2 MB (meta.json con las posiciones, herramientas y montajes). No he editado nada del repositorio y en él solo he ejecutado tsc y npm test.",
+   "medidasPropias": [
+    {
+     "que": "Fotogramas idénticos, Tokio 13:00, semilla 7311, cabina parada",
+     "publicado": "121/121 (referencia)",
+     "candidato": "121/121 idénticos byte a byte",
+     "n": "121 fotogramas; suelo de ruido candidato contra candidato 121/121",
+     "fichero": "panel/yui/raw/tok-*/meta.json"
+    },
+    {
+     "que": "Fotogramas idénticos, Takayama 13:00, semilla 7312, npclife=off&kids=off",
+     "publicado": "121/121 en 2 de 3 cargas (la 1.ª, ruido de carga)",
+     "candidato": "121/121",
+     "n": "121 × 2 comparaciones",
+     "fichero": "panel/yui/raw/rur-*/meta.json"
+    },
+    {
+     "que": "Pares adulto–adulto a menos de 0,4 u en el grupo de la valla (semilla 51)",
+     "publicado": "t=33–39: 0 parejas (lo más cerca, 1,11 u)",
+     "candidato": "t=40–47: 1 pareja (6-9), 0,53 s seguidos, 0,01 u de mínimo, cruce de frente",
+     "n": "421 y 361 fotogramas a 1/60 s",
+     "fichero": "panel/yui/raw/fine-cand, raw/fine-pub"
+    },
+    {
+     "que": "Pares a menos de 0,4 u en toda la calle, semilla 203 con llegada, t=36–44",
+     "publicado": "9 parejas; como mucho 0,75 s seguidos y 1,50 s acumulados",
+     "candidato": "5 parejas; como mucho 0,37 s seguidos",
+     "n": "481 fotogramas por árbol",
+     "fichero": "panel/yui/raw/f203-*/meta.json"
+    },
+    {
+     "que": "Zona de la imagen que cambia (semilla 51, con vida)",
+     "publicado": "-",
+     "candidato": "solo x 678–954, y 551–675 de 1920×1080; 111 de 121 fotogramas distintos",
+     "n": "121",
+     "fichero": "tools/bbox.mjs sobre raw/tak51-*"
+    }
+   ],
+   "cifrasContrastadas": [
+    {
+     "cifra": "Escena conocida, Takayama semilla 51: el candidato quita los solapes largos",
+     "fuente": "captura propia, 60 s cada 0,5 s",
+     "coincide": "en parte",
+     "nota": "Por debajo de 0,4 u: candidato 24 muestras, publicado 38. La única pareja repetida de lo publicado, (17,19), tiene 4 muestras no seguidas. No he medido el ≥ 5 s acumulado exacto de la regla"
+    },
+    {
+     "cifra": "npm test 1215 de 1215",
+     "fuente": "ejecución propia",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "Las escenas de control son idénticas fotograma a fotograma",
+     "fuente": "mi Tokio 13:00, semilla 7311 (otra semilla)",
+     "coincide": "sí",
+     "nota": "121/121 byte a byte"
+    },
+    {
+     "cifra": "Sin vida, la calle es la publicada al número",
+     "fuente": "rural con npclife=off&kids=off y búferes de 444 objetos",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "Los cruces momentáneos suben un 11–25 %",
+     "fuente": "semilla 51 y semilla 203, propias",
+     "coincide": "en parte",
+     "nota": "En mis dos ventanas el candidato tiene menos cruces que lo publicado, pero n=2 escenas no refuta una media de 300 casos"
+    }
+   ],
+   "correccionesAlTexto": [
+    "Donde el informe de la vuelta 14 hable del grupo de la escena conocida de t=41 a t=45, debería decir: «Medido en el mundo: excursión en fila (dos maestros y cuatro niños, 1,10 u entre figuras), un adulto apartado 1,0 u para dejarla pasar y un cruce de frente entre dos adultos que van solos, a menos de 0,4 u durante 0,53 s seguidos (0,01 u de mínimo). Es escorzo más un cruce momentáneo; no es una parada atravesada»",
+    "Donde se cite el grupo de t=35 a t=37 en lo publicado: «Ninguna pareja a menos de 0,4 u (lo más cerca, 1,11 u): escorzo de una fila de adultos y la excursión esperando»"
+   ],
+   "siguiente": [
+    "Cruce de frente de dos adultos en el mismo carril sin lado libre (semilla 51, de t=44,6 a t=45,2): mirar si basta con una regla de una línea y su test, sin una máquina de estados nueva",
+    "Escena 3 (Takayama, semilla 203, con llegada): el bulto de 3 o 4 figuras en escorzo se lee mal a tamaño de teléfono; revisar la separación en pantalla, no la del mundo"
+   ]
+  },
+  {
+   "nombre": "Diego Reyes",
+   "nota": 8,
+   "veredicto": "Se puede publicar. El audio no se toca en ningún punto: el sonido no lee el estado de la gente de la calle y los 131 tests de audio y jingles pasan. En el pueblo se sigue andando, parándose y siguiendo, con el mismo compás: la parada mediana dura unos 3,5 s y entre dos paradas pasan unos 13 s, igual que en lo publicado. Lo que cambia es que hay unas paradas menos (un 16 % menos por caminante y minuto) y aparecen tramos largos sin pararse: 1 de cada 4 a 5 caminantes a la vista anda 30 s o más seguidos sin detenerse, cuando en lo publicado era 1 de cada 10 a 20. Tokio sale idéntico byte a byte. El precio que se cuenta es verdad y mi medida lo confirma con semillas independientes.",
+   "laCalleQueda": "mejor en unas cosas y peor en otras",
+   "cambiosParaElJugador": [
+    {
+     "donde": "Pueblos (Takayama, Kōyasan y Yoshino a las 13:00), caminantes adultos que van solos, cabina parada",
+     "que": "Hay menos paradas: por caminante y minuto, Takayama pasa de 3,05 a 2,58, Kōyasan de 2,96 a 2,49 y Yoshino de 3,09 a 2,58 (un 15–17 % menos). La duración mediana de la parada (unos 3,5 s) y el intervalo mediano entre dos paradas del mismo caminante (13,0–13,5 s) no cambian.",
+     "sentido": "a peor",
+     "evidencia": "Réplica escD.ts con el plan real, semillas 7001–7150 (n = 150 casos de 68 s por estación y árbol), resumen en sum.jsonl de mi carpeta"
+    },
+    {
+     "donde": "Esos mismos pueblos",
+     "que": "Salen tramos largos andando sin pararse. Caminantes a la vista con un tramo de 30 s o más seguidos sin parada: Takayama 23 de 485 → 121 de 485, Kōyasan 34 de 865 → 157 de 865, Yoshino 65 de 684 → 201 de 693. El intervalo máximo entre dos paradas sube de 44 a 53 s en Takayama y de 39 a 51 s en Kōyasan.",
+     "sentido": "a peor",
+     "evidencia": "out/*.jsonl y el cálculo de tramos en la misma réplica (n como arriba)"
+    },
+    {
+     "donde": "Pueblos, tramos de camino sin lado libre",
+     "que": "Desaparecen los adultos que se atraviesan uno a otro (lo dicen los ingenieros; yo no lo he re-medido, mi encargo era el ritmo)",
+     "sentido": "a mejor",
+     "evidencia": "docs/panel-equipo/vuelta-14/RESULTADO.json según el encargo; sin comprobar por mí"
+    },
+    {
+     "donde": "Ciudad (Tokio, 8:00)",
+     "que": "Nada cambia",
+     "sentido": "neutro",
+     "evidencia": "La salida de escD de los dos árboles es idéntica byte a byte (cmp), con 150 semillas"
+    },
+    {
+     "donde": "Sonido",
+     "que": "Nada cambia",
+     "sentido": "neutro",
+     "evidencia": "git diff bae384b 3488e35 -- src/audio src/data src/ui sale vacío; el rumor de calle (setStreet) lee zoneUrbanity, que depende del distrito y no de las personas"
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "src/game/streetLife.ts comingThrough (ventana de la parada más larga)",
+     "que": "El precio rítmico se reparte de forma desigual: no baja la mediana, sino que alarga la cola. Entre el 18 % y el 29 % de los caminantes rurales a la vista pasan 30 s o más seguidos andando sin pararse (en lo publicado, entre el 4 % y el 10 %). Con el encuadre completo de un teléfono es probable que no se note (lo apoya la mirada a ciegas), pero es el sitio donde el pueblo pierde pausa.",
+     "gravedad": "declarar",
+     "evidencia": "out/3488e35-*-13.jsonl frente a out/bae384b-*-13.jsonl; n = 150 semillas por estación",
+     "yaEstabaEnLoPublicado": false
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "El sonido no se ha tocado: ni el motor ni los jingles ni las melodías, y el murmullo de la calle depende del barrio, no de cuánta gente haya parada. En los pueblos la gente sigue con su ritmo de andar, pararse un par de segundos y seguir, cada unos 13 s como antes. Ahora hay algo menos de paradas y, de vez en cuando, alguien cruza la calle entera sin detenerse. Lo que tienes que mirar en el móvil: para en Takayama a mediodía y mira la calle un minuto. Si sigues viendo gente que se para un momento y nadie pasa a través de otro, está bien. Si la calle te parece una cinta transportadora, dínoslo. Eso solo lo puedes juzgar tú.",
+   "comprobado": [
+    "git diff bae384b 3488e35 -- src/audio: vacío. También están vacíos src/data (jingles.ts, melodies.ts) y src/ui. Fuera de docs/ solo cambian AGENTS.md, src/game/streetLife.ts y test/streetOverlap.test.ts",
+    "Que el sonido no lee a la gente: setStreet(this.zoneUrbanity), Game.ts:3812. La urbanidad sale de zone.urbanity (Game.ts:3554). El murmullo de andén (murmurLevel) depende de la distancia a la estación y de landmark (Game.ts:3793–3810). updateAmbient recibe velocidad, freno, hora, puertas y murmullo. El GFX.streetLife de AudioEngine.ts:345 es el fusible ?street, no el estado de las personas. No he encontrado ninguna lectura de StreetLife ni de Passengers en src/audio",
+    "Tests de audio y jingles: 131 de 131 (audioEngine, jingleDocs, jingleLevels, jingleSynth, jingles)",
+    "npm test 1215 de 1215; npx tsc --noEmit sin errores (en .)",
+    "El puerto 5400 sirve streetLife.ts con 3 «comingThrough» y el 5403 con 0 (curl)",
+    "Ritmo con la réplica escD.ts (copia de escR con un volcado de cada parada), plan real.json (es el mismo que parada/tools/real.json), semillas 7001–7150, cabina parada, 68 s, en los dos árboles extraídos con git archive",
+    "Tokio 8:00: salida idéntica byte a byte entre los dos árboles"
+   ],
+   "noComprobado": [
+    "No he re-medido el arreglo (los pares ≥ 5 s → 0) ni los mutantes: no era mi encargo",
+    "Kanazawa y Nara: no los he medido en ritmo",
+    "Con el tren en marcha: no lo he medido",
+    "No he usado navegador ni he hecho capturas (no he abierto ningún Chrome)",
+    "Qué percibe un jugador en el teléfono: no lo puedo comprobar"
+   ],
+   "limpieza": "No he abierto ningún Chrome ni ningún servidor; los puertos 9961–9964 y 5461–5463 siguen libres (lsof). Los 8 procesos de node de la réplica terminaron y pgrep no encuentra ninguno. He borrado los árboles extraídos. En S/npc/final14/panel/diego/ quedan escD.ts, sumD.py, real.json (copia del plan), escR.ts (copia), out/*.jsonl y sum.jsonl: 2,5 MB en total. No he tocado el repositorio.",
+   "medidasPropias": [
+    {
+     "que": "Paradas por caminante solo y minuto, Takayama 13:00",
+     "publicado": "3,053 (2434 paradas / 797,1 min)",
+     "candidato": "2,575 (2057 / 798,7 min)",
+     "n": "150 semillas (7001–7150)",
+     "fichero": "panel/diego/sum.jsonl"
+    },
+    {
+     "que": "Paradas por caminante y minuto, Kōyasan 13:00",
+     "publicado": "2,957",
+     "candidato": "2,485",
+     "n": "150 semillas",
+     "fichero": "panel/diego/sum.jsonl"
+    },
+    {
+     "que": "Paradas por caminante y minuto, Yoshino 13:00",
+     "publicado": "3,094",
+     "candidato": "2,578",
+     "n": "150 semillas",
+     "fichero": "panel/diego/sum.jsonl"
+    },
+    {
+     "que": "Duración mediana de la parada (Takayama / Kōyasan / Yoshino)",
+     "publicado": "3,50 / 3,48 / 3,47 s",
+     "candidato": "3,51 / 3,55 / 3,50 s",
+     "n": "150 semillas por estación",
+     "fichero": "panel/diego/sum.jsonl"
+    },
+    {
+     "que": "Intervalo entre dos paradas del mismo caminante, mediana y máximo (T / K / Y)",
+     "publicado": "13,0 y 44,0 / 12,9 y 38,6 / 13,1 y 50,8 s",
+     "candidato": "13,5 y 52,6 / 13,4 y 51,4 / 13,3 y 44,9 s",
+     "n": "1584→1216 / 2139→1664 / 2158→1666 intervalos",
+     "fichero": "panel/diego/sum.jsonl"
+    },
+    {
+     "que": "Fracción de caminantes a la vista que no se paran ni una vez (T / K / Y)",
+     "publicado": "0/485 / 14/875 / 5/684",
+     "candidato": "5/485 / 35/865 / 29/693",
+     "n": "150 semillas",
+     "fichero": "panel/diego/sum.jsonl"
+    },
+    {
+     "que": "Caminantes a la vista con un tramo de 30 s o más SEGUIDOS sin parar (T / K / Y)",
+     "publicado": "23/485 / 34/875 / 65/684",
+     "candidato": "121/485 / 157/865 / 201/693",
+     "n": "150 semillas",
+     "fichero": "panel/diego/out/*.jsonl"
+    },
+    {
+     "que": "Tokio 8:00 (control): todas las métricas",
+     "publicado": "2,896 paradas por minuto; mediana 2,56 s; intervalo 15,0 s",
+     "candidato": "idéntico byte a byte",
+     "n": "150 semillas",
+     "fichero": "panel/diego/out/*-tokyo-8.jsonl"
+    }
+   ],
+   "cifrasContrastadas": [
+    {
+     "cifra": "En lo rural se ve pararse a un 15–19 % menos de gente",
+     "fuente": "escD, paradas de caminantes vistos por minuto: Takayama 3,198→2,616 (−18 %), Kōyasan 3,174→2,685 (−15 %), Yoshino 3,133→2,516 (−20 %)",
+     "coincide": "sí",
+     "nota": "Con mis semillas Yoshino sale en −20 %, un punto por encima del rango declarado"
+    },
+    {
+     "cifra": "Tokio y Nagoya 8:00 idénticos",
+     "fuente": "escD, Tokio 8:00, 150 semillas, cmp byte a byte",
+     "coincide": "en parte",
+     "nota": "Tokio sí; Nagoya no lo he medido"
+    },
+    {
+     "cifra": "npm test 1215 de 1215",
+     "fuente": "npm test en el repositorio",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "Una parada puede posponerse hasta 38–59 s",
+     "fuente": "Intervalo máximo entre dos paradas: 44,9–52,6 s en el candidato y 38,6–50,8 s en lo publicado",
+     "coincide": "en parte",
+     "nota": "No es la misma métrica: yo mido entre paradas, no la posposición"
+    }
+   ],
+   "correccionesAlTexto": [
+    "SISTEMAS-0.2.4.md §23.1, punto «Vuelta 14», al precio conviene añadir: «el compás no cambia (la parada mediana sigue en unos 3,5 s y entre dos paradas pasan unos 13 s); lo que crece es la cola: entre el 18 % y el 29 % de los caminantes rurales a la vista andan 30 s o más seguidos sin parar (en lo publicado, entre el 4 % y el 10 %; semillas 7001–7150, n = 150)»"
+   ],
+   "siguiente": [
+    "Si Rubén ve la calle de pueblo demasiado continua, probar una ventana basada en la parada ya sorteada solo para el tramo sin lado libre, midiendo la cola de tramos ≥ 30 s además de los pares",
+    "Medir el mismo ritmo en Kanazawa y Nara y con el tren en marcha"
+   ]
+  },
+  {
+   "nombre": "Haruto Endo",
+   "nota": 8,
+   "veredicto": "Se publica. Es un cambio de código pequeño y acotado: solo toca src/game/streetLife.ts, y Passengers.ts sale sin diferencias. Va en la dirección de los modales japoneses: en un camino estrecho nadie se planta delante de quien viene. En mis semillas quita todas las parejas de adultos encimados por parada sin mirar. Colegiales, andén y ciudad parada no cambian. Pero el «caso feo» de 40 km/h está mal contado. No son pares nuevos: es un defecto que ya está en lo publicado, en el extremo del camino 1018 (un caminante se queda atascado en el final del camino, girándose sin parar, encima de un plantado del plan). Lo publicado lo tiene con la misma frecuencia. Hay que corregir el texto, no bloquear.",
+   "laCalleQueda": "mejor en unas cosas y peor en otras",
+   "cambiosParaElJugador": [
+    {
+     "donde": "Calle rural (Takayama, Kōyasan, Kanazawa) con cabina parada o en marcha",
+     "que": "Ya no se ve a un adulto atravesado por otro que viene por su camino durante segundos; el que iba a pararse sigue andando por delante",
+     "sentido": "a mejor",
+     "evidencia": "Material a ciegas, con la clave: escena 4 (Kōyasan, candidato = X), zoom-2. En lo publicado (Y) la figura blanca y la roja van fundidas de t = 26 a 33 s; en X van separadas. Escena 8 (Kanazawa, candidato = Y), zoom-3: en lo publicado la pareja va pegada de 36 a 41 s y en el candidato se separa. En la réplica, Takayama 13:00 a 40 km/h, semillas 6101–6400: parejas P=/Px de 5 s o más (acumulados) pasan de 3 a 0; con 7101–7400, también de 3 a 0 (out/r40/pub.txt, cand.txt, pub-b.txt, cand-b.txt)"
+    },
+    {
+     "donde": "Calle rural y Nagoya en marcha o a otras horas",
+     "que": "Se ve pararse a menos gente",
+     "sentido": "a peor",
+     "evidencia": "esck4, mis semillas 61–72, 2160 recorridos por árbol (out/k4/). Paradas vistas, candidato frente a publicado: Takayama 1858/2115 = 0,878; Nagoya 13079/14588 = 0,897; Nara 759/803 = 0,945; Tokio, Ginza y Fukuoka 1,000. Takayama a 40 km/h: 3868/4145 = 0,933 y 3871/4256 = 0,910 (escR)"
+    },
+    {
+     "donde": "Calle rural",
+     "que": "Una parada se pospone más tiempo y hay caminantes que se ven 30 s seguidos sin pararse",
+     "sentido": "a peor",
+     "evidencia": "escR, Takayama 40 km/h. deferMax: 23,6 → 37,6 s (6101–6400) y 17,6 → 40,7 s (7101–7400). streakSeen30: 0 → 6 y 0 → 4, de 300 en cada juego"
+    },
+    {
+     "donde": "Ciudad con la cabina parada a las 8:00, y andén",
+     "que": "Nada",
+     "sentido": "neutro",
+     "evidencia": "Captura con cap.mjs, Tokio 8:00, semilla 61: el estado de la gente es idéntico en 121 de 121 fotogramas entre :5400 y :5403, con rcLoad, rcHash y rcAfterPose iguales. git diff bae384b 3488e35 -- src/game/Passengers.ts sale vacío"
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "Extremo del camino 1018 de Takayama: 124 u antes del centro de la estación (unas 89 u antes del final de un andén de 70 u) y a 2,7 u del eje de la vía, al lado de la vía, casi en la línea de la cabina",
+     "que": "Un caminante llega al final del camino 1018 y se queda allí atascado, girándose sin parar (su dir cambia entre 1 y −1 en pos 12,00). Queda a 0,00–0,3 u de un plantado del plan, es decir, una figura dentro de otra. Con el tren a 40 km/h entrando en Takayama entra en cuadro de frente, a unas 72 u del ojo, y sigue ahí hasta 9–16 u. En pantalla dura 14 s en la semilla 6113 y 18,6 s en la 6388 (racha seguida, alargando el recorrido para que la cabina lo pase). Está en lo publicado: semilla 6157, en el mismo punto (pairAlong −124,2, pairLat −2,7, run 1018, pos 12,00). Con 7101–7400, lo publicado tiene 5 casos >2 s seguidos ahí (hasta 14,4 s seguidos) y el candidato 3 (hasta 14,0 s).",
+     "gravedad": "siguiente tanda",
+     "evidencia": "Fichero out/r40/ext-cand-6113.txt: 70 muestras de 0,2 s entre t = 57,4 y 71,2 s, eyeD de 64,3 a 16,5 u. Fichero ext-cand-6388.txt: 90 muestras entre t = 55,2 y 73,8 s, eyeD de 72 a 9,3 u. Fichero det-pub-6157.txt: 46 muestras en el mismo punto, con lo publicado. Líneas RUN2 de pub-b.txt y cand-b.txt. Contando los dos juegos, casos >2 s seguidos en ese extremo: publicado 1 + 5 = 6, candidato 2 + 3 = 5, de 600",
+     "yaEstabaEnLoPublicado": true
+    },
+    {
+     "donde": "docs/panel-equipo/informe-personajes-2d.md (lista del precio), docs/SISTEMAS-0.2.4.md §23.1 «Vuelta 14», REMATE.json",
+     "que": "La documentación llama «pares nuevos que lo publicado no tiene» a ese caso de 40 km/h. El mecanismo es anterior y lo publicado lo tiene con la misma frecuencia; solo cambia qué semillas lo sacan. Contado así, parece un precio del arreglo cuando es una deuda del plan",
+     "gravedad": "arreglar antes de publicar si es barato",
+     "evidencia": "Ver el defecto anterior: mismas coordenadas en el mundo en las semillas 6157 (publicado), 6113 y 6388 (candidato)",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "AGENTS.md, regla 19 de «Personajes»",
+     "que": "Dice que el precio es que en lo rural se ve pararse a un 15–19 % menos de gente. Omite que Nagoya, con el tren en marcha y a otras horas, pierde un 10 %. El informe sí lo dice (0,89–0,90)",
+     "gravedad": "arreglar antes de publicar si es barato",
+     "evidencia": "Fichero out/k4/*-nagoya.txt: stopsSeen 14588 → 13079 (0,897), 180 recorridos por árbol, semillas 61–72",
+     "yaEstabaEnLoPublicado": false
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "El arreglo hace lo que dice y va por el buen camino: en un camino estrecho junto a la vía, quien iba a pararse delante del que viene sigue andando. Eso es lo que haría cualquiera en Japón. El precio es real: en lo rural y en Nagoya en marcha se ve pararse a un 5–12 % menos de gente (un 15–19 % con las semillas de los ingenieros), y a simple vista en el teléfono casi no se nota. Los colegiales, el andén y la ciudad parada no cambian. Lo único feo que hay cerca, una figura encima de otra junto a la vía al llegar a Takayama a 40 km/h, ya lo tienes en el móvil, con la misma frecuencia. Es un defecto del plan en el extremo del camino 1018, no de este cambio, y hay que arreglarlo en la siguiente vuelta. Publicable.",
+   "comprobado": [
+    "Rama en 3488e35 y árbol limpio. git diff bae384b 3488e35 --stat: en src y test solo cambian src/game/streetLife.ts y test/streetOverlap.test.ts; el diff de src/game/Passengers.ts tiene 0 líneas.",
+    "Leí el diff de streetLife.ts: comingThrough excluye a kid = 1 y su ventana es speed[j] × max(pauseRural[1], pauseUrban[1]) + followGap/pitch, como dice la documentación.",
+    "Puertos comprobados por contenido: «comingThrough» aparece 3 veces en el streetLife.ts que sirve :5400 y 0 en el de :5403. En mis árboles extraídos, 0 en pub (bae384b) y 3 en cand (3488e35).",
+    "npx tsc --noEmit sale con rc = 0. npm test: 1215 de 1215, 73,9 s con la máquina muy cargada.",
+    "Trazas de solo niños (trace.ts, OPTS=kids, plan real, semilla 61, 12 estaciones × 6 horas × 2 velocidades = 144 recorridos): byte a byte idénticas, 0 divergentes (out/tr/).",
+    "esck4, semillas 61–72, 2160 recorridos por árbol (out/k4/): distancia mínima adulto–niño 0,921 u en los dos; veces por debajo de 0,9 u: 0 y 0; apariciones y desapariciones a la vista: 0:0 en los dos; pares ≥ 5 s acumulados: 37 → 25 (Takayama 7 → 2, Susukino 17 → 12, Nara 2 → 0).",
+    "Takayama 13:00 a 40 km/h con escR y escH (mi variante con posición): semillas 6101–6400, pares ≥ 5 s acumulados 6 → 5 y P-tipo 3 → 0; semillas 7101–7400, 10 → 7 y P-tipo 3 → 0. Racha seguida más larga: 6,0 → 10,6 s y 14,4 → 14,0 s.",
+    "Localización del caso de 40 km/h: 124 u antes del centro de la estación, a 2,7 u del eje de la vía, delante de la cabina (eyeFwd ≈ eyeD). Se ve de 72 a 9 u del ojo durante 14–18,6 s seguidos. El mismo punto y el mismo mecanismo están en lo publicado (semilla 6157).",
+    "Capturas con cap.mjs en :5400 y :5403, mismos dados (rcLoad, rcHash y rcAfterPose iguales). Tokio 8:00, semilla 61: 121 de 121 fotogramas con la gente idéntica. Nara 8:00, semilla 62: 6 niños, ningún adulto a menos de 17,3 u de ellos en los dos lados. Takayama 8:00, semilla 63: un adulto junto a la fila de niños en la valla, a 0,966 u como mínimo en lo publicado y 1,44 u en el candidato, a unas 57–61 u del ojo. En la imagen se juntan en los dos lados, pero ninguno queda dentro de la fila (< 0,9 u: 0 muestras).",
+    "Material a ciegas mirado con la clave: escenas 1, 4 y 8 (cine.png y zoom). En la 4 y la 8, lo publicado lleva una pareja fundida durante varios segundos y el candidato no. Comprobé las sumas de CIEGAS.json: rural k2–k10, 15 / 2 / 37; k1, 5–0 (más 1 «igual»); controles, 18 de 18."
+   ],
+   "noComprobado": [
+    "No miré las escenas 2 y 9 imagen a imagen; para la 9 me apoyé en los votos de CIEGAS.json (6 de 6 «no veo diferencia»).",
+    "No comprobé con una captura de andén la coreografía de embarque, el empleado ni quién sube. Me apoyo en que Passengers.ts no cambia y en que no hay más cambios de código en src.",
+    "No ejecuté los mutantes ni las trazas con vida y sin vida de 288 recorridos.",
+    "No serví los builds de producción ni comprobé su service worker.",
+    "No investigué la causa del atasco al final del camino 1018: solo vi que el caminante se gira sin parar en pos 12,00, encima de un plantado."
+   ],
+   "limpieza": "Paré todo lo que arranqué. lsof de 9971–9974 y 5471–5473 no muestra nada escuchando, y pgrep no encuentra procesos de mi carpeta. Borré los fotogramas en bruto y los perfiles de Chrome. Mi carpeta S/npc/final14/panel/haruto/ ocupa 167 MB (árboles extraídos, salidas de texto y recortes). El repositorio sigue limpio en 3488e35. No toqué :5400, :5403 ni los originales.",
+   "correccionesAlTexto": [
+    "informe-personajes-2d.md, lista del precio: donde dice «Pares nuevos que lo publicado no tiene … junto al extremo de los caminos 1015/1016/1018», debería decir: «Junto al extremo del camino 1018 de Takayama, a 124 u del centro de la estación y a 2,7 u de la vía, un caminante se queda atascado sobre un plantado del plan, 6–15 s seguidos, con el tren a 40 km/h. Ya pasa en lo publicado con la misma frecuencia (semillas 7101–7400: 5 casos en lo publicado y 3 en el candidato; 6101–6400: 1 y 2). El arreglo cambia qué semillas lo sacan, no lo crea; queda apuntado como defecto del plan».",
+    "SISTEMAS-0.2.4.md §23.1 «Vuelta 14»: cambiar «aparecen 2–4 pares nuevos de 300 junto al extremo de los caminos 1015–1018» por «siguen apareciendo, como en lo publicado, 2–5 de 300 junto al extremo del camino 1018 (un caminante atascado sobre un plantado del plan, defecto anterior a este cambio)».",
+    "AGENTS.md, regla 19: después de «en lo rural se ve pararse a un 15–19 % menos de gente», añadir «y en Nagoya, con el tren en marcha o a otras horas, un 10 % menos (0,89–0,90)»."
+   ],
+   "cifrasContrastadas": [
+    {
+     "cifra": "Parejas P ≥ 5 s acumulados → 0 en lo rural",
+     "fuente": "escR, Takayama 13:00 a 40 km/h, semillas 6101–6400 y 7101–7400 (out/r40/)",
+     "coincide": "sí",
+     "nota": "P=/Px: 3 → 0 y 3 → 0. No medí la cabina parada."
+    },
+    {
+     "cifra": "A 40 km/h en Takayama, el total de pares ≥ 5 s baja de 13 a 7",
+     "fuente": "escR, mis dos juegos de semillas",
+     "coincide": "en parte",
+     "nota": "6 → 5 y 10 → 7: baja, pero menos que con sus semillas"
+    },
+    {
+     "cifra": "2–4 pares nuevos de 300, 6–15 s seguidos, en 1015/1016/1018",
+     "fuente": "escR y escH, RUN2 y DETAIL",
+     "coincide": "en parte",
+     "nota": "Las rachas y el sitio coinciden (10,6, 10,0 y 14,0 s seguidos en 1018). Pero no son nuevos: lo publicado tiene 6 casos en 600 semillas en el mismo punto, frente a 5 del candidato."
+    },
+    {
+     "cifra": "Paradas vistas en lo rural, 0,807–0,852",
+     "fuente": "esck4 61–72 y escR 40 km/h",
+     "coincide": "en parte",
+     "nota": "Takayama 0,878 en esck4 (otra mezcla de horas y velocidades); 0,933 y 0,910 a 40 km/h, cerca de su 0,895"
+    },
+    {
+     "cifra": "Nagoya en marcha o a otras horas, 0,89–0,90",
+     "fuente": "out/k4/*-nagoya.txt",
+     "coincide": "sí",
+     "nota": "0,897"
+    },
+    {
+     "cifra": "Trazas de solo niños idénticas",
+     "fuente": "trace.ts, 144 recorridos, semilla 61",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "npm test 1215 de 1215",
+     "fuente": "npm test en .",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "A ciegas, rural 15 / 2 / 37, conocida 5–0, controles 18 de 18",
+     "fuente": "CIEGAS.json porEscena",
+     "coincide": "sí"
+    }
+   ],
+   "medidasPropias": [
+    {
+     "que": "Distancia mínima adulto–niño y veces por debajo de 0,9 u (esck4, 12 estaciones × 5 horas × 3 velocidades)",
+     "publicado": "0,921 u; 0 veces",
+     "candidato": "0,921 u; 0 veces",
+     "n": "2160 recorridos por árbol, semillas 61–72",
+     "fichero": "S/npc/final14/panel/haruto/out/k4/"
+    },
+    {
+     "que": "Pares ≥ 5 s acumulados (esck4)",
+     "publicado": "37",
+     "candidato": "25",
+     "n": "2160 por árbol",
+     "fichero": "S/npc/final14/panel/haruto/out/k4/"
+    },
+    {
+     "que": "Apariciones y desapariciones a la vista (esck4)",
+     "publicado": "0:0",
+     "candidato": "0:0",
+     "n": "2160 por árbol",
+     "fichero": "S/npc/final14/panel/haruto/out/k4/"
+    },
+    {
+     "que": "Trazas de solo niños divergentes",
+     "publicado": "—",
+     "candidato": "0 de 144",
+     "n": "144 recorridos",
+     "fichero": "S/npc/final14/panel/haruto/out/tr/"
+    },
+    {
+     "que": "Takayama 40 km/h: pares ≥ 5 s acumulados / P-tipo / racha seguida más larga",
+     "publicado": "6 / 3 / 6,0 s y 10 / 3 / 14,4 s",
+     "candidato": "5 / 0 / 10,6 s y 7 / 0 / 14,0 s",
+     "n": "300 + 300 semillas (6101–6400, 7101–7400)",
+     "fichero": "S/npc/final14/panel/haruto/out/r40/"
+    },
+    {
+     "que": "Casos >2 s seguidos en el extremo del camino 1018 a 40 km/h",
+     "publicado": "1 + 5 = 6",
+     "candidato": "2 + 3 = 5",
+     "n": "600 semillas",
+     "fichero": "S/npc/final14/panel/haruto/out/r40/ (líneas RUN2)"
+    },
+    {
+     "que": "Captura Takayama 8:00, semilla 63: adulto más cercano a la fila de niños",
+     "publicado": "0,966 u",
+     "candidato": "1,44 u",
+     "n": "121 fotogramas por lado",
+     "fichero": "S/npc/final14/panel/haruto/cap/raw/taka-*/meta.json"
+    }
+   ],
+   "siguiente": [
+    "Arreglar el extremo del camino 1018 de Takayama: el plan pone un plantado justo en el final de un camino y el caminante que llega se queda atascado encima, girándose sin parar. Pasa igual en lo publicado. Una regla de una línea y su test sembrado, nada de otra máquina de estados.",
+    "Corregir las tres frases de la documentación antes de añadir el acta: el caso de 40 km/h no es nuevo, y Nagoya en marcha pierde un 10 % de paradas vistas.",
+    "Si se quiere recuperar paradas en lo rural, que sea dejando lado libre en el plan (donde el camino lo permita) y no acortando la ventana, que ya falló su regla."
+   ]
+  },
+  {
+   "nombre": "Lena Vogt",
+   "nota": 8,
+   "veredicto": "Se puede publicar 3488e35 en la URL de siempre. A tamaño de teléfono no se rompe nada: la versión aparece en inicio, pausa y «Acerca de» en los tres idiomas, y la maquetación es idéntica a lo publicado rectángulo a rectángulo. El freno ?npclife=off devuelve lo publicado byte a byte. Además, el informe dice la verdad incómoda: jugando en el móvil, el arreglo no se nota. Lo he comprobado yo a 844×390 con DSF 3. A esa distancia un adulto de la calle mide 9–17 px de lienzo, es decir 4,5–8,5 pt. Una pareja metida una dentro de otra se ve como una sola figura y no se distingue de una pareja en fila. El cambio quita un defecto real que solo se ve ampliando. Su precio (menos paradas en lo rural) tampoco se ve a ese tamaño.",
+   "laCalleQueda": "igual",
+   "cambiosParaElJugador": [
+    {
+     "donde": "Calle rural junto a la valla del corredor (Takayama, Kōyasan, Yoshino, Kanazawa, Nara), vista de cabina",
+     "que": "Ya no hay dos adultos uno dentro de otro cuando uno se para en un tramo sin lado libre. A tamaño de teléfono esos adultos miden 9–17 px de lienzo (4,5–8,5 pt) a 110–150 u, y la pareja fundida se lee como UNA persona: el jugador no ve el defecto, así que tampoco ve el arreglo.",
+     "sentido": "neutro",
+     "evidencia": "runs/s51{C,P}/meta.json y runs/k42{C,P}/meta.json, capturados con tools/pairs.py. Kōyasan, semilla 4242: en lo publicado la pareja (10,12) está a menos de 0,4 u durante 6,0 s ACUMULADOS (12 fotogramas de 0,5 s; el tramo seguido más largo es de 1,0 s), a 112 u y con 12–14 px de lienzo, ocupando la misma columna de pantalla (x 781–814 en los dos). En el candidato no hay ninguna pareja de 3 s o más. Recortes en keep/k42{P,C}-t45-crop.png."
+    },
+    {
+     "donde": "Calle rural",
+     "que": "Se para algo menos de gente. No lo he medido yo en la réplica de node. A tamaño de teléfono no se aprecia en mis dos escenas.",
+     "sentido": "a peor",
+     "evidencia": "Solo lo he visto en mis dos escenas de 60 s (n=2). La cifra de 0,807–0,852 es de los ingenieros y no la he vuelto a medir."
+    },
+    {
+     "donde": "UI: inicio, HUD, Pausa → Rendimiento, «Acerca de», en en/ja/es",
+     "que": "Nada distinto salvo el sello de versión, que pasa de bae384b a 3488e35.",
+     "sentido": "neutro",
+     "evidencia": "runs/uiC/ui.json frente a runs/uiP/ui.json: en 12 pantallas (4 × 3 idiomas), con 78–206 elementos cada una, los rectángulos de candidato y publicado coinciden y no hay ningún texto fuera de pantalla ni recortado."
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "Freno del arreglo",
+     "que": "El único freno es ?npclife=off, que apaga TODA la vida de la calle, y en una PWA instalada la URL no llega. Si hubiera que retirar solo esta guarda desde el teléfono de Rubén, no hay forma. No lo considero bloqueo: el cambio son 27 líneas detrás de una sola condición y se revierte con un commit.",
+     "gravedad": "declarar",
+     "evidencia": "git diff bae384b 3488e35 -- src/game/gfxFlags.ts sale vacío; el cambio vive en StreetLife.comingThrough.",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "El HUD no muestra la versión",
+     "que": "La entrega pedía comprobarlo, pero el HUD no tiene sello de versión, ni en lo publicado ni en el candidato. El diseño lo pone en inicio y pausa (con tester) y en «Acerca de». Es lo esperado, no un fallo.",
+     "gravedad": "declarar",
+     "evidencia": "ui.json, hudVersion = null en los dos árboles; src/ui/UI.ts:1072–1078 (buildStampHtml).",
+     "yaEstabaEnLoPublicado": true
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "Rubén: esto se puede publicar y no rompe nada. Pero no vas a notar el cambio jugando en el móvil. Lo que arregla son dos personas metidas una dentro de otra en el camino de la valla, a 100–150 m de la cabina, y a tamaño de teléfono cada una mide unos 5–8 puntos: las dos juntas parecen una sola persona. Si aun así quieres buscarlo, son dos pasos y un minuto. 1) Pausa → elegir estación → Takayama (o Kōyasan); en Atmósfera, hora 13:00, y quédate parado en el andén. 2) Mira el camino que corre junto a la valla, a la izquierda de la vía y hacia el fondo, y amplía la pantalla con dos dedos si puedes. Antes, alguien que andaba por ahí atravesaba a otro que se había parado; ahora el que iba a pararse sigue andando. Como la gente de la calle no está sembrada en tu partida, puede que en un minuto no veas ni el defecto ni su ausencia. El informe (§10.7 y la regla 19 de AGENTS.md) ya dice exactamente esto.",
+   "comprobado": [
+    "Puertos demostrados por contenido: el streetLife.ts que sirve 5400 contiene «comingThrough» 3 veces y el de 5403 ninguna. En los builds de producción, el bundle del candidato lleva comingThrough y 3488e35 (sw GENERATION 04b34a3a); el publicado, bae384b (53d86ae2) y ningún comingThrough.",
+    "git diff bae384b 3488e35 -- src/i18n src/storage.ts src/boot index.html src/game/gfxFlags.ts src/ui: vacío (0 bytes). Fuera de docs/, src/ y test/ solo cambia AGENTS.md. En src/ solo cambia streetLife.ts (+27/−1).",
+    "npx tsc --noEmit sin errores; npm test: 1215 de 1215 en ..",
+    "Captura con los mismos dados a 844×390 con DSF 3 (mobile:true), en mi copia de cap.mjs. El lienzo sale de 1688×780 porque la calidad high limita el DPR a 2 (quality.ts:56).",
+    "Takayama 13:00, semilla 51, 121 fotogramas: candidato y publicado son idénticos hasta t=5 s. Adultos visibles: mediana 18 px de lienzo (p10 9, p90 30, máximo 54; n=1368 muestras), es decir 9 pt CSS, unos 27 px físicos en una pantalla de DSF 3. Ningún árbol tiene pares de adultos a menos de 0,4 u con 5 s o más ACUMULADOS en 60 s; lo publicado tiene más pares breves (22 contra 16, como mucho 2,0 s acumulados), casi todos a 141–150 u y con 8–10 px de lienzo.",
+    "Kōyasan 13:00, semilla 4242 (mía): lo publicado tiene una pareja con 6,0 s ACUMULADOS (como mucho 1,0 s seguidos en muestras de 0,5 s) a 112 u y 12–17 px; el candidato ninguna de 3 s o más. Adultos visibles: mediana 21 px de lienzo (n=1553).",
+    "Pasada a 667×375 (candidato, semilla 51, 41 fotogramas): mediana 18 px, p10 7, p90 25 (n=462).",
+    "Pareja fundida frente a pareja en fila: en las dos escenas, las dos figuras ocupan la misma columna de pantalla (0–3 px de lienzo de separación) tanto a 6 u como a 0,07 u. A ese tamaño no se distinguen; comprobado mirando keep/s51*-t51-crop.png y keep/k42*-t45-crop.png.",
+    "Freno: con ?npclife=off, candidato contra publicado, mismos dados, son 121 de 121 fotogramas idénticos byte a byte en Takayama 51 y otros 121 de 121 en Kōyasan 4242.",
+    "Bucle real (sin canon), 844×390 con DSF 3, pantalla táctil emulada, ?tester=1, en en/ja/es: inicio y pausa muestran «v0.2.4 · 3488e35», y «Acerca de» también (en 3488e35 lo comprobé en los tres idiomas). El botón «Subir a la cabina / Step into the cab / 運転台に乗り込む» funciona. El bloque Rendimiento aparece traducido. Sin excepciones; en consola solo el aviso de THREE.Clock, que también sale en lo publicado.",
+    "El §10.7 del informe y la regla 19 de AGENTS.md dicen que a simple vista en un teléfono el arreglo no se nota."
+   ],
+   "noComprobado": [
+    "La réplica de 300 casos en node (14→0 en Takayama, etc.), el precio de 0,807–0,852 en paradas a la vista, las posposiciones de 38–59 s y los pares nuevos a 40 km/h: no los he vuelto a ejecutar. Solo tengo mis dos escenas de 60 s.",
+    "Un teléfono real: todo es emulación en Chrome headless, con GPU de Mac.",
+    "Los builds de producción servidos y el service worker: solo los he comprobado por contenido, sin navegar con ellos.",
+    "Las trazas de búferes byte a byte y los 17 mutantes.",
+    "Las escenas de las ciegas a 960×540: no las he comparado con las mías. El encuadre cambia qué andén «está a la vista», así que mis escenas no reproducen exactamente las suyas."
+   ],
+   "limpieza": "Solo he arrancado los Chrome headless de cap.mjs y ui.mjs, siempre con --mute-audio y en los puertos 9981–9984; cada guion mata su propio pid al acabar. Comprobado: ningún pid sigue vivo y lsof no devuelve nada en 9981–9984 ni en 5481–5483. No he servido nada, he borrado los perfiles y los fotogramas en bruto, y mi carpeta queda en 21 MB (S/npc/final14/panel/lena/). El repositorio no se ha tocado (git status limpio); los servidores 5400 y 5403 no se han tocado.",
+   "medidasPropias": [
+    {
+     "que": "Altura en pantalla de los adultos visibles de la calle, 844×390 con DSF 3 (lienzo 1688×780)",
+     "publicado": "mediana 17 px de lienzo, p10 9, p90 29",
+     "candidato": "mediana 18 px, p10 9, p90 30",
+     "n": "1389 / 1368 muestras, Takayama 13:00, semilla 51, 121 fotogramas",
+     "fichero": "S/npc/final14/panel/lena/runs/s51{P,C}/meta.json"
+    },
+    {
+     "que": "Pares de adultos a < 0,4 u con 5 s o más ACUMULADOS en 60 s",
+     "publicado": "0 en Takayama 51; 1 en Kōyasan 4242 (6,0 s acumulados, como mucho 1,0 s seguidos, a 112 u y 12–17 px)",
+     "candidato": "0 y 0",
+     "n": "2 escenas × 121 fotogramas",
+     "fichero": "runs/s51*/meta.json y runs/k42*/meta.json (tools/pairs.py)"
+    },
+    {
+     "que": "Freno ?npclife=off: fotogramas idénticos entre candidato y publicado",
+     "publicado": "—",
+     "candidato": "121/121 y 121/121 idénticos byte a byte",
+     "n": "2 escenas (Takayama 51, Kōyasan 4242)",
+     "fichero": "runs/offC, runs/offP, runs/offkC, runs/offkP"
+    },
+    {
+     "que": "Maquetación de la UI a 844×390 (rectángulos de los elementos visibles)",
+     "publicado": "igual",
+     "candidato": "0 diferencias y 0 textos desbordados",
+     "n": "4 pantallas × 3 idiomas",
+     "fichero": "runs/uiC/ui.json, runs/uiP/ui.json"
+    }
+   ],
+   "cifrasContrastadas": [
+    {
+     "cifra": "El juez «teléfono» no distinguió los lados con el encuadre completo",
+     "fuente": "Mis capturas a 844×390 y 667×375",
+     "coincide": "sí",
+     "nota": "Las figuras que difieren miden entre 9 y 17 px de lienzo y la pareja fundida se ve como una sola persona."
+    },
+    {
+     "cifra": "Con ?npclife=off la calle es la publicada",
+     "fuente": "runs/off*",
+     "coincide": "sí",
+     "nota": "242 de 242 fotogramas idénticos byte a byte."
+    },
+    {
+     "cifra": "npm test 1215 de 1215",
+     "fuente": "npm test ejecutado por mí",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "Takayama 13:00: pares ≥ 5 s, 14 → 0",
+     "fuente": "Mi semilla 51 a tamaño de teléfono (n=1)",
+     "coincide": "en parte",
+     "nota": "En mi escena ninguno de los dos árboles tiene un par de 5 s o más; solo una de mis dos escenas (Kōyasan) muestra el defecto en lo publicado y su ausencia en el candidato."
+    }
+   ],
+   "correccionesAlTexto": [],
+   "siguiente": [
+    "Si Rubén quiere VER el arreglo, darle una hoja con el recorte ampliado (keep/k42*-t45-crop.png) en vez de esperar que lo vea jugando.",
+    "Si se quiere un freno para teléfono, la vía sería un interruptor de tester (siete toques) y no un fusible de URL; no hace falta para publicar."
+   ]
+  },
+  {
+   "nombre": "Sam Okafor",
+   "nota": 8,
+   "veredicto": "Se puede publicar. El cambio de código cabe en una guarda de 27 líneas, está aislado y no toca nada del cascarón, del service worker ni de los gráficos. Lo que se cuenta, tanto el arreglo como su precio, coincide con sus fuentes en las doce cifras que contrasté, y lo reproduje con mis propias semillas (7001–7300, n = 300 por configuración). La actualización del service worker desde lo publicado funciona con navegación de verdad, sin red y sin tocar las cachés vecinas. El precio es real (en lo rural se ve pararse a alrededor de un 17 % menos de gente) y está contado con el mismo peso que el beneficio. Quedan tres imprecisiones menores en los textos: ninguna infla el arreglo y ninguna bloquea.",
+   "laCalleQueda": "mejor en unas cosas y peor en otras",
+   "cambiosParaElJugador": [
+    {
+     "donde": "Caminos rurales de la valla sin lado libre (Takayama, Kōyasan, Yoshino, Kanazawa, Nara), con la cabina parada",
+     "que": "Desaparecen las parejas de adultos metidos uno dentro de otro durante segundos (uno parado y el otro atravesándolo)",
+     "sentido": "a mejor",
+     "evidencia": "Medida propia con escR.ts y el plan real, semillas 7001–7300, n = 300 por configuración, 68 s. Parejas P=/Px a < 0,4 u durante ≥ 5 s ACUMULADOS (de lo publicado al candidato): Takayama 13:00 10→0, Kōyasan 13:00 13→0, Kanazawa 13:00 16→0, Nara 8:00 14→0. Tiempo P en Takayama: 611,6 s → 7,0 s. Ficheros: panel/sam/rep/*.txt"
+    },
+    {
+     "donde": "Mismos caminos rurales",
+     "que": "Se ve pararse a menos gente: un caminante puede ir hasta ~58 s sin detenerse donde antes se paraba cada pocos segundos",
+     "sentido": "a peor",
+     "evidencia": "Medida propia, n = 300. Paradas vistas (candidato/publicado): Takayama 0,816, Kōyasan 0,834, Kanazawa 0,944, Nara 8:00 0,940. Posposición máxima: publicado 6,1–15,25 s, candidato 45,75–57,95 s. Casos con un caminante a la vista 30 s seguidos sin pararse: Takayama 0→205, Kōyasan 0→183 de 300"
+    },
+    {
+     "donde": "Mismos caminos rurales",
+     "que": "Hay más cruces momentáneos: dos que se cruzan andando, un instante en vez de segundos",
+     "sentido": "a peor",
+     "evidencia": "Medida propia, tiempo C candidato/publicado: Takayama 1,141, Kōyasan 1,184, Kanazawa 1,145, Nara 8:00 1,158 (n = 300 cada una)"
+    },
+    {
+     "donde": "Takayama con el tren a 40 km/h, junto al extremo de los caminos 1015/1016/1018",
+     "que": "Unos pocos pares nuevos: un caminante encima de un plantado del plan, de 10 a 15 s SEGUIDOS, aunque el total de pares baja",
+     "sentido": "a peor",
+     "evidencia": "REMATE.json, tabla: 13→7 pares ≥ 5 s totales, «4 pares S nuevos» con las semillas 4001–4300; historia (semillas 6101–6400): 6113 S 10,6 s y 6388 S 10,0 s. No lo medí yo"
+    },
+    {
+     "donde": "Ciudad (Tokio 8:00 y Nagoya 8:00 con la cabina parada) y con ?npclife=off",
+     "que": "Nada cambia",
+     "sentido": "neutro",
+     "evidencia": "Medida propia: Tokio 8:00 idéntico en todos los campos de summR (paradas vistas 17341 en los dos lados, n = 300). CIEGAS.json: 3 escenas de control idénticas en 121 de 121 fotogramas. Trazas sin vida, 288 de 288 idénticas (RESULTADO.json; no lo medí yo)"
+    },
+    {
+     "donde": "Teléfono, encuadre completo",
+     "que": "A simple vista no se distingue un árbol del otro",
+     "sentido": "neutro",
+     "evidencia": "CIEGAS.json, juez «teléfono»: 14 de 14 escenas «igual»; en enGeneral dice «no distingo ningún lado en ninguna escena»"
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "docs/panel-equipo/informe-personajes-2d.md §10.6, «Pares nuevos que lo publicado no tiene»",
+     "que": "No menciona los pares nuevos que aparecen con la cabina PARADA: Nara 13:00, un par C de 3,4 s seguidos (semilla 4285) que cuenta en el total ≥ 5 s del candidato (13/1/1), y otros de 2,2 s en Kōyasan y Yoshino. La sección solo habla del tren en marcha. «Pocos y casi todos en el mismo sitio» lo cubre de pasada, pero no lo nombra",
+     "gravedad": "arreglar antes de publicar si es barato",
+     "evidencia": "REMATE.json impl.tabla, Nara 13:00 parada: «13 / 1 / 1 (par C nuevo, 3,4 s seguidos, semilla 4285)»; Nara 8:00: «24 / 1 / 1». Historia del escéptico (6101–6400): Kōyasan parada 6331 S 2,2 s y Yoshino parada 6193 F 2,2 s",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "informe §10.7 y AGENTS.md regla 19 / SISTEMAS §23.1 («zona de la calle ampliada ×3»)",
+     "que": "El aumento de los recortes no es siempre ×3: el preparador usó factores de 1,4 a 4,9 según la escena",
+     "gravedad": "siguiente tanda",
+     "evidencia": "CIEGAS.json, preparador: factores de zoom encontrados {1,4; 2; 2,8; 2,9; 3; 4,9}",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "Informe §10.6, «hasta 38–59 s» y «6–15 s seguidos»",
+     "que": "No encontré fuente para los dos límites inferiores (38 s y 6 s). Los máximos de posposición que tienen fuente van de 40,67 a 58,97 s, y las rachas de pares nuevos a 40 km/h, de 10,0 a 15,2 s. No inflan nada (el rango escrito es más ancho del lado favorable al arreglo), pero sin fuente",
+     "gravedad": "siguiente tanda",
+     "evidencia": "Búsqueda de «38,» y «6,0 s» en RESULTADO.json y REMATE.json: solo aparecen en otros contextos (racha de 38,4 s andando sin parada; gestos de niños)",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "npm test en .",
+     "que": "La batería tardó 91 s con siete agentes cargando la máquina. AGENTS.md («Personajes», regla 12) pide que quepa en un minuto. Lo atribuyo a la carga, no al cambio (otros midieron 28–30 s)",
+     "gravedad": "declarar",
+     "evidencia": "panel/sam/npmtest.log: «# pass 1215 # fail 0», duration_ms 91264,9",
+     "yaEstabaEnLoPublicado": false
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "Ganas esto: en los caminos rurales de la valla ya no se ven dos adultos uno dentro de otro durante segundos. Con mis 300 casos por estación pasan de 10–16 a 0, y los jueces a ciegas lo prefirieron 15 a 2, aunque en el encuadre de un teléfono no se nota, solo ampliando la calle. Lo que pierdes y lo que no se ha conseguido: en lo rural se ve pararse a alrededor de un 17 % menos de gente, alguno camina casi un minuto sin detenerse, hay algo más de cruces momentáneos y a 40 km/h en Takayama salen unos pocos pares nuevos; los corros de colegiales de Nara siguen como en lo publicado y nada de esto es una mejora gráfica (ni «×3» ni «×4»). Lo que tienes que hacer: decidir si se publica, que es un avance directo de main sin conflictos, y después abrir el juego una vez con conexión en el móvil y comprobar en Pausa que pone «v0.2.4 · 3488e35».",
+   "comprobado": [
+    "git merge-base --is-ancestor bae384b 3488e35 y origin/main (= bae384b) antepasado de 3488e35: publicar es un fast-forward",
+    "git diff --stat bae384b 3488e35 -- src/sw-template.js vite.config.ts index.html public/ package.json package-lock.json .github: vacío. package.json en 0.2.4 y package-lock.json en 0.2.4 en la raíz y en el paquete \"\"",
+    "El único cambio de src es src/game/streetLife.ts (+27/−1): comingThrough y su llamada. Lo leí entero en el diff",
+    "El material de la mirada a ciegas (7355021) y el candidato (f790738/3488e35) tienen el mismo src: git diff 7355021 f790738 -- src está vacío; solo cambia test/streetOverlap.test.ts",
+    "grep de towardFriend|millShuffle|strangerKid|penned en src/ de 3488e35: 0 coincidencias",
+    "Ningún texto nuevo afirma ×4 ni ×3 como conseguido: en el diff de AGENTS.md, SISTEMAS e informe, el único «×3» es el zoom de los recortes, y nada en los mensajes de commit bae384b..3488e35",
+    "Privacidad de docs/panel-equipo/vuelta-14, vuelta-13 y ciego-calle-nara: 0 rutas de carpeta de usuario o temporal ni nombre de usuario en .json/.diff; las «@» son cabeceras «@@» de los diff y «rama @ sha» en RESULTADO.json; los .png no tienen chunks tEXt/iTXt/zTXt/eXIf",
+    "npm test en el repo: 1215 de 1215, rc=0 (panel/sam/npmtest.log). npx tsc --noEmit: rc=0 (panel/sam/tsc.log)",
+    "Service worker con navegación real (Page.navigate, Chrome headless con --mute-audio, puerto 9991, servidor en [::1]:5491) sobre copias de los dos builds de producción. (1) Lo publicado se instala: caché tokyo-loop-53d86ae2 con 25 entradas y página controlada. Con el servidor muerto, la navegación abre el juego (dos canvas, «v0.2.4 · bae384b» en la pantalla sin WebGL de la primera pasada). (2) Con el contenido sustituido por el del candidato y tres recargas: existe tokyo-loop-04b34a3a (25 entradas), tokyo-loop-53d86ae2 ya no está, y abismo-prueba y otra-cosa (creadas a mano antes) siguen con su contenido intacto («A», «O»). (3) Con el servidor muerto, el candidato abre desde la caché, y con ?tester=1 su pantalla de inicio dice «v0.2.4 · 3488e35» (p.build-stamp). Resultados: panel/sam/swtest-result.json y swtest-result-nogpu.json",
+    "Contenido de los builds: el bundle del candidato contiene «comingThrough» y «3488e35»; el de lo publicado, «bae384b» y ningún «3488e35»",
+    "Nueve mutantes propios de comingThrough sobre una copia de 3488e35 (git archive): mueren los nueve con test/streetOverlap.test.ts (noguard 3 fallos, flipdir 3, anyRun 3, kidsToo 1, nobody 1, halfWin 1, noRetry 1, onlyRural 1); el control pasa 17 de 17",
+    "Réplica propia con escR.ts y el plan real, semillas 7001–7300 (no usadas por nadie), n = 300 por configuración, cabina parada: parejas P=/Px ≥ 5 s acumulados Takayama 10→0, Kōyasan 13→0, Kanazawa 16→0, Nara 8:00 14→0; Tokio 8:00 idéntico en todo; paradas vistas 0,816 / 0,834 / 0,944 / 0,940; cruces +14 a +18 %; posposición máxima de hasta 57,95 s; caminantes a la vista 30 s seguidos sin pararse: Takayama 0→205, Kōyasan 0→183",
+    "Recalculé los totales de CIEGAS.json a partir de porEscena: rural (sin la escena conocida) 15/2/37, paradas 39 frente a 29, encimados 34 frente a 53, cruces 30 frente a 34, controles 18 de 18 «igual». El juez «teléfono» votó «igual» en las 14 escenas"
+   ],
+   "noComprobado": [
+    "No miré las imágenes de la mirada a ciegas ni capturé escenas con cap.mjs: mi encargo era la verdad de las cifras y la publicación",
+    "No verifiqué las trazas de búferes byte a byte (288/288, 43/288), ni el plan, la rejilla, checkWorld, npcSweeps o doubleFields: las cito de RESULTADO.json y REMATE.json",
+    "No medí el tren en marcha (20, 30 y 40 km/h) ni los pares nuevos junto a los caminos 1015/1016/1018",
+    "No probé el caso de conexión colgada ni la actualización interrumpida del service worker (solo instalación, sin red, actualización y sin red tras actualizar)",
+    "No comprobé en un iPhone real (JavaScriptCore) que la actualización de la PWA instalada funcione igual",
+    "No comprobé que la regla de la mirada a ciegas se fijara de verdad antes de mirar: solo que el JSON la registra y que se cumple"
+   ],
+   "limpieza": "Paré todo lo que arranqué por su pid desde los propios guiones: dos Chrome headless en 9991/9992, siempre con --mute-audio, y los python3 http.server en [::1]:5491. Al terminar, lsof de los puertos 9991–9994 y 5491–5493 no muestra nada escuchando, y pgrep de escR, remote-debugging-port=999x y http.server 549x no devuelve nada. Borré el perfil de Chrome, las copias de los builds y las copias extraídas de bae384b y 3488e35. La carpeta S/npc/final14/panel/sam/ ocupa 1,6 MB (guiones, logs, resultados del SW y salidas de la réplica en rep/). El repositorio no se tocó: HEAD sigue en 3488e35 y git status está limpio. No ejecuté npm run build.",
+   "cifrasContrastadas": [
+    {
+     "cifra": "Parejas ≥ 5 s acumulados por P=/Px, cabina parada, 4001–4300: Takayama 14→0, Kōyasan 5→0, Yoshino 5→0, Kanazawa 20→0, Nara 8:00 23→0, Nara 13:00 10→0 (informe §10.6, tabla)",
+     "fuente": "REMATE.json impl.tabla (parejasP)",
+     "coincide": "sí",
+     "nota": "Mi réplica, con otras semillas (7001–7300), también da 0 en las cuatro que medí. En Nara el total de todas las causas queda en 1, no en 0 (24/1 y 13/1); el texto dice bien «de las dos causas que el arreglo ataca»"
+    },
+    {
+     "cifra": "Paradas a la vista 0,807–0,852 de lo publicado en Takayama, Kōyasan y Yoshino",
+     "fuente": "RESULTADO.json (pista: «Yoshino se queda en el borde (0,807)»; verificación con 8001–8150: Kōyasan ×0,852)",
+     "coincide": "sí",
+     "nota": "El rango mezcla juegos de semillas distintos (300 y 150 casos), y el texto lo dice («según el juego de semillas»). Lo mío: 0,816 y 0,834"
+    },
+    {
+     "cifra": "Tiempo total P en Takayama de 665 s a 10 s",
+     "fuente": "REMATE.json tabla: 664,8 / 9,6",
+     "coincide": "sí",
+     "nota": "Redondeo neutro"
+    },
+    {
+     "cifra": "Posposición «hasta 38–59 s» (publicado 6–23 s)",
+     "fuente": "REMATE.json tabla: máximos de 40,67 a 58,97 s; publicado de 6,1 a 22,83 s",
+     "coincide": "en parte",
+     "nota": "El 59 y el 6–23 tienen fuente; el 38 no lo encontré. Mi réplica: hasta 57,95 s"
+    },
+    {
+     "cifra": "Casos con un caminante a la vista 30 s seguidos sin pararse: Takayama 0→196–223 de 300",
+     "fuente": "REMATE.json (196 y 223 en las dos revisiones; 210 en la tabla)",
+     "coincide": "sí",
+     "nota": "Mi réplica: 205"
+    },
+    {
+     "cifra": "Cruces momentáneos +11–25 % (35 % en Takayama a 30 km/h)",
+     "fuente": "RESULTADO.json integración 1,117–1,254; verificación 1,133–1,248 y 1,355 a 30 km/h",
+     "coincide": "sí",
+     "nota": "Mi réplica: 1,141–1,184"
+    },
+    {
+     "cifra": "Takayama a 40 km/h: pares ≥ 5 s totales de 13 a 7, con 2–4 pares nuevos de 300 de 6–15 s seguidos",
+     "fuente": "REMATE.json tabla «13 / 7 / 7 (4 pares S nuevos)»; historia, 6101–6400: 6113 S 10,6 s y 6388 S 10,0 s",
+     "coincide": "en parte",
+     "nota": "El 13→7 y el 2–4 tienen fuente; el mínimo de 6 s no lo encontré (lo más bajo citado es 10,0 s). Va a favor de la transparencia, no del arreglo"
+    },
+    {
+     "cifra": "A ciegas, rural: 15 por el arreglo, 2 por lo publicado, 37 «no veo diferencia»; controles 18 de 18; escena conocida 5–0",
+     "fuente": "CIEGAS.json rural, controles y conocida; recalculado desde porEscena",
+     "coincide": "sí",
+     "nota": "La conocida es 5/0/1 y el texto la muestra entera en la tabla"
+    },
+    {
+     "cifra": "Recuentos de los jueces en lo rural: paradas 39 frente a 29, encimados 34 frente a 53, cruces 30 frente a 34",
+     "fuente": "CIEGAS.json porEscena (k 2–10), sumado a mano",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "Ventana exacta (v2): recupera 0,86–0,90 y no se adopta porque vuelve una pareja ≥ 5 s con un juego de semillas",
+     "fuente": "REMATE.json reglaAdopcion V3 (0,866–0,901), V4 y V5 incumplidos; historia, escéptico 2 (6101–6400): «v2 incumple V1 … Takayama a 40 km/h»",
+     "coincide": "sí",
+     "nota": "AGENTS.md y SISTEMAS lo dicen claro"
+    },
+    {
+     "cifra": "npm test 1215 de 1215; 17 mutantes mueren",
+     "fuente": "Mi ejecución (panel/sam/npmtest.log); CIEGAS.json cierre.mutantes (17)",
+     "coincide": "sí",
+     "nota": "Mis 9 mutantes propios mueren todos"
+    },
+    {
+     "cifra": "Trazas: sin vida y solo niños, 288 de 288 idénticas; con vida cambian 43 de 288",
+     "fuente": "RESULTADO.json integración y verificación: plan real 0 / 0 / 49 / 43",
+     "coincide": "sí",
+     "nota": "No se menciona que con vida sin niños (?kids=off) cambian 49 de 288. No es inflado, es un dato que falta"
+    },
+    {
+     "cifra": "«Zona de la calle ampliada ×3»",
+     "fuente": "CIEGAS.json preparador",
+     "coincide": "en parte",
+     "nota": "Factores de 1,4 a 4,9 según la escena"
+    }
+   ],
+   "correccionesAlTexto": [
+    "Informe §10.6, «Pares nuevos que lo publicado no tiene»: añadir «Con la cabina parada, uno en Nara 13:00 (un cruce de 3,4 s seguidos, semilla 4285, que cuenta en el total ≥ 5 s acumulados: 13 → 1) y dos de 2,2 s en Kōyasan y Yoshino con otro juego de semillas.»",
+    "Informe §10.6: «hasta 38–59 s» debería decir «hasta 41–59 s» (40,67–58,97 en REMATE.json), o citar la fuente del 38",
+    "Informe §10.6: «6–15 s seguidos» debería decir «10–15 s seguidos» (10,0–15,2 en REMATE.json), o citar la fuente del 6",
+    "Informe §10.7, AGENTS.md regla 19 y SISTEMAS §23.1: «ampliada ×3» debería decir «ampliada (×1,4 a ×4,9 según la escena)», o «ampliando la calle» sin factor",
+    "Informe §10.6, Contratos: «con vida cambian 43 de 288» debería decir «con vida y niños cambian 43 de 288, y con vida sin niños 49»"
+   ],
+   "medidasPropias": [
+    {
+     "que": "Parejas P=/Px ≥ 5 s ACUMULADOS, Takayama 13:00, cabina parada",
+     "publicado": "10",
+     "candidato": "0",
+     "n": "300 (semillas 7001–7300, 68 s)",
+     "fichero": "S/npc/final14/panel/sam/rep/{base,v0}-takayama-13-0.txt"
+    },
+    {
+     "que": "Parejas P=/Px ≥ 5 s ACUMULADOS, Kōyasan 13:00 / Kanazawa 13:00 / Nara 8:00",
+     "publicado": "13 / 16 / 14",
+     "candidato": "0 / 0 / 0",
+     "n": "300 cada una",
+     "fichero": "panel/sam/rep/*-koyasan-13-0.txt, *-kanazawa-13-0.txt, *-nara-8-0.txt"
+    },
+    {
+     "que": "Paradas vistas, candidato/publicado: Takayama, Kōyasan, Kanazawa, Nara 8:00",
+     "publicado": "1",
+     "candidato": "0,816 / 0,834 / 0,944 / 0,940",
+     "n": "300 cada una",
+     "fichero": "panel/sam/rep/"
+    },
+    {
+     "que": "Posposición máxima de una parada (s)",
+     "publicado": "6,1 / 10,17 / 15,25 / 11,18",
+     "candidato": "57,95 / 57,95 / 51,85 / 45,75",
+     "n": "300 cada una",
+     "fichero": "panel/sam/rep/"
+    },
+    {
+     "que": "Casos con un caminante a la vista 30 s seguidos sin pararse, Takayama / Kōyasan",
+     "publicado": "0 / 0",
+     "candidato": "205 / 183",
+     "n": "300 cada una",
+     "fichero": "panel/sam/rep/"
+    },
+    {
+     "que": "Tokio 8:00, cabina parada: todo el recuento",
+     "publicado": "paradas vistas 17341, 1 par «other»",
+     "candidato": "idéntico en todos los campos",
+     "n": "300",
+     "fichero": "panel/sam/rep/{base,v0}-tokyo-8-0.txt"
+    },
+    {
+     "que": "Mutantes de comingThrough que mueren con test/streetOverlap.test.ts",
+     "publicado": "—",
+     "candidato": "9 de 9 (control 17/17 pasa)",
+     "n": "9 mutantes",
+     "fichero": "comandos en esta sesión; original en panel/sam/streetLife.orig.ts"
+    },
+    {
+     "que": "Actualización del SW: caché nueva / caché vieja / vecinas intactas / arranque sin red con «v0.2.4 · 3488e35»",
+     "publicado": "tokyo-loop-53d86ae2 instalada (25 entradas), arranca sin red",
+     "candidato": "tokyo-loop-04b34a3a sí (25 entradas), 53d86ae2 borrada, abismo-prueba y otra-cosa intactas, arranca sin red con «v0.2.4 · 3488e35»",
+     "n": "1 recorrido completo con GPU y 1 sin GPU",
+     "fichero": "panel/sam/swtest-result.json, swtest-result-nogpu.json"
+    },
+    {
+     "que": "npm test",
+     "publicado": "—",
+     "candidato": "1215 de 1215, 91,3 s con la máquina cargada",
+     "n": "1",
+     "fichero": "panel/sam/npmtest.log"
+    }
+   ],
+   "siguiente": [
+    "Mirar el extremo de los caminos 1015/1016/1018 de Takayama con el tren en marcha: es donde están todos los pares nuevos largos que trae esta entrega (10–15 s seguidos)",
+    "Corregir en el acta las cinco frases de correccionesAlTexto (el par de Nara 13:00 con cabina parada, 38→41 s, 6→10 s, el factor del zoom y la cifra de 49 trazas)",
+    "Si alguna vez se quiere recuperar paradas en lo rural, reescribir la regla V5 para comparar recuentos y no pares concretos antes de volver a medir la ventana exacta, sin tocar la regla a posteriori"
+   ]
+  }
+ ]
+}

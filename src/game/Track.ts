@@ -1,5 +1,7 @@
 import * as THREE from 'three'
-import { STATIONS, TOTAL_LOOP_KM } from '../data/stations'
+// Explicit `.ts`: the platform clearance test builds the real Track under
+// node's own runner, which will not guess an extension.
+import { STATIONS, TOTAL_LOOP_KM } from '../data/stations.ts'
 
 export interface StationMarker {
   index: number

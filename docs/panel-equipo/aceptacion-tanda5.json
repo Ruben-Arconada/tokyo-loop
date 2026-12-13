@@ -1,0 +1,703 @@
+{
+ "panel": [
+  {
+   "nombre": "Aiko Tanabe — Dirección creativa e inmersión",
+   "nota": 8,
+   "veredicto": "Se publica en la URL de siempre como actualización de la release candidate, sin etiqueta. He mirado las trece parejas (publicado frente a árbol final). El cuadro cambia a la primera mirada en dos: Susukino de día (toldos, escaparates con marco, gente en las dos aceras) y Dōtonbori de noche (袖看板 パチンコ/カラオケ). Nishiki, Fukuoka y Enoshima ganan gente pequeña pero no cambian a la primera. Nara, Takayama, Kiyomizu y el CCTV de Tokio salen idénticos. Ninguna empeora. Con lo que sale encendido, la GPU queda igual que lo publicado: en el gpu-tanda5.json que he leído, el árbol final da −1,0 % de noche (2 de 12 parejas) y +1,0 % a mediodía, dentro del ruido. Lo que cuesta va apagado y declarado. Además arregla defectos reales de lo publicado: rocas de Enoshima, primer render sin edificios y arranque roto con rowlife. Publicar esto es mejor para Rubén que quedarse en ed1fc43. Es una mejora modesta, no un salto, y el informe lo dice con honestidad: sesión 9 con mediana 22 en la vista clásica, sin moverse respecto a lo publicado. No encuentro ninguna afirmación falsa.",
+   "valoresPorDefecto": [
+    {
+     "fusible": "facstatic+parcelfast encendidos",
+     "voto": "de acuerdo",
+     "porque": "Optimizaciones con la imagen idéntica y el mundo con el mismo hash en sus dos rutas. No ahorran nada medible en escritorio, pero sacan bucles del vértice."
+    },
+    {
+     "fusible": "facdepth encendido",
+     "voto": "de acuerdo",
+     "porque": "Es lo que hace que Susukino cambie a la primera (comparar pub/ y v3/final/susukino-cab-day.png: toldo rosa y escaparate a la izquierda, toldos turquesa a la derecha). Mirada 3: 15, cinco de cinco a la primera. GPU igual."
+    },
+    {
+     "fusible": "kanbantext encendido",
+     "voto": "de acuerdo",
+     "porque": "Nunca peor y sin coste medible. Los rótulos con letra son acabado."
+    },
+    {
+     "fusible": "sode encendido",
+     "voto": "de acuerdo",
+     "porque": "Es el único cambio que se lee a la primera en Dōtonbori de noche (v3/final/dotonbori-cab-night.png, mitad derecha). El charco de luz en el suelo apenas se ve en esta pose."
+    },
+    {
+     "fusible": "street encendido",
+     "voto": "de acuerdo",
+     "porque": "30 a 0 y 24 a 0, nunca peor. Mi suelo de presencia se cumple. Susukino: unas doce figuras visibles, cinco o más de ≥ 12 px. Nishiki: unas nueve, cinco o seis de ≥ 12 px. Advertencia para la siguiente tanda, no bloquea: de noche en Dōtonbori solo hay tres figuras; un barrio de ocio a las 21:30 se lee casi vacío."
+    },
+    {
+     "fusible": "facreveal apagado y fuera del programa",
+     "voto": "de acuerdo",
+     "porque": "Cuesta +6,2 % en ciudad (6 de 6 parejas) y su aportación visual nunca se aisló. Susukino conserva su 15 sin él. Dejarlo fuera del programa es lo correcto; dejarlo como uniform habría hecho pagarlo a todos."
+    },
+    {
+     "fusible": "rowlife+rownight apagados",
+     "voto": "de acuerdo",
+     "porque": "De día es neutro (9 a 5, 22 iguales) y cuesta ≈ +3 %, así que encenderlo rompe la regla 6. Lo único que suma es la noche (Nagoya 11,5). Después de las sondas del iPhone estudiaría encender solo la parte nocturna, si el teléfono tiene margen. No bloquea."
+    },
+    {
+     "fusible": "rowcars apagado",
+     "voto": "de acuerdo",
+     "porque": "Solo entran en cuadro en el CCTV de Tokio (12). Un paquete que no se ve no entra encendido."
+    },
+    {
+     "fusible": "lots apagado",
+     "voto": "de acuerdo",
+     "porque": "No llega a 13 en ninguna pose, es lo más caro (≈ +5 % a mediodía) y en Nara agrisaba el agua del arrozal. Me duele que con él se queden fuera los arreglos del 畑 junto a la terminal de Tokio y de la mancha lila de Kiyomizu (sigue en v3/final/kiyomizu-exterior-dusk.png, abajo a la izquierda). Después de las sondas separaría esos dos arreglos del resto del paquete. No bloquea."
+    }
+   ],
+   "posesQueCambian": 2,
+   "posesQueEmpeoran": 0,
+   "bloqueos": [],
+   "etiqueta": "ninguna",
+   "paraRuben": "Rubén: esta entrega está bien hecha y es honesta, pero es pequeña. Dos escenas mejoran a la vista: Susukino de día, con escaparates, toldos y gente en las aceras, y Dōtonbori de noche, con los carteles verticales. Ninguna empeora, la GPU de escritorio sale igual que lo publicado y arregla fallos reales: primer render sin edificios, un arranque que podía colgarse y las rocas negras de Enoshima. La publicaría como actualización de la release candidate. El ×4 no está ni cerca: la prueba a ciegas da ×2,2 en la vista clásica y ×3,0 en la amplia, y esta tanda no ha movido esa cifra. Con paquetes de este tipo no se va a alcanzar. Para acercarse hace falta arte de autor: edificios modelados y texturizados, luz nocturna que toque el suelo y tráfico. Sobre subirla ya a las tiendas: yo no lo haría todavía. Faltan tus dos sondas en el iPhone, que son lo único que dice si un teléfono aguanta la 0.2.4. Falta decidir la vista de cabina por defecto. Y el HUD de la vista amplia no está medido con la muesca de un iPhone real. Además, tu propio plan dice que la primera versión para testers es la 0.5.0. Una tienda congela una primera impresión, y esta todavía no es la que quieres que vean. Haz primero las sondas, decide la vista amplia y luego hablamos de tiendas, empezando por testers internos.",
+   "comprobado": [
+    "Las trece parejas, mirando cada imagen: /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/int/t5/pub/ frente a /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/int/t5/v3/final/. Cambian a la primera Susukino de día y Dōtonbori de noche. Ganan gente pequeña Nishiki, Fukuoka, Enoshima, Kamakura, Nagoya de día y de noche y Tokio cabina. Nara, Takayama, Kiyomizu y el CCTV salen idénticos. Ninguna empeora.",
+    "Suelo de presencia, con recortes ampliados ×3 en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion5/aiko/susukino-cab-day-crop.png y nishiki-cab-day-crop.png. Susukino: unas doce figuras, cinco o más de ≥ 12 px. Nishiki: unas nueve, cinco o seis de ≥ 12 px. Se cumplen los dos.",
+    "Serie en marcha con window.__advance (tren parado, 3 × 1,5 s) en el árbol final, localhost:5400: /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion5/aiko/serie/. Los peatones de Dōtonbori y de la acera derecha de Susukino avanzan; otros se quedan quietos, como está previsto. Nadie flota ni se mete en un edificio. Están sobre acera o explanada.",
+    "Dōtonbori de noche, mirado con calma: solo tres figuras en la calle y ningún charco de luz visible en el suelo. Hay rótulos pero la calle no se siente habitada.",
+    "Leído el informe de integración entero. Las cifras del árbol final cuadran con docs/rc/rc-0.2.4/gpu-tanda5.json: noche −1,04 % de mediana, 2 de 12 parejas; mediodía +0,96 %, 8 de 14, con parejas que van de −24 % a +19 %.",
+    "Los fusibles en src/game/gfxFlags.ts:612–684 dependen de lo que de verdad se dibuja: rowCars necesita la franja y las parcelas, rowNightLit necesita rowLife, facadeReveal necesita facadeDepth y facadeStatic, y lots5 necesita parcels y parcelFast.",
+    "RESULTADO-mirada-3.json da 45/0/20 y mediana 11. La sesión 9 da 7 de 7 prefiriendo lo nuevo en todas las parejas, mediana 22 en la vista clásica y 30 en la amplia, como dice el informe.",
+    "Sobre la petición de Rubén de mandar ntfy con mi opinión sobre las tiendas: no he enviado ningún push desde este panel, para no mandarle siete avisos repetidos; mi opinión va en paraRuben."
+   ],
+   "defectos": [
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/int/t5/v3/final/nishiki-cab-day.png, zona (535,215): figura en la franja verde junto al bordillo del balasto, fuera de la explanada; un juez de la mirada 3 también lo vio («alguno en el borde de la vía»)",
+     "que": "Un peatón queda de pie junto a la vía en vez de sobre la explanada o la acera.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion5/aiko/serie/c-dot-s0.png, toda la calle",
+     "que": "En Dōtonbori a las 21:30 hay solo tres peatones, con la misma densidad que de día en un barrio residencial. El charco de luz de los 袖看板 no se lee en el suelo, así que la noche no se siente habitada.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/int/t5/v3/final/kiyomizu-exterior-dusk.png, abajo a la izquierda",
+     "que": "Sigue la mancha lila del arrozal al atardecer, un defecto declarado de lo publicado que solo arreglaba lots, que sale apagado.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "notaDeVersion": [
+    "Susukino: comercios con escaparate y toldo, balcones y el borde de la calle terminado.",
+    "Dōtonbori y los barrios de noche: carteles verticales (袖看板) con letra y halo.",
+    "Gente y bicicletas en las aceras, y rumor de calle.",
+    "Vista de cabina amplia: el HUD ya no tapa 戸締 ni ATS.",
+    "Arreglos: el primer render ya no sale sin edificios, las rocas de Enoshima ya no son una mancha negra y el sonido de calle baja en pausa.",
+    "Coste de GPU de escritorio igual que la versión anterior. Sin etiqueta ×4: el objetivo sigue abierto y pendiente de las sondas en el iPhone."
+   ],
+   "siguiente": [
+    "Las dos sondas del iPhone, en las dos vistas de cabina, antes de hablar de tiendas. Su margen decide si se enciende la noche del barrio (rownight) y los arreglos sueltos de lots: el 畑 junto a Tokio y la mancha lila de Kiyomizu.",
+    "Densidad de gente por distrito y hora: barrios de ocio llenos de noche y charco de luz visible bajo los 袖看板. Es lo más barato para que la calle se sienta habitada.",
+    "Abrir el ciclo 0.3 de arte de autor (edificios modelados y texturizados, luz nocturna en el suelo, tráfico) si Rubén sigue queriendo el ×4: con paquetes como estos no llega."
+   ]
+  },
+  {
+   "nombre": "Marco Ferretti — Rendimiento, presupuesto y solidez técnica",
+   "nota": 8,
+   "veredicto": "Se publica como actualización de la release candidate, sin etiqueta ×4. He comprobado la §6 contra gpu-tanda5.json y cost-table-tanda5.json cifra a cifra y cuadra todo. Noche: mediana −1,04 %, 2 de 12 parejas. Mediodía: mediana +0,96 %, 8 de 14. Antes del arreglo: 9,84 % (8 de 8), 10,57 % y 8,67 %. Bisección: a923e55 +10,42 % (6 de 6). Después del arreglo: facreveal=on +6,2 % (6 de 6); todo apagado +2,96 % (5 de 6), con la pareja de +16,66 %. Tabla de coste: draws +0 en las 66 poses, sombra idéntica, texturas +0,00 MiB y triángulos entre −3.686 y +1.596. El arreglo del hueco es correcto: con el define ausente, depthK es `const float 0.0` (facadeShader.ts:1163-1166) y el compilador elimina los bloques de :1467, :1503 y :1559. FACADE_DEPTH_UNIFORM nace de facadeReveal (:400), así que el vértice tampoco calcula vFacView para el hueco. La clave de programa distingue las dos variantes (:1797). tsc pasa limpio y npm test da 1019 de 1019. La regla 6 se cumple con lo que se publica encendido. La noche en ciudad es la medida fiable (dispersión 3–7 %) y sale a favor. El mediodía está dentro del ruido (parejas de −24,8 % a +19,1 %): no prueba que salga gratis, pero tampoco muestra que cueste. Acepto dejar la puerta literal del acta: «mediana + dispersión» con un 30 % de dispersión aprobaría cualquier cosa, y las parejas alternadas son mejor instrumento. Tres pegas de redacción que no bloquean, más una de la §1: (a) La §6.3 dice que facstatic y parcelfast «no ahorran nada que este escritorio distinga». Los datos de noche dicen otra cosa: soloOptimizaciones 6,58 % contra diezApagados 9,84 % antes del arreglo, y defectos −0,91 % contra todo apagado +2,96 % después. Las optimizaciones ahorran unos 3–4 puntos y pagan parte de lo visible encendido (facdepth, kanbantext, sode, street). Eso hay que escribirlo, porque significa que un peldaño de apagar fusibles D5 no vuelve al coste de ed1fc43: con todo apagado la tanda cuesta +3 % más que lo publicado. (b) En cost-table-tanda5.json los programas vivos por pose son 11 menos en el árbol final en todas las poses (104–134 contra 115–145), y el informe solo cita los 155 compilados. Está sin explicar, y no es un defecto mientras la precarga compile lo mismo. (c) buildMs.street ≈ 100 ms de escritorio no se ha medido en un teléfono. (d) La §1 dice que con los diez fusibles apagados «la imagen es la publicada», pero el GPU con todo apagado es +3 %: la imagen es la misma, el coste no. No hay defecto que avergüence ni daño sin proteger, y publicar esto no es peor para Rubén que ed1fc43: dos poses mejoran a la vista, ninguna empeora, y además corrige el primer render sin edificios, el arranque que podía lanzar con rowlife y los solapes del HUD amplio.",
+   "valoresPorDefecto": [
+    {
+     "fusible": "facstatic+parcelfast encendidos",
+     "voto": "de acuerdo",
+     "porque": "El informe se queda corto: de noche en ciudad ahorran unos 3–4 puntos (soloOptimizaciones 6,58 % contra diezApagados 9,84 %, 8 de 8). Hay que corregir la frase de la §6.3, pero no bloquea."
+    },
+    {
+     "fusible": "facdepth encendido",
+     "voto": "de acuerdo",
+     "porque": "Es geometría, no fragmento. Susukino da 15 (5 de 5) y los draws son +0 en las 66 poses. Si falla la sonda de día, es el segundo peldaño D5."
+    },
+    {
+     "fusible": "kanbantext encendido",
+     "voto": "de acuerdo",
+     "porque": "Su coste ya está dentro de la medida de los valores por defecto (−0,91 % de noche). Ojo: con él encendido sigue corriendo la rama de vértice VERTEX_VIEW (facadeShader.ts:1029), aunque es barata."
+    },
+    {
+     "fusible": "sode encendido",
+     "voto": "de acuerdo",
+     "porque": "Programa propio para los charcos (glowCards), sin rama por uniform. Es sobredibujo aditivo y por eso es el primer peldaño nocturno D5. Se mide en la sonda nocturna, no bloquea."
+    },
+    {
+     "fusible": "street encendido",
+     "voto": "de acuerdo",
+     "porque": "Es el que más se prefiere (30 a 0, 24 a 0) y en cada frame solo muta objetos y sube rangos de offsets. Queda pendiente de las sondas: buildMs.street ≈ 100 ms de escritorio sin medir en un iPhone."
+    },
+    {
+     "fusible": "facreveal apagado y fuera del programa",
+     "voto": "de acuerdo",
+     "porque": "Es el arreglo correcto, con un define y una clave de programa por variante. Encendido cuesta +6,2 % (6 de 6), y lo que aporta a la vista nunca se aisló."
+    },
+    {
+     "fusible": "rowlife+rownight apagados",
+     "voto": "de acuerdo",
+     "porque": "De día es neutro (9 a 5, 22 «igual») y cuesta ≈ +3 % a mediodía (todoMenosSolares 3,46 contra sinSolaresCochesNiBarrio 0,1). No pasa la regla 1."
+    },
+    {
+     "fusible": "rowcars apagado",
+     "voto": "de acuerdo",
+     "porque": "Solo se ve en una de diez poses."
+    },
+    {
+     "fusible": "lots apagado",
+     "voto": "de acuerdo",
+     "porque": "Es lo más caro (≈ +5 % a mediodía: 8,3 contra 3,46) y no llega a 13 en ninguna pose."
+    }
+   ],
+   "posesQueCambian": 2,
+   "posesQueEmpeoran": 0,
+   "bloqueos": [],
+   "etiqueta": "ninguna",
+   "paraRuben": "Esta entrega es una buena release candidate, no un salto. Susukino (escaparates, toldos, gente) y Dōtonbori de noche (袖看板 con letra) mejoran a la vista. En las otras once poses casi no se nota, y ninguna empeora. A cambio de lo publicado no cuesta más GPU de escritorio. Además arregla un defecto real que nadie veía: el hueco de ventana costaba un 10 % del frame en ciudad aunque estuviera apagado, y ahora está fuera del programa. El ×4 no está: ×2,2 en la vista clásica y ×3,0 en la amplia en la sesión a ciegas 9. Esta tanda no movió la mediana, y para acercarse al ×4 hace falta un ciclo de arte de autor, no más paquetes de este tipo. Sobre subirla ya a tiendas: yo no. Ningún teléfono ha medido la 0.2.4: el certificado de iPhone es de la 0.2.3, y el escritorio no certifica un móvil. El arranque suma unos 100 ms de escritorio en la calle sin medir en un iPhone. El HUD amplio no está medido con la zona segura del notch. El build de tienda no se ha probado en un dispositivo. Primero las dos sondas en tu iPhone (mediodía y noche, en las dos vistas) y decidir la vista por defecto; si pasan, a tiendas como 0.2.4 sin decir ×4. No mando ntfy desde aquí porque somos siete jueces en paralelo y te llegarían siete pushes: lo mejor es que el resumen del panel salga en un solo aviso.",
+   "comprobado": [
+    "gpu-tanda5.json, árbol final: medianas recalculadas a mano. Noche −1,04 % (2 de 12) y mediodía +0,965 % (8 de 14): coinciden con la §6.3.",
+    "gpu-tanda5.json, antesDeDecidir, bisección y trasCompilarFueraElHueco: todas las cifras de la §6.1 y la §6.2 coinciden. La serie sinSolaresNiCoches (+4,5 % a mediodía) existe y el informe no la cita; es ruido frente a todoMenosSolares (+3,46 %).",
+    "cost-table-tanda5.json: 66 poses, draws Δ0, sombra idéntica, texturas Δ0,00 MiB, triángulos entre −3.686 (mediodía) y +1.596 (noche, charcos). Programas vivos por pose: 11 menos en el final, sin explicar en el informe.",
+    "facadeShader.ts:400 (FACADE_DEPTH_UNIFORM = facadeReveal), :416, :1162-1166 (#ifdef FACADE_REVEAL / const float depthK = 0.0), :1785 (define), :1797 (customProgramCacheKey con -reveal).",
+    "Bloques de fragmento que siguen apagados por uniform: facadeShader.ts:1338-1339 (tMix = uFacKanTextOn * …; if (tMix > 0.0) con textureGrad: con kanbantext=off sigue compilado; encendido por defecto, así que no es coste oculto del valor por defecto) y facadeShader.ts:1679 (if (uFacFillOn > 0.5 …), previo a la tanda). :1220 es un varying flat por edificio, no un fusible. En el vértice, uFacStaticOn en :908 y :943 deja compilados los bucles legacy (barato: el experimento sinBloqueDeVertice no movió nada). Terreno: lots5 y parcelfast se resuelven al generar el texto del sombreador (terrainArt.ts:1411-1700, terrainMaterial.ts:664-691), sin rama por uniform. Halos: los charcos son un programa aparte (glowCards.ts GLOW_FRAGMENT_POOL), sin rama por uniform.",
+    "Game.applyProjection (Game.ts:2627) y cabViewHud.refitToHud: como mucho dos solves y dos lecturas de layout, solo al re-encajar; la vía del túnel llama sin refit y no lee el DOM por frame.",
+    "prepareFacadeStatic y facStaticBeforeRender (facadeShader.ts:602-650): por frame, una comprobación por pool con salida temprana y sin asignaciones; el trabajo y las asignaciones solo ocurren al crear el pool.",
+    "StreetLife.update (streetLife.ts:981) y Passengers.updateStreet (Passengers.ts:976): un frame y un rango mutados, sin asignar; offsets por rango parcial; aData y aMisc completos solo si cambian. Extra: cam.updateMatrixWorld() por frame, trivial.",
+    "buildTimes.ts: claves facStatic y street añadidas; Game.ts:657 cronometra street solo si sode o street están encendidos (null con los dos apagados).",
+    "npx tsc --noEmit: exit 0. npm test: 1019 de 1019.",
+    "Parejas vistas: susukino-cab-day y dotonbori-cab-night cambian a la primera mirada; nagoya-cab-day casi igual (peatones y letra lejos)."
+   ],
+   "defectos": [
+    {
+     "donde": "docs/panel-equipo/informe-integracion-tanda5.md §6.3, último párrafo",
+     "que": "Dice que facstatic y parcelfast «no ahorran nada que este escritorio distinga». De noche ahorran unos 3–4 puntos (gpu-tanda5.json: soloOptimizaciones 6,58 contra diezApagados 9,84; defectoPropuesto −0,91 contra diezApagados +2,96). Consecuencia que hay que escribir: apagar fusibles D5 no devuelve el coste de ed1fc43, porque con todo apagado cuesta +3 % más.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "docs/SISTEMAS-0.2.4.md §9, escalera D5",
+     "que": "Falta decir que el «todo apagado» de la quinta tanda es +3 % de noche frente a ed1fc43 (5 de 6). Si una sonda obliga a bajar fusibles, el suelo de coste no es lo publicado.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "docs/rc/rc-0.2.4/cost-table-tanda5.json, campo programs",
+     "que": "Los programas vivos por pose son 11 menos en el final en las 66 poses y el informe solo cita los 155 compilados. Hay que explicarlo (o confirmar que la precarga compila lo mismo) para descartar compilaciones tardías en el teléfono.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "src/game/facadeShader.ts:1338-1339 y :1679",
+     "que": "Quedan bloques de fragmento apagados por uniform (texto del rótulo, relleno). No cuestan con los valores por defecto (kanbantext encendido; el relleno es previo), pero con ?kanbantext=off el bloque sigue en el programa: el fusible no ahorra lo que parece.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "notaDeVersion": [
+    "0.2.4 (release candidate, quinta tanda): escaparates, toldos y balcones en Susukino; rótulos con letra y 袖看板 con halo y charco de luz en las calles ruidosas; peatones y bicis en las aceras; HUD de la vista amplia colocado alrededor del pupitre.",
+    "Rendimiento: el hueco de ventana pintado sale del sombreador (?facreveal=on para pedirlo). En escritorio, la tanda no cuesta más que la versión anterior: −1,0 % de noche en ciudad y +1,0 % a mediodía, dentro del ruido.",
+    "Apagados y con su fusible: el barrio vestido, los coches y los solares nuevos.",
+    "Sin etiqueta ×4: la medida a ciegas da ×2,2 en la vista clásica y ×3,0 en la amplia. Pendiente de las sondas en iPhone."
+   ],
+   "siguiente": [
+    "Las dos sondas físicas en iPhone (mediodía y noche, vista clásica y amplia), con buildMs.street y la zona segura del HUD amplio. No subir a tiendas antes.",
+    "Corregir la §6.3 y la escalera de la §9: las optimizaciones ahorran unos 3–4 puntos de noche y «todo D5 apagado» es +3 % sobre ed1fc43. Explicar los −11 programas vivos por pose.",
+    "Pasar a #define (o texto generado) los fusibles de fragmento que quedan por uniform en la fachada (facadeShader.ts:1338, :1679), con la misma regla que facreveal: un fusible apagado no puede seguir costando GPU."
+   ]
+  },
+  {
+   "nombre": "Yui Sakamoto — Arte, paleta y jerarquía",
+   "nota": 8,
+   "veredicto": "Se publica en la URL de siempre como actualización de la release candidate, sin etiqueta. Lo que sale encendido no tiene ningún defecto que avergüence. Susukino deja de ser un plató de cajas y pasa a ser una calle con toldos, escaparates, marcos y gente; Dōtonbori de noche gana sus 袖看板. Repasé series de fotogramas a 80 km/h, de día y de noche, en Susukino, Dōtonbori y Nagoya, también con quality=low a 667×375: nada flota, nada se hunde, no hay parpadeo ni moiré, y la vía, el borde de andén y el 駅名標 se siguen leyendo a la primera. El único fallo de acabado que encontré no bloquea: los 袖看板 se repiten como patrón. Solo hay dos palabras (カラオケ/パチンコ, restricción de accesibilidad justificada) y salen hasta tres iguales en una misma fachada, solapándose en perspectiva. El informe dice la verdad en lo que comprobé: 2 poses cambian a la primera mirada, 0 empeoran, la regla 6 se cumple con lo encendido y lo caro queda apagado. Esto no es ×4. Es una mejora local y honesta, y publicarla no es peor para Rubén que dejar ed1fc43.",
+   "valoresPorDefecto": [
+    {
+     "fusible": "facstatic+parcelfast encendidos",
+     "voto": "de acuerdo",
+     "porque": "Optimizaciones: el cuadro no cambia (13 poses, 0 px salvo pasajeros y rocas) y la tabla de ocupación es mundo en sus dos rutas."
+    },
+    {
+     "fusible": "facdepth encendido",
+     "voto": "de acuerdo",
+     "porque": "Es lo que se ve: toldos, escaparates y marcos de Susukino (pub/susukino-cab-day.png frente a v3/final/susukino-cab-day.png). Nada flota ni se hunde en la serie de 5 fotogramas a 80 km/h (aceptacion5/yui/sheet-susu-d.png). Coste de GPU igual."
+    },
+    {
+     "fusible": "kanbantext encendido",
+     "voto": "de acuerdo",
+     "porque": "La letra se lee a 800×370 y a 667×375 en low sin moiré ni parpadeo (aceptacion5/yui/z-low-susu.png)."
+    },
+    {
+     "fusible": "sode encendido",
+     "voto": "de acuerdo",
+     "porque": "Dōtonbori de noche gana de verdad. El fallo de acabado (dos palabras, hasta tres iguales por fachada, solapes en perspectiva: aceptacion5/yui/sode/s200.png, izquierda x 390–490; y s170n.png, derecha x 1140–1270) es para la siguiente tanda y no bloquea. No tocan la vía, el andén ni el 駅名標 (stationClear)."
+    },
+    {
+     "fusible": "street encendido",
+     "voto": "de acuerdo",
+     "porque": "Es lo que más aporta por lo que cuesta. En las series los peatones pisan acera, plaza o andén. Sin flotar ni hundirse no vi a ninguno en la vía ni en los campos (z-susu-right.png, z-enoshima.png, z-nago-n-right.png)."
+    },
+    {
+     "fusible": "facreveal apagado y fuera del programa",
+     "voto": "de acuerdo",
+     "porque": "Medido: +6,2 % de GPU en ciudad, 6 de 6 parejas. Susukino conserva su 15 sin él en la tercera mirada. Encenderlo rompería la regla 6."
+    },
+    {
+     "fusible": "rowlife+rownight apagados",
+     "voto": "de acuerdo",
+     "porque": "De día no se distingue (pair-kamakura.png). De noche, en Nagoya, las paredes caen y se encienden ventanas (pair-nagoya-night.png): bonito, pero sutil, y cuesta ≈ +3 %. Firmo que mi condición «cara ≤ balasto + 40» quede sin efecto para las paredes claras, porque es exactamente el estado publicado y queda declarada. Pido que vuelva a la mesa con las sondas del iPhone, por la noche: ahí sí aporta."
+    },
+    {
+     "fusible": "rowcars apagado",
+     "voto": "de acuerdo",
+     "porque": "Solo se ven en el CCTV de Tokio. Un paquete que no se ve no entra encendido."
+    },
+    {
+     "fusible": "lots apagado",
+     "voto": "de acuerdo",
+     "porque": "No llega a 13 en ninguna pose y es lo más caro (≈ +5 % a mediodía). El 畑 de Tokio y la mancha lila de Kiyomizu siguen como defectos declarados de lo publicado."
+    }
+   ],
+   "posesQueCambian": 2,
+   "posesQueEmpeoran": 0,
+   "bloqueos": [],
+   "etiqueta": "ninguna",
+   "paraRuben": "Rubén: esta entrega es buena y honesta, pero no es el ×4 que pediste. Arregla defectos reales y mejora dos escenas que se ven a la primera: Susukino, que por fin parece una calle con tiendas y gente, y Dōtonbori de noche con sus rótulos. No cuesta más GPU que lo que ya tienes publicado, y todo lo caro se queda apagado tras su fusible. La prueba a ciegas contra 0.2.3 sigue en ≈ ×2,2 en la vista clásica y ≈ ×3 en la amplia. El ×4 no sale de paquetes así. El equipo entero coincide en que hace falta un ciclo de arte de autor: edificios modelados y texturizados, luz nocturna que toque el suelo, tráfico. Sobre subirla ya a tiendas: yo no lo haría todavía. Ningún iPhone ha medido la 0.2.4: tus dos sondas, nocturna y de mediodía, en las dos vistas de cabina, son las que lo dicen. Falta además decidir la vista de cabina por defecto, y el HUD amplio con la muesca del iPhone está sin medir. Publícala en la web como RC. Haz las sondas y, si pasan, prepara la build de tienda sobre ese mismo commit. No pongas «×4» en ninguna parte.",
+   "comprobado": [
+    "Leí entero informe-integracion-tanda5.md: §1–§9, los valores por defecto de la §7 y las medidas de la §6.",
+    "Comparé lo publicado con el árbol final en Susukino, Dōtonbori de noche, Nagoya de día, Kamakura y Enoshima (int/t5/pub frente a int/t5/v3/final): solo Susukino y Dōtonbori de noche cambian a la primera mirada, y ninguna pose empeora.",
+    "Series de 5 fotogramas consecutivos a 80 km/h (__advance) de día y de noche en Susukino, Dōtonbori y Nagoya: /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion5/yui/sheet-*.png. Sin parpadeo, sin moiré, sin nada flotando ni hundido.",
+    "quality=low a 667×375 en Susukino, Dōtonbori de noche y Nagoya: aceptacion5/yui/low-sheet.png. La vía, el borde de andén y el 駅名標 se leen a la primera.",
+    "Zoom a DSF=2 sobre los 袖看板 de Susukino (aceptacion5/yui/sode/s200.png, s170n.png): se repiten y se solapan. Lo publicado en la misma pose: sodepub/s200.png.",
+    "Encendí rowlife, rownight y facreveal en la URL, contra el árbol final: pair-nagoya-night.png y pair-kamakura.png. De día no cambia nada; de noche mejora un poco.",
+    "Rocas de Enoshima: grises en vez de negras (pair-enoshima.png). Mejor, se leen como roca y no como agujero.",
+    "Peatones en Enoshima, Susukino y Nagoya: sobre acera, plaza o andén, ninguno sobre la vía ni sobre los campos.",
+    "Sesión a ciegas 9, RESULTADO: mediana global 22, preferencias 91/0/0. Coincide con el informe.",
+    "neonAtlas.ts: SODE_DESIGNS = [1, 3], dos palabras por la restricción ΔE2000 ≥ 15 frente a las señales. Es el origen de la repetición."
+   ],
+   "defectos": [
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion5/yui/sode/s200.png (izquierda x 390–490: tres カラオケ seguidos en una fachada, el tercero tapa al segundo; derecha x 940–995) y sode/s170n.png (derecha x 1140–1270: パチンコ, パチンコ, カラオケ, カラオケ solapados); src/game/neonAtlas.ts SODE_DESIGNS",
+     "que": "Los 袖看板 se repiten como patrón: solo hay dos palabras y la colocación permite hasta tres del mismo diseño en una misma fachada, que se solapan en perspectiva. Arreglo barato: como mucho uno por diseño y fachada, y alternar diseño entre vecinos. Ampliar el léxico solo con colores que mantengan ΔE ≥ 15.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "aceptacion5/yui/sode/s170n.png, izquierda (pared beige con ventanas blancas a las 22:00)",
+     "que": "De noche, las paredes beis claras de la fila siguen viéndose como de día. Ya pasa en lo publicado y solo lo corrige rownight, que va apagado. Declarado en la §9.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "aceptacion5/yui/z-susu-right.png",
+     "que": "Los peatones no tienen sombra de contacto: a mediodía, sobre suelo claro, se leen algo recortados. No flotan, pero les falta peso.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "notaDeVersion": [
+    "Susukino: borde de calle terminado, con toldos, escaparates, marcos de ventana y balcones en la primera fila.",
+    "Rótulos con letra en las fachadas y 袖看板 con halo y charco de luz (Dōtonbori de noche).",
+    "Peatones y bicis en las aceras, y rumor de calle.",
+    "Vista de cabina amplia: el HUD ya no tapa 戸締, ATS, 次は ni el 駅名標; las opciones se agrupan para la accesibilidad.",
+    "Rocas de la orilla de Enoshima en gris en lugar de negro.",
+    "Optimizaciones de fachada y parcelas, sin cambio de imagen; con lo que se publica encendido, la GPU de escritorio cuesta igual que antes.",
+    "Apagado tras fusible, por coste o porque no se veía: hueco de ventana pintado, barrio vestido y noche del barrio, coches, solares nuevos.",
+    "Sin etiqueta: el objetivo «×4» no se alcanza (≈ ×2,2 clásica, ≈ ×3 amplia en la prueba a ciegas)."
+   ],
+   "siguiente": [
+    "Las dos sondas del iPhone, nocturna y de mediodía, en las dos vistas de cabina. Con ellas se decide si rownight y facreveal pueden encenderse, y si hay build de tienda.",
+    "Colocación de los 袖看板: como mucho uno por diseño y fachada, y alternar diseño entre vecinos, para romper el patrón sin perder la condición ΔE.",
+    "Abrir el ciclo 0.3 de arte de autor (edificios modelados y texturizados, luz nocturna sobre el suelo), que es lo único que puede acercarse al ×4."
+   ]
+  },
+  {
+   "nombre": "Diego Reyes — Sonido y sincronía con lo que se ve",
+   "nota": 8,
+   "veredicto": "Se publica en la URL de siempre como actualización de la release candidate, sin etiqueta. Comparado con ed1fc43 se gana algo y no se pierde nada. Susukino (toldos, escaparates, gente) y Dōtonbori de noche (袖看板 パチンコ/カラオケ) cambian a la primera mirada. La tercera mirada da 45 a 0 y ninguna pose peor. La GPU de escritorio con los valores por defecto sale en −1,0 % de noche y +1,0 % a mediodía, así que la regla 6 se cumple, y el defecto del hueco pintado está arreglado y medido. Lo que sale encendido se ve y lo que no se ve sale apagado. No cambia la escala: la sesión 9 da 22 en clásica, y el ×4 sigue sin alcanzarse. En mi área la capa de calle está bien construida: se crea tarde, nunca antes del desbloqueo, respeta el silencio y la pausa, y el túnel la anula. Le encuentro un desfase de sincronía, que no bloquea: en Nishiki hay gente en la acera y no se oye nada.",
+   "valoresPorDefecto": [
+    {
+     "fusible": "facstatic+parcelfast encendidos",
+     "voto": "de acuerdo",
+     "porque": "Son optimizaciones con la imagen idéntica y el hash igual en las dos rutas (§1, §7)."
+    },
+    {
+     "fusible": "facdepth encendido",
+     "voto": "de acuerdo",
+     "porque": "Susukino da 15 en la tercera mirada sin el hueco pintado. Lo he visto en la pareja pub/ vs v3/final/susukino-cab-day.png: toldos rosa y verde, escaparates y marcos. Cuesta lo mismo de GPU."
+    },
+    {
+     "fusible": "kanbantext encendido",
+     "voto": "de acuerdo",
+     "porque": "En ninguna pose sale peor y no cuesta GPU medible."
+    },
+    {
+     "fusible": "sode encendido",
+     "voto": "de acuerdo",
+     "porque": "En v3/final/dotonbori-cab-night.png, a la derecha, se ven パチンコ y カラオケ con halo y no hay en lo publicado. Da 14 en la tercera mirada."
+    },
+    {
+     "fusible": "street encendido",
+     "voto": "de acuerdo",
+     "porque": "Visualmente da 30-0 y 24-0, la gente se ve en Susukino, Nishiki y Dōtonbori, y es el fusible que más aporta. En lo sonoro tiene un desfase que dejo para la siguiente tanda, no bloquea: el rumor sigue a la urbanidad del distrito (zoneAmbience.ts:108, donde shitamachi y green valen 0) y se calla por debajo de 0,2 (AudioEngine.ts:2382). La densidad de peatones, en cambio, tiene suelo 0,4 «para los mercados de Kioto» (streetLife.ts:95, :264). Resultado: en Nishiki hay gente en la acera (v3/final/nishiki-cab-day.png, derecha) y el rumor no suena. El mismo fusible gobierna imagen y sonido, así que con street=off se van los dos, y eso es coherente."
+    },
+    {
+     "fusible": "facreveal apagado y fuera del programa",
+     "voto": "de acuerdo",
+     "porque": "Encendido cuesta +6,2 % en las 6 de 6 parejas de ciudad, y lo que aporta nunca se ha aislado. Fuera del programa por #define es la única forma de que de verdad no cueste."
+    },
+    {
+     "fusible": "rowlife+rownight apagados",
+     "voto": "de acuerdo",
+     "porque": "De día es neutro (9-5, 22 iguales) y cuesta ≈ +3 %. La noche gusta, pero no llega a 13. Lo revisaría después de las sondas del iPhone."
+    },
+    {
+     "fusible": "rowcars apagado",
+     "voto": "de acuerdo",
+     "porque": "Solo se ve en una de diez poses (CCTV, 12)."
+    },
+    {
+     "fusible": "lots apagado",
+     "voto": "de acuerdo",
+     "porque": "No llega a 13 en ninguna pose y es lo más caro (≈ +5 % a mediodía). Lo marca la regla del acta."
+    }
+   ],
+   "posesQueCambian": 2,
+   "posesQueEmpeoran": 0,
+   "bloqueos": [],
+   "etiqueta": "ninguna",
+   "defectos": [
+    {
+     "donde": "src/audio/AudioEngine.ts:2382-2388 frente a src/game/streetLife.ts:94-95 y :264; zoneAmbience.ts:108 (shitamachi/green = 0); captura v3/final/nishiki-cab-day.png, acera derecha",
+     "que": "El rumor de calle y la gente de la acera no siguen la misma curva. La densidad visual tiene suelo 0,4 (los mercados de Kioto), pero el sonido se calla por debajo de 0,2 de urbanidad. Nishiki, Takayama, Nara y Kiyomizu enseñan peatones y no suenan, justo en el mercado que el juego vende como lleno de gente.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "src/audio/AudioEngine.ts:905-930",
+     "que": "La capa de calle es ruido blanco compartido (noiseBuffer) pasado por un paso bajo de 900 Hz y un pico de 520 Hz. Sobre el papel puede confundirse con el lavado de lluvia o con la rodadura, y no tiene ningún evento discreto (bocina, bici, voz) que lo identifique como calle. Hay que oírlo antes de afirmar que «se oye la calle».",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "docs/panel-equipo/informe-integracion-tanda5.md §9",
+     "que": "Sigue declarado de antes de esta tanda: en la vista clásica el botón de puertas tapa 戸締 y ATS a 667–852 px. No es de esta tanda, pero pesa en lo de tiendas.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "paraRuben": "Rubén, esta entrega es honrada y mejora lo publicado, aunque poco. Se nota en Susukino (toldos, escaparates, gente en la acera) y en Dōtonbori de noche (rótulos verticales con luz). En el resto de poses cuesta verlo y ninguna sale peor. Con lo que va encendido no cuesta más GPU que lo publicado, y por el camino se encontró y se arregló un 10 % de coste oculto. El ×4 no está: contra 0.2.3 sale ×2,2 en la vista clásica y ×3 en la amplia, y estos paquetes no lo iban a dar. Para eso hace falta un ciclo de arte de autor (edificios modelados, luz nocturna en el suelo, tráfico). En sonido he añadido un rumor de calle discreto: no suena antes de que toques la pantalla, se calla en silencio, en pausa y en túnel, y baja con los avisos. Tiene un desfase: en el mercado de Nishiki ves gente y no oyes nada. Sobre subir esta versión a las tiendas, mi opinión es que todavía no. Faltan las dos sondas en tu iPhone (nocturna y de mediodía, con sonido), que son lo único que dice si un teléfono aguanta la 0.2.4. Tampoco está medida la zona segura del iPhone en la vista amplia, y en la clásica el botón de puertas sigue tapando 戸締 y ATS en pantallas de 667 a 852 px. Primero publícala en la web, haz las sondas, decide la vista de cabina por defecto y arregla ese solape; después, tiendas. Para la hoja de certificación, escucha esto: parado de día en Susukino con las puertas abiertas y luego en Nishiki, ¿oyes en Susukino un rumor de calle que no confundes con lluvia y que no tapa ni el aviso ni la melodía, y te molesta que Nishiki, con gente, esté en silencio?",
+   "comprobado": [
+    "Leído entero informe-integracion-tanda5.md (§1–§9).",
+    "AudioEngine.ts:286-293. El fusible street (GFX.streetLife) decide si la capa existe; con street=off, streetGain no se crea nunca (test audioEngine.test.ts:1050-1082 y :936-940).",
+    "AudioEngine.ts:765 y 905-910. El nodo solo se crea dentro de updateAmbient, que sale si no hay ctx (antes de unlock()) o si el contexto no está vivo: no puede sonar antes del desbloqueo de iOS. Se crea perezosamente la primera vez que el objetivo es mayor que 0, con una fuente en bucle arrancada una sola vez (no arranca BufferSources en el camino caliente).",
+    "AudioEngine.ts:929, :320-332 y :520-535. Va al bus seco, pasa por cabMuffle y llega al master: respeta el volumen general, el silencio (master a 0 y contexto suspendido) y el filtro de cabina.",
+    "AudioEngine.ts:2384-2388. La ganancia sigue a la urbanidad del ojo (Game.ts:3479 y :3723, no la del lookahead), baja a la mitad en marcha, es 0 en túnel y ×0,5 con aviso (duckMul). El pico es 0,022, por debajo del murmullo de andén (0,045) y del de estación (0,05): sobre el papel no tapa el aviso ni la melodía.",
+    "AudioEngine.ts:2347-2350. En pausa y con la página oculta (Game.ts:821-825 → menú de pausa) cae a la mitad desde el objetivo pedido, como los demás fondos, y vuelve en el primer frame (test :914-934).",
+    "Desfase de sincronía: zoneAmbience.ts:108 (shitamachi y green = 0) contra streetLife.ts:95/264 (suelo 0,4 de densidad). Estaciones afectadas según data/stations.ts: Nishiki, Takayama (shitamachi), Nara y Kiyomizu (green).",
+    "Miradas las parejas pub/ y v3/final/ de susukino-cab-day, dotonbori-cab-night y nishiki-cab-day: en las dos primeras el cambio salta a la vista; en Nishiki solo aparece gente pequeña en la acera, y el resto es idéntico.",
+    "RESULTADO-sesion-9.json abierto: confirma los 91 de 91 a favor de lo nuevo y magnitudes como las del informe en las poses leídas.",
+    "No he enviado ntfy desde este encargo de panel para no duplicar avisos entre los siete jueces. Mi opinión sobre tiendas va en paraRuben para que la agregue el orquestador."
+   ],
+   "notaDeVersion": [
+    "0.2.4 RC (tanda 5): Susukino con escaparates, toldos y balcones; Dōtonbori con rótulos verticales iluminados; gente y bicis en las aceras con un rumor de calle discreto.",
+    "Rótulos con letra; el primer arranque ya no sale sin edificios; HUD de la vista amplia colocado alrededor del pupitre.",
+    "Rendimiento: sin coste añadido medido en escritorio; aún no medido en teléfono."
+   ],
+   "siguiente": [
+    "Las dos sondas en el iPhone, con sonido, incluyendo la frase de escucha de la calle (Susukino frente a Nishiki), antes de hablar de tiendas.",
+    "Igualar sonido e imagen de la calle: que streetGainFor use la misma curva que streetDensity, o un suelo propio por distrito, para que el mercado de Nishiki suene; y darle a la capa algún evento discreto (bici, voz) que la distinga de la lluvia.",
+    "Arreglar en framing.ts el solape del botón de puertas sobre 戸締/ATS en la vista clásica (667–852 px) y medir la zona segura del iPhone en la vista amplia: son requisitos para tiendas, no para la web."
+   ]
+  },
+  {
+   "nombre": "Haruto Endo",
+   "nota": 8,
+   "veredicto": "Se publica en la URL de siempre como actualización de la release candidate, sin etiqueta. Comparé las trece parejas y no veo ninguna pose peor que lo publicado. Hay dos que mejoran a la primera mirada y son las que importan: Susukino, con toldos, escaparates, ventanas con marco y gente en la acera, y Dōtonbori de noche, con dos 袖看板 que se leen en 縦書き correcto. El coste de lo que sale encendido está medido en parejas: −1,0 % de noche en ciudad y +1,0 % a mediodía, dentro de la regla 6. Comprobé que las cifras del informe que fui a buscar se sostienen: los valores por defecto de gfxFlags.ts:565-575 coinciden con la §7 y la sesión 9 da 22. En mi área encuentro un defecto nuevo de lectura ferroviaria que no bloquea: en los tramos de borde de autor, donde la valla del corredor se corta, se ven peatones y bicis en el arcén del lado de la vía, sin ninguna valla entre ellos y el carril. No impide un 8, porque están a más de 5 m del carril exterior y ningún juez a ciegas lo vio, pero hay que arreglarlo. Sobre las tiendas: esta versión todavía no está para tiendas. No hay ninguna sonda en iPhone, la zona segura con muesca del HUD amplio está sin medir y el ×4 no está.",
+   "valoresPorDefecto": [
+    {
+     "fusible": "facstatic+parcelfast encendidos",
+     "voto": "de acuerdo",
+     "porque": "Son optimizaciones con la imagen idéntica, y `?parcelfast=legacy` da el mismo hash (0623459)."
+    },
+    {
+     "fusible": "facdepth encendido",
+     "voto": "de acuerdo",
+     "porque": "Es lo que da el 15 de Susukino (5 de 5 a la primera) sin el hueco pintado. En pub/ frente a final/susukino-cab-day.png se lee como un 商店街 de verdad: toldo rosa a la izquierda, toldos verdeazulados con escaparate a la derecha y planta baja comercial. La GPU queda igual."
+    },
+    {
+     "fusible": "kanbantext encendido",
+     "voto": "de acuerdo",
+     "porque": "Revisé KANBAN_WORDS (kanbanGlyphs.ts:33-50). Las dieciséis palabras son oficios genéricos de calle japonesa: ラーメン, カラオケ, 居酒屋, 薬, ホテル, 喫茶, 寿司, 焼肉, 本, 酒, そば, 理容, 定食, うどん, 珈琲, 花. No hay ninguna marca ni nombre propio, nada inapropiado, y la lista es cerrada, sin texto libre. 薬 a secas es un 看板 corriente. El 縦書き va de arriba abajo con la ー girada 90° y en 横書き no sale ninguna palabra en espejo: es correcto. La fuente está forzada a lang=ja, así que 薬 y 酒 no caen en glifos chinos."
+    },
+    {
+     "fusible": "sode encendido",
+     "voto": "de acuerdo",
+     "porque": "Hay dos diseños, パチンコ (magenta) y カラオケ (azul). Son palabras de oficio, no marcas, y tienen ΔE2000 ≥ 15 frente a todas las señales, también en deután y protán (test). Ninguno se parece a una señal ferroviaria. Lo comprobé en mis capturas parado y a 110 u a las 22:00 (aceptacion5/haruto/night/). En Dōtonbori, Susukino y Nagoya no hay ningún 袖看板 detrás del 駅名標 ni del cartel de aproximación de 250, y el stationClear de 49 u se respeta. En Shinsekai no aparece ninguno en esas poses. パチンコ es ambientación, no contenido de juego de azar; lo anoto por si la clasificación de edad de una tienda pregunta, pero no lo cambiaría."
+    },
+    {
+     "fusible": "street encendido",
+     "voto": "de acuerdo",
+     "porque": "30 a 0 y 24 a 0 en las miradas, y no hay nadie en el arrozal de Nara ni en el 畑 de Enoshima. Mantengo el voto, pero con un defecto que conviene corregir antes de publicar si es barato. En los tramos AUTHORED_FENCE_GAPS (corridorLayout.ts:94-) la valla del corredor se corta. El límite de madera del borde de autor queda a 12,8-14,2 u (ArtPass021.ts:611) y el primer carril de peatones a 7,9 u (streetLife.ts:57 y :534). Por eso aparece gente en el arcén verde del lado de la vía, sin valla. Ejemplos en final/nishiki-cab-day.png (la mujer de abrigo morado, hacia 535,215) y final/susukino-cab-day.png (una bici aparcada en el arcén, hacia 330,197). Para un ojo japonés eso se lee como 線路内立入. El arreglo es rechazar los carriles más interiores que el límite de autor dentro de esos tramos. No bloquea."
+    },
+    {
+     "fusible": "facreveal apagado y fuera del programa",
+     "voto": "de acuerdo",
+     "porque": "Medido a +6,2 % en ciudad (6 de 6 parejas), y Susukino conserva su 15 sin él. La regla 6 manda."
+    },
+    {
+     "fusible": "rowlife+rownight apagados",
+     "voto": "de acuerdo",
+     "porque": "De día es neutro (9 a 5 y 22 «igual») y cuesta ≈ +3 %. Lo que gusta es la noche, y eso se decide después de las sondas del iPhone."
+    },
+    {
+     "fusible": "rowcars apagado",
+     "voto": "de acuerdo",
+     "porque": "Solo se ven en una de las diez poses, y sobre los solares legacy nadie los ha juzgado."
+    },
+    {
+     "fusible": "lots apagado",
+     "voto": "de acuerdo",
+     "porque": "Lo miré con la pareja delante: final/tokyo-platform-cctv.png frente a v2/on/tokyo-platform-cctv.png. Con lots, la terminal de Tokio tiene un aparcamiento de asfalto con plazas, que es lo correcto. Sin lots sigue el 畑 con surcos abajo a la izquierda, igual que en lo publicado, así que no es un daño nuevo. Lo acepto en esta entrega: no pasa la puerta (12,5 en el CCTV) y cuesta ≈ +5 %. Para después de las sondas pediría separar la regla «ningún 畑 junto a una parada de ciudad» del paquete caro: es una decisión de reparto, no de sombreador, y debería costar 0 de GPU (mueve el hash del mundo y hay que re-capturar)."
+    }
+   ],
+   "posesQueCambian": 2,
+   "posesQueEmpeoran": 0,
+   "bloqueos": [],
+   "etiqueta": "ninguna",
+   "paraRuben": "Rubén: esta entrega se puede publicar como actualización de la candidata. Mejora Susukino y Dōtonbori de noche, no empeora ninguna pose y no cuesta más GPU de escritorio que lo publicado. Arregla de paso dos fallos que habrías visto jugando: el primer frame salía sin edificios, y con cierta semilla el juego no arrancaba. Lo que no hace es acercarse al ×4: mide ×2,2 en la vista clásica y ×3,0 en la amplia. Ningún paquete pasó por sí solo la puerta de «se ve», y la mediana a ciegas no se mueve (22 frente a 25, dentro del ruido). Los siete ya dijimos que el ×4 no sale de paquetes así: hace falta un ciclo de arte de autor, con edificios modelados, luz nocturna sobre el suelo y tráfico. Sobre subirla ya a tiendas, mi opinión es que todavía no. No es por la imagen: no hay ni una sonda en iPhone, ni de noche ni de mediodía, y el HUD amplio está sin medir con la muesca y la zona segura. Además, hay gente de pie en el arcén del lado de la vía en Nishiki y Susukino, donde la valla se corta; eso hay que arreglarlo antes de que lo vea alguien de fuera. En el sentido contrario: los rótulos son genéricos (sin marcas, sin nada que parezca una señal) y no veo ningún problema de contenido para tiendas. El único detalle que anoto es パチンコ, que es ambientación. Primero las sondas, luego tiendas. No envié el ntfy yo mismo para no duplicar avisos entre los siete jueces del panel; mi opinión va en este campo, lista para el aviso.",
+   "comprobado": [
+    "Las trece parejas de pub/ frente a v3/final/ en Dōtonbori de noche, Susukino, Enoshima exterior, Nara, Nishiki, Nagoya de noche y el CCTV de Tokio, más ampliaciones con sips en aceptacion5/haruto/: susu-zoom2.png, nish-zoom.png, eno-zoom.png, eno-zoom2.png y doto-zoom.png",
+    "Capturas propias a las 22:00 en Dōtonbori, Susukino, Nagoya y Shinsekai, a 110 u y parado (http://localhost:5400, puerto 9974): /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion5/haruto/night/. Ningún 袖看板 tapa un 駅名標 ni un cartel de aproximación",
+    "kanbanGlyphs.ts:33-50 (las 16 palabras, 縦書き con la ー girada, lista cerrada) y neonAtlas.ts:342-351 (SODE_DESIGNS = カラオケ y パチンコ, con ΔE frente a las señales y stationClear de 49 u)",
+    "Tokio CCTV: lots apagado (final/) frente a lots encendido (v2/on/). El 畑 sigue igual que en lo publicado y con lots pasa a ser un aparcamiento de asfalto",
+    "streetLife.ts:57 y :534 (carriles desde 7,9 u), corridorLayout.ts:83-100 (AUTHORED_FENCE_GAPS) y ArtPass021.ts:611 (límite de autor a 12,8-14,2 u): explican los peatones en el arcén sin valla",
+    "gfxFlags.ts:565-575: GFX_DEFAULTS coincide con la §7 del informe",
+    "RESULTADO-sesion-9.json: mediana 22, 91 de 91 por lo nuevo, y ningún defecto de los jueces en mi área"
+   ],
+   "defectos": [
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/int/t5/v3/final/nishiki-cab-day.png, mujer de abrigo morado hacia (535,215); /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/int/t5/v3/final/susukino-cab-day.png, bici aparcada en el arcén hacia (330,197); código: src/game/streetLife.ts:534 frente a src/game/corridorLayout.ts:94 y src/game/ArtPass021.ts:611",
+     "que": "En los tramos de borde de autor la valla del corredor se corta y el límite de madera queda a 12,8-14,2 u. Los carriles de peatones empiezan a 7,9 u, así que la gente y las bicis quedan del lado de la vía, en el arcén verde y sin valla, a unos 5-6 m del carril exterior. Se lee como entrada en zona ferroviaria. Es nuevo de esta tanda, porque street sale encendido.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/int/t5/v3/final/tokyo-platform-cctv.png, abajo a la izquierda",
+     "que": "El 畑 con surcos junto a la terminal de Tokio sigue ahí. Viene de lo publicado y está declarado; lo corregía lots, que sale apagado.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "notaDeVersion": [
+    "Susukino: borde de 商店街 construido, con toldos, escaparates y ventanas con marco",
+    "袖看板 con letra y halo en las calles de neón (Dōtonbori, Susukino, Nagoya, Shinsekai)",
+    "Rótulos de fachada con 16 palabras de oficio genéricas, en 縦書き y 横書き",
+    "Peatones y bicis en las aceras junto a la vía",
+    "Vista de cabina amplia: el HUD ya no tapa 戸締, ATS, 次は ni el 駅名標",
+    "Corregido: el primer frame salía sin edificios",
+    "Corregido: el juego no arrancaba con cierta semilla",
+    "Corregido: las rocas de la orilla de Enoshima ya no salen negras",
+    "Sin ×4: medido ×2,2 en la vista clásica y ×3,0 en la amplia; pendientes las sondas en iPhone"
+   ],
+   "siguiente": [
+    "Rechazar los carriles de peatones que caen por dentro del límite de autor en AUTHORED_FENCE_GAPS (Susukino, Nishiki, Nara y Yokohama): ningún peatón en el arcén sin valla.",
+    "Sondas físicas en iPhone (nocturna y de mediodía, en las dos vistas, con la muesca y la zona segura medidas) antes de hablar de tiendas.",
+    "Separar del paquete lots la regla «ningún 畑 junto a una parada de ciudad», sin coste de GPU, y re-capturar worldReferences."
+   ]
+  },
+  {
+   "nombre": "Lena Vogt",
+   "nota": 8,
+   "veredicto": "Publicar en la URL de siempre como actualización de la release candidate, sin etiqueta, con una condición barata: la nota de versión y el informe tienen que corregir una afirmación de mi puerta. Lo he medido. En la vista amplia a 640×480 (4:3), en las estaciones con andén a la derecha, el carril de la palanca ahora tapa el 駅名標 y al empleado. En lo publicado no los tapaba. El informe dice que no tapa ninguno de los dos. Por lo demás, la vista clásica (la que sale por defecto) es idéntica a la publicada en las cuatro medidas y en los cuatro tamaños. En la amplia, 戸締, ATS y 次は quedan libres. El 8 cubre esto: los valores por defecto no cuestan más GPU que lo publicado, Susukino y Dōtonbori de noche cambian a la primera mirada, ninguna pose empeora y no hay ningún daño sin proteger en la vista por defecto.",
+   "valoresPorDefecto": [
+    {
+     "fusible": "facstatic+parcelfast encendidos",
+     "voto": "de acuerdo",
+     "porque": "Optimizaciones sin cambio de imagen; la clásica me da rects, lente e instrumentos idénticos a lo publicado."
+    },
+    {
+     "fusible": "facdepth encendido",
+     "voto": "de acuerdo",
+     "porque": "Es lo que da Susukino 15 en la tercera mirada; lo veo en final/susukino-cab-day.png frente a pub/ (toldos, escaparates, borde terminado)."
+    },
+    {
+     "fusible": "kanbantext encendido",
+     "voto": "de acuerdo",
+     "porque": "Rótulos con letra; a 667×375 quality=low se leen sin cortes molestos."
+    },
+    {
+     "fusible": "sode encendido",
+     "voto": "de acuerdo",
+     "porque": "Dōtonbori de noche cambia a la vista; a tamaño de teléfono (phone-new/dotonbori-n.png) パチンコ y カラオケ se leen al derecho y enteros."
+    },
+    {
+     "fusible": "street encendido",
+     "voto": "de acuerdo",
+     "porque": "Los peatones se ven a 667×375 DSF 1,5 con quality=low en Susukino, Nishiki y Dōtonbori, no solo en escritorio. Nunca peor en las tres miradas."
+    },
+    {
+     "fusible": "facreveal apagado y fuera del programa",
+     "voto": "de acuerdo",
+     "porque": "+6,2 % de GPU en ciudad (6 de 6) y su aporte nunca se aisló; Susukino conserva su 15 sin él. Regla 6."
+    },
+    {
+     "fusible": "rowlife+rownight apagados",
+     "voto": "de acuerdo",
+     "porque": "Neutro de día y ≈ +3 %. Acepto que mis condiciones de accesibilidad del barrio (ΔE ≥ 8 entre revestimientos, que hoy dan 3,5–8,4) queden en suspenso mientras sale apagado, pero solo con esta condición escrita: el día que se encienda, vuelven a ser puerta y no un suelo rebajado."
+    },
+    {
+     "fusible": "rowcars apagado",
+     "voto": "de acuerdo",
+     "porque": "Se ven en una pose de diez (el CCTV de Tokio). Un paquete que no se ve no entra encendido."
+    },
+    {
+     "fusible": "lots apagado",
+     "voto": "de acuerdo",
+     "porque": "Mejor resultado 12 y nunca 13 en ninguna pose; además es lo más caro (≈ +5 % a mediodía). Lo manda la regla del acta."
+    }
+   ],
+   "posesQueCambian": 2,
+   "posesQueEmpeoran": 0,
+   "bloqueos": [],
+   "defectos": [
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion5/lena/new-wide-640x480/uji.png y kiyomizu.png, esquina superior derecha (x≈515–620, y≈120–250); la pareja es pub-wide-640x480/uji.png y kiyomizu.png. Origen: src/style.css:1965 (.controller bottom 27vh en el media de 4:3, d7242aa)",
+     "que": "Vista amplia a 640×480 con el tren parado en andén a la derecha: el carril de la palanca y su leyenda P5…B1 quedan encima del 駅名標 (≈40 % tapado, con letras cruzando 宇治 y 清水), y el empleado queda detrás del carril. En lo publicado los dos estaban libres. PAQUETES-tren5.json y la §1 del informe dicen «0 % tapado a 640», y en mi captura no es así. A 667, 844 y 852 está bien.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion5/lena/loc-wide-667x375/tokyo-es.png, línea de carga y puntuación abajo en el centro (x≈515–850, y≈520–560)",
+     "que": "Vista amplia a 667×375 con carga de tres cifras y puntuación de cinco: «A BORDO ···» se come el número de pasajeros, y «MEJOR 99999» se queda en «M». No tapa el velocímetro (getBoundingClientRect: sin solape en es/ja/en a los cuatro tamaños), pero se pierde un dato. El revisor lo dio por menor y no está declarado en la §9.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "Pausa, botones de data-scale (Lento/Normal/Rápido), a 667×375",
+     "que": "Miden 36 px de alto, por debajo de 44. Ya era así en lo publicado (también 36), así que no es de la tanda.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "/private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion5/lena/new-classic-640x480/*.log",
+     "que": "En la vista clásica a 640×480, el botón de menú (40×40), el de puertas (128×36), el de cámara (69×28) y el de sonido (34×30) quedan por debajo de 44 px. Es idéntico a lo publicado. Se suma a 戸締 y ATS tapados en la clásica, que ya está declarado.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "etiqueta": "ninguna",
+   "notaDeVersion": [
+    "0.2.4 (release candidate, quinta tanda): escaparates, toldos y balcones en Susukino; 袖看板 con letra y luz en Dōtonbori; peatones y bicis en las aceras; rumor de calle.",
+    "Vista de cabina amplia (opcional): el HUD se coloca alrededor del pupitre y deja libres 戸締, ATS y 次は. En pantallas 4:3, en los andenes a la derecha, la palanca todavía tapa en parte el 駅名標 y al empleado.",
+    "Menú de pausa: las filas de opciones son grupos con nombre y el botón elegido se anuncia como pulsado.",
+    "Sin cambio de coste de GPU de escritorio frente a la versión anterior. El barrio vestido, los coches, los solares y el hueco de ventana pintado se quedan apagados.",
+    "No es «×4»: la prueba a ciegas contra 0.2.3 sigue en ≈ ×2,2 en la vista clásica y ×3,0 en la amplia."
+   ],
+   "paraRuben": "Rubén: esta entrega se puede publicar como release candidate y no es peor que lo que tienes. La vista que sale por defecto es idéntica en el HUD. Susukino y Dōtonbori de noche se ven mejor a la primera. No hay ninguna pose peor, y lo que se publica encendido no cuesta más GPU. Pero no es el ×4. La prueba a ciegas contra 0.2.3 da 22 en la clásica y 30 en la amplia, frente a un objetivo de 40, y el equipo ya dijo que con paquetes así no se llega. Me has pedido que te diga qué opino de subirla ya a las tiendas: todavía no. Faltan tus dos sondas en el iPhone, lo único que dice si un teléfono la aguanta. El HUD amplio no está medido con la muesca ni con la zona segura de un iPhone real. Y en 4:3 (iPad) la vista amplia tapa el cartel de la estación y al empleado en los andenes a la derecha. Para tiendas, primero las sondas, decidir la vista por defecto y una pasada de accesibilidad en dispositivo. El ×4, si lo quieres de verdad, pide un ciclo de arte de autor, no más fusibles.",
+   "comprobado": [
+    "Capturas de página con HUD, en las vistas amplia y clásica, de los dos árboles (5400 final y 5403 publicado), a 640×480, 667×375 DSF 1,5, 844×390 y 852×393, con el tren parado en Tokio, Nagoya, Uji y Kiyomizu: 64 capturas en /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/aceptacion5/lena/{new,pub}-{wide,classic}-*/",
+    "La clásica en el árbol final da lente, fovY/shift y porcentajes de instrumentos (velocímetro, manómetro, testigos 戸締/ATS y 次は) idénticos a lo publicado en los cuatro tamaños y en las cuatro estaciones.",
+    "La amplia en el árbol final deja los testigos (戸締/ATS) libres al 100 % en todos los tamaños (lo publicado: 46/58,5/82,9/84) y 次は al 95–100 % (lo publicado a 640: 53,7). El velocímetro 3D queda libre al 72,7 % a 640 y al 65,6 % a 667.",
+    "Botones del HUD en la amplia: ninguno por debajo de 44 px en los cuatro tamaños. En la clásica a 640 hay cuatro por debajo, igual que en lo publicado.",
+    "Con puntuación de cinco cifras (98765, mejor 99999, racha ×3) y 148 a bordo, en es, ja y en, a los cuatro tamaños y en las dos vistas: la línea de carga y puntuación no solapa el velocímetro según getBoundingClientRect. A 667 en la amplia se corta el número de pasajeros y la palabra MEJOR/BEST.",
+    "El 駅名標 y el empleado en la amplia a 640×480 en Uji y Kiyomizu quedan tapados por el carril de la palanca, cuando en lo publicado estaban libres (lo he visto en las capturas y en los recortes).",
+    "Pausa abierta desde el arnés: es role=dialog con aria-modal=true. Las seis filas de opciones son role=group con aria-labelledby y nombre legible, y aria-pressed refleja la elección. Los botones de velocidad del ciclo miden 36 px, igual que en lo publicado.",
+    "A 667×375 DSF 1,5 MOBILE con quality=low, en los dos árboles: los peatones se ven en Susukino, Nishiki y Dōtonbori de noche, y los 袖看板 se leen enteros y al derecho.",
+    "He mirado las parejas pub/final de Susukino, Dōtonbori de noche y Nara: cambian dos, y Nara no empeora (no hay gente sobre el arrozal).",
+    "He leído entero informe-integracion-tanda5.md y los datos de D5-H en PAQUETES-tren5.json y ARREGLOS-ronda.json."
+   ],
+   "siguiente": [
+    "Arreglar en src/style.css (media de 4:3, línea 1965) la altura del carril de la palanca en la vista amplia. Medir el 駅名標 y al empleado con capturas de página reales en andenes a la derecha (Uji, Kiyomizu) y corregir la afirmación del 0 % en PAQUETES-tren5.json y en el informe.",
+    "Que la línea de carga y puntuación de la amplia a 667 conserve siempre la cifra de pasajeros y la mejor marca (recortar la etiqueta, nunca el número). Y medir el HUD amplio con la zona segura y la muesca en un iPhone real durante las sondas.",
+    "Antes de tiendas: las dos sondas de Rubén en el iPhone, en las dos vistas, y una pasada de accesibilidad en dispositivo. Subir a 44 px los objetivos de la clásica a 640 y los botones de velocidad de Pausa."
+   ]
+  },
+  {
+   "nombre": "Sam Okafor — Producción, cohesión y verdad del release",
+   "nota": 8,
+   "veredicto": "Se publica en la URL de siempre como actualización de la release candidate, sin etiqueta. El informe dice la verdad: comprobé ocho cifras contra sus fuentes y cuadran todas. npm test pasa (1019/1019) y tsc no da errores. Ningún texto de versión, pantalla, commit ni documento da por conseguido el ×4 ni el ×3. Con los valores por defecto, la tanda cambia el cuadro en 2 de 13 poses (Susukino 15 y Dōtonbori de noche 14, 5 de 5 jueces a la primera mirada en cada una), no empeora ninguna (45/0/20 frente a lo publicado) y no cuesta más GPU de escritorio (−1,0 % de noche con 2 de 12 parejas más caras, +1,0 % a mediodía con ruido declarado). Además arregla defectos reales: el primer render sin edificios, un arranque que lanzaba con una semilla y el 袖看板 atravesado por cables. Le doy un 8 y no más porque la mediana a ciegas no se mueve (22 frente a 25, dentro del ruido y algo más baja), ningún paquete pasó su propia puerta de «se ve», y lo que se vería de verdad (barrio de noche, solares) sale apagado por coste o por mirada. Publicarlo no es peor para Rubén que dejar ed1fc43: es mejor en dos escenas, igual en el resto y no cuesta más. Subirlo a las tiendas ya es otra pregunta, y la respuesta es no: lo explico abajo.",
+   "valoresPorDefecto": [
+    {
+     "fusible": "facstatic+parcelfast encendidos",
+     "voto": "de acuerdo",
+     "porque": "Optimizaciones con la misma imagen y la misma huella del mundo (0623459). Este escritorio no distingue el ahorro, pero sacan del vértice de fachada tres bucles de 64/30/24 vueltas y quitan del texto del terreno una tabla que cambiaba con el mundo."
+    },
+    {
+     "fusible": "facdepth encendido",
+     "voto": "de acuerdo",
+     "porque": "Es lo que da el 15 de Susukino en la tercera mirada, ya sin el hueco pintado (RESULTADO-mirada-3.json: magnitudes 16/15/14/15/16, 5 de 5 a la primera). Lo vi en la pareja pub/ vs v3/final/susukino-cab-day.png: toldos rosa y turquesa, escaparates y ventanas con marco donde antes había paños beis lisos. GPU igual que lo publicado."
+    },
+    {
+     "fusible": "kanbantext encendido",
+     "voto": "de acuerdo",
+     "porque": "Rótulos con letra. No empeora en ninguna mirada y no tiene coste medido aparte."
+    },
+    {
+     "fusible": "sode encendido",
+     "voto": "de acuerdo",
+     "porque": "Dōtonbori de noche da 14 (5 de 5 a la primera). En la pareja pub/ vs v3/final/dotonbori-cab-night.png, パチンコ y カラオケ dan identidad al barrio. Ninguna mirada lo da por peor."
+    },
+    {
+     "fusible": "street encendido",
+     "voto": "de acuerdo",
+     "porque": "30/0 y 24/0 en las dos primeras miradas. Gran parte del +1 que se ve en Nishiki, Fukuoka, Tokio y Kamakura en la tercera mirada son peatones. Matiz que hay que dejar escrito: los peatones se sortean en cada carga, así que esas preferencias dependen del reparto de esa carga. El rumor de calle sigue sin oírse con la imagen delante, y eso solo lo puede hacer Rubén. No bloquea."
+    },
+    {
+     "fusible": "facreveal apagado y fuera del programa",
+     "voto": "de acuerdo",
+     "porque": "gpu-tanda5.json: con el hueco como uniform costaba +10,42 % con todos los fusibles apagados (bisección en a923e55, 6 de 6 parejas), y pedido con facreveal=on cuesta +6,2 % (6 de 6). Con la regla 6, que es mía, no puede ir encendido. Susukino conserva su 15 sin él."
+    },
+    {
+     "fusible": "rowlife+rownight apagados",
+     "voto": "de acuerdo",
+     "porque": "El barrio v2 es neutro de día (9/5/22, mediana 10) y cuesta ≈ +3 % a mediodía. La noche gusta, pero no llega a 13 (11,5 en Nagoya). Entra el código con sus tests y sale apagado. Lo reabriría después de las sondas del iPhone si hay margen, empezando por rownight. No bloquea."
+    },
+    {
+     "fusible": "rowcars apagado",
+     "voto": "de acuerdo",
+     "porque": "Se ven en 1 de 10 poses (CCTV de Tokio, 12), y además dependen del barrio, que va apagado."
+    },
+    {
+     "fusible": "lots apagado",
+     "voto": "de acuerdo",
+     "porque": "No llega a 13 en ninguna pose (mejor 12; 12,5 en la mirada del paquete). Empeoraba el CCTV de Tokio (9,1 y 9,5) y Nara en la segunda mirada, y es lo más caro (≈ +5 % a mediodía). La regla del acta lo deja fuera. Queda declarado que siguen el 畑 junto a la terminal de Tokio y la mancha lila de Kiyomizu."
+    }
+   ],
+   "posesQueCambian": 2,
+   "posesQueEmpeoran": 0,
+   "bloqueos": [],
+   "etiqueta": "ninguna",
+   "defectos": [
+    {
+     "donde": "docs/rc/rc-0.2.4/gpu-tanda5.json, trasCompilarFueraElHueco.diezFusiblesApagados (árbol 6f43612)",
+     "que": "Con los diez fusibles apagados y el hueco ya fuera del programa, la serie da todavía +2,96 % (una pareja a +16,66 %), cuando debería ser lo publicado. El informe lo cita, pero no explica por qué. Con los valores por defecto da −0,9 % y −1,0 %, así que lo atribuyo al ruido, pero eso hay que dejarlo escrito así y no darlo por cerrado.",
+     "gravedad": "siguiente tanda"
+    },
+    {
+     "donde": "informe-integracion-tanda5.md §3.3 y RESULTADO-mirada-3.json (nishiki, fukuoka, kamakura, tokyo-cab)",
+     "que": "Cuatro de las once poses que «suben a 11» lo hacen solo por peatones, que se sortean en cada carga. Ese +1 no es un cambio estable del build y conviene decirlo en la nota.",
+     "gravedad": "arreglar antes de publicar si es barato"
+    },
+    {
+     "donde": "informe §9, vista clásica a 667/800/844/852 px",
+     "que": "El botón de puertas sigue tapando 戸締 y ATS en la vista clásica. Venía de antes de la tanda y está declarado. El arreglo va en framing.ts.",
+     "gravedad": "siguiente tanda"
+    }
+   ],
+   "paraRuben": "Sobre esta entrega, en tres frases: ganas Susukino con tiendas, toldos y ventanas con marco, Dōtonbori de noche con sus rótulos verticales y gente en las aceras, más varios defectos arreglados (el primer frame sin edificios, un arranque que podía fallar, rótulos atravesados por cables), sin que cueste más GPU que lo publicado. La prueba a ciegas no se mueve: 22 frente a 25, dentro del ruido; seguimos en ×2,2 en la vista clásica y ×3,0 en la amplia, y ningún paquete de este tipo va a llevar eso a ×4, que pide un ciclo de arte de autor (edificios modelados, luz nocturna que toque el suelo, tráfico). Lo que tienes que hacer tú: las dos sondas en el iPhone (mediodía y noche, en las dos vistas, con sonido) y decidir la vista de cabina por defecto. Sobre subirla ya a las tiendas, mi opinión es que no. La 0.2.4 es una release candidate sin certificar en teléfono: las sondas están pendientes y son lo único que dice si un iPhone la aguanta. Además, el plan que decidiste deja 0.5.0 como la primera versión para testers, y antes de una tienda faltan las cosas que no son gráficas (fichas, privacidad, empaquetado con build:store). Publícala en la web, haz las sondas y deja las tiendas para cuando haya un build certificado. No he mandado ningún aviso al móvil: con siete jueces serían siete pushes, así que lo dejo a quien recoja el panel, que mande uno solo.",
+   "comprobado": [
+    "git log --oneline ed1fc43..HEAD: 20 commits; desde 0ee8284 (el árbol medido) solo hay 99e82bb y 6670c6b",
+    "git diff 0ee8284..HEAD -- src: Game.ts (refitToHud), cabViewHud.ts (caché del HUD por diseño), gfxFlags.ts (fusibles dependientes de nearRow y parcels: con los valores por defecto no cambian nada porque van apagados) y facadeShader.ts, donde solo cambian comentarios. Acepto la medida de 0ee8284 tal como está declarada; no pido repetirla",
+    "npx tsc --noEmit: sin errores",
+    "npm test: 1019 pass, 0 fail",
+    "Cifra 1: RESULTADO-mirada-3.json da on 45 / off 0 / igual 20, mediana 11, susukino 15 y dōtonbori 14 con 5 de 5 a la primera = informe §3.3",
+    "Cifra 2: RESULTADO-mirada-1.json da calle 30/0/6, barrio 9/15/12 y todo 27/8/4; RESULTADO-mirada-2.json da todo 30/2/7 y barrio 9/5/22 = informe §3.1 y §3.2",
+    "Cifra 3: gpu-tanda5.json arbolFinal: noche −1,04 % con 2 de 12 parejas, mediodía +0,96 % con 8 de 14 = §6.3",
+    "Cifra 4: gpu-tanda5.json, bisección a923e55 +10,42 % (6 de 6), facreveal=on +6,2 % (6 de 6), sinProfundidadEnElFragmento +1,41 % = §6.2",
+    "Cifra 5: RESULTADO-sesion-9.json da una mediana de 22, con las trece poses por pose como dice el informe; las preferencias son 91/0/0",
+    "Cifra 6: RESULTADO-sesion-9-amplia.json da una mediana de 30 y 91/0/0",
+    "Cifra 7: sesión 9, horas Takayama 3 de 7 y Nagoya 0 de 7, sol 6 de 7, CCTV 3 jueces con ≥ 9 = §8",
+    "Ningún «×4» ni «×3» como conseguido: en src, i18n, boot e index.html no aparece; package.json dice 0.2.4; los commits y los documentos solo lo usan como objetivo o para negarlo",
+    "Miré las parejas pub/ y v3/final/ de susukino-cab-day, dotonbori-cab-night y kamakura-cab-day-4x3, y nishiki y fukuoka del árbol final: cambian Susukino y Dōtonbori; Kamakura solo se distingue por peatones; no vi nada peor"
+   ],
+   "notaDeVersion": [
+    "0.2.4 (release candidate, sin etiqueta ×4 ni ×3): Susukino con escaparates, toldos, ventanas con marco y balcones construidos",
+    "Dōtonbori y Nagoya de noche: 袖看板 con letra, halo y charco de luz",
+    "Peatones y bicis en las aceras, y rumor de calle que se apaga en la pausa",
+    "Rótulos de comercio con letra",
+    "Arreglado: el primer frame salía sin edificios; un arranque podía fallar con ciertas semillas; rótulos atravesados por cables; peatones de pie sobre arrozales",
+    "Vista de cabina amplia: el HUD ya no tapa 戸締, ATS ni 次は",
+    "Rocas de la orilla de Enoshima en gris (antes se leían como una mancha negra)",
+    "Más ligero por dentro: fachadas y parcelas calculadas una vez; el mismo coste de GPU que la versión anterior",
+    "Sin certificar todavía en iPhone"
+   ],
+   "siguiente": [
+    "Las dos sondas de Rubén en el iPhone (mediodía y noche, vista clásica y amplia, con sonido) sobre el commit que se publique; con ellas se decide la vista por defecto y si rownight o lots tienen margen para encenderse",
+    "Repetir el par GPU de noche con los diez fusibles apagados sobre el árbol publicado para cerrar el +3 % residual de 6f43612, y arreglar en framing.ts el botón de puertas que tapa 戸締/ATS en la vista clásica",
+    "No abrir otra tanda de paquetes: plantear a Rubén el ciclo 0.3 de arte de autor como única vía hacia un ×4, y dejar las tiendas para 0.5.0 con un build certificado"
+   ]
+  }
+ ]
+}

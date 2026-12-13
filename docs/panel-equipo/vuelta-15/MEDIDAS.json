@@ -1,0 +1,2281 @@
+{
+ "V15b_candidato_1f57099_contra_f724d6c": {
+  "diez": {
+   "resumen": "Medí las diez configuraciones con escH, el plan real y node, sin navegador. Comparé BASE f724d6c con C1 1f57099 (rama rc/npc-v15b, verificada con rev-parse) en los juegos 14101-14400 y 15101-15400, con 300 semillas por juego y configuración.\n\nT1, camino 1018, Takayama 13:00 a 40 km/h, pares caminante-plantado a < 0,4 u más de 2 s SEGUIDOS. BASE da 8 casos con 14101 y 1 con 15101. C1 da 0 y 0.\n- Casos de BASE con 14101 (todos de causa S): 14103 (11,2 s), 14114 (12,8 s), 14148 (12,8 s), 14180 (7,6 s), 14341 (14,6 s), 14368 (12,6 s), 14388 (11,6 s) y 14389 (11,6 s).\n- Caso de BASE con 15101: 15124 (12,4 s, S).\n- Pero C1 tiene con 14101 un par nuevo en el 1018 de 4,0 s SEGUIDOS a la vista. Es caminante-caminante (causa H), no caminante-plantado, así que no entra en el recuento de T1. Lo cuento en «nuevos».\n\nControl de las herramientas con 6101 y 7101: BASE da 3 y 4 casos, C1 da 0 y 0. Es lo mismo que dieron las rondas anteriores.\n\nT4, pares de adultos a < 0,4 u durante 5 s o más ACUMULADOS. No sube en ninguna configuración ni con ningún juego.\n- Takayama a 20 km/h: 29 a 7 y 29 a 3.\n- Takayama a 40 km/h: 11 a 0 y 3 a 0.\n- Kanazawa: 2 a 1 y 2 a 0.\n- Yoshino: 1 a 0 y 0 a 0.\n- Nara 13:00: 0 a 0 y 2 a 1.\n- Tokio 8:00: 1 a 1 y 0 a 0.\n- Las demás: 0 a 0.\n\nT5:\n- Paradas vistas: el cociente mínimo es 0,9961 (Takayama a 20 km/h, 14101). Todas las configuraciones quedan en 0,98 o más.\n- Tiempo de cruces (segundos de muestras de causa C, cruce): nunca sube. Va de +0,0 % a -49,6 %.\n\nAparecer e irse a la vista: 0:0 en los dos árboles en las veinte series (10 configuraciones por 2 juegos). kidMin es igual en todas salvo Nara 13:00 con 15101, donde pasa de 2,396 a 2,58.\n\nPares de más de 2 s SEGUIDOS que C1 tiene y BASE no, en la misma semilla: 2 en las diez configuraciones. Los dos tienen el mismo mecanismo: un caminante se queda en espera (h1) a mitad o al principio del camino 1018, su seguidor se le mete encima y se queda esperando en el mismo punto (d entre 0,00 y 0,02).\n\nAl acabar borré los árboles. No queda ningún proceso mío: pgrep -f v15b-diez no devuelve nada. Hay un jobs.py vivo (pid 90113), pero es de la carpeta v15b-barrido de otro agente y no lo he tocado.",
+   "cifras": [
+    {
+     "punto": "T1 1018 Takayama 13:00 40 km/h, caminante-plantado >2 s SEGUIDOS (casos)",
+     "juego": "14101-14400",
+     "base": "8 (14103 11,2 s; 14114 12,8 s; 14148 12,8 s; 14180 7,6 s; 14341 14,6 s; 14368 12,6 s; 14388 11,6 s; 14389 11,6 s; todos causa S)",
+     "c1": "0",
+     "nota": "C1 tiene un par caminante-caminante (H) de 4,0 s SEGUIDOS en el 1018 (semilla 14377): no es caminante-plantado, va en «nuevos»"
+    },
+    {
+     "punto": "T1 1018 Takayama 13:00 40 km/h, caminante-plantado >2 s SEGUIDOS (casos)",
+     "juego": "15101-15400",
+     "base": "1 (15124 12,4 s, S)",
+     "c1": "0",
+     "nota": "C1 sin ningún RUN2 en esta configuración"
+    },
+    {
+     "punto": "T1 control herramientas",
+     "juego": "6101-6400",
+     "base": "3 (6113 10,6 s S; 6214 3,0 s C; 6388 10,0 s S)",
+     "c1": "0",
+     "nota": "es lo que dieron las rondas anteriores (BASE 3)"
+    },
+    {
+     "punto": "T1 control herramientas",
+     "juego": "7101-7400",
+     "base": "4 (7229 2,6 s C; 7276 7,6 s S; 7280 14,0 s S; 7308 7,0 s S)",
+     "c1": "0",
+     "nota": "es lo que dieron las rondas anteriores (BASE 4)"
+    },
+    {
+     "punto": "T4 pares >=5 s ACUMULADOS takayama-13-0",
+     "juego": "14101",
+     "base": "0",
+     "c1": "0",
+     "nota": ""
+    },
+    {
+     "punto": "T4 pares >=5 s ACUMULADOS takayama-13-0",
+     "juego": "15101",
+     "base": "0",
+     "c1": "0",
+     "nota": ""
+    },
+    {
+     "punto": "T4 koyasan-13-0",
+     "juego": "14101",
+     "base": "0",
+     "c1": "0",
+     "nota": ""
+    },
+    {
+     "punto": "T4 koyasan-13-0",
+     "juego": "15101",
+     "base": "0",
+     "c1": "0",
+     "nota": ""
+    },
+    {
+     "punto": "T4 kanazawa-13-0",
+     "juego": "14101",
+     "base": "2",
+     "c1": "1",
+     "nota": "S"
+    },
+    {
+     "punto": "T4 kanazawa-13-0",
+     "juego": "15101",
+     "base": "2",
+     "c1": "0",
+     "nota": ""
+    },
+    {
+     "punto": "T4 yoshino-13-0",
+     "juego": "14101",
+     "base": "1",
+     "c1": "0",
+     "nota": ""
+    },
+    {
+     "punto": "T4 yoshino-13-0",
+     "juego": "15101",
+     "base": "0",
+     "c1": "0",
+     "nota": ""
+    },
+    {
+     "punto": "T4 nara-8-0",
+     "juego": "14101",
+     "base": "0",
+     "c1": "0",
+     "nota": ""
+    },
+    {
+     "punto": "T4 nara-8-0",
+     "juego": "15101",
+     "base": "0",
+     "c1": "0",
+     "nota": ""
+    },
+    {
+     "punto": "T4 nara-13-0",
+     "juego": "14101",
+     "base": "0",
+     "c1": "0",
+     "nota": ""
+    },
+    {
+     "punto": "T4 nara-13-0",
+     "juego": "15101",
+     "base": "2",
+     "c1": "1",
+     "nota": "S, 5,2 s acumulados"
+    },
+    {
+     "punto": "T4 tokyo-8-0",
+     "juego": "14101",
+     "base": "1",
+     "c1": "1",
+     "nota": "iguala, el mismo de causa S, 5,4 s"
+    },
+    {
+     "punto": "T4 tokyo-8-0",
+     "juego": "15101",
+     "base": "0",
+     "c1": "0",
+     "nota": ""
+    },
+    {
+     "punto": "T4 nagoya-8-0",
+     "juego": "14101",
+     "base": "0",
+     "c1": "0",
+     "nota": ""
+    },
+    {
+     "punto": "T4 nagoya-8-0",
+     "juego": "15101",
+     "base": "0",
+     "c1": "0",
+     "nota": ""
+    },
+    {
+     "punto": "T4 takayama-13-20",
+     "juego": "14101",
+     "base": "29",
+     "c1": "7",
+     "nota": "el más largo pasa de 45,2 a 35,6 s acumulados"
+    },
+    {
+     "punto": "T4 takayama-13-20",
+     "juego": "15101",
+     "base": "29",
+     "c1": "3",
+     "nota": "el más largo pasa de 45,0 a 42,2 s acumulados"
+    },
+    {
+     "punto": "T4 takayama-13-40",
+     "juego": "14101",
+     "base": "11",
+     "c1": "0",
+     "nota": ""
+    },
+    {
+     "punto": "T4 takayama-13-40",
+     "juego": "15101",
+     "base": "3",
+     "c1": "0",
+     "nota": ""
+    },
+    {
+     "punto": "T5 paradas vistas / cruces C (s) takayama-13-0",
+     "juego": "14101",
+     "base": "2901 / 742,2",
+     "c1": "2901 / 742,2",
+     "nota": "1,000 / +0,0 %"
+    },
+    {
+     "punto": "T5 takayama-13-0",
+     "juego": "15101",
+     "base": "2898 / 723,6",
+     "c1": "2898 / 723,6",
+     "nota": "1,000 / +0,0 %"
+    },
+    {
+     "punto": "T5 koyasan-13-0",
+     "juego": "14101",
+     "base": "4420 / 1249,6",
+     "c1": "4420 / 1249,6",
+     "nota": "1,000 / +0,0 %"
+    },
+    {
+     "punto": "T5 koyasan-13-0",
+     "juego": "15101",
+     "base": "4299 / 1202,8",
+     "c1": "4299 / 1202,8",
+     "nota": "1,000 / +0,0 %"
+    },
+    {
+     "punto": "T5 kanazawa-13-0",
+     "juego": "14101",
+     "base": "4738 / 705,2",
+     "c1": "4741 / 705,2",
+     "nota": "1,0006 / +0,0 %"
+    },
+    {
+     "punto": "T5 kanazawa-13-0",
+     "juego": "15101",
+     "base": "4840 / 674,6",
+     "c1": "4839 / 672,6",
+     "nota": "0,9998 / -0,3 %"
+    },
+    {
+     "punto": "T5 yoshino-13-0",
+     "juego": "14101",
+     "base": "3005 / 628,6",
+     "c1": "3005 / 628,6",
+     "nota": "1,000 / +0,0 %"
+    },
+    {
+     "punto": "T5 yoshino-13-0",
+     "juego": "15101",
+     "base": "2938 / 679,0",
+     "c1": "2938 / 679,0",
+     "nota": "1,000 / +0,0 %"
+    },
+    {
+     "punto": "T5 nara-8-0",
+     "juego": "14101",
+     "base": "4381 / 521,6",
+     "c1": "4381 / 521,6",
+     "nota": "1,000 / +0,0 %"
+    },
+    {
+     "punto": "T5 nara-8-0",
+     "juego": "15101",
+     "base": "4396 / 562,8",
+     "c1": "4396 / 562,8",
+     "nota": "1,000 / +0,0 %"
+    },
+    {
+     "punto": "T5 nara-13-0",
+     "juego": "14101",
+     "base": "4223 / 355,4",
+     "c1": "4223 / 355,4",
+     "nota": "1,000 / +0,0 %"
+    },
+    {
+     "punto": "T5 nara-13-0",
+     "juego": "15101",
+     "base": "4288 / 447,0",
+     "c1": "4285 / 440,2",
+     "nota": "0,9993 / -1,5 %"
+    },
+    {
+     "punto": "T5 tokyo-8-0",
+     "juego": "14101",
+     "base": "17838 / 59,2",
+     "c1": "17838 / 59,2",
+     "nota": "1,000 / +0,0 %"
+    },
+    {
+     "punto": "T5 tokyo-8-0",
+     "juego": "15101",
+     "base": "17355 / 67,0",
+     "c1": "17359 / 67,0",
+     "nota": "1,0002 / +0,0 %"
+    },
+    {
+     "punto": "T5 nagoya-8-0",
+     "juego": "14101",
+     "base": "16414 / 140,2",
+     "c1": "16415 / 140,2",
+     "nota": "1,0001 / +0,0 %"
+    },
+    {
+     "punto": "T5 nagoya-8-0",
+     "juego": "15101",
+     "base": "16415 / 114,2",
+     "c1": "16415 / 114,2",
+     "nota": "1,000 / +0,0 %"
+    },
+    {
+     "punto": "T5 takayama-13-20",
+     "juego": "14101",
+     "base": "3293 / 318,2",
+     "c1": "3280 / 177,8",
+     "nota": "0,9961 (el mínimo de todas) / -44,1 %"
+    },
+    {
+     "punto": "T5 takayama-13-20",
+     "juego": "15101",
+     "base": "3165 / 312,0",
+     "c1": "3171 / 157,4",
+     "nota": "1,0019 / -49,6 %"
+    },
+    {
+     "punto": "T5 takayama-13-40",
+     "juego": "14101",
+     "base": "3773 / 893,2",
+     "c1": "3790 / 802,0",
+     "nota": "1,0045 / -10,2 %"
+    },
+    {
+     "punto": "T5 takayama-13-40",
+     "juego": "15101",
+     "base": "3817 / 931,6",
+     "c1": "3821 / 794,8",
+     "nota": "1,0010 / -14,7 %"
+    },
+    {
+     "punto": "Aparecer:irse a la vista (las diez configuraciones)",
+     "juego": "14101 y 15101",
+     "base": "0:0 en las 20 series",
+     "c1": "0:0 en las 20 series",
+     "nota": "6101/7101 (takayama-13-40) también 0:0"
+    },
+    {
+     "punto": "kidMin por configuración (base->c1), 14101",
+     "juego": "14101",
+     "base": "tak13-0 0,966; koy 0,95; kan 2,092; yos 0,956; nara8 2,567; nara13 1,832; tok 0,932; nag 0,922; tak20 1; tak40 0,951",
+     "c1": "los mismos valores en las diez",
+     "nota": "sin cambio"
+    },
+    {
+     "punto": "kidMin por configuración (base->c1), 15101",
+     "juego": "15101",
+     "base": "tak13-0 0,95; koy 0,95; kan 1; yos 0,951; nara8 2,573; nara13 2,396; tok 0,95; nag 0,924; tak20 1; tak40 0,951",
+     "c1": "los mismos salvo nara13 2,58",
+     "nota": "solo cambia nara-13-0, y sube"
+    },
+    {
+     "punto": "RUN2 totales (pares >2 s SEGUIDOS, todas las causas) en las diez configuraciones",
+     "juego": "14101",
+     "base": "11 (kan 1, yos 1, nag 1, tak20 7... tak40 8; ver nota)",
+     "c1": "4",
+     "nota": "BASE: kanazawa 1, yoshino 1, nagoya 1, takayama20 7, takayama40 8 = 18 por par; C1: nagoya 1 (14279, idéntico en BASE), takayama20 2 (14134 F 34,8 s y 14166 S 2,4 s, idénticos en BASE), takayama40 1 (14377, nuevo)"
+    },
+    {
+     "punto": "RUN2 totales (pares >2 s SEGUIDOS, todas las causas) en las diez configuraciones",
+     "juego": "15101",
+     "base": "7 (koyasan 1, takayama20 5, takayama40 1)",
+     "c1": "3 (koyasan 1 idéntico, takayama20 2: 15208 F 41,2 s idéntico en BASE y 15133 nuevo)",
+     "nota": "BASE tiene y C1 no: 4 en takayama20 y 1 en takayama40"
+    }
+   ],
+   "nuevos": [
+    {
+     "caso": "Takayama 13:00, 40 km/h, semilla 14377, par de slots 15-22 (juego 14101)",
+     "duracion": "4,0 s SEGUIDOS a < 0,4 u (de 57,4 a 61,2 s), con d = 0,00 entre 57,8 y 60,8 s",
+     "aLaVista": "sí, los dos seen=1 todo el episodio; distancia al ojo 55 a 42 u",
+     "queEs": "Caminante-caminante, causa H, camino 1018 en la posición 8,30 (a mitad de camino, no en el extremo). El caminante 15 (dirección -1) pasa a espera (h1) en la pos 8,30. El 22, que lo seguía (lead15) en la misma dirección, avanza hasta su punto y también se pone en espera allí: uno encima del otro unos 4 s. Luego el 15 se da la vuelta y el 22 lo sigue. En BASE, con la misma semilla, esta pareja no se para: va y viene en el extremo 11,4-12 del 1018 (cruces C de 0,2-0,4 s y el atasco del final con un plantado). No he comprobado quién provoca la espera de 15; lo probable es una fila de niños por noRoom."
+    },
+    {
+     "caso": "Takayama 13:00, 20 km/h, semilla 15133, par de slots 4-11 (juego 15101)",
+     "duracion": "2,2 s SEGUIDOS a < 0,4 u (de 49,0 a 51,0 s; d = 0,02 de 49,2 a 50,6 s)",
+     "aLaVista": "sí, los dos seen=1; distancia al ojo 33 a 30 u",
+     "queEs": "Caminante-caminante, causa H, camino 1018 en la posición 1,00 (junto al extremo 0). El caminante 4 (dirección -1) pasa a espera (h1) en la pos 1,00. El 11, que lo seguía (lead4), sigue andando hasta la pos 0,99 y también se pone en espera: uno encima del otro 2,2 s. Luego el 4 pasa a seguir al 11 y se separan. Es el mismo mecanismo que en 14377. En BASE, con la misma semilla, esta pareja no se acerca a menos de 1,5 u entre los 46 y los 52 s."
+    }
+   ],
+   "precio": [
+    {
+     "punto": "Paradas vistas, cociente mínimo de las diez configuraciones",
+     "juego": "14101 y 15101",
+     "base": "1",
+     "c1": "0,9961 (takayama-13-20, 14101: 3293 -> 3280)",
+     "nota": "en las demás el cociente está entre 0,9993 y 1,0045"
+    },
+    {
+     "punto": "Pares nuevos >2 s SEGUIDOS de un seguidor sobre un caminante en espera (H), camino 1018",
+     "juego": "14101 / 15101",
+     "base": "0 / 0",
+     "c1": "1 (4,0 s) / 1 (2,2 s)",
+     "nota": "Los dos están a la vista y a < 0,05 u casi todo el episodio, así que se ve una sola figura. Ninguno llega a 5 s acumulados: no entran en T4."
+    },
+    {
+     "punto": "Pares F (seguimiento) largos en el 1018 a 20 km/h que siguen en C1",
+     "juego": "14101 / 15101",
+     "base": "14134 34,8 s SEGUIDOS / 15208 41,2 s SEGUIDOS",
+     "c1": "los mismos (14134 34,8 s / 15208 41,2 s)",
+     "nota": "ya estaban en lo publicado; C1 no los arregla ni los empeora"
+    }
+   ],
+   "incidencias": [
+    "T1 cuenta solo pares caminante-plantado, y en C1 da 0 y 0. Pero en el mismo camino 1018 y a 40 km/h aparece con 14377 un par caminante-caminante nuevo de 4,0 s SEGUIDOS a la vista: un seguidor esperando encima de un caminante en espera. Quien evalúe T1 debe saber que el 1018 a 40 km/h no queda sin pares en C1: queda sin pares con un plantado.",
+    "El mismo mecanismo (un seguidor entra encima de un caminante con hold=1 y se pone en espera en el mismo punto) sale dos veces, a 40 y a 20 km/h. Es un tipo de solape que BASE no tenía en esas semillas.",
+    "Takayama 13:00 a 20 km/h conserva en los dos árboles dos pares F muy largos en el 1018: 14134 con 34,8 s y 15208 con 41,2 s SEGUIDOS. No es de C1, pero tampoco lo arregla.",
+    "Las salidas de Kanazawa 13:00 también llevan el camino 1018 en un RUN2 de BASE (14289, 5,2 s, S, 0/1018@0,00). El filtro «1018» de hsum.py solo mira el número de camino, así que en Kanazawa también lo cuenta. No influye en T1, que solo usa takayama-13-40.",
+    "jobs.py y hsum.py son copias de r2-esceptico-medidas en las que solo cambié la ruta W y el nombre del árbol («arbol» pasa a «c1»). escH.ts y real.json son idénticos a los de r2.",
+    "Hay un jobs.py vivo (pid 90113) lanzado desde la carpeta v15b-barrido. No es mío y no lo he tocado."
+   ],
+   "noMedido": [
+    "T2 y T3 (barrido de flips, episodios nuevos, lanzaderas), T6 (esck4), T7 (trazas y contratos) y T8 (tsc, npm test, npcSweeps, doubleFields, mutantes): no son de este encargo.",
+    "Quién provoca la espera (h1) del caminante delantero en los dos pares nuevos (14377 y 15133): no lo he instrumentado. Lo probable es noRoom ante una fila de niños, pero no está comprobado.",
+    "Giros de niño, regiros rápidos y esperas de fila de 10 s o más: no los he medido aquí. escH trae kidFlipSeen y quick5Seen en TOTAL, pero no los he sacado como cifra de esta ronda."
+   ],
+   "ficheros": [
+    "<scratch>/npc/final15/v15b-diez/out/hsum.txt",
+    "<scratch>/npc/final15/v15b-diez/out/LEEME.txt",
+    "<scratch>/npc/final15/v15b-diez/out/s14101/",
+    "<scratch>/npc/final15/v15b-diez/out/s15101/",
+    "<scratch>/npc/final15/v15b-diez/out/s6101/",
+    "<scratch>/npc/final15/v15b-diez/out/s7101/",
+    "<scratch>/npc/final15/v15b-diez/out/det/",
+    "<scratch>/npc/final15/v15b-diez/tools/"
+   ],
+   "procesosParados": true
+  },
+  "barrido": {
+   "resumen": "Barrido de flips (12 estaciones × 8/13/16/21 h × 0/20/40 km/h × 60 semillas = 8640 casos por árbol y juego) y esck4 (12 estaciones × 7.5/8.2/13/14.5/16.8 h × 0/20/40 km/h × 12 semillas = 2160 casos por árbol y juego), sobre BASE = f724d6c y C1 = 1f57099. Usé las herramientas de r2-esceptico-medidas (flipsP.ts sobre árboles instrumentados con instr.py, esck4.ts sobre árboles limpios) y el plan real (real.json). Las 96 tareas terminaron con rc=0.\n\nT2 (unidad del detector: END más STUCK sin END del mismo hueco; «a la vista» quiere decir visto en algún momento del episodio; la duración es SEGUIDA):\n- Juego 14101–14160: ≥ 2 s a la vista, 58 → 22 (0,379); > 5 s a la vista, 12 → 2 (0,167).\n- Juego 15101–15160: ≥ 2 s a la vista, 68 → 16 (0,235); > 5 s a la vista, 13 → 0 (0).\n- Agrupado por caso y camino: 49 → 22 y 10 → 2 (14101); 43 → 16 y 8 → 0 (15101).\n\nT3: C1 no tiene ningún episodio que BASE no tenga. En los dos juegos da 0 de 27 por tipo, caso y camino, y también 0 contando los episodios que no se ven. Ningún episodio compartido dura más ni pasa a verse en C1. Desaparecen 27 en cada juego (8 de ellos de más de 5 s), casi todos en el camino 1018 de Takayama y en el 264 de Susukino. Lanzaderas: 0 en los dos árboles y los dos juegos.\n\nPrecio:\n- Giros de fila vistos: 5036 → 5214 (+3,5 %) y 5010 → 5157 (+2,9 %).\n- Filas con un regiro rápido (< 5 s): 5 → 27 y 2 → 12. Con dos: 0. Los huecos van de 1,97 a 4,98 s; 19 de los 39 de C1 están en Susukino, camino 264.\n- Esperas de fila ≥ 10 s SEGUIDOS vistas: 7646 → 7619 y 7678 → 7640. Con un adulto a menos de 3 u: 4468 → 4438 y 4452 → 4414. Sin balanceo (≥ 90 % posado): 0 en los dos árboles y los dos juegos.\n- Atasco más largo: en BASE, 22,3 s y 16,6 s. En C1, 11,2 s (Fukuoka 8:00 a 20 km/h, semilla 14106, camino 826), idéntico en BASE: es final más noRoom con niños en reposo, que C1 no toca. En el juego 15101, 4,9 s.\n\nT6 (esck4; KR = 0,95 y 0,9 en la misma pasada):\n- 601–612: bajo kidRoom 411 → 399 (0,971); bajo 0,9, 8 → 8 (1,00). Mínimo 0,594 en los dos árboles (Shinsekai).\n- 701–712: bajo kidRoom 647 → 570 (0,881); bajo 0,9, 0 → 0. Mínimo 0,92 en los dos.\n- Aparecer/irse a la vista: 0:0 en todo.\n\nSegún mis cifras, T2, T3 y T6 se cumplen en los dos juegos. No queda ningún proceso mío corriendo y he borrado los árboles extraídos.",
+   "cifras": [
+    {
+     "punto": "T2 episodios ≥2 s SEGUIDOS a la vista (unidad del detector END+STUCK sin END)",
+     "juego": "14101-14160",
+     "base": "58 (64 en total con no vistos)",
+     "c1": "22 (27 en total)",
+     "nota": "C1/BASE = 0,379 ≤ 0,5. 'A la vista' = visto en algún momento del episodio."
+    },
+    {
+     "punto": "T2 episodios >5 s SEGUIDOS a la vista",
+     "juego": "14101-14160",
+     "base": "12",
+     "c1": "2",
+     "nota": "0,167 ≤ 0,5. Los dos de C1 (Fukuoka 8/20 14106 camino 826, 11,2 s; Kawasaki 13/40 14158 camino 1787, 6,8 s) están en BASE con la misma duración."
+    },
+    {
+     "punto": "T2 agrupado por caso+camino, vistos ≥2 s / >5 s",
+     "juego": "14101-14160",
+     "base": "49 / 10",
+     "c1": "22 / 2",
+     "nota": "0,449 y 0,20"
+    },
+    {
+     "punto": "T2 episodios ≥2 s SEGUIDOS a la vista (unidad del detector)",
+     "juego": "15101-15160",
+     "base": "68 (76 en total)",
+     "c1": "16 (23 en total)",
+     "nota": "0,235 ≤ 0,5"
+    },
+    {
+     "punto": "T2 episodios >5 s SEGUIDOS a la vista",
+     "juego": "15101-15160",
+     "base": "13",
+     "c1": "0",
+     "nota": "0 ≤ 0,5"
+    },
+    {
+     "punto": "T2 agrupado por caso+camino, vistos ≥2 s / >5 s",
+     "juego": "15101-15160",
+     "base": "43 / 8",
+     "c1": "16 / 0",
+     "nota": "0,372 y 0"
+    },
+    {
+     "punto": "T2 líneas brutas END / STUCK (vistas)",
+     "juego": "14101-14160",
+     "base": "END 63 (57), STUCK 56 (52)",
+     "c1": "END 26 (21), STUCK 18 (15)",
+     "nota": "recuento por línea del detector"
+    },
+    {
+     "punto": "T2 líneas brutas END / STUCK (vistas)",
+     "juego": "15101-15160",
+     "base": "END 69 (62), STUCK 68 (61)",
+     "c1": "END 19 (13), STUCK 17 (11)",
+     "nota": ""
+    },
+    {
+     "punto": "T3 vistos que C1 tiene y BASE no / que BASE tiene y C1 no (tipo+caso+camino)",
+     "juego": "14101-14160",
+     "base": "27 (8 de >5 s)",
+     "c1": "0",
+     "nota": "0 ≤ 27/3. También 0 nuevos contando los no vistos y 0 compartidos que se alarguen o pasen a verse en C1. Los perdidos: 20 en Takayama camino 1018, 5 en Susukino camino 264, 1 en Nagoya camino 52 y 1 en Takayama camino 1016."
+    },
+    {
+     "punto": "T3 vistos que C1 tiene y BASE no / que BASE tiene y C1 no",
+     "juego": "15101-15160",
+     "base": "27 (8 de >5 s)",
+     "c1": "0",
+     "nota": "0 ≤ 27/3. Los perdidos: 18 en Takayama camino 1018, 6 en Susukino camino 264, Kamakura camino 388 (14,7 s), Kawasaki camino 1787 y Nagoya camino 1086."
+    },
+    {
+     "punto": "T3 lanzaderas (≥3 giros seguidos a <5 s, a la vista)",
+     "juego": "14101-14160",
+     "base": "0",
+     "c1": "0",
+     "nota": "filas con dos regiros rápidos: 0 y 0"
+    },
+    {
+     "punto": "T3 lanzaderas",
+     "juego": "15101-15160",
+     "base": "0",
+     "c1": "0",
+     "nota": "filas con dos regiros rápidos: 0 y 0"
+    },
+    {
+     "punto": "T6 muestras adulto–niño < kidRoom 0,95",
+     "juego": "601-612",
+     "base": "411",
+     "c1": "399",
+     "nota": "0,971 ≤ 1,10. Por estación igual salvo Yokohama 324→312."
+    },
+    {
+     "punto": "T6 muestras adulto–niño < 0,9 (kid09)",
+     "juego": "601-612",
+     "base": "8",
+     "c1": "8",
+     "nota": "1,00 ≤ 1,10. Las 8 en Shinsekai en los dos árboles."
+    },
+    {
+     "punto": "T6 mínimo por estación",
+     "juego": "601-612",
+     "base": "Fukuoka 0,95; Ginza 0,95; Kamakura 0,95; Kawasaki 0,93; Kiyomizu sin niños; Nagoya 0,936; Nara 2,901; Shinsekai 0,594; Susukino 0,92; Takayama 0,95; Tokio 0,951; Yokohama 0,921",
+     "c1": "idénticos en las 12",
+     "nota": "mínimo global 0,594 en los dos árboles"
+    },
+    {
+     "punto": "T6 aparecer:irse a la vista",
+     "juego": "601-612",
+     "base": "0:0",
+     "c1": "0:0",
+     "nota": ""
+    },
+    {
+     "punto": "T6 muestras < kidRoom 0,95",
+     "juego": "701-712",
+     "base": "647",
+     "c1": "570",
+     "nota": "0,881 ≤ 1,10. Yokohama 480→403; las demás estaciones iguales."
+    },
+    {
+     "punto": "T6 muestras < 0,9 (kid09)",
+     "juego": "701-712",
+     "base": "0",
+     "c1": "0",
+     "nota": "cumple (0 ≤ 0)"
+    },
+    {
+     "punto": "T6 mínimo por estación",
+     "juego": "701-712",
+     "base": "Fukuoka 0,926; Ginza 0,944; Kamakura 0,952; Kawasaki 0,95; Kiyomizu sin niños; Nagoya 0,95; Nara 2,899; Shinsekai 0,921; Susukino 0,92; Takayama 0,952; Tokio 0,92; Yokohama 0,92",
+     "c1": "idénticos en las 12",
+     "nota": "mínimo global 0,92 en los dos árboles"
+    },
+    {
+     "punto": "T6 aparecer:irse a la vista",
+     "juego": "701-712",
+     "base": "0:0",
+     "c1": "0:0",
+     "nota": ""
+    }
+   ],
+   "nuevos": [],
+   "precio": [
+    {
+     "punto": "Giros de fila de niños vistos en total (fTurnSeen)",
+     "juego": "14101-14160",
+     "base": "5036",
+     "c1": "5214",
+     "nota": "+3,5 %. Todos los giros, vistos o no: 11152 → 11321."
+    },
+    {
+     "punto": "Giros de fila de niños vistos en total",
+     "juego": "15101-15160",
+     "base": "5010",
+     "c1": "5157",
+     "nota": "+2,9 %. Todos: 11256 → 11406."
+    },
+    {
+     "punto": "Filas con UN regiro rápido (< 5 s tras el anterior, alguno de los dos visto)",
+     "juego": "14101-14160",
+     "base": "5",
+     "c1": "27",
+     "nota": "Ninguna con dos. Los de C1 están en Susukino camino 264, Ginza 782, Kawasaki 1787, Kamakura 388/1794, Nagoya 1086/52, Yokohama 806 y Fukuoka 826."
+    },
+    {
+     "punto": "Filas con UN regiro rápido",
+     "juego": "15101-15160",
+     "base": "2",
+     "c1": "12",
+     "nota": "Ninguna con dos. Entre los dos juegos, C1 suma 39 (19 en Susukino camino 264). Huecos de 1,97 a 4,98 s; el mínimo, 1,97 s, ya está en BASE."
+    },
+    {
+     "punto": "Giros rápidos vistos por niño (kQuick5Seen, < 5 s)",
+     "juego": "14101-14160 / 15101-15160",
+     "base": "10 / 7",
+     "c1": "81 / 39",
+     "nota": "El mismo fenómeno de arriba, contado por niño y no por fila."
+    },
+    {
+     "punto": "Esperas de fila ≥ 10 s SEGUIDOS (centroide quieto), vistas en algún momento",
+     "juego": "14101-14160",
+     "base": "7646 (con un adulto a < 3 u: 4468)",
+     "c1": "7619 (4438)",
+     "nota": "Sin el balanceo de la espera (≥ 90 % de los fotogramas con toda la fila posada): 0 en BASE y 0 en C1."
+    },
+    {
+     "punto": "Esperas de fila ≥ 10 s SEGUIDOS, vistas",
+     "juego": "15101-15160",
+     "base": "7678 (con un adulto a < 3 u: 4452)",
+     "c1": "7640 (4414)",
+     "nota": "Sin balanceo: 0 y 0. La espera más larga, 68 s, en los dos árboles (Kawasaki 8:00, 0 km/h)."
+    },
+    {
+     "punto": "Atasco más largo (END/STUCK, SEGUIDO)",
+     "juego": "14101-14160",
+     "base": "22,3 s (Susukino 13:00 40 km/h, 14106, camino 264, visto)",
+     "c1": "11,2 s (Fukuoka 8:00 20 km/h, 14106, hueco 64, camino 826, visto)",
+     "nota": "El de C1 está igual en BASE (11,2 s). Sus giros vienen de la línea 5352 (noRoom, el adulto se vuelve ante niños en reposo) y la 4581 (el final del camino): final más noRoom con niños en reposo, el caso que C1 no toca."
+    },
+    {
+     "punto": "Atasco más largo",
+     "juego": "15101-15160",
+     "base": "16,6 s (Takayama 13:00 20 km/h, 15109, camino 1018, visto)",
+     "c1": "4,9 s (Ginza 13:00 20 km/h, 15123, hueco 74, camino 1967, END, visto)",
+     "nota": ""
+    }
+   ],
+   "incidencias": [
+    "En esck4 la cifra pairs5 (pares de adultos ≥ 5 s ACUMULADOS, sobre las horas y velocidades de esck4, que no son las diez configuraciones de T4) sube en Nagoya con el juego 701–712, de 5 a 9, y baja con el 601–612, de 4 a 3. No es T4, pero lo declaro; otro agente debe mirarlo en la configuración Nagoya 8:00 con cabina parada. En el resto baja o se queda igual: en el total, 33 → 19 y 34 → 24 (Takayama 13 → 3 y 15 → 4).",
+    "Paradas vistas en esck4 (no es la medida de T5): 70932 → 70917 y 69931 → 69920 en total. La peor estación es Susukino 701–712, 5947 → 5931 (0,997).",
+    "En flipsP, «a la vista» de un episodio END/STUCK significa visto en algún momento del episodio, no visto durante los 2 s o 5 s enteros. Con las esperas de fila ≥ 10 s pasa lo mismo: son SEGUIDAS, pero 'vistas' quiere decir que se vieron en algún momento.",
+    "Las líneas de origen de los giros (src) son números de línea del streetLife.ts original de cada árbol. En C1 van desplazadas +3: 5355 en C1 es la 5352 de BASE.",
+    "Kiyomizu no tiene niños en esck4 (kidMin null) en los dos árboles."
+   ],
+   "noMedido": [
+    "T1 (Takayama 13:00 a 40 km/h, camino 1018, pares > 2 s SEGUIDOS con semillas 14101–14400 y 15101–15400): no era mi encargo. En el barrido, el camino 1018 no deja ningún episodio END/STUCK en C1 en ninguno de los dos juegos.",
+    "T4 y T5 en las diez configuraciones con escH (pares ≥ 5 s ACUMULADOS, paradas vistas, tiempo de cruces): no medidos por mí.",
+    "T7 (trazas de búferes con OPTS='' y OPTS=kids, diff de test/support y test/fixtures, planStreetSpots): no medido.",
+    "T8 (tsc, npm test, npcSweeps, doubleFields, mutantes): no medido.",
+    "No he clasificado con trazas fotograma a fotograma los episodios que desaparecen; solo sé de ellos el camino, el hueco, la posición y la duración. No había episodios nuevos que clasificar."
+   ],
+   "ficheros": [
+    "<scratch>/npc/final15/v15b-barrido/sum-flips-14101.txt",
+    "<scratch>/npc/final15/v15b-barrido/sum-flips-15101.txt",
+    "<scratch>/npc/final15/v15b-barrido/sum-k4-601-612.txt",
+    "<scratch>/npc/final15/v15b-barrido/sum-k4-701-712.txt",
+    "<scratch>/npc/final15/v15b-barrido/fq-list.txt",
+    "<scratch>/npc/final15/v15b-barrido/out/flips/",
+    "<scratch>/npc/final15/v15b-barrido/out/k4-601-612/",
+    "<scratch>/npc/final15/v15b-barrido/out/k4-701-712/",
+    "<scratch>/npc/final15/v15b-barrido/tools/vsum.py",
+    "<scratch>/npc/final15/v15b-barrido/tools/k4v.py",
+    "<scratch>/npc/final15/v15b-barrido/tools/esck4.ts",
+    "<scratch>/npc/final15/v15b-barrido/jobs.txt"
+   ],
+   "procesosParados": true
+  },
+  "contratos": {
+   "resumen": "v15b-contratos. All four parts done. Nothing is left running: the only node processes on the machine belong to another agent's folder, v15b-diez, and I did not touch them.\n\n(1) Diff f724d6c..1f57099. It touches two files, src/game/streetLife.ts and test/streetOverlap.test.ts, and it is a single rule. noRoom now calls turnFile(near, f, k === WALK && !between). At that point boxed is exactly: a walker, not between two files, the file coming at it, and room < 1. Every other exit (still, !coming, room >= 1) returns earlier. When again && boxed, turnFile skips restAtEnd and turns the file. The forced turn sets kidTurnT = turnAgain (32 s); a normal turn keeps turnCool (4 s). The kidTurnT > 0 check still runs first, so boxed does not skip turnCool. No field, no die and no rng call is added. restAtEnd consumes rng(), so the boxed path draws fewer dynamic dice; that is dynamic randomness, not the plan. Gating: noRoom is only called from makeWay, which only runs under lifeOn && kidRows. The other callers of turnFile (adultWaits, the between branch) use boxed = false, so for them the behaviour is the published one. planStreetSpots is untouched: the hunks are only at lines 5336–5432. git diff in test/support and test/fixtures is empty.\n\n1f57099 against b0b03e1: in src it is a comment only, in noRoom's header. In tests it imports SCHOOL and adds one test. The buffer hash with life on (escH, real plan, Takayama 13:00 at 40 km/h, seeds 6101–6140) is identical on 40 of 40 seeds. Control: BASE against C1 differs on 6 of 40 seeds (6106, 6112, 6113, 6118, 6135, 6139). In BASE, seed 6113 has a pair walker–stander 10.6 s SEGUIDOS on walkway 1016/1018; C1 has no RUN2 line.\n\nThe comments tell the truth, with one gap. The turnFile header says \"the next grown-up it comes at waits\". That is true, but it leaves out that the file also stands for up to about 30 s in crossWait in front of that grown-up, instead of resting with the milling (see 4).\n\n(2) T7, comparing frame by frame against BASE:\n- Kids only with the real plan: 288 of 288 identical.\n- Kids only with the open plan: 288 of 288 identical.\n- Life off with the real plan: 288 of 288 identical.\n- Life off with the open plan: 288 of 288 identical.\n- Comparator check: kids only against life off gives 288 of 288 different, with both plans.\n\n(3) T8:\n- Both tsc runs are clean (rc 0).\n- The full battery on the C1 copy, with test-concurrency 1: 1220 tests (BASE 1215 + 5), 1220 pass, 0 fail, 0 skipped, 0 cancelled.\n- doubleFields: 5/5.\n- npcSweeps all: exit code 0, four sweeps ok, no broken cases.\n- The five new tests run 20 times: 20/20 (pass 5, fail 0 each time).\n- All seven mutants die (detail in the incidencias).\n\n(4) A short walkway of 6 spots (walkway 156 of the test world with no side free, Tokyo 8:00), a walker at each end and a file in the middle that turned a second earlier, 60 s, seeds 2–9:\n- BASE: the file rests at the end for 56.6–59.5 s with milling (sway, profile and step frames). Walker A spins at its end: 101–251 turns, up to 34.0 s SEGUIDOS within 0.4 u of one point (25.1–34.0 s on 7 of 8 seeds, 12.5 s on the other). Walker B turns 43–120 times; on seed 3 it stays 26.6 s SEGUIDOS on one point.\n- C1: the file turns at 0.1 s (forced), walks to B and stands 27.0–30.3 s SEGUIDOS without moving, in view. All its sprites are in idle mode (the shader's sway), with crossWait=2 (44.8–55.5 s ACUMULADOS in the minute). At about 32.1 s it turns, and again at about 36.1 s. That is one quick re-turn (gap under 5 s) and no shuttle: 3 turns in 60 s.\n- C1, the second walker (B): it waits held one spot short of its end for 29.1–31.9 s SEGUIDOS. It faces back every 4 s (14–17 turns in the minute).\n- C1, walker A: it paces between its end and 1.1 spots in, 4.6–7.2 s SEGUIDOS at most on one point, 9–16 turns.\n- Child–adult minimum distance: 0.950–0.957 u in C1 (kidRoom 0.95) against 1.99–2.38 u in BASE.\n\nVariant with the children already resting at the end before the walker arrives: the output is byte-identical in BASE and C1 (same rng draws). The file rests 31.0–33.6 s (seed 7: 47.0 s ACUMULADOS, it rested twice). The walker comes up, turns back 1–3 times and never stays more than 0.58–0.75 s SEGUIDOS on one point. Child–adult minimum 2.57–2.59 u.",
+   "cifras": [
+    {
+     "punto": "T7 trazas solo niños, plan real",
+     "juego": "12 estaciones × 6 horas × 0/30 km/h × semillas 1–2 (288)",
+     "base": "288 trazas",
+     "c1": "288/288 idénticas",
+     "nota": "2400 fotogramas por caso; FNV de offsets+data+misc en cada fotograma"
+    },
+    {
+     "punto": "T7 trazas solo niños, plan abierto",
+     "juego": "288",
+     "base": "288",
+     "c1": "288/288 idénticas",
+     "nota": ""
+    },
+    {
+     "punto": "T7 trazas sin vida (OPTS=''), plan real",
+     "juego": "288",
+     "base": "288",
+     "c1": "288/288 idénticas",
+     "nota": ""
+    },
+    {
+     "punto": "T7 trazas sin vida, plan abierto",
+     "juego": "288",
+     "base": "288",
+     "c1": "288/288 idénticas",
+     "nota": ""
+    },
+    {
+     "punto": "T7 control del comparador (solo niños contra sin vida)",
+     "juego": "288 real + 288 abierto",
+     "base": "-",
+     "c1": "288/288 distintas en los dos planes",
+     "nota": "el comparador sí detecta diferencias"
+    },
+    {
+     "punto": "T7 git diff f724d6c..1f57099 en test/support y test/fixtures",
+     "juego": "-",
+     "base": "-",
+     "c1": "vacío (0 bytes)",
+     "nota": "tampoco hay campo, dado ni llamada a rng nuevos; planStreetSpots intacto"
+    },
+    {
+     "punto": "(1) hash de búferes con vida, b0b03e1 contra 1f57099",
+     "juego": "escH Takayama 13:00 a 40 km/h, semillas 6101–6140, plan real",
+     "base": "b0b03e1",
+     "c1": "40/40 idénticas",
+     "nota": "control BASE contra C1: 6/40 distintas (6106, 6112, 6113, 6118, 6135, 6139); BASE tiene RUN2 6113 de 10,6 s SEGUIDOS en el camino 1016/1018, C1 ninguna"
+    },
+    {
+     "punto": "T8 tsc --noEmit",
+     "juego": "-",
+     "base": "-",
+     "c1": "limpio (rc 0)",
+     "nota": ""
+    },
+    {
+     "punto": "T8 tsc -p tsconfig.test.json --noEmit",
+     "juego": "-",
+     "base": "-",
+     "c1": "limpio (rc 0)",
+     "nota": ""
+    },
+    {
+     "punto": "T8 batería entera (test/*.test.ts) sobre copia de C1",
+     "juego": "-",
+     "base": "1215 (dato del encargo, no lo medí)",
+     "c1": "1220 tests, 1220 pass, 0 fail, 0 skipped, 0 cancelled",
+     "nota": "lanzada con --test-concurrency=1 por el tope de dos procesos node"
+    },
+    {
+     "punto": "T8 npcSweeps all",
+     "juego": "-",
+     "base": "-",
+     "c1": "código 0; aside 72 casos ok, noside 72 ok (rapid 0), home 36 ok, shuttle 40 ok (turnsMax 1)",
+     "nota": ""
+    },
+    {
+     "punto": "T8 doubleFields.test.ts",
+     "juego": "-",
+     "base": "-",
+     "c1": "5/5",
+     "nota": ""
+    },
+    {
+     "punto": "T8 cinco tests nuevos repetidos",
+     "juego": "20 ejecuciones",
+     "base": "-",
+     "c1": "20/20 (pass 5, fail 0 en cada una)",
+     "nota": "son tests sembrados"
+    },
+    {
+     "punto": "T8 mutantes (7 ficheros de la calle, 150 tests)",
+     "juego": "7 mutantes",
+     "base": "-",
+     "c1": "7/7 mueren",
+     "nota": "detalle por test en las incidencias"
+    },
+    {
+     "punto": "(4) camino corto con un caminante en cada extremo y la fila en medio",
+     "juego": "mundo de test sin lado libre, Tokio 8:00, camino 156 (6 spots), semillas 2–9, 60 s",
+     "base": "fila en reposo 56,6–59,5 s con corro; A gira 101–251 veces, hasta 25,1–34,0 s SEGUIDOS en un punto (12,5 s en una semilla); B 43–120 giros (26,6 s SEGUIDOS en la semilla 3); niño–adulto mín 1,99–2,38",
+     "c1": "fila 3 giros (0,1 / 32,1 / 36,1 s) y 27,0–30,3 s SEGUIDOS quieta a la vista en balanceo con crossWait; B retenido 29,1–31,9 s SEGUIDOS (14–17 giros, uno cada 4 s); A como mucho 4,6–7,2 s SEGUIDOS (9–16 giros); niño–adulto mín 0,950–0,957",
+     "nota": "un regiro rápido (4 s), sin lanzadera"
+    },
+    {
+     "punto": "(4) variante con los niños ya en reposo antes de que llegue el caminante",
+     "juego": "mismo mundo, semillas 2–9, 60 s",
+     "base": "fila en reposo 31,0–33,6 s (47,0 ACUMULADOS en la semilla 7); caminante como mucho 0,58–0,75 s SEGUIDOS en un punto, 1–3 giros",
+     "c1": "idéntico byte a byte a BASE",
+     "nota": "sigue como en lo publicado"
+    }
+   ],
+   "nuevos": [
+    {
+     "caso": "Caso de ejecución (4): camino corto de 6 spots, mundo de test sin lado libre, Tokio 8:00, semillas 2–9 (no es un caso del barrido de la regla)",
+     "duracion": "la fila, 27,0–30,3 s SEGUIDOS quieta; el segundo caminante (B), 29,1–31,9 s SEGUIDOS retenido",
+     "aLaVista": "sí, la fila entera a la vista durante la espera más larga",
+     "queEs": "Tras el giro forzado (kidTurnT = 32 s) la fila llega ante B, que también está encerrado (room < 1), pero ya no puede girar. Se queda en crossWait con todos los sprites en balanceo (modo idle) delante de B, que espera parado mirando atrás cada 4 s. A 32,1 s gira y a 36,1 s vuelve a girar. A cambio, el caminante A deja de girarse en su final: en BASE eran 25–34 s SEGUIDOS con 101–251 giros; en C1, como mucho 4,6–7,2 s."
+    }
+   ],
+   "precio": [
+    {
+     "punto": "Espera de una fila parada en fila (crossWait) ≥ 10 s SEGUIDOS a la vista ante un adulto",
+     "juego": "caso (4), semillas 2–9",
+     "base": "0 s de crossWait (la fila descansa con corro)",
+     "c1": "27,0–30,3 s SEGUIDOS quieta, 8 de 8 semillas",
+     "nota": "Lo enseña el balanceo del sombreador (modo idle), sin perfiles ni pasos; en BASE el reposo alterna balanceo, perfil y pasos. Solo en el mundo de test; en las configuraciones reales no lo medí (es de otros agentes)."
+    },
+    {
+     "punto": "Segundo caminante retenido",
+     "juego": "caso (4)",
+     "base": "0,55–2,82 s SEGUIDOS en un punto en 7 de 8 semillas (26,55 s en la semilla 3)",
+     "c1": "29,1–31,9 s SEGUIDOS, 8 de 8 semillas",
+     "nota": "Es lo que dice el comentario («the next grown-up it comes at waits»)."
+    },
+    {
+     "punto": "Distancia mínima niño–adulto",
+     "juego": "caso (4)",
+     "base": "1,99–2,38 u",
+     "c1": "0,950–0,957 u",
+     "nota": "Justo en kidRoom (0,95), no por debajo."
+    },
+    {
+     "punto": "Regiros rápidos de una fila (< 5 s tras el anterior)",
+     "juego": "caso (4)",
+     "base": "0",
+     "c1": "1 por semilla (32,1 → 36,1 s), sin lanzadera",
+     "nota": "Al giro de 36,1 s le toca kidTurnT = 32 s."
+    }
+   ],
+   "incidencias": [
+    "Las rutas del encargo no cuadran con el disco: esceptico-medidas/tools/real.json no existe y r2-esceptico-medidas no tiene carpeta tools (sus scripts están en la raíz). Usé arreglo/tools/real.json; tiene el mismo md5 que los demás real.json (51225233…).",
+    "La primera comprobación de (1) la hice con trace.ts (semilla mulberry(seed), 2400 fotogramas). Dio 40/40 idénticas también entre BASE y C1, así que en ese montaje la regla no se dispara y no discrimina. La repetí con escH.ts y HASH=1 (semilla seed*104729+hora*10, 4080 fotogramas, como las medidas de la ronda): b0b03e1 = 1f57099 en 40/40 y BASE ≠ C1 en 6/40.",
+    "Mutante M1, quitar la regla con turnFile(near, f): muere solo en el test nuevo 139 («quien llega al final… no se queda girándose»).",
+    "Mutante M2, solo WALK (sin !between): muere en el test 141 («entre niños que vienen por los dos lados…»).",
+    "Mutante M3, solo !between: muere en el test 140 («…ante un adulto plantado (boxed es solo de quien anda)») y en npcLife.test.ts:1237 («una fila a la vista no va y viene haciendo guardia», 2 medias vueltas en 30 s).",
+    "Mutante M4, boxed siempre: muere en el 40 de npcLife, el 140 y el 141.",
+    "Mutante M5, kidTurnT = turnCool siempre: muere en el test 142 (lanzadera entre dos caminantes).",
+    "Mutante M6, kidTurnT = turnAgain siempre: muere en el test 143 (enfriamiento turnCool tras un giro normal).",
+    "Mutante M7, saltarse turnCool cuando boxed: muere en el test 142.",
+    "La batería entera la lancé con --test-concurrency=1 (runner + 1 hijo = 2 procesos node) por la regla del tope de procesos; npm test usa la concurrencia por defecto. El tsc de tsconfig.test.json, que también forma parte de npm test, lo pasé aparte.",
+    "Hay dos procesos node de escH sobre .../final15/v15b-diez (Nagoya 8:00, 14101–14400). No son míos y no los toqué."
+   ],
+   "noMedido": [
+    "T1–T6: el barrido de flips, las diez configuraciones y esck4 con las semillas nuevas no son de este encargo y no los ejecuté.",
+    "Las cifras del comentario de noRoom («6–15 s in view (seeds 6113, 6388, 7276)») y del de turnFile (Susukino 16:00 a 20 km/h, camino 264, seis giros en 20 s): no las re-medí. Solo vi que 6113 tiene 10,6 s SEGUIDOS en BASE y ninguna línea RUN2 en C1.",
+    "El caso (4) con el plan real o en una configuración real de juego: solo lo medí en el mundo de test sin lado libre que usan los tests.",
+    "No medí tiempos en ningún punto (máquina cargada).",
+    "No ejecuté la batería sobre BASE: el 1215 es dato del encargo."
+   ],
+   "ficheros": [
+    "<scratch>/npc/final15/v15b-contratos/RESUMEN-trazas.txt",
+    "<scratch>/npc/final15/v15b-contratos/hs/b0b.txt",
+    "<scratch>/npc/final15/v15b-contratos/hs/c1.txt",
+    "<scratch>/npc/final15/v15b-contratos/hs/base.txt",
+    "<scratch>/npc/final15/v15b-contratos/npmtest-c1.log",
+    "<scratch>/npc/final15/v15b-contratos/npcSweeps-c1.log",
+    "<scratch>/npc/final15/v15b-contratos/muts.out",
+    "<scratch>/npc/final15/v15b-contratos/mut/",
+    "<scratch>/npc/final15/v15b-contratos/rep20.out",
+    "<scratch>/npc/final15/v15b-contratos/case4/short-f724d6c.txt",
+    "<scratch>/npc/final15/v15b-contratos/case4/short-1f57099.txt",
+    "<scratch>/npc/final15/v15b-contratos/case4/rest-f724d6c.txt",
+    "<scratch>/npc/final15/v15b-contratos/case4/rest-1f57099.txt",
+    "<scratch>/npc/final15/v15b-contratos/tools/case4.ts",
+    "<scratch>/npc/final15/v15b-contratos/tools/trace.ts",
+    "<scratch>/npc/final15/v15b-contratos/mut.sh",
+    "<scratch>/npc/final15/v15b-contratos/muts.sh",
+    "<scratch>/npc/final15/v15b-contratos/traces.sh"
+   ],
+   "procesosParados": true
+  }
+ },
+ "puntos_abiertos_del_candidato": {
+  "seguidor_sobre_retenido": {
+   "resumen": "Traced both new pairs frame by frame in an instrumented copy of C1. Both come from the same thing. A file of children gets C1's forced turn because of a walker boxed at the end of walkway 1018, which sets kidTurnT = 32 s. On its way back the file meets another grown-up: a stander in 14377, a second boxed walker in 15133. turnFile returns early on kidTurnT > 0, so the file neither turns nor rests at an end, and it stays put. Two walkers in single file walk up behind it, same walkway and same way. The first is put on hold. passBy stops following a walker on hold, and walkway 1018 has no free side, so the follower walks up to the same distance from the same child and is put on hold at that exact point (d 0.00–0.02). The follower-onto-a-held-walker mechanism is already in BASE; it is not C1's code. C1 adds new stalled files that set it off. Counts of H pairs over 2 s CONSECUTIVE in view, across everything measured: BASE 1, C1 3. The cap is met (3 ≤ 1+4).",
+   "mecanismo": "14377, Takayama 13:00, 40 km/h (traced in C1):\n- At 47.0 s walker 22 is boxed at the hi end of 1018 (pos 11.01, room < 1). File grp 11 comes at it (kd +1) after turning 5.57 s earlier. noRoom calls turnFile(boxed=true), and C1 forces the turn with kidTurnT = 32 (traced: kidT goes from -0.02 to 31.98).\n- The file walks back (dir -1). At 56.9 s it comes at stander 13 (kind STAND, pos 6.00). Every frame noRoom calls turnFile(16) with kidT 22.2, and turnFile returns on its first line (kidTurnT > 0). There is no turn and no restAtEnd, so the file stands still (kid 16 at 6.39, kid 18 at 7.27).\n- Walkers 15 and 22 had turned at the end and walk dir -1 behind the file, 22 following 15 (lead15, 0.92 u apart). 15 enters sideNear (2.6 u) of kid 18 at pos 8.30. noRoom takes the branch with no one coming and the file ahead (line 5360) and puts 15 on hold.\n- From the next frame, passBy no longer takes 15 as 22's lead (not 'going' because it is on hold): lead goes to -1 and meet to 2 (someone still). swerveStep does not move it aside: asideAt is 0 on 1018, and a child is within sideNear anyway. So 22 walks the 0.37 u that were left.\n- 22 enters the same 2.6 u around the same kid 18 at the same point (8.299). Same noRoom branch, same line 5360: hold. d = 0.00, both on hold for 3.2 s CONSECUTIVE. Then 15's holdOver (kidHoldMax 4 s) turns it back and it walks out through 22 (still H, d 0.11–0.33). In total 4.0 s CONSECUTIVE under 0.4 u, 55–42 u from the eye.\n\n15133, Takayama 13:00, 20 km/h (traced in C1):\n- At about 31.8 s walker 13 is boxed at the hi end (pos 11.78). File grp 3 (an outing going home, teacher at its head) had turned 16.23 s earlier, so C1 forces the turn and sets kidTurnT = 32 (31.78 the next frame).\n- At 48.4 s the file, heading for the lo end, catches walker 4 from behind (same way). Walker 4 is at pos 0.9996, room < 1, so it is boxed: hold at line 5387, then turnFile(boxed=true). That call returns early too, at kidTurnT 15.4 > 0. The boxed exemption skips the turnAgain wait but not kidTurnT, so the file stands (teacher at 2.00).\n- Walker 11 was following 4. It loses its lead when 4 goes on hold, reaches pos 0.993 (room < 1), is boxed as well and goes on hold (line 5387) 0.02 u from 4. 2.2 s CONSECUTIVE (top cause H).\n\nThe answers to the questions in (1):\n- Who puts the walker ahead on hold: noRoom, a variant of makeWay. In 14377 it is the 'file ahead' branch; in 15133 the 'boxed' branch.\n- Why the file does not turn: kidTurnT left at 32 s by C1's forced turn. It is not turnCool, and turnAgain/restAtEnd is never reached.\n- Why the follower ends up on the same point: yes, both are held at the same distance from the same file (sideNear to kid 18, or room < 1 at the walkway's end). And yes, passBy stops following a walker that is on hold. It treats it as someone still to go past aside, and with no free side it walks to the same point.",
+   "esDelCandidato": "The mechanism (a follower that goes on hold within 0.4 u of a walker already on hold) is in BASE too: passBy, passByAgain and the hold thresholds are the same in both trees. What C1 adds is more stalled files. After the forced turn, kidTurnT = 32 leaves a file unable to turn or rest for anyone, and that sets the mechanism off on 1018.\n\nI wrote an event detector for this: a grown-up goes on hold under 0.4 u from another one already on hold, same walkway and same way, and is in view. Over the same 7,200 cases per tree it counts BASE 6 and C1 10. Six are identical in both: 14304 and 6369 (Takayama 40, walkway 119), 15137 and 7199 (Takayama 40, 119), 15295 (Nagoya, 849), 6283 (Takayama 20, 1018). Four are new in C1, all on 1018 at Takayama 20/40: 14129, 14377, 15133, 15328. Only 14377 and 15133 pass 2 s CONSECUTIVE. In BASE none passes 2 s.\n\nBASE seed with the same mechanism: 15137, Takayama 13:00 at 40 km/h, walkway 119, pos 0.75. Walker 13 goes on hold through kidCloser (kidRoom, base line 5081). Walker 14 comes up behind it the same way, goes on hold at the same point through the same line, and stays at d 0.00. That is 1.8 s CONSECUTIVE under 0.4 u (samples 42.8–44.4 s, cause H then F), so it does not reach RUN2. It is identical in C1.",
+   "cifras": [
+    {
+     "que": "H pairs (top cause H) over 2 s CONSECUTIVE in view, the ten configurations",
+     "semillas": "14101–14400",
+     "base": "1 (14279 Nagoya 8:00, 9-22, 3.0 s, walkway 849)",
+     "c1": "2 (the same 14279 + 14377 Takayama 40, 15-22, 4.0 s, 1018 pos 8.30)",
+     "nota": "14279 is not this mechanism: two walkers stepped aside walk together, alternating F/H. It is identical in both trees."
+    },
+    {
+     "que": "H pairs over 2 s CONSECUTIVE in view, the ten configurations",
+     "semillas": "15101–15400",
+     "base": "0",
+     "c1": "1 (15133 Takayama 20, 4-11, 2.2 s, 1018 pos 1.00)",
+     "nota": "rerun with escHH: RUN2 matches the previous outputs in v15b-diez/out"
+    },
+    {
+     "que": "H pairs over 2 s CONSECUTIVE in view, Takayama 13:00 at 20 and 40 km/h",
+     "semillas": "6101–6400 and 7101–7400",
+     "base": "0",
+     "c1": "0",
+     "nota": "the 20 km/h runs launched by me (out/ and out2/ in v15b-abierto-h); at 40 km/h they match the previous runs"
+    },
+    {
+     "que": "TOTAL H pairs over 2 s CONSECUTIVE in view, all measured (24 sets of 300 cases per tree)",
+     "semillas": "14101–14400, 15101–15400 (ten configurations); 6101–6400, 7101–7400 (Takayama 20 and 40)",
+     "base": "1",
+     "c1": "3",
+     "nota": "cap BASE+4 = 5: met"
+    },
+    {
+     "que": "Same-way follower going on hold under 0.4 u from one already on hold, in view (events)",
+     "semillas": "same 24 sets",
+     "base": "6",
+     "c1": "10 (6 shared + 4 new on 1018: 14129, 14377, 15133, 15328)",
+     "nota": "detector escHH.ts (ONTO line); only 14377 and 15133 pass 2 s CONSECUTIVE"
+    },
+    {
+     "que": "Both walkers on hold under 0.4 u, longest CONSECUTIVE stretch over 2 s",
+     "semillas": "same 24 sets",
+     "base": "0",
+     "c1": "1 (14377, 3.2 s CONSECUTIVE)",
+     "nota": "in 15133 the both-on-hold part stays under 2 s; the 2.2 s counted in RUN2 includes the approach while only the walker ahead is on hold"
+    }
+   ],
+   "cumpleElTope": "Yes. Summing everything measured, H pairs over 2 s CONSECUTIVE in view: C1 3 against BASE 1. The cap is BASE+4 = 5.",
+   "reglaParaOtraVuelta": "The rule with one condition, for the follower: in passBy and passByAgain a walker on hold still counts as the lead of whoever follows it, if it is on the same walkway, going the same way and within half a step aside. In practice that means removing `!this.hold[j]` from the lead condition, in both places. The follower then stops followGap (0.9 u) behind instead of walking onto the same point. It does not cover 15137 in BASE, where 13 was already on hold before 14 came within reach; passBy does take that case, though, because it looks for a lead every scan.\n\nRisks to measure before adopting it:\n- The follower stands still without being on hold, so holdOver (kidHoldMax) does not count its wait.\n- When the walker ahead turns back after 4 s it comes at the follower head-on on a walkway with no free side (a C pair).\n\nThe root-cause alternative (a different single condition, on C1's side): in turnFile, a boxed walker skips `kidTurnT > 0` as well, which closes 15133. Or the forced turn keeps turnCool and only the 32 s turnAgain window decides. Either one deals with files that stall for anyone for 32 s, as in 14377 in front of a stander. Not implemented.",
+   "noComprobado": [
+    "I did not test either proposed rule: neither its effect nor its side effects.",
+    "The H>2 s count uses escH's 'top cause' (the most frequent over the pair's accumulated samples). A pair whose over-2 s stretch was H but whose top cause was another one would not be counted. I did not recount by the cause inside the stretch.",
+    "I did not trace 15328 or 14129 (the other two new C1 events on 1018, under 2 s). They are presumably the same thing but not shown.",
+    "In 14377 I did not trace why 15 and 22 were walking dir -1 behind the file (they turned at the hi end); I only saw the state.",
+    "Only the node replica with the real plan (real.json) and escH's synthetic cab camera; nothing in a browser or on an iPhone."
+   ],
+   "procesosParados": true
+  },
+  "pares_de_Nagoya": {
+   "resumen": "Nagoya with seeds 701–712 (esck4/esckP, 180 cases per tree; the instrumented copies reproduce 5 and 9 exactly). Three BASE pairs are identical in C1: 7.5h/40/s708 30-48, 8.2h/20/s703 41-89 and 14.5h/40/s707 7-28. In those cases no forced turn happens, so the trajectories are the same.\n\nTwo BASE pairs disappear in C1: 13h/40/s703, 68-85 (10.0 s accumulated, longest consecutive run 9.4) and 56-86 (10.2 accumulated, 9.8 consecutive), both on walkway 52 at pos ~16. In BASE, four adults are boxed between a resting file (rest at frame 2941) and the end of walkway 52, and they sit on top of each other. In C1 the file turns forced at frame 2941 and the adults walk out behind it about 0.9 u apart (accumulated <0.4 u: 0.4–1.2 s).\n\nSix C1 pairs are new, all on walkway 1086 (length 26, end at pos 25) at 40 km/h:\n- 8.2h/s712 67-104: 5.0 accumulated, 4.6 consecutive.\n- 13h/s708 91-100: 10.2 accumulated, 10.0 consecutive.\n- 14.5h/s706 32-40: 8.2 / 3.8; 7-32: 8.8 / 4.2; 7-40: 7.8 / 3.8; 7-104: 5.4 / 2.8.\n5 − 2 + 6 = 9.\n\nThey are not the BASE pairs shifted by a few seconds. Each of those runs has a forced turn (boxed) on 1086 before or while the pair accumulates (frames 2022, 1288 and 1768). After it, the file is left blocked by kidTurnT = 32 s: 7, 907 and 14 calls to turnFile come back blocked (none boxed, with kidTurnT between 7.5 and 27.9). The walkers then wait on top of each other behind it.\n\nPart (2), six new sets: accumulated pairs ≥ 5 s (BASE/C1) are 5/3, 6/6, 0/1, 2/3, 11/4 and 2/2, for a total of 26 vs 19. Pairs with a consecutive run > 5 s total 11 vs 9. The cap is met: 19 ≤ 1.10·26 + 2 = 30.6.\n\nOn net C1 lowers the pairs, but it does bring a real mechanism that occasionally creates new ones. All the new ones are on walkway 1086.",
+   "mecanismo": "The mechanism is C1's new 32-s lock: during that time turnFile returns at its first line, before it can make the file rest (restAtEnd).\n\nHow it unfolds, traced frame by frame (all runs at 40 km/h on walkway 1086; frames are 60 per second):\n- 13h/s708: in C1, group 12 turns forced at frame 1288 (21.5 s; pos 23.54, 7.3 s after its previous turn) to free the walkers boxed at the end (91, 100).\n- The file walks toward pos 17, where there are standers (pos 16 and 17) and a held walker (107, at 17.00). It stops there walking (walk5, fixed position 17.4..19.1).\n- The file can neither turn nor rest. Every turnFile call from a non-boxed adult (907 calls, frames 1725–2622, kidTurnT 24.7→9.8) comes back at the `if (this.kidTurnT[j] > 0) return` line. In BASE, that same call reached `since < turnAgain → restAtEnd`.\n- Walkers 91 and 100 first follow the file 0.03–0.13 u apart (25–30 s), then both stop with hold=1 at the same point (20.17/20.18, 0.01 u apart, 31–34 s). A third (22) stops at 20.18 too.\n- In BASE the file rests at the end (STAND at 21.8..23.5) and the walkers do not stack (no pair reaches 5 s accumulated).\n- 14.5h/s706: forced turn at frame 1768. The file stops at 21.2..22.0 and 14 non-boxed calls are blocked (kidTurnT 27.3→7.6). Three or four walkers (7, 32, 40, 104) take hold at exactly pos 23.05, 0.00–0.03 u apart, for several stretches (34–36 s and 43–45 s).\n- 8.2h/s712: forced turn at frame 2022 and 7 blocked calls. 67 and 104 hold at 22.92, 0.00 u apart, for 38–41 s.\n\nIn part (2) the three C1-only pairs have the same footprint: a forced turn on 1086 in s832, s849 and s868. s832 and s849 also have non-boxed calls blocked during the lock (3 and 1156). s868 has no blocks: there the pair (5.4 s) builds up around the moment of the forced turn itself.",
+   "esDelCandidato": "The 6 new pairs with 701–712, and the 3 C1-only pairs in part (2) (s832, s849, s868), are caused by C1's change: the boxed forced turn plus kidTurnT = 32 s. Each of those runs has a forced turn on walkway 1086, and before that frame both trees are identical (determinism checked: the pair counts match for runs with no forced turn).\n\nC1's change also removes pairs that already happen in what is published:\n- with 701–712: 13h/40/s703, 68-85 and 56-86 (walkway 52);\n- in part (2): 7.5h/40/s807 (47-111, 39-98), 8.2h/40/s822 (49-91), and 7 of the 8 pairs of 8.2h/40/s886 (walkway 1086).\nThe seeds in what is published that show it are s703 (13h, 40 km/h; two pairs of 10.0 and 10.2 s accumulated) and s886 (8.2h, 40 km/h; 8 pairs, one with a 6.8-s consecutive run). The rise from 5 to 9 is the net of both effects: −2 +6.",
+   "cifras": [
+    {
+     "que": "Pairs ≥ 5 s ACCUMULATED, Nagoya, esck4, 701–712",
+     "semillas": "701–712 (180 cases)",
+     "base": "5",
+     "c1": "9",
+     "nota": "3 identical in both trees; 2 BASE-only (s703 13h/40, walkway 52); 6 C1-only (s712 8.2h/40, s708 13h/40, s706 14.5h/40 ×4), all on walkway 1086"
+    },
+    {
+     "que": "Pairs ≥ 5 s ACCUMULATED, Nagoya, by set",
+     "semillas": "801–812 / 821–832 / 841–852 / 861–872 / 881–892 / 901–912",
+     "base": "5 / 6 / 0 / 2 / 11 / 2",
+     "c1": "3 / 6 / 1 / 3 / 4 / 2",
+     "nota": "180 cases per set and tree; hours 7.5/8.2/13/14.5/16.8 × 0/20/40 km/h"
+    },
+    {
+     "que": "Pairs ≥ 5 s ACCUMULATED, total of the six sets",
+     "semillas": "801–912 (six sets, 1,080 cases per tree)",
+     "base": "26",
+     "c1": "19",
+     "nota": "C1-only: s832 7.5h/20, s849 7.5h/40, s868 13h/40. BASE-only: s807 ×2, s822, and 7 of 8 in s886 8.2h/40"
+    },
+    {
+     "que": "Pairs with a CONSECUTIVE run > 5 s (of those ≥ 5 s accumulated), total of the six sets",
+     "semillas": "801–912",
+     "base": "11",
+     "c1": "9",
+     "nota": "by set, BASE/C1: 5/3, 2/2, 0/0, 2/3, 1/0, 1/1"
+    },
+    {
+     "que": "turnFile calls blocked by kidTurnT in the three traced new cases (C1)",
+     "semillas": "s708 13h/40, s706 14.5h/40, s712 8.2h/40",
+     "base": "0 blocks (the same calls end in rest)",
+     "c1": "907 / 14 / 7, all non-boxed, kidTurnT 7.5–27.9 s",
+     "nota": "In all 180 runs with 701–712: BASE 0 blocked calls and 45 rests; C1 928 blocked, 34 rests, 11 forced turns"
+    }
+   ],
+   "cumpleElTope": "Yes. In the total of the six sets, C1 has 19 pairs ≥ 5 s ACCUMULATED against 26 in BASE; the cap is 1.10 × 26 + 2 = 30.6, and 19 ≤ 30.6.",
+   "reglaParaOtraVuelta": "Not implemented and not measured; for the next round. In turnFile, the 32-s lock left by a forced turn only stops another turn, not the wait. The early return becomes `if (this.kidTurnT[j] > 0 && (boxed || this.turnedT[j] < SCHOOL.turnCool)) return`. A non-boxed adult the file comes at, more than SCHOOL.turnCool after the turn, then reaches `again → restAtEnd` and the file rests, as in what is published. A boxed one still cannot make it turn again: that is the 32-s lock against the Susukino back-and-forth. Each traced block (907, 14, 7) came from a non-boxed call, so this condition covers all of them. It does not cover s868 (no blocks), and any test should fail without the guard: seed 708, 13h, 40 km/h, walkway 1086.",
+   "noComprobado": [
+    "The proposed rule is neither implemented nor measured: I don't know whether it brings back the Susukino ping-pong (walkway 264) or the Takayama 1018 stuck walker that C1 fixes.",
+    "The new pair s868 (13h/40) has no blocked calls: it builds up around the forced turn itself. I did not trace it frame by frame.",
+    "I did not trace why the file stops while walking after the forced turn (standers at 16/17 and held walker 107 in s708). I am describing it from the trace, not from the code.",
+    "The pairs that C1 removes in part (2) (s807, s822, s886) I only checked for a forced turn in s807 and s886; I did not trace their mechanism.",
+    "Stations other than Nagoya and the ten configurations of the rule were not re-measured here.",
+    "The first merge of 91 and 100 while walking behind the file (0.03–0.13 u, 25–30 s in s708) is not explained by the follow rule; I did not look into why followGap does not separate them.",
+    "Everything was measured with the synthetic cab camera of esck4/esckP (node replica with real.json), not in a browser or on a phone."
+   ],
+   "procesosParados": true
+  }
+ },
+ "V15c_condicion_e2b0fd9": {
+  "diez": {
+   "resumen": "Medí las diez configuraciones con escHH (plan real) sobre BASE f724d6c y C1b e2b0fd9, juegos 16101–16400 y 17101–17400. C1 1f57099 solo lo medí en Takayama 13:00 a 20 y a 40 km/h, con los dos juegos. Todos los árboles se sacaron por su commit exacto. Las 44 tareas terminaron con rc=0 y 300 casos cada una.\nT1: en el camino 1018 a 40 km/h, BASE tiene 3 casos con un par caminante–plantado de más de 2 s SEGUIDOS en el juego 16101 y 2 en el 17101. C1b tiene 0 y 0, igual que C1.\nT4: los pares ≥ 5 s ACUMULADOS no suben en C1b respecto a BASE en ninguna de las 20 celdas (10 configuraciones × 2 juegos). Takayama 20 km/h: 32→13 y 24→5. Takayama 40 km/h: 4→0 y 3→0. Kanazawa: 1→0 y 1→0. Nagoya 8:00 (juego 17101): 1→0. Nara 13:00 (juego 16101): 1→1. El resto, 0→0. Frente a C1 en Takayama 20 km/h, juego 16101, C1b tiene uno más: 13 contra 12. Es la semilla 16307, par 7-8, causa S (con un plantado), 5,0 s ACUMULADOS y como mucho 0,8 s SEGUIDOS. En esa semilla BASE tiene otro par (10-11, 9,6 s ACUMULADOS) y C1 ninguno.\nT5: el cociente de paradas vistas C1b/BASE más bajo es 0,9989. El tiempo de cruces nunca sube: el cambio está entre +0,00 % y −40,5 %.\nT9c: pares de causa H de más de 2 s SEGUIDOS a la vista, sumando los dos juegos: BASE 2, C1b 2. Los de BASE son los dos de Nagoya 8:00. Los de C1b son uno de Nagoya 8:00 que BASE también tiene (16131) y uno nuevo en Takayama 20 km/h (16246, 2,8 s). En las dos configuraciones de Takayama en marcha: BASE 0, C1b 1, C1 1 (el mismo 16246).\nSucesos ONTO vistos en las diez configuraciones: BASE 7, C1b 8. Solo en Takayama en marcha: BASE 3, C1b 5, C1 7.\nAparecer/irse a la vista: 0:0 en todo. kidUnder: 0 en todo.\nControl fuera de la regla: la semilla 14377 (40 km/h) da en C1 4,0 s H, como antes, y en C1b nada. La 15133 (20 km/h) da 2,2 s H en el camino 1018 tanto en C1 como en C1b: la condición nueva no la quita.\nEn Takayama en marcha C1b se comporta casi igual que C1: mismas listas RUN2 y el mismo resultado en T1 y en los pares ≥ 5 s ACUMULADOS, salvo el par 16307 de arriba. Las demás cifras de la regla las evalúa quien la fijó.",
+   "cifras": [
+    {
+     "punto": "T1 1018 a 40 km/h, pares caminante–plantado > 2 s SEGUIDOS a la vista (RUN2 con 1018, causa S)",
+     "juego": "16101",
+     "base": "3: 16200 par 11-18 15,4 s S 1016/1018@3.87; 16226 par 16-20 8,4 s S 0/1018@0.00; 16343 par 16-17 13,0 s S 1011/1018@7.89",
+     "c1": "0",
+     "c1b": "0",
+     "cumple": "sí",
+     "nota": "C1b tampoco tiene ningún RUN2 de otra causa en el 1018 a 40 km/h"
+    },
+    {
+     "punto": "T1 1018 a 40 km/h",
+     "juego": "17101",
+     "base": "2: 17227 par 1-21 14,0 s S 1018/0@11.96; 17275 par 8-11 3,6 s S 1014/1018@6.93",
+     "c1": "0",
+     "c1b": "0",
+     "cumple": "sí",
+     "nota": ""
+    },
+    {
+     "punto": "T4 pares ≥5 s ACUMULADOS takayama-13-0",
+     "juego": "16101 / 17101",
+     "base": "0 / 0",
+     "c1b": "0 / 0",
+     "cumple": "sí",
+     "nota": ""
+    },
+    {
+     "punto": "T4 koyasan-13-0",
+     "juego": "16101 / 17101",
+     "base": "0 / 0",
+     "c1b": "0 / 0",
+     "cumple": "sí",
+     "nota": ""
+    },
+    {
+     "punto": "T4 kanazawa-13-0",
+     "juego": "16101 / 17101",
+     "base": "1 / 1",
+     "c1b": "0 / 0",
+     "cumple": "sí",
+     "nota": ""
+    },
+    {
+     "punto": "T4 yoshino-13-0",
+     "juego": "16101 / 17101",
+     "base": "0 / 0",
+     "c1b": "0 / 0",
+     "cumple": "sí",
+     "nota": ""
+    },
+    {
+     "punto": "T4 nara-8-0",
+     "juego": "16101 / 17101",
+     "base": "0 / 0",
+     "c1b": "0 / 0",
+     "cumple": "sí",
+     "nota": ""
+    },
+    {
+     "punto": "T4 nara-13-0",
+     "juego": "16101 / 17101",
+     "base": "1 / 0",
+     "c1b": "1 / 0",
+     "cumple": "sí",
+     "nota": "iguala"
+    },
+    {
+     "punto": "T4 tokyo-8-0",
+     "juego": "16101 / 17101",
+     "base": "0 / 0",
+     "c1b": "0 / 0",
+     "cumple": "sí",
+     "nota": ""
+    },
+    {
+     "punto": "T4 nagoya-8-0",
+     "juego": "16101 / 17101",
+     "base": "0 / 1",
+     "c1b": "0 / 0",
+     "cumple": "sí",
+     "nota": ""
+    },
+    {
+     "punto": "T4 takayama-13-20",
+     "juego": "16101 / 17101",
+     "base": "32 / 24",
+     "c1": "12 / 5",
+     "c1b": "13 / 5",
+     "cumple": "sí",
+     "nota": "Frente a C1, C1b tiene uno más en 16101: semilla 16307, par 7-8, causa S, 5,0 s ACUMULADOS y 0,8 s SEGUIDOS como máximo; BASE tiene en esa semilla el par 10-11 (9,6 s) y C1 ninguno. Racha más larga: BASE 30,0 / 3,6 s SEGUIDOS, C1b y C1 30,0 / 1,6 s. Los 30,0 s son el par 16196 9-17 (causa F, 1018@0.96), que está en los tres árboles."
+    },
+    {
+     "punto": "T4 takayama-13-40",
+     "juego": "16101 / 17101",
+     "base": "4 / 3",
+     "c1": "0 / 0",
+     "c1b": "0 / 0",
+     "cumple": "sí",
+     "nota": "racha más larga en BASE: 15,4 / 14,0 s SEGUIDOS; en C1 y C1b, 0"
+    },
+    {
+     "punto": "T5 paradas vistas (cociente C1b/BASE)",
+     "juego": "16101",
+     "base": "takayama0 2903, koyasan 4391, kanazawa 4596, yoshino 3045, nara8 4315, nara13 4153, tokyo 17313, nagoya 16327, tak20 3216, tak40 3725",
+     "c1": "tak20 3225, tak40 3726",
+     "c1b": "2903 (1,0000), 4391 (1,0000), 4600 (1,0009), 3045 (1,0000), 4315 (1,0000), 4153 (1,0000), 17313 (1,0000), 16326 (0,9999), 3228 (1,0037), 3726 (1,0003)",
+     "cumple": "sí",
+     "nota": "todos ≥ 0,98"
+    },
+    {
+     "punto": "T5 paradas vistas (cociente C1b/BASE)",
+     "juego": "17101",
+     "base": "takayama0 2896, koyasan 4553, kanazawa 4772, yoshino 2947, nara8 4331, nara13 4139, tokyo 17962, nagoya 16394, tak20 3214, tak40 3744",
+     "c1": "tak20 3212, tak40 3740",
+     "c1b": "2896 (1,0000), 4552 (0,9998), 4773 (1,0002), 2945 (0,9993), 4331 (1,0000), 4139 (1,0000), 17962 (1,0000), 16395 (1,0001), 3214 (1,0000), 3740 (0,9989)",
+     "cumple": "sí",
+     "nota": "mínimo 0,9989"
+    },
+    {
+     "punto": "T5 tiempo de cruces (causa C, s)",
+     "juego": "16101",
+     "base": "781,8 / 1120,8 / 751,8 / 619,0 / 511,4 / 343,2 / 54,6 / 133,6 / 279,4 / 904,8",
+     "c1": "tak20 165,2, tak40 763,2",
+     "c1b": "781,8 (+0,00 %) / 1120,8 (0) / 750,6 (−0,16 %) / 619,0 (0) / 511,4 (0) / 343,2 (0) / 54,6 (0) / 133,6 (0) / 166,6 (−40,37 %) / 763,0 (−15,67 %)",
+     "cumple": "sí",
+     "nota": "orden: takayama0, koyasan, kanazawa, yoshino, nara8, nara13, tokyo, nagoya, tak20, tak40"
+    },
+    {
+     "punto": "T5 tiempo de cruces (causa C, s)",
+     "juego": "17101",
+     "base": "720,8 / 1235,8 / 778,4 / 627,8 / 535,8 / 356,4 / 64,8 / 129,6 / 307,0 / 927,8",
+     "c1": "tak20 182,2, tak40 836,8",
+     "c1b": "720,8 (0) / 1235,8 (0) / 774,8 (−0,46 %) / 627,8 (0) / 535,8 (0) / 354,8 (−0,45 %) / 64,8 (0) / 129,4 (−0,15 %) / 182,8 (−40,46 %) / 836,8 (−9,81 %)",
+     "cumple": "sí",
+     "nota": "ninguna sube"
+    },
+    {
+     "punto": "T9c pares de causa H > 2 s SEGUIDOS a la vista, sumando los dos juegos, diez configuraciones",
+     "juego": "16101+17101",
+     "base": "2 (nagoya-8-0 16131 par 17-23 3,8 s 849@0.37; nagoya-8-0 17276 par 8-14 7,4 s 656@4.62)",
+     "c1": "1, medido solo en tak20/tak40 (16246 par 0-11 2,8 s 1018@1.00)",
+     "c1b": "2 (nagoya-8-0 16131 igual que BASE; takayama-13-20 16246 par 0-11 2,8 s 1018@1.00)",
+     "cumple": "sí",
+     "nota": "C1b ≤ BASE + 2. Solo en Takayama en marcha: BASE 0, C1b 1, C1 1. HH2 (los dos en espera a la vez): BASE 2, C1b 1, C1 0"
+    },
+    {
+     "punto": "T9c sucesos ONTO (un adulto se pone en espera a < 0,4 u de otro ya en espera)",
+     "juego": "16101+17101",
+     "base": "vistos 7, totales 14 (Takayama en marcha: 3 vistos y 3 totales)",
+     "c1": "Takayama en marcha: 7 vistos y 7 totales",
+     "c1b": "vistos 8, totales 15 (Takayama en marcha: 5 vistos y 5 totales)",
+     "cumple": "se declara",
+     "nota": "ONTO vistos en C1b en Takayama en marcha: 16246 0<-2, 16293 8<-6 (también en BASE), 16167 13<-10 y 16230 5<-14 (camino 119, también en BASE), 17373 9<-11 (opp, 1018@0.99, no en BASE)"
+    },
+    {
+     "punto": "aparecer/irse a la vista",
+     "juego": "16101 / 17101",
+     "base": "0:0 en las diez",
+     "c1": "0:0",
+     "c1b": "0:0 en las diez",
+     "cumple": "sí",
+     "nota": ""
+    },
+    {
+     "punto": "kidMin / kidUnder por configuración (BASE→C1b)",
+     "juego": "16101",
+     "base": "0,954 / 0,95 / 1 / 0,951 / 2,59 / 2,081 / 0,95 / 0,92 / 1 / 0,95",
+     "c1b": "0,954 / 0,95 / 1 / 0,951 / 2,59 / 2,571 / 0,95 / 0,92 / 1 / 0,95",
+     "cumple": "se declara",
+     "nota": "kidUnder 0 en todas; mismo orden que en T5"
+    },
+    {
+     "punto": "kidMin / kidUnder por configuración (BASE→C1b)",
+     "juego": "17101",
+     "base": "0,951 / 0,95 / 2,058 / 0,951 / 2,587 / 1,814 / 0,951 / 0,92 / 1 / 0,95",
+     "c1b": "idénticos",
+     "cumple": "se declara",
+     "nota": "kidUnder 0 en todas"
+    },
+    {
+     "punto": "Control fuera de la regla: 14377 tak40 y 15133 tak20",
+     "juego": "14377 / 15133",
+     "base": "(no medido en esta ronda)",
+     "c1": "14377: H 4,0 s SEGUIDOS (par 15-22, 1018@8.30); 15133: H 2,2 s SEGUIDOS (par 4-11, 1018@1.00)",
+     "c1b": "14377: nada (RUN2, HH2 y ONTO vacíos); 15133: H 2,2 s SEGUIDOS (par 4-11, 1018@1.00), igual que C1, con los mismos 3 ONTO",
+     "cumple": "se declara",
+     "nota": "Reproduce exactamente las cifras de C1 de la ronda anterior. C1b quita el 14377 pero no el 15133."
+    }
+   ],
+   "nuevos": [
+    {
+     "caso": "takayama-13-20, juego 16101, semilla 16246, par 0-11, camino 1018, pos 1.00, causa H",
+     "duracion": "2,8 s SEGUIDOS a la vista",
+     "aLaVista": "sí",
+     "queEs": "El adulto 0 sigue a su líder 11. El 11 se para (pauseT 2,8 s) en pos 0,96 del 1018, en un tramo sin lado libre. El 0 se pone en espera (hold) en pos 1,00, a 0,15 u de él, unos 2,4–2,8 s. Además el adulto 2 se pone en espera encima del 0 (ONTO 0<-2 a los 45,3 s, d 0,01, mismo sentido). Es el mismo mecanismo que el 15133 de C1. En BASE la misma semilla no llega a 2 s.",
+     "tambienEnC1": "sí, idéntico (2,8 s, mismo par y posición)"
+    },
+    {
+     "caso": "takayama-13-20, juego 16101, semilla 16307, par 7-8, causa S (con un plantado)",
+     "duracion": "5,0 s ACUMULADOS; 0,8 s SEGUIDOS como máximo",
+     "aLaVista": "sí",
+     "queEs": "Par ≥ 5 s ACUMULADOS que C1b tiene y C1 no; no pasa de 2 s SEGUIDOS. En esa semilla BASE tiene otro par (10-11, 9,6 s ACUMULADOS, causa sobre todo C) y C1 ninguno.",
+     "tambienEnC1": "no"
+    }
+   ],
+   "precio": [
+    {
+     "punto": "ONTO vistos en Takayama en marcha",
+     "juego": "16101+17101",
+     "base": "3",
+     "c1": "7",
+     "c1b": "5",
+     "cumple": "se declara",
+     "nota": "C1b suma 16246 (0<-2) y 17373 (9<-11, sentidos opuestos) a lo de BASE; C1 suma además 16129 y 16307"
+    },
+    {
+     "punto": "Pares ≥5 s ACUMULADOS frente a C1 (tak20, juego 16101)",
+     "juego": "16101",
+     "base": "32",
+     "c1": "12",
+     "c1b": "13",
+     "cumple": "se declara",
+     "nota": "+1 frente a C1 (16307 par 7-8, S); sigue muy por debajo de BASE"
+    }
+   ],
+   "incidencias": [
+    "Primer lanzamiento con un generador de tareas mal hecho: zsh no partía la cadena de configuración, así que esas tareas solo produjeron errores. Paré el lanzador (pid 33204) y borré esas salidas; no quedó ningún hijo. Las cuatro tareas de control (14377 y 15133, en C1 y C1b) sí eran correctas y se conservan. Lo relancé con mkjobs.sh en bash: 44 tareas, todas con rc=0 y runs=300.",
+    "RUN2 cuenta una racha que se corta en cuanto ninguno de los dos está a la vista, así que es SEGUIDO A LA VISTA. Su causa es la mayoritaria de todo el tiempo ACUMULADO del par, no solo de la racha. Para T1 conté los RUN2 en los que alguno de los dos está en el camino 1018; los cinco de BASE tienen causa S. A 40 km/h C1b no tiene ninguno, de ninguna causa.",
+    "En takayama-13-20 los tres árboles tienen un par de 30,0 s SEGUIDOS (16196, par 9-17, causa F, 1018@0.96). Ya estaba en lo publicado y no cuenta como nuevo.",
+    "C1 solo se midió en takayama-13-20 y takayama-13-40, así que las sumas de ONTO y H de C1 cubren solo esas dos configuraciones.",
+    "En las diez configuraciones (dos juegos de 300) no hay ningún episodio > 2 s SEGUIDOS que BASE tenga y C1b no fuera de Takayama, salvo el H de Nagoya 8:00 17276 (7,4 s), que C1b no tiene."
+   ],
+   "noMedido": [
+    "BASE en las semillas de control 14377 y 15133: no lo volví a medir en esta ronda; la referencia de BASE es la de la ronda anterior.",
+    "C1 en las ocho configuraciones paradas: fuera del encargo.",
+    "T2, T3, T6, T7, T8, T9a y T9b: son de otros encargos.",
+    "No tracé los pares de Nagoya 8:00 16131 (H, 3,8 s, igual en BASE y C1b) ni 17276 (solo BASE); solo tienen la línea RUN2/HH2/ONTO."
+   ],
+   "ficheros": [
+    "<scratch>/npc/final15/v15c-diez/LEEME.txt",
+    "<scratch>/npc/final15/v15c-diez/out/sum.txt",
+    "<scratch>/npc/final15/v15c-diez/out/s16101/",
+    "<scratch>/npc/final15/v15c-diez/out/s17101/",
+    "<scratch>/npc/final15/v15c-diez/out/s14377/",
+    "<scratch>/npc/final15/v15c-diez/out/s15133/",
+    "<scratch>/npc/final15/v15c-diez/out/det/",
+    "<scratch>/npc/final15/v15c-diez/tools/escHH.ts",
+    "<scratch>/npc/final15/v15c-diez/tools/sum.py",
+    "<scratch>/npc/final15/v15c-diez/mkjobs.sh",
+    "<scratch>/npc/final15/v15c-diez/jobs.txt"
+   ],
+   "procesosParados": true
+  },
+  "barrido": {
+   "resumen": "I measured everything in my assignment: Nagoya (T9a/T9b), the 12-station flips sweep (T2/T3 and the price) and esck4 (T6). Every job finished with rc=0. C1b fails T2 in set 17101-17160, under every way of counting episodes I tried. With the unit used in the previous round (END, plus a STUCK only when its case+slot has no END), episodes of 2 s or more SEGUIDOS a la vista are BASE 55 vs C1B 28, which is 50.9 % (the cap is 50 %). Episodes over 5 s SEGUIDOS a la vista are BASE 3 vs C1B 6, which is 200 %. Grouped by case+walkway it is 40 vs 23 (57.5 %) and 3 vs 5. Counting raw lines it is 93 vs 37, but over 5 s it is still 4 vs 6. The excess has one cause, walkway 264 in Susukino. A grown-up stands still at its end (pos 0.00 / 5.00, no turns) for 10.4, 13.2 and 13.6 s SEGUIDOS a la vista, right next to a file of children waiting at an end (KWAIT adultNear, minAd 0.95–1.00). These episodes appear in neither BASE nor C1: I also ran C1 on Susukino for both sets and it has none of them. Set 16101-16160 passes T2: 53→22 (41.5 %) and 14→5 (35.7 %). T3 passes in both sets: 3 new against 25 lost, and 4 new against 21 lost; there are 0 shuttles. T6 passes: below kidRoom 718→740 (1.031) and 841→876 (1.042), below 0.9 is 0/0, and nothing appears or vanishes in view (0:0). T9a passes: 0 calls returned by the lock with boxed=false and kidTurnT in (4, 28] across everything measured with the instrumented copy (1,080 Nagoya cases, 4,320 esck4 cases and 3 control cases). C1 has 3,627 such calls in Nagoya. T9b passes: grown-up pairs of 5 s or more ACUMULADOS total BASE 30, C1 24, C1B 23; the caps are 1.10×30+2 = 35 and C1+3 = 27. The tool control reproduces C1: on the three seeds, C1 has 6 pairs on walkway 1086 and 907/14/7 lock returns. C1B has 0 returns and one pair, at 708: 5.0 s ACUMULADOS, 4.6 s SEGUIDOS. That pair is not in BASE. The price is higher in C1B: files with one quick re-turn (under 5 s) 1→13 and 3→23. By the rule you wrote before measuring, if C1b fails any of T1–T8 it is dropped and the candidate goes back to C1; you make that call. There is also a new grown-up pair in esck4: Kawasaki 13:00 at 40 km/h, seed 1011, walkway 1787, 5.2 s ACUMULADOS and 5.2 s SEGUIDOS. I stopped all my processes.",
+   "cifras": [
+    {
+     "punto": "T9b Nagoya, pares de adultos ≥5 s ACUMULADOS",
+     "juego": "1201-1212",
+     "base": "4",
+     "c1": "4",
+     "c1b": "4",
+     "cumple": "sí",
+     "nota": "racha SEGUIDA >5 s: 2/2/2"
+    },
+    {
+     "punto": "T9b",
+     "juego": "1221-1232",
+     "base": "2",
+     "c1": "2",
+     "c1b": "2",
+     "cumple": "sí",
+     "nota": "SEGUIDA >5 s: 1/1/1"
+    },
+    {
+     "punto": "T9b",
+     "juego": "1241-1252",
+     "base": "5",
+     "c1": "2",
+     "c1b": "2",
+     "cumple": "sí",
+     "nota": "SEGUIDA >5 s: 3/1/1"
+    },
+    {
+     "punto": "T9b",
+     "juego": "1261-1272",
+     "base": "8",
+     "c1": "5",
+     "c1b": "5",
+     "cumple": "sí",
+     "nota": "SEGUIDA >5 s: 8/5/5"
+    },
+    {
+     "punto": "T9b",
+     "juego": "1281-1292",
+     "base": "6",
+     "c1": "7",
+     "c1b": "6",
+     "cumple": "sí",
+     "nota": "SEGUIDA >5 s: 4/4/4. C1 has a new pair at 1282 (8.2 h, 40 km/h, walkway 1086, 5.6 s ACUM, 3.0 s SEGUIDOS); C1b does not"
+    },
+    {
+     "punto": "T9b",
+     "juego": "1301-1312",
+     "base": "5",
+     "c1": "4",
+     "c1b": "4",
+     "cumple": "sí",
+     "nota": "SEGUIDA >5 s: 1/0/0"
+    },
+    {
+     "punto": "T9b TOTAL (1.080 casos por árbol)",
+     "juego": "6 juegos",
+     "base": "30",
+     "c1": "24",
+     "c1b": "23",
+     "cumple": "sí",
+     "nota": "Cap 1.10×30+2 = 35; C1+3 = 27. Pairs with a run over 5 s SEGUIDOS: 19/13/13. No C1b pair is missing from BASE"
+    },
+    {
+     "punto": "T9a: turnFile con boxed=false devuelta por el bloqueo con kidTurnT en (4, 28]",
+     "juego": "Nagoya, 6 juegos",
+     "base": "0",
+     "c1": "3627 (en 10 casos)",
+     "c1b": "0",
+     "cumple": "sí",
+     "nota": "Lock returns in C1b: blockB (boxed, outside the window) 65; blockBW (boxed, inside the window) 109; blockN (lock ≤ turnCool, as in BASE) 632, the same as BASE. Forced turns: C1 34, C1b 34. Waits (restAtEnd): BASE 242, C1 207, C1b 217. Lock passed with boxed=false (passN): 10"
+    },
+    {
+     "punto": "T9a en esck4 de las 12 estaciones",
+     "juego": "1001-1012 y 1101-1112",
+     "base": "0",
+     "c1b": "0",
+     "cumple": "sí",
+     "nota": "C1b: blockNW 0. blockB 490+419, blockBW 230+16, forced 66+68, rest 142+137 (BASE rest 201+199)"
+    },
+    {
+     "punto": "Control de la herramienta (fuera de la regla), camino 1086 a 40 km/h",
+     "juego": "708 (13 h), 706 (14,5 h), 712 (8,2 h)",
+     "base": "0 pares; 0 bloqueos",
+     "c1": "pares 1/4/1 = 6; bloqueos 907/14/7 (todos NW)",
+     "c1b": "pares 1/0/0; bloqueos 0/0/0 (1 pass + 1 rest each)",
+     "cumple": "se declara",
+     "nota": "C1 reproduces the earlier round exactly. C1b keeps one pair at 708: 5.0 s ACUMULADOS, 4.6 s SEGUIDOS. It is not in BASE"
+    },
+    {
+     "punto": "T2 episodes ≥2 s SEGUIDOS a la vista (END + STUCK without END per case+slot)",
+     "juego": "16101-16160",
+     "base": "53",
+     "c1b": "22",
+     "cumple": "sí",
+     "nota": "41.5 %. Grouped by case+walkway: 40→18 (45 %). Raw lines END+STUCK seen: 96→31"
+    },
+    {
+     "punto": "T2 episodes ≥2 s SEGUIDOS a la vista",
+     "juego": "17101-17160",
+     "base": "55",
+     "c1b": "28",
+     "cumple": "no",
+     "nota": "50.9 % (cap 50 %). Grouped by case+walkway: 40→23 (57.5 %). Raw lines: 93→37 (that reading alone would pass)"
+    },
+    {
+     "punto": "T2 episodes >5 s SEGUIDOS a la vista",
+     "juego": "16101-16160",
+     "base": "14",
+     "c1b": "5",
+     "cumple": "sí",
+     "nota": "35.7 %. Grouped by case+walkway: 13→4"
+    },
+    {
+     "punto": "T2 episodes >5 s SEGUIDOS a la vista",
+     "juego": "17101-17160",
+     "base": "3",
+     "c1b": "6",
+     "cumple": "no",
+     "nota": "200 %. Grouped by case+walkway: 3→5. Raw lines: 4→6. Four of the six are the new ENDs on Susukino walkway 264. The other two (Ginza 1967, Shinsekai 944) are the same in BASE"
+    },
+    {
+     "punto": "T3 episodes in C1b and not in BASE vs in BASE and not in C1b (same type, case and walkway)",
+     "juego": "16101-16160",
+     "base": "25 lost",
+     "c1b": "3 new",
+     "cumple": "sí",
+     "nota": "Cap 25/3 = 8.3"
+    },
+    {
+     "punto": "T3",
+     "juego": "17101-17160",
+     "base": "21 lost",
+     "c1b": "4 new",
+     "cumple": "sí",
+     "nota": "Cap 7"
+    },
+    {
+     "punto": "T3 lanzaderas",
+     "juego": "both",
+     "base": "0",
+     "c1b": "0",
+     "cumple": "sí",
+     "nota": "fFiles2Quick 0 in both trees"
+    },
+    {
+     "punto": "T6 muestras adulto–niño <0.95 (kidRoom)",
+     "juego": "1001-1012",
+     "base": "718",
+     "c1b": "740",
+     "cumple": "sí",
+     "nota": "1.031. Susukino 341→363; every other station identical"
+    },
+    {
+     "punto": "T6 <0.95",
+     "juego": "1101-1112",
+     "base": "841",
+     "c1b": "876",
+     "cumple": "sí",
+     "nota": "1.042. Yokohama 499→534; every other station identical"
+    },
+    {
+     "punto": "T6 <0.9",
+     "juego": "both",
+     "base": "0 / 0",
+     "c1b": "0 / 0",
+     "cumple": "sí",
+     "nota": "Minimum per station identical in both trees (whole sweep 0.921 / 0.92). Nara 2.898 / 4.055. Kiyomizu has no children"
+    },
+    {
+     "punto": "T6 aparecer:irse a la vista",
+     "juego": "both",
+     "base": "0:0",
+     "c1b": "0:0",
+     "cumple": "sí",
+     "nota": ""
+    },
+    {
+     "punto": "esck4 pares de adultos ≥5 s ACUMULADOS (se declara)",
+     "juego": "1001-1012",
+     "base": "33",
+     "c1b": "23",
+     "cumple": "se declara",
+     "nota": "Takayama 12→2, Susukino 6→5, Kawasaki 3→4 (one new pair, s1011), all others equal. SEGUIDA >5 s: 18→14"
+    },
+    {
+     "punto": "esck4 pares ≥5 s ACUMULADOS",
+     "juego": "1101-1112",
+     "base": "41",
+     "c1b": "26",
+     "cumple": "se declara",
+     "nota": "Takayama 9→0, Susukino 11→7, Kawasaki 2→1, Shinsekai 1→0, all others equal. SEGUIDA >5 s: 24→19. Visible stops (esck4): 70153→70119 and 70425→70412"
+    }
+   ],
+   "nuevos": [
+    {
+     "caso": "susukino 16:00, 20 km/h, seed 17127, walkway 264, slot 63 (END pos 5.00)",
+     "duracion": "13.6 s SEGUIDOS (plus a second 3.7 s)",
+     "aLaVista": "sí",
+     "queEs": "A grown-up stands still at the walkway end, with no turns (END without STUCK), next to child file grp 4 waiting at an end (KWAIT 15.9 s, adultNear, minAd 0.96)",
+     "tambienEnC1": "no (C1 Susukino measured on both sets: no episode in this case)"
+    },
+    {
+     "caso": "susukino 8:00, 20 km/h, seed 17122, walkway 264, slot 59 (END pos 0.00)",
+     "duracion": "13.2 s SEGUIDOS (plus a second 5.5 s)",
+     "aLaVista": "sí",
+     "queEs": "Same as above, with file grp 5 waiting at the end next to it (KWAIT 10.1 s, minAd 1.00)",
+     "tambienEnC1": "no"
+    },
+    {
+     "caso": "susukino 13:00, 40 km/h, seed 17127, walkway 264, slot 63 (END pos 5.00)",
+     "duracion": "10.4 s SEGUIDOS (plus a second 3.7 s)",
+     "aLaVista": "sí",
+     "queEs": "Same, with file grp 4 waiting at an end (KWAIT 18.9 s, minAd 1.00)",
+     "tambienEnC1": "no"
+    },
+    {
+     "caso": "susukino 13:00, 40 km/h, seed 16148, walkway 264, slot 50 (END pos 0.00)",
+     "duracion": "8.2 s SEGUIDOS",
+     "aLaVista": "sí",
+     "queEs": "Same, with files grp 10/13 waiting next to it (minAd 0.96–1.05)",
+     "tambienEnC1": "no"
+    },
+    {
+     "caso": "susukino 13:00, 40 km/h, seed 16120, walkway 264, slot 71 (END pos 5.00)",
+     "duracion": "6.6 s SEGUIDOS (plus a second 6.2 s)",
+     "aLaVista": "sí",
+     "queEs": "Same, with file grp 10 waiting (minAd 0.95)",
+     "tambienEnC1": "no"
+    },
+    {
+     "caso": "susukino 8:00, 20 km/h, seed 17144, walkway 264, slot 79",
+     "duracion": "END 2.7 s / STUCK 3.0 s SEGUIDOS",
+     "aLaVista": "sí",
+     "queEs": "A grown-up turning at the end of 264. The turns come from the normal end-of-walkway turn (line 4581) and from noRoom, children standing in its way (5355)",
+     "tambienEnC1": "no"
+    },
+    {
+     "caso": "kawasaki 13:00, 20 km/h, seed 16141, walkway 1923, slot 31 (STUCK pos 9.94)",
+     "duracion": "3.0 s SEGUIDOS",
+     "aLaVista": "sí",
+     "queEs": "A grown-up turning over and over at the walkway end (only turn source: the end-of-walkway turn, line 4581), with child files waiting nearby (KWAIT grp 10/9, minAd 0.96–1.00)",
+     "tambienEnC1": "no medido (C1 flips only run on Susukino)"
+    },
+    {
+     "caso": "PAR esck4 kawasaki 13:00, 40 km/h, seed 1011, walkway 1787",
+     "duracion": "5.2 s ACUMULADOS, 5.2 s SEGUIDOS",
+     "aLaVista": "sí (the pair counts only when at least one of the two is in view)",
+     "queEs": "Grown-up pair closer than 0.4 u that BASE does not have",
+     "tambienEnC1": "no medido"
+    },
+    {
+     "caso": "PAR control nagoya 13:00, 40 km/h, seed 708, walkway 1086 (outside the rule)",
+     "duracion": "5.0 s ACUMULADOS, 4.6 s SEGUIDOS",
+     "aLaVista": "sí",
+     "queEs": "What remains of the C1 pair (10.2 s ACUM / 10.0 s SEGUIDOS). BASE has no pair here",
+     "tambienEnC1": "sí, longer (10.0 s SEGUIDOS)"
+    }
+   ],
+   "precio": [
+    {
+     "punto": "Giros de niño vistos (fTurnSeen)",
+     "juego": "16101-16160",
+     "base": "4918",
+     "c1b": "5099",
+     "cumple": "se declara",
+     "nota": "+3.7 %. All turns: 11079→11268"
+    },
+    {
+     "punto": "Giros de niño vistos",
+     "juego": "17101-17160",
+     "base": "4921",
+     "c1b": "5093",
+     "cumple": "se declara",
+     "nota": "+3.5 %. All turns: 11031→11205"
+    },
+    {
+     "punto": "Filas con UN regiro rápido (<5 s tras el anterior, a la vista)",
+     "juego": "16101-16160",
+     "base": "1",
+     "c1b": "13",
+     "cumple": "se declara",
+     "nota": "Visible quick turns (fQuickSeen) 1→13. Child flips seen under 5 s apart (kQuick5Seen) 3→44. Files with two or more quick re-turns: 0→0"
+    },
+    {
+     "punto": "Filas con UN regiro rápido",
+     "juego": "17101-17160",
+     "base": "3",
+     "c1b": "23",
+     "cumple": "se declara",
+     "nota": "fQuickSeen 3→23, kQuick5Seen 9→81, files with two or more: 0→0"
+    },
+    {
+     "punto": "Atasco más largo",
+     "juego": "16101-16160",
+     "base": "14.6 s (Takayama 13:00, 20 km/h, s16126, walkway 1018, a la vista)",
+     "c1b": "10.8 s (Shinsekai 16:00, 40 km/h, s16105, walkway 944, a la vista)",
+     "cumple": "se declara",
+     "nota": "The C1b one is identical in BASE"
+    },
+    {
+     "punto": "Atasco más largo",
+     "juego": "17101-17160",
+     "base": "14.1 s (Susukino 8:00, 20 km/h, s17146, walkway 264, STUCK, a la vista)",
+     "c1b": "13.6 s (Susukino 16:00, 20 km/h, s17127, walkway 264, END, a la vista)",
+     "cumple": "se declara",
+     "nota": "The C1b one is NEW: not in BASE or C1"
+    },
+    {
+     "punto": "Esperas de una fila parada en fila ≥10 s SEGUIDOS a la vista frente a un adulto",
+     "juego": "16101 / 17101",
+     "base": "0 / 0",
+     "c1b": "0 / 0",
+     "cumple": "se declara",
+     "nota": "kWaitNS10SeenAdult: file still without sway ≥ 90 % of the time. The wider count (file centroid still ≥10 s SEGUIDOS, a la vista, grown-up < 3 u, any reason, normal waits included) is BASE 4422 / 4362 vs C1b 4368 / 4311"
+    },
+    {
+     "punto": "Esperas en un extremo alcanzadas (restAtEnd)",
+     "juego": "Nagoya, 6 juegos",
+     "base": "242",
+     "c1": "207",
+     "c1b": "217",
+     "cumple": "se declara",
+     "nota": "In esck4 across the 12 stations: BASE 201+199, C1b 142+137"
+    }
+   ],
+   "incidencias": [
+    "T2 fails in set 17101-17160, under both the earlier round's unit and the case+walkway grouping. The ≥2 s count is 28/55 = 50.9 %, and the >5 s count is 6 against BASE 3. The only cause is walkway 264 in Susukino: a grown-up stands still at its end, a la vista, next to a file of children waiting at an end (restAtEnd). None of these episodes exist in BASE or in C1 (I ran C1 flips on Susukino for both sets to check), so the new condition causes them. Counting raw lines, the ≥2 s part would pass (37/93), but the >5 s part fails in every reading.",
+    "The T2 wording does not fix the counting unit. I used the one from the previous round (vsum: END plus STUCK without END for the same case+slot) and also report case+walkway and raw lines.",
+    "BASE was measured with instrumented copies. The instrumentation (-t: hooks __T?.(); -i: __W/__S, which return the same value) does not change the behaviour: identical cases give identical results.",
+    "Line numbers in the turn sources refer to each tree's original source. Line 4581 is the turn at the walkway end (same in both trees). Line 5352 in BASE and line 5355 in C1b are the same statement: noRoom, children standing in the way."
+   ],
+   "noMedido": [
+    "C1 on the flips sweep except Susukino: 'tambienEnC1' for the new Kawasaki 1923 episode and the Kawasaki 1787 pair is not measured.",
+    "C1 on esck4 across the 12 stations (not in my assignment).",
+    "T1, T4, T5, T7, T8 and T9c: not in my assignment.",
+    "BASE and C1 were not run with instrumented flips for 'pass' / 'block' events. The flips trees (-i) carry no __T: T9a comes only from the esckQ runs (Nagoya, esck4, control)."
+   ],
+   "ficheros": [
+    "<scratch>/npc/final15/v15c-barrido/LEEME.txt",
+    "<scratch>/npc/final15/v15c-barrido/out/sum-nagoya.txt",
+    "<scratch>/npc/final15/v15c-barrido/out/sum-flips-16101.txt",
+    "<scratch>/npc/final15/v15c-barrido/out/sum-flips-17101.txt",
+    "<scratch>/npc/final15/v15c-barrido/out/sum-k4-1001-1012.txt",
+    "<scratch>/npc/final15/v15c-barrido/out/sum-k4-1101-1112.txt",
+    "<scratch>/npc/final15/v15c-barrido/out/ctl",
+    "<scratch>/npc/final15/v15c-barrido/out/flips",
+    "<scratch>/npc/final15/v15c-barrido/out/nag",
+    "<scratch>/npc/final15/v15c-barrido/tools/instrX.py",
+    "<scratch>/npc/final15/v15c-barrido/jobs.txt",
+    "<scratch>/npc/final15/v15c-barrido/jobs2.txt"
+   ],
+   "procesosParados": true
+  },
+  "tests_y_contratos": {
+   "sha": "a8f3952",
+   "soloTest": true,
+   "lecturaDelDiff": "Es una sola condición, más un comentario: «const lock = this.kidTurnT[j]; if (lock > 0 && (boxed || lock <= SCHOOL.turnCool || lock > SCHOOL.turnAgain - SCHOOL.turnCool)) return». Sin giro forzado equivale exactamente a la línea publicada. Lo he comprobado en los cinco sitios que escriben kidTurnT. En BASE son 3673 y 3816 (=0 al nacer), 4957 (resta f.dt solo si es > 0) y turnFile (=turnCool). La rama de C1/C1b escribe turnAgain solo si `again`. Por tanto, sin giro forzado lock ∈ (−dt, 4], y lock>0 && (…|| lock<=4 ||…) se queda en lock>0. restAtEnd(id, 0, turnAgain − since) es la misma llamada, con los mismos argumentos, que lo publicado ya hace en turnFile en el punto donde la fila encuentra al adulto. En mitad de un camino ya ocurría en BASE. No crea dados ni campos nuevos, y planStreetSpots no cambia. El comentario dice dos cosas que no se cumplen (ver problemas): (a) la ventana no es «pasado su primer turnCool»: también el ÚLTIMO turnCool del bloqueo (lock ∈ (0,4], de 28 a 32 s después del giro) devuelve sin esperar; (b) que «ante un segundo encerrado sigue parada en fila» no se cumple cuando la llamada llega por adultWaits (turnFile(i, f), boxed=false por defecto). Además, «waits at an end» es en realidad «espera donde está, como en un extremo» (by = 0).",
+   "testsNuevos": [
+    {
+     "nombre": "calle con vida: tras un giro forzado, pasado su primer SCHOOL.turnCool, una fila que llega a un adulto plantado en su camino espera allí, como en un extremo tras cualquier giro — no se queda parada en fila el resto de SCHOOL.turnAgain",
+     "queFija": "Hay un giro forzado real: forcedTurn() usa boxedScene con un caminante encerrado en el final, y se comprueba que tras el giro kidTurnT > 28. En cuanto lock ≤ 28 se planta al adulto (STAND) a 1,6 sitios del nuevo primero de la fila (leadOf). La fila entra en reposo (rest) sin volver a girar y antes de que queden 26,5 s de bloqueo; el plantado sigue ahí. Semillas 2 y 3 (entra en reposo a los 20 y 44 fotogramas)."
+    },
+    {
+     "nombre": "calle con vida: dentro del primer SCHOOL.turnCool de un giro forzado la fila no hace nada ante un adulto plantado — ni gira ni espera; pasado, espera",
+     "queFija": "Se planta al adulto justo tras el giro forzado. Mientras kidTurnT > turnAgain − turnCool, la fila ni gira ni entra en reposo. En el fotograma en que el bloqueo baja de 28, o en los 30 siguientes, entra en reposo, sin girar. Así se demuestra que el caso estaba vivo."
+    },
+    {
+     "nombre": "calle con vida: tras un giro normal, dentro de SCHOOL.turnCool la fila no hace nada ante otro adulto plantado — ni gira ni espera (lo publicado); pasado, espera",
+     "queFija": "Giro normal ante un plantado (turnedT = turnAgain): se comprueba que 0 < kidTurnT ≤ turnCool. Se vuelve a plantar al adulto delante del nuevo primero de la fila. Mientras kidTurnT > 0, la fila ni gira ni espera. Al acabar, espera (turnedT < 32), sin girar."
+    },
+    {
+     "nombre": "(b) sin test nuevo: lo fija el test ya existente de la lanzadera",
+     "queFija": "El mutante noBoxed muere en «una fila no hace lanzadera entre dos caminantes encerrados…» (not ok 142). OJO: ese test solo cuenta giros, y no ve que en C1b la fila entra en reposo ante el segundo encerrado por adultWaits (ver problemas)."
+    }
+   ],
+   "mutantes": [
+    {
+     "mutante": "M0-control (C1b + tests nuevos, sin mutar)",
+     "muere": "no (153/153 pass)",
+     "enQueTest": "—"
+    },
+    {
+     "mutante": "N1-noRest (volver a if (this.kidTurnT[j] > 0) return = C1)",
+     "muere": "sí",
+     "enQueTest": "tests nuevos 144 (espera pasado el primer turnCool) y 145 (primer turnCool)"
+    },
+    {
+     "mutante": "N2-noBoxed (quitar boxed ||)",
+     "muere": "sí",
+     "enQueTest": "142 lanzadera"
+    },
+    {
+     "mutante": "N3-noFirstCool (quitar || lock > turnAgain − turnCool)",
+     "muere": "sí",
+     "enQueTest": "145 primer turnCool"
+    },
+    {
+     "mutante": "N4-noNormalCool (quitar lock <= turnCool ||)",
+     "muere": "sí",
+     "enQueTest": "146 giro normal dentro de turnCool"
+    },
+    {
+     "mutante": "N5-cool24 (umbral turnAgain − 2·turnCool)",
+     "muere": "sí",
+     "enQueTest": "144 y 145"
+    },
+    {
+     "mutante": "N6-cool30 (umbral turnAgain − turnCool/2)",
+     "muere": "sí",
+     "enQueTest": "145"
+    },
+    {
+     "mutante": "M1 sin regla (turnFile(near, f))",
+     "muere": "sí",
+     "enQueTest": "139 (final del camino) y 144, 145"
+    },
+    {
+     "mutante": "M2 solo WALK",
+     "muere": "sí",
+     "enQueTest": "141 entre dos filas"
+    },
+    {
+     "mutante": "M3 solo !between",
+     "muere": "sí",
+     "enQueTest": "40 colegiales guardia, 140 plantado espera, 144, 145 (5 fallos)"
+    },
+    {
+     "mutante": "M4 boxed siempre",
+     "muere": "sí",
+     "enQueTest": "40, 140, 141 y otros (6 fallos)"
+    },
+    {
+     "mutante": "M5 kidTurnT = turnCool siempre",
+     "muere": "sí",
+     "enQueTest": "142 lanzadera, 144, 145 (3 fallos)"
+    },
+    {
+     "mutante": "M6 kidTurnT = turnAgain siempre",
+     "muere": "sí",
+     "enQueTest": "143 giro normal solo se enfría turnCool y 146"
+    },
+    {
+     "mutante": "M7 saltar el bloqueo cuando boxed (lock > 0 && !boxed && (…))",
+     "muere": "sí",
+     "enQueTest": "142 lanzadera"
+    }
+   ],
+   "contratos": [
+    {
+     "que": "T7 trazas de búferes BASE contra C1b, solo niños × plan real",
+     "resultado": "288 de 288 idénticas (0 divergentes, 2400 fotogramas por ejecución); md5 del fichero idéntico"
+    },
+    {
+     "que": "T7 solo niños × plan abierto",
+     "resultado": "288 de 288 idénticas"
+    },
+    {
+     "que": "T7 sin vida × plan real",
+     "resultado": "288 de 288 idénticas"
+    },
+    {
+     "que": "T7 sin vida × plan abierto",
+     "resultado": "288 de 288 idénticas"
+    },
+    {
+     "que": "Control del comparador (BASE solo niños contra BASE sin vida)",
+     "resultado": "288 de 288 divergentes en real y en abierto: el comparador detecta diferencias"
+    },
+    {
+     "que": "git diff f724d6c..e2b0fd9 -- test/support test/fixtures",
+     "resultado": "vacío"
+    },
+    {
+     "que": "Dados, campos nuevos y planStreetSpots en el diff f724d6c..e2b0fd9 de src",
+     "resultado": "Ningún rng(), ningún array nuevo y planStreetSpots sin tocar. Solo cambian noRoom y turnFile."
+    }
+   ],
+   "determinismo": "Con la vida encendida y en árboles instrumentados (los contadores globales no cambian el comportamiento), con la configuración de escH/esck4: semilla seed·104729+round(hour·10), la cabina llega a la estación al final y el plan es el real. Takayama 13:00 a 40 km/h, semillas 6101–6160, 4080 fotogramas: C1 = BASE en 48 de 60, y en esas 48 C1b = C1 = BASE fotograma a fotograma. En las otras 12, C1 se separa de BASE exactamente en el fotograma de su giro forzado, entre 49,1 y 68,0 s, y C1b es idéntico a C1 hasta el final en las 12. Nagoya 13:00 a 40 km/h, semillas 701–712, 3600 fotogramas: C1 = BASE en 9 de 12, y en esas 9 C1b = C1 = BASE. En las otras tres (703, 706 y 708) hay un giro forzado en 49,02, 34,03 y 21,47 s. C1b = C1 en 703 y 706. En 708, C1b se separa de C1 a los 28,75 s, es decir 7,28 s después del giro forzado, nunca antes del giro forzado + turnCool. Fue la única llamada que pasó el bloqueo dentro de la ventana (W = 1). C1b nunca difiere de C1 sin un giro forzado previo. Contador T9a (llamadas con boxed = false devueltas por el bloqueo con lock en (4, 28]): 0 en las 72 ejecuciones.",
+   "caminoCorto": "Escena de la ronda anterior, camino 156 de 6 sitios, semillas 2–9, 60 s, plan abierto sin lado libre (tools/case4b.ts). SHORT, con un caminante encerrado en cada extremo: C1b NO sigue como C1. C1: 3 giros [0,1; 32,1; 36,1], la fila parada en fila 27–30 s SEGUIDOS (crossWait), reposo 0 s; A quieto como mucho 4,6–7,2 s y B 29–32 s SEGUIDOS, sin rachas de giros. C1b: 3 giros [0,1; 32–34; 34–37], y a los ~5 s la fila ENTRA EN REPOSO delante de B (reposo total 42–50 s). La causa, trazada con la pila: turnFile llamado desde adultWaits (línea 4157) con boxed = false y lock ≈ 27. B, encerrado en el final, se gira sobre un punto: 324 / 46 / 4 / 52 / 102 / 8 / 90 / 8 giros en 60 s según la semilla, con rachas SEGUIDAS de giros cada < 0,2 s de al menos 2,9 / 1,9 / 0 / 0,9 / 2,1 s. Son cotas inferiores, porque el registro se corta a los 40 giros: con 324 giros, la semilla 2 dura mucho más. B quieto como mucho 20–30 s SEGUIDOS. A no se atasca (quieto como mucho 1,7–3,9 s). Es el patrón que C1 había cerrado, ahora en B y no en A. En BASE ese giro sobre un punto lo hacía A, hasta 6,5 s SEGUIDOS (también cota inferior). Variante SHORTP, con un PLANTADO en el extremo en vez del segundo caminante: C1b entra en reposo como BASE. Reposo total 47–56 s en C1b (BASE 56–59 s; C1 0 s, parada en fila 27–29 s SEGUIDOS); 1 giro en las semillas 3–6 y 3 giros en las 2, 7, 8 y 9 (BASE 1 giro); la fila, quieta como mucho 3,3–6,5 s SEGUIDOS. El caminante de detrás (A, el que estaba encerrado) queda quieto a < 0,4 u como mucho 0,8–2,4 s SEGUIDOS, con 13–27 giros en 60 s y sin rachas de giros rápidos. En BASE quedaba quieto 13,9–33,5 s SEGUIDOS, con 97–186 giros y rachas de hasta 5,8 s. En C1, 4,4–5,0 s SEGUIDOS. Adulto–niño, como mínimo 0,95 en C1b.",
+   "comprobaciones": [
+    {
+     "que": "tsc --noEmit en el worktree",
+     "resultado": "código 0"
+    },
+    {
+     "que": "tsc -p tsconfig.test.json --noEmit en el worktree (también después de cambiar el título)",
+     "resultado": "código 0"
+    },
+    {
+     "que": "npm test entero (tsc de tests + node --test --test-concurrency=1 test/*.test.ts) sobre una copia completa de e2b0fd9 con mi test y node_modules clonado (cp -Rc)",
+     "resultado": "1223 tests, 1223 pass, 0 fail, 0 skipped, 0 cancelled (C1 daba 1220, +3 nuevos)"
+    },
+    {
+     "que": "node --experimental-strip-types scripts/measure/npcSweeps.ts all (misma copia)",
+     "resultado": "código 0. aside: 72 casos, ok, closest 0,9998. noside: 72, ok, turns 559, closest 0,954, rapid 0. home: 36, ok. shuttle: 40, ok, turnsMax 1, resumed 21."
+    },
+    {
+     "que": "test/doubleFields.test.ts",
+     "resultado": "5 de 5"
+    },
+    {
+     "que": "Los tests nuevos y el de la lanzadera, 20 veces seguidas",
+     "resultado": "20 de 20 (4 pass, 0 fail en cada vuelta). Duración de los tres nuevos con una carga de más de 40: mediana 85, 69 y 96 ms; máximo 253, 176 y 178 ms; mínimo 34–41 ms."
+    },
+    {
+     "que": "git diff e2b0fd9 -- src en el worktree tras el commit",
+     "resultado": "vacío (0 líneas)"
+    },
+    {
+     "que": "Commit",
+     "resultado": "a8f3952 en rc/npc-v15c: solo test/streetOverlap.test.ts (+146), añadido por ruta, sin push"
+    },
+    {
+     "que": "Última ventana del bloqueo forzado (lock ∈ (0,4], de 28 a 32 s después del giro), con un test de diagnóstico que no está en el commit",
+     "resultado": "Semillas 2 y 3: la fila que llega ahí a un plantado no entra en reposo, se queda parada en fila unos 2,3 s y gira (giro normal) cuando lock llega a 0."
+    },
+    {
+     "que": "Procesos",
+     "resultado": "Al terminar, pgrep no encuentra ningún proceso mío (lanzadores q*.sh, mut.sh, node ni monitores). Los procesos node que siguen activos son de otros agentes (v15c-diez, v15c-barrido) y no los he tocado."
+    }
+   ],
+   "declarado": [
+    "Tiempos: los 20 de 20 son recuentos. Los tests nuevos tienen una mediana inferior a 100 ms y un máximo de hasta 253 ms con la máquina cargada (más de 40), por encima del objetivo de 100 ms en el peor caso.",
+    "Los mutantes se pasaron contra los 7 ficheros de la calle (streetLife, streetOverlap, npcLife, npcLife2, nearRowLife, walkAround, platformLife) con 153 tests. Corrieron en dos colas en paralelo (2 procesos node). Las repeticiones de M3 y M4 que sobraban en una cola se pararon antes de terminar y solo cuenta un resultado de cada mutante.",
+    "Los mutantes se ejecutaron con el título antiguo del test (a) («espera en un extremo como tras cualquier giro»). Después lo cambié a «espera allí, como en un extremo tras cualquier giro», sin tocar el cuerpo, y volví a pasar los 3 tests (3/3) y el tsc de tests.",
+    "Determinismo: árboles instrumentados (contadores en globalThis) frente a BASE sin instrumentar; no he comparado el árbol instrumentado con el no instrumentado.",
+    "T9a medido solo en las 72 ejecuciones de determinismo (0). No he medido T1–T6 ni T9b/c: no eran mi encargo.",
+    "Camino corto: las rachas de giros son cotas inferiores, porque el registro se corta a 40 giros por adulto. Quieto = SEGUIDO a < 0,4 u del último punto."
+   ],
+   "problemas": [
+    "IMPORTANTE: el comentario y el mensaje de e2b0fd9 dicen que «ante un segundo encerrado sigue parada en fila». No es verdad si la llamada a turnFile viene de adultWaits (src/game/streetLife.ts:4157, turnFile(i, f), boxed = false por defecto). Cuando la fila lleva más de SCHOOL.adultWait esperando (crossWait 2) ante un caminante encerrado y el bloqueo está en (4, 28], C1b entra en reposo con restAtEnd. Entonces ese caminante, encerrado en el final, vuelve a girarse sobre un punto cada pocos fotogramas, que es el patrón que C1 cerró. En el camino corto ocurre en las 8 semillas (semilla 2: 324 giros de B en 60 s, una racha SEGUIDA de al menos 2,9 s; pila trazada: RESTATEND ← turnFile ← adultWaits). El test de la lanzadera solo cuenta giros de la fila y por eso pasa. No he escrito un test que lo fije porque fallaría en C1b y no puedo tocar src.",
+    "El comentario dice «only stops another TURN once its first turnCool is over», pero el último turnCool del bloqueo forzado (lock ∈ (0,4], de 28 a 32 s después del giro) también devuelve sin esperar. Una fila que encuentra ahí a un adulto no encerrado se queda parada en fila hasta 4 s y después gira (medido: unos 2,3 s y giro, semillas 2 y 3). Es lo mismo que C1, en un tramo más corto.",
+    "Redacción: «the file waits at an end» es en realidad restAtEnd(id, 0, …), así que espera donde está, a mitad del camino, como en un extremo (igual que lo publicado). El mensaje del commit e2b0fd9 repite la misma imprecisión.",
+    "Duración: los tres tests nuevos llegan a 176–253 ms en el peor caso con la máquina cargada (mediana 69–96 ms)."
+   ],
+   "procesosParados": true
+  },
+  "explorador_de_escenas": {
+   "escenas": [
+    {
+     "estacion": "Kanazawa",
+     "hora": 13,
+     "modo": "llegada",
+     "semilla": 503,
+     "giroEnS": 29.5,
+     "distanciaU": 75.1,
+     "divergeEnS": 29.5,
+     "comprobadaConLosDosArboles": true,
+     "nota": "Camino 1018, fila id 10. Los 5 niños de la fila salen en __Cvis en el momento del giro. El rayo del punto queda libre a 1,1 u y tapado por veg-corridor a 0,15 y 0,6 u. BASE y C1 dan la misma gente en los 16 volcados del rodaje y hasta t=29,0. Desde t=29,5 hasta 60 difieren todos los volcados (62, seguidos), empezando por los huecos de la fila [1,2,4,6,14]. La instrumentada (:5486) da exactamente lo mismo que C1."
+    },
+    {
+     "estacion": "Kanazawa",
+     "hora": 13,
+     "modo": "llegada",
+     "semilla": 517,
+     "giroEnS": 20,
+     "distanciaU": 74.7,
+     "divergeEnS": 20,
+     "comprobadaConLosDosArboles": true,
+     "nota": "Camino 1018. Los 6 niños de la fila salen en __Cvis. Iguales hasta t=19,5. Desde t=20 difieren 81 volcados seguidos, hasta el 60, en los huecos [4,5,12,14,15,18]."
+    }
+   ],
+   "tasas": [
+    {
+     "configuracion": "Kanazawa 13:00 llegando (semillas 501–530)",
+     "semillasProbadas": 30,
+     "conGiroForzado": 3,
+     "conGiroForzadoALaVista": 3
+    },
+    {
+     "configuracion": "Susukino 16:00 llegando (501–520)",
+     "semillasProbadas": 20,
+     "conGiroForzado": 0,
+     "conGiroForzadoALaVista": 0
+    },
+    {
+     "configuracion": "Takayama 13:00 llegando (501–520)",
+     "semillasProbadas": 20,
+     "conGiroForzado": 0,
+     "conGiroForzadoALaVista": 0
+    },
+    {
+     "configuracion": "Nagoya 13:00 llegando (501–520)",
+     "semillasProbadas": 20,
+     "conGiroForzado": 0,
+     "conGiroForzadoALaVista": 0
+    },
+    {
+     "configuracion": "Nagoya 14:30 llegando (501–515)",
+     "semillasProbadas": 15,
+     "conGiroForzado": 2,
+     "conGiroForzadoALaVista": 0
+    },
+    {
+     "configuracion": "Takayama 13:00 cabina parada (501–515)",
+     "semillasProbadas": 15,
+     "conGiroForzado": 0,
+     "conGiroForzadoALaVista": 0
+    },
+    {
+     "configuracion": "Fukuoka 8:00 llegando (501–515)",
+     "semillasProbadas": 15,
+     "conGiroForzado": 0,
+     "conGiroForzadoALaVista": 0
+    },
+    {
+     "configuracion": "Nara 8:00 llegando (501–515)",
+     "semillasProbadas": 15,
+     "conGiroForzado": 0,
+     "conGiroForzadoALaVista": 0
+    },
+    {
+     "configuracion": "Takayama 13:00 de paso a 40 km/h sin parar (501–515)",
+     "semillasProbadas": 15,
+     "conGiroForzado": 0,
+     "conGiroForzadoALaVista": 0
+    },
+    {
+     "configuracion": "Nagoya 13:00 de paso a 40 km/h sin parar (501–515)",
+     "semillasProbadas": 15,
+     "conGiroForzado": 0,
+     "conGiroForzadoALaVista": 0
+    },
+    {
+     "configuracion": "Takayama 13:00 de paso a 20 km/h sin parar (501–520)",
+     "semillasProbadas": 20,
+     "conGiroForzado": 0,
+     "conGiroForzadoALaVista": 0
+    },
+    {
+     "configuracion": "Nagoya 13:00 de paso a 20 km/h sin parar (501–520)",
+     "semillasProbadas": 20,
+     "conGiroForzado": 3,
+     "conGiroForzadoALaVista": 0
+    }
+   ],
+   "ficheroDeEscenas": "<scratch>/npc/final15/ciegas2/privado/escenas.json",
+   "comoSeHizo": "Solo hay 2 escenas, no 10. Gasté las 220 cargas de búsqueda y el giro forzado casi no sale en el juego de verdad: 10 cargas de 220 tienen alguno y solo 3 a la vista, todas en Kanazawa 13:00 y en el camino 1018.\n\n**Servidores.** Comparé con diff -rq contra un git archive nuevo las copias <scratch>/npc/final15/ciegas/base y <scratch>/npc/final15/ciegas/tree: son f724d6c y 1f57099 exactos, así que las serví tal cual en :5484 y :5485. La instrumentada es <scratch>/npc/final15/ciegas2/inst: git archive de 1f57099 más una sola línea en turnFile, justo antes del bucle del giro: if (again && boxed) (globalThis.__forced ||= []).push({id, run, pos, wx, wz}). Un diff contra git show lo confirma. Se sirvió en :5486. Comprobación por contenido con curl de /src/game/streetLife.ts: «boxed = false» sale 0 veces en :5484 y 1 en :5485 y :5486; «__forced» sale 0, 0 y 1.\n\n**Herramientas.** Están copiadas y adaptadas en <scratch>/npc/final15/ciegas2/privado/tools/:\n- cap2.mjs: modos forced, dump, buffers y frames.\n- b.js: añade el modo de paso a velocidad constante. Pasa por la estación en el segundo 30 de la captura.\n- vis.js: añade __Cpt, que da un punto por visto si cae dentro del parabrisas y tiene rayo libre a 0,15, 0,6 o 1,1 u sobre el suelo.\n- searchf.mjs, summ.py, dumpcmp.py, bufcmp.py y oldcmp.py.\n\nLas piezas de «mismos dados» son las mismas de antes. Cada carga hace 8 s de rodaje y 60 s de juego, y en cada paso de 0,5 s mira si __forced creció. Los giros del rodaje se anotan con t negativo.\n\n**Selección.** La búsqueda dio 3 semillas de Kanazawa 13:00 llegando con giro a la vista. La 530 queda fuera porque gira en el segundo 57,5. Elegidas: 503 (segundo 29,5, a 75 u) y 517 (segundo 20, a 75 u).\n\n**Lo que no sirvió.** Los 8 giros forzados de Nagoya (14:30 llegando y 13:00 a 20 km/h) caen todos en el camino 656 y quedan tapados por near-row-houses.\n\n**Comprobación con los árboles limpios.** Hice el volcado de __B.all() cada 0,5 s en :5484 y :5485. Los dos árboles son idénticos hasta el giro y distintos desde el mismo volcado del giro hasta el final. La 503 también la volqué en :5486 y da lo mismo que C1: la instrumentación no cambia nada.\n\n**Dónde está todo.**\n- Cargas: <scratch>/npc/final15/ciegas2/privado/search/\n- Comprobaciones: <scratch>/npc/final15/ciegas2/privado/check/\n- escenas.json lleva además la descartada y la lista de giros por configuración, con qué los tapa.",
+   "diferenciaDotonbori": "La diferencia no es de la gente ni del cambio de C1. Con un solo Chrome a la vez, los dos árboles pintan Dōtonbori 21:00 (parada, semilla 312) exactamente igual, byte a byte.\n\nQué medí, en el primer fotograma de la captura (tras run(480)) y en los dos árboles:\n\n- **Las dos mallas con aOffset de Passengers (700 instancias cada una):** position, uv, aOffset, aData, aMisc y aModel son idénticos, con la misma «version» de atributo.\n- **StreetLife:** los 78 arrays tipados (dir, kind, hold, kidTurnT, turnedT, rest, flip, grp…) y todos los escalares son idénticos.\n- **Hora:** la misma, 21,4.\n- **Giros forzados:** el árbol que sirve :5485 no lleva el contador __forced. La instrumentada no la pasé por Dōtonbori 312, así que no sé si hubo alguno en el rodaje. Sea como sea, el estado sale igual.\n- **Fotogramas:** f000 es idéntico byte a byte entre árboles, también con las mallas de la gente ocultas. También son idénticos f022 y f061 (t=11 y t=30,5).\n\nDe dónde salía la diferencia, por píxeles:\n\n- El zoom-1 (t=11) y el cine (t=30,5) del material anterior son recortes 76×57 de x 815 y 553, ampliados ×5 sin suavizar, que pisan la zona de la diferencia. Se pueden comparar al píxel, quitando la franja de la etiqueta.\n- Mis fotogramas de BASE y de C1 coinciden con los recortes antiguos de X (que era C1) en 0 píxeles distintos.\n- Los antiguos de Y (BASE) se apartan de X y de mis dos renders en 82 y 76 píxeles, siempre de 1 nivel.\n- Conclusión: lo anómalo era el render antiguo de BASE, no el árbol.\n\nLa causa exacta no la he podido comprobar. Hipótesis: las condiciones de aquella captura. La cola antigua tenía dos Chrome en paralelo, y en las dos tandas (raw y raw2, con los puertos cambiados) C1 arrancó primero y BASE después, compartiendo GPU. Eso explicaría que cada lado se repitiera exacto y aun así difiriera del otro, por ejemplo por cómo se compilaron los shaders en el segundo proceso. No la verifiqué porque las reglas solo permiten un Chrome a la vez. Para las capturas finales: un Chrome cada vez, o alternar qué árbol arranca primero.",
+   "limpieza": "- Paré los tres servidores por su pid: los npx 33639, 33641 y 33643 y los node que escuchaban, 33724, 33709 y 33729.\n- lsof sobre 5484, 5485, 5486, 9895 y 9896 en LISTEN no devuelve nada (rc 1).\n- pgrep de chrome-headless-shell, de remote-debugging-port=989x y de las carpetas servidas no devuelve nada (rc 1). Cada Chrome lo cerró su propio cap2.mjs por pid.\n- Borré los perfiles de Chrome. ciegas2 ocupa 105 MB.\n- No toqué <repo> ni sus worktrees, salvo la caché node_modules/.vite, que vite usa a través del enlace node_modules (igual que en la mirada anterior).\n- No dejé nada en /tmp ni hice commits.\n- Las carpetas base y tree de la mirada anterior siguen en su sitio, sin cambios.",
+   "problemas": [
+    "Me quedé en 2 escenas de las 10 pedidas: gasté las 220 cargas y el giro forzado a la vista solo sale en Kanazawa 13:00 llegando (3 de 30 semillas, todas en el camino 1018, a unas 75 u), y el tope es 3 por estación y hora. De la 530 descarto el giro porque cae en el segundo 57,5.",
+    "En el resto de configuraciones el arreglo casi no actúa o no se ve. Takayama 13:00 da 0 de 90 semillas en llegada, parada y paso a 20 y 40 km/h. Las réplicas de node lo encontraban allí con las semillas 6113, 6388 y 7276; aquí ninguna de las 501–520 lo da. Nagoya da 5 de 70 semillas con giro forzado, todas en el camino 656 y tapadas por near-row-houses. Susukino 16:00, Fukuoka 8:00 y Nara 8:00 dan 0.",
+    "En las dos escenas elegidas el punto del giro solo tiene libre el rayo a 1,1 u; a 0,15 y 0,6 u lo tapa veg-corridor. Los niños de la fila sí salen en __Cvis por la cabeza o la cintura. La visibilidad se mide al final del paso de 0,5 s en que ocurre el giro, no en el instante exacto.",
+    "El modo de paso a velocidad constante lo añadí yo en b.js (llega a la estación en el segundo 30 de la captura). Las tasas de llegada usan la frenada de siempre de la herramienta: 30 km/h durante el rodaje y frenada de 20 s.",
+    "La causa última de la diferencia de Dōtonbori (dos Chrome en paralelo, con BASE arrancando siempre el segundo) es una hipótesis sin probar: las reglas prohíben dos Chrome a la vez."
+   ]
+  }
+ },
+ "candidato_con_los_juegos_16101_y_17101": {
+  "resumen": "v15c-c1. Medí C1 (1f57099) con los juegos 16101–16160 y 17101–17160: flipsP en las 12 estaciones × 8/13/16/21 h × 0/20/40 km/h, más esckQ con 1001–1012 y 1101–1112. Usé las herramientas del compañero sin cambios, copiadas a <scratch>/npc/final15/v15c-c1/tools/, y sus salidas de BASE y C1b. El flipsP de C1 en Susukino no lo volví a lanzar: tomé el suyo, que es la misma herramienta sobre el mismo commit.\n\nComprobaciones del montaje:\n- Control de BASE: Takayama con el juego 17101, relanzado con mi árbol, da un fichero byte a byte idéntico al del compañero (cmp sin diferencias).\n- Mi recuento (tools/vsumC.py) reproduce las cifras de C1 ya juzgadas: 58→22, 68→16, 12→2, 13→0 y 0/27, 0/27.\n\nUnidad de recuento: END, más un STUCK solo cuando su caso+slot no tiene END. «≥ 2 s» y «> 5 s» son SEGUIDOS a la vista.\n\nResultados por juego nuevo:\n- **16101:** BASE 53 → C1 19 (36 %) en ≥ 2 s, y 14 → 2 (14 %) en > 5 s. Hay 1 nuevo frente a 25 perdidos.\n- **17101:** BASE 55 → C1 21 (38 %) en ≥ 2 s, y 3 → 2 (67 %) en > 5 s. Hay 0 nuevos frente a 21 perdidos.\n\nEn 17101 la cláusula de > 5 s no se cumple juego a juego (2 de 3). Los dos que quedan son exactamente los dos de BASE que el arreglo no toca: Ginza 1967 (6,3 s) y Shinsekai 944 (7,1 s). El tercero de BASE (Susukino 264, 5,6 s) desaparece. C1b en ese juego tiene 6, por los cuatro episodios nuevos del camino 264 de Susukino; C1 no tiene ninguno de esos cuatro.\n\nAcumulado de los cuatro juegos (14101, 15101, 16101, 17101):\n- ≥ 2 s seguidos a la vista: BASE 234 → C1 78 (33 %).\n- > 5 s seguidos a la vista: BASE 42 → C1 6 (14 %).\n- Nuevos frente a perdidos: 1 / 100.\n\nSe cumplen las tres condiciones fijadas: ≤ 50 % de BASE en ≥ 2 s, ≤ 50 % en > 5 s, y nuevos ≤ un tercio de los perdidos.\n\nesckQ de C1:\n- Muestras adulto–niño bajo kidRoom (0,95): 740 frente a 718 de BASE con 1001–1012 (+3,1 %), y 881 frente a 841 con 1101–1112 (+4,8 %).\n- Bajo 0,9: 0 en los tres árboles.\n- Aparecer/irse a la vista: 0:0 en los tres.\n- Pares de adultos ≥ 5 s ACUMULADOS: 33 → 22 y 41 → 26. Ninguna estación sube frente a BASE.\n\nAl terminar borré los árboles; pgrep no encuentra ningún proceso mío.",
+  "cifras": [
+   {
+    "punto": "episodios ≥ 2 s SEGUIDOS a la vista (unidad END + STUCK sin END)",
+    "juego": "16101–16160",
+    "base": "53",
+    "c1": "19 (36 %)",
+    "c1b": "22",
+    "nota": "Todas las líneas, vistas o no: base 67, c1 32, c1b 35. Agrupado por caso+camino, a la vista: 40 / 16 / 18. Líneas en bruto: base END 61 (47 a la vista) y STUCK 57 (49); c1 END 26 (13) y STUCK 22 (15)."
+   },
+   {
+    "punto": "episodios > 5 s SEGUIDOS a la vista",
+    "juego": "16101–16160",
+    "base": "14",
+    "c1": "2 (14 %)",
+    "c1b": "5",
+    "nota": "Los dos de C1 también están en BASE: Shinsekai 16 h/40 km/h, juego 16105, camino 944 (END 10,8 s), y Kawasaki 13 h/20 km/h, juego 16146, camino 722 (END 5,8 s). En BASE, 12 de los 14 son Takayama 1018."
+   },
+   {
+    "punto": "nuevos de C1 / perdidos frente a BASE (a la vista, clave tipo+caso+camino; igual sin tipo)",
+    "juego": "16101–16160",
+    "base": "-",
+    "c1": "1 nuevo (0 de > 5 s) / 25 perdidos (11 de > 5 s)",
+    "c1b": "3 nuevos (2 de > 5 s) / 25 perdidos",
+    "nota": "El nuevo de C1 también está en C1b (detalle en «nuevos»)."
+   },
+   {
+    "punto": "lanzaderas / giros de fila vistos / filas con un regiro rápido vistas / kQuick5Seen",
+    "juego": "16101–16160",
+    "base": "0 / 4918 / 1 / 3",
+    "c1": "0 / 5103 / 14 / 47",
+    "c1b": "0 / 5099 / 13 / 44",
+    "nota": "Filas con dos regiros rápidos: 0 en los tres árboles."
+   },
+   {
+    "punto": "atasco (STUCK) más largo",
+    "juego": "16101–16160",
+    "base": "14,6 s, Takayama 13 h/20, juego 16126, camino 1018",
+    "c1": "10,7 s, Shinsekai 16 h/40, juego 16105, camino 944, a la vista, fuente 4581+5355",
+    "c1b": "10,7 s, el mismo",
+    "nota": "El caso de C1 ya está en BASE: es el mismo episodio END de 10,8 s de Shinsekai 944."
+   },
+   {
+    "punto": "episodios ≥ 2 s SEGUIDOS a la vista",
+    "juego": "17101–17160",
+    "base": "55",
+    "c1": "21 (38 %)",
+    "c1b": "28",
+    "nota": "Todas las líneas, vistas o no: base 64, c1 30, c1b 37. Agrupado por caso+camino, a la vista: 40 / 19 / 23. Líneas en bruto de c1: END 23 (15 a la vista), STUCK 17 (14)."
+   },
+   {
+    "punto": "episodios > 5 s SEGUIDOS a la vista",
+    "juego": "17101–17160",
+    "base": "3",
+    "c1": "2 (67 %: no cumple el 50 % en este juego por separado)",
+    "c1b": "6",
+    "nota": "Los dos de C1 son los mismos de BASE: Shinsekai 16 h/40, juego 17144, camino 944 (STUCK 7,1 s), y Ginza 16 h/20, juego 17137, camino 1967 (STUCK 6,3 s); en los dos la fuente del giro es la de los niños esperando. C1 pierde el de Susukino 264 (5,6 s). C1b añade tres de > 5 s en Susukino 264 que C1 no tiene."
+   },
+   {
+    "punto": "nuevos de C1 / perdidos frente a BASE",
+    "juego": "17101–17160",
+    "base": "-",
+    "c1": "0 nuevos / 21 perdidos (1 de > 5 s)",
+    "c1b": "4 nuevos (3 de > 5 s, todos de Susukino 264) / 21 perdidos",
+    "nota": ""
+   },
+   {
+    "punto": "lanzaderas / giros de fila vistos / filas con un regiro rápido vistas / kQuick5Seen",
+    "juego": "17101–17160",
+    "base": "0 / 4921 / 3 / 9",
+    "c1": "0 / 5095 / 23 / 81",
+    "c1b": "0 / 5093 / 23 / 81",
+    "nota": "Filas con dos regiros rápidos: 0 en los tres árboles."
+   },
+   {
+    "punto": "atasco (STUCK) más largo",
+    "juego": "17101–17160",
+    "base": "14,1 s, Susukino 8 h/20, juego 17146, camino 264",
+    "c1": "7,1 s, Shinsekai 16 h/40, juego 17144, camino 944, a la vista",
+    "c1b": "7,1 s, el mismo (su episodio más largo de cualquier tipo es un END de 13,6 s en Susukino 264)",
+    "nota": "El END más largo de C1 dura 4,8 s (Shinsekai 13 h/40)."
+   },
+   {
+    "punto": "control del montaje: BASE Takayama relanzado",
+    "juego": "17101–17160",
+    "base": "fichero idéntico byte a byte al del compañero",
+    "c1": "-",
+    "nota": "Además, vsumC.py reproduce 58→22, 68→16, 12→2, 13→0 y 0/27 de 14101/15101."
+   },
+   {
+    "punto": "esckQ: muestras adulto–niño < kidRoom (0,95) / < 0,9 / aparecer:irse a la vista",
+    "juego": "1001–1012",
+    "base": "718 / 0 / 0:0",
+    "c1": "740 / 0 / 0:0",
+    "c1b": "740 / 0 / 0:0",
+    "nota": "La diferencia está en Susukino (341 → 363). Las demás estaciones quedan igual. Distancia mínima adulto–niño: 0,921 en los tres."
+   },
+   {
+    "punto": "esckQ: pares de adultos ≥ 5 s ACUMULADOS (y cuántos con racha > 5 s SEGUIDA)",
+    "juego": "1001–1012",
+    "base": "33 (18)",
+    "c1": "22 (13)",
+    "c1b": "23 (14)",
+    "nota": "Por estación, base → c1: Takayama 12 → 2, Susukino 6 → 5, Kawasaki 3 → 3 (c1b 4), Nagoya 4 → 4, Ginza 3 → 3, Fukuoka 2 → 2, Yokohama 2 → 2, Shinsekai 1 → 1, y 0 en las demás. Ninguna estación sube."
+   },
+   {
+    "punto": "esckQ: muestras adulto–niño < kidRoom (0,95) / < 0,9 / aparecer:irse a la vista",
+    "juego": "1101–1112",
+    "base": "841 / 0 / 0:0",
+    "c1": "881 / 0 / 0:0",
+    "c1b": "876 / 0 / 0:0",
+    "nota": "La diferencia está en Yokohama (499 → 539). Distancia mínima: 0,92 en los tres."
+   },
+   {
+    "punto": "esckQ: pares de adultos ≥ 5 s ACUMULADOS (y cuántos con racha > 5 s SEGUIDA)",
+    "juego": "1101–1112",
+    "base": "41 (24)",
+    "c1": "26 (19)",
+    "c1b": "26 (19)",
+    "nota": "Por estación, base → c1: Susukino 11 → 7, Takayama 9 → 0, Fukuoka 7 → 7, Nagoya 5 → 5, Yokohama 3 → 3, Ginza 2 → 2, Kawasaki 2 → 1, Shinsekai 1 → 0, Tokio 1 → 1, y 0 en las demás. Ninguna estación sube."
+   }
+  ],
+  "acumulado": "Juegos 14101, 15101, 16101 y 17101 juntos (12 estaciones × 4 horas × 3 velocidades × 60 semillas cada uno; unidad END + STUCK sin END; a la vista).\n\n- **≥ 2 s SEGUIDOS:** BASE 58+68+53+55 = 234; C1 22+16+19+21 = 78, el 33 % de BASE. Cumple el ≤ 50 %.\n- **> 5 s SEGUIDOS:** BASE 12+13+14+3 = 42; C1 2+0+2+2 = 6, el 14 % de BASE. Cumple el ≤ 50 %.\n- **Nuevos frente a perdidos** (clave tipo+caso+camino; da lo mismo sin el tipo): C1 tiene 0+0+1+0 = 1 nuevo y pierde 27+27+25+21 = 100 episodios. De los perdidos, 8+8+11+1 = 28 duraban más de 5 s; el único nuevo dura 3,0 s. Cumple «nuevos ≤ un tercio de los perdidos» (1 frente al tope de 33).\n\nCon la lectura fijada, C1 cumple las tres condiciones con los cuatro juegos juntos.\n\nPor separado, en 17101 la de > 5 s no se cumple (2 de 3, el 67 %). Los dos supervivientes son Ginza 1967 y Shinsekai 944, ya presentes en BASE con la misma duración.\n\nLanzaderas: 0 en los cuatro juegos y en los dos árboles. Lo que sube con C1 son las filas con un regiro rápido visto: BASE 5+2+1+3 = 11 frente a C1 27+12+14+23 = 76. Filas con dos regiros rápidos: 0 en ambos.\n\nAtasco (STUCK) más largo de C1 en los cuatro juegos: 11,2 s, Fukuoka 8 h/20 km/h, juego 14106, camino 826, a la vista. También está en BASE, porque ese juego no tiene nuevos.",
+  "nuevos": [
+   {
+    "caso": "Kawasaki 13 h, 20 km/h, juego 16141, camino 1923, slot 31 (juego 16101–16160)",
+    "duracion": "3,0 s SEGUIDOS (STUCK)",
+    "aLaVista": "sí",
+    "queEs": "Adulto parado en la posición 9,94, junto a un extremo de su camino, que gira varias veces. La única fuente de los giros es la línea 4581: el giro normal de un adulto al llegar al final del camino, no el de esperar a niños. BASE no tiene ningún episodio en ese caso. C1b tiene el mismo episodio con la misma duración. No supera los 5 s."
+   }
+  ],
+  "incidencias": [
+   "La primera lista de trabajos salió mal: zsh no partió la lista de estaciones y quedaron 7 líneas en vez de 47. Paré por su pid el lanzador 64645 y sus dos node (64652 y 64656) a los pocos segundos, borré los .tmp a medias y relancé la lista buena (lanzador 65608). Ninguna salida de esa primera tanda entra en las cifras.",
+   "La carga de la máquina subió a 220–320 durante el barrido, por el render del dueño. Mantuve como mucho dos node a la vez con nice -n 15. Los 47 trabajos terminaron con rc=0.",
+   "El encargo dice «esck4», pero las cifras de BASE y C1b del compañero (out/k4-*) salieron de esckQ.ts. Es esck4 más los eventos __T y la línea PAIR; la medida adulto–niño, aparecer/irse y pares es la misma. Usé esckQ sobre un árbol C1 instrumentado con instrX.py (tipo c1), como hizo él con base-t y c1b-t, para que las cifras sean comparables.",
+   "El flipsP de C1 en Susukino (los dos juegos) no lo relancé: es la salida del compañero en v15c-barrido/out/flips/c1-susukino-*, con la misma herramienta y el mismo commit 1f57099. Está copiada en mi carpeta out/flips.",
+   "Los árboles base-i, c1-i y c1-t (git archive de f724d6c y 1f57099, con el enlace a node_modules) están borrados. pgrep -f v15c-c1 y pgrep -f jobsX.py no devuelven nada.",
+   "Salidas: <scratch>/npc/final15/v15c-c1/out/sum-flips-16101-16160.txt, <scratch>/npc/final15/v15c-c1/out/sum-flips-17101-17160.txt, <scratch>/npc/final15/v15c-c1/out/sum-flips-14101-14160.txt, <scratch>/npc/final15/v15c-c1/out/sum-flips-15101-15160.txt, <scratch>/npc/final15/v15c-c1/out/sum-k4-1001-1012.txt y <scratch>/npc/final15/v15c-c1/out/sum-k4-1101-1112.txt. Los dos de 14101 y 15101 son el recuento de los ficheros del compañero en v15b-barrido."
+  ],
+  "noMedido": [
+   "Nada del encargo quedó sin medir.",
+   "No volví a medir BASE ni C1b, salvo el control de BASE en Takayama con el juego 17101. Sus cifras son las del compañero.",
+   "No miré a ojo ni con capturas el episodio nuevo de Kawasaki 1923. Su descripción sale solo de la fuente de giro que registra el instrumentado (línea 4581) y de su posición (9,94)."
+  ],
+  "procesosParados": true
+ },
+ "_nota": "Lo que devolvió cada agente de medida, tal cual (rutas abreviadas). C1 = 1f57099; C1b = e2b0fd9; BASE = f724d6c. Réplicas en node con el plan real salvo el explorador de escenas, que usa el juego en un Chrome sin pantalla. «V15_extremo_ultimo_esceptico_59b8dd8» es el veredicto del último escéptico de medidas sobre la primera rama (rc/npc-v15-extremo), con semillas nuevas.",
+ "V15_extremo_ultimo_esceptico_59b8dd8": {
+  "veredicto": "no cumple",
+  "resumen": "Con semillas nuevas, la punta 59b8dd8 incumple dos puntos de la regla. Los dos fallos vienen de la regla R-A (a7bb867).\n\n(1) A3: en Kōyasan 13:00 con la cabina parada (12101–12400), las paradas vistas bajan a 0,976 de las de f724d6c (4382→4278); el mínimo es 0,98. El árbol 786ae92, que no tiene R-A, da 4302 y 4382, idéntico a lo publicado.\n\n(2) B2: el barrido de flips da episodios nuevos de sobra, 7 (11101–11160) y 6 (12101–12160), cuando el tope es 3 por juego. Uno de ellos es justo lo que B2 prohíbe. Es el vaivén noRoom+final en Kamakura 13:00 a 20 km/h, semilla 11129, slot 73, camino 1794 (pos 0). Dura 5,8 s SEGUIDOS a la vista, con giros desde el final (línea instrumentada 4587) y desde la rama still de noRoom (5361), ante una fila en reposo. Aparece con a7bb867: 786ae92 no lo tiene.\n\nLo demás se cumple:\n- A1a: 0 casos en 11101, 12101, 6101 y 7101 (f724d6c: 8, 3, 3 y 4).\n- A2: ningún aumento de pares ≥ 5 s ACUMULADOS.\n- B1: los vistos bajan de 76 a 22 y de 64 a 17.\n- B3: el total adulto–niño baja (2418→880) y el mínimo global sube de 0,265 a 0,349. En el juego 501–512, sin embargo, el mínimo baja de 0,903 a 0,791.\n- A7: ninguna lanzadera.\n- Aparecer/irse a la vista: 0:0.\n\nNo he medido A4 (trazas con la vida apagada) ni A5 (batería).",
+  "regla": [
+   {
+    "punto": "A1a",
+    "cumple": "sí",
+    "cifra": "RUN2 caminante–plantado > 2 s SEGUIDOS en el 1018, Takayama 13:00 a 40 km/h: f724d6c 8 / 3 / 3 / 4 (11101, 12101, 6101, 7101) → árbol 0 / 0 / 0 / 0"
+   },
+   {
+    "punto": "A2",
+    "cumple": "sí",
+    "cifra": "Pares ≥ 5 s ACUMULADOS (11101 / 12101). Takayama a 20 km/h: 44→10 y 23→6. Takayama a 40 km/h: 11→0 y 4→0. Kanazawa: 1→0 y 0→0. Tokio y Nagoya 8:00: 1→1 y 0→0. El resto, 0→0."
+   },
+   {
+    "punto": "A3",
+    "cumple": "NO",
+    "cifra": "Paradas vistas en Kōyasan 13:00 con la cabina parada: 0,993 (11101) y 0,976 (12101; 4382→4278) < 0,98. El árbol sin R-A (786ae92) da 4302 y 4382, como lo publicado. El resto está entre 0,989 y 1,006. Cruces: máximo +1,4 % (Kōyasan 11101), dentro del tope."
+   },
+   {
+    "punto": "A4",
+    "cumple": "parcial (no medido entero)",
+    "cifra": "Aparecer/irse a la vista 0:0 en todas las configuraciones de escH y esck4. El diff f724d6c..59b8dd8 solo toca streetLife.ts y dos tests (lo he comprobado con git diff --stat). Las trazas con la vida apagada y con solo niños NO las he ejecutado."
+   },
+   {
+    "punto": "A5",
+    "cumple": "no comprobado",
+    "cifra": "No he ejecutado tsc, npm test, npcSweeps ni doubleFields."
+   },
+   {
+    "punto": "A6'",
+    "cumple": "sí en la forma",
+    "cifra": "Dos reglas adicionales (R-A y R-C), cada una con su commit y su test (lo he leído en el diff; los tests no los he ejecutado)."
+   },
+   {
+    "punto": "A7",
+    "cumple": "sí",
+    "cifra": "Filas con dos regiros rápidos (< 5 s) en un mismo caso: 0 y 0. Lanzaderas: 0 y 0. Filas con un regiro rápido visto: 2→19 y 4→18."
+   },
+   {
+    "punto": "B1",
+    "cumple": "sí",
+    "cifra": "Episodios ≥ 2 s SEGUIDOS a la vista, con la unidad del detector: 76→22 (11101) y 64→17 (12101). Por caso y camino: 47→22 y 41→16. Siempre ≤ la mitad."
+   },
+   {
+    "punto": "B2",
+    "cumple": "NO",
+    "cifra": "Episodios nuevos en el barrido de flips: 7 (11101) y 6 (12101), por encima del tope de 3. Uno dura más de 5 s SEGUIDOS (Kamakura 11129, 5,8 s) y es el vaivén noRoom+final, que la regla prohíbe. Pares > 2 s SEGUIDOS nuevos en las diez configuraciones × 300: 0 y 0."
+   },
+   {
+    "punto": "B3",
+    "cumple": "sí (global), con salvedad",
+    "cifra": "Muestras < 0,95: 654→249 (81–92), 877→250 (401–412) y 887→381 (501–512). Mínimo global: 0,265→0,349. En el juego 501–512 el mínimo baja de 0,903 a 0,791 (Nagoya 8,2 h a 40 km/h, semilla 505, adulto 7 de un grupo retenido y niño 2, camino 1086; en f724d6c la misma pareja queda a 0,903)."
+   }
+  ],
+  "nuevos": [
+   {
+    "caso": "Kamakura 13:00, 20 km/h, semilla 11129, slot 73, camino 1794, pos 0 (extremo lo)",
+    "duracion": "5,8 s SEGUIDOS a la vista (END 5,8 / STUCK 5,7)",
+    "mecanismo": "Vaivén noRoom+final. Delante, en su camino (pos ≈ 1,02), descansa la fila g9 (kind STAND, rest 1). La rama still de noRoom lo gira (dir@5361) y el final lo devuelve (dir@4587): dos giros por fotograma y paso neto cero. En la traza hay 423 giros por 5361 entre los 33,7 y los 64,4 s. No está en 786ae92; sí está en a7bb867, así que lo trae R-A.",
+    "semillaPublicada": "Mecanismo publicado: Kamakura 13:00, 20 km/h, semilla 11145, slot 36, camino 1154, 2,5 s (no visto). Visto: Susukino 8:00, 20 km/h, semilla 11115, slot 23, camino 264, 7,9 s. Pero la regla lo prohíbe expresamente y pasa de 5 s.",
+    "esVaivenOLanzadera": true
+   },
+   {
+    "caso": "Fukuoka 13:00, 20 km/h, semilla 11107, slot 60, camino 826, pos 0,05",
+    "duracion": "2,0–2,2 s SEGUIDOS a la vista",
+    "mecanismo": "Vaivén del final detrás de un líder (R-B): 111 giros en 4587; passBy lo deja en el final con un líder (5 y 31).",
+    "semillaPublicada": "Fukuoka 8:00, 20 km/h, semilla 11153, slot 41, camino 823, 2,8 s (trazado: 159 giros en 4581, líder 28)",
+    "esVaivenOLanzadera": false
+   },
+   {
+    "caso": "Nagoya 13:00, 20 km/h, semilla 11129, slot 107, camino 1087, pos 19,95",
+    "duracion": "2,5 s SEGUIDOS a la vista",
+    "mecanismo": "R-B: 143 giros en 4587 con los líderes 48 y 58",
+    "semillaPublicada": "Fukuoka 8:00, 20 km/h, 11153, slot 41",
+    "esVaivenOLanzadera": false
+   },
+   {
+    "caso": "Nagoya 16:00, 20 km/h, semilla 11147, slot 106, camino 1274, pos 5,95",
+    "duracion": "2,4–2,5 s SEGUIDOS a la vista",
+    "mecanismo": "R-B: 137 giros en 4587 con el líder 97",
+    "semillaPublicada": "Fukuoka 8:00, 20 km/h, 11153, slot 41",
+    "esVaivenOLanzadera": false
+   },
+   {
+    "caso": "Susukino 21:00, 20 km/h, semilla 11160, slot 41, camino 817, pos 22,95",
+    "duracion": "3,0 s SEGUIDOS a la vista",
+    "mecanismo": "R-B: 171 giros en 4587 con el líder 3",
+    "semillaPublicada": "Fukuoka 8:00, 20 km/h, 11153, slot 41",
+    "esVaivenOLanzadera": false
+   },
+   {
+    "caso": "Nagoya 13:00, 40 km/h, semilla 12122, slot 46, camino 1086, pos 24,94",
+    "duracion": "2,3–2,4 s SEGUIDOS, no visto",
+    "mecanismo": "R-B: 131 giros en 4587 con los líderes 30, 42 y 55",
+    "semillaPublicada": "Fukuoka 8:00, 20 km/h, 11153, slot 41",
+    "esVaivenOLanzadera": false
+   },
+   {
+    "caso": "Nagoya 16:00, 40 km/h, semilla 12102, slot 74, camino 52, pos 20,95",
+    "duracion": "3,2–3,3 s SEGUIDOS a la vista",
+    "mecanismo": "R-B: 185 giros en 4587 con el líder 85",
+    "semillaPublicada": "Fukuoka 8:00, 20 km/h, 11153, slot 41",
+    "esVaivenOLanzadera": false
+   },
+   {
+    "caso": "Nagoya 21:00, 20 km/h, semilla 12157, slot 98, camino 1088, pos 0",
+    "duracion": "2,2 s SEGUIDOS a la vista",
+    "mecanismo": "R-B: 126 giros en 4587 con los líderes 54, 36 y 83",
+    "semillaPublicada": "Fukuoka 8:00, 20 km/h, 11153, slot 41",
+    "esVaivenOLanzadera": false
+   },
+   {
+    "caso": "Nagoya 13:00, 20 km/h, semilla 11131, slot 80, camino 1087, pos 0,06",
+    "duracion": "2,3 s SEGUIDOS a la vista",
+    "mecanismo": "Espera de pie en el final (END) de cara al líder 117, que acaba de girar allí; un solo giro",
+    "semillaPublicada": "Fukuoka 13:00, 40 km/h, semilla 11123, slot 83, camino 826, 2,2 s (trazado: un giro en 4581, líder 82)",
+    "esVaivenOLanzadera": false
+   },
+   {
+    "caso": "Nagoya 21:00, 40 km/h, semilla 11154, slot 28, camino 1086, pos 24,94",
+    "duracion": "3,4 s SEGUIDOS a la vista",
+    "mecanismo": "END de pie tras el líder 15 (y el 52); un giro",
+    "semillaPublicada": "Fukuoka 13:00, 40 km/h, 11123, slot 83",
+    "esVaivenOLanzadera": false
+   },
+   {
+    "caso": "Kamakura 13:00, 40 km/h, semilla 12135, slot 51, camino 388, pos 4,95",
+    "duracion": "2,1 s SEGUIDOS a la vista",
+    "mecanismo": "END de pie tras los líderes 75 y 69; un giro",
+    "semillaPublicada": "Fukuoka 13:00, 40 km/h, 11123, slot 83",
+    "esVaivenOLanzadera": false
+   },
+   {
+    "caso": "Nagoya 13:00, 20 km/h, semilla 12155, slot 65, camino 1087, pos 19,94",
+    "duracion": "2,2 s SEGUIDOS a la vista",
+    "mecanismo": "END de pie tras los líderes 70, 75 y 57; un giro",
+    "semillaPublicada": "Fukuoka 13:00, 40 km/h, 11123, slot 83",
+    "esVaivenOLanzadera": false
+   },
+   {
+    "caso": "Nagoya 16:00, 40 km/h, semilla 12116, slot 56, camino 1086, pos 24,94",
+    "duracion": "4,1–4,2 s SEGUIDOS a la vista",
+    "mecanismo": "END tras el líder 12 (240 fotogramas), con 31 giros en 4587 intercalados: mezcla de espera y vaivén R-B",
+    "semillaPublicada": "Fukuoka 13:00, 40 km/h, 11123, slot 83 / Fukuoka 8:00, 20 km/h, 11153, slot 41",
+    "esVaivenOLanzadera": false
+   }
+  ],
+  "hallazgos": [
+   {
+    "gravedad": "grave",
+    "titulo": "B2: vaivén noRoom+final nuevo de 5,8 s SEGUIDOS a la vista, traído por R-A",
+    "donde": "src/game/streetLife.ts, noRoom (rama still) + final de step; aparece con a7bb867 (comingThrough)",
+    "evidencia": "Kamakura 13:00, 20 km/h, semilla 11129, slot 73, camino 1794. Detector: END 5,8 s y STUCK 5,7 s, vistos, con fuentes 4587+5361. La traza out/tr-kamakura-11129-73.txt.gz da 423 giros por noRoom-still y 425 por el final, ante la fila g9 en reposo a pos ≈ 1,02. Tres árboles con flipsP: f724d6c y 786ae92 no tienen el episodio; a7bb867 y 59b8dd8 sí.",
+    "arreglo": "La regla prohíbe este episodio. Según la regla de esta ronda, la rama se aparca; no toca relajar nada."
+   },
+   {
+    "gravedad": "grave",
+    "titulo": "B2: episodios nuevos por encima del tope (7 y 6 frente a 3)",
+    "donde": "Barrido flipsP de 12 estaciones × 8/13/16/21 h × 0/20/40 km/h × 60 semillas",
+    "evidencia": "Juego 11101–11160: 7 nuevos (7 vistos). Juego 12101–12160: 6 nuevos (5 vistos). Salvo el de Kamakura 11129, son el vaivén del final de R-B o esperas END tras un líder, dos mecanismos que también salen en f724d6c (Fukuoka 8:00, 20 km/h, 11153 slot 41; Fukuoka 13:00, 40 km/h, 11123 slot 83).",
+    "arreglo": "No es arreglable dentro de A6' sin otra regla; se declara."
+   },
+   {
+    "gravedad": "grave",
+    "titulo": "A3: paradas vistas en Kōyasan por debajo de 0,98",
+    "donde": "comingThrough (a7bb867)",
+    "evidencia": "Kōyasan 13:00, cabina parada, 12101–12400: stopsSeen 4382→4278 = 0,976; en 11101 da 0,993. Con 786ae92 (sin R-A) sale 4382 y 4302, idéntico a lo publicado. Las paradas con lado libre bajan (stops 6211→6092 mientras stopsNoSide sube 5659→5674): R-A cancela paradas donde sí hay lado libre.",
+    "arreglo": "Ninguno en esta ronda: es el precio de R-A, y la regla no permite relajar el umbral."
+   },
+   {
+    "gravedad": "menor",
+    "titulo": "B3: el mínimo adulto–niño baja dentro del juego 501–512",
+    "donde": "esck4, Nagoya 8,2 h a 40 km/h, semilla 505, camino 1086",
+    "evidencia": "El mínimo baja de 0,903 a 0,791 (adulto 7 de un grupo con hold 1 y aside 0,08; niño 2 de la fila 9). El mínimo global de los tres juegos sube de 0,265 a 0,349, así que B3 se cumple tal como está escrito.",
+    "arreglo": "Declararlo; no está trazado."
+   },
+   {
+    "gravedad": "declarar",
+    "titulo": "Regiros rápidos sueltos de fila: unas cinco a nueve veces más",
+    "donde": "turnFile (b0b03e1: kidTurnT = turnAgain con boxed)",
+    "evidencia": "Filas con un regiro < 5 s visto: 2→19 (11101) y 4→18 (12101); kQuick5Seen por niño: 5→62 y 8→58. Ninguna fila con dos seguidos.",
+    "arreglo": "Declararlo como precio."
+   }
+  ],
+  "medidas": [
+   {
+    "que": "A1a: RUN2 > 2 s SEGUIDOS en el 1018, Takayama 13:00 a 40 km/h",
+    "semillas": "11101–11400, 12101–12400, 6101–6400, 7101–7400",
+    "base": "8 / 3 / 3 / 4 casos",
+    "arbol": "0 / 0 / 0 / 0"
+   },
+   {
+    "que": "A2: pares ≥ 5 s ACUMULADOS en las diez configuraciones",
+    "semillas": "11101–11400 / 12101–12400",
+    "base": "Takayama a 20 km/h 44 / 23; a 40 km/h 11 / 4; Kanazawa 1 / 0; Tokio 8:00 1 / 0; Nagoya 8:00 1 / 0; el resto 0",
+    "arbol": "10 / 6; 0 / 0; 0 / 0; 1 / 0; 1 / 0; el resto 0"
+   },
+   {
+    "que": "A3: paradas vistas (proporción) y tiempo de cruces",
+    "semillas": "11101–11400 / 12101–12400",
+    "base": "1,000",
+    "arbol": "Paradas: Kōyasan 0,993 / 0,976 (falla); Takayama a 40 km/h 0,999 / 0,989; el resto entre 0,993 y 1,006. Cruces: máximo +1,4 % (Kōyasan 11101); Takayama a 20 km/h −55,6 % / −31,4 %"
+   },
+   {
+    "que": "A3, atribución: Kōyasan 13:00 con 786ae92 (sin R-A)",
+    "semillas": "11101–11400 / 12101–12400",
+    "base": "stopsSeen 4302 / 4382",
+    "arbol": "786ae92: 4302 / 4382 (igual que la base); 59b8dd8: 4273 / 4278"
+   },
+   {
+    "que": "B1: episodios de atasco o final ≥ 2 s SEGUIDOS a la vista (unidad del detector)",
+    "semillas": "11101–11160 / 12101–12160 (8.640 casos cada juego)",
+    "base": "89 (76 vistos) / 77 (64 vistos); por caso y camino 60 (47) / 53 (41)",
+    "arbol": "32 (22) / 29 (17); por caso y camino 32 (22) / 26 (16)"
+   },
+   {
+    "que": "B2: episodios nuevos (mismo caso y camino) y pares > 2 s SEGUIDOS nuevos",
+    "semillas": "Flips 11101–11160 / 12101–12160; diez configuraciones × 300 (11101 y 12101)",
+    "base": "—",
+    "arbol": "Flips: 7 (7 vistos, uno > 5 s) / 6 (5 vistos). Pares nuevos: 0 / 0"
+   },
+   {
+    "que": "B3: muestras adulto–niño < 0,95 y mínimo (esck4, 12 estaciones × 5 horas × 3 velocidades)",
+    "semillas": "81–92 / 401–412 / 501–512",
+    "base": "654 / 877 / 887; mínimo 0,92 / 0,265 / 0,903",
+    "arbol": "249 / 250 / 381; mínimo 0,92 / 0,349 / 0,791"
+   },
+   {
+    "que": "A7: giros de fila (por fila)",
+    "semillas": "11101–11160 / 12101–12160",
+    "base": "Giros vistos 5025 / 5013; filas con un regiro rápido visto 2 / 4; con dos, 0 / 0; lanzaderas 0 / 0",
+    "arbol": "5197 / 5164; 19 / 18; 0 / 0; 0 / 0"
+   },
+   {
+    "que": "Precio: filas quietas (centroide < 0,5 u) ≥ 10 s SEGUIDOS a la vista",
+    "semillas": "11101–11160 / 12101–12160",
+    "base": "7508 esperas (157.516 s; 4294 con un adulto a < 3 u) / 7596 (160.368 s; 4377); sin balanceo (≥ 90 % posado): 0 / 0; máximo 68 s",
+    "arbol": "7462 (156.390 s; 4260) / 7566 (159.548 s; 4340); sin balanceo: 0 / 0; máximo 68 s"
+   },
+   {
+    "que": "Aparecer/irse a la vista",
+    "semillas": "Todo escH y esck4",
+    "base": "0:0",
+    "arbol": "0:0"
+   }
+  ],
+  "mutantes": "No he ejecutado mutantes: mi encargo eran las medidas. Sí he probado árboles intermedios para atribuir los fallos. Kōyasan con 786ae92 sale idéntico a f724d6c, y el episodio de Kamakura 11129 no aparece ni en 786ae92 ni en b0b03e1: entra con a7bb867 (R-A).",
+  "precioVisible": "- Giros de fila vistos: +3,4 % (5025→5197) y +3,0 % (5013→5164).\n- Regiros rápidos sueltos (< 5 s) por fila: 2→19 y 4→18 filas; por niño, 5→62 y 8→58. Ninguna fila con dos seguidos ni lanzadera.\n- Esperas largas de fila (≥ 10 s SEGUIDOS a la vista): casi iguales, 7508→7462 y 7596→7566. El tiempo total baja menos de un 1 %; ninguna espera queda sin balanceo en ninguno de los dos árboles, y el máximo es 68 s en los dos.\n- Paradas de adultos: −2,4 % en Kōyasan 12101 (0,976) y −0,7 % en 11101; el resto ±1 %.\n- Gana: pares de adultos ≥ 5 s ACUMULADOS en Takayama a 20 km/h de 44 a 10 y de 23 a 6; episodios de atasco vistos de 76 a 22 y de 64 a 17.\n- Pierde: un vaivén noRoom+final nuevo de 5,8 s a la vista en Kamakura.",
+  "noComprobado": [
+   "A4: trazas byte a byte con la vida apagada y con solo niños (288/288); no las he ejecutado. Solo he comprobado aparecer/irse 0:0 y que el diff toca solo streetLife.ts y dos tests.",
+   "A5: tsc, npm test, npcSweeps.ts all y doubleFields; no los he ejecutado.",
+   "Los 12 episodios nuevos que no son Kamakura los atribuyo por la traza de ftrace (fuentes de giro y líder de passBy en la ventana), no línea a línea. Del mecanismo publicado solo he trazado dos ejemplos de f724d6c (Fukuoka 11153 slot 41 y 11123 slot 83).",
+   "No he trazado por qué la fila g9 descansa en el camino 1794 en Kamakura 11129, ni por qué R-A cambia esa trayectoria.",
+   "El mínimo adulto–niño de 0,791 (Nagoya 505) no está trazado.",
+   "Rendimiento: no medido. La máquina estaba cargada (load 20–50) por otros procesos; solo doy recuentos.",
+   "La métrica de «fila quieta sin balanceo» es mía (centroide < 0,5 u, ≥ 90 % de los fotogramas en pose): no da ninguna en ninguno de los dos árboles."
+  ]
+ }
+}

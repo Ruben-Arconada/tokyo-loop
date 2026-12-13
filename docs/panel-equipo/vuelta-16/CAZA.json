@@ -1,0 +1,441 @@
+[
+ {
+  "area": "juego",
+  "hallazgos": [
+   {
+    "titulo": "En Shirakawa-go, con lluvia o nieve, seguir el consejo de la pantalla hace pasarse la estación",
+    "fichero": "src/game/Train.ts",
+    "linea": 54,
+    "disparador": "Carril mojado o nevado (lluvia o tormenta, o invierno con precipitación, o los segundos de secado que quedan después). El jugador se acerca a Shirakawa-go (índice 10), que está en la bajada de la colina de Kiyomizu con una pendiente gradeYAt = −0,148. Hace lo que le dicen el aviso del HUD y la pista (hint.rail.wet / hint.rail.snow, «desde la baliza de 250 m, mejor por debajo de 65 / 55 km/h»): pasa la baliza de 250 u a 65 km/h (mojado) o a 55 km/h (nieve) y frena con B5. B7 da lo mismo, porque las dos topan en el límite de adherencia.",
+    "quePasa": "El tren sale de la zona de parada todavía a unos 42 km/h (mojado) o 40 km/h (nieve). Train.update lanza onMissed a +26,1 u: la estación cuenta como saltada, se aplica la penalización de flow.skip, se pierde la racha de paradas perfectas y aparece el aviso de estación saltada. Medido con el Track real: a esa velocidad recomendada, B5 tiene que empezar a 385 u (mojado) o a 415 u (nieve) de la marca, no a 250. Desde 250 u solo se para a ≤49 km/h (mojado) o ≤37 km/h (nieve). En una estación llana, como Arashiyama, la misma maniobra para a 9 u (mojado) y a −9 u (nieve), dentro de la zona.",
+    "queDeberia": "Lo que promete el aviso tiene que cumplirse en todo el anillo: «frena con B5 desde la baliza de 250 m por debajo de X km/h» tiene que parar dentro de la zona también en Shirakawa-go. Para eso el consejo, o su cálculo, tiene que tener en cuenta la pendiente de bajada (por ejemplo, un consejo por estación, o el peor caso del anillo). Si no, el texto no puede prometerlo.",
+    "causa": "RAIL_ADVISORY_KMH (Train.ts:49-54) se calculó «por simulación» con un frenado en llano: «250+26 units needs ≤66 km/h on wet rail and ≤57 km/h on snow at these caps». Pero en Train.update, línea 327, la pendiente se suma DESPUÉS del freno ya recortado por la adherencia: accelKmhS -= gradeYAt·8,8, que en Shirakawa-go son +1,30 km/h/s. Con mojado, el freno neto baja de 2,6 a ~1,3 km/h/s; con nieve, de 2,0 a ~0,7. El consejo (Game.ts:1576 lo pasa al HUD) y las pistas de i18n son un número fijo que no conoce la pendiente.",
+    "comoReproducir": "Test de node en <scratch>/caza16/juego/shirakawa.test.ts (y board.test.ts para la distancia de frenado). Importa el Track real (<repo>/src/game/Track.ts), Train y RAIL_ADVISORY_KMH (src/game/Train.ts) y STATIONS. No hace falta ningún doble: Train solo necesita el Track. Para cond = 'wet' y 'snow': new Train(track, {onStopped, onMissed}); train.jumpToApproach(índice de shirakawa-go, 250); train.railCondition = cond; train.announcedArriving = true; train.speedKmh = RAIL_ADVISORY_KMH[cond]; train.setNotch(-5); llamar a update(1/60) hasta que salte un evento. Se comprueba que el evento es onMissed (errorUnits ≈ 26,1, speedKmh ≈ 42 / 40). El mismo test en Arashiyama da onStopped dentro de la zona. Se ejecuta con: nice -n 15 node --experimental-strip-types --test shirakawa.test.ts (pasa: confirma el fallo).",
+    "gravedad": "media",
+    "confianza": "alta",
+    "seVeEnPantalla": true
+   },
+   {
+    "titulo": "Si se pausa justo al abrir las puertas, la melodía de salida no suena en toda esa parada",
+    "fichero": "src/game/Game.ts",
+    "linea": 1798,
+    "disparador": "El tren está parado en una estación. El jugador abre las puertas (botón o D), o se abren solas a los 9 s. Antes de que termine el carillón de apertura (chimeDuration + 0,12 s, menos de un segundo y medio) el juego se pausa: el jugador abre el menú de Pausa, o la página se oculta (cambio de app o de pestaña), lo que abre la Pausa por visibilitychange. Luego el jugador reanuda con las puertas todavía abiertas.",
+    "quePasa": "El temporizador melodyStartTimer salta durante la pausa y su guarda sale sin hacer nada: `if (!this.running || … || document.hidden) return`. No queda ningún bucle creado, así que audio.setGamePaused(false), que solo hace kickMelodyLoop() de un bucle que ya exista, no tiene nada que reanudar. El resto de la parada (embarque y ventana de cierre, hasta 9,5 s después) transcurre sin la melodía de la estación. Si se pausa DESPUÉS de que el bucle haya arrancado, la melodía sí vuelve al reanudar.",
+    "queDeberia": "Al reanudar con las puertas todavía abiertas en esa estación, la melodía tiene que sonar, igual que cuando la pausa llega con el bucle ya en marcha.",
+    "causa": "La guarda de Game.ts:1798 descarta el arranque en lugar de aplazarlo. Sobra la comprobación de pausa o página oculta: el propio AudioEngine ya aparca un bucle en pausa o en segundo plano sin coste (melodyLoopTick: `if (!loop || !ctx || this.gamePaused || document.hidden) return`) y lo relanza con kickMelodyLoop() al reanudar (setGamePaused, línea 2536). La pausa no fue la causa de añadir la guarda (fue el bucle «que nada en un juego parado detendrá»), pero nadie vuelve a armarla al reanudar.",
+    "comoReproducir": "Solo se puede ver en un navegador, porque Game necesita WebGL. 1) Arrancar y parar en Yokohama. 2) Pulsar D (o el botón de puertas) y, en menos de ~1 s, abrir Pausa con Esc o con el botón de pausa. 3) Esperar 2 s y reanudar: las puertas siguen abiertas y la melodía de Yokohama no suena en toda la parada. Contraste: repetir en la siguiente estación esperando 3 s antes de pausar. Al reanudar, la melodía vuelve.",
+    "gravedad": "baja",
+    "confianza": "alta",
+    "seVeEnPantalla": true
+   }
+  ],
+  "veredictos": [
+   {
+    "titulo": "En Shirakawa-go, con lluvia o nieve, seguir el consejo de la pantalla hace pasarse la estación",
+    "veredicto": "CONFIRMADO",
+    "prueba": "Reproducido con un test propio, independiente del del otro agente. Usa el Track y el Train reales y recorre las 30 estaciones de STATIONS. En cada una: jumpToApproach(idx, 250), railCondition = cond, announcedArriving = true, speedKmh = RAIL_ADVISORY_KMH[cond] y setNotch(-5), y luego update(1/60) hasta que salte un evento. El test exige que no se pase ninguna estación, y hoy FALLA en las dos condiciones, siempre en la misma: «wet misses: [{id:'shirakawa-go', idx:10, g:-0.148, kind:'MISSED', err:26.10, v:42.46}]» y «snow misses: [{id:'shirakawa-go', idx:10, g:-0.148, kind:'MISSED', err:26.17, v:40.47}]». Las otras 29 estaciones paran dentro de la zona. Un barrido de velocidades (maxspeed.ts) da la peor estación del anillo: Shirakawa-go, que con B5 desde 250 u solo para a ≤49 km/h con el carril mojado y a ≤37 km/h con nieve. Causa: en Train.ts:322-327 la pendiente se suma después del freno ya recortado por la adherencia (accelKmhS -= gradeYAt·8,8, y gradeYAt vale −0,148 en esa estación). RAIL_ADVISORY_KMH (Train.ts:49-54) se calculó en llano. Ese número llega al HUD por Game.ts:1576, y las pistas hint.rail.wet / hint.rail.snow de en/es lo llevan escrito a mano (65 / 55). No está declarado: no hay nada en AGENTS.md ni en docs/ que relacione el consejo con la pendiente, y ningún test fija RAIL_ADVISORY_KMH.",
+    "alcanceReal": "Moderado-bajo. Solo pasa cuando el carril está mojado o nevado (lluvia o tormenta, o los segundos de secado que quedan después) y en una sola estación de 30, Shirakawa-go. Además, el jugador tiene que hacer justo lo que dice el consejo: llegar a la baliza de 250 m a la velocidad aconsejada y empezar a frenar ahí. Quien frena antes no lo nota. A quien sigue el consejo al pie de la letra le cuesta una estación saltada, la penalización de flow.skip y la racha perfecta.",
+    "arregloMinimo": "La opción más pequeña que cumple la promesa en todo el anillo es bajar el peor caso en Train.ts:54: RAIL_ADVISORY_KMH = { dry: 0, wet: 49, snow: 37 } (o 45 / 35, para tener margen). Hay que cambiar a la vez los números escritos a mano en 'hint.rail.wet' / 'hint.rail.snow' de src/i18n/en.ts:203-204, es.ts:196-197 y el fichero ja equivalente. La alternativa, un consejo por estación que tenga en cuenta gradeYAt en el marcador, es un cambio mayor. También conviene corregir el comentario de Train.ts:49-53.",
+    "riesgoDelArreglo": "Ningún test existente cubre RAIL_ADVISORY_KMH ni las cadenas rail.* (grep en test/ sin resultados). El riesgo está en el diseño: un consejo más bajo hace más lento todo el anillo con lluvia para arreglar una sola estación, y eso es decisión de Rubén. Si se cambian las pistas, el test de i18n que exige las mismas claves en los tres idiomas sigue pasando, porque no cambia ninguna clave. Conviene añadir este test de barrido (todas las estaciones, B5 desde 250 u a la velocidad aconsejada) como guarda.",
+    "ficheroDeTest": "<scratch>/caza16/juego-verif/shirakawa-verif.test.ts (y maxspeed.ts en la misma carpeta)",
+    "salidaDelTest": "# wet misses: [{\"id\":\"shirakawa-go\",\"idx\":10,\"g\":-0.148,\"kind\":\"MISSED\",\"err\":26.102411222449508,\"v\":42.455693355676416}]\n# snow misses: [{\"id\":\"shirakawa-go\",\"idx\":10,\"g\":-0.148,\"kind\":\"MISSED\",\"err\":26.171420234245165,\"v\":40.47160455731915}]\nnot ok 1 - advisory holds at every station (wet)\nnot ok 2 - advisory holds at every station (snow)\n--- maxspeed.ts ---\nwet worst station shirakawa-go max safe 49\nsnow worst station shirakawa-go max safe 37"
+   },
+   {
+    "titulo": "Si se pausa justo al abrir las puertas, la melodía de salida no suena en toda esa parada",
+    "veredicto": "CONFIRMADO",
+    "prueba": "Confirmado por lectura del código, no reproducido: Game necesita WebGL y no se puede montar con dobles. Traza: (1) handleDoorsOpen (Game.ts:1784) llama a stopStationMelody(), que deja audio.melodyLoop = null (AudioEngine.ts:2012-2015), y programa melodyStartTimer a chimeDuration·1000+120 ms (Game.ts:1790). (2) Si dentro de esa ventana se abre la pausa, por el menú o por visibilitychange/pagehide, setPaused(true) (Game.ts:1183) llama a setRunning(false), que pone this.running = false (Game.ts:1213), y a audio.setGamePaused(true). La pausa no cancela melodyStartTimer: solo lo cancela stopStationMelody (Game.ts:1859-1864). (3) El temporizador salta y la guarda de Game.ts:1798 `if (!this.running || … || document.hidden) return` sale sin arrancar nada. Además pone melodyStartTimer = null antes. (4) Al reanudar, setPaused(false) llama a setRunning(true) y a audio.setGamePaused(false), que solo hace kickMelodyLoop() (AudioEngine.ts:2536 y 2026-2027): `if (this.melodyLoop && …)`, y melodyLoop sigue en null, así que no hace nada. El único sitio que llama a startStationMelody es Game.ts:1799, de modo que nadie vuelve a armarlo. Las puertas siguen abiertas (Train.update en doors_open, Train.ts:289-306) y la parada termina en silencio hasta handleDoorsClosingWarning / handleDoorsClose. Si la pausa llega después de que el bucle haya arrancado, melodyLoop no es null y kickMelodyLoop lo relanza: de ahí el contraste que describe el hallazgo. No está declarado: docs/JINGLES.md solo habla de las escuchas desde el menú de pausa, y AGENTS.md no dice nada de esto.",
+    "alcanceReal": "Baja. Hace falta que la pausa o el cambio de app llegue en la ventana de ~1-1,5 s entre la apertura de puertas y el final del carillón. Le puede pasar a quien abre puertas y enseguida cambia de app o abre el menú, y en el móvil a quien recibe una notificación o llamada justo entonces. La consecuencia es solo de audio: una parada sin la melodía de la estación. No afecta a la puntuación ni al flujo.",
+    "arregloMinimo": "En Game.ts:1798, dentro de la función del temporizador de handleDoorsOpen, quitar de la guarda `!this.running` y `document.hidden` (si se quiere, cambiar `!this.running` por `this.fatal`) y dejar `this.train.state !== 'doors_open' || this.train.targetStationIndex !== idx`. El AudioEngine ya aparca un bucle registrado en pausa o en segundo plano: melodyLoopTick sale sin temporizador si gamePaused o document.hidden (AudioEngine.ts:2038). Al reanudar o al volver a primer plano lo relanza con kickMelodyLoop (AudioEngine.ts:2536 y 2503). Y lo que pueda pasar desde la pausa (teletransporte, cierre de puertas) llama a stopStationMelody (Game.ts:1683, 1870, 1895). Conviene actualizar el comentario de Game.ts:1792-1797.",
+    "riesgoDelArreglo": "Riesgo: que un bucle registrado bajo la pausa no se pare nunca, que es lo que el comentario original temía. Hoy está cubierto, porque el motor lo aparca sin temporizador y todo cambio de estado de puertas o teletransporte llama a stopStationMelody. Si se quita `document.hidden`, quedaría el caso de un contexto suspendido en segundo plano. melodyLoopTick también lo comprueba y mide el hueco con el reloj de audio (AudioEngine.ts:2041-2046), así que no se acumulan pasadas. Ningún test de test/ ejerce Game.handleDoorsOpen: jingles*.test.ts cubren síntesis, niveles y documentación, no esta guarda. Habría que comprobarlo a mano en el navegador: pausar en el primer segundo tras abrir las puertas y reanudar.",
+    "ficheroDeTest": "",
+    "salidaDelTest": "No ejecutable sin WebGL; confirmado por lectura (traza Game.ts:1784-1800 → 1183-1193 → 1213 → AudioEngine.ts:2012-2015, 2026-2027, 2532-2537)."
+   }
+  ],
+  "leido": [
+   "src/game/Train.ts (entero)",
+   "src/game/Schedule.ts (entero)",
+   "src/game/Track.ts (entero)",
+   "src/game/Game.ts: 90-310, 530-930, 968-1030, 1135-1255, 1266-1425, 1534-1935, 2560-2700, 2811-2935, 3040-3845 (constructor y eventos del tren, start/pausa/setRunning, teletransporte, puertas, transferencia, puntuación y récord, condición del carril, cámaras, sondas, frame/step). No leí los constructores visuales 1934-2560 ni 2935-3040, que no tienen reglas de juego",
+   "src/ui/Controls.ts 150-256 (syncNotch → onNotchChange)",
+   "src/ui/UI.ts 160-190, 460-510 (cerco de teclas en modales), 1040-1070",
+   "src/data/stations.ts 60-110",
+   "src/storage.ts readCountPref",
+   "src/audio/AudioEngine.ts setGamePaused, kickMelodyLoop, melodyLoopTick, start/stopMelodyLoop",
+   "test/train.test.ts y test/schedule.test.ts (cobertura)"
+  ],
+  "descartado": [
+   "La tecla D (y el resto de teclas de conducción) con el menú de Pausa abierto ya está cercada en UI.onModalKey: no es un fallo",
+   "Saltarse una estación da 12 s de margen en el horario (la espera asignada a la estación saltada): está declarado en Schedule.depart, «the dwell it books at a station belongs to the lap whether or not anyone stood there for it»",
+   "Cortar el embarque cerrando puertas a mitad está permitido a propósito (comentario de requestDoorAction e isSharpDeparture)",
+   "dt enorme al volver de una pestaña oculta: está cubierto (ocultar = pausa, getDelta descartado al reanudar, MAX_FRAME_DT 0,25 y paso fijo 1/60, así que no se puede saltar la ventana de 26–66 u de onMissed)",
+   "Teletransporte a Nara o Takayama, que cae antes de la estación anterior: está declarado y tratado en teleportToStation y Schedule.resync",
+   "Elegir estación desde Pausa no reinicia la racha ni impide repetir paradas para inflar el récord: es función de jugador declarada (AGENTS.md, regla 10 de 0.2.4) y no es un fallo de ejecución",
+   "En el ascenso a Uji y a Kiyomizu, en el mejor caso, el horario solo deja 0,5 s de margen en Normal (Uji→Kiyomizu: el mejor tiempo posible es 44,0 s y el reservado 44,5 s; imposible en Estricto), porque minimumRunTime ignora la pendiente. No lo reporto: Estricto se declara «near-perfect» y la tolerancia de 6 s lo absorbe",
+   "Con B1 en la bajada de Shirakawa-go el tren acelera en vez de frenar (freno 1,0 frente a pendiente 1,30 km/h/s). Lo dejo dentro del hallazgo 1 y no como fallo aparte: «descending feeds it» está declarado como física arcade"
+  ]
+ },
+ {
+  "area": "hud",
+  "hallazgos": [
+   {
+    "titulo": "Los avisos del cascarón (gráficos perdidos, error, pantalla fatal) salen en un idioma distinto del juego cuando el primer idioma del dispositivo no es en, ja ni es",
+    "fichero": "src/boot/index.ts",
+    "linea": 76,
+    "disparador": "El jugador no ha tocado nunca el selector de idioma, así que no hay yamanote-lang guardado. Su navegador tiene navigator.languages = ['ca-ES','es-ES'] (también vale ['eu','es'], ['fr-FR','ja-JP'] o ['de-DE','es-419']). Es un caso muy normal en Cataluña, el País Vasco o Galicia. Durante la partida el teléfono quita el contexto WebGL (por ejemplo al volver de segundo plano), o se dispara errorNotice o una pantalla fatal.",
+    "quePasa": "El juego elige el español (src/i18n/index.ts:84-92 recorre navigator.languages en orden), así que el menú de Pausa y el HUD están en español. En cambio bootLocale() llama a resolveBootLocale(readPref('yamanote-lang'), navigator.language) y solo mira el PRIMER idioma ('ca-ES'), con lo que cae en inglés. Encima del menú de Pausa en español aparece «Recovering graphics…» o «Something went wrong» en inglés.",
+    "queDeberia": "El cascarón tiene que hablar el mismo idioma que la interfaz. Su propio comentario (messages.ts:103-112) dice que eso es lo que se quería: que no salga «Recovering graphics… in English across a Japanese pause menu». Debería decidir con la misma lista ordenada (navigator.languages) que usa resolveLocale.",
+    "causa": "Hay dos detecciones distintas. i18n/index.ts browserLanguages() + resolveLocale() usan la lista ordenada navigator.languages. boot/index.ts:76 pasa solo navigator.language a resolveBootLocale/pickBootLocale (messages.ts:93-119), que no conoce el resto de la lista.",
+    "comoReproducir": "Test de node ya escrito y fallando en <scratch>/caza16/hud/bootLocale.test.ts. Importa resolveLocale de <repo>/src/i18n/index.ts y resolveBootLocale de <repo>/src/boot/messages.ts. Para langs=['ca-ES','es-ES'] comprueba que resolveBootLocale(null, langs[0]) === resolveLocale(langs, null). Resultado con «nice -n 15 node --experimental-strip-types --test bootLocale.test.ts»: los 4 casos fallan (expected 'es', actual 'en'; y con ['fr-FR','ja-JP'], expected 'ja', actual 'en').",
+    "gravedad": "media",
+    "confianza": "alta",
+    "seVeEnPantalla": true
+   },
+   {
+    "titulo": "Si la página se oculta con la hoja «Ir a una estación» abierta, el menú de Pausa queda DEBAJO de la hoja pero recibe el foco y Escape. Al pulsar Escape o Intro el tren arranca detrás de la hoja",
+    "fichero": "src/ui/UI.ts",
+    "linea": 900,
+    "disparador": "Con la partida empezada, el jugador abre la hoja de estaciones desde el HUD (toca la píldora de estación o el diagrama de línea): toggleTeleport(true) pausa el juego. Sin cerrarla, cambia de pestaña o de app (visibilitychange/pagehide → Game.onHidden → ui.openPauseMenu()); también vale una pérdida de contexto WebGL (Game.ts:870). Al volver pulsa Escape para cerrar la hoja que tiene delante, o Intro/Espacio.",
+    "quePasa": "openPauseMenu() → toggleMenu() abre el menú y lo apila como diálogo más interno (setModalOpen pone el foco en su «Reanudar»). Pero .menu-overlay y .teleport-overlay tienen el mismo z-index 20 (style.css:920) y la hoja se montó después en el DOM (UI.ts:376-383), así que la hoja de estaciones se sigue viendo encima y el menú queda tapado. Escape lo recibe el diálogo más interno del modalStack, que es el menú invisible: toggleMenu() → onPauseToggle(false) → setRunning(true). El tren vuelve a correr (con la palanca donde estuviera) detrás de una hoja que lo tapa todo y que sigue abierta (teleportOpen=true). Es justo lo que toggleTeleport (UI.ts:876-885) dice haber arreglado: «read the list for five seconds and you had run a platform you never saw». Con Intro o Espacio pasa lo mismo, porque el foco está en el «Reanudar» oculto. Además Tab recorre botones del menú que no se ven.",
+    "queDeberia": "Con la hoja de estaciones abierta, el juego tiene que seguir retenido hasta que se cierre la hoja. Al ocultarse la página, o la hoja se cierra antes de abrir la Pausa, o el menú se dibuja encima y la hoja deja de ser visible. En ningún caso un Escape o un Intro puede reanudar el tren mientras la hoja sigue en pantalla.",
+    "causa": "openPauseMenu() (UI.ts:899-901) no tiene en cuenta un teleportOpen ya abierto: apila el menú en modalStack como diálogo interno sin que quede encima visualmente (los overlays van por orden de DOM). Además toggleMenu() (UI.ts:1590-1596) reanuda sin mirar si teleportOpen sigue abierto, mientras que toggleTeleport solo gestiona la pausa cuando !menuOpen.",
+    "comoReproducir": "No hay doble de DOM para UI en test/, así que hay que mirarlo en un navegador (en dev, localhost:5173). 1) Subir a la cabina y poner P3. 2) Pulsar la píldora de estación «Siguiente»: se abre la hoja y el tren se para (pausa). 3) Cambiar a otra pestaña y volver. 4) Se sigue viendo la hoja de estaciones; pulsar Escape. Resultado: la hoja sigue en pantalla y detrás el reloj del HUD, la velocidad y el sonido del motor avanzan (el tren corre a ciegas). Debería: o no reanudar, o dejar el menú de Pausa visible encima. Si se monta un doble de DOM, la comprobación es: tras toggleTeleport(true) + openPauseMenu() + despachar keydown Escape, el último onPauseToggle recibido es false mientras teleportOverlay no tiene la clase hidden.",
+    "gravedad": "media",
+    "confianza": "alta",
+    "seVeEnPantalla": true
+   }
+  ],
+  "veredictos": [
+   {
+    "titulo": "Los avisos del cascarón (gráficos perdidos, error, pantalla fatal) salen en otro idioma que la interfaz cuando el primer idioma del dispositivo no es en, ja ni es",
+    "veredicto": "CONFIRMADO",
+    "prueba": "Reproducido con un test de node. bootLocale() (src/boot/index.ts:76) llama a resolveBootLocale(readPref('yamanote-lang'), navigator.language), y pickBootLocale (src/boot/messages.ts:93-101) solo mira ese primer idioma. Por especificación, navigator.language coincide con navigator.languages[0]. La interfaz, en cambio, decide con getLocale() → resolveLocale(browserLanguages(), readSaved()) (src/i18n/index.ts:84-92, 120-124, 140), que recorre la lista entera. Busqué la guarda que lo evitaría y no existe: getLocale() NO guarda lo que deduce en 'yamanote-lang'. Solo escribe ahí setLocale(), y setLocale() solo se llama desde los botones de idioma (UI.ts:414). Así que un jugador que nunca tocó el selector no tiene nada guardado y el cascarón vuelve a mirar solo navigator.language. Tampoco está declarado: en AGENTS.md y docs/ no aparece. El propio comentario de resolveBootLocale (messages.ts:103-112) dice que el objetivo es no sacar «Recovering graphics…» en un idioma distinto al del menú de Pausa. test/boot.test.ts:22 solo prueba pickBootLocale con una cadena suelta y no compara con resolveLocale.",
+    "alcanceReal": "Media-baja. Le pasa solo a quien cumple las dos condiciones: (a) nunca ha elegido idioma en el juego y (b) su lista de idiomas del navegador empieza por uno que no es en, ja ni es pero incluye después es o ja. Ejemplos: ca-ES/eu/gl-ES seguidos de es en España, o fr/de seguidos de ja. Además solo se ve cuando sale un texto del cascarón: pérdida de contexto WebGL (habitual en móvil al volver de segundo plano), aviso de error o pantalla fatal. El texto de carga del arranque también cae en inglés, pero ahí no hay interfaz al lado con la que chocar. Lo que se ve es un aviso en inglés encima de un menú de Pausa en español o japonés. No se pierde partida ni estado.",
+    "arregloMinimo": "En src/boot/messages.ts, que resolveBootLocale acepte también una lista ordenada. Si saved no es 'en', 'ja' ni 'es', recorre la lista y devuelve el primer idioma cuya subetiqueta principal sea en, ja o es (igual que resolveLocale); si ninguno lo es, 'en'. Un 'en-GB' delante tiene que cortar en 'en', así que no basta con pickBootLocale, que también devuelve 'en' para lo desconocido. En src/boot/index.ts:76, pasar navigator.languages?.length ? navigator.languages : [navigator.language] en lugar de navigator.language. Se sigue sin importar src/i18n, que es lo que pide el comentario de la línea 58-62.",
+    "riesgoDelArreglo": "Bajo. Si cambia la firma, las llamadas de test/boot.test.ts:41-54, que pasan una cadena, tienen que seguir funcionando: aceptar string | readonly string[] lo resuelve. El riesgo real es que el recorrido no sea idéntico al de resolveLocale, por ejemplo en mayúsculas, el separador '_' o los espacios con trim. Lo cubre añadir a test/boot.test.ts el caso cruzado del test de reproducción (resolveBootLocale(null, langs) === resolveLocale(langs, null) con varias listas). Lo ya cubierto: pickBootLocale ('jam' y 'est' no cuentan) y la elección guardada que gana.",
+    "ficheroDeTest": "<scratch>/caza16/hud-verif/bootLocale.test.ts",
+    "salidaDelTest": "not ok 1 - no saved choice, navigator.languages=[\"ca-ES\",\"es-ES\"]: shell speaks the interface language  expected: 'es' actual: 'en'\nnot ok 2 - [\"eu\",\"es\"]  expected: 'es' actual: 'en'\nnot ok 3 - [\"gl-ES\",\"es-ES\"]  expected: 'es' actual: 'en'\nnot ok 4 - [\"fr-FR\",\"ja-JP\"]  expected: 'ja' actual: 'en'\n# pass 0\n# fail 4"
+   },
+   {
+    "titulo": "Con la hoja «Ir a una estación» abierta, ocultar la página apila la Pausa debajo de la hoja, y Escape (o Intro sobre el «Reanudar» oculto) reanuda el tren con la hoja aún en pantalla",
+    "veredicto": "CONFIRMADO",
+    "prueba": "Reproducido ejecutando los métodos REALES de src/ui/UI.ts: toggleTeleport, openPauseMenu, toggleMenu, setModalOpen y onModalKey. Los extraje del fichero, les quité los tipos con stripTypeScriptTypes y los ejecuté sobre un doble mínimo de DOM. UI.ts no se puede importar en node por el import '?raw' y las rutas sin extensión. La traza es esta:\n1. toggleTeleport(true) (UI.ts:886-895) con menuOpen=false: paused=true y onPauseToggle(true). La hoja entra en modalStack.\n2. Al ocultar la página, Game.ts:834-836 llama a openPauseMenu() y este a toggleMenu() (UI.ts:1590-1596): menuOpen=true y onPauseToggle(true). setModalOpen apila el menú como diálogo más interno y le da el foco.\n3. Escape va al listener de captura onModalKey (UI.ts:465-491), que coge modalStack.at(-1), es decir el menú, y llama a su close = toggleMenu(). Resultado: menuOpen=false, paused=false, onPauseToggle(false) → Game.setPaused(false) → setRunning(true) (Game.ts:1183-1189). El tren arranca.\nSalida medida: pauses=[true,true,false], teleportOpen=true, hoja visible, menuOpen=false.\nLa parte visual se confirma por lectura: las dos capas son .overlay con z-index 20 (style.css:920) y teleportOverlay se monta después de menuOverlay (UI.ts:376-383), así que la hoja tapa el menú. Busqué guardas que lo evitaran: setPaused y setRunning no miran la hoja (solo fatal y contextLost) y toggleMenu no mira teleportOpen. Tampoco está declarado en AGENTS.md ni en docs/. docs/JINGLES.md:31 y el comentario de toggleTeleport presentan como arreglado precisamente que la hoja retenga el tren.",
+    "alcanceReal": "Baja. Hacen falta tres cosas en orden: tener la hoja de estaciones abierta (se abre tocando la píldora de estación o el diagrama de línea, UI.ts:662/668), irse a otra app o pestaña sin cerrarla (o perder el contexto WebGL, Game.ts:870) y, al volver, pulsar Escape, Intro o Espacio. En un móvil táctil casi nadie tiene esas teclas, así que les afecta sobre todo a quien juega en escritorio con teclado. Cuando ocurre, el tren corre a ciegas detrás de una hoja opaca, con la palanca donde estuviera, y se puede pasar un andén o llevarse una penalización sin verlo.",
+    "arregloMinimo": "En src/ui/UI.ts, toggleMenu(), que la Pausa no suelte el juego mientras la hoja siga abierta. Cambiar «this.paused = this.menuOpen» por «this.paused = this.menuOpen || this.teleportOpen» (onPauseToggle ya recibe this.paused). Con eso el primer Escape cierra el menú oculto y el tren sigue retenido. El segundo cierra la hoja, toggleTeleport(false) con menuOpen=false, y solo entonces se reanuda. No hay que tocar nada más.",
+    "riesgoDelArreglo": "Bajo. Al elegir una estación con la hoja abierta encima de la Pausa (UI.ts:860-870), toggleTeleport(false) se ejecuta antes que toggleMenu(), así que teleportOpen ya vale false y se reanuda como hoy. Lo mismo al cerrar la Pausa normal sin hoja. Lo que no se arregla es que el foco y Tab sigan en el menú invisible: el primer Escape «no hace nada visible». Es una molestia, no que el tren arranque. Ningún test actual ejerce UI.ts (no hay doble de DOM en test/). Para cubrirlo habría que llevar al repo el test de reproducción, o uno equivalente, con su extracción de métodos o con un doble de DOM.",
+    "ficheroDeTest": "<scratch>/caza16/hud-verif/teleportHidden.test.ts",
+    "salidaDelTest": "# { innermostBeforeEscape: 'menu', pauses: [ true, true, false ], teleportOpen: true, sheetVisible: true, menuOpen: false }\nnot ok 1 - hidden page with the station sheet open: Escape must not resume behind the sheet\n  error: game must stay held while the sheet is on screen  expected: true  actual: false\n# pass 0\n# fail 1"
+   }
+  ],
+  "leido": [
+   "src/ui/UI.ts",
+   "src/i18n/index.ts",
+   "src/storage.ts",
+   "index.html",
+   "src/tester.ts",
+   "src/ui/Controls.ts",
+   "src/ui/doorButton.ts",
+   "src/ui/hudCruise.ts",
+   "src/ui/cabViewHud.ts",
+   "src/ui/optionGroup.ts",
+   "src/ui/lookDrag.ts",
+   "src/ui/toastStack.ts",
+   "src/game/cabView.ts",
+   "src/game/quality.ts (resolución y preferencia)",
+   "src/boot/messages.ts (selección de idioma)",
+   "src/boot/index.ts (bootLocale, parcial)",
+   "src/game/Game.ts (constructor de UI, preferencias, visibilidad/pausa, setPaused/setRunning, start, teleportToStation, handleDoorButton, actualización por frame del HUD)",
+   "src/i18n/en.ts, es.ts, ja.ts (comparados por script: marcadores {..} idénticos en los tres; plurales .one/.other presentes)"
+  ],
+  "descartado": [
+   "El panel de Atmósfera no pausa y, mientras está abierto, las teclas de conducción quedan bloqueadas y la palanca tapada, así que el tren sigue sin control. Que no pause es una decisión declarada (UI.ts buildAtmoOverlay: «Deliberately does NOT pause»; SISTEMAS-V014-V015.md §247).",
+   "Pausa → Vista de cabina sigue marcando «amplia ✓» cuando el solver cae a la lente clásica a ese tamaño. Declarado en SISTEMAS-0.2.4.md D5-H (el HUD sigue la vista efectiva y el menú la elegida).",
+   "El aviso de recarga de Calidad no se aplica nunca si la URL lleva ?quality= o ?canon (reload conserva la query). Es solo para testers, y que ?canon/?quality ganen a la preferencia está declarado en quality.ts y en AGENTS.md («?canon ignora la preferencia guardada»).",
+   "Los nombres de estación del CCTV y lo pintado en el mundo no se traducen: declarado (AGENTS.md 0.2.4 §9, texto diegético)."
+  ]
+ },
+ {
+  "area": "audio",
+  "hallazgos": [
+   {
+    "titulo": "With the audio clock stopped by iOS (call, page still visible), every announcement leaves its chime and keying click on the frozen instant, and they all sound together when audio comes back",
+    "fichero": "src/audio/AudioEngine.ts",
+    "linea": 2408,
+    "disparador": "The AudioContext goes into 'interrupted' (or 'suspended' after having already run) while the page is still visible: an iOS phone call with the game open, a Siri prompt, an alarm. The game is not paused (there is no visibilitychange) and the train keeps running, so Game still calls audio.announce() for 'arriving', 'closing' and 'depart'.",
+    "quePasa": "announce() only checks `parked` (muted or hidden), not `live`. playAnnouncement() schedules the attention chime (scheduleMelody ATTENTION_CHIME, line 2408), the fanfare if there is one (line 2398) and the PA keying click (startPaBed, line 2409) at ctx.currentTime, which is frozen. sayLine() then sees !live and drops the voice, but the chime and click nodes are already started on the frozen clock. The next announcement does the same thing at the same instant. When the interruption ends and the context resumes (on the next tap), all the piled-up chimes and clicks play at once. In the test: 3 announcements during an interruption gave 9 oscillators started at only 3 instants (100.000 / 100.020 / 100.180), triple copies of the chime, on top of each other at about 3 × 0.32.",
+    "queDeberia": "Nothing from an announcement should be scheduled into a clock that has stopped because the platform stopped it, just as playMelody, playDoorCycle, thunder and the rest already behave under 'interrupted' (test 'a stopped context is not scheduled into, frame after frame'). The exception for the welcome fanfare should cover only a context that is STARTING (the first resume of the session), not one that was interrupted or suspended after it had already run.",
+    "causa": "The gate `if (!this.ctx || this.parked) return` in announce() (line 2158) and playAnnouncement() (line 2379) deliberately leaves out `live` so the welcome fanfare survives a slow first resume (the `live` comment, lines 527-533). But that exception also covers 'interrupted' and any later 'suspended', and the lead-in (lines 2398, 2408, 2409) schedules with no gate of its own. The test that guards against stopped contexts (test/audioEngine.test.ts:976) does not call announce().",
+    "comoReproducir": "Node test at <scratch>/caza16/audio/chimesPile.test.ts (run it with `nice -n 15 node --experimental-strip-types --test chimesPile.test.ts`). It imports the real AudioEngine (<repo>/src/audio/AudioEngine.ts) over a FakeContext copied from test/audioEngine.test.ts, with mock setTimeout and document.hidden = false. It calls unlock(), sets ctx.currentTime = 100 and ctx.state = 'interrupted', then calls announce([], {kind}) for 'arriving', 'closing' and 'depart' with 30 s of timers between each. It asserts that no oscillator was started after the interruption. It fails with 9 oscillators (2-note chime plus click, per announcement) at start times 100.000/100.020/100.180, which will all sound together once the context resumes.",
+    "gravedad": "media",
+    "confianza": "alta",
+    "seVeEnPantalla": true
+   },
+   {
+    "titulo": "Pausing (or opening the station sheet, or locking the phone) in the ~0.64 s after the doors open leaves that whole stop without its station melody",
+    "fichero": "src/game/Game.ts",
+    "linea": 1798,
+    "disparador": "The train stops and the doors open (door button, or auto-open). Within the next ~640 ms (open chime 0.5 s + 0.02 + 120 ms) the player pauses: taps the menu button, taps a station pill (toggleTeleport calls onPauseToggle(true)), or the page goes to the background (onHidden opens the pause menu). Then they come back to the game with the doors still open.",
+    "quePasa": "The melodyStartTimer fires while `this.running` is false (or document.hidden is true) and returns without calling startStationMelody(). It does not re-arm, and nothing restarts it: neither setPaused(false) nor onShown asks for the melody again. The doors stay open for the whole dwell and the station's departure jingle (発車メロディ) never plays at that stop.",
+    "queDeberia": "The jingle should start when the game resumes with those same doors still open. The engine already supports this: a loop requested while paused waits for the menu and plays once on unpause (test 'pause: a loop asked for while paused waits for the menu'), and one requested behind a hidden page waits and plays on return ('melody loop: started behind a hidden page it waits, and plays once on return'). The `!this.running` and `document.hidden` guards in Game are left over from before the engine parked the loop, and they throw the request away instead of leaving it to the engine.",
+    "causa": "Condition at Game.ts:1798: `if (!this.running || this.train.state !== 'doors_open' || this.train.targetStationIndex !== idx || document.hidden) return`. `!this.running` and `document.hidden` discard the request for good. Only the doors/station checks were needed; AudioEngine.melodyLoopTick (lines 2038-2052) already parks the loop under gamePaused or a hidden page and kicks it on unpause, on visibilitychange or on pointerdown.",
+    "comoReproducir": "This cannot be done with the engine alone (it lives in Game.ts, which needs three and the whole world). In a browser (dev, localhost:5173): drive to any station and stop in the zone. Press the door button and, within about half a second, tap the station pill at the top (this opens the sheet and pauses), or press the menu button. Close the sheet or menu without jumping. Expected: after the door chime, the station's jingle loops while the doors are open. What happens: silence (only the bed and the crowd) for the whole dwell. Compare with the same stop without pausing, where the jingle plays at ~0.64 s. On mobile it also reproduces by locking the screen right after tapping 'open' and coming back. To check the cause: put a breakpoint or log in the timer callback at Game.ts:1790 and see that it returns because of `!this.running`.",
+    "gravedad": "baja",
+    "confianza": "alta",
+    "seVeEnPantalla": true
+   }
+  ],
+  "veredictos": [
+   {
+    "titulo": "Con el reloj de audio parado por iOS (llamada, con la página visible), cada anuncio deja su campanilla y su clic de PA en el instante congelado, y todos suenan a la vez cuando vuelve el audio",
+    "veredicto": "CONFIRMADO",
+    "prueba": "Lo reproduje con un test propio, <scratch>/caza16/audio-verif/pile.test.ts. Usa el AudioEngine real con el FakeContext de test/audioEngine.test.ts. Llamo a unlock(), dejo pasar 1 s de timers, pongo currentTime=100 y state='interrupted', y lanzo announce() de 'arriving', 'closing' y 'depart', con 30 s de timers entre uno y otro. Hay un caso de control con 'running' y dos casos con 'interrupted': uno con anuncio hablado ([{lang:'ja',pieces:[0.5]}]) y otro solo con campanilla ([]). Los dos con 'interrupted' fallan: arrancan 9 osciladores, todos en solo 3 instantes, 100.000, 100.020 y 100.180 (campanilla de 2 notas más el clic, por anuncio). El control pasa. Por qué sobrevive leyendo el código: announce() (AudioEngine.ts:2158) y playAnnouncement() (:2379) solo miran `parked`. scheduleMelody(ATTENTION_CHIME) (:2408), la fanfarria (:2398) y startPaBed() (:2409, osc.start(t) en :2233) programan sobre ctx.currentTime sin guarda propia. Más tarde sayLine ve !live (:2433) y llama a dropAnnouncements(). Pero abortCurrentAnnouncement() (:2360) solo para la voz y hace un fade del carrier: los osciladores de la campanilla y del clic ya están arrancados y nadie los para. Como dropAnnouncements pone announcing=false, el siguiente anuncio vuelve a pasar la puerta y apila otra copia. No hay ningún listener de 'statechange'. El test que protege los contextos parados (test/audioEngine.test.ts:976) no llama a announce(). No está declarado: el comentario de `live` (:527-533) cubre a propósito solo el contexto que ARRANCA, para no perder la fanfarria de bienvenida, y no habla de 'interrupted'.",
+    "alcanceReal": "Baja o media. Solo pasa en iOS, cuando el sistema interrumpe la sesión de audio con la página visible: una llamada entrante con banner, Siri o una alarma, mientras el tren sigue y llega a estaciones (cada parada lanza arriving, closing y depart). Al volver el audio suenan de golpe N campanillas y N clics. Con un minuto de llamada son unas 2 o 3 paradas, es decir 6 a 9 anuncios encima unos de otros. No pasa en escritorio, ni si la página se oculta (eso pasa por setBackgrounded y parked).",
+    "arregloMinimo": "En AudioEngine.playAnnouncement (y en announce, por coherencia), justo después de la guarda `if (this.parked)` de la línea 2379: si `(this.ctx.state as string) === 'interrupted'`, llamar a dropAnnouncements() y salir. 'interrupted' nunca significa un contexto que arranca, así que la excepción de la bienvenida (estado 'suspended' en el primer resume) se queda intacta. Para cubrir también un 'suspended' que llega DESPUÉS de haber sonado, habría que guardar un flag `hasRun` (se pone a true la primera vez que live es cierto) y exigir live cuando hasRun sea true. Eso ya es un cambio algo mayor.",
+    "riesgoDelArreglo": "Si la guarda se extiende a todo !live, se pierde la fanfarria de bienvenida cuando el primer resume es lento. Lo protege test/audioEngine.test.ts:1000 ('a context that is only slow to start does not cost the welcome its fanfare'), que pone 'suspended'. Con la guarda solo para 'interrupted' ese test no se ve afectado. También conviene volver a pasar los tests de :1008 (anuncio cuyo reloj se para a mitad) y :1223 (orden de fanfarria, campanilla y voz).",
+    "ficheroDeTest": "<scratch>/caza16/audio-verif/pile.test.ts",
+    "salidaDelTest": "# running segments 1 -> started while stopped: 9 [ '100.020', '100.180', '100.000' ]\n# interrupted segments 1 -> started while stopped: 9 [ '100.020', '100.180', '100.000' ]\n# interrupted segments 0 -> started while stopped: 9 [ '100.020', '100.180', '100.000' ]\nok 1 - control: running context schedules chimes (sanity)\nnot ok 2 - interrupted, voiced announcements: nothing started on the frozen clock  (expected: 0, actual: 9)\nnot ok 3 - interrupted, chime-only: nothing started on the frozen clock  (expected: 0, actual: 9)\n# pass 1\n# fail 2",
+    "riesgoDelArreglo_nota": ""
+   },
+   {
+    "titulo": "Pausar (o abrir la hoja de estaciones, o bloquear el móvil) en los ~0,64 s siguientes a abrir puertas deja toda esa parada sin melodía de estación",
+    "veredicto": "CONFIRMADO",
+    "prueba": "Confirmado por lectura; no lo reproduje con test porque Game.ts necesita three y el mundo entero. Traza: handleDoorsOpen (Game.ts:1785) llama a stopStationMelody() y arma melodyStartTimer a chimeDuration*1000+120 ms, unos 640 ms (:1790). Si en ese intervalo el jugador abre la pausa, se ejecuta setPaused(true) → setRunning(false) → this.running=false (:1213). Lo mismo con la hoja de estaciones (UI.ts:893, toggleTeleport(true) → onPauseToggle(true)) o al ocultarse la página (onHidden :834 → document.hidden=true y openPauseMenu). Entonces el timer salta, pone melodyStartTimer=null y sale por `!this.running || ... || document.hidden` (:1798) sin pedir el loop. Nada lo vuelve a pedir: startStationMelody solo se llama en :1799, y ni setPaused(false) (:1183-1195) ni onShown (:838-848) lo tocan. El tren sigue en doors_open (step no corre en pausa), así que toda la parada transcurre sin jingle hasta handleDoorsClose. La justificación del comentario (:1795-1797, «un loop arrancado bajo la pausa no lo para nada en un juego detenido») ya no se sostiene. El motor aparca el loop con gamePaused o con document.hidden (AudioEngine.ts:2039) y lo relanza al despausar o al volver; hay tests en test/audioEngine.test.ts:515 y :1339. Además, todo lo que puede terminar esa parada llama a stopStationMelody: cerrar puertas (:1895), el aviso de cierre (:1870) y el teleport/las sondas (:1683). No está declarado en AGENTS.md ni en docs/ (grep de melodyStartTimer y 640 ms: nada).",
+    "alcanceReal": "Baja. Exige pausar, tocar una píldora de estación o bloquear la pantalla justo en los ~0,64 s después de abrir puertas. Puede pasar sin querer, por ejemplo al bloquear el móvil nada más tocar «abrir». Cuando pasa, se pierde el 発車メロディ de una parada entera: el resultado es silencio raro, no un cuelgue.",
+    "arregloMinimo": "En Game.ts:1798, quitar `!this.running ||` y `|| document.hidden` de la condición. Queda `if (this.train.state !== 'doors_open' || this.train.targetStationIndex !== idx) return` y se actualiza el comentario de :1792-1797. El motor ya aparca la petición mientras dure la pausa o la página oculta, y la suelta al volver.",
+    "riesgoDelArreglo": "Es bajo. Un loop pedido en pausa o en segundo plano queda aparcado sin timers (AudioEngine.ts:2039), y eso lo cubren 'pause: a loop asked for while paused waits for the menu' (test/audioEngine.test.ts:1339) y 'melody loop: started behind a hidden page it waits, and plays once on return' (:515). Un caso a vigilar: tras failLoop, running=false y el audio queda silenciado, así que un loop que arrancase ahí no sonaría (live=false), aunque quedaría pedido. Si se quiere evitar del todo, se puede mantener una guarda `this.fatal`. Ningún test cubre Game.handleDoorsOpen directamente.",
+    "ficheroDeTest": "",
+    "salidaDelTest": "No hay test: la lógica vive en Game.ts, que no se puede montar con dobles sin three. El veredicto es por lectura (Game.ts:1790-1800, 1183-1214, 834-848; AudioEngine.ts:2033-2052)."
+   }
+  ],
+  "leido": [
+   "src/audio/AudioEngine.ts (entero)",
+   "src/audio/jingleSynth.ts (entero)",
+   "src/audio/jingleVoices.ts (entero)",
+   "src/data/jingles.ts (cabecera, primeras partituras y validación de velocidad; no las 30 partituras nota a nota)",
+   "src/data/paClips.ts (estructura; cobertura comprobada por script: 30 estaciones × ja/es/en, nombre y lado de puertas presentes)",
+   "src/game/Game.ts (todas las llamadas a audio: constructor/eventos del tren 540-625, mute 760-790, visibilidad 820-870, paLines/setPaLang 960-1015, start/setPaused/setRunning/failLoop 1135-1250, teletransporte/puertas/melodías/anuncios 1660-1910, lluvia/viento/túnel/orilla/campana/whoosh/brakeAir/cámara)",
+   "src/game/Train.ts (requestDoorAction, open/closeDoors, anuncios de salida/llegada)",
+   "src/ui/UI.ts (toggleMenu, toggleTeleport, openPauseMenu)",
+   "test/audioEngine.test.ts (dobles y lista de casos cubiertos)"
+  ],
+  "descartado": [
+   "Al pausar, la pasada de jingle en el aire suena hasta el final detrás del menú (AudioEngine.setGamePaused y los comentarios de platformPass; pregunta abierta en docs/JINGLES.md)",
+   "Al cerrar puertas, el jingle en curso sigue sonando hasta terminar (comentario de platformPass, «an open question in docs/JINGLES.md»)",
+   "Un salto con ?jingles=legacy no corta la campana publicada (silenceStationMelody, declarado como publicado)",
+   "Al cancelar una audición o al volver del menú, la siguiente pasada se mide desde el corte (cutPlatformPass, declarado)",
+   "La fanfarria de bienvenida se programa en un contexto que aún está arrancando (comentario de `live`; es justo la excepción de la que sale el hallazgo 1, que solo afecta a 'interrupted' y a una suspensión posterior)",
+   "Con el contexto silenciado, el bucle de melodía reintenta cada 500 ms en vez de pararse (decisión documentada: el bucle es una petición permanente)",
+   "El clima, el mar, el trueno y el whoosh no pasan por el filtro de cabina (setListenerInCab documenta el cableado exacto como mezcla afinada)"
+  ]
+ },
+ {
+  "area": "cascaron",
+  "hallazgos": [
+   {
+    "titulo": "Al terminar una sonda, el menú de pausa se abre pero el audio sigue «en marcha»: el motor y los fondos suenan detrás del menú",
+    "fichero": "src/game/Game.ts",
+    "linea": 3259,
+    "disparador": "Modo tester (?tester=1 o los siete toques). Pausa → «Prueba gráfica 0.2.3», «Prueba de mediodía» o «Prueba A/B de sectores». La sonda se deja terminar sola: el último tramo va a notch máximo, así que el tren llega a velocidad de línea.",
+    "quePasa": "finishProbe() se ejecuta DENTRO de step() (updateProbe → nextProbeLeg → finishProbe, línea 3118). Abre el menú con ui.openPauseMenu() (línea 3259) → setPaused(true) → audio.setGamePaused(true), que pone a cero motorGain/noiseGain y aparca el bucle de la melodía. Pero ese mismo step() sigue corriendo y en la línea 3813 llama a audio.updateAmbient(), que «levanta una pausa que nadie levantó» (AudioEngine.ts:816: if (this.gamePaused) this.setGamePaused(false)) y vuelve a fijar el motor, el rodadura y la lluvia o el viento a sus niveles de marcha. Después la microtarea de FrameLoop detiene el bucle, así que ningún fotograma más los baja. Resultado: con el menú abierto y el log listo para copiar, el motor sigue sonando a la velocidad de la llegada, junto con la lluvia o la ventisca a nivel completo. Además, si había puertas abiertas, kickMelodyLoop vuelve a armar la melodía. Así se queda hasta que el tester reanuda o la página se oculta.",
+    "queDeberia": "Tras finishProbe el motor debería apagarse detrás del menú y los fondos quedarse en el nivel PAUSE_WEATHER, igual que en cualquier otra pausa (la documentación de setGamePaused describe justo este «motor zumbando a 90 km/h mientras el menú está abierto» como lo que evita).",
+    "causa": "finishProbe pausa desde dentro del frame (AGENTS.md lo reconoce para el bucle, regla 2 del cascarón), pero solo FrameLoop se protegió contra eso. La guarda de AudioEngine.updateAmbient trata cualquier fotograma como prueba de que el juego corre, y el resto de step() es justo un fotograma que llega después de la pausa.",
+    "comoReproducir": "Test de node (escrito y FALLA): <scratch>/caza16/cascaron/probePauseAudio.test.ts. Copia el doble de Web Audio de test/audioEngine.test.ts (líneas 1-211, con los imports a rutas absolutas) y hace: engine.updateAmbient(0.9,0,22); engine.setGamePaused(true) [lo que hace finishProbe]; engine.updateAmbient(0.9,0,22) [lo que hace el resto del mismo step()]. Afirma gamePaused === true y motorGain.gain.heading === 0. Sale: heading 0 tras la pausa, 0.134 tras el updateAmbient del mismo step, y gamePaused false. Se ejecuta con: nice -n 15 node --experimental-strip-types --test probePauseAudio.test.ts. Que el orden en Game es ese se ve leyendo step(): no tiene ningún return entre la línea 3493 (updateProbe) y la 3813 (updateAmbient).",
+    "gravedad": "media",
+    "confianza": "alta",
+    "seVeEnPantalla": true
+   },
+   {
+    "titulo": "Si la página se oculta con la hoja de estaciones abierta, al volver Escape cierra el menú invisible y el tren arranca detrás de la hoja",
+    "fichero": "src/ui/UI.ts",
+    "linea": 899,
+    "disparador": "En marcha, el jugador toca la píldora de estación del HUD: se abre la hoja «Ir a estación», que pausa por su cuenta (toggleTeleport con menuOpen=false). Después cambia de pestaña o bloquea la pantalla (visibilitychange/pagehide; también vale webglcontextlost). Vuelve y pulsa Escape (teclado de escritorio o iPad), o Enter sobre el botón que tiene el foco.",
+    "quePasa": "onHidden llama a ui.openPauseMenu() (Game.ts:836), que abre el menú porque menuOpen era false. El menú queda encima en la pila de modales, pero DEBAJO en pantalla: menu-overlay y teleport-overlay tienen los dos .overlay z-index 20, y la hoja se añade después en el DOM (UI.ts:376-383). Al volver, el jugador ve la hoja y pulsa Escape. onModalKey cierra el modal más interno, que es el menú escondido: toggleMenu → paused=false → onPauseToggle(false) → Game.setRunning(true). El tren vuelve a correr con la hoja tapando la vista. Es justo el fallo que toggleTeleport dice haber cerrado («léete la lista cinco segundos y te has pasado un andén que nunca viste»). Al cerrar luego la hoja no se vuelve a pausar.",
+    "queDeberia": "Mientras la hoja siga abierta, el juego debería seguir detenido. O bien openPauseMenu no apila el menú bajo una hoja que ya pausa, o al cerrar el menú se respeta la pausa de la hoja (teleportOpen). Otra opción es que el menú abierto por código quede visualmente por encima.",
+    "causa": "Dos dueños de la pausa (menuOpen y teleportOpen) con un único flag `paused`: toggleMenu() pone paused = menuOpen sin mirar teleportOpen. A eso se suma que el orden en el DOM contradice el orden de la pila de modales.",
+    "comoReproducir": "Navegador (build publicado): 1) Subir a la cabina y arrancar. 2) Tocar la píldora «ahora/siguiente» del HUD: se abre la hoja y el tren se detiene. 3) Cambiar a otra pestaña y volver. 4) Se ve la hoja (el menú de pausa está debajo). Pulsar Escape: la hoja sigue en pantalla y el reloj del HUD y el velocímetro vuelven a avanzar (con notch puesto, el tren rueda). Con el ratón no pasa, porque el fondo de la hoja tapa el menú y un clic cierra la hoja. Ocurre con teclado: Escape, o Tab/Enter sobre los botones del menú escondido, que tienen el foco.",
+    "gravedad": "baja",
+    "confianza": "alta",
+    "seVeEnPantalla": true
+   },
+   {
+    "titulo": "La instalación del SW precachea los ficheros de nombre fijo (locuciones .m4a, privacidad, manifest) a través de la caché HTTP: una generación nueva puede guardar los bytes viejos",
+    "fichero": "src/sw-template.js",
+    "linea": 38,
+    "disparador": "Un despliegue que vuelve a grabar o recortar una locución (public/audio/pa/*.m4a, nombre fijo) o que edita privacy/index.html, cuando el jugador abrió el juego en los últimos ~10 min (GitHub Pages sirve max-age=600, y la revalidación en segundo plano del propio SW, `fetch(event.request)`, deja esa copia en la caché HTTP en cada sesión).",
+    "quePasa": "install() hace cache.addAll(ASSETS) con peticiones de modo de caché por defecto, así que la caché HTTP del navegador puede contestar con la copia aún «fresca» del despliegue anterior. La generación nueva, cuyo id se calculó precisamente con el CONTENIDO nuevo de esos .m4a (vite.config.ts:57-66), se instala con el audio viejo y activate() borra la generación anterior. Sin red después de eso (el uso offline que motiva el SW), el jugador oye la locución vieja, y el paClips.ts del bundle nuevo puede apuntar a otros cortes dentro del sprite. Solo index.html se pide con {cache:'no-cache'} (línea 39).",
+    "queDeberia": "Los ficheros de nombre fijo del precache deberían pedirse saltándose la caché HTTP (new Request(url, {cache:'reload'}) o 'no-cache', como ya se hace con index.html), para que una generación guarde lo que su id promete.",
+    "causa": "addAll(ASSETS.map(f => './'+f)) con modo de caché por defecto. Los bundles con hash no lo sufren, pero los .m4a y la página de privacidad tienen nombre fijo.",
+    "comoReproducir": "Test de node siguiendo test/serviceWorker.test.ts (que ya monta la plantilla con caches/fetch falsos): capturar las peticiones que recibe cache.addAll en install y afirmar que las de 'audio/pa/*.m4a' y 'privacy/index.html' llevan cache === 'reload' o 'no-cache' (hoy son strings sin opciones, igual que lo que fetch('./index.html', {cache:'no-cache'}) sí evita). En navegador: servir dist/ con Cache-Control: max-age=600, abrir el juego, reemplazar un .m4a y reconstruir, recargar dentro de los 10 min y leer el .m4a de la caché tokyo-loop-<nueva> en DevTools: tiene los bytes viejos.",
+    "gravedad": "baja",
+    "confianza": "media",
+    "seVeEnPantalla": true
+   }
+  ],
+  "veredictos": [
+   {
+    "titulo": "Al terminar una sonda, el menú de pausa se abre pero el audio vuelve a «en marcha» en el mismo fotograma: motor, rodadura y fondos a nivel de marcha detrás del menú",
+    "veredicto": "CONFIRMADO",
+    "prueba": "Por lectura de Game.ts: step() (3489) llama en 3493 a updateProbe → nextProbeLeg (3113-3118) → finishProbe (3253). finishProbe llama a endProbe (3275, que pone this.probe = null y setNotch(0), pero no frena el tren) y después a ui.openPauseMenu() (3259). Eso entra en UI.toggleMenu (1590), luego cb.onPauseToggle(true), luego Game.setPaused(true) (1183): setRunning(false) y audio.setGamePaused(true). Entre 3493 y 3813 no hay ningún return ni ninguna comprobación de running o paused (lo comprobé con awk), así que el mismo step() llega a 3813, audio.updateAmbient(...). En AudioEngine.ts:816, `if (this.gamePaused) this.setGamePaused(false)` levanta la pausa, vuelve a fijar motor, rodadura, lluvia, viento y calle, y kickMelodyLoop rearma la melodía. step solo se llama desde tick (3369) y el bucle ya está parado, así que nadie vuelve a bajar los niveles. Ni AGENTS.md ni docs/ lo declaran: la regla 2 del cascarón solo habla del rAF zombi. Test de node escrito y FALLA: copia el doble de Web Audio de test/audioEngine.test.ts con el AudioEngine real y hace updateAmbient(0.9,0,22) → setGamePaused(true) → updateAmbient(0.9,0,22).",
+    "alcanceReal": "Baja. Solo afecta a testers (?tester=1 o los siete toques), al final de cada sonda que se deja terminar sola (las tres: gráfica 0.2.3, mediodía y A/B de sectores). En cada una de esas pasa siempre: el menú sale con el motor sonando al nivel de la velocidad de llegada (si el tren aún rueda), la lluvia o la ventisca a nivel completo en lugar de PAUSE_WEATHER, y la melodía rearmada si las puertas estaban abiertas. Dura hasta que el tester reanuda o la página se oculta. Un jugador normal no lo ve nunca.",
+    "arregloMinimo": "En src/game/Game.ts, step(), línea 3813: llamar al audio solo si el bucle sigue en marcha. Cambiar `perfPhase('f:audio', () => audio.updateAmbient(...))` por `if (this.running) perfPhase('f:audio', () => audio.updateAmbient(...))`. setRunning(false) pone this.running = false de forma síncrona dentro de finishProbe. Alternativa igual de pequeña: aplazar la apertura del menú con `queueMicrotask(() => this.ui.openPauseMenu())` dentro de finishProbe, para que la pausa llegue después del fotograma.",
+    "riesgoDelArreglo": "Muy bajo. step() solo lo llama tick (3369), y tick solo corre con el bucle en marcha, así que la guarda solo se salta el fotograma en el que alguien pausó desde dentro. Caso límite: con el contexto WebGL perdido, setRunning retorna antes de tocar this.running, pero en ese estado el bucle tampoco corre. Ningún test existente ejerce Game.step. test/audioEngine.test.ts (que «updateAmbient levanta una pausa que nadie levantó») sigue igual, porque no se toca el AudioEngine. Si se elige la variante con microtarea, test/frameLoop.test.ts cubre el orden de parada del bucle.",
+    "ficheroDeTest": "<scratch>/caza16/cascaron-verif/probePauseAudio.test.ts",
+    "salidaDelTest": "# motor heading after pause: 0 after same-frame updateAmbient: 0.13418033736915908 gamePaused: false\nnot ok 1 - a pause taken inside a frame survives the rest of that frame\n  error: the menu is open: the engine must still be paused\n    false !== true"
+   },
+   {
+    "titulo": "Con la hoja de estaciones abierta y la página oculta, al volver, Escape cierra el menú de pausa que está debajo y el tren arranca detrás de la hoja",
+    "veredicto": "CONFIRMADO",
+    "prueba": "Ejecuté los cuerpos REALES de UI.toggleTeleport, openPauseMenu, toggleMenu, setModalOpen y onModalKey, recortados de src/ui/UI.ts en un .ts generado (UI.ts no se puede importar en node). Secuencia: toggleTeleport(true) (pastilla del HUD, 662/668; con menuOpen=false pausa, 891-893). Después openPauseMenu() (Game.ts:836, onHidden): toggleMenu apila el menú y la pila queda [teleport, menu]. Después onModalKey(Escape): cierra lo más alto de la pila, el menú, y toggleMenu pone paused = menuOpen = false (1593) y llama a onPauseToggle(false), que llega a setRunning(true). Resultado medido: teleportOpen=true, la hoja visible, el juego en marcha y onPauseToggle llamado [true, true, false]. Orden visual, por lectura: los dos overlays llevan la clase .overlay con z-index 20 (style.css:920) y teleportOverlay se añade al DOM después que menuOverlay (UI.ts:376-383), así que la hoja se pinta encima del menú. No hay nada declarado en docs/ ni en AGENTS.md: docs/JINGLES.md:31 solo trata otro fallo ya arreglado de la hoja.",
+    "alcanceReal": "Baja. Exige abrir la hoja de estaciones en marcha, ocultar la página (cambiar de pestaña, bloquear, llamada) o perder el contexto WebGL sin cerrarla, y volver usando el TECLADO: Escape, o Enter/Espacio sobre el botón del menú que tiene el foco. Con ratón o táctil (la mayoría, en móvil) un toque en el fondo cierra la hoja y el menú queda bien. Le pasa sobre todo a un jugador de escritorio o de iPad con teclado. Cuando pasa, el tren rueda con el notch que tuviera y la vista tapada hasta que cierre la hoja.",
+    "arregloMinimo": "src/ui/UI.ts, toggleMenu() (1590-1596): que la pausa respete la hoja. Por ejemplo, `this.paused = this.menuOpen || this.teleportOpen` y llamar a `this.cb.onPauseToggle(this.paused)` solo si el valor cambia. Así, al cerrar el menú con la hoja abierta el juego sigue detenido, y será toggleTeleport(false) (menuOpen ya false) quien despause al cerrar la hoja.",
+    "riesgoDelArreglo": "Bajo. El camino «elegir estación desde el menú» (863-869: onTeleport, luego toggleTeleport(false) con menuOpen=true, luego toggleMenu con teleportOpen ya false) sigue despausando igual. «Cancelar la hoja abierta desde Pausa» no cambia. Si no se filtra por cambio, setPaused(true) se repite (abortProbe si hubiera sonda, setRunning(false) y pushPerfState): es idempotente. El test de audioEngine.test.ts:785 que fija el orden onTeleport → toggleTeleport(false) en el manejador de la hoja no se ve afectado. No hay test de UI que ejerza toggleMenu: el arreglo necesitaría uno como el de este verificador.",
+    "ficheroDeTest": "<scratch>/caza16/cascaron-verif/teleportHidden.test.ts",
+    "salidaDelTest": "# stack after hide: [ 'teleport', 'menu' ]\n# after Escape: teleportOpen true teleport hidden? false menuOpen false game running true onPauseToggle calls [ true, true, false ]\nnot ok 1 - hidden page with the station sheet open: Escape must not restart the train behind the sheet\n  error: the sheet is open: the game must stay held\n    true !== false"
+   },
+   {
+    "titulo": "La instalación del SW precachea por la caché HTTP los ficheros de nombre fijo (.m4a, privacidad, manifest): una generación nueva puede guardar los bytes viejos",
+    "veredicto": "CONFIRMADO",
+    "prueba": "Por lectura y spec, con un test de modelo. sw-template.js:38 hace `cache.addAll(ASSETS.map((f) => `./${f}`))` con cadenas sueltas. Según la spec de Cache.addAll, cada cadena pasa por el constructor de Request con modo de caché \"default\", así que una entrada fresca de la caché HTTP contesta sin ir al servidor. Solo index.html (39) pasa {cache:'no-cache'}; manifest.webmanifest (43) usa cache.add en modo default. vite.config.ts:57-66 mete el CONTENIDO de los .m4a y de privacy/index.html en la generación, así que una generación nueva promete bytes nuevos. El manejador fetch del worker viejo hace fetch(event.request) en cada petición de sprite (revalidación), y eso deja los bytes viejos en la caché HTTP. GitHub Pages sirve max-age=600 (dato conocido; no lo verifiqué contra la red). El test carga la plantilla real con una red falsa cuya caché HTTP se comporta como dice la spec. Para comprobar el doble: con la versión buggy del doble (modo siempre a false) el test pasaba; con el modo bien leído falla. Modos registrados en la instalación: m4a, privacidad, bundle y manifest en 'default'; index.html en 'no-cache'. No tiene dueño en docs/ ni en AGENTS.md.",
+    "alcanceReal": "Muy baja. Exige un despliegue que cambie un .m4a (regrabar o recortar una locución) o la página de privacidad, y que el jugador abra el juego menos de unos 10 min después de su última petición de red de ese fichero, con el despliegue en medio. Le toca casi solo a Rubén o a un tester que recarga justo tras publicar. Se autocorrige en parte: la revalidación en segundo plano del worker nuevo (cache.put de lo que no es HTML) vuelve a escribir el .m4a nuevo en la primera sesión con red pasados esos 10 min. Mientras tanto, y sin red, suena la locución vieja; si paClips.ts cambió los cortes del sprite, el bundle nuevo corta en otros puntos. La privacidad no se autocorrige (el HTML nunca se escribe en tiempo de ejecución), pero con red la navegación trae la nueva: solo offline se ve el texto viejo hasta la siguiente generación.",
+    "arregloMinimo": "src/sw-template.js, install, línea 38: `await cache.addAll(ASSETS.map((f) => new Request(`./${f}`, { cache: 'reload' })))`. Si no se quiere volver a bajar los bundles con hash, aplicarlo solo a los de nombre fijo (audio/pa/*.m4a y privacy/*). Lo mismo en la línea 43 para el manifest: `cache.add(new Request('./manifest.webmanifest', { cache: 'reload' }))`.",
+    "riesgoDelArreglo": "test/serviceWorker.test.ts ejecuta la plantilla con new Function sin inyectar `Request`. En node, el Request global con una URL relativa ('./x') lanza, así que ese test fallaría hasta que inyecte un Request falso (su addAll falso ya acepta objetos con .url). Con 'reload' aplicado a todo, cada instalación vuelve a bajar también los bundles con hash: unos MB más por despliegue, sin cambio de comportamiento. Antes de publicar hay que repetir a mano los cinco casos de AGENTS.md (instalación, offline, actualización, actualización interrumpida, conexión colgada).",
+    "ficheroDeTest": "<scratch>/caza16/cascaron-verif/swHttpCache.test.ts",
+    "salidaDelTest": "# request cache modes at install: { ...ja-name.m4a: 'default', ...privacy/index.html: 'default', ...assets/index-NEW.js: 'default', ...index.html: 'no-cache', ...manifest.webmanifest: 'default' }\n# stored in tokyo-loop-NEW: { voice: 'OLD-VOICE', privacy: 'OLD-PRIVACY', shell: 'SHELL' }\nnot ok 1 - a new generation stores what the server serves NOW for its fixed-name files\n  + 'OLD-VOICE'\n  - 'NEW-VOICE'"
+   }
+  ],
+  "leido": [
+   "src/main.ts",
+   "src/boot/index.ts",
+   "src/boot/frameLoop.ts",
+   "src/boot/wakeLock.ts",
+   "src/boot/messages.ts",
+   "src/sw-template.js",
+   "vite.config.ts",
+   "src/tester.ts",
+   "src/game/quality.ts",
+   "src/game/gfxFlags.ts",
+   "src/game/PerfLog.ts",
+   "src/storage.ts",
+   "index.html",
+   "public/manifest.webmanifest",
+   "src/game/Game.ts (tramos: 360-420, 480-540, 700-1000, 1020-1350, 1719-1800, 2938-3520: ciclo de vida, pausa, contexto WebGL, sondas, frame/step)",
+   "src/ui/UI.ts (tramos: 360-530, 650-680, 860-930, 1030-1070, 1160-1260, 1560-1600)",
+   "src/audio/AudioEngine.ts (tramos: 640-680, 790-830, 1960-2050, 2149-2180, 2480-2575)",
+   "src/game/warmup.ts (640-1060)",
+   "src/game/City.ts (1020-1066)",
+   "src/game/worldHash.ts (55-75)",
+   "src/game/sectorize.ts (requestedSectors, setSectorsEnabled)",
+   "src/game/shadowRig.ts (parseShadowStride)",
+   "test/audioEngine.test.ts (doble de Web Audio)",
+   "test/support/fakeAudioGraph.ts"
+  ],
+  "descartado": [
+   "Cambiar de pestaña cancela una sonda en curso: está declarado en AGENTS.md, cascarón regla 3.",
+   "Tras restaurar el contexto WebGL, los carteles de estación muestran el sustituto de 64x24 hasta repintarse: declarado en City.ts:1042-1045.",
+   "Si buildEnvironment falla al restaurar, el juego se queda «perdido» con aviso de recarga: decisión comentada en Game.ts:881-885.",
+   "Las sondas no persisten el log a mitad de recorrido (y se pierde si el bucle muere o iOS mata la pestaña): decisión declarada en updateProbe (Game.ts:3221-3225).",
+   "El DPR fijo para toda la sesión (no sigue el zoom ni un cambio de monitor): decisión y veto declarados en quality.ts y AGENTS.md.",
+   "Pulsar D/P/flechas con el menú de pausa abierto: lo comprobé y NO es fallo; UI.onModalKey los bloquea en fase de captura (UI.ts:468-485).",
+   "Con ?quality= o ?canon en la URL, elegir calidad en Pausa y recargar no la aplica (la URL gana): declarado en quality.ts (resolveQuality) y AGENTS.md, y solo afecta a URLs de tester.",
+   "Tras un despliegue con la partida en marcha (skipWaiting + claim), las locuciones nuevas pueden no casar con el paClips.ts del bundle viejo: lo descarté por especulativo. Solo ocurre si un despliegue rehace los sprites PA justo durante una partida, y no hay chunks dinámicos en producción."
+  ]
+ },
+ {
+  "area": "mundo",
+  "hallazgos": [
+   {
+    "titulo": "La sonda gráfica (invierno + ventisca, 22:00) nunca cierra el cielo: con timeScale = 0 la nubosidad se queda congelada en la que había antes de la sonda",
+    "fichero": "src/game/Game.ts",
+    "linea": 3543,
+    "disparador": "Con ?tester=1, en una sesión con el tiempo despejado (o nublado), Pausa → Rendimiento → «🌿 Prueba gráfica». startProbe pone timeScale = 0 (Game.ts:3079), weather = 'storm' y applyAtmosphere() fija overcastGoal = 1,15.",
+    "quePasa": "Game.step llama a dayNight.update(dt * this.timeScale), que es update(0) durante toda la sonda. En DayNightCycle.update:765 la nubosidad se suaviza con `overcast += (goal − overcast) * min(1, dt*0.9)`: con dt = 0 no se mueve nunca. Medido en node: tras 60 s de sonda overcast sigue en 0, las estrellas al 0,55 de opacidad y fog.far = 1500 (con la tapa cerrada sería ~845). Los 24 tramos («invierno+ventisca+22:00») se miden con cielo estrellado, luna y la niebla larga del despejado, con más mundo dentro de la distancia de dibujo. El PerfLog anota weather 'storm' de todos modos. La escena depende del tiempo que hubiera al pulsar el botón, cuando el comentario de startProbe promete un «reproducible worst case». El comentario de Game.ts:3085-3089 da por hecho que la tapa «se suaviza en un segundo» y por eso solo la fuerza en la sonda de mediodía. La misma raíz afecta a la partida normal: el selector «Velocidad del ciclo día/noche» (0,3 / 1 / 4) también escala el relámpago (DayNightCycle.updateLightning: duración del destello, cadencia de rayos) y la entrada y salida de las nubes. En «Rápido» el destello dura la cuarta parte; en «Lento», el triple.",
+    "queDeberia": "La sonda debería medir la ventisca cerrada que declara. El reloj congelado no debería congelar el clima: la tapa, el relámpago y el desvanecido del clima son tiempo real, no hora del juego.",
+    "causa": "DayNightCycle.update recibe un solo dt (el de la hora, escalado por timeScale) y lo usa también para cosas que no son la hora: la tapa de nubes (línea 765) y el relámpago (updateLightning, línea 793). Además, startProbe solo copia overcast = overcastGoal en la sonda 'noon' (Game.ts:3089).",
+    "comoReproducir": "Test en <scratch>/caza16/mundo/probeOvercast.test.ts (falla hoy). Instala installRecordingDocument() de test/support/recordingCanvas.ts y window = {location:{search:''}, devicePixelRatio:1}. Construye new DayNightCycle(new THREE.Scene()) con timeOfDay = 22 y overcastGoal = overcastTarget('clear'), y llama 120 veces a update(1/60). Después pone overcastGoal = overcastTarget('storm') y llama 3600 veces a update((1/60)*0), como hace Game durante la sonda. Afirma que dn.overcast > 1: es 0, las estrellas siguen al 0,55 y fog.far = 1500.",
+    "gravedad": "media",
+    "confianza": "alta",
+    "seVeEnPantalla": true
+   },
+   {
+    "titulo": "Con el tren lleno, toda la cola visible del andén sube al tren aunque el contador no suba a nadie, y el andén se queda vacío",
+    "fichero": "src/game/Passengers.ts",
+    "linea": 1887,
+    "disparador": "Parada en hora punta con el tren lleno (onboard = 320) en un andén con ≥ 140 esperando (18 figuras visibles). planStop da toBoard = 0, o pocos: toBoard = room = los que bajan. handleDoorsOpen (Game.ts:1806-1808), o updateTransfer al acabar de bajar (Game.ts:1658), llama a passengers.releaseQueue(idx, …).",
+    "quePasa": "releaseQueue recorre todas las plazas 'ambient' en MODE_IDLE de la estación y las manda a la puerta, sin mirar cuántos va a mover PassengerFlow. Medido con la clase real: tren lleno, 300 esperando, plan {toAlight 0, toBoard 0}. Las 18 figuras pasan a walkers, al cerrar las 18 quedan 'boarded' y ocultas, flow.board movió 0 y siguen 300 en el andén. El andén se queda vacío en pantalla (refreshAmbient se salta las plazas 'boarded' hasta el restock, que no llega hasta pasada la estación siguiente). El aviso dice «0 subieron». En una sesión normal ocurre en casi todas las paradas a partir de la décima: ver el hallazgo de saturación.",
+    "queDeberia": "Deberían andar hacia la puerta solo las figuras que corresponden a los que de verdad suben (≈ toBoard/8, como setWaitingCounts cuenta ~8 personas por figura). El resto debería quedarse en su plaza: es la gente que se queda en tierra porque el tren va lleno. Los propios comentarios lo piden: «so the visible order always matches the counters» (releaseQueue) y «anyone still in the queue … the counters have not counted them» (endBoarding). La regla 4 de Personajes de AGENTS.md («sube al tren exactamente quien se veía esperando») solo exige que la vida del andén no cambie la coreografía publicada; no declara este desajuste con el contador.",
+    "causa": "Passengers.releaseQueue (líneas 1887-1891) libera cada plaza visible sin recibir ni respetar el número del plan; Game solo le pasa el tiempo (boardingSeconds), nunca plan.toBoard.",
+    "comoReproducir": "Test en <scratch>/caza16/mundo/fullTrain.test.ts (falla hoy). Usa recordingCanvas y window = {location:{search:''}}. Construye new Passengers(scene, new Track(), camera, false) y new PassengerFlow(8.3), con flow.waiting[5] = 300 y flow.onboard = TRAIN_CAPACITY. Llama a p.setWaitingCounts(flow.waiting) y comprueba que plan = flow.planStop(5) tiene toBoard 0. Después: p.beginAlighting(5, 0), p.releaseQueue(5, 5.5), 330 llamadas a p.update(1/60, 0, ctx parado) con flow.board(5, 1) en cada una, y p.endBoarding(). Afirma que hay 0 plazas 'boarded' en la estación 5: hay 18, con boardedByFlow = 0 y 300 esperando.",
+    "gravedad": "media",
+    "confianza": "alta",
+    "seVeEnPantalla": true
+   },
+   {
+    "titulo": "Llegadas calibradas por segmento y no por vuelta: tras ~10 paradas el tren va 320/320 para siempre y los andenes se saturan en 420, también de madrugada",
+    "fichero": "src/game/PassengerFlow.ts",
+    "linea": 46,
+    "disparador": "Una partida normal a reloj 1× (día de 8 min), conduciendo al horario (vuelta de ~1627 s según Schedule) y sin saltarse ninguna parada, con las puertas abiertas hasta que pasa todo el que cabe.",
+    "quePasa": "Simulado con las clases reales (PassengerFlow + los runTarget de Schedule + 12 s de parada): el tren está lleno (320/320) desde la parada 10 (9:36) y no baja nunca de ahí, ni de madrugada. A la parada 50, 18 de 30 andenes están en el tope de 420. Una estación tranquila (nishiki) tiene 272 esperando a las 2:42, o sea 18 figuras: cola llena a medianoche. Comparación: setWaitingCounts dice «a quiet platform at midnight shows one person», y la nota de PEAK_ARRIVALS dice que solo se queda gente en tierra en los grandes nudos. El HUD marca A BORDO 320 toda la sesión, saltarse una parada siempre cuesta stranded = 420 y, sumado al hallazgo anterior, en casi todas las paradas sube la cola entera en pantalla.",
+    "queDeberia": "Debería pasar lo que dice el comentario de PEAK_ARRIVALS: el tren se llena en el primer tercio de una vuelta de hora punta, se queda gente solo en los nudos, y de madrugada los andenes tranquilos están casi vacíos.",
+    "causa": "PEAK_ARRIVALS = 0.42 se ajustó contando las llegadas de un andén en «unos 45 s entre paradas» («a hub gathers about 50 in that time»). Pero update() suma llegadas a los 30 andenes en cada fotograma, y cada andén se visita una vez por vuelta (~27 min, 36 veces más). Llegan ~150-400 personas por andén y vuelta, y un tren de 320 con viajes de ~5 paradas se lleva ~64 por parada, así que todas las colas crecen hasta el tope de 420 (línea 84).",
+    "comoReproducir": "Test en <scratch>/caza16/mundo/flowSaturation.test.ts (falla hoy; no necesita DOM). Usa new Schedule(new Track(), MAX_SPEED_KMH*SPEED_SCALE) y new PassengerFlow(7.5). En cada parada s: flow.update en pasos de 0,1 s durante runTarget[s-1] avanzando la hora 24/480 por segundo, luego planStop, alight(toAlight), board(toBoard) y 12 s más de update. Tres vueltas. Imprime onboard, los andenes ≥ 419 y la cola de una estación quiet por hora. Afirma que menos de un tercio de los andenes están en el tope: son 16-19 de 30, y onboard = 320 desde la parada 10.",
+    "gravedad": "media",
+    "confianza": "media",
+    "seVeEnPantalla": true
+   }
+  ],
+  "veredictos": [
+   {
+    "titulo": "La sonda gráfica (invierno + ventisca, 22:00) nunca cierra el cielo: con timeScale = 0 la nubosidad se queda congelada en la que había antes",
+    "veredicto": "CONFIRMADO",
+    "prueba": "No hay ninguna guarda aguas arriba que lo evite. Game.ts:3079 pone timeScale = 0. Game.ts:3084 (applyAtmosphere → Game.ts:1302) solo fija overcastGoal. Game.ts:3089 copia overcast = overcastGoal SOLO para kind === 'noon'. dayNight.update solo se llama en Game.ts:3543, con dt * this.timeScale, que vale 0. En DayNightCycle.ts:765, `overcast += (goal - overcast) * min(1, dt*0.9)` no se mueve con dt = 0, y updateLightning (DayNightCycle.ts:712-733) tampoco descuenta strikeTimer, así que en la sonda no cae ningún rayo. El comentario de Game.ts:3085-3088 da por hecho que la tapa «eases over about a second» y no declara que la sonda 0.2.3 deba medirse con el cielo anterior: es una creencia equivocada, no una decisión. En docs/ no hay nada que lo declare. Test: <scratch>/caza16/mundo-verif/probeOvercast.test.ts (DayNightCycle real y la misma secuencia: 2 s despejado y luego 60 s de goal storm, con timeScale 0 frente a 1). Falla hoy.",
+    "ficheroDeTest": "<scratch>/caza16/mundo-verif/probeOvercast.test.ts",
+    "salidaDelTest": "# probe  { o: 0, goal: 1.15, stars: 0.55, far: 1500, hour: 22.0999 }\n# normal { o: 1.1499999999999926, goal: 1.15, stars: 0, far: 844.5, ... }\nnot ok 1 - probe (timeScale 0) vs normal storm (timeScale 1) after 60 s\n  error: 'con el reloj congelado overcast=0, goal=1.15'",
+    "alcanceReal": "Solo afecta a testers con ?tester=1 que lanzan «Prueba gráfica 0.2.3» partiendo de un tiempo que no es tormenta, que es el caso habitual. Ningún jugador normal lo ve. Lo grave es lo que mide: la sonda que certifica el teléfono se corre con cielo despejado o nublado, estrellas al 0,55, sin rayos y con fog.far = 1500 en vez de ~845. El resultado depende del tiempo que hubiera al pulsar y no es el «reproducible worst case» que promete. Esto también afecta a la certificación 0.2.3 · 537065f ya aprobada: no se sabe con qué cielo se midió. La parte secundaria del hallazgo (en partida normal, el selector de velocidad 0,3/1/4 escala la entrada de nubes y el relámpago) es cierta por lectura, pero es menor y discutible como diseño. No la cuento como fallo principal.",
+    "arregloMinimo": "Game.ts:3089: quitar la condición y copiar siempre la tapa al arrancar una sonda con escena, `this.dayNight.overcast = this.dayNight.overcastGoal`. Si se quiere además que caigan rayos durante la sonda, hay que pasar a updateLightning un dt real. Eso pide separar en DayNightCycle.update el dt del reloj del dt real, un cambio mayor que el mínimo.",
+    "riesgoDelArreglo": "Rompe la comparabilidad con la sonda 0.2.3 ya certificada (el comentario dice que se dejó así a propósito «so its laps stay comparable»): una sonda nueva se medirá con ventisca cerrada de verdad, con menos alcance de niebla y sin estrellas, así que su coste no es comparable al certificado. Lo tiene que decidir Rubén. No hay ningún test existente que cubra startProbe. La sonda de mediodía no cambia porque ya hacía la copia."
+   },
+   {
+    "titulo": "Con el tren lleno, toda la cola visible del andén sube al tren aunque el contador no suba a nadie, y el andén se queda vacío",
+    "veredicto": "CONFIRMADO",
+    "prueba": "Passengers.releaseQueue (Passengers.ts:1881-1912) recorre todas las plazas 'ambient' en MODE_IDLE de la estación y las manda a la puerta. No recibe ningún número: Game.ts:1658 y Game.ts:1808 solo le pasan segundos. endBoarding (Passengers.ts:1919-1946) marca como 'boarded' y oculta a todo el que llegó a la puerta. refreshAmbient (1815-1826) se salta las plazas 'boarded', que no se reponen hasta restock.settle, pasada la estación siguiente (2810-2815). El commit c28bfd8 que lo creó promete «the visible order always matches the counters». La regla 4 de Personajes de AGENTS.md habla de que la vida del andén no altere la coreografía publicada, no de un tren lleno, y en docs/ no hay nada que declare este desajuste. Test con las clases reales (Passengers + PassengerFlow y la secuencia de Game): <scratch>/caza16/mundo-verif/fullTrain.test.ts. Tiene dos casos y falla en los dos: (a) tren lleno sin nadie que baje; (b) el caso típico de tren lleno, donde bajan 64 y suben 64, unas 8 figuras.",
+    "ficheroDeTest": "<scratch>/caza16/mundo-verif/fullTrain.test.ts",
+    "salidaDelTest": "# wantOff 0  { plan: { toAlight: 0, toBoard: 0 }, shown: 18, boarded: 0, boardedSprites: 18, stillWaiting: 300, stillShownAfter: 18 }\n# wantOff 64 { plan: { toAlight: 64, toBoard: 64 }, shown: 18, boarded: 64, boardedSprites: 18, stillWaiting: 236, stillShownAfter: 18 }\nnot ok 1 - error: '18 figuras suben; contador 0; quedan 300'\nnot ok 2 - error: '18 figuras suben; contador 64; quedan 236'",
+    "alcanceReal": "Pasa en toda parada donde el sitio libre del tren (toBoard) es menor que la gente que representa la cola visible (unas 8 personas por figura). Sin el hallazgo 3 sería solo en nudos en hora punta. Con el hallazgo 3 (tren a 320 desde la parada 10) ocurre en casi todas las paradas de una sesión de más de unos minutos: sube la cola entera en pantalla, el andén se queda vacío y el contador dice que siguen 200-300 esperando. Se ve sobre todo con la cámara de andén y la exterior. Desde la cabina parada, la cola queda detrás del maquinista (AGENTS.md, Personajes 9), aunque al salir sí se ve el andén vacío.",
+    "arregloMinimo": "Passengers.releaseQueue: añadir un parámetro `riders` y liberar solo las primeras ceil(riders/8) plazas visibles por rango (slot.order o índice dentro de la estación). Las demás se quedan 'ambient' en su plaza. En Game.ts:1658 pasarle min(tr.boardLeft, flow.capacity - flow.onboard) y en Game.ts:1808 pasarle this.transfer.boardLeft. No hay que tocar nada más.",
+    "riesgoDelArreglo": "Cambia la coreografía publicada de embarque (regla 4 de Personajes: «sube al tren exactamente quien se veía esperando»), así que necesita el visto bueno de Rubén. Puede afectar a los tests que llaman a releaseQueue: test/npcLife.test.ts, test/platformLife.test.ts, test/walkAround.test.ts y test/platformArtObstacles.test.ts, que dan por hecho que sale la cola entera. Hay que fijar el orden (primero la cabeza de cada fila) para que no salgan figuras de en medio de la fila."
+   },
+   {
+    "titulo": "Llegadas calibradas por segmento y no por vuelta: tras ~10 paradas el tren va 320/320 para siempre y los andenes se saturan en 420, también de madrugada",
+    "veredicto": "CONFIRMADO",
+    "prueba": "PassengerFlow.update (PassengerFlow.ts:79-86) suma WEIGHTS[i]·rush·0.42·dt a los 30 andenes en cada fotograma, con dt real (Game.ts:3653-3655: «Real seconds, not clock-scaled»). Cada andén solo se vacía una vez por vuelta, y la vuelta dura unos 1627 s según Schedule (runTarget + DWELL_ALLOWANCE 12). La nota de PEAK_ARRIVALS (PassengerFlow.ts:35-42) calibra la acumulación con «45 s between stops», cuando lo que acumula un andén es una vuelta entera, unas 36 veces más. Además, una vuelta son 3,4 días del juego (REAL_SECONDS_PER_DAY = 480), así que no existe una «vuelta de hora punta». No hay ningún clamp útil salvo el tope de 420. board() reparte destinos con media de unas 5 paradas, y eso limita a unas 64 subidas por parada. En docs/ y AGENTS.md no hay nada que declare un tren siempre lleno. Test (clases reales PassengerFlow, Schedule y Track; conductor perfecto que sube a todo el que cabe, el mejor caso): <scratch>/caza16/mundo-verif/flowSaturation.test.ts. Falla hoy.",
+    "ficheroDeTest": "<scratch>/caza16/mundo-verif/flowSaturation.test.ts",
+    "salidaDelTest": "# lap (s): 1627 quiet station: nishiki quiet\n# stop 10 h 9.6 onboard 320/320 saturated 1/30 quiet waits 40\n# stop 30 h 17.1 onboard 320/320 saturated 8/30 quiet waits 149 (sprites 18)\n# stop 50 h 23.4 onboard 320/320 saturated 18/30 quiet waits 224 (sprites 18)\n# stop 60 h 2.7 onboard 320/320 saturated 14/30 quiet waits 273 (sprites 18)\n# stop 90 h 12.4 onboard 320/320 saturated 17/30 quiet waits 399 (sprites 18)\nnot ok 1 - error: '17 de 30 andenes en el tope de 420'",
+    "alcanceReal": "Le pasa a todo jugador que pase más de unos 10 minutos en una sesión. El HUD marca A BORDO 320 sin parar, las colas tranquilas aparecen llenas (18 figuras) de madrugada, saltarse una parada cuesta casi siempre el máximo de stranded y se activa el hallazgo 2 en casi cada parada. No rompe la partida ni la puntuación de parada. Es un fallo de equilibrio, visible y contrario a lo que declaran PEAK_ARRIVALS y setWaitingCounts («a quiet platform at midnight shows one person»). La simulación es el mejor caso: un conductor más lento o que corta el embarque satura antes.",
+    "arregloMinimo": "PassengerFlow.ts:46: reajustar PEAK_ARRIVALS para que lo que se acumula por VUELTA se parezca a lo que pide la nota. Por ejemplo, 0.42·45/1627 ≈ 0.012 da unas 50 personas por visita en un nudo. El valor exacto es una decisión de equilibrio de Rubén, porque con 0.012 puro el tren quizá no se llene nunca. Hay que medirlo con el mismo guion antes de fijarlo. No hay que tocar nada más.",
+    "riesgoDelArreglo": "Cambia la sensación de juego: menos gente, un tren que se llena menos y castigos por saltarse paradas más pequeños. Lo que dependa de las cifras de waiting (densidad de la cola, boardingSeconds en Game.ts:565-569, penalización por saltarse una parada) cambia con ello. No hay ningún test de PassengerFlow en test/ que lo cubra. El guion de simulación de vuelta debería entrar como medida en scripts/measure, no en npm test."
+   }
+  ],
+  "leido": [
+   "src/game/DayNightCycle.ts (entero)",
+   "src/game/Seasons.ts (entero)",
+   "src/game/Precipitation.ts (entero)",
+   "src/game/WindshieldFX.ts (entero)",
+   "src/game/PassengerFlow.ts (entero)",
+   "src/game/platformRestock.ts (entero)",
+   "src/game/staffRitual.ts (entero)",
+   "src/game/zoneAmbience.ts (líneas 380-630: GroundToneSwap, AmbienceTrack, sample/locate)",
+   "src/game/Passengers.ts (1262-2200 y 2340-2909: constructor, andén, embarque, empleado, vida del andén, update; no la calle)",
+   "src/game/Game.ts (150-240, 530-800, 1255-1420, 1525-1930, 2965-3320, 3440-3845: clima, estación del año, frentes, transfer, puertas, teleport, sondas, step)",
+   "src/game/sunPath.ts (55-125)",
+   "src/game/Schedule.ts (85-170)",
+   "src/game/Train.ts (238-300)",
+   "src/ui/UI.ts (updateClock, panel de atmósfera, toggleAtmo/toggleTeleport)"
+  ],
+  "descartado": [
+   "Suelo sin multiplicador de noche ni mojado en invierno (updateTrackView): declarado en el comentario de setNearRowLamp/AGENTS (bajo la nieve el suelo no lleva multiplicador nocturno).",
+   "Regla 4 de Personajes («sube al tren exactamente quien se veía esperando»): declara la paridad de la coreografía con lo publicado, no cubre el desajuste con el contador del tren lleno, así que el hallazgo 2 sigue en pie.",
+   "Cronómetros de frentes y relámpagos con Math.random (no sembrados): declarado en Game.ts:223-226 y AGENTS («lo dinámico se queda sin sembrar a propósito»).",
+   "Repintado estacional con ?sectors=N activo: declarado (setSectorsEnabled solo para medir; el repintado guarda referencias a las mallas originales).",
+   "Descartado por no demostrable o menor (no declarado): deriva entre destinations y onboard en PassengerFlow por redondeos (destinos de más, sin efecto visible claro); empleado de una estación abandonada por teleport congelado en su último gesto hasta la vuelta siguiente; uTime float32 de pasajeros y precipitación (sin pérdida apreciable en sesiones de horas); dt tras la pausa (ya limitado por MAX_FRAME_DT = 0,25)."
+  ]
+ }
+]

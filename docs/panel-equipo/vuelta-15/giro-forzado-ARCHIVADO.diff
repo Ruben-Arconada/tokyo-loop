@@ -1,0 +1,334 @@
+diff --git a/src/game/streetLife.ts b/src/game/streetLife.ts
+index 553e181..0642b2a 100644
+--- a/src/game/streetLife.ts
++++ b/src/game/streetLife.ts
+@@ -5336,7 +5336,10 @@ export class StreetLife {
+    *    behind the file waits (`ahead`);
+    *  - a stander, or a walker with no room left: out of view it goes; in view
+    *    it stays (a walker waits) and the file coming at it turns round, its
+-   *    head first — once, not again for SCHOOL.turnCool.
++   *    head first — once, not again for SCHOOL.turnCool; a file that turned
++   *    less than SCHOOL.turnAgain ago waits at an end instead, unless the
++   *    one it comes at is a walker boxed at its walkway's end: then it turns
++   *    and not again for SCHOOL.turnAgain (turnFile).
+    * True when `i` was released.
+    */
+   private noRoom(f: StreetFrame, i: number, k: number, run: number, pi: number, near: number, ahead: boolean, between: boolean): boolean {
+@@ -5382,7 +5385,13 @@ export class StreetLife {
+       return true
+     }
+     if (k === WALK) this.hold[i] = 1
+-    if (coming) this.turnFile(near, f)
++    // A walker here (not between two files) has its walkway's end right behind it — no room to walk ahead of the
++    // file —: the file turns even if it turned a moment ago (boxed), once in SCHOOL.turnAgain (turnFile). Waiting there
++    // instead, its children stood in front of the walker and the walker turned twice every frame on one point: back
++    // from them (the `still` turn above) and back at them (the end). Takayama 13:00 at 40 km/h, the game's plan: a
++    // walker at the end of walkway 1018, on top of a stander at that end, 6–15 s in view (seeds 6113, 6388, 7276). A
++    // stander keeps the wait: a file between two grown-ups standing on its walkway shuttled every 5 s (turnFile).
++    if (coming) this.turnFile(near, f, k === WALK && !between)
+     // Between two files: the other one turns too.
+     if (between) {
+       const near2 = STREET_LIFE.sideNear * STREET_LIFE.sideNear
+@@ -5396,8 +5405,12 @@ export class StreetLife {
+     return false
+   }
+ 
+-  /** Child j's file turns round (a grown-up it cannot pass), unless it did a moment ago (SCHOOL.turnCool; SCHOOL.turnAgain: then it waits). */
+-  private turnFile(j: number, f: StreetFrame) {
++  /**
++   * Child j's file turns round (a grown-up it cannot pass), unless it did a moment ago (SCHOOL.turnCool; SCHOOL.turnAgain:
++   * then it waits — not when `boxed`, a walker with nowhere to go but through it: noRoom). A turn made for a boxed walker
++   * that soon is the last one for SCHOOL.turnAgain: the next grown-up it comes at waits.
++   */
++  private turnFile(j: number, f: StreetFrame, boxed = false) {
+     if (this.kidTurnT[j] > 0) return
+     const id = this.grp[j]
+     if (this.settingOff(id)) return
+@@ -5405,14 +5418,18 @@ export class StreetLife {
+     // shuttled every 5 s between two grown-ups standing 12 u apart on its walkway).
+     let since = Infinity
+     for (let q = 0; q < this.cap; q++) if (this.kind[q] === WALK && this.grp[q] === id && this.turnedT[q] < since) since = this.turnedT[q]
+-    if (since < SCHOOL.turnAgain) {
++    const again = since < SCHOOL.turnAgain
++    if (again && !boxed) {
+       this.restAtEnd(id, 0, SCHOOL.turnAgain - since, f)
+       return
+     }
++    // (Forced by a boxed walker that soon, it does not turn again for SCHOOL.turnAgain — not every SCHOOL.turnCool:
++    // between two walkers boxed at both ends of a short walkway it turned back every 4 s. Susukino 16:00 at 20 km/h,
++    // walkway 264, six turns in 20 s in view.)
+     for (let q = 0; q < this.cap; q++) {
+       if (this.kind[q] !== WALK || this.grp[q] !== id) continue
+       this.dir[q] = -this.dir[q] as -1 | 1
+-      this.kidTurnT[q] = SCHOOL.turnCool
++      this.kidTurnT[q] = again ? SCHOOL.turnAgain : SCHOOL.turnCool
+       this.turnedT[q] = 0
+     }
+   }
+diff --git a/test/streetOverlap.test.ts b/test/streetOverlap.test.ts
+index f3c6c75..3835c26 100644
+--- a/test/streetOverlap.test.ts
++++ b/test/streetOverlap.test.ts
+@@ -6,7 +6,7 @@ import { STATIONS } from '../src/data/stations.ts'
+ import { worldStream } from '../src/game/Rng.ts'
+ import { PARCEL_CROSSINGS } from '../src/game/terrainArt.ts'
+ import { AmbienceTrack } from '../src/game/zoneAmbience.ts'
+-import { ASIDE_OUT, STREET, STREET_LIFE, StreetLife, planStreetSpots, streetBustle, streetGroundSampler, type StreetFrame, type StreetSink } from '../src/game/streetLife.ts'
++import { ASIDE_OUT, SCHOOL, STREET, STREET_LIFE, StreetLife, planStreetSpots, streetBustle, streetGroundSampler, type StreetFrame, type StreetSink } from '../src/game/streetLife.ts'
+ import { CAB_OFFSET } from '../src/game/TrainConsist.ts'
+ 
+ // ————————————————————————————————————————————————————————————————
+@@ -759,3 +759,253 @@ test('calle con vida: comingThrough cuenta a una pareja o un grupo que viene —
+   }
+   assert.ok(near >= 0.4, `la pareja lo atravesó: a ${near.toFixed(3)} u`)
+ })
++
++// ————————————————————————————————————————————————————————————————
++// A walker boxed at its walkway's end by a file coming at it (noRoom, no
++// side free): the file turns even if it turned a moment ago. Waiting there
++// instead (SCHOOL.turnAgain), its children stood in front of the walker and
++// the walker turned twice every frame on one point — the `still` turn of
++// noRoom and the end (Takayama 13:00 at 40 km/h in the game's plan: walkway
++// 1018, 6–15 s in view on top of the stander planted at its end). The two
++// terms of `boxed` each keep the wait where it was published: a stander
++// (the file between two grown-ups standing on its walkway shuttled), and a
++// walker between two files (it is not at an end).
++// ————————————————————————————————————————————————————————————————
++
++type BoxedInner = Record<string, Float32Array> & {
++  release(j: number): void
++  place(j: number): void
++  placeAtSpot(j: number, spot: number): void
++  runPoint(run: number, p: number): void
++  qx: number
++  qy: number
++  qz: number
++}
++
++/** Tokyo 8:00 with children, no side free anywhere; a file walking the middle of a long walkway, its head in view. */
++function boxedScene(seed: number) {
++  const si = STATIONS.findIndex((s) => s.id === 'tokyo')
++  const life = new StreetLife(noSide, makeSink(120), mulberry(seed), { life: true, kids: true })
++  const X = life as unknown as BoxedInner
++  const cam = new THREE.PerspectiveCamera(55, 800 / 370, 0.3, 9000)
++  const p = new THREE.Vector3()
++  const tg = new THREE.Vector3()
++  const eyeT = markers[si] + CAB_OFFSET / L
++  track.pointAt(eyeT, p)
++  track.tangentAt(eyeT, tg)
++  cam.position.set(p.x, p.y + 3.15, p.z)
++  cam.lookAt(p.x + tg.x, p.y + 3.1, p.z + tg.z)
++  cam.updateMatrixWorld()
++  const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0)
++  const fwd = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 2)
++  const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
++  const frame = (k: number): StreetFrame => ({ dt: 1 / 60, eye: cam.position, eyeT, urbanity: ambience.sample(eyeT).urbanity, frustum, rightX: right.x, rightZ: right.z, fwdX: -fwd.x, fwdZ: -fwd.z, night: 0, hour: 8 + k / 72000, bustle: streetBustle(si) })
++  const { kind, speed, grp, crossWait, rest, kid, run, pos, dir, toRun, home } = X
++  const sink = sinkOf(life)
++  let head = -1
++  let k = 0
++  for (; k < 900 && head < 0; k++) {
++    life.update(frame(k))
++    if (k < 120) continue
++    for (let i = 0; i < life.cap && head < 0; i++) {
++      if (kind[i] !== 0 || speed[i] <= 0 || grp[i] < 0 || crossWait[i] || rest[i] || kid[i] !== 1 || toRun[i] >= 0 || home[i]) continue
++      const len = noSide.runLength[run[i]]
++      if (len < 16 || pos[i] < 4 || pos[i] > len - 5) continue
++      if (!seenAt(frame(k), X.wx[i], sink.offsets[(sink.base + i) * 3 + 1], X.wz[i])) continue
++      let first = true
++      for (let j = 0; j < life.cap; j++) if (j !== i && kind[j] >= 0 && grp[j] === grp[i] && (pos[j] - pos[i]) * dir[i] > 0) first = false
++      if (first) head = i
++    }
++  }
++  assert.ok(head >= 0, 'una fila andando a la vista')
++  let a = -1
++  for (let i = 0; i < life.cap && a < 0; i++) if (kind[i] === 0 && grp[i] < 0 && kid[i] === 0 && X.teacher[i] === 0 && speed[i] > 0) a = i
++  assert.ok(a >= 0, 'un adulto que anda solo')
++  // Nobody else on that walkway; the file turned a second ago (so it would wait, SCHOOL.turnAgain).
++  for (let j = 0; j < life.cap; j++) if (j !== a && kind[j] >= 0 && run[j] === run[head] && grp[j] !== grp[head]) X.release(j)
++  // (Its cool-down out of the way: which moment of it the file was picked at must not decide the case.)
++  for (let j = 0; j < life.cap; j++) if (kind[j] >= 0 && grp[j] === grp[head]) { X.turnedT[j] = 1; X.kidTurnT[j] = 0 }
++  X.home[a] = 0
++  X.aside[a] = 0
++  X.swerve[a] = 0
++  X.pauseT[a] = 0
++  X.nextPause[a] = 99
++  return { life, X, frame, k, head, a }
++}
++
++test('calle con vida: quien llega al final de su camino con una fila que viene hacia él, sin lado libre, no se queda girándose en el final — la fila se da la vuelta aunque acabe de girar', () => {
++  // The file's head a spot short of the end it walks to; the grown-up at that end, walking into it. As published the
++  // file waited there (it had turned a second ago) and the grown-up turned twice a frame on the end: 8 s of 8 within
++  // 0.4 u of it. With the file turning: it waits under 2 s and walks after the file, never nearer a child than kidRoom.
++  for (const seed of [2, 3]) {
++    const { life, X, frame, k, head, a } = boxedScene(seed)
++    const { kind, kid, grp, run, pos, dir, wx, wz } = X
++    const r = run[head]
++    const d = dir[head]
++    const end = d > 0 ? noSide.runLength[r] - 1 : 0
++    const shift = end - d - pos[head]
++    for (let j = 0; j < life.cap; j++) if (kind[j] >= 0 && grp[j] === grp[head]) { pos[j] += shift; X.place(j) }
++    run[a] = r
++    pos[a] = end - d * 0.05
++    dir[a] = d
++    X.place(a)
++    X.runPoint(r, end)
++    const ex = X.qx
++    const ez = X.qz
++    let still = 0
++    let longest = 0
++    let kidNear = Infinity
++    for (let n = 0; n < 480; n++) {
++      life.update(frame(k + n))
++      assert.ok(kind[a] === 0, 'el adulto se fue a la vista')
++      still = Math.hypot(wx[a] - ex, wz[a] - ez) < 0.4 ? still + 1 / 60 : 0
++      longest = Math.max(longest, still)
++      for (let j = 0; j < life.cap; j++) if (kind[j] >= 0 && kid[j] === 1) kidNear = Math.min(kidNear, Math.hypot(wx[a] - wx[j], wz[a] - wz[j]))
++    }
++    assert.ok(longest < 2, `semilla ${seed}: ${longest.toFixed(2)} s seguidos a menos de 0,4 u del final de su camino`)
++    assert.ok(kidNear >= STREET_LIFE.kidRoom - 0.03, `semilla ${seed}: un niño a ${kidNear.toFixed(3)} u del adulto`)
++  }
++})
++
++test('calle con vida: una fila que acaba de girar sigue esperando ante un adulto plantado en su camino (boxed es solo de quien anda)', () => {
++  // The grown-up stands on the file's walkway (kind STAND, a spot) 1.6 spots ahead of its head, the file turned a
++  // second ago: it waits (SCHOOL.turnAgain), as published — a file turned at once by each of two grown-ups standing on
++  // its walkway shuttled between them every 5 s. Counting a stander as boxed, it turns.
++  const { life, X, frame, k, head, a } = boxedScene(2)
++  const { kind, grp, run, pos, dir, spot, rest } = X
++  const r = run[head]
++  const d = dir[head]
++  const at = Math.round(pos[head] + d * 1.6)
++  kind[a] = 1
++  run[a] = r
++  pos[a] = at
++  spot[a] = noSide.runStart[r] + at
++  X.placeAtSpot(a, spot[a])
++  let turned = false
++  let rested = false
++  for (let n = 0; n < 240; n++) {
++    life.update(frame(k + n))
++    for (let j = 0; j < life.cap; j++) {
++      if (grp[j] !== grp[head] || kind[j] < 0) continue
++      if (kind[j] === 0 && dir[j] !== d) turned = true
++      if (rest[j]) rested = true
++    }
++  }
++  assert.equal(kind[a], 1, 'el plantado sigue ahí')
++  assert.equal(turned, false, 'la fila se dio la vuelta ante un plantado')
++  assert.equal(rested, true, 'la fila no se quedó esperando')
++})
++
++test('calle con vida: entre niños que vienen por los dos lados, quien anda espera y la fila que acaba de girar también — no está en un final (boxed no es de quien está entre dos filas)', () => {
++  // A lone grown-up in the middle of a long walkway, children of a file that turned a second ago coming at it from
++  // both sides (its head and the next one from one side, the rest from the other, each 1.6 spots away): noRoom's
++  // `between`. The file waits (SCHOOL.turnAgain), as published. Counting the walker between them as boxed — it is not
++  // at an end —, the file turns at once.
++  const { life, X, frame, k, head, a } = boxedScene(2)
++  const { kind, grp, run, pos, dir } = X
++  const r = run[head]
++  const d = dir[head]
++  const mid = pos[head] + d * 1.6
++  run[a] = r
++  pos[a] = mid
++  dir[a] = d
++  X.place(a)
++  const ways = new Map<number, number>()
++  let rank = 0
++  for (let j = 0; j < life.cap; j++) {
++    if (kind[j] !== 0 || grp[j] !== grp[head]) continue
++    const near = j === head || rank === 1
++    const w = near ? d : -d
++    pos[j] = near ? mid - d * (1.6 + 0.45 * rank) : mid + d * (1.6 + 0.45 * (rank - 2))
++    dir[j] = w
++    ways.set(j, w)
++    rank++
++    X.place(j)
++  }
++  assert.ok(rank >= 3, 'una fila de tres o más')
++  let turned = false
++  for (let n = 0; n < 240; n++) {
++    life.update(frame(k + n))
++    for (const [j, w] of ways) if (kind[j] === 0 && dir[j] !== w) turned = true
++  }
++  assert.equal(turned, false, 'la fila se dio la vuelta ante quien está entre niños')
++})
++
++test('calle con vida: una fila no hace lanzadera entre dos caminantes encerrados en los dos extremos de un camino corto — gira por quien anda una vez, no cada SCHOOL.turnCool', () => {
++  // A short walkway (six to eight spots), in view; a grown-up walking at each end, a file between them that turned a second ago,
++  // coming at one of them. The file turns for the first (boxed): it had nowhere to go. Then it comes at the other,
++  // boxed too, and — turning for every boxed walker — it turned back every 4 s (SCHOOL.turnCool) for as long as both
++  // stayed: Susukino 16:00 at 20 km/h, walkway 264, six turns in 20 s in view. A forced turn is once per
++  // SCHOOL.turnAgain: the second grown-up waits.
++  for (const seed of [2, 3]) {
++    const { life, X, frame, k, head, a } = boxedScene(seed)
++    const { kind, grp, run, pos, dir, kid, wx, wz } = X
++    // A short walkway (six to eight spots), both ends in view; whoever is on it goes.
++    let r = -1
++    for (let q = 0; q < noSide.runLength.length && r < 0; q++) {
++      if (noSide.runLength[q] < 6 || noSide.runLength[q] > 8 || q === run[head]) continue
++      let both = true
++      for (const p of [0, noSide.runLength[q] - 1]) {
++        X.runPoint(q, p)
++        if (!seenAt(frame(k), X.qx, X.qy, X.qz) || Math.hypot(X.qx - frame(k).eye.x, X.qz - frame(k).eye.z) > 80) both = false
++      }
++      if (both) r = q
++    }
++    assert.ok(r >= 0, 'un camino corto a la vista')
++    for (let j = 0; j < life.cap; j++) if (j !== a && kind[j] >= 0 && run[j] === r && grp[j] !== grp[head]) X.release(j)
++    const end = noSide.runLength[r] - 1
++    const file: number[] = []
++    for (let j = 0; j < life.cap; j++) if (kind[j] === 0 && grp[j] === grp[head]) file.push(j)
++    file.sort((i, j) => pos[j] * dir[head] - pos[i] * dir[head])
++    file.forEach((j, n) => { run[j] = r; pos[j] = 1.2 + 0.44 * n; dir[j] = -1; X.place(j) })
++    let b = -1
++    for (let i = 0; i < life.cap && b < 0; i++) if (i !== a && kind[i] === 0 && grp[i] < 0 && kid[i] === 0 && X.teacher[i] === 0 && X.speed[i] > 0 && run[i] !== run[head]) b = i
++    assert.ok(b >= 0, 'otro adulto que anda solo')
++    for (const [w, p, d] of [[a, 0.05, 1], [b, end - 0.05, -1]] as const) {
++      run[w] = r; pos[w] = p; dir[w] = d
++      X.home[w] = 0; X.aside[w] = 0; X.swerve[w] = 0; X.pauseT[w] = 0; X.nextPause[w] = 99
++      X.place(w)
++    }
++    let turns = 0
++    let was = dir[file[0]]
++    let kidNear = Infinity
++    for (let n = 0; n < 1200; n++) {
++      life.update(frame(k + n))
++      if (kind[file[0]] === 0 && dir[file[0]] !== was) { turns++; was = dir[file[0]] }
++      for (const w of [a, b]) {
++        if (kind[w] < 0) continue
++        for (const j of file) if (kind[j] >= 0) kidNear = Math.min(kidNear, Math.hypot(wx[w] - wx[j], wz[w] - wz[j]))
++      }
++    }
++    assert.ok(kind[a] >= 0 && kind[b] >= 0 && run[a] === r && run[b] === r, `semilla ${seed}: los dos adultos siguen en su camino`)
++    assert.ok(turns <= 2, `semilla ${seed}: la fila se dio la vuelta ${turns} veces en 20 s`)
++    assert.ok(kidNear >= STREET_LIFE.kidRoom - 0.03, `semilla ${seed}: un niño a ${kidNear.toFixed(3)} u de un adulto`)
++  }
++})
++
++test('calle con vida: una fila que gira ante un adulto plantado, sin haber girado hace poco, solo se enfría SCHOOL.turnCool — el bloqueo de SCHOOL.turnAgain es solo del giro forzado', () => {
++  // The same stander 1.6 spots ahead of the file's head, but the file last turned long ago: it turns (as published)
++  // and may turn again for the next grown-up after SCHOOL.turnCool. Only a turn forced for a boxed walker that soon
++  // after another holds it for SCHOOL.turnAgain (turnFile). (The mutant `kidTurnT = SCHOOL.turnAgain` on every turn
++  // passed the whole battery.)
++  for (const seed of [2, 3]) {
++    const { life, X, frame, k, head, a } = boxedScene(seed)
++    const { kind, grp, run, pos, dir, spot } = X
++    for (let j = 0; j < life.cap; j++) if (kind[j] >= 0 && grp[j] === grp[head]) X.turnedT[j] = SCHOOL.turnAgain
++    const r = run[head]
++    const d = dir[head]
++    const at = Math.round(pos[head] + d * 1.6)
++    kind[a] = 1
++    run[a] = r
++    pos[a] = at
++    spot[a] = noSide.runStart[r] + at
++    X.placeAtSpot(a, spot[a])
++    let cool = -1
++    for (let n = 0; n < 240 && cool < 0; n++) {
++      life.update(frame(k + n))
++      if (kind[head] === 0 && dir[head] !== d) cool = X.kidTurnT[head]
++    }
++    assert.ok(cool >= 0, `semilla ${seed}: la fila no se dio la vuelta ante el plantado`)
++    assert.ok(cool <= SCHOOL.turnCool, `semilla ${seed}: tras un giro normal la fila no puede volver a girar en ${cool.toFixed(1)} s`)
++  }
++})

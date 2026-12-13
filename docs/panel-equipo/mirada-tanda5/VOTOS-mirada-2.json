@@ -1,0 +1,1747 @@
+{
+ "miradas": [
+  {
+   "grupo": "todo",
+   "perfil": "arte",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "En y el suelo tiene materia: un aparcamiento con líneas junto a la vía, parcelas más variadas y la pista de la derecha con marcas. En x esas zonas son losas grises lisas. y se lee más habitada."
+    },
+    {
+     "id": "02",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Casi idénticas. El agua de los arrozales/río sale algo más azul y limpia en x y más gris y apagada en y; x se ve un poco más viva."
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Misma escena de andén. Solo cambian figuras y algún bulto pequeño en la fila de la derecha; nada que cambie la imagen."
+    },
+    {
+     "id": "04",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Iguales salvo una mancha violácea plana en y, a la izquierda junto a la casa (agua o suelo) que desentona con el atardecer naranja. x está más limpia."
+    },
+    {
+     "id": "05",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "En y el solar de la izquierda es un aparcamiento con coches y marcas, y los edificios de la derecha tienen más detalle. Da una estación urbana creíble. x pone un campo arado pegado al andén en plena ciudad. Pega: el asfalto de y en primer plano queda oscuro y borroso."
+    },
+    {
+     "id": "06",
+     "mejor": "y",
+     "magnitud": 15,
+     "seVeALaPrimera": true,
+     "porque": "En y hay bajos comerciales con toldos (uno rosa), escaparates, ventanas reales y paradas en la calle: es una calle de ciudad. En x las fachadas son bloques planos con rectángulos beige y no tienen planta baja."
+    },
+    {
+     "id": "07",
+     "mejor": "y",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Solo cambia el edificio de la derecha: en x es una caja blanca lisa y en y es gris oscuro con más ventanas. Algo más de variedad en y; diferencia mínima."
+    },
+    {
+     "id": "08",
+     "mejor": "x",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "De noche, las casas de la derecha en x son oscuras y tienen ventanas encendidas, que es coherente. En y salen con paredes claras y ventanas negras, como iluminadas de día, y rompen la atmósfera nocturna."
+    },
+    {
+     "id": "09",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Prácticamente la misma imagen; aparte de las figuras no veo cambios de materia ni de luz."
+    },
+    {
+     "id": "10",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Sin diferencia apreciable en edificios, vía ni andén."
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 14,
+     "seVeALaPrimera": true,
+     "porque": "y añade rótulos verticales de neón (パチンコ, カラオケ) y más color en la calle de la derecha: es la imagen de Dotonbori que uno espera. x tiene la misma ciudad pero más muda."
+    },
+    {
+     "id": "12",
+     "mejor": "x",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "En x el solar de la derecha es un aparcamiento con líneas pintadas y cuenta algo. En y es una losa gris vacía y uniforme que se ve sin terminar."
+    },
+    {
+     "id": "13",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "La explanada de la izquierda en y tiene más tono y marcas y se ve como plaza o aparcamiento. En x es un plano gris claro liso. Mejora pequeña."
+    }
+   ],
+   "defectos": [
+    "par-01-x.jpg y par-01-y.jpg: en la playa, a la izquierda, hay un objeto oscuro y plano con forma de barca tirado en la arena; en x es casi negro.",
+    "par-04-y.jpg: mancha violácea plana a la izquierda, junto a la casa, fuera de la paleta del atardecer.",
+    "par-05-y.jpg: el asfalto del primer plano izquierdo se ve oscuro, borroso y emborronado.",
+    "par-05-x.jpg: un campo arado pegado al andén en plena zona de rascacielos queda fuera de sitio.",
+    "par-06-x.jpg: fachadas planas con rectángulos beige en vez de ventanas; parecen sin texturar.",
+    "par-08-y.jpg: casas de paredes claras con ventanas negras en plena noche; parecen iluminadas de día.",
+    "par-12-y.jpg: losa gris vacía y uniforme a la derecha; se ve sin terminar.",
+    "par-13-x.jpg: explanada izquierda gris clara sin ningún detalle."
+   ]
+  },
+  {
+   "grupo": "todo",
+   "perfil": "jugador",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": false,
+     "porque": "y tiene aparcamiento con líneas pintadas, peatones por la calle y el andén y campos con algo más de textura; la escena se ve más habitada. En x hay una mancha oscura con forma de coche sobre la arena de la playa."
+    },
+    {
+     "id": "02",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Son casi idénticas; en x el agua de los arrozales es algo más azul y limpia, en y sale más pálida y grisácea."
+    },
+    {
+     "id": "03",
+     "mejor": "x",
+     "magnitud": 11.5,
+     "seVeALaPrimera": false,
+     "porque": "x tiene más figuras en el andén izquierdo y en la acera derecha y se ve más viva. y se queda casi vacía, solo con el jefe de estación."
+    },
+    {
+     "id": "04",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Son casi iguales; y tiene una mancha lila o violeta en el suelo a la izquierda que queda fuera de tono con el atardecer."
+    },
+    {
+     "id": "05",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "En y la explanada de la izquierda pasa a ser un aparcamiento con coches y hay naves más variadas al otro lado; tiene más sentido urbano que el campo rayado de x junto a una estación de ciudad. Como pega, el asfalto del primer plano de y es una mancha gris borrosa y algo sucia."
+    },
+    {
+     "id": "06",
+     "mejor": "y",
+     "magnitud": 18,
+     "seVeALaPrimera": true,
+     "porque": "y tiene tiendas con toldos, ventanas de verdad, carteles y gente en las aceras. En x las fachadas son paneles beige lisos que parecen texturas sin cargar, y no hay nadie."
+    },
+    {
+     "id": "07",
+     "mejor": "y",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "El edificio de la derecha pasa de un bloque blanco liso en x a una fachada gris con ventanas en y; algo más de materia, aunque también un poco más oscuro."
+    },
+    {
+     "id": "08",
+     "mejor": "x",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "De noche, en x las casas de la derecha tienen ventanas iluminadas y encajan con la ciudad. En y esas casas salen con paredes beige claras, como de día, y ventanas apagadas: desentonan con la noche."
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": false,
+     "porque": "y añade peatones, pequeños carteles y tiendas en las calles de los dos lados de la vía, y la escena cobra vida. x se ve vacía."
+    },
+    {
+     "id": "10",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "No encuentro diferencias relevantes; solo detalles mínimos en el fondo derecho."
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 16,
+     "seVeALaPrimera": true,
+     "porque": "y tiene rótulos verticales de neón con katakana (pachinko, karaoke), resplandores rosados y gente en las aceras: se lee como un barrio nocturno japonés. x es la misma calle sin rótulos y sin gente, más plana."
+    },
+    {
+     "id": "12",
+     "mejor": "x",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "En x la explanada de la derecha es un aparcamiento pintado con gente caminando. En y es una losa gris vacía y lisa que parece sin terminar."
+    },
+    {
+     "id": "13",
+     "mejor": "y",
+     "magnitud": 11.5,
+     "seVeALaPrimera": false,
+     "porque": "y añade peatones en las aceras de los dos lados y algún detalle en la calle; x se ve vacía."
+    }
+   ],
+   "defectos": [
+    "par-01-x.jpg: mancha oscura con forma de coche o barca sobre la arena de la playa, a la izquierda",
+    "par-04-y.jpg: mancha lila o violeta en el suelo a la izquierda, junto a la vía, fuera de tono",
+    "par-05-y.jpg: el asfalto del primer plano izquierdo es una superficie gris borrosa y sucia",
+    "par-06-x.jpg: fachadas con rectángulos beige lisos en lugar de ventanas, parecen texturas sin cargar",
+    "par-08-y.jpg: casas de la derecha con paredes claras como de día en plena noche y ventanas apagadas",
+    "par-12-y.jpg: gran losa gris vacía a la derecha, parece sin terminar",
+    "par-03-x.jpg y par-03-y.jpg: bloque gris liso sobre el andén izquierdo sin detalle"
+   ]
+  },
+  {
+   "grupo": "todo",
+   "perfil": "ferro",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "En y la explanada junto a la vía tiene marcas de aparcamiento y está llena de figuras de personas. Las casas también varían un poco. En x el mismo sitio es una losa gris vacía. Y parece un barrio que alguien habita."
+    },
+    {
+     "id": "02",
+     "mejor": "igual",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Solo cambia el tono del agua de los arrozales. En x es azul saturado y en y es un gris azulado más apagado. El azul de x se lee mejor como agua y el gris de y queda más natural. No elijo ninguna."
+    },
+    {
+     "id": "03",
+     "mejor": "x",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "En x hay más gente esperando en el andén y una figura en la calle de la derecha. En y el andén está casi vacío, solo queda el empleado. El resto de la escena es igual."
+    },
+    {
+     "id": "04",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Casi idénticas. En y aparece una mancha lila en el campo a la izquierda del tren, que al atardecer no se entiende qué es. En x esa zona es un campo oscuro y coherente."
+    },
+    {
+     "id": "05",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "En y, junto a la estación, hay un aparcamiento de asfalto con coches y marcas, y las naves de la derecha tienen más presencia. En x hay un campo arado pegado al andén de una estación urbana, lo que choca. El asfalto en primer plano de y se ve algo borroso."
+    },
+    {
+     "id": "06",
+     "mejor": "y",
+     "magnitud": 16,
+     "seVeALaPrimera": true,
+     "porque": "En y los bajos de los edificios son tiendas con toldos rosa y verde, y hay escaparates y gente en la acera: una calle japonesa viva. En x las fachadas son bloques lisos con rectángulos pálidos, sin planta baja comercial."
+    },
+    {
+     "id": "07",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Solo cambia el tono de la casa de la derecha: blanca en x, gris algo más oscura en y. No mejora ni empeora la imagen."
+    },
+    {
+     "id": "08",
+     "mejor": "x",
+     "magnitud": 12,
+     "seVeALaPrimera": false,
+     "porque": "De noche, las casas de la derecha en x están oscuras, con ventanas encendidas y un neón rosa claro. En y esas casas salen beige y claras, como iluminadas de día, y pegan menos con la noche."
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "magnitud": 11.5,
+     "seVeALaPrimera": false,
+     "porque": "En y hay peatones y vehículos en las calles de los dos lados de la vía y algo más de rótulo en la fachada de la derecha. X tiene la misma ciudad, pero vacía."
+    },
+    {
+     "id": "10",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Prácticamente iguales. Solo cambian un poco los tonos de muros y ventanas de las casas de la izquierda."
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 15,
+     "seVeALaPrimera": true,
+     "porque": "En y hay rótulos verticales de neón (パチンコ, カラオケ) bien escritos y gente en la calle, y se reconoce enseguida un barrio de ocio nocturno. X tiene los mismos edificios sin esos rótulos y se queda más plana."
+    },
+    {
+     "id": "12",
+     "mejor": "x",
+     "magnitud": 11.5,
+     "seVeALaPrimera": true,
+     "porque": "En x la explanada de la derecha es un aparcamiento con líneas y gente caminando. En y es una losa gris vacía que parece un hueco sin terminar."
+    },
+    {
+     "id": "13",
+     "mejor": "y",
+     "magnitud": 11.5,
+     "seVeALaPrimera": false,
+     "porque": "En y la explanada de la izquierda tiene marcas y peatones, y hay una figura junto a las casas de la derecha. En x es una superficie gris vacía y uniforme."
+    }
+   ],
+   "defectos": [
+    "par-04-y.jpg: mancha lila o lavanda en el campo a la izquierda del tren, ilegible al atardecer.",
+    "par-05-y.jpg: el asfalto en primer plano, abajo a la izquierda, se ve borroso y sucio.",
+    "par-05-x.jpg: campo arado pegado al andén de una estación urbana, fuera de lugar.",
+    "par-06-x.jpg: fachadas lisas con rectángulos pálidos, sin planta baja; parecen sin terminar.",
+    "par-12-y.jpg y par-13-x.jpg: explanadas grises enormes y vacías junto a la vía, parecen huecos.",
+    "par-01-x.jpg: lotes grises vacíos y un objeto azul cortado en la esquina inferior izquierda.",
+    "par-02-x.jpg y par-02-y.jpg: los arrozales inundados quedan como planos de agua muy uniformes, sin bordes ni caballones."
+   ]
+  },
+  {
+   "grupo": "todoL",
+   "perfil": "arte",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "Casi idénticas. En y hay un cartel rosa más en el edificio de la derecha, algunas figuras en el andén izquierdo y las fachadas de las casas tienen algo más de detalle. Es un poco más de vida, nada que se vea a la primera."
+    },
+    {
+     "id": "02",
+     "mejor": "x",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "En x hay pasajeros en el andén y la plaza de la izquierda y las casas de la derecha tienen ventanas con algo más de carácter. En y el andén está vacío. El resto es igual."
+    },
+    {
+     "id": "03",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Prácticamente iguales. En x hay más peatones en el aparcamiento y la playa. En y aparece una mancha oscura en forma de elipse sobre la arena, que parece un objeto mal resuelto. Diferencia mínima."
+    },
+    {
+     "id": "04",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Misma escena. x tiene un par de figuras junto a las casas y las ventanas algo más definidas. y es igual de legible."
+    },
+    {
+     "id": "05",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "En y hay coches aparcados en la explanada de la izquierda y un tren en la vía de la derecha, así que la vista desde el andén tiene más vida. En x la explanada está vacía."
+    },
+    {
+     "id": "06",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "No encuentro diferencias. La estación de Nara, el río y la vía son idénticos."
+    },
+    {
+     "id": "07",
+     "mejor": "x",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "x tiene peatones en la plaza de la derecha y en y está vacía. Las fachadas tradicionales y la vía son iguales."
+    },
+    {
+     "id": "08",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "y tiene figuras en la explanada izquierda y junto a las casas de la derecha, y x está vacía. Es solo cuestión de vida. Los edificios son iguales."
+    },
+    {
+     "id": "09",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Solo cambia el tono de la caseta de la derecha: en x es gris sombreado y en y blanco más plano. Ninguna de las dos es claramente mejor."
+    },
+    {
+     "id": "10",
+     "mejor": "x",
+     "magnitud": 14,
+     "seVeALaPrimera": true,
+     "porque": "La x tiene rótulos verticales de neón (パチンコ, カラオケ) y figuras en la calle, y se lee como un barrio nocturno vivo. En y faltan los rótulos y los edificios bajos de la derecha salen pálidos, casi iluminados como de día, sin ventanas encendidas. Esas paredes claras son lo que rompe la noche."
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 17,
+     "seVeALaPrimera": true,
+     "porque": "La y tiene tiendas con toldos rosa y verde, escaparates, ventanas de verdad y gente por la calle. La x son bloques con rectángulos beige planos, sin ventanas ni bajos comerciales: parece una ciudad sin terminar. Es la diferencia más grande de la tanda."
+    },
+    {
+     "id": "12",
+     "mejor": "y",
+     "magnitud": 13,
+     "seVeALaPrimera": true,
+     "porque": "En y los edificios bajos de la derecha están oscuros con ventanas encendidas y hay un rótulo de neón rosa y figuras en el andén. En x esos edificios salen pálidos y grises en plena noche, como recortes sin luz, y el andén está vacío."
+    },
+    {
+     "id": "13",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Imágenes idénticas a mi vista: atardecer naranja, tren verde y casas con ventanas encendidas."
+    }
+   ],
+   "defectos": [
+    "par-11-x.jpg: las fachadas de los bloques son planos con rectángulos beige sin marco ni cristal y sin planta baja comercial. Parece geometría sin texturizar.",
+    "par-10-y.jpg: en plena noche los edificios bajos de la derecha tienen las paredes claras y planas, como iluminadas de día, sin ventanas encendidas.",
+    "par-12-x.jpg: los edificios bajos de la derecha salen pálidos y grises contra la noche, sin ventanas encendidas.",
+    "par-12-y.jpg: el rótulo rosa de la derecha queda cortado por el marco del parabrisas y solo se ve una 'X' suelta.",
+    "par-03-y.jpg: hay una elipse oscura sobre la arena de la playa, a la izquierda, que no se identifica como ningún objeto (¿barca?).",
+    "par-05-x.jpg y par-05-y.jpg: una banda diagonal de sombra muy marcada cruza el andén. Se lee más como una mancha oscura que como una sombra creíble.",
+    "par-01-x.jpg, par-01-y.jpg, par-12-x.jpg, par-12-y.jpg: el letrero del nombre de estación en el andén izquierdo es ilegible al tamaño de la captura.",
+    "par-13-x.jpg y par-13-y.jpg: en primer plano asoma una caja blanca (muro o valla) sin textura, abajo a la derecha, que parece flotar sobre el campo."
+   ]
+  },
+  {
+   "grupo": "todoL",
+   "perfil": "jugador",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "y",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Casi iguales. En y hay algunas figuras más en la calle de la izquierda y el cartel rosa de la derecha se lee algo más. Diferencia mínima."
+    },
+    {
+     "id": "02",
+     "mejor": "x",
+     "magnitud": 11.5,
+     "seVeALaPrimera": false,
+     "porque": "x tiene gente en el andén y en la explanada de la izquierda y algún objeto más en la calle de la derecha. La escena tiene algo más de vida; y se ve vacía."
+    },
+    {
+     "id": "03",
+     "mejor": "x",
+     "magnitud": 11.5,
+     "seVeALaPrimera": false,
+     "porque": "x tiene peatones en la plaza, en la playa y junto a la vía, así que el pueblo se siente habitado. y varía un poco los tejados, pero se ve deshabitada."
+    },
+    {
+     "id": "04",
+     "mejor": "x",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "x tiene un par de peatones en la calle de la izquierda y en el andén de la derecha. Por lo demás, las dos imágenes son iguales."
+    },
+    {
+     "id": "05",
+     "mejor": "y",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "y añade vehículos aparcados en la explanada de la izquierda y algo más de volumen en los edificios de la derecha. Hay algo más de materia, aunque los coches se leen como bultos oscuros."
+    },
+    {
+     "id": "06",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "No encuentro diferencias."
+    },
+    {
+     "id": "07",
+     "mejor": "x",
+     "magnitud": 11.5,
+     "seVeALaPrimera": true,
+     "porque": "x tiene varios peatones en la plaza de la derecha; en y esa plaza está vacía. x tiene más vida."
+    },
+    {
+     "id": "08",
+     "mejor": "y",
+     "magnitud": 11.5,
+     "seVeALaPrimera": true,
+     "porque": "y tiene peatones a ambos lados de la vía; x está vacía. y tiene más vida."
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "El edificio de la derecha tiene la pared blanca en y y gris oscura en x. y se ve más limpia y luminosa. El resto es igual."
+    },
+    {
+     "id": "10",
+     "mejor": "x",
+     "magnitud": 14,
+     "seVeALaPrimera": true,
+     "porque": "x tiene los letreros verticales de neón (パチンコ, カラオケ) y peatones. La noche tiene identidad y color, y en y faltan esos letreros. Diferencia clara."
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 16,
+     "seVeALaPrimera": true,
+     "porque": "y tiene toldos de tienda, ventanas con cristal, carteles y gente por las aceras. En x los edificios son bloques con rectángulos beis planos y la calle está vacía. y es mucho más rica y creíble."
+    },
+    {
+     "id": "12",
+     "mejor": "y",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "En y las casas de la derecha son oscuras con alguna ventana iluminada y hay figuras en el paseo, así que se lee más como noche. En x esas casas salen pálidas, como iluminadas de día."
+    },
+    {
+     "id": "13",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "No encuentro diferencias."
+    }
+   ],
+   "defectos": [
+    "par-03-x.jpg y par-03-y.jpg: losa negra plana sobre la arena de la playa, parece flotar o ser una sombra suelta",
+    "par-11-x.jpg: las fachadas tienen rectángulos beis lisos, parecen texturas que no han cargado",
+    "par-05-y.jpg: los vehículos del aparcamiento de la izquierda se leen como bultos negros sin forma",
+    "par-12-x.jpg: casas de la derecha claras e iluminadas en plena noche, desentonan",
+    "par-01-y.jpg y par-12-y.jpg: cartel de neón rosa cortado por el borde derecho del parabrisas"
+   ]
+  },
+  {
+   "grupo": "todoL",
+   "perfil": "ferro",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "y añade un rótulo comercial rosa en el edificio de la derecha y algo más de vida en la calle de la izquierda; la casa blanca cambia un poco su ventanaje. Diferencia pequeña, hay que buscarla."
+    },
+    {
+     "id": "02",
+     "mejor": "x",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "x tiene la calle y la explanada junto al andén con gente; y la casa de la derecha está algo más detallada en x. y se queda más vacía, pero el cambio es pequeño."
+    },
+    {
+     "id": "03",
+     "mejor": "x",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "x tiene peatones en la plaza y junto a la vía, un barrio con vida; y es casi idéntica pero vacía (con un vehículo verde y un bulto oscuro en la playa). Cambio pequeño."
+    },
+    {
+     "id": "04",
+     "mejor": "x",
+     "magnitud": 12,
+     "seVeALaPrimera": false,
+     "porque": "Las casas de la izquierda en x tienen más ventanas y balcón, y hay gente en la calle; en y las fachadas son paños grises más planos. x se lee más como barrio japonés junto a la vía."
+    },
+    {
+     "id": "05",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "y pone coches aparcados en la explanada de la izquierda y el almacén de la derecha tiene ventanas; x se ve más vacía. Pequeño."
+    },
+    {
+     "id": "06",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "No encuentro diferencia entre las dos."
+    },
+    {
+     "id": "07",
+     "mejor": "x",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "x tiene gente en la plaza de la derecha; y está vacía. El resto (casas de Nishiki, señal 250) es igual."
+    },
+    {
+     "id": "08",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "y tiene peatones en la explanada de la izquierda y en la acera de la derecha; x se ve deshabitada. Mismo escenario."
+    },
+    {
+     "id": "09",
+     "mejor": "x",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "La casa de la derecha en x es gris con ventanas y textura; en y es un bloque blanco liso que destaca demasiado y se ve sin acabar."
+    },
+    {
+     "id": "10",
+     "mejor": "x",
+     "magnitud": 16,
+     "seVeALaPrimera": true,
+     "porque": "x tiene los neones verticales パチンコ y カラオケ y gente, un Dotonbori nocturno de verdad; en y desaparecen y las casas de la derecha quedan grises y lavadas, como iluminadas de día, sin ventanas encendidas."
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 17,
+     "seVeALaPrimera": true,
+     "porque": "y convierte los bloques planos con paneles beige de x en una calle comercial: toldos rosas y turquesa en planta baja, ventanas con marco y peatones en las aceras. x parece una maqueta sin terminar."
+    },
+    {
+     "id": "12",
+     "mejor": "y",
+     "magnitud": 14,
+     "seVeALaPrimera": true,
+     "porque": "En y las casas junto a la vía están a oscuras con ventanas encendidas, hay un neón y gente en el andén; en x esas casas brillan pálidas en plena noche con ventanas negras, como si les diera el sol."
+    },
+    {
+     "id": "13",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Prácticamente idénticas; quizá algún cubo del campo cambia de tono, pero no lo veo."
+    }
+   ],
+   "defectos": [
+    "par-03-x.jpg / par-03-y.jpg: casas plantadas encima de un campo de cultivo rayado (abajo a la derecha), sin parcela ni camino",
+    "par-10-y.jpg y par-12-x.jpg: casas junto a la vía con las fachadas iluminadas pálidas de noche y las ventanas negras; parecen iluminadas de día",
+    "par-11-x.jpg: fachadas de bloques con grandes paneles beige planos, como texturas que faltan; ni planta baja ni ventanas reales",
+    "par-09-y.jpg: casa de la derecha en blanco puro sin ventanas, se ve sin texturizar",
+    "par-13-x.jpg / par-13-y.jpg: cubos claros sueltos sobre los campos (centro abajo y a la derecha) que no se leen como nada concreto; el árbol de flor blanca sobre el tejado del tren parece flotar",
+    "par-05-x.jpg / par-05-y.jpg: la explanada gris de la izquierda corta en seco contra el campo rayado, sin borde ni valla",
+    "par-01/02/04/07/08/09/11/12 (vista de cabina): los textos pequeños del cartel de estación y de la placa de horarios no se pueden leer a esta resolución"
+   ]
+  },
+  {
+   "grupo": "barrio",
+   "perfil": "arte",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "y",
+     "magnitud": 11.5,
+     "seVeALaPrimera": false,
+     "porque": "Solo cambian las casas de la derecha. En x tienen la pared pálida, casi de día, en plena noche. En y la pared es oscura y hay ventanas encendidas, así que la escena nocturna queda más coherente y la casa se integra con el neón."
+    },
+    {
+     "id": "02",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "No veo diferencias aparte de la posición de las figuras."
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Las dos parecen idénticas."
+    },
+    {
+     "id": "04",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Cambian ligeramente los volúmenes al otro lado de la vía. En x las naves y casas se leen un poco mejor, con cubierta y ventanas. En y quedan algo más planas. La diferencia es mínima."
+    },
+    {
+     "id": "05",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "Las casas junto a la vía tienen en y cubiertas más variadas, con más volumen y algo más de altura. Se leen más como viviendas y menos como cajas repetidas."
+    },
+    {
+     "id": "06",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Puede que cambie algo el tono de un tejado de la casa cercana, pero en la práctica son iguales."
+    },
+    {
+     "id": "07",
+     "mejor": "x",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "Las casas bajas de la derecha son oscuras en x y pálidas en y. De noche, entre neones, la pared clara de y parece sin iluminar y sin motivo. En x se funden mejor con la ambientación."
+    },
+    {
+     "id": "08",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Solo cambian las figuras."
+    },
+    {
+     "id": "09",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Solo cambian las figuras."
+    },
+    {
+     "id": "10",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Puede que varíe algo en las casas del fondo a la derecha, pero no lo distingo y no cambia la lectura."
+    },
+    {
+     "id": "11",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Los muretes ante las casas de la izquierda parecen algo distintos: más troceados y oscuros en x, más continuos en y. A tamaño de juego no se nota."
+    },
+    {
+     "id": "12",
+     "mejor": "y",
+     "magnitud": 11.5,
+     "seVeALaPrimera": true,
+     "porque": "La casa cercana de la derecha es blanca en x y de madera oscura en y. En un pueblo tradicional como Takayama la madera encaja mejor y da variedad frente al resto de construcciones claras. Se pierde algo de luminosidad, pero no legibilidad."
+    }
+   ],
+   "defectos": [
+    "par-03-x.jpg / par-03-y.jpg: hay bloques grises lisos sobre el muro de la vía y losas blancas sueltas junto a las casas de la derecha. Parecen piezas provisionales o que no apoyan bien en el suelo.",
+    "par-05-x.jpg / par-05-y.jpg: hay murete-panel gris aislado en primer plano sobre la hierba, sin relación aparente con nada.",
+    "par-08-x.jpg: una figura de cabeza verde aparece pegada al borde derecho del parabrisas, muy cerca de la cámara y cortada por el marco.",
+    "par-04-x.jpg / par-04-y.jpg: en la mitad izquierda, el suelo del aparcamiento junto al andén tiene una textura emborronada, como de baja resolución.",
+    "par-01-x.jpg: las casas de pared pálida se ven planas y como de día en plena noche, con el resto de la escena iluminado por neón."
+   ]
+  },
+  {
+   "grupo": "barrio",
+   "perfil": "jugador",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "Noche: en x las casas de la derecha tienen paredes muy pálidas que brillan como si fuera de día; en y son grises oscuras con ventanas encendidas y encajan mejor con la noche. Diferencia pequeña."
+    },
+    {
+     "id": "02",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Solo cambian de sitio las figuras de personas; no veo nada más distinto."
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Atardecer desde lo alto: parece la misma imagen, como mucho algún tono de los bloques del primer plano."
+    },
+    {
+     "id": "04",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Andén con marquesina: las casas bajas de la derecha cambian un poco de tono (blancas frente a gris claro). No mejora ni empeora la lectura."
+    },
+    {
+     "id": "05",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Costa vista desde arriba: misma fila de casas blancas con tejados marrón y gris. Si cambia algo es mínimo."
+    },
+    {
+     "id": "06",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Algunos tejados de la fila de la derecha tienen tonos algo más variados en x (marrón, azul), lo que les da un pelo más de variedad. Casi igual."
+    },
+    {
+     "id": "07",
+     "mejor": "y",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Noche de neones: las casas bajas de la derecha se leen algo mejor en y, con las paredes un poco más claras. En x se pierden en la oscuridad. Muy leve."
+    },
+    {
+     "id": "08",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Solo se mueven las personas."
+    },
+    {
+     "id": "09",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Solo se mueven las personas."
+    },
+    {
+     "id": "10",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Algún tejado y fachada lejana de la derecha cambia de tono, nada que se note."
+    },
+    {
+     "id": "11",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Prácticamente idénticas: solo personas."
+    },
+    {
+     "id": "12",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "Casa grande a la derecha: en x es una caja blanca lisa y en y es de madera gris oscura, que pega más con el pueblo tradicional de la estación. Se ve si comparas, no a la primera."
+    }
+   ],
+   "defectos": [
+    "par-08-x.jpg: una figura de persona grande cortada contra el borde derecho del parabrisas, muy cerca de la vía y fuera de escala respecto al resto",
+    "par-03-x.jpg / par-03-y.jpg: hay cajas grises (bloques) sueltas en el terraplén entre las vías y las casas, sin función clara",
+    "par-12-x.jpg / par-12-y.jpg: la catenaria cuelga en una curva muy pronunciada en el centro de la imagen",
+    "par-04-x.jpg / par-04-y.jpg: un objeto azul translúcido flota en mitad del andén y la textura del suelo de la izquierda está muy borrosa",
+    "par-01-x.jpg: casas de paredes blancas brillantes en plena noche, sin ninguna luz que las justifique"
+   ]
+  },
+  {
+   "grupo": "barrio",
+   "perfil": "ferro",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "De noche, las casas bajas de la derecha tienen en x paredes claras como iluminadas de día, con ventanas apagadas, y desentonan con la ciudad. En y son más oscuras y tienen ventanas encendidas, así que el barrio se ve habitado y coherente con la noche."
+    },
+    {
+     "id": "02",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Solo cambian de sitio las figuras de personas; edificios, vía, cartel 250 y casas son idénticos."
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Atardecer desde arriba prácticamente idéntico; no encuentro cambios en las casas ni en la vía, como mucho un matiz en las cajas junto a la valla."
+    },
+    {
+     "id": "04",
+     "mejor": "y",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Las naves bajas a la derecha del andén tienen en y una banda de tejado algo más oscura que marca mejor el volumen; x es un poco más plano y lavado. Es una diferencia mínima."
+    },
+    {
+     "id": "05",
+     "mejor": "igual",
+     "magnitud": 10.3,
+     "seVeALaPrimera": false,
+     "porque": "Las casas junto a la vía y la costa son casi iguales. En y los tejados parecen tener algo más de vuelo y sombra, pero hay que buscarlo."
+    },
+    {
+     "id": "06",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "La casa blanca de la derecha lleva en x un tejado de tono rojizo que da algo de variedad. En y es gris plano y la fila queda más uniforme. Es poca cosa."
+    },
+    {
+     "id": "07",
+     "mejor": "y",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "La casa baja de la derecha, bajo los neones, se ve en y algo más oscura y nocturna, mientras que en x la pared parece un poco más pálida. La diferencia es leve y el resto es igual."
+    },
+    {
+     "id": "08",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Solo cambian las personas; la calle de Susukino, los toldos y los edificios no varían."
+    },
+    {
+     "id": "09",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Solo se mueven las figuras del aparcamiento; las machiya y la vía son idénticas."
+    },
+    {
+     "id": "10",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "La estación de Kamakura y la fila de casas de la derecha se ven iguales; solo se mueven los peatones."
+    },
+    {
+     "id": "11",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Casas de tejado azul, andén y cartel iguales; solo cambian las personas."
+    },
+    {
+     "id": "12",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "La casa blanca a la derecha de la vía tiene en y la parte baja oscura, como un zócalo de madera, y parece una casa de pueblo japonés. En x es un cubo blanco liso con menos materia."
+    }
+   ],
+   "defectos": [
+    "par-03-x.jpg y par-03-y.jpg: las cajas claras junto a la valla de la vía parecen bloques sueltos sin anclaje claro, como si flotaran sobre el terraplén",
+    "par-08-x.jpg: una figura de persona con la cabeza verde aparece pegada al montante derecho del parabrisas, enorme y cortada por el marco",
+    "par-09-x.jpg y par-10-y.jpg: figuras cortadas por el borde derecho del parabrisas o tapadas a medias por el montante",
+    "par-01-x.jpg: casas de paredes muy claras y ventanas apagadas en plena noche, que se leen como iluminadas de día",
+    "par-04-x.jpg y par-04-y.jpg: los edificios altos de la izquierda tienen fachadas repetitivas en cuadrícula, y el suelo gris de la izquierda está muy vacío y plano"
+   ]
+  },
+  {
+   "grupo": "coches",
+   "perfil": "arte",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "No encuentro ninguna diferencia: la ciudad nocturna, los neones, el andén y la cabina son idénticos."
+    },
+    {
+     "id": "02",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Solo cambian de sitio algunas figuras de personas (en y hay una pegada al borde derecho de la ventana). El escenario y la calle son iguales."
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "La vista aérea del tren junto a la playa es la misma. En x hay algo más de gente alrededor del aparcamiento y de la vía, pero solo es reparto de figuras."
+    },
+    {
+     "id": "04",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Son idénticas salvo la posición de los peatones de la izquierda y la derecha."
+    },
+    {
+     "id": "05",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Las dos son prácticamente iguales. Al fondo a la derecha, junto a la acera, en y puede que haya algún bulto oscuro más (¿coches?), pero no se distingue a este tamaño."
+    },
+    {
+     "id": "06",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "El andén de la izquierda, las casas de la derecha y el cielo son iguales. Solo se mueven unas pocas figuras."
+    },
+    {
+     "id": "07",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Son la misma escena nocturna con neones. Lo único que cambia es la posición de las figuras en la plaza de la izquierda y junto a la valla de la derecha."
+    },
+    {
+     "id": "08",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "En y el aparcamiento de la izquierda tiene coches oscuros aparcados en sus plazas. En x esa explanada está vacía y parece una maqueta sin terminar. Los coches dan escala y vida sin ensuciar el andén."
+    },
+    {
+     "id": "09",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "La calle de casas tradicionales y el aparcamiento de la derecha son iguales. Solo cambia cuántas personas hay en el aparcamiento, que sigue igual de vacío en las dos."
+    },
+    {
+     "id": "10",
+     "mejor": "y",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Hay que buscarla para verla: en y parece que hay un coche oscuro aparcado en la calle de la izquierda, entre las casas, donde en x hay una persona. Aporta un poco de vida, pero es casi imperceptible."
+    }
+   ],
+   "defectos": [
+    "par-08-x.jpg y par-08-y.jpg: una figura está de pie justo encima de la franja amarilla del borde del andén, y una caja azul clara (¿máquina expendedora?) en mitad del andén se lee como un bloque sin detalle",
+    "par-08-y.jpg: los coches del aparcamiento son bloques muy oscuros, casi negros; vistos de lejos parecen cajas negras más que coches",
+    "par-02-y.jpg: la figura de pelo verde del borde derecho queda cortada por el marco de la ventana de la cabina",
+    "par-01 y par-05 (x e y): el cartel del andén de la izquierda se ve en blanco, sin texto legible a esta resolución",
+    "par-03-y.jpg: una figura roja pequeña parece estar sobre el muro o tejado bajo, junto a la casa oscura de abajo (hacia 330,300)",
+    "par-08 (x e y): una gran sombra diagonal sobre el andén lo parte en dos zonas; se lee como una mancha más que como la sombra de la marquesina"
+   ]
+  },
+  {
+   "grupo": "coches",
+   "perfil": "jugador",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Noche en cabina con neones: no encuentro ninguna diferencia entre las dos; misma luz, mismos carteles y misma vía."
+    },
+    {
+     "id": "02",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Calle de día hacia SUSUKINO: solo cambian de sitio las figuras de personas; edificios, vía y cartel 250 iguales."
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Vista exterior del tren verde junto a la playa: solo se mueven peatones (en x hay más junto al aparcamiento de la izquierda); no veo coches ni otro cambio de materia o luz."
+    },
+    {
+     "id": "04",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Cabina hacia FUKUOKA: escena idéntica salvo la posición de dos o tres figuras en la explanada de la izquierda."
+    },
+    {
+     "id": "05",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Andén hacia NAGOYA: prácticamente idénticas; quizá en y hay algo más de bulto al fondo a la derecha de la vía, pero no se distingue sin buscarlo."
+    },
+    {
+     "id": "06",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Andén hacia KAMAKURA: igual; solo cambian de sitio los peatones bajo la marquesina."
+    },
+    {
+     "id": "07",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Noche en Dotonbori con carteles パチンコ/カラオケ: no veo diferencia más allá de peatones recolocados."
+    },
+    {
+     "id": "08",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": false,
+     "porque": "Vista desde el andén: en y el aparcamiento de la izquierda tiene una fila de coches aparcados que le dan algo de vida a una explanada que en x está vacía. Son pequeños y bastante oscuros, como bloques sin detalle, así que la mejora es modesta y hay que fijarse para verla."
+    },
+    {
+     "id": "09",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Cabina hacia NISHIKI: el gran aparcamiento de la derecha sigue vacío en las dos (solo cambian los peatones). Ninguna gana."
+    },
+    {
+     "id": "10",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Llegada a TOKYO: idénticas salvo peatones; el andén, el jefe de estación y el árbol no cambian."
+    }
+   ],
+   "defectos": [
+    "par-08-x.jpg y par-08-y.jpg: el suelo del andén en primer plano sale muy estirado (gran angular) con una sombra diagonal dura y oscura que lo parte en dos; se lee sucio.",
+    "par-08-y.jpg: los coches aparcados son bloques casi negros, sin ruedas ni cristales que se distingan; algunos parecen pegados sobre el gris sin sombra de contacto.",
+    "par-09-x.jpg y par-09-y.jpg: la gran explanada de aparcamiento a la derecha de la vía está completamente vacía de vehículos; parece sin terminar.",
+    "par-03-x.jpg: varios peatones agrupados en la franja gris entre la calzada y la vía a la izquierda del tren, muy cerca del balasto.",
+    "par-02-x.jpg: una figura asoma cortada en el borde derecho, en la ventanilla lateral de la cabina."
+   ]
+  },
+  {
+   "grupo": "coches",
+   "perfil": "ferro",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "No encuentro ninguna diferencia: la misma noche, los mismos rascacielos con ventanas encendidas, el mismo andén y el mismo jefe de estación."
+    },
+    {
+     "id": "02",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Solo cambian de sitio las figuras de los peatones. La calle, los edificios y la vía son iguales. No veo coches en ninguna de las dos."
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Vista aérea idéntica: el tren verde, la playa, las casas y el aparcamiento de la derecha, vacío en las dos. Solo se mueven los peatones."
+    },
+    {
+     "id": "04",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Misma vista hacia Fukuoka. Solo cambian los peatones. El terreno abierto de la izquierda sigue vacío en las dos."
+    },
+    {
+     "id": "05",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Junto a las casas blancas de la derecha hay unos objetos pequeños, pero se ven prácticamente igual en las dos. No aprecio diferencia real."
+    },
+    {
+     "id": "06",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Andén de Kamakura idéntico. Solo se mueven las figuras de la plaza de la izquierda."
+    },
+    {
+     "id": "07",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Noche en Dotonbori con los neones de パチンコ y カラオケ, igual en las dos. Solo cambian la posición y el color de los peatones."
+    },
+    {
+     "id": "08",
+     "mejor": "y",
+     "magnitud": 11.5,
+     "seVeALaPrimera": false,
+     "porque": "En la y el gran aparcamiento de la izquierda tiene varios coches aparcados (bloques oscuros y azulados). En la x está totalmente vacío, como un solar muerto. Con coches el barrio parece habitado, aunque son bloques muy simples y oscuros que apenas se leen como coches."
+    },
+    {
+     "id": "09",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "El aparcamiento de la derecha está vacío en las dos. Solo cambian los peatones. Las casas machiya y la vía son iguales."
+    },
+    {
+     "id": "10",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "En la y quizá hay un bulto oscuro (¿un coche?) junto a la casa de la izquierda donde la x tiene una persona, pero es minúsculo y no se lee. Lo demás es idéntico."
+    }
+   ],
+   "defectos": [
+    "par-08-y.jpg: los coches del aparcamiento de la izquierda son bloques planos y casi negros, sin ruedas ni cristales que se distingan. De lejos parecen cajas oscuras más que coches.",
+    "par-08-x.jpg / par-08-y.jpg: hay una caja azul clara suelta en mitad del andén, bajo la marquesina, y una cuña de sombra muy dura que oscurece medio andén.",
+    "par-01 y par-05 (x e y): el cartel de estación del andén de la izquierda se ve casi en blanco; su texto no se puede leer.",
+    "par-02-y.jpg: el peatón del borde derecho queda cortado por el marco de la ventana de cabina (es encuadre, no un error grave).",
+    "par-03-x.jpg / par-03-y.jpg: el gran aparcamiento rayado de la derecha está vacío y solo tiene peatones sueltos de pie sobre las plazas."
+   ]
+  },
+  {
+   "grupo": "solares",
+   "perfil": "arte",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Solo cambia una mancha a la izquierda del tren: en y aparece un rectángulo morado-lavanda plano que, con la luz del atardecer, se lee como un parche fuera de sitio. En x esa zona es césped oscuro y se integra mejor."
+    },
+    {
+     "id": "02",
+     "mejor": "y",
+     "magnitud": 11.5,
+     "seVeALaPrimera": true,
+     "porque": "El solar de la derecha pasa de ser un plano gris liso (x) a un aparcamiento con líneas pintadas y asfalto más oscuro (y). Tiene más materia y se entiende qué es; el resto es idéntico."
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Andén, vía, carteles y edificios son iguales. Solo cambian las figuras de la plaza de la izquierda y quizá algo de textura en el suelo, sin efecto apreciable."
+    },
+    {
+     "id": "04",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Escena nocturna idéntica: neones, vía y cartel 250. Solo cambian de sitio las figuras del solar de la izquierda."
+    },
+    {
+     "id": "05",
+     "mejor": "y",
+     "magnitud": 10.8,
+     "seVeALaPrimera": false,
+     "porque": "En y el solar de la izquierda, bajo la marquesina rosa, lleva marcas blancas de aparcamiento y el suelo cobra algo de lectura. En x es un plano gris. La diferencia es pequeña."
+    },
+    {
+     "id": "06",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "No encuentro diferencias aparte de la posición de los peatones."
+    },
+    {
+     "id": "07",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Idénticas salvo las figuras; la plaza de la derecha, el árbol y el andén no cambian."
+    },
+    {
+     "id": "08",
+     "mejor": "igual",
+     "magnitud": 10.3,
+     "seVeALaPrimera": false,
+     "porque": "Los arrozales inundados cambian ligeramente de tono: más azules y saturados en x, más grises y reflectantes en y. Ninguno es claramente mejor."
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "En y los solares (junto a la playa y a la derecha) son aparcamientos de asfalto oscuro con plazas pintadas, y el campo del fondo está labrado. En x son planos grises y vacíos. y tiene más materia y variedad, aunque el campo de abajo a la derecha queda algo más apagado."
+    },
+    {
+     "id": "10",
+     "mejor": "y",
+     "magnitud": 10.8,
+     "seVeALaPrimera": false,
+     "porque": "El solar de la izquierda en y es asfalto algo más oscuro, con marcas tenues; parece pavimento y no un plano gris claro. El cambio es sutil."
+    },
+    {
+     "id": "11",
+     "mejor": "x",
+     "magnitud": 11,
+     "seVeALaPrimera": true,
+     "porque": "En y el campo rayado junto al andén se convierte en un gran aparcamiento de asfalto con líneas, pero su textura tiene manchas oscuras borrosas en primer plano (abajo a la izquierda) que se ven sucias y de baja resolución. x, con el campo de surcos, queda más limpia, aunque un campo pegado a un andén urbano tampoco es muy creíble."
+    },
+    {
+     "id": "12",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Escena nocturna de Nagoya idéntica; no veo diferencias."
+    }
+   ],
+   "defectos": [
+    "par-01-y.jpg: rectángulo morado-lavanda plano a la izquierda del tren que no casa con la luz del atardecer",
+    "par-11-y.jpg: el asfalto del aparcamiento en primer plano (abajo a la izquierda) tiene manchas oscuras borrosas y textura estirada de baja resolución; se ve sucio",
+    "par-11-x.jpg y par-11-y.jpg: el lado izquierdo, fuera de la marquesina, se ve muy vacío, con bloques oscuros sueltos tipo coche o banco sobre un solar plano",
+    "par-01-x.jpg y par-01-y.jpg: la niebla naranja del fondo deja torres de color plano que parecen recortes y no edificios",
+    "par-09-x.jpg: los solares a ambos lados de la vía son planos grises sin ningún detalle",
+    "par-10-x.jpg y par-10-y.jpg: una explanada gris grande y vacía a la izquierda, con peatones sueltos en medio",
+    "par-02-y.jpg: hay peatones de pie dentro de las plazas del aparcamiento, en medio del asfalto"
+   ]
+  },
+  {
+   "grupo": "solares",
+   "perfil": "jugador",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "Casi iguales. En y aparece a la izquierda, detrás de la casa, una mancha lila-azulada plana que con la luz del atardecer no se lee como nada concreto. En x ese terreno es campo oscuro y queda más limpio."
+    },
+    {
+     "id": "02",
+     "mejor": "y",
+     "magnitud": 11.5,
+     "seVeALaPrimera": false,
+     "porque": "A la derecha, la losa gris lisa de x es en y un aparcamiento con plazas pintadas: tiene más materia y se entiende qué es ese espacio. Lo demás no cambia."
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "No encuentro diferencias aparte de las figuras al fondo del andén. Si cambia algo del suelo detrás del andén, no se ve."
+    },
+    {
+     "id": "04",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "De noche en Dotonbori, la explanada de la izquierda es oscura en las dos. Solo cambian de sitio las figuras, así que no aprecio diferencia."
+    },
+    {
+     "id": "05",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "En y el suelo de la izquierda y el solar de la derecha llevan líneas de aparcamiento. Hay un poco más de detalle urbano, pero cuesta verlo."
+    },
+    {
+     "id": "06",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Prácticamente idénticas. Solo veo personas en otro sitio."
+    },
+    {
+     "id": "07",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Prácticamente idénticas. En la plaza de la derecha solo cambian las figuras."
+    },
+    {
+     "id": "08",
+     "mejor": "x",
+     "magnitud": 11.5,
+     "seVeALaPrimera": true,
+     "porque": "En x los arrozales inundados a ambos lados son de un azul que se lee claramente como agua y da color. En y son gris pálido, más apagados y planos, y pierden vida."
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "magnitud": 12.5,
+     "seVeALaPrimera": true,
+     "porque": "En y el solar de la derecha es asfalto oscuro con plazas pintadas, junto a la playa hay otro aparcamiento con líneas, y los campos del fondo tienen más parcelas distintas. En x esas zonas son grises lisas. y tiene más materia y variedad."
+    },
+    {
+     "id": "10",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "En y la explanada de la izquierda es asfalto más oscuro y con algo de textura, en lugar del gris claro uniforme de x. Gana algo de materia, pero la diferencia es pequeña."
+    },
+    {
+     "id": "11",
+     "mejor": "x",
+     "magnitud": 10.5,
+     "seVeALaPrimera": true,
+     "porque": "En y el campo arado a rayas junto al andén pasa a ser un gran aparcamiento de asfalto con líneas. Encaja más con la ciudad, pero en primer plano es una masa gris con manchas oscuras que parece sucia. El campo de x está fuera de lugar en el centro, pero se ve más limpio. Ninguna convence."
+    },
+    {
+     "id": "12",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Escena nocturna idéntica. No encuentro diferencias."
+    }
+   ],
+   "defectos": [
+    "par-11-y.jpg: el asfalto del aparcamiento de la esquina inferior izquierda tiene manchas oscuras difusas que parecen suciedad o una sombra rota",
+    "par-11-x.jpg y par-11-y.jpg: el andén se funde en negro por la derecha (sombra de la marquesina en diagonal muy dura) y los edificios de la izquierda parecen estirados por el gran angular",
+    "par-11-x.jpg: un campo arado a rayas pegado a un andén urbano entre bloques de oficinas queda fuera de lugar",
+    "par-01-y.jpg: mancha lila-azulada plana a la izquierda, detrás de la casa, sin forma reconocible",
+    "par-08-y.jpg: el agua de los arrozales sale gris lechoso y parece losa más que agua",
+    "par-02-x.jpg: losa gris completamente lisa a la derecha de la vía, sin ningún detalle",
+    "par-09-x.jpg: solares grises lisos sin textura junto a las casas y la playa"
+   ]
+  },
+  {
+   "grupo": "solares",
+   "perfil": "ferro",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Lo único que cambia es una parcela pequeña a la izquierda, junto a la casa: en x es campo verde oscuro y en y una mancha violeta azulada que podría ser placas solares. Al atardecer no se entiende qué es y no mejora ni empeora la escena."
+    },
+    {
+     "id": "02",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "En y, la explanada gris de la derecha lleva rayas pintadas y se lee como el aparcamiento de un barrio; en x es una losa gris lisa. Da algo más de vida, pero hay que buscarlo."
+    },
+    {
+     "id": "03",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Detrás del andén izquierdo apenas se adivina alguna marca en el solar. La vía, la estación y los carteles se ven igual en las dos."
+    },
+    {
+     "id": "04",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "De noche, el solar oscuro de la izquierda se ve igual en las dos. Solo cambian de sitio las figuras de personas."
+    },
+    {
+     "id": "05",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "En y, delante de la tienda del toldo rosa, el suelo tiene rayas blancas de aparcamiento; en x es pavimento liso. Es un detalle de barrio creíble, pero pequeño."
+    },
+    {
+     "id": "06",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "No encuentro ninguna diferencia más allá de dónde está la gente."
+    },
+    {
+     "id": "07",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Lo único distinto es el reparto de figuras. Los edificios, el andén y el cartel de estación están igual."
+    },
+    {
+     "id": "08",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": true,
+     "porque": "Los arrozales inundados a ambos lados se ven en x de un azul muy saturado, como si fueran lagos, y en y de un gris azulado que refleja un cielo neblinoso, más parecido a un 田んぼ con agua. y es más creíble, aunque algo más apagada."
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "En y, la explanada de la derecha y la franja junto a la playa son asfalto oscuro con plazas pintadas; en x son losas grises claras sin nada. La escena gana textura de barrio costero y se lee mejor qué es suelo urbano y qué es campo."
+    },
+    {
+     "id": "10",
+     "mejor": "y",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "El solar de la izquierda es algo más oscuro en y y parece asfalto, con alguna marca. La diferencia es mínima."
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 13,
+     "seVeALaPrimera": true,
+     "porque": "En x, junto al andén de una estación de gran ciudad hay un campo arado de surcos marrones, que desentona. En y hay un aparcamiento de asfalto con plazas pintadas, que encaja con el entorno urbano. El inconveniente de y es que el asfalto del primer plano se ve borroso."
+    },
+    {
+     "id": "12",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Escena nocturna idéntica. No veo ningún cambio."
+    }
+   ],
+   "defectos": [
+    "par-11-y.jpg: el asfalto del aparcamiento en primer plano, abajo a la izquierda, tiene una textura borrosa y manchada, como de baja resolución.",
+    "par-11-x.jpg: un campo arado de surcos marrones pegado al andén, en pleno centro de una ciudad de rascacielos. Está fuera de lugar.",
+    "par-01-y.jpg: una mancha violeta azulada a la izquierda, junto a la casa, que no se identifica (¿placas solares?) y destaca contra el atardecer.",
+    "par-08-x.jpg: arrozales de un azul tan saturado que parecen lagos o piscinas.",
+    "par-09-x.jpg y par-09-y.jpg: el campo arado de abajo a la derecha toca directamente las casas, sin borde ni valla.",
+    "par-01 (x e y): los cables de catenaria atraviesan las casas y los árboles de la izquierda; parecen colgar del vacío."
+   ]
+  },
+  {
+   "grupo": "calle",
+   "perfil": "arte",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "No encuentro diferencia: misma noche de neón, mismos edificios, mismo andén y mismo cartel. Son, a efectos prácticos, la misma imagen."
+    },
+    {
+     "id": "02",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": false,
+     "porque": "En y aparecen tres o cuatro peatones: dos en la explanada gris de la izquierda y uno junto a la casa tradicional de la derecha. Esa explanada vacía en x parece maqueta, y en y se lee como un barrio habitado. El resto es idéntico."
+    },
+    {
+     "id": "03",
+     "mejor": "y",
+     "magnitud": 11.5,
+     "seVeALaPrimera": false,
+     "porque": "En y hay figuras pequeñas en la calle de la izquierda, junto al paso a nivel y entre las casas blancas de la derecha. Dan algo de vida, pero son tan pequeñas que hay que buscarlas."
+    },
+    {
+     "id": "04",
+     "mejor": "y",
+     "magnitud": 13,
+     "seVeALaPrimera": true,
+     "porque": "El aparcamiento de la derecha, enorme y vacío en x, tiene en y unas seis personas repartidas. Es la pareja donde más se nota: convierte una superficie muerta en un lugar con uso, y la pose sigue igual de legible."
+    },
+    {
+     "id": "05",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": false,
+     "porque": "En y hay peatones detrás de la valla del andén a la izquierda y en la calle lateral de la derecha. El conjunto está un poco más vivo; el andén, el cartel y la vía no cambian."
+    },
+    {
+     "id": "06",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Vista de andén casi idéntica. Solo cambia la posición de la figura junto al borde amarillo y una lejana; eso no cuenta."
+    },
+    {
+     "id": "07",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "En y aparecen dos o tres figuras diminutas al fondo de la calle de la izquierda y en la plaza de la derecha, junto al árbol. La diferencia es mínima y hay que buscarla."
+    },
+    {
+     "id": "08",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Estación de Takayama idéntica salvo la postura de la figura de rojo en el andén, que no cuenta."
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "magnitud": 13,
+     "seVeALaPrimera": true,
+     "porque": "En x las aceras y la calle están vacías. En y hay peatones en ambas aceras y un personaje grande en primer plano a la derecha, que da escala y vida al barrio. El personaje cercano queda algo cortado por el borde del cristal, pero aun así y es mejor."
+    },
+    {
+     "id": "10",
+     "mejor": "x",
+     "magnitud": 11.5,
+     "seVeALaPrimera": false,
+     "porque": "Aquí es al revés: en x hay tres figuras de rojo (dos a la izquierda y una junto a la valla derecha) que animan la calle nocturna, y en y la escena está desierta. El neón y los carteles son idénticos."
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 12.5,
+     "seVeALaPrimera": false,
+     "porque": "En la vista aérea, y tiene peatones en el aparcamiento de la derecha, en la playa, junto a la vía y en el camino de abajo. El pueblo costero se lee habitado, mientras que x es una maqueta vacía. A esta distancia las figuras son puntos y no se ven a la primera."
+    }
+   ],
+   "defectos": [
+    "par-09-y.jpg: el peatón grande del primer plano derecho queda cortado por el borde inferior derecho del parabrisas y parece pegado al marco.",
+    "par-06-x.jpg / par-06-y.jpg: el gran angular deforma mucho el andén y los edificios de la izquierda (verticales inclinadas). En el andén hay una caja azul clara y un bloque oscuro que no se reconocen como objetos.",
+    "par-08-x.jpg / par-08-y.jpg: los farolillos que cuelgan de la marquesina se leen como manchas o pájaros flotando. El pórtico gris del primer plano izquierdo parece suelto, sin base clara.",
+    "par-11-x.jpg / par-11-y.jpg: un árbol pequeño, arriba en el centro-derecha (junto al edificio alto), parece flotar sobre la arena. Las parcelas de cultivo de la derecha son planos rayados muy planos."
+   ]
+  },
+  {
+   "grupo": "calle",
+   "perfil": "jugador",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "No encuentro diferencia: misma noche, mismos neones, mismo andén con el jefe de estación."
+    },
+    {
+     "id": "02",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "y tiene unas pocas personas en la explanada de la izquierda y una junto a las casas de la derecha; x se ve como un decorado vacío. Por lo demás son iguales."
+    },
+    {
+     "id": "03",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "y añade figuras pequeñas en la calle y bajo las casas blancas, lo que da algo de vida. Son tan pequeñas que hay que buscarlas."
+    },
+    {
+     "id": "04",
+     "mejor": "y",
+     "magnitud": 13,
+     "seVeALaPrimera": true,
+     "porque": "En y el aparcamiento de la derecha tiene un grupo de peatones y deja de parecer un solar muerto. Se nota enseguida porque esa zona era la más vacía de la imagen."
+    },
+    {
+     "id": "05",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "y pone figuras detrás del andén y en la calle de la derecha. Animan un poco la escena, pero el cambio es pequeño."
+    },
+    {
+     "id": "06",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Lo único que cambia es la posición de las figuras del andén, y eso no cuenta como diferencia."
+    },
+    {
+     "id": "07",
+     "mejor": "y",
+     "magnitud": 10.5,
+     "seVeALaPrimera": false,
+     "porque": "y tiene una o dos figuras sueltas más junto a la plaza del árbol y en la calle. Apenas se perciben."
+    },
+    {
+     "id": "08",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Prácticamente idénticas: solo se mueve la figura de rojo del andén."
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "En y hay peatones en las aceras de las dos calles y la ciudad se siente habitada; x está desierta. Pero la figura grande del borde derecho queda cortada por el marco y llama la atención."
+    },
+    {
+     "id": "10",
+     "mejor": "x",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "x tiene tres figuras con abrigo rojo en la calle nocturna (dos a la izquierda y una junto a la valla de la derecha). En y la calle de neón está vacía. Diferencia discreta."
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 13,
+     "seVeALaPrimera": true,
+     "porque": "En la vista aérea, y reparte gente por la explanada de la playa, por el aparcamiento de la derecha y junto a la vía. El pueblo pasa de maqueta vacía a sitio vivo."
+    }
+   ],
+   "defectos": [
+    "par-09-y.jpg: figura de persona grande con pelo verde en el borde derecho, cortada por el marco del parabrisas; parece demasiado cerca y grande respecto a la escena",
+    "par-06-x.jpg / par-06-y.jpg: en el andén hay una caja azul clara y un objeto azul inclinado (centro de la imagen) que parecen piezas sueltas o flotando sin función clara",
+    "par-04-y.jpg: una figura aparece en el extremo derecho, fuera del parabrisas, en la franja de la ventanilla lateral; puede leerse como fuera de sitio",
+    "par-10-x.jpg: las dos figuras rojas de la izquierda están sobre una superficie oscura que parece un tejado o bloque, no la acera",
+    "par-01, par-03, par-05, par-07, par-09 (ambas): el cartel del andén es muy pequeño y su texto no se lee a esta distancia"
+   ]
+  },
+  {
+   "grupo": "calle",
+   "perfil": "ferro",
+   "pares": [
+    {
+     "id": "01",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Escena nocturna de barrio con neones; no encuentro diferencia entre las dos, ni siquiera buscándola."
+    },
+    {
+     "id": "02",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "La y tiene viandantes en la explanada de la izquierda y junto a las casas de la derecha. El barrio deja de estar vacío. Lo demás es idéntico."
+    },
+    {
+     "id": "03",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "La y añade unas figuras pequeñas en la acera del fondo y junto a las casas blancas. Se nota algo más de vida, pero son diminutas y hay que buscarlas."
+    },
+    {
+     "id": "04",
+     "mejor": "y",
+     "magnitud": 13,
+     "seVeALaPrimera": true,
+     "porque": "En la y hay un grupo de personas en el aparcamiento de la derecha y alguien más al fondo. Es la diferencia más clara: el campo abierto vacío de la x se lee como un decorado y el de la y como un lugar habitado."
+    },
+    {
+     "id": "05",
+     "mejor": "y",
+     "magnitud": 12,
+     "seVeALaPrimera": true,
+     "porque": "La y pone gente en el andén y la calle de la izquierda y una figura junto a las casas de la derecha. La estación parece en servicio en lugar de abandonada."
+    },
+    {
+     "id": "06",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Vista del andén bajo la marquesina: solo cambia la figura que espera en la línea amarilla y alguna lejana. Sin diferencia real."
+    },
+    {
+     "id": "07",
+     "mejor": "y",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "La y tiene un par de figuras más en la plaza junto al árbol de la derecha y en la calle de la izquierda. Es poca cosa."
+    },
+    {
+     "id": "08",
+     "mejor": "igual",
+     "magnitud": 10,
+     "seVeALaPrimera": false,
+     "porque": "Estación de madera de Takayama: las dos son iguales salvo la posición del pasajero del andén."
+    },
+    {
+     "id": "09",
+     "mejor": "y",
+     "magnitud": 13,
+     "seVeALaPrimera": true,
+     "porque": "La y llena de gente las aceras de Susukino a ambos lados de la vía y pone una figura en primer plano a la derecha. La calle de la x se ve desierta y la de la y, un barrio vivo."
+    },
+    {
+     "id": "10",
+     "mejor": "x",
+     "magnitud": 11,
+     "seVeALaPrimera": false,
+     "porque": "De noche, la x tiene tres o cuatro figuras rojas en las aceras junto a la vía y la y ninguna. La x da algo más de vida a la calle de neones, aunque las figuras se ven poco con esta luz."
+    },
+    {
+     "id": "11",
+     "mejor": "y",
+     "magnitud": 13,
+     "seVeALaPrimera": true,
+     "porque": "Vista aérea sobre el tren verde: en la y hay gente por el aparcamiento, la calle entre casas, el paso a nivel y la playa. La x parece una maqueta sin habitantes."
+    }
+   ],
+   "defectos": [
+    "par-06-x.jpg / par-06-y.jpg: una banda de sombra oscura cruza en diagonal el andén con un borde recto y duro, parece un corte de sombra más que una sombra natural de la marquesina.",
+    "par-06-x.jpg / par-06-y.jpg: el pasajero del andén está de pie sobre la línea amarilla táctil, muy cerca del borde de la vía.",
+    "par-09-y.jpg: la figura de primer plano a la derecha queda cortada por el marco de la ventanilla de la cabina y parece estar casi pegada al borde de la vía.",
+    "par-10-x.jpg: las figuras rojas de la izquierda están en una zona negra sin textura y parece que flotan sobre bloques oscuros.",
+    "par-11-x.jpg / par-11-y.jpg: el bloque azul oscuro de la esquina inferior (un tejado visto de cerca) tapa una parte grande del encuadre y se lee como una mancha plana.",
+    "par-02-x.jpg / par-02-y.jpg: la explanada gris de la izquierda es una superficie plana y vacía sin ningún detalle, parece sin terminar."
+   ]
+  }
+ ]
+}

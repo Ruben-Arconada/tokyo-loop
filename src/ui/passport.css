@@ -1,0 +1,213 @@
+/* A railway stamp book. The cover and fore edge stay put while the ivory
+   page scrolls, so Close is always reachable, even sideways on a phone. */
+.overlay.passport-overlay {
+  /* Arrival toasts belong to the drive behind the book. */
+  z-index: 31;
+  padding: calc(var(--safe-top) + 10px) calc(var(--safe-right) + 10px)
+           calc(var(--safe-bottom) + 10px) calc(var(--safe-left) + 10px);
+  background: #041416e8;
+  overflow: hidden;
+}
+
+.pp-book {
+  --ink: #193f41;
+  --faded: #4a605d;
+  --seal: #ae3523;
+  --paper: #fcf5e1;
+  --rule: #a9aca0;
+  --serif: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', Georgia, serif;
+  --inset: clamp(12px, 4vw, 26px);
+  width: min(100%, 706px);
+  height: min(100%, 830px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 6px 15px 15px 6px;
+  overflow: hidden;
+  color: var(--ink);
+  color-scheme: light;
+  background: var(--paper);
+  box-shadow: -4px 0 #245356, 0 2px #dbcfaf, 0 4px #fff3d3, 0 7px #214346, 0 20px 70px #0006;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.pp-heading {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 14px var(--inset);
+  color: var(--paper);
+  background: linear-gradient(90deg, #0d262c, transparent 10px), var(--ink);
+  border-bottom: 3px double #c9ad76;
+}
+.pp-imprint {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #efd4a3;
+  font: 700 11px/1.35 ui-monospace, monospace;
+  letter-spacing: .15em;
+}
+.pp-imprint::before {
+  content: '';
+  border-radius: 50%;
+  width: .87em;
+  height: .87em;
+  background: #fa7752;
+}
+.pp-imprint span { font-family: var(--serif); }
+.pp-heading h2 {
+  margin: 3px 0 0;
+  font: 700 clamp(19px, 5.2vw, 28px)/1.15 var(--serif);
+  text-wrap: balance;
+}
+.pp-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #fcf5e175;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.pp-close svg { width: 21px; height: 21px; }
+.pp-page {
+  padding: 0 var(--inset) 18px;
+  min-height: 0;
+  flex: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-color: #b7ab8f transparent;
+  scrollbar-width: thin;
+  background: linear-gradient(90deg, #907a4833, transparent 9px);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.pp-page:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+.pp-cover {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 12px;
+}
+.pp-cover > div { flex-shrink: 0; font-size: 13px; font-weight: 700; }
+.pp-cover strong { display: block; color: var(--seal); font: 700 40px/1 var(--serif); }
+.pp-cover strong span { font-size: 22px; color: var(--ink); }
+.pp-print { width: min(62%, 230px); height: auto; }
+.pp-hint, .pp-warning { margin: 8px 0 12px; }
+.pp-warning { color: var(--seal); font-weight: 600; }
+.pp-service {
+  padding: 12px;
+  border-block: 1px solid var(--rule);
+  background: #e4e9d8;
+}
+.pp-service h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.25;
+  margin: 0;
+}
+.pp-service h3 span { color: var(--seal); }
+.pp-service p { margin: 3px 0 0; font-size: 13px; }
+.pp-route {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.pp-route span { width: 33.333%; position: relative; }
+.pp-route span::before {
+  content: '';
+  display: block;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  border-radius: 50%;
+  margin: 0 auto 4px;
+  position: relative;
+  z-index: 1;
+}
+.pp-route span:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  height: 2px;
+  width: 100%;
+  left: 50%;
+  top: 6.5px;
+  background: var(--ink);
+}
+.pp-route .pp-reached::before { border-color: var(--seal); background: var(--seal); box-shadow: inset 0 0 0 2px #e4e9d8; }
+
+.pp-stamps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(99px, 100%), 1fr));
+  padding: 0;
+  margin: 5px 0 0;
+  list-style: none;
+}
+.pp-entry {
+  border-bottom: 1px dashed #c3bda7;
+  padding: 14px 0;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+}
+.pp-seal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 86px;
+  width: 86px;
+  color: var(--faded);
+  border: 1px dashed #869489;
+  border-radius: 50%;
+}
+.pp-seal svg { width: 46px; height: 18px; }
+.pp-kanji {
+  font: 700 15px/1.6 var(--serif);
+  border-bottom: 1px solid;
+  min-width: 46px;
+}
+.pp-code { font: 700 11px/1.7 ui-monospace, monospace; letter-spacing: .08em; }
+.pp-place { font-size: 13px; line-height: 1.25; margin: 8px 0 3px; }
+.pp-grade {
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--faded);
+}
+.pp-grade span:not(:empty) { font-size: 10px; padding-right: 3px; }
+.pp-earned .pp-grade { color: var(--seal); font-weight: 700; }
+.pp-earned .pp-seal {
+  border: 4px double currentColor;
+  background: #c94a3109;
+  color: var(--seal);
+  transform: rotate(-6deg);
+}
+.pp-earned:nth-child(even) .pp-seal { transform: rotate(4deg); }
+.pp-earned:nth-child(3n) .pp-seal { transform: rotate(-2deg); }
+
+@media (max-height: 510px) {
+  .pp-heading { padding-block: 4px; }
+  .pp-imprint { display: none; }
+  .pp-heading h2 { font-size: 20px; margin: 0; }
+  .pp-cover { padding-top: 8px; }
+  .pp-print { width: 160px; }
+  .pp-cover strong { font-size: 32px; }
+  .pp-service { padding-block: 8px; }
+  .pp-hint { margin: 5px 0 8px; }
+}

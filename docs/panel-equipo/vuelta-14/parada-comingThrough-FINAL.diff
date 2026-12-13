@@ -1,0 +1,299 @@
+diff --git a/src/game/streetLife.ts b/src/game/streetLife.ts
+index b28105a..553e181 100644
+--- a/src/game/streetLife.ts
++++ b/src/game/streetLife.ts
+@@ -4609,7 +4609,8 @@ export class StreetLife {
+               if (this.nextPause[i] <= 0) {
+                 this.nextPause[i] = this.byUrbanity(STREET_LIFE.pauseEveryRural, STREET_LIFE.pauseEveryUrban)
+                 // (Not on top of someone: a stop there lasts seconds — stopRoom. It walks on and stops a moment later.)
+-                if (!this.alone(i, this.wx[i], this.wz[i], STREET_LIFE.stopRoom)) this.nextPause[i] = 1
++                // (Nor in the way of one walking up its walkway where nobody could pass it — comingThrough.)
++                if (!this.alone(i, this.wx[i], this.wz[i], STREET_LIFE.stopRoom) || this.comingThrough(i)) this.nextPause[i] = 1
+                 else if (!this.inWalkOnly(i)) {
+                   this.pauseT[i] = this.byUrbanity(STREET_LIFE.pauseRural, STREET_LIFE.pauseUrban)
+                   this.idleT[i] = 0
+@@ -5566,6 +5567,31 @@ export class StreetLife {
+     return (p - was) * d <= room ? p : was + d * Math.max(0, room)
+   }
+ 
++  /**
++   * Would walker i, stopping a moment where the plan left no side free to pass it (StreetSpots.aside), be reached
++   * before its stop is over by a grown-up walking its walkway at it — from behind, or coming the other way? Then it
++   * walks on (step): nobody could pass it but through it (Takayama 13:00 in the game's plan, the cab standing: 13
++   * pairs under 0.4 u for 5 s and more, all of them one walked through one stopped, in 300 cases of 68 s, seeds
++   * 1401–1700; none with this). The window is the longest stop (pauseRural, pauseUrban) and a body. A pair or a
++   * group coming counts like anyone. A child is not counted (kid is 1 for an outing's teachers too): a file coming
++   * at one stopped where no side is free is makeWay's — noRoom ends the stop and it walks on ahead of the file,
++   * quicker than the children —, so nobody walks through it either way.
++   */
++  private comingThrough(i: number): boolean {
++    const run = this.run[i]
++    if (this.asideAt(run, this.pos[i]) !== 0) return false
++    // (The longest stop, rural or urban, and a body: whoever is nearer than that walks into it.)
++    const longest = Math.max(STREET_LIFE.pauseRural[1], STREET_LIFE.pauseUrban[1])
++    const body = STREET_LIFE.followGap / STREET.pitch
++    for (let j = 0; j < this.cap; j++) {
++      if (j === i || this.kind[j] !== WALK || this.run[j] !== run || this.kid[j] === 1) continue
++      // How far i is ahead of j on j's way (spots): behind j, or level, it is not in j's way.
++      const ahead = (this.pos[i] - this.pos[j]) * this.dir[j]
++      if (ahead > 0 && ahead < this.speed[j] * longest + body) return true
++    }
++    return false
++  }
++
+   /** Nobody but slot i (a bicycle neither) within `r` of (x, z)? */
+   private alone(i: number, x: number, z: number, r: number): boolean {
+     const r2 = r * r
+diff --git a/test/streetOverlap.test.ts b/test/streetOverlap.test.ts
+index 7ec2088..f3c6c75 100644
+--- a/test/streetOverlap.test.ts
++++ b/test/streetOverlap.test.ts
+@@ -514,3 +514,248 @@ test('calle con vida: al pasar a uno quieto se desvía al otro lado si el suyo n
+   const c = overlapCase('tokyo', 13, 1, inner, ' (inner)')
+   assert.ok(c.swerveIn > 0, `${c.swerveIn} fotogramas de un desvío hacia dentro`)
+ })
++
++/**
++ * A lone walker (a) whose stop falls due half way along a long walkway, and a second (b) on it walking its way
++ * `behind` spots back (negative: ahead of it, walking away — or, `face`, coming at it; Infinity: nobody), in `plan`,
++ * for `secs` s: did a stop, for how long, how near did the two come (u) and for how long under 0.4 u (s)? `bustle`
++ * is the street's (Tokyo's by default; 0 is a village's: a rural pace and a rural stop); `roll`, if given, is every
++ * die of the frame the stop falls due on (0.999: the longest stop of its street). `pace` is b's pace over a's (1 by
++ * default), and `behind` may ask for it (spots/s). `releaseAt`, if given, takes b off the street that many seconds in;
++ * `first` is when a's first stop began (s; Infinity: none). (Seeded: the same people and the same steps every run.)
++ */
++function stopAhead(plan: typeof spots, behind: number | ((speed: number) => number), secs: number, o: { bustle?: number; roll?: number; face?: boolean; pace?: number; releaseAt?: number } = {}): { stopped: boolean; nearest: number; stop: number; under: number; first: number } {
++  const si = STATIONS.findIndex((s) => s.id === 'tokyo')
++  const dice = mulberry(5)
++  let roll = -1
++  const life = new StreetLife(plan, makeSink(120), () => (roll >= 0 ? roll : dice()), { life: true, kids: false })
++  const X = life as unknown as Record<string, unknown> & { kind: Int8Array; run: Int32Array; pos: Float32Array; dir: Int8Array; grp: Int32Array; pauseT: Float32Array; nextPause: Float32Array; speed: Float32Array; wx: Float32Array; wz: Float32Array }
++  const cam = new THREE.PerspectiveCamera(55, 800 / 370, 0.3, 9000)
++  const p = new THREE.Vector3()
++  const tg = new THREE.Vector3()
++  const eyeT = markers[si] + CAB_OFFSET / L
++  track.pointAt(eyeT, p)
++  track.tangentAt(eyeT, tg)
++  cam.position.set(p.x, p.y + 3.15, p.z)
++  cam.lookAt(p.x + tg.x, p.y + 3.1, p.z + tg.z)
++  cam.updateMatrixWorld()
++  const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0)
++  const fwd = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 2)
++  const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
++  const bustle = o.bustle ?? streetBustle(si)
++  const frame = (k: number): StreetFrame => ({ dt: 1 / 60, eye: cam.position, eyeT, urbanity: ambience.sample(eyeT).urbanity, frustum, rightX: right.x, rightZ: right.z, fwdX: -fwd.x, fwdZ: -fwd.z, night: 0, hour: 12 + k / 72000, bustle })
++  for (let k = 0; k < 60; k++) life.update(frame(k))
++  const walkers: number[] = []
++  for (let i = 0; i < life.cap; i++) if (X.kind[i] === 0 && X.grp[i] < 0 && X.speed[i] > 0) walkers.push(i)
++  const a = walkers.find((i) => plan.runLength[X.run[i]] >= 16)
++  assert.ok(a !== undefined && walkers.length >= 2, 'dos que andan solos')
++  const b = walkers.find((i) => i !== a)!
++  // Nobody else on a's walkway: the two are alone on it.
++  for (let j = 0; j < life.cap; j++) if (j !== a && j !== b && X.kind[j] >= 0 && X.run[j] === X.run[a]) (life as unknown as { release(j: number): void }).release(j)
++  X.pos[a] = (plan.runLength[X.run[a]] - 1) / 2
++  for (const k of ['kind', 'spot', 'run', 'pos', 'dir', 'speed', 'phase', 'flip', 'wx', 'wz', 'gait', 'fpu', 'cyc', 'aside', 'swerve', 'look', 'swayPh'])
++    (X[k] as Float32Array)[b] = (X[k] as Float32Array)[a]
++  if (o.face) X.dir[b] = -X.dir[a]
++  X.speed[b] = X.speed[a] * (o.pace ?? 1)
++  const back = typeof behind === 'number' ? behind : behind(X.speed[b])
++  if (back === Infinity) (life as unknown as { release(j: number): void }).release(b)
++  else X.pos[b] = X.pos[a] - X.dir[a] * back
++  X.pauseT[a] = 0
++  X.pauseT[b] = 0
++  X.nextPause[a] = 0.001
++  X.nextPause[b] = 99
++  let stopped = false
++  let stop = 0
++  let nearest = Infinity
++  let under = 0
++  let first = Infinity
++  let gone = back === Infinity
++  for (let k = 60; k < 60 + secs * 60; k++) {
++    roll = k === 60 && o.roll !== undefined ? o.roll : -1
++    if (!gone && o.releaseAt !== undefined && k === 60 + Math.round(o.releaseAt * 60)) {
++      (life as unknown as { release(j: number): void }).release(b)
++      gone = true
++    }
++    life.update(frame(k))
++    if (X.pauseT[a] > 0 && !stopped) first = (k - 60) / 60
++    if (X.pauseT[a] > 0) stopped = true
++    stop = Math.max(stop, X.pauseT[a])
++    if (gone) continue
++    const d = Math.hypot(X.wx[a] - X.wx[b], X.wz[a] - X.wz[b])
++    nearest = Math.min(nearest, d)
++    if (d < 0.4) under += 1 / 60
++  }
++  return { stopped, nearest, stop, under, first }
++}
++
++test('calle con vida: nadie se para donde no hay lado libre si alguien viene por su camino — tendría que atravesarlo (comingThrough)', () => {
++  // (In the game's plan a stop on a no-side stretch was all the pairs on top of each other for 5 s and more at
++  // Takayama 13:00 with the cab standing: 13 pairs P= in 300 cases of 68 s, seeds 1401–1700, before the guard; 0 with it.)
++  // No side free anywhere, one walking up a spot behind, 6 s: the stop is put off and the two keep a body apart.
++  // (Without the guard it stops, and the other walks through it: 0.208 u, this seed.)
++  const coming = stopAhead(noSide, 1, 6)
++  assert.ok(coming.nearest >= 0.4, `el de detrás lo atravesó: a ${coming.nearest.toFixed(3)} u`)
++  assert.equal(coming.stopped, false, `se paró con otro viniendo detrás (a ${coming.nearest.toFixed(2)} u)`)
++  // The stop put off is retried a second later, not lost: the other gone at 2 s, it stops within a second and a half
++  // (a stop lost would come back pauseEvery later: 8 s at the soonest).
++  const retried = stopAhead(noSide, 1, 4, { releaseAt: 2 })
++  assert.ok(retried.first >= 2 && retried.first < 3.5, `con el otro ya ido a los 2 s, la parada llegó a los ${retried.first.toFixed(2)} s`)
++  // …but alone on its walkway it stops where it would, and with its sides free it stops though one is coming: the
++  // other swerves past it.
++  assert.equal(stopAhead(noSide, Infinity, 1).stopped, true, 'solo en su camino, sin lado libre, no se paró')
++  assert.equal(stopAhead(spots, 1, 1).stopped, true, 'con lado libre no se paró')
++})
++
++test('calle con vida: comingThrough cuenta a quien llegaría antes de que acabe la parada, y a nadie más — ventana, cuerpo y sentido', () => {
++  // A village's longest stop (bustle 0, the die at 0.999: 5 s) on a stretch with no side free.
++  const body = STREET_LIFE.followGap / STREET.pitch
++  const longest = { bustle: 0, roll: 0.999 }
++  const T = STREET_LIFE.pauseRural[1]
++  // Beyond the window (it would come a body and a third of a spot past the stop's end): it stops, and neither while
++  // stopped nor in the 4 s after do the two come under 0.4 u. (A window too wide would put this stop off too.)
++  const beyond = stopAhead(noSide, (v) => v * T + body + 0.3, T + 4, longest)
++  assert.equal(beyond.stopped, true, `con el otro más allá de la ventana no se paró`)
++  assert.ok(beyond.nearest >= 0.4, `más allá de la ventana, a ${beyond.nearest.toFixed(3)} u`)
++  // The window is the pace of the one coming, not the stopped one's: the same, the other at two thirds of a's pace —
++  // a window at a's (or the quicker's) pace would reach it and put the stop off, and the stop would come later.
++  const slower = stopAhead(noSide, (v) => v * T + body + 0.3, T + 4, { ...longest, pace: 2 / 3 })
++  assert.ok(slower.first < 0.5, `con el otro más lento y más allá de su ventana, la parada llegó a los ${slower.first.toFixed(2)} s`)
++  assert.ok(slower.nearest >= 0.4, `con el otro más lento, a ${slower.nearest.toFixed(3)} u`)
++  // Inside the window but far (4 s off at its own pace, half again a's; the stop 5 s): counted, or the other walks
++  // through the one stopped. (Half the window, or a window at a's pace, lets it stop: 0.008 u, this seed.)
++  const far = stopAhead(noSide, (v) => v * 4, T + 4, { ...longest, pace: 1.5 })
++  assert.ok(far.nearest >= 0.4, `de lejos, dentro de la ventana: a ${far.nearest.toFixed(3)} u`)
++  // Coming the other way, 3 s off: counted too. The two still cross where no side is free — a moment, at a walk —
++  // but nobody stands still for the other to walk through. (This seed: 0.38 s; counting only those coming its own
++  // way it stops, and 0.78 s.)
++  const facing = stopAhead(noSide, (v) => -v * 3, T + 4, { ...longest, face: true })
++  assert.ok(facing.under < 0.5, `de frente: ${facing.under.toFixed(2)} s a menos de 0.4 u`)
++  // In the body's band (a tenth of a spot past where the stop's end would find it): counted, or the stop ends with
++  // the other at its back, and the other follows from there. (Without the body: 0.249 u, this seed.)
++  const band = stopAhead(noSide, (v) => v * T + 0.1, T + 4, longest)
++  assert.ok(band.nearest >= 0.4, `en la franja del cuerpo: a ${band.nearest.toFixed(3)} u`)
++  // One ahead of it walking away (0.8 of a spot: past stopRoom) is not coming at it: it stops.
++  const away = stopAhead(noSide, -0.8, 2)
++  assert.equal(away.stopped, true, 'con el otro delante alejándose no se paró')
++  assert.ok(away.nearest >= 0.4, `con el otro alejándose, a ${away.nearest.toFixed(3)} u`)
++})
++
++test('calle con vida: comingThrough no cuenta a los niños — una fila que llega a uno parado sin lado libre es de makeWay, y nadie se le acerca', () => {
++  // Tokyo 8:00 with children, no side free anywhere: a grown-up put a spot ahead of a file's head, walking its way,
++  // its stop due. As published it stops, and makeWay (noRoom) ends the stop the next frame: it walks on ahead of the
++  // file, quicker than the children. (Counting the children it does not stop at all; in 2160 runs of esck4, seeds
++  // 1–12, counting them changed no distance to a child — under 0.9 u 25 times either way — and lost stops seen:
++  // Takayama 0.849 of the published against 0.879.)
++  const si = STATIONS.findIndex((s) => s.id === 'tokyo')
++  const life = new StreetLife(noSide, makeSink(120), mulberry(2), { life: true, kids: true })
++  const X = life as unknown as Record<string, Float32Array> & { release(j: number): void }
++  const cam = new THREE.PerspectiveCamera(55, 800 / 370, 0.3, 9000)
++  const p = new THREE.Vector3()
++  const tg = new THREE.Vector3()
++  const eyeT = markers[si] + CAB_OFFSET / L
++  track.pointAt(eyeT, p)
++  track.tangentAt(eyeT, tg)
++  cam.position.set(p.x, p.y + 3.15, p.z)
++  cam.lookAt(p.x + tg.x, p.y + 3.1, p.z + tg.z)
++  cam.updateMatrixWorld()
++  const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0)
++  const fwd = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 2)
++  const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
++  const frame = (k: number): StreetFrame => ({ dt: 1 / 60, eye: cam.position, eyeT, urbanity: ambience.sample(eyeT).urbanity, frustum, rightX: right.x, rightZ: right.z, fwdX: -fwd.x, fwdZ: -fwd.z, night: 0, hour: 8 + k / 72000, bustle: streetBustle(si) })
++  const { kind, speed, grp, crossWait, rest, kid, teacher, run, pos, dir, wx, wz, aside, swerve, pauseT, nextPause } = X
++  // The head of a file walking the middle of a long walkway.
++  let head = -1
++  let k = 0
++  for (; k < 600 && head < 0; k++) {
++    life.update(frame(k))
++    if (k < 120) continue
++    for (let i = 0; i < life.cap && head < 0; i++) {
++      if (kind[i] !== 0 || speed[i] <= 0 || grp[i] < 0 || crossWait[i] || rest[i] || kid[i] !== 1) continue
++      const len = noSide.runLength[run[i]]
++      if (len < 16 || pos[i] < 4 || pos[i] > len - 5) continue
++      let first = true
++      for (let j = 0; j < life.cap; j++) if (j !== i && kind[j] >= 0 && grp[j] === grp[i] && (pos[j] - pos[i]) * dir[i] > 0) first = false
++      if (first) head = i
++    }
++  }
++  assert.ok(head >= 0, 'una fila andando')
++  let a = -1
++  for (let i = 0; i < life.cap && a < 0; i++) if (kind[i] === 0 && grp[i] < 0 && kid[i] === 0 && teacher[i] === 0 && speed[i] > 0) a = i
++  assert.ok(a >= 0, 'un adulto que anda solo')
++  for (let j = 0; j < life.cap; j++) if (j !== a && kind[j] >= 0 && run[j] === run[head] && grp[j] !== grp[head]) X.release(j)
++  for (const f of [run, dir, wx, wz]) f[a] = f[head]
++  pos[a] = pos[head] + dir[head]
++  aside[a] = 0
++  swerve[a] = 0
++  pauseT[a] = 0
++  nextPause[a] = 0.001
++  let stopped = false
++  let kidNear = Infinity
++  for (let n = 0; n < 360; n++) {
++    life.update(frame(k + n))
++    if (pauseT[a] > 0) stopped = true
++    for (let j = 0; j < life.cap; j++) if (kind[j] >= 0 && kid[j] === 1) kidNear = Math.min(kidNear, Math.hypot(wx[a] - wx[j], wz[a] - wz[j]))
++  }
++  assert.equal(stopped, true, 'con una fila de niños detrás no se paró, como en lo publicado')
++  assert.ok(kidNear >= STREET_LIFE.kidRoom, `un niño a ${kidNear.toFixed(3)} u del adulto`)
++})
++
++test('calle con vida: comingThrough cuenta a una pareja o un grupo que viene — también lo atravesaría', () => {
++  // Tokyo at noon, no side free anywhere: a lone grown-up put a spot ahead of a walking pair's (or group's) head,
++  // walking its way, its stop due. Counted, it walks on and nobody of the group comes under 0.4 u of it. (Not
++  // counting a pair, it stops and the pair walks through it: 0.016 u, this seed.)
++  const si = STATIONS.findIndex((s) => s.id === 'tokyo')
++  const life = new StreetLife(noSide, makeSink(120), mulberry(3), { life: true, kids: false })
++  const X = life as unknown as Record<string, Float32Array> & { release(j: number): void }
++  const cam = new THREE.PerspectiveCamera(55, 800 / 370, 0.3, 9000)
++  const p = new THREE.Vector3()
++  const tg = new THREE.Vector3()
++  const eyeT = markers[si] + CAB_OFFSET / L
++  track.pointAt(eyeT, p)
++  track.tangentAt(eyeT, tg)
++  cam.position.set(p.x, p.y + 3.15, p.z)
++  cam.lookAt(p.x + tg.x, p.y + 3.1, p.z + tg.z)
++  cam.updateMatrixWorld()
++  const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0)
++  const fwd = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 2)
++  const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
++  const frame = (k: number): StreetFrame => ({ dt: 1 / 60, eye: cam.position, eyeT, urbanity: ambience.sample(eyeT).urbanity, frustum, rightX: right.x, rightZ: right.z, fwdX: -fwd.x, fwdZ: -fwd.z, night: 0, hour: 12 + k / 72000, bustle: streetBustle(si) })
++  const { kind, speed, grp, crossWait, rest, run, pos, dir, wx, wz, aside, swerve, pauseT, nextPause } = X
++  // The head of a pair or group walking the middle of a long walkway, its company behind it.
++  let head = -1
++  let k = 0
++  for (; k < 600 && head < 0; k++) {
++    life.update(frame(k))
++    if (k < 60) continue
++    for (let i = 0; i < life.cap && head < 0; i++) {
++      if (kind[i] !== 0 || speed[i] <= 0 || grp[i] < 0 || crossWait[i] || rest[i]) continue
++      const len = noSide.runLength[run[i]]
++      if (len < 16 || pos[i] < 4 || pos[i] > len - 5) continue
++      let first = true
++      let mates = 0
++      for (let j = 0; j < life.cap; j++) {
++        if (j === i || kind[j] < 0 || grp[j] !== grp[i]) continue
++        mates++
++        if ((pos[j] - pos[i]) * dir[i] > 0) first = false
++      }
++      if (first && mates > 0) head = i
++    }
++  }
++  assert.ok(head >= 0, 'una pareja andando')
++  let a = -1
++  for (let i = 0; i < life.cap && a < 0; i++) if (kind[i] === 0 && grp[i] < 0 && speed[i] > 0) a = i
++  assert.ok(a >= 0, 'uno que anda solo')
++  for (let j = 0; j < life.cap; j++) if (j !== a && kind[j] >= 0 && run[j] === run[head] && grp[j] !== grp[head]) X.release(j)
++  for (const f of [run, dir, wx, wz]) f[a] = f[head]
++  pos[a] = pos[head] + dir[head]
++  aside[a] = 0
++  swerve[a] = 0
++  pauseT[a] = 0
++  nextPause[a] = 0.001
++  let near = Infinity
++  for (let n = 0; n < 360; n++) {
++    life.update(frame(k + n))
++    for (let j = 0; j < life.cap; j++) if (kind[j] >= 0 && grp[j] === grp[head]) near = Math.min(near, Math.hypot(wx[a] - wx[j], wz[a] - wz[j]))
++  }
++  assert.ok(near >= 0.4, `la pareja lo atravesó: a ${near.toFixed(3)} u`)
++})

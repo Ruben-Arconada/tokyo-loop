@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { PerfLog } from '../src/game/PerfLog.ts'
+import { PerfLog, perfHeader, PERF_HEADER_UNKNOWN } from '../src/game/PerfLog.ts'
+import { addBuildMs, recordBuildMs, resetBuildTimes, timeBuild } from '../src/game/buildTimes.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The alignment contract.
@@ -31,7 +32,7 @@ function frame(
   log: PerfLog,
   frameMs: number,
   renderMs: number,
-  opts: { programs?: number; texUploads?: number; prevTickMs?: number; gapMs?: number } = {},
+  opts: { programs?: number; texUploads?: number; prevTickMs?: number; gapMs?: number; shadowPass?: boolean } = {},
 ) {
   log.record({
     frameMs,
@@ -48,7 +49,7 @@ function frame(
     programs: opts.programs ?? 60,
     textures: 40,
     texUploads: opts.texUploads ?? 0,
-    shadowPass: false,
+    shadowPass: opts.shadowPass ?? false,
   })
 }
 
@@ -196,4 +197,141 @@ test('el retraso no se contabiliza si no se está grabando', () => {
   log.start({ prueba: true }, { programs: 0, textures: 0, texUploads: 0 })
   const costs = JSON.parse(log.export()).costs
   assert.equal(costs['lag:a:tmr-x'], undefined)
+})
+
+test('una grabación nueva no hereda segmentos de la anterior', () => {
+  const log = new PerfLog()
+  log.start({ prueba: 1 }, { programs: 0, textures: 0, texUploads: 0 })
+  log.setSegment('vieja')
+  frame(log, 16, 8, { programs: 0 })
+  log.stop()
+
+  log.start({ prueba: 2 }, { programs: 0, textures: 0, texUploads: 0 })
+  log.setSegment('nueva')
+  frame(log, 16, 8, { programs: 0 })
+  log.stop()
+
+  assert.deepEqual(Object.keys(JSON.parse(log.export()).segments), ['nueva'])
+})
+
+// ————————————————————————————————————————————————————————————————
+// v6: the header.
+//
+// The release candidate changes what a lap can be driven UNDER — framing,
+// quality tier, a dozen graphics flags. A log that does not say which were on
+// can only be compared by trusting that nothing was, and "nothing changed" is
+// the assumption every one of the tests above exists because of.
+// ————————————————————————————————————————————————————————————————
+
+test('v6: la cabecera lleva muted, encuadre, calidad y banderas gráficas', () => {
+  const log = new PerfLog()
+  log.start(
+    { muted: true, frame: 'legacy', quality: 'high', gfx: ['terrain=lite', 'dpr=2.6'], camera: 'cab' },
+    { programs: 0, textures: 0, texUploads: 0 },
+  )
+  const out = JSON.parse(log.export())
+  assert.equal(out.v, 6)
+  assert.deepEqual(out.head, { muted: true, frame: 'legacy', cabView: PERF_HEADER_UNKNOWN, cabViewSource: PERF_HEADER_UNKNOWN, quality: 'high', flags: ['dpr=2.6', 'terrain=lite'] })
+  // Gathered, not moved: tools that read the old context keys keep working.
+  assert.equal(out.ctx.muted, true)
+  assert.equal(out.ctx.camera, 'cab')
+})
+
+test('v6: una cabecera sin datos dice que no lo sabe, no que todo es lo de siempre', () => {
+  const head = perfHeader({})
+  assert.equal(head.muted, null)
+  assert.equal(head.frame, PERF_HEADER_UNKNOWN)
+  assert.equal(head.cabView, PERF_HEADER_UNKNOWN)
+  assert.equal(head.cabViewSource, PERF_HEADER_UNKNOWN)
+  assert.equal(head.quality, PERF_HEADER_UNKNOWN)
+  assert.deepEqual(head.flags, [])
+  // A wrong TYPE is as unknown as a missing key — `muted: 'no'` is not false.
+  assert.equal(perfHeader({ muted: 'no', frame: 7, quality: '', gfx: 'dpr=2' }).muted, null)
+  assert.equal(perfHeader({ frame: 7 }).frame, PERF_HEADER_UNKNOWN)
+  assert.equal(perfHeader({ quality: '' }).quality, PERF_HEADER_UNKNOWN)
+  assert.deepEqual(perfHeader({ gfx: 'dpr=2' }).flags, [])
+})
+
+test('v6 + buildMs: la cabecera lleva los tiempos de construcción (cabina, tejido, bosquetes, cordillera) y no toca nada más', () => {
+  resetBuildTimes()
+  const before = JSON.parse(new PerfLog().export())
+  // Nothing built yet: every builder says so, none says zero.
+  assert.deepEqual(before.buildMs, { cabBake: null, fabric: null, groves: null, ridge: null, nearRow: null, parcels: null, facStatic: null, street: null })
+  recordBuildMs('cabBake', 4.256)
+  assert.equal(timeBuild('ridge', () => 42), 42, 'timeBuild devuelve lo que construye')
+  recordBuildMs('fabric', 31.4)
+  const log = new PerfLog()
+  log.start({ muted: false, frame: 'wide', quality: 'high', gfx: ['fabric=off', 'towergrid=off'] }, { programs: 0, textures: 0, texUploads: 0 })
+  const out = JSON.parse(log.export())
+  assert.equal(out.v, 6)
+  assert.equal(out.buildMs.cabBake, 4.26)
+  assert.equal(out.buildMs.fabric, 31.4)
+  assert.equal(out.buildMs.groves, null)
+  assert.ok(typeof out.buildMs.ridge === 'number' && out.buildMs.ridge >= 0)
+  // The fourth train's two builders: the strip is timed whole, the parcels' occupancy adds up its two terrain materials.
+  assert.equal(out.buildMs.nearRow, null)
+  addBuildMs('parcels', 120.004)
+  addBuildMs('parcels', 170.5)
+  assert.equal(JSON.parse(new PerfLog().export()).buildMs.parcels, 290.5)
+  // Beside the conditions, not among them: `head` is what two laps must share.
+  assert.deepEqual(out.head, { muted: false, frame: 'wide', cabView: PERF_HEADER_UNKNOWN, cabViewSource: PERF_HEADER_UNKNOWN, quality: 'high', flags: ['fabric=off', 'towergrid=off'] })
+  // Same top-level keys as before, plus buildMs, in the same place relative to the others.
+  assert.deepEqual(Object.keys(out), ['v', 'seed', 'head', 'buildMs', 'ctx', 'summary', 'bins', 'hitches', 'segments', 'costs'])
+  resetBuildTimes()
+})
+
+test('v6: sin banderas la lista va vacía, que es «lo que recibe cualquier jugador»', () => {
+  const head = perfHeader({ muted: false, frame: 'legacy', cabView: 'classic', cabViewSource: 'default', quality: 'high', gfx: [] })
+  assert.deepEqual(head, { muted: false, frame: 'legacy', cabView: 'classic', cabViewSource: 'default', quality: 'high', flags: [] })
+})
+
+// D4-1 (Sam): the cab view in force and its origin travel ALWAYS, the default
+// included — the only way to tell a probe driven with «wide» picked in Pause
+// (no URL flag anywhere) from one driven with the classic view.
+test('D4-1: con la preferencia en wide y sin URL, la cabecera dice wide/pref', async () => {
+  const store = new Map<string, string>()
+  const fake = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, String(v)),
+    removeItem: (k: string) => void store.delete(k),
+  }
+  const g = globalThis as { localStorage?: unknown }
+  const before = g.localStorage
+  g.localStorage = fake
+  try {
+    const { _resetCabViewForTest, getCabView, getCabViewSource } = await import('../src/game/cabView.ts')
+    // What Game puts in the context, read the way Game reads it.
+    const ctxNow = () => ({ muted: false, frame: 'fit', cabView: getCabView(), cabViewSource: getCabViewSource(), quality: 'high', gfx: [] })
+    _resetCabViewForTest('', 'auto')
+    assert.deepEqual([perfHeader(ctxNow()).cabView, perfHeader(ctxNow()).cabViewSource], ['wide', 'default'])
+    store.set('yamanote-cab-view', 'wide')
+    _resetCabViewForTest('', 'auto')
+    const log = new PerfLog()
+    log.start(ctxNow(), { programs: 0, textures: 0, texUploads: 0 })
+    const out = JSON.parse(log.export())
+    assert.equal(out.head.cabView, 'wide')
+    assert.equal(out.head.cabViewSource, 'pref')
+    // Nothing on the URL, so nothing in the flags: the header is the only witness.
+    assert.deepEqual(out.head.flags, [])
+    // A URL value wins and says so; ?canon says so too.
+    _resetCabViewForTest('?cabview=classic', 'classic')
+    assert.deepEqual([perfHeader(ctxNow()).cabView, perfHeader(ctxNow()).cabViewSource], ['classic', 'url'])
+    _resetCabViewForTest('?canon', 'auto')
+    assert.deepEqual([perfHeader(ctxNow()).cabView, perfHeader(ctxNow()).cabViewSource], ['classic', 'canon'])
+  } finally {
+    g.localStorage = before
+  }
+})
+
+test('shadowPass sigue significando lo mismo: fotogramas en los que el sol proyectó DE VERDAD', () => {
+  const log = recorder(60)
+  frame(log, 16.7, 15, { shadowPass: true })
+  frame(log, 16.7, 15, { shadowPass: false })
+  frame(log, 16.7, 15, { shadowPass: true })
+  const s = JSON.parse(log.export()).summary
+  // The header says nothing about shadows on purpose: `ctx.shadows` is the
+  // renderer SETTING and this is whether the pass ran. A lap under a closed
+  // sky has the first and none of the second.
+  assert.equal(s.shadowFrames, 2)
+  assert.equal(s.frames, 3)
 })

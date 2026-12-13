@@ -1,0 +1,126 @@
+{
+ "what": "Puerta de valor de la lectura 1 (acta §2.2) en las ocho cabinas de día de las trece poses base, 10:30, primavera: % de píxeles del parabrisas con luma ≥ 110 (puerta ≥ 55), % oscuros < 60 (puerta 5-18), parabrisas/pupitre (≥ 1,8) y bloques 8×8 con información (≥ 60). Medido con __stats() en 0.2.3 (mismo arnés) y en la candidata.",
+ "measured": "2026-12-01",
+ "poses": {
+  "nagoya": {
+   "viewport": "800x370",
+   "base": {
+    "bright": 15.61,
+    "dark": 46.11,
+    "info": 43.4,
+    "wsDesk": 1.07
+   },
+   "rc": {
+    "bright": 54.52,
+    "dark": 23.93,
+    "info": 67.1,
+    "wsDesk": 1.77
+   }
+  },
+  "nara": {
+   "viewport": "800x370",
+   "base": {
+    "bright": 29.93,
+    "dark": 31.45,
+    "info": 52,
+    "wsDesk": 1.38
+   },
+   "rc": {
+    "bright": 56.06,
+    "dark": 25.91,
+    "info": 55.1,
+    "wsDesk": 1.82
+   }
+  },
+  "nishiki": {
+   "viewport": "800x370",
+   "base": {
+    "bright": 26.74,
+    "dark": 32.94,
+    "info": 55.2,
+    "wsDesk": 1.32
+   },
+   "rc": {
+    "bright": 47.6,
+    "dark": 26.86,
+    "info": 57.3,
+    "wsDesk": 1.69
+   }
+  },
+  "susukino": {
+   "viewport": "800x370",
+   "base": {
+    "bright": 14.76,
+    "dark": 42.6,
+    "info": 58.9,
+    "wsDesk": 1.19
+   },
+   "rc": {
+    "bright": 32.69,
+    "dark": 45.2,
+    "info": 56,
+    "wsDesk": 1.3
+   }
+  },
+  "fukuoka": {
+   "viewport": "640x480",
+   "base": {
+    "bright": 27.63,
+    "dark": 33.24,
+    "info": 44.8,
+    "wsDesk": 1.34
+   },
+   "rc": {
+    "bright": 54.94,
+    "dark": 25,
+    "info": 64.9,
+    "wsDesk": 1.77
+   }
+  },
+  "kamakura": {
+   "viewport": "640x480",
+   "base": {
+    "bright": 25.66,
+    "dark": 35.08,
+    "info": 41.7,
+    "wsDesk": 1.29
+   },
+   "rc": {
+    "bright": 54.89,
+    "dark": 20.39,
+    "info": 67.7,
+    "wsDesk": 1.8
+   }
+  },
+  "takayama": {
+   "viewport": "640x480",
+   "base": {
+    "bright": 26.29,
+    "dark": 40.55,
+    "info": 41.9,
+    "wsDesk": 1.28
+   },
+   "rc": {
+    "bright": 40.32,
+    "dark": 39.7,
+    "info": 54.3,
+    "wsDesk": 1.51
+   }
+  },
+  "tokyo": {
+   "viewport": "640x480",
+   "base": {
+    "bright": 27.43,
+    "dark": 35.17,
+    "info": 42.5,
+    "wsDesk": 1.3
+   },
+   "rc": {
+    "bright": 51,
+    "dark": 24.72,
+    "info": 60.5,
+    "wsDesk": 1.75
+   }
+  }
+ }
+}

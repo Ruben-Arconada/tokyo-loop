@@ -1,0 +1,247 @@
+# Retirado en la vuelta 17 — NO aplicar sin leer docs/panel-equipo/vuelta-17/README.md (§ «Parada actual»).
+# El cambio que hacía que «parada actual» fuese el andén donde está el tren. Pasó tests, revisión y
+# mutantes, y en el juego real creó tres contradicciones (pantalla de cabina, chip de carril, píldora
+# única del apaisado). Se guarda como referencia; los trozos de Game.ts están recortados de un diff
+# mayor y pueden necesitar ajuste a mano.
+diff --git a/src/game/Game.ts b/src/game/Game.ts
+index 58c100c..5d1d211 100644
+--- a/src/game/Game.ts
++++ b/src/game/Game.ts
+@@ -69,6 +69,7 @@ import { ARC_SIZE, NAME_REPEAT_GAP } from '../data/paClips'
+ import { Controls } from '../ui/Controls'
+ import { UI } from '../ui/UI'
+ import { WIDE_HUD_CLASS, refitToHud } from '../ui/cabViewHud'
++import { hudStationsInto } from '../ui/hudStations'
+ import { STATIONS, nextStationIndex, type StationDef } from '../data/stations'
+ import { getStationMelody, DOOR_CHIME_OPEN, DOOR_CHIME_CLOSE, BOARDING_DONE_CUE } from '../data/melodies'
+ import { stationJingle } from '../data/jingles'
+@@ -3871,12 +3889,11 @@ export class Game {
+       const o = this.hudTrain
+       o.speedKmh = this.train.speedKmh
+       o.notchLabel = notchLabel(this.train.notch)
+-      o.currentStationIdx = this.train.currentStationIndex
+-      o.targetStationIdx = this.train.targetStationIndex
++      // Standing at a platform, «current stop» is that platform (hudStations.ts).
++      hudStationsInto(o, this.train.state, this.train.currentStationIndex, this.train.targetStationIndex, segmentProgress, STATIONS.length)
+       o.doorsOpenAmount = this.train.doorsOpenAmount
+       o.doorPhase = doorPhase
+       o.boardingProgress = this.train.boardingSeconds > 0 ? 1 - this.train.boardingRemaining / this.train.boardingSeconds : 1
+-      o.segmentProgress = segmentProgress
+       this.ui.updateTrain(o)
+     })
+   }
+diff --git a/src/ui/hudStations.ts b/src/ui/hudStations.ts
+new file mode 100644
+index 0000000..f5eb066
+--- /dev/null
++++ b/src/ui/hudStations.ts
+@@ -0,0 +1,60 @@
++// ————————————————————————————————————————————————————————————————
++// Which stations the HUD names: «CURRENT STOP / PARADA ACTUAL / ただいま» and
++// «NEXT / PRÓXIMA / 次は», the two dots of the line diagram, and the segment
++// bar between the pills.
++//
++// The HUD used to be handed Train.currentStationIndex/targetStationIndex
++// as they are. The train only moves those when it LEAVES a platform (doors
++// finished closing) or rolls through one, so at every stop after the first
++// the pill «current stop» named the station BEHIND, and «next» named the
++// one the train was standing in, doors open. Train's indices stay as they are
++// — announcements, the timetable, the rail advisory and the probes read them
++// — and this is the HUD's reading of them.
++//
++// «At the platform» is Train's three dwell states: 'stopped' (in the zone,
++// doors shut), 'doors_open' (boarding and after) and 'doors_closing'. All
++// three only happen inside the target's stopping zone (finalizeStop is the
++// only way in). A train standing short of the zone is still 'running' and
++// keeps the in-transit reading.
++//
++// While at the platform the segment bar reads 0: the pills now show the hop
++// that starts here, and the bar is that hop's. When the doors finish closing
++// Train moves its indices onto exactly what this already showed, so departure
++// changes nothing on screen.
++//
++// Pure (no DOM, no Train) so it is tested under node. Fills an object in
++// place: it runs every frame and Game hands the HUD one object for life.
++// ————————————————————————————————————————————————————————————————
++
++import type { TrainRunState } from '../game/Train'
++
++export interface HudStationsOut {
++  currentStationIdx: number
++  targetStationIdx: number
++  segmentProgress: number
++}
++
++/** True in the states where the train stands at its target's platform. */
++export function atPlatform(state: TrainRunState): boolean {
++  return state === 'stopped' || state === 'doors_open' || state === 'doors_closing'
++}
++
++export function hudStationsInto(
++  out: HudStationsOut,
++  state: TrainRunState,
++  trainCurrentIdx: number,
++  trainTargetIdx: number,
++  rawSegmentProgress: number,
++  stationCount: number,
++): HudStationsOut {
++  if (atPlatform(state)) {
++    out.currentStationIdx = trainTargetIdx
++    out.targetStationIdx = (trainTargetIdx + 1) % stationCount
++    out.segmentProgress = 0
++  } else {
++    out.currentStationIdx = trainCurrentIdx
++    out.targetStationIdx = trainTargetIdx
++    out.segmentProgress = rawSegmentProgress
++  }
++  return out
++}
+diff --git a/test/hudStations.test.ts b/test/hudStations.test.ts
+new file mode 100644
+index 0000000..5ffdad3
+--- /dev/null
++++ b/test/hudStations.test.ts
+@@ -0,0 +1,143 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { Track } from '../src/game/Track.ts'
++import { Train, type TrainRunState } from '../src/game/Train.ts'
++import { STATIONS } from '../src/data/stations.ts'
++import { hudStationsInto, type HudStationsOut } from '../src/ui/hudStations.ts'
++
++// ————————————————————————————————————————————————————————————————
++// «CURRENT STOP / PARADA ACTUAL / ただいま» named the station BEHIND at every
++// stop after the first: Train only moves its indices when the doors finish
++// closing, and Game handed them to the HUD as they were. Stopped in
++// Shirakawa-go the pills read «JL10 Kiyomizu → NEXT JL11 Shirakawa-go».
++// The rule is checked on its own and then against the real Train going
++// through a whole stop, a missed station and the lap's end.
++// ————————————————————————————————————————————————————————————————
++
++const N = STATIONS.length
++const read = (state: TrainRunState, cur: number, tgt: number, p: number): HudStationsOut =>
++  hudStationsInto({ currentStationIdx: -1, targetStationIdx: -1, segmentProgress: -1 }, state, cur, tgt, p, N)
++
++test('en marcha (o parado antes de la zona): la última estación y la siguiente, tal cual', () => {
++  assert.deepEqual(read('running', 9, 10, 0.4), { currentStationIdx: 9, targetStationIdx: 10, segmentProgress: 0.4 })
++})
++
++for (const state of ['stopped', 'doors_open', 'doors_closing'] as const) {
++  test(`${state}: «parada actual» es el andén en el que está el tren, «siguiente» la de después, barra a 0`, () => {
++    assert.deepEqual(read(state, 9, 10, 1), { currentStationIdx: 10, targetStationIdx: 11, segmentProgress: 0 })
++  })
++}
++
++test('final de vuelta: parado en Tokio (0) viniendo de la última, la siguiente es la 1', () => {
++  assert.deepEqual(read('doors_open', N - 1, 0, 1), { currentStationIdx: 0, targetStationIdx: 1, segmentProgress: 0 })
++})
++
++test('parado en la ÚLTIMA estación: la siguiente es la 0 (la vuelta del anillo), no una que no existe', () => {
++  assert.deepEqual(read('doors_open', N - 2, N - 1, 1), { currentStationIdx: N - 1, targetStationIdx: 0, segmentProgress: 0 })
++})
++
++// ——— The real train, frame by frame. ———
++
++const track = new Track()
++const hud = (train: Train) => read(train.state, train.currentStationIndex, train.targetStationIndex, 0.5)
++
++test('una parada entera con el Train real: llega, abre, embarca, cierra y sale', () => {
++  const idx = 10
++  const train = new Train(track)
++  train.jumpToApproach(idx, 10) // inside the zone, at a stand
++  assert.equal(train.state, 'running')
++  assert.deepEqual(hud(train), { currentStationIdx: idx - 1, targetStationIdx: idx, segmentProgress: 0.5 })
++
++  train.update(1 / 60)
++  assert.equal(train.state, 'stopped')
++  const atStop = { currentStationIdx: idx, targetStationIdx: idx + 1, segmentProgress: 0 }
++  assert.deepEqual(hud(train), atStop)
++
++  assert.ok(train.requestDoorAction())
++  const seen = new Set<string>()
++  for (let i = 0; i < 60 * 60 && !train.boardingComplete; i++) {
++    train.update(1 / 60)
++    seen.add(train.state)
++    assert.deepEqual(hud(train), atStop)
++  }
++  assert.ok(seen.has('doors_open'))
++  assert.ok(train.requestDoorAction())
++  let departed = false
++  for (let i = 0; i < 60 * 10 && !departed; i++) {
++    train.update(1 / 60)
++    seen.add(train.state)
++    departed = train.state === 'running'
++    // Departure moves Train's indices onto exactly what the HUD already showed.
++    assert.deepEqual({ ...hud(train), segmentProgress: 0 }, atStop)
++  }
++  assert.ok(seen.has('doors_closing'))
++  assert.ok(departed)
++  assert.equal(train.currentStationIndex, idx)
++  assert.equal(train.targetStationIndex, idx + 1)
++})
++
++test('estación saltada con el Train real: pasa a la siguiente sin que «actual» y «siguiente» coincidan', () => {
++  const idx = 6
++  const train = new Train(track)
++  train.jumpToApproach(idx, 120)
++  train.speedKmh = 90
++  train.setNotch(5)
++  let missed = false
++  for (let i = 0; i < 60 * 30 && !missed; i++) {
++    const before = train.targetStationIndex
++    train.update(1 / 60)
++    missed = train.targetStationIndex !== before
++    const h = hud(train)
++    assert.notEqual(h.currentStationIdx, h.targetStationIdx)
++  }
++  assert.ok(missed)
++  assert.equal(train.state, 'running')
++  assert.deepEqual(hud(train), { currentStationIdx: idx, targetStationIdx: idx + 1, segmentProgress: 0.5 })
++})
++
++test('arranque de partida: parado en Tokio sin estar «en parada», el HUD dice Tokio → la siguiente', () => {
++  const train = new Train(track)
++  assert.equal(train.state, 'running')
++  assert.deepEqual(hud(train), { currentStationIdx: 0, targetStationIdx: 1, segmentProgress: 0.5 })
++})
++
++test('final de vuelta con el Train real: parado en Tokio, Tokio → la 1', () => {
++  const train = new Train(track)
++  train.jumpToApproach(0, 10)
++  train.update(1 / 60)
++  assert.equal(train.state, 'stopped')
++  assert.deepEqual(hud(train), { currentStationIdx: 0, targetStationIdx: 1, segmentProgress: 0 })
++})
++
++test('última estación con el Train real: parado en la JL30, la JL30 → Tokio', () => {
++  const train = new Train(track)
++  train.jumpToApproach(N - 1, 10)
++  train.update(1 / 60)
++  assert.equal(train.state, 'stopped')
++  const h = hud(train)
++  assert.deepEqual(h, { currentStationIdx: N - 1, targetStationIdx: 0, segmentProgress: 0 })
++  // What UI.updateTrain does with it: a station that exists.
++  assert.ok(STATIONS[h.targetStationIdx])
++})
++
++// ——— Game and UI do not build under node: the wiring is read from source. ———
++
++test('Game pasa los índices del HUD por hudStationsInto, con el estado del tren', () => {
++  const src = readFileSync(new URL('../src/game/Game.ts', import.meta.url), 'utf8')
++  assert.match(src, /import \{ hudStationsInto \} from '\.\.\/ui\/hudStations'/)
++  assert.match(
++    src,
++    /hudStationsInto\(o, this\.train\.state, this\.train\.currentStationIndex, this\.train\.targetStationIndex, segmentProgress, STATIONS\.length\)/,
++  )
++  // Nothing else writes those three fields of the HUD's object afterwards.
++  assert.doesNotMatch(src, /o\.currentStationIdx\s*=/)
++  assert.doesNotMatch(src, /o\.targetStationIdx\s*=/)
++  assert.doesNotMatch(src, /o\.segmentProgress\s*=/)
++  // …by any route: between the rule and the HUD the three names do not appear.
++  const from = src.indexOf('hudStationsInto(o,')
++  const upTo = src.indexOf('this.ui.updateTrain(o)', from)
++  assert.ok(from > 0 && upTo > from)
++  const between = src.slice(src.indexOf('\n', from), upTo)
++  assert.doesNotMatch(between, /currentStationIdx|targetStationIdx|segmentProgress/)
++})

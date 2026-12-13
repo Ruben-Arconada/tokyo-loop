@@ -1,0 +1,2156 @@
+{
+ "medida": "partida — personajes 2D jugando (2413d75 contra 3e39ec6)",
+ "fecha": "2026-12-10",
+ "arbolIntegrado": "2413d75 @ localhost:5400",
+ "arbolPublicado": "3e39ec6 @ localhost:5403",
+ "metodo": {
+  "visibilidad": "por rayo (pies 0,05h, cintura 0,5h, cabeza 0,92h) desde el ojo contra las mallas opacas a <~240 u, dentro del parabrisas en cabina; «vista» = cintura o cabeza libres",
+  "movimiento": "figura en encuadre en dos censos a 1 s con desplazamiento >0,05 u o cambio de modo",
+  "eventosPorFotograma": "aparecer/desaparecer/cambiar de fila/saltar >1 u con la figura a la vista y a <110 u; deslizamiento v2 = >0,45 u·escala recorridos con el mismo fotograma (los datos de arranque usaron v1, descartada)",
+  "n": "n = cargas de página"
+ },
+ "arranqueReal": {
+  "url": "http://localhost:5400/ (sin canon ni capture, botón empezar, bucle real)",
+  "n": 5,
+  "rangoSobreLasCinco": {
+   "cab": {
+    "horas": [
+     7.56,
+     9.11
+    ],
+    "calleVista": [
+     37,
+     49
+    ],
+    "ninosVistos": [
+     4,
+     10
+    ],
+    "ninosEnteros": [
+     0,
+     7
+    ],
+    "ninoSoloGorra": [
+     0,
+     1
+    ],
+    "adultoSoloCabeza": [
+     4,
+     11
+    ],
+    "colaVista": [
+     0,
+     0
+    ],
+    "fraccionSeMueve1s": [
+     0.59,
+     0.71
+    ],
+    "aparicionesALaVista": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "cambiosDeFilaALaVista": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "saltosALaVista": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "platform": {
+    "horas": [
+     8.96,
+     10.48
+    ],
+    "calleVista": [
+     16,
+     30
+    ],
+    "ninosVistos": [
+     0,
+     6
+    ],
+    "ninosEnteros": [
+     0,
+     6
+    ],
+    "ninoSoloGorra": [
+     0,
+     1
+    ],
+    "adultoSoloCabeza": [
+     2,
+     9
+    ],
+    "colaVista": [
+     2,
+     4
+    ],
+    "fraccionSeMueve1s": [
+     0.57,
+     0.6
+    ],
+    "aparicionesALaVista": [
+     1,
+     2,
+     1,
+     2,
+     1
+    ],
+    "cambiosDeFilaALaVista": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "saltosALaVista": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "exterior": {
+    "horas": [
+     10.35,
+     12.06
+    ],
+    "calleVista": [
+     26,
+     38
+    ],
+    "ninosVistos": [
+     0,
+     5
+    ],
+    "ninosEnteros": [
+     0,
+     2
+    ],
+    "ninoSoloGorra": [
+     0,
+     4
+    ],
+    "adultoSoloCabeza": [
+     6,
+     14
+    ],
+    "colaVista": [
+     10,
+     14
+    ],
+    "fraccionSeMueve1s": [
+     0.51,
+     0.59
+    ],
+    "aparicionesALaVista": [
+     1,
+     2,
+     1,
+     2,
+     2
+    ],
+    "cambiosDeFilaALaVista": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "saltosALaVista": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "consolaErrores": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "mallas3dPersona": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "grupoNinosArranque": "580–584: 5 niños a 58–62 u; desplazamiento máx. en 75 s ≤1,0 u en cargas 1,2,4 (no echan a andar); en 3 y 5 un segundo grupo anda 8,3–8,7 u (raw/arranque/carga*/census-cab-*.json)",
+  "deslizamiento": "no medido aquí (detector v1 descartado)",
+  "publicado": {
+   "url": "http://localhost:5403/",
+   "n": 2,
+   "rango": {
+    "cab": {
+     "calleVista": [
+      26,
+      33
+     ],
+     "colaVista": [
+      0,
+      0
+     ],
+     "fraccionSeMueve1s": [
+      0.4,
+      0.53
+     ],
+     "apariciones": [
+      0,
+      0
+     ]
+    },
+    "platform": {
+     "calleVista": [
+      15,
+      19
+     ],
+     "colaVista": [
+      1,
+      3
+     ],
+     "fraccionSeMueve1s": [
+      0.42,
+      0.36
+     ],
+     "apariciones": [
+      1,
+      1
+     ]
+    },
+    "exterior": {
+     "calleVista": [
+      17,
+      19
+     ],
+     "colaVista": [
+      8,
+      11
+     ],
+     "fraccionSeMueve1s": [
+      0.34,
+      0.33
+     ],
+     "apariciones": [
+      2,
+      2
+     ]
+    }
+   }
+  }
+ },
+ "viajeReal": {
+  "metodo": "bucle real + piloto automático que frena al marcador y abre/cierra puertas; Tokio→Yokohama→Susukino→Nishiki→Nara",
+  "n": "1 por horario",
+  "viajes": {
+   "manana": {
+    "inicio": "-",
+    "mallas3d": 0,
+    "eventos": {
+     "appear": 2,
+     "vanish": 0,
+     "swap": 1,
+     "jump": 0,
+     "slide": 1
+    },
+    "eventosDetalle": [
+     "slide 4294 601 S 1 3 84.7 0.48 leg1",
+     "appear 10988 50 Q 1 13.4 leg2",
+     "swap 26881 78 Q 10 5 69.5 leg4",
+     "appear 27957 83 Q 0 99.2 leg4"
+    ],
+    "consolaErroresJS": 0,
+    "consolaVibrateIntervencion": 3484,
+    "llegadas": [
+     {
+      "estacion": "yokohama",
+      "hora": 9.85,
+      "parada": {
+       "grade": "perfect",
+       "err": -1.65
+      },
+      "colaVistaPorRayoA160": 4,
+      "colaVistaPorRayoA60": 4,
+      "calleVistaPorRayoA160": 22,
+      "ninosCalleA160": 6,
+      "calleVistaPorRayoAlParar": 72,
+      "ninosCalleAlParar": 3,
+      "calleEnEncuadreAlParar": 90,
+      "seMueven1s": [
+       "44/90",
+       "50/90",
+       "49/91",
+       "41/91",
+       "45/91"
+      ],
+      "esperandoAlAbrir": 4,
+      "subieron": 4,
+      "esperabanYNoSubieron": 0,
+      "subieronSinVerseEsperando": 0,
+      "vistosA60uQueNoSubieron": 0,
+      "colaVistaPorRayoAlParar": 0
+     },
+     {
+      "estacion": "susukino",
+      "hora": 12.71,
+      "parada": {
+       "grade": "perfect",
+       "err": -1.64
+      },
+      "colaVistaPorRayoA160": 13,
+      "colaVistaPorRayoA60": 13,
+      "calleVistaPorRayoA160": 38,
+      "ninosCalleA160": 3,
+      "calleVistaPorRayoAlParar": 54,
+      "ninosCalleAlParar": 3,
+      "calleEnEncuadreAlParar": 63,
+      "seMueven1s": [
+       "41/64",
+       "35/64",
+       "32/64",
+       "30/64",
+       "36/64"
+      ],
+      "esperandoAlAbrir": 15,
+      "subieron": 15,
+      "esperabanYNoSubieron": 0,
+      "subieronSinVerseEsperando": 0,
+      "vistosA60uQueNoSubieron": 0,
+      "colaVistaPorRayoAlParar": 0
+     },
+     {
+      "estacion": "nishiki",
+      "hora": 16.17,
+      "parada": {
+       "grade": "perfect",
+       "err": -1.64
+      },
+      "colaVistaPorRayoA160": 0,
+      "colaVistaPorRayoA60": 3,
+      "calleVistaPorRayoA160": 11,
+      "ninosCalleA160": 0,
+      "calleVistaPorRayoAlParar": 9,
+      "ninosCalleAlParar": 0,
+      "calleEnEncuadreAlParar": 9,
+      "seMueven1s": [
+       "6/18",
+       "4/18",
+       "6/18",
+       "4/18",
+       "4/18"
+      ],
+      "esperandoAlAbrir": 3,
+      "subieron": 3,
+      "esperabanYNoSubieron": 0,
+      "subieronSinVerseEsperando": 0,
+      "vistosA60uQueNoSubieron": 0,
+      "colaVistaPorRayoAlParar": 0
+     },
+     {
+      "estacion": "nara",
+      "hora": 22.09,
+      "parada": {
+       "grade": "perfect",
+       "err": -1.63
+      },
+      "colaVistaPorRayoA160": 5,
+      "colaVistaPorRayoA60": 10,
+      "calleVistaPorRayoA160": 9,
+      "ninosCalleA160": 0,
+      "calleVistaPorRayoAlParar": 3,
+      "ninosCalleAlParar": 0,
+      "calleEnEncuadreAlParar": 3,
+      "seMueven1s": [
+       "1/4",
+       "1/4",
+       "1/4",
+       "3/4",
+       "2/4"
+      ],
+      "esperandoAlAbrir": 13,
+      "subieron": 13,
+      "esperabanYNoSubieron": 0,
+      "subieronSinVerseEsperando": 0,
+      "vistosA60uQueNoSubieron": 0,
+      "colaVistaPorRayoAlParar": 0
+     }
+    ]
+   },
+   "tarde": {
+    "inicio": "15.5",
+    "mallas3d": 0,
+    "eventos": {
+     "appear": 1,
+     "vanish": 0,
+     "swap": 0,
+     "jump": 0,
+     "slide": 0
+    },
+    "eventosDetalle": [
+     "appear 10221 53 Q 5 103.4 leg2"
+    ],
+    "consolaErroresJS": 0,
+    "consolaVibrateIntervencion": 3725,
+    "llegadas": [
+     {
+      "estacion": "yokohama",
+      "hora": 17.82,
+      "parada": {
+       "grade": "perfect",
+       "err": -1.65
+      },
+      "colaVistaPorRayoA160": 3,
+      "colaVistaPorRayoA60": 3,
+      "calleVistaPorRayoA160": 21,
+      "ninosCalleA160": 5,
+      "calleVistaPorRayoAlParar": 69,
+      "ninosCalleAlParar": 4,
+      "calleEnEncuadreAlParar": 92,
+      "seMueven1s": [
+       "45/92",
+       "47/92",
+       "55/92",
+       "36/92",
+       "46/92"
+      ],
+      "esperandoAlAbrir": 4,
+      "subieron": 4,
+      "esperabanYNoSubieron": 0,
+      "subieronSinVerseEsperando": 0,
+      "vistosA60uQueNoSubieron": 0,
+      "colaVistaPorRayoAlParar": 0
+     },
+     {
+      "estacion": "susukino",
+      "hora": 20.63,
+      "parada": {
+       "grade": "perfect",
+       "err": -1.64
+      },
+      "colaVistaPorRayoA160": 15,
+      "colaVistaPorRayoA60": 16,
+      "calleVistaPorRayoA160": 37,
+      "ninosCalleA160": 0,
+      "calleVistaPorRayoAlParar": 49,
+      "ninosCalleAlParar": 0,
+      "calleEnEncuadreAlParar": 61,
+      "seMueven1s": [
+       "34/62",
+       "34/62",
+       "43/62",
+       "33/62",
+       "35/62"
+      ],
+      "esperandoAlAbrir": 18,
+      "subieron": 18,
+      "esperabanYNoSubieron": 0,
+      "subieronSinVerseEsperando": 0,
+      "vistosA60uQueNoSubieron": 0,
+      "colaVistaPorRayoAlParar": 0
+     },
+     {
+      "estacion": "nishiki",
+      "hora": 0.03,
+      "parada": {
+       "grade": "perfect",
+       "err": -1.64
+      },
+      "colaVistaPorRayoA160": 3,
+      "colaVistaPorRayoA60": 4,
+      "calleVistaPorRayoA160": 10,
+      "ninosCalleA160": 0,
+      "calleVistaPorRayoAlParar": 8,
+      "ninosCalleAlParar": 0,
+      "calleEnEncuadreAlParar": 8,
+      "seMueven1s": [
+       "3/17",
+       "2/17",
+       "3/17",
+       "2/17",
+       "1/17"
+      ],
+      "esperandoAlAbrir": 4,
+      "subieron": 4,
+      "esperabanYNoSubieron": 0,
+      "subieronSinVerseEsperando": 0,
+      "vistosA60uQueNoSubieron": 0,
+      "colaVistaPorRayoAlParar": 0
+     },
+     {
+      "estacion": "nara",
+      "hora": 6,
+      "parada": {
+       "grade": "perfect",
+       "err": -1.65
+      },
+      "colaVistaPorRayoA160": 5,
+      "colaVistaPorRayoA60": 7,
+      "calleVistaPorRayoA160": 8,
+      "ninosCalleA160": 0,
+      "calleVistaPorRayoAlParar": 13,
+      "ninosCalleAlParar": 0,
+      "calleEnEncuadreAlParar": 13,
+      "seMueven1s": [
+       "8/14",
+       "7/14",
+       "5/14",
+       "6/14",
+       "5/14"
+      ],
+      "esperandoAlAbrir": 9,
+      "subieron": 9,
+      "esperabanYNoSubieron": 0,
+      "subieronSinVerseEsperando": 0,
+      "vistosA60uQueNoSubieron": 0,
+      "colaVistaPorRayoAlParar": 0
+     }
+    ]
+   }
+  }
+ },
+ "ciudadVsRural": {
+  "metodo": "arnés ?canon&capture, reloj corriendo 30 s, tren retenido a 80 u (cabina) o a 600 u con cámara de andén",
+  "n": 2,
+  "porCaso": {
+   "dotonbori-8-cab": {
+    "calleVista": [
+     19,
+     37
+    ],
+    "seMuevenPorSegundo": [
+     34.7,
+     29.7
+    ],
+    "fraccion": [
+     0.56,
+     0.51
+    ],
+    "colaVista": [
+     7,
+     13
+    ],
+    "ninosMax": [
+     9,
+     5
+    ],
+    "soloGorra": [
+     3,
+     0
+    ]
+   },
+   "dotonbori-8-anden": {
+    "calleVista": [
+     19,
+     34
+    ],
+    "seMuevenPorSegundo": [
+     47,
+     46.7
+    ],
+    "fraccion": [
+     0.6,
+     0.6
+    ],
+    "colaVista": [
+     4,
+     9
+    ],
+    "ninosMax": [
+     1,
+     1
+    ],
+    "soloGorra": [
+     0,
+     0
+    ]
+   },
+   "nagoya-8-cab": {
+    "calleVista": [
+     17,
+     27
+    ],
+    "seMuevenPorSegundo": [
+     31.2,
+     27.8
+    ],
+    "fraccion": [
+     0.59,
+     0.56
+    ],
+    "colaVista": [
+     6,
+     13
+    ],
+    "ninosMax": [
+     5,
+     6
+    ],
+    "soloGorra": [
+     0,
+     0
+    ]
+   },
+   "nagoya-8-anden": {
+    "calleVista": [
+     3,
+     13
+    ],
+    "seMuevenPorSegundo": [
+     44.2,
+     45.7
+    ],
+    "fraccion": [
+     0.64,
+     0.68
+    ],
+    "colaVista": [
+     4,
+     11
+    ],
+    "ninosMax": [
+     4,
+     2
+    ],
+    "soloGorra": [
+     0,
+     0
+    ]
+   },
+   "susukino-8-cab": {
+    "calleVista": [
+     17,
+     29
+    ],
+    "seMuevenPorSegundo": [
+     19.4,
+     20.2
+    ],
+    "fraccion": [
+     0.44,
+     0.48
+    ],
+    "colaVista": [
+     6,
+     12
+    ],
+    "ninosMax": [
+     3,
+     0
+    ],
+    "soloGorra": [
+     0,
+     0
+    ]
+   },
+   "susukino-8-anden": {
+    "calleVista": [
+     5,
+     23
+    ],
+    "seMuevenPorSegundo": [
+     28.6,
+     29.4
+    ],
+    "fraccion": [
+     0.55,
+     0.56
+    ],
+    "colaVista": [
+     5,
+     8
+    ],
+    "ninosMax": [
+     3,
+     4
+    ],
+    "soloGorra": [
+     0,
+     0
+    ]
+   },
+   "takayama-8-cab": {
+    "calleVista": [
+     5,
+     13
+    ],
+    "seMuevenPorSegundo": [
+     9.7,
+     6.5
+    ],
+    "fraccion": [
+     0.65,
+     0.53
+    ],
+    "colaVista": [
+     1,
+     2
+    ],
+    "ninosMax": [
+     5,
+     3
+    ],
+    "soloGorra": [
+     1,
+     2
+    ]
+   },
+   "takayama-8-anden": {
+    "calleVista": [
+     7,
+     11
+    ],
+    "seMuevenPorSegundo": [
+     12.7,
+     6.7
+    ],
+    "fraccion": [
+     0.74,
+     0.51
+    ],
+    "colaVista": [
+     0,
+     1
+    ],
+    "ninosMax": [
+     3,
+     5
+    ],
+    "soloGorra": [
+     0,
+     0
+    ]
+   },
+   "karuizawa-8-cab": {
+    "calleVista": [
+     9,
+     18
+    ],
+    "seMuevenPorSegundo": [
+     6.8,
+     12.3
+    ],
+    "fraccion": [
+     0.39,
+     0.65
+    ],
+    "colaVista": [
+     1,
+     1
+    ],
+    "ninosMax": [
+     5,
+     6
+    ],
+    "soloGorra": [
+     1,
+     0
+    ]
+   },
+   "karuizawa-8-anden": {
+    "calleVista": [
+     10,
+     13
+    ],
+    "seMuevenPorSegundo": [
+     8.7,
+     7.2
+    ],
+    "fraccion": [
+     0.47,
+     0.39
+    ],
+    "colaVista": [
+     0,
+     1
+    ],
+    "ninosMax": [
+     5,
+     4
+    ],
+    "soloGorra": [
+     1,
+     1
+    ]
+   },
+   "koyasan-8-cab": {
+    "calleVista": [
+     8,
+     16
+    ],
+    "seMuevenPorSegundo": [
+     5.9,
+     7
+    ],
+    "fraccion": [
+     0.46,
+     0.55
+    ],
+    "colaVista": [
+     1,
+     2
+    ],
+    "ninosMax": [
+     3,
+     4
+    ],
+    "soloGorra": [
+     0,
+     0
+    ]
+   },
+   "koyasan-8-anden": {
+    "calleVista": [
+     6,
+     13
+    ],
+    "seMuevenPorSegundo": [
+     7.4,
+     11.1
+    ],
+    "fraccion": [
+     0.52,
+     0.71
+    ],
+    "colaVista": [
+     0,
+     1
+    ],
+    "ninosMax": [
+     4,
+     6
+    ],
+    "soloGorra": [
+     1,
+     0
+    ]
+   },
+   "dotonbori-13-cab": {
+    "calleVista": [
+     17,
+     30
+    ],
+    "seMuevenPorSegundo": [
+     32.7,
+     26
+    ],
+    "fraccion": [
+     0.59,
+     0.49
+    ],
+    "colaVista": [
+     7,
+     8
+    ],
+    "ninosMax": [
+     3,
+     5
+    ],
+    "soloGorra": [
+     0,
+     3
+    ]
+   },
+   "dotonbori-13-anden": {
+    "calleVista": [
+     18,
+     34
+    ],
+    "seMuevenPorSegundo": [
+     46.9,
+     45.9
+    ],
+    "fraccion": [
+     0.59,
+     0.59
+    ],
+    "colaVista": [
+     4,
+     6
+    ],
+    "ninosMax": [
+     2,
+     0
+    ],
+    "soloGorra": [
+     0,
+     0
+    ]
+   },
+   "nagoya-13-cab": {
+    "calleVista": [
+     19,
+     31
+    ],
+    "seMuevenPorSegundo": [
+     33.9,
+     31.5
+    ],
+    "fraccion": [
+     0.62,
+     0.66
+    ],
+    "colaVista": [
+     6,
+     10
+    ],
+    "ninosMax": [
+     5,
+     4
+    ],
+    "soloGorra": [
+     0,
+     0
+    ]
+   },
+   "nagoya-13-anden": {
+    "calleVista": [
+     4,
+     16
+    ],
+    "seMuevenPorSegundo": [
+     47.3,
+     46.9
+    ],
+    "fraccion": [
+     0.69,
+     0.72
+    ],
+    "colaVista": [
+     4,
+     7
+    ],
+    "ninosMax": [
+     4,
+     4
+    ],
+    "soloGorra": [
+     0,
+     0
+    ]
+   },
+   "susukino-13-cab": {
+    "calleVista": [
+     14,
+     27
+    ],
+    "seMuevenPorSegundo": [
+     17.1,
+     23.1
+    ],
+    "fraccion": [
+     0.45,
+     0.54
+    ],
+    "colaVista": [
+     6,
+     8
+    ],
+    "ninosMax": [
+     0,
+     4
+    ],
+    "soloGorra": [
+     0,
+     0
+    ]
+   },
+   "susukino-13-anden": {
+    "calleVista": [
+     6,
+     24
+    ],
+    "seMuevenPorSegundo": [
+     30.1,
+     26.9
+    ],
+    "fraccion": [
+     0.59,
+     0.55
+    ],
+    "colaVista": [
+     5,
+     5
+    ],
+    "ninosMax": [
+     3,
+     3
+    ],
+    "soloGorra": [
+     3,
+     2
+    ]
+   },
+   "takayama-13-cab": {
+    "calleVista": [
+     7,
+     12
+    ],
+    "seMuevenPorSegundo": [
+     9.8,
+     6.2
+    ],
+    "fraccion": [
+     0.69,
+     0.53
+    ],
+    "colaVista": [
+     1,
+     1
+    ],
+    "ninosMax": [
+     6,
+     5
+    ],
+    "soloGorra": [
+     3,
+     2
+    ]
+   },
+   "takayama-13-anden": {
+    "calleVista": [
+     9,
+     12
+    ],
+    "seMuevenPorSegundo": [
+     12.3,
+     10.1
+    ],
+    "fraccion": [
+     0.87,
+     0.67
+    ],
+    "colaVista": [
+     0,
+     0
+    ],
+    "ninosMax": [
+     6,
+     5
+    ],
+    "soloGorra": [
+     0,
+     0
+    ]
+   },
+   "karuizawa-13-cab": {
+    "calleVista": [
+     8,
+     15
+    ],
+    "seMuevenPorSegundo": [
+     6.5,
+     9.2
+    ],
+    "fraccion": [
+     0.42,
+     0.59
+    ],
+    "colaVista": [
+     1,
+     1
+    ],
+    "ninosMax": [
+     5,
+     5
+    ],
+    "soloGorra": [
+     1,
+     0
+    ]
+   },
+   "karuizawa-13-anden": {
+    "calleVista": [
+     5,
+     10
+    ],
+    "seMuevenPorSegundo": [
+     6.7,
+     8.8
+    ],
+    "fraccion": [
+     0.43,
+     0.57
+    ],
+    "colaVista": [
+     0,
+     0
+    ],
+    "ninosMax": [
+     3,
+     3
+    ],
+    "soloGorra": [
+     0,
+     1
+    ]
+   },
+   "koyasan-13-cab": {
+    "calleVista": [
+     7,
+     13
+    ],
+    "seMuevenPorSegundo": [
+     5.2,
+     7.2
+    ],
+    "fraccion": [
+     0.45,
+     0.67
+    ],
+    "colaVista": [
+     1,
+     1
+    ],
+    "ninosMax": [
+     6,
+     3
+    ],
+    "soloGorra": [
+     2,
+     3
+    ]
+   },
+   "koyasan-13-anden": {
+    "calleVista": [
+     5,
+     10
+    ],
+    "seMuevenPorSegundo": [
+     7.7,
+     5.9
+    ],
+    "fraccion": [
+     0.62,
+     0.45
+    ],
+    "colaVista": [
+     0,
+     0
+    ],
+    "ninosMax": [
+     1,
+     5
+    ],
+    "soloGorra": [
+     0,
+     0
+    ]
+   }
+  },
+  "eventos": {
+   "appear:Q": 75
+  }
+ },
+ "nocheYLluvia": {
+  "n": 1,
+  "casos": [
+   {
+    "id": "dotonbori-22-cab",
+    "parada": {
+     "grade": "perfect",
+     "err": -1.66
+    },
+    "calleVistaPorRayo": [
+     "d150:22",
+     "d60:32",
+     "s0:57",
+     "s3:56"
+    ],
+    "ninosVistos": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "colaVistaPorRayo": [
+     "d150:9",
+     "d60:9",
+     "s0:0",
+     "s3:0"
+    ],
+    "esperando": 9,
+    "subieron": 10,
+    "noSubieron": 0,
+    "eventos": {
+     "appear": 1,
+     "vanish": 0,
+     "swap": 0,
+     "jump": 0,
+     "slide": 0
+    },
+    "errores": 0,
+    "vibrate": 794
+   },
+   {
+    "id": "nagoya-lluvia-8-cab",
+    "parada": {
+     "grade": "perfect",
+     "err": -1.64
+    },
+    "calleVistaPorRayo": [
+     "d150:20",
+     "d60:36",
+     "s0:65",
+     "s3:64"
+    ],
+    "ninosVistos": [
+     0,
+     3,
+     0,
+     0
+    ],
+    "colaVistaPorRayo": [
+     "d150:10",
+     "d60:10",
+     "s0:0",
+     "s3:0"
+    ],
+    "esperando": 13,
+    "subieron": 13,
+    "noSubieron": 0,
+    "eventos": {
+     "appear": 2,
+     "vanish": 0,
+     "swap": 0,
+     "jump": 0,
+     "slide": 1
+    },
+    "errores": 0,
+    "vibrate": 577
+   },
+   {
+    "id": "nagoya-lluvia-13-cab",
+    "parada": {
+     "grade": "perfect",
+     "err": -1.64
+    },
+    "calleVistaPorRayo": [
+     "d150:23",
+     "d60:36",
+     "s0:59",
+     "s3:63"
+    ],
+    "ninosVistos": [
+     0,
+     0,
+     0,
+     2
+    ],
+    "colaVistaPorRayo": [
+     "d150:0",
+     "d60:0",
+     "s0:0",
+     "s3:0"
+    ],
+    "esperando": 0,
+    "subieron": 13,
+    "noSubieron": 0,
+    "eventos": {
+     "appear": 0,
+     "vanish": 0,
+     "swap": 0,
+     "jump": 0,
+     "slide": 0
+    },
+    "errores": 0,
+    "vibrate": 577
+   },
+   {
+    "id": "dotonbori-22-anden",
+    "parada": null,
+    "calleVistaPorRayo": [
+     "t0:13",
+     "t10:26",
+     "t20:22"
+    ],
+    "ninosVistos": [
+     0,
+     0,
+     0
+    ],
+    "colaVistaPorRayo": [
+     "t0:5",
+     "t10:6",
+     "t20:6"
+    ],
+    "eventos": {
+     "appear": 1,
+     "vanish": 0,
+     "swap": 0,
+     "jump": 0,
+     "slide": 0
+    },
+    "errores": 0,
+    "vibrate": 1
+   }
+  ],
+  "nota": "nagoya-lluvia-13 llegó tras la de 8:00 en la misma página: su andén estaba vacío por los que subieron en la anterior (artefacto del guion); vale solo la calle"
+ },
+ "fusibles": {
+  "n": 1,
+  "porVariante": {
+   "def": {
+    "url": "http://localhost:5400/?canon&capture",
+    "mallas3dPersona": 0,
+    "gruposHybrid": [],
+    "instanciasComo3D": 0,
+    "hybridReport": null,
+    "filasNinoEnCensos": 318,
+    "casos": [
+     {
+      "id": "susukino-8-cab-arr",
+      "calleVistaPorRayo": [
+       29,
+       31,
+       57,
+       57
+      ],
+      "ninosVistos": [
+       3,
+       3,
+       3,
+       3
+      ],
+      "fraccionSeMueve": 0.6,
+      "subieron": 11,
+      "esperando": 10,
+      "noSubieron": 0,
+      "andantesDentroDeCajas": {
+       "cajas": 38,
+       "fotogramasAndante": 1377,
+       "fotogramasDentro": 78,
+       "andantesDistintos": 3
+      }
+     },
+     {
+      "id": "susukino-8-ext-hold",
+      "calleVistaPorRayo": [
+       19,
+       26,
+       26
+      ],
+      "ninosVistos": [
+       2,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0.55,
+      "andantesDentroDeCajas": null
+     },
+     {
+      "id": "nishiki-8-cab-arr",
+      "calleVistaPorRayo": [
+       9,
+       1,
+       8,
+       8
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0.22,
+      "subieron": 2,
+      "esperando": 2,
+      "noSubieron": 0,
+      "andantesDentroDeCajas": {
+       "cajas": 42,
+       "fotogramasAndante": 1269,
+       "fotogramasDentro": 18,
+       "andantesDistintos": 2
+      }
+     },
+     {
+      "id": "nishiki-8-ext-hold",
+      "calleVistaPorRayo": [
+       0,
+       0,
+       0
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0,
+      "andantesDentroDeCajas": null
+     }
+    ]
+   },
+   "npc3d": {
+    "url": "http://localhost:5400/?canon&capture&npc3d=on",
+    "mallas3dPersona": 6,
+    "gruposHybrid": [
+     "hybrid-passengers-021"
+    ],
+    "instanciasComo3D": 0,
+    "hybridReport": {
+     "figures": 26,
+     "draws": 6
+    },
+    "filasNinoEnCensos": 302,
+    "casos": [
+     {
+      "id": "susukino-8-cab-arr",
+      "calleVistaPorRayo": [
+       32,
+       32,
+       53,
+       54
+      ],
+      "ninosVistos": [
+       0,
+       5,
+       5,
+       5
+      ],
+      "fraccionSeMueve": 0.65,
+      "subieron": 11,
+      "esperando": 11,
+      "noSubieron": 0,
+      "andantesDentroDeCajas": {
+       "cajas": 38,
+       "fotogramasAndante": 1360,
+       "fotogramasDentro": 40,
+       "andantesDistintos": 1
+      }
+     },
+     {
+      "id": "susukino-8-ext-hold",
+      "calleVistaPorRayo": [
+       21,
+       25,
+       25
+      ],
+      "ninosVistos": [
+       2,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0.58,
+      "andantesDentroDeCajas": null
+     },
+     {
+      "id": "nishiki-8-cab-arr",
+      "calleVistaPorRayo": [
+       8,
+       1,
+       9,
+       9
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0.33,
+      "subieron": 2,
+      "esperando": 2,
+      "noSubieron": 0,
+      "andantesDentroDeCajas": {
+       "cajas": 42,
+       "fotogramasAndante": 1439,
+       "fotogramasDentro": 22,
+       "andantesDistintos": 2
+      }
+     },
+     {
+      "id": "nishiki-8-ext-hold",
+      "calleVistaPorRayo": [
+       0,
+       0,
+       0
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0,
+      "andantesDentroDeCajas": null
+     }
+    ]
+   },
+   "npclifeoff": {
+    "url": "http://localhost:5400/?canon&capture&npclife=off",
+    "mallas3dPersona": 0,
+    "gruposHybrid": [],
+    "instanciasComo3D": 0,
+    "hybridReport": null,
+    "filasNinoEnCensos": 350,
+    "casos": [
+     {
+      "id": "susukino-8-cab-arr",
+      "calleVistaPorRayo": [
+       13,
+       32,
+       55,
+       54
+      ],
+      "ninosVistos": [
+       0,
+       3,
+       3,
+       3
+      ],
+      "fraccionSeMueve": 0.28,
+      "subieron": 12,
+      "esperando": 11,
+      "noSubieron": 0,
+      "andantesDentroDeCajas": {
+       "cajas": 38,
+       "fotogramasAndante": 1512,
+       "fotogramasDentro": 7,
+       "andantesDistintos": 2
+      }
+     },
+     {
+      "id": "susukino-8-ext-hold",
+      "calleVistaPorRayo": [
+       20,
+       26,
+       27
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0.27,
+      "andantesDentroDeCajas": null
+     },
+     {
+      "id": "nishiki-8-cab-arr",
+      "calleVistaPorRayo": [
+       5,
+       0,
+       0,
+       0
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0,
+      "subieron": 2,
+      "esperando": 2,
+      "noSubieron": 0,
+      "andantesDentroDeCajas": {
+       "cajas": 42,
+       "fotogramasAndante": 1561,
+       "fotogramasDentro": 16,
+       "andantesDistintos": 2
+      }
+     },
+     {
+      "id": "nishiki-8-ext-hold",
+      "calleVistaPorRayo": [
+       0,
+       0,
+       0
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0,
+      "andantesDentroDeCajas": null
+     }
+    ]
+   },
+   "kidsoff": {
+    "url": "http://localhost:5400/?canon&capture&kids=off",
+    "mallas3dPersona": 0,
+    "gruposHybrid": [],
+    "instanciasComo3D": 0,
+    "hybridReport": null,
+    "filasNinoEnCensos": 0,
+    "casos": [
+     {
+      "id": "susukino-8-cab-arr",
+      "calleVistaPorRayo": [
+       30,
+       28,
+       50,
+       50
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0.53,
+      "subieron": 11,
+      "esperando": 11,
+      "noSubieron": 0,
+      "andantesDentroDeCajas": {
+       "cajas": 38,
+       "fotogramasAndante": 1356,
+       "fotogramasDentro": 40,
+       "andantesDistintos": 3
+      }
+     },
+     {
+      "id": "susukino-8-ext-hold",
+      "calleVistaPorRayo": [
+       21,
+       26,
+       29
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0.54,
+      "andantesDentroDeCajas": null
+     },
+     {
+      "id": "nishiki-8-cab-arr",
+      "calleVistaPorRayo": [
+       9,
+       1,
+       9,
+       9
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0.24,
+      "subieron": 2,
+      "esperando": 2,
+      "noSubieron": 0,
+      "andantesDentroDeCajas": {
+       "cajas": 42,
+       "fotogramasAndante": 1810,
+       "fotogramasDentro": 13,
+       "andantesDistintos": 2
+      }
+     },
+     {
+      "id": "nishiki-8-ext-hold",
+      "calleVistaPorRayo": [
+       0,
+       0,
+       0
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0,
+      "andantesDentroDeCajas": null
+     }
+    ]
+   },
+   "walkon": {
+    "url": "http://localhost:5400/?canon&capture&walkaround=on",
+    "mallas3dPersona": 0,
+    "gruposHybrid": [],
+    "instanciasComo3D": 0,
+    "hybridReport": null,
+    "filasNinoEnCensos": 320,
+    "casos": [
+     {
+      "id": "susukino-8-cab-arr",
+      "calleVistaPorRayo": [
+       33,
+       33,
+       58,
+       58
+      ],
+      "ninosVistos": [
+       3,
+       3,
+       3,
+       3
+      ],
+      "fraccionSeMueve": 0.59,
+      "subieron": 11,
+      "esperando": 11,
+      "noSubieron": 0,
+      "andantesDentroDeCajas": {
+       "cajas": 38,
+       "fotogramasAndante": 1369,
+       "fotogramasDentro": 0,
+       "andantesDistintos": 0
+      }
+     },
+     {
+      "id": "susukino-8-ext-hold",
+      "calleVistaPorRayo": [
+       20,
+       22,
+       21
+      ],
+      "ninosVistos": [
+       0,
+       1,
+       0
+      ],
+      "fraccionSeMueve": 0.63,
+      "andantesDentroDeCajas": null
+     },
+     {
+      "id": "nishiki-8-cab-arr",
+      "calleVistaPorRayo": [
+       8,
+       1,
+       8,
+       9
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0.29,
+      "subieron": 2,
+      "esperando": 2,
+      "noSubieron": 0,
+      "andantesDentroDeCajas": {
+       "cajas": 42,
+       "fotogramasAndante": 1309,
+       "fotogramasDentro": 0,
+       "andantesDistintos": 0
+      }
+     },
+     {
+      "id": "nishiki-8-ext-hold",
+      "calleVistaPorRayo": [
+       0,
+       0,
+       0
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0,
+      "andantesDentroDeCajas": null
+     }
+    ]
+   },
+   "pub": {
+    "url": "http://localhost:5403/?canon&capture",
+    "mallas3dPersona": 6,
+    "gruposHybrid": [
+     "hybrid-passengers-021"
+    ],
+    "instanciasComo3D": 0,
+    "hybridReport": {
+     "figures": 26,
+     "draws": 6
+    },
+    "filasNinoEnCensos": 0,
+    "casos": [
+     {
+      "id": "susukino-8-cab-arr",
+      "calleVistaPorRayo": [
+       16,
+       29,
+       46,
+       45
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0.26,
+      "subieron": 11,
+      "esperando": 11,
+      "noSubieron": 0,
+      "andantesDentroDeCajas": {
+       "cajas": 0,
+       "fotogramasAndante": 0,
+       "fotogramasDentro": 0,
+       "andantesDistintos": 0
+      }
+     },
+     {
+      "id": "susukino-8-ext-hold",
+      "calleVistaPorRayo": [
+       20,
+       21,
+       23
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0.28,
+      "andantesDentroDeCajas": null
+     },
+     {
+      "id": "nishiki-8-cab-arr",
+      "calleVistaPorRayo": [
+       6,
+       0,
+       0,
+       0
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0,
+      "subieron": 2,
+      "esperando": 2,
+      "noSubieron": 0,
+      "andantesDentroDeCajas": {
+       "cajas": 0,
+       "fotogramasAndante": 0,
+       "fotogramasDentro": 0,
+       "andantesDistintos": 0
+      }
+     },
+     {
+      "id": "nishiki-8-ext-hold",
+      "calleVistaPorRayo": [
+       0,
+       0,
+       0
+      ],
+      "ninosVistos": [
+       0,
+       0,
+       0
+      ],
+      "fraccionSeMueve": 0,
+      "andantesDentroDeCajas": null
+     }
+    ]
+   }
+  },
+  "nota": "los casos *-anden-arr llegan después del de cabina en la misma estación y página: el andén está vacío (subieron todos); no se usan"
+ },
+ "reproduccionNinaNara": {
+  "desc": "aparcado en Nishiki 16:00→21:54 (Nara a 197 u, dentro de los 220 u de guarda) y luego a Nara",
+  "log": [
+   "16.5h plaza72(Nara) fila 9 modo 0",
+   "17h plaza72(Nara) fila 9 modo 0",
+   "17.5h plaza72(Nara) fila 9 modo 0",
+   "18h plaza72(Nara) fila 9 modo 0",
+   "18.5h plaza72(Nara) fila 9 modo 0",
+   "19h plaza72(Nara) fila 9 modo 0",
+   "19.5h plaza72(Nara) fila 0 modo 0",
+   "20h plaza72(Nara) fila 0 modo 0",
+   "20.5h plaza72(Nara) fila 0 modo 0",
+   "21h plaza72(Nara) fila 0 modo 0",
+   "21.5h plaza72(Nara) fila 0 modo 0",
+   "22h plaza72(Nara) fila 0 modo 0",
+   "22.02h d197.5 plaza72(Nara) fila 0 modo 0",
+   "22.27h d190.6 plaza72(Nara) fila 0 modo 0"
+  ],
+  "eventos": {
+   "appear": 0,
+   "vanish": 0,
+   "swap": 0,
+   "jump": 0,
+   "slide": 0
+  },
+  "distanciaMarcosNishikiNara": [
+   "459.4",
+   "197.4"
+  ],
+  "lectura": "la plaza 72 de Nara sigue vestida de niña (fila 9) vista desde Nishiki de 17:15 a ≥19:00 y pasa a adulto (fila 0) entre 19:00 y 19:30, a 197 u: el relevo nocturno documentado; en el viaje real de la mañana el mismo relevo (plaza 78, fila 10→5) ocurrió a la vista a 69,5 u"
+ },
+ "produccion": {
+  "url": "http://localhost:5460/tokyo-loop/",
+  "lineaVersionAcerca": [
+   "v0.2.4 · 2413d75"
+  ],
+  "headlessShell": {
+   "consola": [
+    "warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+    "LOG error: Failed to access storage. "
+   ],
+   "mallas3dPersona": 0,
+   "calleEnEncuadre": [
+    33,
+    74
+   ],
+   "ninosMostrados": [
+    0,
+    35
+   ],
+   "ninosCalle": [
+    0,
+    9
+   ],
+   "colaMostrada": [
+    75,
+    188
+   ],
+   "horas": "07:35–08:4x",
+   "nota": "«Failed to access storage» es del headless-shell: el registro del SW no resuelve ahí; con Chromium completo no aparece"
+  },
+  "chromiumCompleto": {
+   "consola": [
+    "warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+   ],
+   "sw": [
+    {
+     "scope": "http://localhost:5460/tokyo-loop/",
+     "active": true
+    }
+   ],
+   "caches": [
+    "tokyo-loop-efcf8b32"
+   ],
+   "lineaVersion": [
+    "v0.2.4 · 2413d75"
+   ],
+   "mallas3dPersona": 0,
+   "censoGente": "0 en todas las muestras: el bucle no avanzaba sin capturas en ese modo; no se usa como medida"
+  }
+ },
+ "telefono": {
+  "viewport": "844x390 DSF 3 (1170 px de alto)",
+  "fovCabina": 53.01,
+  "altoPxDispositivo": {
+   "30u": {
+    "nino": [
+     47.1,
+     51.1
+    ],
+    "adulto": [
+     61.9,
+     71.3
+    ]
+   },
+   "60u": {
+    "nino": [
+     23.5,
+     25.6
+    ],
+    "adulto": [
+     30.9,
+     35.6
+    ]
+   },
+   "100u": {
+    "nino": [
+     14.1,
+     15.3
+    ],
+    "adulto": [
+     18.6,
+     21.4
+    ]
+   }
+  },
+  "medidoEnCenso": {
+   "50-70u": {
+    "ninos": [
+     23.7,
+     22.5,
+     22.5,
+     22.8
+    ],
+    "adultos": [
+     36,
+     32.1,
+     35.7,
+     32.7,
+     35.1,
+     31.5,
+     30.6,
+     27.9
+    ]
+   },
+   "90-110u": {
+    "ninos": [
+     14.1,
+     13.5,
+     13.5,
+     13.5,
+     13.2,
+     12.9
+    ],
+    "adultos": [
+     19.5,
+     18.9,
+     17.4,
+     18.3,
+     19.5,
+     17.1,
+     15.6
+    ]
+   },
+   "25-35u": {
+    "adultos": [
+     62.1,
+     63,
+     53.7,
+     63.3,
+     66.3,
+     56.4,
+     65.1,
+     66.6
+    ]
+   }
+  },
+  "cabina": [
+   {
+    "hora": 7.58,
+    "calleVista": 46,
+    "ninosVistos": 10,
+    "ninosEnteros": 6,
+    "soloGorra": 0
+   },
+   {
+    "hora": 7.76,
+    "calleVista": 43,
+    "ninosVistos": 9,
+    "ninosEnteros": 5,
+    "soloGorra": 0
+   },
+   {
+    "hora": 7.93,
+    "calleVista": 43,
+    "ninosVistos": 10,
+    "ninosEnteros": 6,
+    "soloGorra": 0
+   },
+   {
+    "hora": 8.1,
+    "calleVista": 43,
+    "ninosVistos": 10,
+    "ninosEnteros": 6,
+    "soloGorra": 0
+   }
+  ],
+  "eventos": {
+   "cab": {
+    "appear": 0,
+    "vanish": 0,
+    "swap": 0,
+    "jump": 0,
+    "slide": 0
+   },
+   "platform": {
+    "appear": 1,
+    "vanish": 0,
+    "swap": 0,
+    "jump": 0,
+    "slide": 0
+   },
+   "exterior": {
+    "appear": 3,
+    "vanish": 0,
+    "swap": 0,
+    "jump": 0,
+    "slide": 0
+   }
+  },
+  "consola": []
+ },
+ "ficheros": {
+  "detalle": "raw/partida-detalle.json",
+  "arranque": "raw/arranque/carga1..5/start.json",
+  "viajes": "raw/viaje-manana/trip.json, raw/viaje-tarde/trip.json",
+  "ciudad": "raw/ciudad-c1|c2/cases.json, raw/ciudad-agregado.json",
+  "noche": "raw/noche/cases.json",
+  "fusibles": "raw/fus-*/cases.json",
+  "repro": "raw/nara-repro/nara.json",
+  "produccion": "raw/prod/prod.json, raw/prod-full/prod.json",
+  "telefono": "raw/telefono/start.json"
+ },
+ "_informe": {
+  "arbolMedido": "2413d75",
+  "publicado": "3e39ec6",
+  "veredicto": "«se puede publicar con lo declarado». Cumple lo que pidió Rubén: no hay ninguna figura 3D salvo con ?npc3d=on, la gente se mueve claramente más que en lo publicado, hay más gente y más movimiento en ciudad que en lo rural, y los colegiales de gorra amarilla y mochila salen a su hora. Tres salvedades. Lo «sosegado» de lo rural se nota en cuánta gente hay, no en el ritmo. El grupo de niños del arranque de Tokio se mueve en el sitio sin echar a andar en 3 de 5 cargas. Y a las 19:00 una colegiala del andén puede convertirse en adulto a la vista.",
+  "resumen": "Probé el build integrado 2413d75 en localhost:5400 como lo jugaría alguien: con el botón «empezar» y el bucle real, en Chrome headless por CDP y siempre con --mute-audio. Lo comparé con lo publicado (3e39ec6 en 5403) y con el dist de producción servido en 5460. No modifiqué nada del repo. Las cifras salen de partida.json y, debajo de él, de raw/. Medí visibilidad por rayo desde el ojo de la cámara contra las mallas opacas, dentro del parabrisas en cabina.\n\n1) Arranque real (5 cargas, Tokio 7:30, 40 s por cámara). El reloj corre de verdad, así que la cabina cubre 7:34–9:07, el andén 8:58–10:29 y la exterior 10:21–12:04.\n- Personas en 3D: ninguna en el grafo en las 5 cargas. Errores de consola: 0.\n- Cabina: en la calle se ven 37–49 personas por rayo (publicado: 26–33, n=2). De ellas, 4–10 son colegiales de gorra amarilla. Entre el 59 % y el 71 % de las figuras visibles se mueven de un segundo a otro (publicado: 40–53 %).\n- La cola de Tokio no se ve desde la cabina (0 en las 5 cargas), igual que en lo publicado: queda detrás del maquinista.\n- Vigilando fotograma a fotograma (~3.000–3.700 por cámara), en cabina no hay apariciones a la vista, ni cambios de fila, ni saltos. En las cámaras de andén y exterior aparecen 1–2 figuras de la cola a la vista; en lo publicado salen las mismas 1–2, así que ya pasaba.\n- El grupo de 5 niños que se ve al arrancar se mueve en el sitio (desplazamiento máximo ≤1,0 u en 75 s) y no echa a andar en las cargas 1, 2 y 4. En las cargas 3 y 5 otro grupo sí anda 8,3–8,7 u.\n\n2) Viaje real Tokio→Yokohama→Susukino→Nishiki→Nara, con física real y puertas, una vez saliendo a las 7:30 y otra a las 15:30. Como el reloj corre, las llegadas caen a 9:51, 12:43, 16:10 y 22:05 en la mañana, y a 17:49, 20:38, 0:02 y 6:00 en la tarde.\n- Subió exactamente quien se veía esperando en 8 de 8 llegadas: 4/4, 15/15, 3/3, 13/13, 4/4, 18/18, 4/4 y 9/9. Ninguno de los vistos a 60 u se quedó sin subir.\n- Gente en el andén vista a 60 u: 3–16. En la calle al parar: 49–72 en Yokohama y Susukino, 3–13 en Nishiki y Nara.\n- 0 errores de JavaScript. Solo aparecen avisos de navigator.vibrate, provocados por mi piloto automático.\n- Una cosa rara (ver defectos): en Nara, una colegiala del andén se convirtió en adulto a la vista, a 69,5 u.\n\n3) Ciudad frente a rural (arnés, reloj corriendo 30 s, n=2 cargas).\n- Calle vista por rayo: Dotonbori, Nagoya y Susukino 3–37 personas, con 17–47 moviéndose por segundo. Takayama, Karuizawa y Kōyasan 5–18, con 5,2–12,7 moviéndose.\n- Cola en el andén: ciudad 4–13, rural 0–2.\n- En número sí se nota. Donde NO se nota: en la fracción de gente que se mueve (rural 0,39–0,87 frente a ciudad 0,44–0,72), así que lo rural no se ve «más sosegado» por ritmo, solo por haber menos gente. Y en las hojas a 1280×720 las figuras son tan pequeñas que, de un vistazo, la diferencia la pone el escenario más que la gente.\n\n4) Noche y lluvia.\n- Dotonbori a las 22:00: la cola es visible al llegar (9 a 150 y 60 u) y la calle también (22–57). Sin niños.\n- Nagoya con lluvia a las 8:00: cola 10, calle 20–65. Hay una colegiala con gorra amarilla, ランドセル y paraguas, nítida en el zoom.\n- Nada roto. Ningún error de JavaScript.\n\n5) Fusibles (Susukino y Nishiki).\n- Por defecto: 0 mallas 3D de persona.\n- ?npc3d=on: vuelve el grupo hybrid-passengers-021 (6 mallas, 26 figuras). En las hojas se ven figuras 3D cerca y sprites lejos a la vez, igual que en lo publicado, que tiene esas mismas 6 mallas.\n- ?npclife=off: la fracción que se mueve baja a 0,27–0,28, igual que lo publicado (0,26–0,28).\n- ?kids=off: 0 filas de niño en 22 censos (por defecto, 318).\n- ?walkaround=on: 0 fotogramas de andantes dentro de columnas. Por defecto hay 2–3 andantes atravesando columnas (78 y 18 fotogramas). Está declarado y queda apagado.\n\n6) Producción (dist de 2413d75 servido en 5460).\n- Línea de versión en «Acerca de»: «v0.2.4 · 2413d75».\n- 0 mallas 3D de persona.\n- Con Chromium completo: 0 errores de consola, service worker activo y caché «tokyo-loop-efcf8b32».\n- Con el headless-shell: un error de navegador, «Failed to access storage», porque el service worker no llega a registrarse ahí. Es un artefacto de esa herramienta.\n- Entre 7:35 y 8:2x hay gente en la calle (33–74 en encuadre), 31–34 niños mostrados y 75–188 personas en colas.\n\n7) Teléfono (844×390, DSF 3, 1.170 px de alto).\n- Altura en píxeles de dispositivo: niño 47–51 a 30 u, 24–26 a 60 u y 14–15 a 100 u. Adulto 62–71, 31–36 y 19–21 a las mismas distancias. Lo medido en el censo coincide.\n- A 55 u el grupo de colegiales se distingue (cuatro gorras amarillas tras la valla). A 95 u no los encontré en el zoom.",
+  "defectos": [
+   {
+    "titulo": "Una colegiala del andén se convierte en adulto a la vista (relevo de las 19:00)",
+    "gravedad": "menor",
+    "donde": "Passengers.dressPlatformKids: después de las 17:15 se mantiene a un niño vestido mientras se ve (guarda de 220 u) y a la hora de noche se le cambia aunque se le vea",
+    "evidencia": "Viaje real de la mañana, llegando a Nara: evento «swap 26881 78 Q 10 5 69.5 leg4» (plaza 78, fila 10→5, figura a la vista a 69,5 u), en raw/viaje-manana/trip.json. Reproducido: aparcado en Nishiki, Nara queda a 197 u; la plaza 72 sigue de niña de 16:30 a 19:00 y pasa a adulto entre 19:00 y 19:30 (raw/nara-repro/nara.json). Lo publicado no tiene niños.",
+    "yaEstabaEnLoPublicado": false
+   },
+   {
+    "titulo": "El grupo de colegiales del arranque de Tokio no echa a andar",
+    "gravedad": "menor",
+    "donde": "streetLife: grupo que espera (集合場所) de las plazas 580–584 en el arranque, a 58–62 u",
+    "evidencia": "Cabina de 7:34 a 9:00 en 5 cargas: desplazamiento máximo ≤1,0 u en 75 s en las cargas 1, 2 y 4. Se mueven en el sitio, alternando modos 0 y 3, pero no anden. En las cargas 3 y 5 otro grupo sí anda 8,3–8,7 u (raw/arranque/carga*/census-cab-*.json). §23 dice que un grupo que espera acaba andando si tiene enlace.",
+    "yaEstabaEnLoPublicado": false
+   },
+   {
+    "titulo": "Quien sube o baja atraviesa columnas del andén (rodeo apagado por defecto)",
+    "gravedad": "declarar",
+    "donde": "Susukino y Nishiki con los fusibles por defecto",
+    "evidencia": "Por defecto, con las cajas del andén: Susukino 3 andantes y 78 fotogramas dentro de una caja; Nishiki 2 andantes y 18 fotogramas. Con ?walkaround=on: 0 y 0 (raw/fus-def y raw/fus-walkon). Ya está declarado en §23.",
+    "yaEstabaEnLoPublicado": true
+   },
+   {
+    "titulo": "Figuras de la cola que aparecen a la vista",
+    "gravedad": "menor",
+    "donde": "cámaras de andén y exterior: la cola crece con el flujo",
+    "evidencia": "Integrado: 1–2 por ventana en la cámara de andén y 1–2 en la exterior (n=5). Publicado: 1 y 2 en cada una (n=2). En el arnés de ciudad hubo 75 eventos de tipo «appear:Q» repartidos en 48 casos (raw/arranque-pub/carga*/start.json, raw/ciudad-agregado.json).",
+    "yaEstabaEnLoPublicado": true
+   },
+   {
+    "titulo": "Lo rural no se ve más sosegado por el ritmo, solo por tener menos gente",
+    "gravedad": "declarar",
+    "donde": "comparación ciudad/rural (n=2)",
+    "evidencia": "La fracción de figuras visibles que se mueven en 1 s es 0,39–0,87 en lo rural frente a 0,44–0,72 en la ciudad. La diferencia está en el número: 5–18 frente a 3–37 visibles en la calle, y 5,2–12,7 frente a 17–47 moviéndose por segundo (raw/ciudad-agregado.json).",
+    "yaEstabaEnLoPublicado": false
+   },
+   {
+    "titulo": "Niño con solo la gorra visible por rayo (0–4), siempre lejos",
+    "gravedad": "menor",
+    "donde": "cámara exterior a 128–152 u y cabina a ≥54 u",
+    "evidencia": "En cabina, solo un caso en la carga 2: un niño a 62 u y 10 px, al final de un grupo de cinco detrás de la barandilla de la valla. En el zoom de teléfono de ese mismo grupo los niños se leen enteros. El resto de casos está a ≥86 u y mide 2,5–7 px, imperceptible en los zooms (hojas/rareza-*.png).",
+    "yaEstabaEnLoPublicado": false
+   }
+  ],
+  "noMedido": [
+   "Tiempos de GPU o CPU: excluidos por el encargo.",
+   "Deslizamientos (pies que patinan) en el arranque y en el viaje de mañana con el detector v1, descartado por calibración. El detector v2 (>0,45 u con el mismo fotograma) solo corrió en el viaje de tarde, en los casos de ciudad/rural, noche y fusibles y en el teléfono: 0–1 eventos por caso.",
+   "Arranque: la cabina cubre 7:34–9:07, pero las cámaras de andén y exterior corrieron después (8:58–12:04) porque el reloj es real; a 7:30 en esas cámaras solo hay datos del arnés indirectamente. El viaje de la mañana tampoco llega «por la mañana» a Nishiki y Nara (16:10 y 22:05).",
+   "Cuenta del andén con las cámaras de andén y exterior dentro de las variantes de fusible: los casos *-anden-arr quedaron vacíos por arrastrar el estado del caso anterior en la misma página.",
+   "Ciudad/rural con n=2 cargas, no 3.",
+   "Censo de gente en producción con Chromium completo (salió 0 porque el bucle no avanzaba sin capturas); en producción solo hay censo con el headless-shell.",
+   "Colegiales a 95 u en el teléfono: el censo los da por visibles, pero no los localicé en el zoom.",
+   "El rodeo (?walkaround=on) no se pudo comparar con lo publicado: lo publicado no tiene cajas de obstáculos.",
+   "Comprobación por fotograma de que «sube quien se veía» con la cámara de andén (solo se hizo desde la cabina)."
+  ]
+ }
+}

@@ -1,0 +1,1452 @@
+{
+ "regla": "Fijada antes de mirar. Solo cuentan las escenas que divergen (las idénticas fotograma a fotograma son controles) y las dos escenas BUSCADAS (donde lo publicado enseña el defecto) van aparte. El candidato pasa al panel de siete solo si: R1 en las escenas donde puede actuar los votos por el candidato no son menos que los votos por lo publicado; R2 en la ciudad tampoco; R3 ningún juez prefiere lo publicado por tres escenas netas o más (sin contar las buscadas); R4 encimados + clavados contados en el candidato no son más que en lo publicado; R5 las «filas raras» contadas en el candidato no pasan de las de lo publicado más 3. Informativo, no decide: «se ve» = en las escenas buscadas prefieren el candidato más votos; «se ve sin buscar» = en las escenas no elegidas prefieren el candidato más votos y más escenas.",
+ "pasa": true,
+ "seVe": false,
+ "seVeSinBuscar": true,
+ "reglas": {
+  "R1": true,
+  "R2": true,
+  "R3": true,
+  "R4": true,
+  "R5": true
+ },
+ "actua": {
+  "escenas": 1,
+  "ks": [
+   9
+  ],
+  "votosArbol": 4,
+  "votosBase": 1,
+  "votosIgual": 1,
+  "escenasArbol": 1,
+  "escenasBase": 0,
+  "encimadosArbol": 8,
+  "encimadosBase": 10,
+  "clavadosArbol": 0,
+  "clavadosBase": 5,
+  "filasRarasArbol": 2,
+  "filasRarasBase": 6
+ },
+ "ciudad": {
+  "escenas": 1,
+  "ks": [
+   14
+  ],
+  "votosArbol": 0,
+  "votosBase": 0,
+  "votosIgual": 6,
+  "escenasArbol": 0,
+  "escenasBase": 0,
+  "encimadosArbol": 0,
+  "encimadosBase": 0,
+  "clavadosArbol": 0,
+  "clavadosBase": 0,
+  "filasRarasArbol": 0,
+  "filasRarasBase": 0
+ },
+ "conocidas": {
+  "escenas": 2,
+  "ks": [
+   1,
+   2
+  ],
+  "votosArbol": 0,
+  "votosBase": 0,
+  "votosIgual": 12,
+  "escenasArbol": 0,
+  "escenasBase": 0,
+  "encimadosArbol": 4,
+  "encimadosBase": 4,
+  "clavadosArbol": 0,
+  "clavadosBase": 0,
+  "filasRarasArbol": 0,
+  "filasRarasBase": 0
+ },
+ "controles": {
+  "escenas": 12,
+  "ks": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   10,
+   11,
+   12,
+   13
+  ],
+  "votosArbol": 0,
+  "votosBase": 0,
+  "votosIgual": 72,
+  "escenasArbol": 0,
+  "escenasBase": 0,
+  "encimadosArbol": 10,
+  "encimadosBase": 10,
+  "clavadosArbol": 2,
+  "clavadosBase": 2,
+  "filasRarasArbol": 0,
+  "filasRarasBase": 0
+ },
+ "porJuez": [
+  {
+   "juez": "vida",
+   "escenasVistas": 14,
+   "netoBase": -1,
+   "preferenciasEnIdenticas": 0
+  },
+  {
+   "juez": "defectos",
+   "escenasVistas": 14,
+   "netoBase": -1,
+   "preferenciasEnIdenticas": 0
+  },
+  {
+   "juez": "colegiales",
+   "escenasVistas": 14,
+   "netoBase": -1,
+   "preferenciasEnIdenticas": 0
+  },
+  {
+   "juez": "calle japonesa",
+   "escenasVistas": 14,
+   "netoBase": 1,
+   "preferenciasEnIdenticas": 0
+  },
+  {
+   "juez": "teléfono",
+   "escenasVistas": 14,
+   "netoBase": 0,
+   "preferenciasEnIdenticas": 0
+  },
+  {
+   "juez": "sin contexto",
+   "escenasVistas": 14,
+   "netoBase": -1,
+   "preferenciasEnIdenticas": 0
+  }
+ ],
+ "porEscena": [
+  {
+   "k": 1,
+   "estacion": "Takayama",
+   "hora": 13,
+   "llegada": true,
+   "grupo": "conocida",
+   "semilla": "444 (buscada, Susukino 16:00 llegando; Takayama no dio ninguna)",
+   "control": true,
+   "identicos": "121/121",
+   "divergeEnS": -1,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 3,
+    "encimadosBase": 3,
+    "clavadosArbol": 0,
+    "clavadosBase": 0,
+    "filasRarasArbol": 0,
+    "filasRarasBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son el mismo material, recorte a recorte: la gente hace exactamente lo mismo todo el minuto.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los recortes del zoom (20-49 s), el cine y la serie final son idénticos fotograma a fotograma en X e Y.",
+     "defectosArbol": [
+      "28-29 s: adultos y niños apiñados junto a la bici (igual en X)",
+      "43-46 s: hombre de oscuro y anciana superpuestos (igual en X)"
+     ],
+     "defectosBase": [
+      "28-29 s: adultos y niños apiñados junto a la bici (igual en Y)",
+      "43-46 s: hombre de oscuro y anciana superpuestos (igual en Y)"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los ficheros de X e Y son idénticos byte a byte: la gente hace lo mismo todo el minuto.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos fotograma a fotograma durante todo el minuto.",
+     "defectosArbol": [
+      "43-46 s: dos adultos junto a la bici se tapan (igual en X)"
+     ],
+     "defectosBase": [
+      "43-46 s: dos adultos junto a la bici se tapan (igual en Y)"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Las imágenes de X e Y son idénticas, también fichero a fichero: la gente hace lo mismo todo el minuto.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los tres zooms (20–49 s) y el cine coinciden fotograma a fotograma entre X e Y: la misma gente en el mismo sitio en todo momento.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 2,
+   "estacion": "Takayama",
+   "hora": 13,
+   "llegada": true,
+   "grupo": "conocida",
+   "semilla": "431 (buscada, Susukino 16:00 llegando)",
+   "control": true,
+   "identicos": "121/121",
+   "divergeEnS": -1,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 1,
+    "encimadosBase": 1,
+    "clavadosArbol": 0,
+    "clavadosBase": 0,
+    "filasRarasArbol": 0,
+    "filasRarasBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "X e Y coinciden en todos los recortes: el comportamiento es idéntico.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "El zoom completo es idéntico en los dos lados.",
+     "defectosArbol": [
+      "26-29 s: anciano metido entre la fila de niños (igual en Y)"
+     ],
+     "defectosBase": [
+      "26-29 s: anciano metido entre la fila de niños (igual en X)"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los ficheros de X e Y son idénticos byte a byte.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en X e Y.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "X e Y son idénticos en todas las imágenes.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Zooms de 20 a 49 s idénticos en los dos lados; la fila de niños y los adultos hacen exactamente lo mismo.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 3,
+   "estacion": "Takayama",
+   "hora": 13,
+   "llegada": true,
+   "grupo": "actua",
+   "semilla": "301",
+   "control": true,
+   "identicos": "121/121",
+   "divergeEnS": -1,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 2,
+    "encimadosBase": 2,
+    "clavadosArbol": 1,
+    "clavadosBase": 1,
+    "filasRarasArbol": 0,
+    "filasRarasBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en los dos lados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los recortes coinciden exactamente en X e Y.",
+     "defectosArbol": [
+      "31-40 s y 51-60 s: dos figuras pegadas una a otra detrás del poste 6, sin moverse (igual en Y)"
+     ],
+     "defectosBase": [
+      "31-40 s y 51-60 s: dos figuras pegadas detrás del poste 6 (igual en X)"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los ficheros de X e Y son idénticos byte a byte.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en X e Y.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "X e Y son idénticos en todas las imágenes.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Zooms de 31 a 60 s idénticos. En los dos lados hay una pareja muy pegada junto al poste «6» durante casi todo el tramo.",
+     "defectosArbol": [
+      "31–60 s: dos figuras pegadas una sobre otra junto al poste «6» (igual en Y)"
+     ],
+     "defectosBase": [
+      "31–60 s: dos figuras pegadas una sobre otra junto al poste «6» (igual en X)"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 4,
+   "estacion": "Takayama",
+   "hora": 13,
+   "llegada": true,
+   "grupo": "actua",
+   "semilla": "302",
+   "control": true,
+   "identicos": "121/121",
+   "divergeEnS": -1,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 1,
+    "encimadosBase": 1,
+    "clavadosArbol": 0,
+    "clavadosBase": 0,
+    "filasRarasArbol": 0,
+    "filasRarasBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en los dos lados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "El zoom es idéntico en los dos lados.",
+     "defectosArbol": [
+      "27-29 s: grupo apiñado al fondo (igual en X)"
+     ],
+     "defectosBase": [
+      "27-29 s: grupo apiñado junto a la valla, al fondo (igual en Y)"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los ficheros de X e Y son idénticos byte a byte.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en X e Y.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "X e Y son idénticos en todas las imágenes.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Zooms de 20 a 49 s idénticos en los dos lados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 5,
+   "estacion": "Takayama",
+   "hora": 13,
+   "llegada": true,
+   "grupo": "actua",
+   "semilla": "303",
+   "control": true,
+   "identicos": "121/121",
+   "divergeEnS": -1,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 2,
+    "encimadosBase": 2,
+    "clavadosArbol": 1,
+    "clavadosBase": 1,
+    "filasRarasArbol": 0,
+    "filasRarasBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en los dos lados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos.",
+     "defectosArbol": [
+      "28-57 s: la misma pareja superpuesta e inmóvil (igual en X)"
+     ],
+     "defectosBase": [
+      "28-57 s: anciano y chico de gorra verde superpuestos e inmóviles junto a la valla durante 30 s (igual en Y)"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los ficheros de X e Y son idénticos byte a byte.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en X e Y.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "X e Y son idénticos en todas las imágenes.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Zooms de 28 a 57 s idénticos. En los dos lados un anciano y un hombre de gorra verde están superpuestos junto a la valla todo el tramo.",
+     "defectosArbol": [
+      "28–57 s: anciano y hombre de gorra verde superpuestos junto a la valla (igual en X)"
+     ],
+     "defectosBase": [
+      "28–57 s: anciano y hombre de gorra verde superpuestos junto a la valla (igual en Y)"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 6,
+   "estacion": "Takayama",
+   "hora": 13,
+   "llegada": false,
+   "grupo": "actua",
+   "semilla": "304",
+   "control": true,
+   "identicos": "121/121",
+   "divergeEnS": -1,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 0,
+    "encimadosBase": 0,
+    "clavadosArbol": 0,
+    "clavadosBase": 0,
+    "filasRarasArbol": 0,
+    "filasRarasBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en los dos lados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "El zoom y la serie final coinciden por completo.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los ficheros de X e Y son idénticos byte a byte.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en X e Y.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "X e Y son idénticos en todas las imágenes.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Zooms de 1 a 30 s idénticos y la serie final también coincide.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 7,
+   "estacion": "Susukino",
+   "hora": 16,
+   "llegada": true,
+   "grupo": "actua",
+   "semilla": "305",
+   "control": true,
+   "identicos": "121/121",
+   "divergeEnS": -1,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 1,
+    "encimadosBase": 1,
+    "clavadosArbol": 0,
+    "clavadosBase": 0,
+    "filasRarasArbol": 0,
+    "filasRarasBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en los dos lados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos.",
+     "defectosArbol": [
+      "44-49 s: el mismo apiñamiento (igual en X)"
+     ],
+     "defectosBase": [
+      "44-49 s: niños y adultos apiñados sobre la bici blanca (igual en Y)"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los ficheros de X e Y son idénticos byte a byte.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en X e Y.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "X e Y son idénticos en todas las imágenes.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Zooms de 20 a 49 s idénticos, fila de colegiales incluida.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 8,
+   "estacion": "Susukino",
+   "hora": 16,
+   "llegada": true,
+   "grupo": "actua",
+   "semilla": "306",
+   "control": true,
+   "identicos": "121/121",
+   "divergeEnS": -1,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 0,
+    "encimadosBase": 0,
+    "clavadosArbol": 0,
+    "clavadosBase": 0,
+    "filasRarasArbol": 0,
+    "filasRarasBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en los dos lados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "El zoom es idéntico en los dos lados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los ficheros de X e Y son idénticos byte a byte.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en X e Y.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "X e Y son idénticos en todas las imágenes.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Zooms de 20 a 49 s idénticos en los dos lados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 9,
+   "estacion": "Kanazawa",
+   "hora": 13,
+   "llegada": true,
+   "grupo": "actua",
+   "semilla": "307",
+   "control": false,
+   "identicos": "46/121",
+   "divergeEnS": 23,
+   "votos": {
+    "arbol": 4,
+    "base": 1,
+    "igual": 1
+   },
+   "gana": "arbol",
+   "recuentos": {
+    "encimadosArbol": 8,
+    "encimadosBase": 10,
+    "clavadosArbol": 0,
+    "clavadosBase": 5,
+    "filasRarasArbol": 2,
+    "filasRarasBase": 6,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "arbol",
+     "seguridad": 1,
+     "porque": "En X la fila de colegiales con su maestro de rojo recorre de verdad el camino junto a la valla hacia la cámara (31-40 s) y luego espera. En Y la misma fila se queda unos 25 s al fondo (21-48 s) yendo y viniendo un par de metros, con el adulto de rojo girándose una y otra vez, y no arranca hasta los 49 s. A cambio, en X una mujer se planta encima del hombre de gorra verde y en Y pasa de largo: por eso la seguridad es baja.",
+     "defectosArbol": [
+      "40-49 s: la mujer de pelo oscuro se para encima del hombre de gorra verde junto a la valla, en primer plano, y se tapan unos 9 s",
+      "41-48 s: la fila de niños se queda tiesa en línea junto a la valla y hacia los 49-50 s parece dar media vuelta"
+     ],
+     "defectosBase": [
+      "21-48 s: la fila con el maestro de rojo va y viene en el mismo tramo del fondo sin avanzar; el maestro se gira varias veces sobre su sitio",
+      "40-44 s: la mujer de pelo oscuro atraviesa al hombre de gorra verde (se tapan unos 4 recortes) antes de seguir"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "arbol",
+     "seguridad": 1,
+     "porque": "Desde ~23 s divergen. En X el grupo del maestro de rojo y los niños anda de forma continua y luego espera en fila. En Y se queda unos 20 s amontonado contra el poste gris del fondo, temblando sin avanzar, y el chico de gorra verde se gira y se vuelve a girar en el sitio. En cambio, X tiene un encimado cercano más largo.",
+     "defectosArbol": [
+      "41-48 s: un transeúnte de pelo oscuro queda encima del chico de gorra verde en primer plano unos 8 s seguidos",
+      "41-50 s: el maestro de rojo tapa a los niños, que esperan muy apretados"
+     ],
+     "defectosBase": [
+      "21-40 s: la fila de niños con el maestro se queda amontonada alrededor del poste gris del fondo, con idas y venidas cortas, sin avanzar",
+      "32-36 s: el chico de gorra verde se gira de espaldas y vuelve, sin moverse del sitio",
+      "40-45 s: un transeúnte de pelo oscuro queda encima del chico de gorra verde"
+     ]
+    },
+    {
+     "juez": "colegiales",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "En X la fila de colegiales con el maestro de rojo avanza seguida por el camino (21-40 s) y después espera junta en su sitio, como una clase de verdad. En Y la fila se para hacia el segundo 23 apiñada contra el poste del fondo y se queda allí unos 18 s, con los niños metidos unos en otros y en el poste; no vuelve a andar hasta el 41.",
+     "defectosArbol": [
+      "41-48 s: un adulto que pasa queda tapado por el hombre de gorra verde de la izquierda en varios recortes seguidos (en Y pasa lo mismo)",
+      "43-46 s: un niño del final se separa de la fila hacia la derecha y vuelve. Es poca cosa"
+     ],
+     "defectosBase": [
+      "23-40 s: la fila se queda tiesa y apiñada junto al poste del fondo, con los niños tapándose entre sí y con el poste",
+      "31-34 s: la fila arrastra un poco los pies sin avanzar",
+      "40-45 s: un adulto que pasa queda tapado por el hombre de gorra verde de la izquierda"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "base",
+     "seguridad": 1,
+     "porque": "En X el peatón del primer plano llega hasta el hombre de gorra verde y se le queda pegado unos 9 s (41-49 s), cosa que en una calle japonesa no se ve. En Y pasa a su lado y se va en unos 5 s. A cambio, la clase de X camina en fila ordenada detrás de la maestra, y la de Y pasa unos 20 s apiñada al fondo antes de echar a andar.",
+     "defectosArbol": [
+      "41-49 s: el peatón del primer plano se queda pegado al hombre de gorra verde junto a la valla",
+      "21-50 s: la maestra de rojo se solapa con los primeros niños de la fila durante casi todo el tramo"
+     ],
+     "defectosBase": [
+      "39-44 s: el peatón del primer plano se solapa con el hombre de gorra verde, aunque luego sigue su camino",
+      "22-40 s: la maestra y los niños se quedan apiñados al fondo, tapándose entre ellos"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En la serie, a tamaño de teléfono, los dos lados se ven igual: la fila de colegiales es un puñado de píxeles al fondo, junto a la valla. Solo con el zoom se nota algo: en X la fila con su maestro (camisa roja) se acerca a la cámara y se queda formada; en Y no avanza y va y viene en muy poco sitio.",
+     "defectosArbol": [
+      "41-48 s (zoom): una mujer en primer plano queda pegada al hombre de gorra verde y lo tapa a medias durante varios recortes"
+     ],
+     "defectosBase": [
+      "40-44 s (cine/zoom): la fila de colegiales avanza, retrocede y vuelve a avanzar en 2-3 u junto al poste del fondo",
+      "41-44 s: la mujer de primer plano pasa pegada al hombre de gorra verde, tapándolo a medias"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "Desde unos 23 s los lados se separan. En X el grupo escolar (adulto de rojo y niños) avanza en fila por el camino junto a la valla. En Y se queda unos 20 s amontonado en el fondo, contra el poste, y el hombre de gorra verde de primer plano se gira de un lado a otro sin moverse. X tiene a cambio un peatón metido delante del de gorra verde algo más de tiempo.",
+     "defectosArbol": [
+      "41–48 s: el peatón de pelo oscuro se queda superpuesto al hombre de gorra verde junto a la valla",
+      "45–50 s: los niños se quedan apretados detrás del adulto de rojo (parece un grupo esperando, no grave)"
+     ],
+     "defectosBase": [
+      "23–40 s: el grupo escolar se queda casi parado y apelotonado contra el poste del fondo, con niños tapándose unos a otros",
+      "32–36 s: el hombre de gorra verde se gira de lado y vuelve de frente sin moverse del sitio",
+      "41–44 s: un peatón pasa superpuesto al hombre de gorra verde"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 10,
+   "estacion": "Nara",
+   "hora": 8,
+   "llegada": true,
+   "grupo": "actua",
+   "semilla": "308",
+   "control": true,
+   "identicos": "121/121",
+   "divergeEnS": -1,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 0,
+    "encimadosBase": 0,
+    "clavadosArbol": 0,
+    "clavadosBase": 0,
+    "filasRarasArbol": 0,
+    "filasRarasBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en los dos lados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los recortes son idénticos.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los ficheros de X e Y son idénticos byte a byte.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en X e Y.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "X e Y son idénticos en todas las imágenes.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "El último zoom (40–49 s) es idéntico, así que no se separan antes. La fila de niños y los adultos coinciden.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 11,
+   "estacion": "Tokio",
+   "hora": 8,
+   "llegada": false,
+   "grupo": "ciudad",
+   "semilla": "309",
+   "control": true,
+   "identicos": "121/121",
+   "divergeEnS": -1,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 0,
+    "encimadosBase": 0,
+    "clavadosArbol": 0,
+    "clavadosBase": 0,
+    "filasRarasArbol": 0,
+    "filasRarasBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en los dos lados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los ficheros de X e Y son idénticos byte a byte.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en X e Y.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "X e Y son idénticos en todas las imágenes.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "El último zoom (36–45 s) es idéntico. Después de 45 s solo hay serie de pantalla completa, donde la gente casi no se distingue.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 12,
+   "estacion": "Nagoya",
+   "hora": 8,
+   "llegada": true,
+   "grupo": "ciudad",
+   "semilla": "310",
+   "control": true,
+   "identicos": "121/121",
+   "divergeEnS": -1,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 0,
+    "encimadosBase": 0,
+    "clavadosArbol": 0,
+    "clavadosBase": 0,
+    "filasRarasArbol": 0,
+    "filasRarasBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en los dos lados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los ficheros de X e Y son idénticos byte a byte.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en X e Y.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "X e Y son idénticos en todas las imágenes.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "El último zoom (51–60 s) es idéntico en los dos lados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 13,
+   "estacion": "Kawasaki",
+   "hora": 16,
+   "llegada": true,
+   "grupo": "ciudad",
+   "semilla": "311",
+   "control": true,
+   "identicos": "121/121",
+   "divergeEnS": -1,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 0,
+    "encimadosBase": 0,
+    "clavadosArbol": 0,
+    "clavadosBase": 0,
+    "filasRarasArbol": 0,
+    "filasRarasBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en los dos lados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los ficheros de X e Y son idénticos byte a byte.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Material idéntico en X e Y.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "X e Y son idénticos en todas las imágenes.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "El último zoom (40–49 s) es idéntico; el grupo de cuatro adultos parados es igual en X y en Y.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 14,
+   "estacion": "Dōtonbori",
+   "hora": 21,
+   "llegada": false,
+   "grupo": "ciudad",
+   "semilla": "312",
+   "control": false,
+   "identicos": "0/121",
+   "divergeEnS": 0,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "encimadosArbol": 0,
+    "encimadosBase": 0,
+    "clavadosArbol": 0,
+    "clavadosBase": 0,
+    "filasRarasArbol": 0,
+    "filasRarasBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los ficheros no son idénticos byte a byte, pero comparados a ojo (zoom 1 y zoom 3) la gente está en el mismo sitio y hace lo mismo en cada recorte. No veo ningún cambio de comportamiento.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "colegiales",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los ficheros no son idénticos byte a byte, pero comparé zoom-1 y zoom-3 recorte a recorte y la gente está en el mismo sitio en los dos lados. Son las 21:00 y no hay colegiales.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los ficheros no son idénticos byte a byte, pero en las series, los zoom y el cine que miré la gente hace exactamente lo mismo en los dos lados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los ficheros no son idénticos byte a byte, pero a la vista la serie y los zooms coinciden recorte a recorte: la misma gente en el mismo sitio.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "El último zoom (31–40 s) es idéntico. La serie final (48–58 s) también coincide, aunque ahí la gente apenas se ve.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  }
+ ],
+ "enGeneral": [
+  {
+   "juez": "vida",
+   "enGeneral": "Solo en una escena la gente se comporta de forma distinta entre los dos lados: la 9, en Kanazawa. En las escenas 1-8 y 10-13 los ficheros de X e Y son idénticos byte a byte. En la 14 difieren los bytes, pero a ojo los recortes son iguales. En la 9 voto X por poco: su fila de colegiales recorre el camino de verdad, mientras que en Y se queda unos 25 s yendo y viniendo en el mismo tramo del fondo. Lo malo de X es que una mujer se planta encima del hombre de gorra verde en primer plano durante unos 9 s, y eso en Y no pasa.",
+   "material": "Para decidir dónde había diferencia comparé el hash de cada fichero entre X e Y. Solo leí con detalle las imágenes de las escenas 9 y 14: zoom 1-3 y cine en la 9, zoom 1 y 3 en la 14. En las demás no las abrí porque los ficheros eran idénticos. En la 14 (de noche) las figuras se distinguen, aunque cuesta, y los dos lados se ven iguales. En la 9 la fila del fondo es pequeña: lo que se ve es el ir y venir del grupo y del adulto de rojo, pero no siempre se distingue a cada niño."
+  },
+  {
+   "juez": "defectos",
+   "enGeneral": "En 13 de las 14 escenas los dos lados son idénticos en todo lo que miré, así que no hay nada que elegir. Solo la escena 9 diverge (a partir de unos 23 s): ahí X me parece algo menos roto, porque en Y la fila de niños se queda atascada temblando contra un poste y un adulto se gira en el sitio. Aun así, X tiene un encimado en primer plano algo más largo, por eso la seguridad es baja.",
+   "material": "El material dejó juzgar: las personas se distinguen bien en el zoom y en el cine. Para ahorrar, en las escenas idénticas comparé sobre todo los zoom 1 y 3, y en algunas también la serie final y el cine. En la escena 9 vi los tres zoom y el cine. La gente se ve muy pequeña en la serie de cabina completa. La rotulación de las escenas no siempre casa con lo que se ve: la escena 1 dice Takayama, pero en la serie final se lee SUSUKINO. No afecta a la comparación."
+  },
+  {
+   "juez": "colegiales",
+   "enGeneral": "Solo hay diferencia de comportamiento en la escena 9 (Kanazawa, 13:00). En las escenas 1-8 y 10-13 los ficheros de X e Y son idénticos byte a byte. En la 14 los ficheros cambian, pero lo que se ve es igual. En la escena 9 prefiero X: la fila de niños con su maestro va hasta su sitio y espera allí. En Y se queda parada y amontonada contra un poste al fondo durante unos 18 s antes de seguir.",
+   "material": "Para encontrar los lados iguales comparé los ficheros por su suma md5, sin mirarlos: esto solo dice si los ficheros son idénticos y nada de su origen. En la escena 14 los ficheros son distintos, pero zoom-1 y zoom-3 se ven iguales recorte a recorte, y como son las 21:00 no sale ningún niño. En la escena 9 los niños se ven pequeños en el zoom y, cuando van apiñados, cuesta separar uno de otro: los recuentos de encimados entre niños son aproximados."
+  },
+  {
+   "juez": "calle japonesa",
+   "enGeneral": "En 13 de las 14 escenas no hay diferencia de comportamiento. Doce tienen ficheros idénticos byte a byte. En la 14 los ficheros difieren, pero a la vista no encuentro ningún cambio. Solo la 9 (Kanazawa, 13:00) cambia a partir de unos 22 s. Me inclino poco por Y: el peatón del primer plano no se queda pegado al hombre parado junto a la valla. A cambio, la fila de colegiales se ve algo más ordenada en X.",
+   "material": "Para encontrar las escenas que cambian comparé por suma de control los ficheros de la lista. Doce escenas tienen los ficheros de X e Y idénticos; solo miré a ojo la 1 (los tres zoom). En la 9 y la 14 los ficheros difieren. En la 9 miré la serie-3, los tres zoom y el cine. En la 14 miré la serie-1, los tres zoom y el cine. En la 9 la clase está lejos y la maestra y los niños se funden en pocos píxeles: no sé si se pisan de verdad o si es la perspectiva. En la 14 (noche) se ve oscuro, pero se distingue a la gente."
+  },
+  {
+   "juez": "teléfono",
+   "enGeneral": "Mirando como un jugador con el teléfono, no veo diferencia en ninguna escena. En 12 de las 14 escenas (1-8 y 10-13) las imágenes de X e Y son exactamente iguales. En la 14 se ven iguales a simple vista. Solo en la 9 (Kanazawa, 13:00) el comportamiento cambia de verdad, y únicamente en la fila de colegiales del fondo: en X se acerca y se queda formada; en Y no avanza y va y viene en muy poco sitio. Eso solo se aprecia con el zoom; en la serie no se distingue, así que para un jugador con el teléfono no existe.",
+   "material": "Antes de mirar comparé los ficheros de X e Y byte a byte. En las escenas 1-8 y 10-13 los nueve ficheros de cada lado son idénticos. Por eso no abrí sus imágenes ni conté en detalle: cualquier recuento sería el mismo en los dos lados. Pongo 0 por no haberlos contado, no porque no haya pares encimados ni gente clavada. En la escena 14 miré la serie 1 y los zooms 1 y 3: a la vista son iguales recorte a recorte. En la 9 miré la serie 3, los tres zooms y el cine de los dos lados. Allí la fila de colegiales es muy pequeña en la serie y solo se distingue con el zoom."
+  },
+  {
+   "juez": "sin contexto",
+   "enGeneral": "En 13 de las 14 escenas no veo ninguna diferencia: los recortes ampliados coinciden fotograma a fotograma. Solo la escena 9 cambia, desde unos 23 s. Ahí prefiero X: el grupo escolar camina en fila con naturalidad, mientras que en Y se queda atascado y amontonado contra un poste y un peatón se gira en el sitio. La ventaja es moderada, porque X tiene también un momento de dos figuras superpuestas en primer plano.",
+   "material": "Las series de pantalla completa no sirven para juzgar a la gente: las figuras salen diminutas. Además, en las escenas 1 y 2 la serie muestra Susukino de noche, aunque la escena dice Takayama a las 13 h, y la serie-5 de las dos parece la misma imagen. He juzgado sobre todo con los zooms y el cine, que se ven bien. En las escenas 11 (zoom hasta 45 s) y 14 (zoom hasta 40 s) no he podido mirar de cerca el final del minuto. No revisé todos los zooms intermedios de cada escena: como los dos lados arrancan con la misma gente, deduje que si el último zoom coincide, los anteriores también."
+  }
+ ],
+ "preparador": {
+  "escenas": [
+   {
+    "k": 1,
+    "hecha": true,
+    "semillaUsada": "444 (buscada, Susukino 16:00 llegando; Takayama no dio ninguna)",
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 121,
+    "divergeEnS": -1,
+    "nota": "Escena encontrada con el buscador: dos adultos 'walk' (ids 9 y 31) quietos a 0,134 u entre t=42,4 y 46,8 s (4,4 s seguidos, a la vista, muestreo de 0,2 s), con colegiales cerca. Aparece en zoom-3 (t 42-46). Los dos lados son idénticos los 121 fotogramas: la regla del candidato NO actúa en esta escena. Zoom t=20-49 s, cine t=20-25,5 s; rectángulo fijo porque el tren está parado desde t=20 s (el ancla en el mundo no se desplaza: desplazamiento 0 px)."
+   },
+   {
+    "k": 2,
+    "hecha": true,
+    "semillaUsada": "431 (buscada, Susukino 16:00 llegando)",
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 121,
+    "divergeEnS": -1,
+    "nota": "Escena encontrada con el buscador: dos adultos 'walk' (ids 4 y 10) a 0,32 u entre t=54,6 y 58,8 s (4,2 s seguidos, a la vista). Cae FUERA del zoom (t 20-49) y del cine (t 22-27,5); se ve solo en serie-5 (t 54-58), dentro del rectángulo del zoom pero a escala de serie. Idénticos los 121 fotogramas: la regla no actúa. Rectángulo fijo (tren parado desde t=20 s)."
+   },
+   {
+    "k": 3,
+    "hecha": true,
+    "semillaUsada": "301",
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 121,
+    "divergeEnS": -1,
+    "nota": "Takayama 13:00 llegando. Zoom t=31-60 s, cine t=54,5-60 s. Rectángulo fijo (tren parado desde t=20 s, desplazamiento del ancla 0 px)."
+   },
+   {
+    "k": 4,
+    "hecha": true,
+    "semillaUsada": "302",
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 121,
+    "divergeEnS": -1,
+    "nota": "Takayama 13:00 llegando. Zoom t=20-49 s, cine t=20-25,5 s, rectángulo fijo (tren parado). La primera captura del lado Y tenía 294-322 px distintos (hasta 28 niveles) cerca del horizonte con la misma gente; se repitió y la repetición es idéntica byte a byte al otro lado: se usó la repetición."
+   },
+   {
+    "k": 5,
+    "hecha": true,
+    "semillaUsada": "303",
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 121,
+    "divergeEnS": -1,
+    "nota": "Takayama 13:00 llegando. Zoom t=28-57 s, cine t=29-34,5 s, rectángulo fijo (tren parado)."
+   },
+   {
+    "k": 6,
+    "hecha": true,
+    "semillaUsada": "304",
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 121,
+    "divergeEnS": -1,
+    "nota": "Takayama 13:00, cabina parada. Zoom t=1-30 s, cine t=0,5-6 s; cámara quieta todo el rato."
+   },
+   {
+    "k": 7,
+    "hecha": true,
+    "semillaUsada": "305",
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 121,
+    "divergeEnS": -1,
+    "nota": "Susukino 16:00 llegando. Zoom t=20-49 s, cine t=20-25,5 s, rectángulo fijo (tren parado)."
+   },
+   {
+    "k": 8,
+    "hecha": true,
+    "semillaUsada": "306",
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 121,
+    "divergeEnS": -1,
+    "nota": "Susukino 16:00 llegando. Zoom t=20-49 s, cine t=20-25,5 s, rectángulo fijo. La primera captura del lado Y tenía unos 60-120 px distintos (hasta 32 niveles) con la misma gente; se repitieron los dos lados y la repetición es idéntica byte a byte entre X e Y: se usó la repetición."
+   },
+   {
+    "k": 9,
+    "hecha": true,
+    "semillaUsada": "307",
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 46,
+    "divergeEnS": 23,
+    "nota": "Kanazawa 13:00 llegando. La ÚNICA escena de las 14 donde actúa la regla: idénticos hasta t=22,5 s; a partir de t=23 s difieren la gente (posiciones del volcado) y los píxeles (174-212 px y más, hasta 195 niveles), dentro de la zona del zoom (fila de colegiales y adultos detrás de la valla, comprobado en zoom-1 de los dos lados). Zoom t=21-50 s, cine t=38,5-44 s, rectángulo fijo (tren parado desde t=20 s)."
+   },
+   {
+    "k": 10,
+    "hecha": true,
+    "semillaUsada": "308",
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 121,
+    "divergeEnS": -1,
+    "nota": "Nara 8:00 llegando. Zoom t=20-49 s (escala ×1,4), cine t=20-25,5 s, rectángulo fijo (tren parado)."
+   },
+   {
+    "k": 11,
+    "hecha": true,
+    "semillaUsada": "309",
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 121,
+    "divergeEnS": -1,
+    "nota": "Tokio 8:00, cabina parada. Zoom t=16-45 s, cine t=15-20,5 s, cámara quieta."
+   },
+   {
+    "k": 12,
+    "hecha": true,
+    "semillaUsada": "310",
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 121,
+    "divergeEnS": -1,
+    "nota": "Nagoya 8:00 llegando. Calle con poca gente en cuadro (en el zoom: 1-4 personas, detrás de paneles); zoom t=31-60 s, cine t=34,5-40 s, rectángulo fijo (tren parado)."
+   },
+   {
+    "k": 13,
+    "hecha": true,
+    "semillaUsada": "311",
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 121,
+    "divergeEnS": -1,
+    "nota": "Kawasaki 16:00 llegando. Zoom t=20-49 s, cine t=25,5-31 s, rectángulo fijo (tren parado)."
+   },
+   {
+    "k": 14,
+    "hecha": true,
+    "semillaUsada": "312",
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 0,
+    "divergeEnS": 0,
+    "nota": "Dōtonbori 21:00, cabina parada. Por píxeles los 121 fotogramas difieren desde t=0, pero solo en 74-120 px de 2.073.600, con una diferencia máxima de 1-2 niveles, en una franja junto al horizonte (x 823-1131, y 557-577). Ojo, no se puede ver. La gente es idéntica en los 121 (pantalla y volcado del mundo). Se repitió con los dos lados: cada árbol se repite byte a byte, así que la diferencia es fija entre árboles y no ruido de carga; la causa no está identificada (las bicicletas no entran en el volcado). Zoom t=11-40 s a escala ×5 (los adultos miden unos 14 px en la captura), cine t=30,5-36 s."
+   }
+  ],
+  "busqueda": "Sobre la BASE (:5484), con el mismo cap.mjs que las capturas pero en modo «search»: semilla sembrada, rAF congelado, UUID desviado, resiembra semilla*7919+17 antes de la pose, llegada, 8 s de rodaje y luego 60 s volcando cada 0,2 s (301 muestras). En cada muestra: posición en el mundo de todas las personas de la calle (__B.all, desde window.__game.passengers.streetLife.sink) y quién se ve desde la cámara de cabina (__Cvis de vis.js: rayo a cabeza/cintura sin oclusor y dentro del parabrisas, ≤150 u). Defecto (detect.mjs): un adulto 'walk' que se ve en todas las muestras de la racha y está a <0,4 u (xz) de otra persona durante más de 4 s seguidos. Takayama 13:00 llegando, semillas 401-440: 0 de 40. Ni siquiera sin exigir visibilidad hubo pares de más de 1,2 s. Susukino 16:00 llegando, semillas 401-444. La primera racha fue la de la 404 (ids 29/31, 5,8 s), pero su distancia era exactamente 0,4000: las posiciones se vuelcan redondeadas al mm y eso no demuestra <0,4. Además la capturé por los dos lados y fue idéntica 121/121, así que la descarté y el umbral pasó a 0,3985 (0,4 menos el error de redondeo). Con ese umbral, de 401 a 444 salieron la 431 (ids 4/10 a 0,32 u, t 54,6-58,8 s = 4,2 s) y la 444 (ids 9/31 a 0,134 u, t 42,4-46,8 s = 4,4 s). La 420 tenía 10 s a 0,05-0,22 u, pero fuera de la vista. Paré el barrido en cuanto apareció la segunda. Las dos son dos adultos 'walk' quietos uno junto a otro, con colegiales a 1-3 u. En el candidato las dos escenas son IDÉNTICAS a la base en los 121 fotogramas y en las posiciones del mundo: el defecto que mide este criterio no es el que la regla cambia. La 444 va en k=1 (X=base) y la 431 en k=2 (X=candidato), según la clave.",
+  "comoSeHizo": "Copias exactas con git archive (f724d6c en ciegas/base, 1f57099 en ciegas/tree, node_modules enlazado), servidas con npx vite en :5484 y :5485 con --strictPort. Prueba por contenido: curl de http://localhost:5484/src/game/streetLife.ts da 0 «boxed = false» y el de :5485 da 1. Antes de nada hice una carga de calentamiento en cada servidor. Las herramientas son copias adaptadas en ciegas/privado/tools: cap.mjs (Chrome headless shell por CDP, siempre con --mute-audio, puertos 9895/9896, 960×540 con DPR 2, un fotograma cada 0,5 s = 121, más el volcado del mundo y de las matrices de cámara por fotograma), queue.mjs, searchq.mjs, detect.mjs, diff.mjs, pick2.mjs y compose.mjs (compone en un Chrome headless en about:blank, puertos 9897/9898). Regla del zoom (pick2), la misma para X e Y y elegida con la gente que se ve en los dos lados: ventana de 30 s enteros dentro de la parte en que la cámara está más cerca y quieta (en las llegadas, desde t=20 s, cuando el tren ya ha parado; en las paradas, todo); rectángulo con más gente andando, donde un colegial cuenta doble; escala para que el percentil 10 de los adultos mida ≥60 px; recentrado. El rectángulo sigue un ancla en el mundo (centroide de la gente que contiene) proyectada fotograma a fotograma, pero en todas las escenas las ventanas usadas caen con la cámara quieta, así que el desplazamiento aplicado fue 0 px y el rectángulo queda fijo. Cine: 12 fotogramas seguidos (0,5 s) con más gente dentro del rectángulo, sumando los dos lados, en el mismo tramo para X e Y. Las hojas: serie 2×3 a 960×540 (1924×1636), zoom 5×2 de 380×285 (1924×582), cine 4×3 (1540×871), con el segundo rotulado.",
+  "arbolesDemostrados": "Por contenido, con curl a http://localhost:<puerto>/src/game/streetLife.ts y contando la cadena «boxed = false»: :5484 → 0 (base f724d6c), :5485 → 1 (candidato 1f57099). En el fichero del disco solo aparece en ciegas/tree/src/game/streetLife.ts:5413. queue.mjs manda al lado X el puerto 5485 cuando arbolEsX es true y el 5484 cuando es false. La única escena que diverge (k9, arbolEsX true) diverge en t=23 s.",
+  "mismosDados": "Funcionan las tres piezas (UUID de three por otro flujo, rAF congelado hasta la pose, resiembra antes de __pose). rcLoad es 6941 en todas las cargas y rcAfterPose coincide entre lados en cada escena. Repeticiones del mismo árbol con la misma semilla: k1 X (base, 444), k4 X (base, 302), k8 X (candidato, 306) y k14 X e Y salieron 121/121 idénticos byte a byte con su primera carga. Además, la búsqueda de la 404 en la base y su captura posterior dieron la misma gente en el arranque (all0 igual) y el mismo rcAfterPose. Hubo una excepción. La primera captura del lado Y de k1, k4 y k8 (todas en el Chrome de 9896) tenía 56-433 px distintos por fotograma (hasta 28-32 niveles), en una caja junto al horizonte (p. ej. 889-1204 × 457-593), con la gente idéntica en los 121 fotogramas. Al repetirla salió idéntica byte a byte al otro lado, así que la tomé por ruido de carga, la descarté y usé la repetición. Comparación final, 121 fotogramas por escena: 13 escenas con la gente idéntica en los 121; 12 de ellas también idénticas por píxeles. k9 es idéntica hasta t=22,5 s (46 fotogramas) y diverge en t=23 s. k14 tiene una diferencia fija de ≤2 niveles en unos 100 px, explicada en su nota.",
+  "cegueraComprobada": "El buscador de palabras (audit.py, con la lista ampliada a 5484, 5485, 1f57099, f724d6c, v15b, buscada, candidato, semilla, seed, boxed, base, árbol, arreglo, publicado, nuevo, viejo, rama, commit, localhost…) se pasó por nombres y textos de todo material/: 0 problemas. Los 252 PNG solo tienen trozos IHDR/IDAT/IEND (nada de tEXt, iTXt, zTXt, eXIf ni tIME) y su lado mayor es 1932 px. Solo hay ficheros serie-1..5, zoom-1..3, cine.png y LEEME.txt. Cada LEEME tiene cuatro líneas: estación, hora, «parada en la estación» o «llegando: el tren entra en la estación y frena hasta parar», y «cámara de cabina; 60 s de juego; el mismo guion en X y en Y». La clave solo está en privado/clave.json. Miré 10 imágenes de escenas distintas: zoom-3 de 01 X, serie-5 de 02 Y, zoom-1 de 09 X y de 09 Y, zoom-2 de 14 Y, cine de 11 X, zoom-2 de 12 X, cine de 06 Y y zoom-1 de 10 X, además de un fotograma en bruto de 02 y de 14. Se distingue a cada persona, gorras amarillas incluidas. Entre recortes se ve quién anda: los zoom van cada 1 s y el cine cada 0,5 s. X e Y tienen el mismo encuadre: el rectángulo es el mismo y en 09 se ve que coincide y que la gente cambia desde t=23. No sale HUD de desarrollo ni etiqueta de versión, porque __pose va con hud:false. En el cuadro solo hay rótulos del propio juego (letrero de estación, NEXT, 時刻表), iguales en los dos lados. En 12 de las escenas X e Y son byte a byte iguales, lo que no dice qué lado es cuál.",
+  "limpieza": "Borré los fotogramas en bruto (privado/raw), los perfiles de Chrome y las PNG de calentamiento después de montar y comprobar las hojas. Los meta.json de cada lado están en privado/metas/ y la búsqueda en privado/search/ (sin imágenes). Total de ciegas/: 688 MB, de los que material/ son 470 MB. Paré los servidores de :5484 y :5485 con kill por su pid (privado/vite548x.pid) y el barrido de búsqueda por su pid (más sus cap.mjs y Chrome 9409/9435). Todos los Chrome de captura y composición terminaron solos. Comprobación: lsof -iTCP:5484 -iTCP:5485 -sTCP:LISTEN no da nada; lsof tampoco muestra escucha en 9895-9898; pgrep de chrome-headless-shell, cap.mjs, compose.mjs, queue.mjs, searchq.mjs y «vite --port 548» no da nada. No quedan procesos míos.",
+  "problemas": [
+   "Las dos escenas «buscadas» (k1 = 444 y k2 = 431, Susukino 16:00) NO enseñan la regla: el candidato es idéntico a la base en los 121 fotogramas y en las posiciones del mundo. El criterio (adulto que anda a <0,4 u de otra persona >4 s seguidos y a la vista) atrapa a dos adultos 'walk' quietos uno junto a otro con colegiales cerca, no al adulto acorralado al final del camino que la regla cambia. Para los jueces, k1 y k2 son controles más, no casos del defecto.",
+   "En Takayama 13:00 llegando (30 km/h, el modo de la herramienta) el defecto no apareció en ninguna de las semillas 401-440: el par más largo a <0,4 u duró 1,2 s y estaba fuera de la vista. Por eso se buscó en Susukino 16:00, semillas 401-444.",
+   "La semilla 404 de Susukino dio exactamente 0,4000 u durante 5,8 s, que con el redondeo al mm del volcado no demuestra <0,4. La descarté (además era idéntica 121/121) y usé el umbral 0,3985.",
+   "De las 14 escenas, solo en k9 (Kanazawa 13:00, semilla 307) actúa la regla: diverge en t=23 s. Las otras 13 tienen la misma gente en los 121 fotogramas. La prueba a ciegas solo tiene una escena con diferencia real.",
+   "k14 (Dōtonbori 21:00) tiene entre árboles una diferencia fija de 1-2 niveles en unos 100 px junto al horizonte, desde t=0. Es reproducible en cada árbol e invisible a ojo, con la gente idéntica. No identifiqué la causa: las bicicletas no entran en el volcado.",
+   "La primera captura del lado Y de k1, k4 y k8 tuvo ruido de render (hasta 433 px y 32 niveles, con la misma gente). Las repetí y usé las repeticiones, que son idénticas byte a byte.",
+   "Los dos servidores comparten la caché de dependencias de Vite en <repo>/node_modules/.vite, porque node_modules está enlazado como pide la receta. Al arrancar, Vite registró «Re-optimizing dependencies» y escribió en esa carpeta del repo real (no es código ni git).",
+   "En Susukino y Kanazawa la cámara de cabina ve a la gente pequeña. Los zoom van a ×2,2-×3 y el de Dōtonbori a ×5, pixelado (los adultos miden ~14 px en la captura): cumple los 60 px de alto, pero a costa de nitidez."
+  ]
+ },
+ "_nota": "Primera mirada a ciegas (vuelta 15b). «arbol» = candidato 1f57099 (rc/npc-v15b); «base» = lo publicado f724d6c. Las dos escenas «conocidas» se sacaron de Susukino 16:00 aunque el LEEME de los jueces decía Takayama 13:00 (ver README)."
+}

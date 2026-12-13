@@ -1,6 +1,8 @@
 // Explicit `.ts`, like worldHash: this module is exercised by test/ under
 // node's own runner, which will not guess an extension.
 import { WORLD_SEED } from './Rng.ts'
+import { tt } from '../i18n/tester.ts'
+import { buildTimes } from './buildTimes.ts'
 
 // ————————————————————————————————————————————————————————————————
 // Frame-time recorder for real-device sessions.
@@ -173,19 +175,105 @@ export interface PerfSummary {
   shadowFrames: number
 }
 
+/**
+ * The header: the conditions a lap was driven under that the release
+ * candidate is allowed to CHANGE. Seed, version and commit say which world and
+ * which code; these say which configuration of that code. Two laps are only
+ * comparable if all of it matches, and a difference here is the first thing to
+ * rule out before reading a single frame time.
+ *
+ * Lifted out of `ctx` into its own block so a reader does not have to know
+ * which of thirty context keys decide comparability. `ctx` still carries the
+ * originals; nothing was moved, only gathered.
+ */
+export interface PerfHeader {
+  /** Audio off? Every sound in the game is scheduled from the main thread, so a muted lap is a cheaper lap. `null` = the run did not say. */
+  muted: boolean | null
+  /** Which projection framed the lap — it decides how much world is on screen at all. 'legacy' is the FOV-68 frame of 0.2.3. */
+  frame: string
+  /**
+   * The cab view in force (cabView.ts: 'classic' or 'wide') and where it came
+   * from ('url', 'pref', 'default', 'canon'). Written ALWAYS, the default
+   * included: a probe driven in the installed PWA with «wide» picked in
+   * Pause has no URL flag to say so, and would otherwise be booked to the
+   * classic view (D4-1, Sam). 'n/d' = the run did not say.
+   */
+  cabView: string
+  cabViewSource: string
+  /** Static quality tier. */
+  quality: string
+  /** Graphics URL flags that differed from the shipped defaults, as `name=value` (see gfxFlags.ts). Empty = the configuration every player gets. */
+  flags: string[]
+}
+
+/** Marks a header field the run did not state — never a default, because a guessed condition reads exactly like a measured one. */
+export const PERF_HEADER_UNKNOWN = 'n/d'
+
+/**
+ * Builds the header from whatever context the run was started with. Missing
+ * fields come back as unknown rather than as "the usual value": a log that
+ * silently claims the default framing is worse than one that admits nobody
+ * told it.
+ */
+export function perfHeader(ctx: Record<string, unknown>): PerfHeader {
+  const text = (v: unknown) => (typeof v === 'string' && v ? v : PERF_HEADER_UNKNOWN)
+  return {
+    muted: typeof ctx.muted === 'boolean' ? ctx.muted : null,
+    frame: text(ctx.frame),
+    cabView: text(ctx.cabView),
+    cabViewSource: text(ctx.cabViewSource),
+    quality: text(ctx.quality),
+    flags: Array.isArray(ctx.gfx) ? ctx.gfx.map(String).sort() : [],
+  }
+}
+
 const STORE_KEY = 'tokyo-loop-perf-log'
 
 function formatHeadline(s: PerfSummary): string {
   const mins = Math.floor(s.seconds / 60)
   const secs = Math.round(s.seconds % 60)
-  return (
-    `${mins}:${String(secs).padStart(2, '0')} · ${s.meanFps} fps de media · ` +
-    `p95 ${s.p95} ms · ${s.over50} tirones · peor ${s.maxMs} ms · máx ${s.maxDraws} draws`
-  )
+  return tt('perf.headline', {
+    time: `${mins}:${String(secs).padStart(2, '0')}`,
+    fps: s.meanFps,
+    p95: s.p95,
+    hitches: s.over50,
+    worst: s.maxMs,
+    draws: s.maxDraws,
+  })
+}
+
+/**
+ * One line for the pause menu — the shape of the session at a glance.
+ *
+ * Only the dev server instantiates the recorder. The cheap perfPhase /
+ * perfMark entry points stay available to all callers without a log or UI.
+ */
+export function perfHeadline(log: PerfLog): string {
+  // A recording that only lives in memory is one iOS tab-kill away from
+  // nothing, so fall back to whatever the last persisted session said:
+  // otherwise the menu claims "no data" while sitting next to a Copy button.
+  if (log.frames > 0) return formatHeadline(log.summary)
+  const raw = PerfLog.stored()
+  if (!raw) return tt('perf.empty')
+  try {
+    return tt('perf.previous', { headline: formatHeadline(JSON.parse(raw).summary) })
+  } catch {
+    return tt('perf.stored')
+  }
 }
 
 export class PerfLog {
   recording = false
+  /**
+   * A/B segmentation: frames are ALSO aggregated under the current segment
+   * label. Set by whoever drives the experiment (the probe flips it between
+   * 'sectors:on' and 'sectors:off' each leg); null books frames nowhere extra.
+   * Interleaved legs land in the same two buckets however many times the
+   * condition flips, which is the whole point — the thermal drift this phone
+   * suffers falls on both alike.
+   */
+  private segment: string | null = null
+  private segments = new Map<string, { frames: number; totalMs: number; maxMs: number; over17: number; over33: number; shadowFrames: number; hist: Uint32Array }>()
   /** Frames captured in the current recording — 0 means there is nothing to hand over yet. */
   frames = 0
   private hist = new Uint32Array(BUCKETS + 1)
@@ -245,6 +333,11 @@ export class PerfLog {
     this.maxTris = 0
     this.bins = []
     this.hitches = []
+    // A new recording is a new experiment. Without clearing these, running
+    // the cabin probe after the sector A/B exported both sets of rows and even
+    // accumulated repeated labels across sessions.
+    this.segment = null
+    this.segments.clear()
     this.startedAt = performance.now()
     this.binStart = this.startedAt
     this.binFrames = 0
@@ -318,6 +411,21 @@ export class PerfLog {
     this.texUploadsSeen = s.texUploads
     if (s.shadowPass) this.shadowFrames++
 
+    if (this.segment) {
+      let seg = this.segments.get(this.segment)
+      if (!seg) {
+        seg = { frames: 0, totalMs: 0, maxMs: 0, over17: 0, over33: 0, shadowFrames: 0, hist: new Uint32Array(BUCKETS + 1) }
+        this.segments.set(this.segment, seg)
+      }
+      seg.frames++
+      seg.totalMs += s.frameMs
+      if (s.frameMs > seg.maxMs) seg.maxMs = s.frameMs
+      if (s.frameMs > 17) seg.over17++
+      if (s.frameMs > 33) seg.over33++
+      if (s.shadowPass) seg.shadowFrames++
+      seg.hist[bucket]++
+    }
+
     this.binFrames++
     this.binMs += s.frameMs
     if (s.frameMs > this.binMax) this.binMax = s.frameMs
@@ -371,6 +479,10 @@ export class PerfLog {
   }
 
   /** Notes that a game event happened right now (cheap: two array writes). */
+  setSegment(label: string | null) {
+    this.segment = label
+  }
+
   mark(tag: string) {
     if (!this.recording) return
     this.markHead = (this.markHead + 1) % MARK_RING
@@ -524,25 +636,6 @@ export class PerfLog {
     }
   }
 
-  /** One line for the pause menu — the shape of the session at a glance. */
-  get headline(): string {
-    // A recording that only lives in memory is one iOS tab-kill away from
-    // nothing, so fall back to whatever the last persisted session said:
-    // otherwise the menu claims "no data" while sitting next to a Copy button.
-    if (this.frames === 0) return PerfLog.storedHeadline()
-    return formatHeadline(this.summary)
-  }
-
-  static storedHeadline(): string {
-    const raw = PerfLog.stored()
-    if (!raw) return 'Sin datos todavía.'
-    try {
-      return `${formatHeadline(JSON.parse(raw).summary)} (sesión anterior)`
-    } catch {
-      return 'Hay un log guardado.'
-    }
-  }
-
   /** The payload to hand back: compact arrays, not objects — a full lap has to fit in a paste. */
   export(): string {
     return JSON.stringify({
@@ -550,11 +643,25 @@ export class PerfLog {
       // resource baseline moved to start(). v3 shipped with those columns
       // misaligned by one frame, so its numbers must not be compared with
       // these — hence a new number rather than a patched meaning.
-      v: 5,
+      // v6: adds `head` (muted, framing, quality tier, graphics flags). Every
+      // other column, `shadowPass`/`shadowFrames` included, means what it
+      // meant in v5 — the number moves because the release candidate changes
+      // what a lap can be driven UNDER, so a v5 log (no header) must not be
+      // read as "all defaults".
+      v: 6,
       // Which world this lap was driven through. Two laps are only comparable
       // if this matches — before seeding, every reload dealt a different Japan
       // and draw counts could not be told apart from layout luck.
       seed: WORLD_SEED,
+      head: perfHeader(this.context),
+      // How long the one-off builders took on this device (ms; null = not
+      // built): the cab's bake, the urban fabric, the groves, the far range.
+      // Beside `head`, not in it: `head` lists the CONDITIONS two laps must
+      // share to be compared, and these are measurements that differ from run
+      // to run. Added inside v6 on purpose: every other key means exactly
+      // what it meant, and a log without `buildMs` is simply one from a build
+      // that did not time them — it cannot be misread as "zero".
+      buildMs: buildTimes(),
       ctx: this.context,
       summary: this.summary,
       // [tSec, frames, meanMs, maxMs, draws, kTris, kmh, progress‰]
@@ -569,6 +676,35 @@ export class PerfLog {
         .slice()
         .sort((a, b) => Math.max(b[1], b[2]) - Math.max(a[1], a[2]))
         .slice(0, MAX_HITCHES),
+      // The A/B verdict, one entry per condition: frames, mean ms, p95, max,
+      // and the over-17/over-33 counts. Interleaved leg by leg, so the two
+      // rows lived through the same thermal history and CAN be compared —
+      // which is the entire reason the probe exists in its current form.
+      segments: Object.fromEntries(
+        [...this.segments.entries()].map(([label, g]) => {
+          let acc = 0
+          let p95 = 0
+          const target = g.frames * 0.95
+          for (let i = 0; i < g.hist.length; i++) {
+            acc += g.hist[i]
+            if (acc >= target) {
+              p95 = (i + 0.5) * BUCKET_MS
+              break
+            }
+          }
+          return [label, {
+            frames: g.frames,
+            meanMs: Math.round((g.totalMs / Math.max(1, g.frames)) * 100) / 100,
+            p95Ms: Math.round(p95 * 10) / 10,
+            maxMs: Math.round(g.maxMs),
+            over17: g.over17,
+            over33: g.over33,
+            // Per row, so a noon log shows which places really paid for the
+            // sun's shadow pass and which (the tunnel) mostly did not.
+            shadowFrames: g.shadowFrames,
+          }]
+        }),
+      ),
       // tag: [veces, msTotal, msPeor] — el bloqueo síncrono medido EN SU MÓVIL.
       costs: Object.fromEntries(
         [...this.costs.entries()].sort((a, b) => b[1][1] - a[1][1]).map(([k, v]) => [k, v.map((n) => Math.round(n * 10) / 10)]),
@@ -585,17 +721,32 @@ export class PerfLog {
     }
   }
 
+  // Guarded like persist() above, and for the same reason. hasStored() is
+  // called from Game's constructor: with storage blocked, the unguarded read
+  // threw there and the game never mounted.
   /** True if a previous session left a log behind (survives a reload or an iOS tab kill). */
   static hasStored(): boolean {
-    return !!localStorage.getItem(STORE_KEY)
+    try {
+      return !!localStorage.getItem(STORE_KEY)
+    } catch {
+      return false
+    }
   }
 
   static stored(): string {
-    return localStorage.getItem(STORE_KEY) ?? ''
+    try {
+      return localStorage.getItem(STORE_KEY) ?? ''
+    } catch {
+      return ''
+    }
   }
 
   static clearStored() {
-    localStorage.removeItem(STORE_KEY)
+    try {
+      localStorage.removeItem(STORE_KEY)
+    } catch {
+      // Nothing stored that we could read back either.
+    }
   }
 }
 

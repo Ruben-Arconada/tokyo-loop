@@ -1,0 +1,685 @@
+{
+ "que": "Cierre de la calle antes del panel: tests que faltaban, batería de 8,5 min a 1 min, coste del plan y de update(), y dos arreglos de comportamiento. Ingeniero + escéptico, dos vueltas.",
+ "fecha": "2026-12-10",
+ "base": "eb38a2b",
+ "rama": "rc/npc-cierre-calle (d806c65, 86de8fe, 2f4dd5d, 856d3a8), aplastada en rc-0.2.4 como 2413d75",
+ "ingeniero": {
+  "primeraVuelta": {
+   "resumen": "Two commits on top of eb38a2b. Commit d806c65 makes the plan and update() cheaper with identical results: plan identical field by field, and StreetLife's trace identical over 2.6 M frames. Commit 86de8fe adds targeted tests: 35 of 36 mutants are now killed, against 18 before. It brings npcLife.test.ts from 528 s to 50 s and makes two behaviour fixes the new tests and a sweep found. Fix 1: mill() asked whether a forced step went toward an adult at the wrong point, a friend's place instead of the step. Fix 2 (G): a file resting at the end of its walkway kept milling after its wait was over. P went down 29 % (257→183 ms canonical, n=5 per tree) but missed the 140 ms goal; the breakdown is below. U is under 0.07 ms per frame. F is a design consequence of the plan, not a bug: around Tokyo's start nothing is linked, and the walkways a file could use are veiled. On the final commit: tsc OK, npm test 1182/1182, build OK, checkWorld identical in all 4 seasons on my server.",
+   "porPunto": [
+    {
+     "punto": "T: test the veil with a grid",
+     "estado": "arreglado",
+     "como": "New test/support/veilWorld.ts builds a world with a real ObstacleGrid from meshes: wall, rail plate and post pieces placed along the line and anchored with groundHeightAt. The plan reaches lowAcrossBoth exactly as in the game. Two tests in streetLife.test.ts: (a) lowAcross unit test with a low diagonal wall (plan shape vs box), `under`, and a rail (bit 1 only when the box reaches the feet); (b) the plan's veil with low wall, posts, rail, wall hidden behind a taller one, and a hoarding, plus children outside kidLo…kidHi. The whole fence-curb ring is covered by these pieces; the platform slab is real (City/PLATFORM_GEOM), not a grid box.",
+     "prueba": "Mutation run on snap-after, mut-after.json: capHidden, nearShape, lowBothFeet, lowUnder, veilRun, platformHides and kidStretch killed."
+    },
+    {
+     "punto": "T: behavioural survivors",
+     "estado": "arreglado",
+     "como": "Targeted tests: a file is born inside kidLo…kidHi (kidFile asked directly on the grid world); the cut-framed-walkway test goes from 24 to 96 loads with an 0.8 bar (85 files vs 72 for the runInFrame mutant); a stander stepping aside draws a walk frame (easing); holdOver with fileGoingBy and boxed; setOff asked directly (stepped, retry=adultRetry); millRoom and the forced step asked by hand (millRoomA2, forceNear); adultCloser passRoom; a home file resting at a seen end never walks again (restOverHome).",
+     "prueba": "mut-after.log: 35 of 36 killed, including restWaitOver and forceNearOrder for the two fixes."
+    },
+    {
+     "punto": "T: platCapClears (cap check in platformHides)",
+     "estado": "no hecho",
+     "como": "Kept. A sweep with a counter on the four plans (default open world plus seeds calle-a, yamanote-b, 7) shows the guard never fires: 0 of ~27.5k platform crossings have the cap line under the slab. I did not remove it: the geometry allows it on an embankment, and removing it makes the veil stricter but would need a new identity proof in the browser.",
+     "causa": "Unreachable in the measured plans.",
+     "prueba": "platdiff.ts in S: capUnder undefined (never), capClears 6905/6697/7008/6956."
+    },
+    {
+     "punto": "T: forceNear (real bug)",
+     "estado": "arreglado",
+     "como": "mill(): nearerAdult was asked AFTER millRoom, which overwrites qx/qz with the friends' places. The forced step never looked at its own target. Fixed by asking nearerAdult before millRoom. Behaviour change.",
+     "causa": "State shared through qx/qz.",
+     "prueba": "Test «el paso de un niño que espera, pedido a mano» (0 forced steps found before the fix → >200 checked). Mutant forceNearOrder killed."
+    },
+    {
+     "punto": "T: test «un adulto encajonado…» (groupsOff)",
+     "estado": "arreglado en parte",
+     "como": "Its `groupsOff >= 1` held nothing: 1 group set off in its 6 runs (1 in 24 with extra seeds), 0 after the mill fix. I removed that assertion and left a comment pointing to the new direct setOff test, which does hold the pass past an adult stepped aside. worst<8 s is kept."
+    },
+    {
+     "punto": "V: npcLife ≤60 s",
+     "estado": "arreglado",
+     "como": "528 s → 50.2–50.4 s (n=3). Causes: the 石垣 test spent 360 s on the sight it does not check (sight:false, commented); the test worlds' `blocked` did a linear or string-key lookup over the whole ring (bounding box first, same answers). No sweep had to move to a script, and no mutant that died before survives. The ≤40 s target was not reached.",
+     "prueba": "Whole-file runs, 3 times."
+    },
+    {
+     "punto": "P: plan cost at load",
+     "estado": "arreglado en parte",
+     "como": "Low boxes sorted by top per cell, plus probes sampled every veilRun with left/right extension (same OR, same result). Plan identical field by field against eb38a2b: 30 stations, canonical seed plus calle-a, yamanote-b and 7, kids=off and npclife=off (diff []). Browser, n=5 alternating per tree: canonical 257.5→183.0 ms. Goal 140 not reached. Remaining canonical breakdown: grid 83.6 + fronts 15.0 + sode 15.2 + plan 183 (inside the plan, node profile: crossesLow ~75, refusal ~38, clearTo ~8, platformHides ~6).",
+     "prueba": "S/p-final.jsonl and p-identity.txt."
+    },
+    {
+     "punto": "U: update() ~2×",
+     "estado": "arreglado",
+     "como": "kidN plus lazy kidCloser, a per-frame stamp of taken walkways in pickRun, a list of adults (adultScratch) in crossHold/adultCloser. Zero new allocations: the source test passes, and the only buffers are created in the constructor. Trace identical OLD eb38a2b vs NOW over 1020+1020 full runs and 420+420 cut runs (test plan and real plan): 0 divergent runs. After the F/G fixes, quick trace: 2/120 (test plan) and 4/120 (real plan) runs diverge, from frame ~814–889.",
+     "prueba": "u-trace-full.txt and u-trace-afterFG.txt; bench u-bench-final.txt."
+    },
+    {
+     "punto": "F: Tokyo 7:30 start, group that does not set off",
+     "estado": "no era un defecto",
+     "como": "With the real canonical plan (plan-canon.json), 13 loads: the group at 54–61 u is on walkway 973 (5 spots, lat −8), which has linkRun −1 (13/13, «noLink» on all 2400 frames). No stretch within 160 u of the eye has a link (27 links in the whole ring, none here). The file-length walkways in frame (1705, 1853, 421) keep children's stretches of 1, 1 and 0 spots because of the veil (contract 7). The unveiled ones (1850, 1973) are outside the frame and not seen. Cheap exit proposed but not implemented, so as not to open a new front: an unlinked group, once its wait is over, could leave at school time by the end nobody sees, reusing the home-going departure.",
+     "prueba": "S/f-start.txt and S/f-plan.txt."
+    },
+    {
+     "punto": "G: «at most ≈34 s» comment",
+     "estado": "arreglado",
+     "como": "I chose a real, tested cap. Cause measured: on a walkway without a link nothing stops the milling, so the file waited until every child happened to be home at once. Now mill() starts no further moment once the wait is over. Measured over 96 runs of 2 min: before n=47, median 19.1 s, p90 41.1 s, max 50.1 s (11 over 34 s); after n=59, median 16.9 s, p90 24.1 s, max 41.1 s (2 over 34 s, both a child held off its place by an adult, which is by design). The turnAgain comment now gives these figures.",
+     "prueba": "The «una fila a la vista no va y viene» test extended: after its wait, the file walks back in ≤ millEvery+2·millReach/millSpeed+0.5 s (2.6 s; 27 s with the mutant). gwait.ts, g-wait.txt and g-wait-after.txt."
+    }
+   ],
+   "medidas": [
+    {
+     "que": "npcLife.test.ts alone (whole file)",
+     "antes": "527.9 s (51 tests)",
+     "despues": "50.2–50.4 s (55 tests)",
+     "fuente": "S/base-npcLife-spec.txt; final runs 14:48–14:50, load 7.7→3.6",
+     "n": "1 before / 3 after"
+    },
+    {
+     "que": "npm test",
+     "despues": "1182 tests, 1182 pass, duration_ms 57665 (real 61.5 s), load 11.6→8.4",
+     "fuente": "S/npmtest-final.txt",
+     "n": "1"
+    },
+    {
+     "que": "Plan in the browser (streetNight.ms.street), canonical",
+     "antes": "257.5 ms (5400, eb38a2b)",
+     "despues": "183.0 ms (5452)",
+     "fuente": "S/p-final.jsonl, load 12.4→5.5",
+     "n": "5+5 alternating"
+    },
+    {
+     "que": "Plan seed=calle-a / yamanote-b / 7",
+     "antes": "246.8 / 255.8 / 248.1 ms",
+     "despues": "175.7 / 181.9 / 176.6 ms",
+     "fuente": "S/p-final.jsonl",
+     "n": "5+5 each"
+    },
+    {
+     "que": "Plan kids=off / npclife=off",
+     "antes": "65.8 / 205.5 ms",
+     "despues": "65.6 / 144.8 ms",
+     "fuente": "S/p-final.jsonl",
+     "n": "5+5 each"
+    },
+    {
+     "que": "buildTimes().street (total street + grid + fronts + sode), canonical",
+     "antes": "374 ms",
+     "despues": "297 ms",
+     "fuente": "S/p-final.jsonl",
+     "n": "5+5"
+    },
+    {
+     "que": "update() node bench, real plan, CPU ms/frame (median)",
+     "antes": "eb38a2b 0.0472 (ef4ec89 0.0327)",
+     "despues": "0.0391",
+     "fuente": "S/u-bench-final.txt, load ~13 (not mine)",
+     "n": "5 alternating per tree"
+    },
+    {
+     "que": "Mutants killed",
+     "antes": "18/34",
+     "despues": "35/36",
+     "fuente": "S/mut-before.json and S/mut-after.json"
+    },
+    {
+     "que": "Wait at end of walkway (rest without going home)",
+     "antes": "median 19.1, p90 41.1, max 50.1 s",
+     "despues": "median 16.9, p90 24.1, max 41.1 s",
+     "fuente": "S/g-wait.txt and S/g-wait-after.txt (96 runs × 7200 frames)",
+     "n": "47 / 59 waits"
+    }
+   ],
+   "comprobaciones": [
+    {
+     "que": "npx tsc --noEmit",
+     "resultado": "OK (also tsconfig.test.json inside npm test)"
+    },
+    {
+     "que": "npm test",
+     "resultado": "1182/1182 pass, 57.7 s"
+    },
+    {
+     "que": "npm run build",
+     "resultado": "OK (only the usual chunk-size warning)"
+    },
+    {
+     "que": "checkWorld on http://localhost:5452/?canon&capture&checkWorld",
+     "resultado": "Identical to the reference in all 4 seasons, semantic and structural (spring d828c361/f245ae62 … winter bd9dbb62/1d4d64f9)"
+    },
+    {
+     "que": "Contract 1 (?npclife=off&kids=off = published)",
+     "resultado": "Test against fixture 5d231f7 green"
+    },
+    {
+     "que": "Contract 2 (no new dice in the plan)",
+     "resultado": "Plan identical field by field against eb38a2b, 4 seeds plus kids=off and npclife=off"
+    },
+    {
+     "que": "Contract 4 (zero allocations per frame)",
+     "resultado": "Source test green (it also caught the word «new» in one of my comments, which I fixed)"
+    },
+    {
+     "que": "Processes",
+     "resultado": "My vite on 5452 (pids 824/858) stopped; all Chromes I opened through cdp.mjs closed by that script; 5400 and 5403 not touched"
+    }
+   ],
+   "mutantes": [
+    {
+     "mutante": "capHidden",
+     "loCaza": "streetLife.test «rejilla: el velo del plan con la rejilla…» (wall hidden behind a taller one)"
+    },
+    {
+     "mutante": "nearShape",
+     "loCaza": "«rejilla: lowAcross es UNA caja baja…» (diagonal wall)"
+    },
+    {
+     "mutante": "lowBothFeet",
+     "loCaza": "«rejilla: lowAcross…» (rail)"
+    },
+    {
+     "mutante": "lowUnder",
+     "loCaza": "«rejilla: lowAcross…» (`under`)"
+    },
+    {
+     "mutante": "veilRun",
+     "loCaza": "«rejilla: el velo del plan…» (posts) / «las filas van por donde la cabina las ve»"
+    },
+    {
+     "mutante": "kidFileLoHi",
+     "loCaza": "npcLife «una fila nace dentro del tramo de su camino (kidLo…kidHi)…»"
+    },
+    {
+     "mutante": "runInFrame",
+     "loCaza": "«donde nada se enlaza, la vista de la cuneta enseña filas…» (96 loads, bar 0.8)"
+    },
+    {
+     "mutante": "easing",
+     "loCaza": "«nadie atraviesa una fila de colegiales…» (stander stepping aside = walk frame)"
+    },
+    {
+     "mutante": "boxed / fileGoingBy",
+     "loCaza": "«quien anda y no avanza se balancea… (salvo apartado… o encajonado…)»"
+    },
+    {
+     "mutante": "stepped / retry",
+     "loCaza": "«un adulto en el tramo por delante para al grupo y se vuelve a mirar en SCHOOL.adultRetry…»"
+    },
+    {
+     "mutante": "forceNear / millRoomA2 / forceNearOrder",
+     "loCaza": "«el paso de un niño que espera, pedido a mano…»"
+    },
+    {
+     "mutante": "passRoom",
+     "loCaza": "«a un adulto que espera apartado, un niño lo pasa a STREET_LIFE.passRoom…»"
+    },
+    {
+     "mutante": "restOverHome",
+     "loCaza": "«una fila que vuelve a casa y no puede irse… (walkedAgain = 0)»"
+    },
+    {
+     "mutante": "restWaitOver (G)",
+     "loCaza": "«una fila a la vista no va y viene haciendo guardia…» (back after its wait ≤ bound)"
+    },
+    {
+     "mutante": "platCapClears",
+     "loCaza": "Survives: unreachable in 4 seeds (0/27.5k crossings)"
+    },
+    {
+     "mutante": "cutGather, platformHides, kidStretch, behind, force, the other 15",
+     "loCaza": "Already killed before; still killed (mut-after.log)"
+    }
+   ],
+   "noHecho": [
+    "P: 140 ms not reached (183 ms canonical plan; grid 84 ms is outside the plan).",
+    "V: ≤40 s not reached (50 s).",
+    "F: the cheap exit (an unlinked group leaving by the unseen end) is only proposed.",
+    "platCapClears guard neither removed nor tested (unreachable in the measured plans).",
+    "Seen but not touched: a walker held waiting (hold) or paused that steps aside slides showing its look/idle frame (221 frames in the «nadie atraviesa» runs). It happens in eb38a2b too; my test asserts only standers.",
+    "A console.log(\"RATIO\") already in HEAD in test/streetLife.test.ts:271 (not mine), left as is."
+   ],
+   "paraElIntegrador": [
+    "The U trace is identical against eb38a2b up to commit d806c65; 86de8fe changes behaviour on purpose (forced step in mill and the end of a rest): 2/120 and 4/120 quick-trace runs diverge from frame ~814–889.",
+    "The two behaviour fixes are small and live in mill(): ask nearerAdult before millRoom, and `if (this.rest[i] && this.waitT[i] <= 0) return`.",
+    "New support file test/support/veilWorld.ts (a grid world for the veil); it is outside the test/*.test.ts glob.",
+    "Scratch scripts and data (bench, trace, mutants, P/F/G measurements) are in /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/npc/final5/calle/ (not committed)."
+   ]
+  },
+  "segundaVuelta": {
+   "resumen": "One new commit, 2f4dd5d, on top of 86de8fe. It fixes the skeptic's important finding about G. I reproduced it with the skeptic's own script (trace.ts, 288 runs × 7200 frames, real plan): the guard that stops a resting file's moments froze the other children whenever a grown-up kept one child off its place. The longest a group in view went without anyone moving was 84.7 s, with 12 runs over 10 s. The guard is now conditional: a child that adultCloser turns back is marked (millHeld) until it is home again, and while one child is held its friends keep milling. Result with the canonical real plan: 7.7 s and 0 runs over 10 s, the same as base eb38a2b. With the seed 7 plan: 21.6 s and 2 runs, against 18.8 s and 2 runs in base and 31.2 s and 7 runs in 86de8fe. Cheap minor fixes also done: a direct test for kidCloser, so the kidCloserNow mutant now dies; adultCloser's prefilter reduced to `d2 >= r2`, which is equivalent; the test title that still promised «los grupos echan a andar» now says what it checks. I did not fix the corridor-hedge head finding. The skeptic himself calls it outside this round: it predates this round and fixing it changes the plan's veil. On the final commit: tsc OK, npm test 1184/1184 in 54.9 s, npcLife.test.ts alone 49.3–49.8 s, build OK, checkWorld identical in all 4 seasons. The vite on 5452 is stopped.",
+   "porPunto": [
+    {
+     "punto": "G freezes a file waiting at its end when a grown-up holds one of its children (important)",
+     "estado": "arreglado",
+     "como": "Reproduced first with the skeptic's trace.ts copied unchanged: my 86de8fe tree matched his numbers (gMax 84.68 s, 12 runs over 10 s). Fix in src/game/streetLife.ts: a new per-slot Uint8Array millHeld, allocated in the constructor (no per-frame allocation). It is set to 1 in mill() when adultCloser turns a child's step back (state 1→2 or 2→4) and cleared when the child gets home (state 2 reaches its place), on spawn, on release and in restAtEnd. The G guard is now `if (this.rest[i] && this.waitT[i] <= 0 && !this.groupHeld(this.grp[i])) return`. groupHeld is an O(cap) loop that runs only when a child's moment comes due, not every frame. Once the held child gets home, the guard applies again and restOver walks the file back.",
+     "prueba": "New test in npcLife «una fila que espera en el extremo con un niño retenido por un adulto junto a su plaza sigue viva… y vuelve en cuanto lo sueltan». It uses 4 seeds at Nagoya; one still grown-up is pinned at the held child's own place. Measured: held 24.8 s out of 25, worst freeze of the others 1.47 s (limit 10), walk back after release 5.15 s (limit 8.7 s). The G guard as it was in 86de8fe gives a 25.0 s freeze (fails). Never clearing millHeld gives a 30.0 s walk back (fails). The existing G test still passes, and gwait.ts on the open plan gives the same figures as before: n=59, median 16.9 s, p90 24.1 s, max 41.1 s (r6/g-wait-r6.txt). The guard's comment stays correct."
+    },
+    {
+     "punto": "Children whose head shows over the corridor bushes at Tokyo's start (important, from before this round)",
+     "estado": "no hecho",
+     "como": "Not fixed. The skeptic's verdict puts it outside this round. It also happens on base eb38a2b with an identical plan, so this round did not cause it. Fixing it means changing the plan's veil (kidLo/kidHi), which would then need a new identity proof across 30 stations and 4 seeds. That is a new front, which the brief rules out. What I checked in the code, without running anything: veg-corridor is already in the ObstacleGrid (STREET_OBSTACLE_GROUPS, soft and FINE), and the veil comment even names that hedge. So the gap is not that the grid ignores the bushes. Likely causes (not verified): the rule that a box must cross veilRun probes in a row (a narrow clump would count as a post), or which eye positions the veil samples. It is the first thing a player sees and goes against contract 7: the integrator needs to know.",
+     "causa": "Outside the scope of this round and from before it; needs a plan change and browser diagnosis."
+    },
+    {
+     "punto": "The F/G behaviour change is larger than declared",
+     "estado": "arreglado en parte",
+     "como": "Re-measured and now stated correctly. Buffer trace, canonical real plan, 288 runs × 2400 frames: 2f4dd5d against base eb38a2b diverges in 91/288 runs (the same 91 the skeptic found for 86de8fe). Against 86de8fe: only 5/288, the held cases. Against the fix-1-only tree: 47/288, which is G's part. Roughly a third of the runs with the real plan change against base, not 2–3 %.",
+     "prueba": "r6/tr-planx-r6.txt compared with cmptrace.py against esceptico-1/out/tr-planx-{base,onlyFix1,tree}.txt"
+    },
+    {
+     "punto": "A test title promised «los grupos echan a andar» after its assertion was removed (minor)",
+     "estado": "arreglado",
+     "como": "Renamed to «…espera apartado (vivo); nadie retenido más de 8 s a la vista (que el grupo pase al adulto apartado lo pide setOff, más abajo)»."
+    },
+    {
+     "punto": "Guards without tests: kidCloserNow, adultCloserPrefilter, binsearchOff1, platCapClears (minor)",
+     "estado": "arreglado en parte",
+     "como": "kidCloser: new direct test «un adulto no da un paso que lo acerque a un niño a menos de kidRoom, pero alejarse de uno siempre puede». Its first assertion fails with the kidCloserNow mutant. adultCloser prefilter simplified to `if (d2 >= r2) continue`. This is equivalent because passRoom (0.92) < kidRoom (0.95) and pad ≥ 0, so by2 < r2; the existing test already asserts passRoom < kidRoom. binsearchOff1 is equivalent apart from exact float ties, so no test. platCapClears is kept as it was, for the reason given last round (never fires in 4 seeds).",
+     "prueba": "Mutant kidCloserNow: 'alejarse de un niño a menos de kidRoom tiene que poder' fails. Trace against 86de8fe: 5/288, all from the held-child fix."
+    },
+    {
+     "punto": "P and V above target (declared)",
+     "estado": "no hecho",
+     "como": "No change this round. npcLife.test.ts is 49.3–49.8 s (below 60, not below 40). The plan code is untouched (all diffs are in runtime functions), so P stays at the figure the skeptic measured, a 174.8 ms median."
+    },
+    {
+     "punto": "F: the Tokyo start group",
+     "estado": "no era un defecto",
+     "como": "No change. The skeptic confirms it is by design: walkway 973 has linkRun −1 in 13 of 13 loads."
+    }
+   ],
+   "medidas": [
+    {
+     "que": "Longest time a group in view goes with no member moving, canonical real plan (esceptico-1/out/planx.json)",
+     "antes": "base eb38a2b: 7.70 s, 0 runs >10 s; 86de8fe: 84.68 s, 12 runs",
+     "despues": "2f4dd5d: 7.70 s, 0 runs >10 s (children still ≥5 s: 239, against 213 base and 294 in 86de8fe)",
+     "fuente": "calle/r6/met-tree.txt (skeptic's trace.ts, metrics mode), load 3.0",
+     "n": "288 runs × 7200 frames"
+    },
+    {
+     "que": "Same, seed 7 real plan",
+     "antes": "base: 18.82 s, 2 runs; 86de8fe: 31.22 s, 7 runs",
+     "despues": "21.57 s, 2 runs (292 children still ≥5 s, against 218 base)",
+     "fuente": "calle/r6/met-tree-s7.txt",
+     "n": "288 × 7200"
+    },
+    {
+     "que": "New held-child test (4 seeds, Nagoya)",
+     "despues": "child held 24.8/25 s; others' worst freeze 1.47 s; walk back after release 5.15 s (limit 8.7)",
+     "antes": "86de8fe's guard: 25.0 s freeze",
+     "fuente": "test run with a temporary log, then reverted",
+     "n": "4 cases"
+    },
+    {
+     "que": "Wait at the end of a walkway (open plan, gwait.ts)",
+     "antes": "86de8fe: n=59, median 16.9, p90 24.1, max 41.1 s",
+     "despues": "n=59, median 16.9, p90 24.1, max 41.1 s (identical)",
+     "fuente": "calle/r6/g-wait-r6.txt, load 2.1",
+     "n": "96 runs × 7200"
+    },
+    {
+     "que": "Trace runs that differ (canonical real plan)",
+     "despues": "against base 91/288; against 86de8fe 5/288; against fix-1-only 47/288",
+     "fuente": "calle/r6/tr-planx-r6.txt",
+     "n": "288 × 2400"
+    },
+    {
+     "que": "update() ms per frame, node, real plan (side figure from the trace runs, not a separate bench)",
+     "antes": "skeptic: 86de8fe 0.0183–0.0189",
+     "despues": "0.0178 / 0.0185 / 0.0182",
+     "fuente": "trace.ts output (metrics canonical / metrics seed 7 / trace), load 2–3",
+     "n": "3 runs of 288 runs each"
+    },
+    {
+     "que": "npcLife.test.ts alone",
+     "antes": "50.2–50.6 s (55 tests)",
+     "despues": "49.31 / 49.76 / 49.74 s (57 tests, 57 pass)",
+     "fuente": "calle/r6/npc-{1,2,3}.txt, load 2.0–2.7",
+     "n": "3"
+    },
+    {
+     "que": "npm test",
+     "despues": "1184 tests, 1184 pass, duration_ms 54859 (real 58.5 s)",
+     "fuente": "calle/r6/npmtest.txt, load 2.5",
+     "n": "1"
+    }
+   ],
+   "comprobaciones": [
+    {
+     "que": "npx tsc --noEmit",
+     "resultado": "OK (also after the last comment-only edit)"
+    },
+    {
+     "que": "npm test",
+     "resultado": "1184/1184 pass, 54.9 s (real 58.5 s)"
+    },
+    {
+     "que": "npcLife.test.ts alone",
+     "resultado": "57/57, 49.3–49.8 s (n=3)"
+    },
+    {
+     "que": "npm run build",
+     "resultado": "OK (only the usual chunk-size warning)"
+    },
+    {
+     "que": "checkWorld http://localhost:5452/?canon&capture&checkWorld (headless Chrome with --mute-audio, port 9801)",
+     "resultado": "Identical in all 4 seasons, semantic and structural: spring d828c361/f245ae62, summer 3cfe20f8/b068acbc, autumn 7f43edff/36bb4ec7, winter bd9dbb62/1d4d64f9 (calle/r6/wc-r6.json)"
+    },
+    {
+     "que": "Contract 4 (zero allocations per frame)",
+     "resultado": "millHeld is allocated in the constructor; groupHeld allocates nothing; the source test inside npcLife passes"
+    },
+    {
+     "que": "Contract 2 (plan)",
+     "resultado": "Plan code untouched: the diff is only mill, groupHeld, adultCloser, spawn, release and restAtEnd"
+    },
+    {
+     "que": "Processes",
+     "resultado": "My vite on 5452 (pid in r6/vite.pid and its child 75786) stopped; nothing listening on 5452; no Chrome left from cdp.mjs; 5400 and 5403 not touched"
+    }
+   ],
+   "mutantes": [
+    {
+     "mutante": "G guard as in 86de8fe (without groupHeld)",
+     "loCaza": "«una fila que espera en el extremo con un niño retenido…»: 25.0 s with nobody moving"
+    },
+    {
+     "mutante": "millHeld never cleared on reaching home",
+     "loCaza": "Same test: 30.0 s to walk back (limit 8.7)"
+    },
+    {
+     "mutante": "kidCloserNow (true for any child within kidRoom)",
+     "loCaza": "«un adulto no da un paso que lo acerque a un niño… (kidCloser, pedido a mano)»"
+    },
+    {
+     "mutante": "adultCloserPrefilter",
+     "loCaza": "Equivalent; the code now uses the simple form, and the passRoom test asserts passRoom < kidRoom, which is what makes it equivalent"
+    }
+   ],
+   "noHecho": [
+    "Children's heads over the corridor bushes at Tokyo's start (skeptic's important finding, from before this round): not fixed. It needs a plan change to the veil and browser diagnosis. veg-corridor is already in the grid, so the cause is something else (likely the veilRun rule or which eye positions the veil samples; not verified).",
+    "Seen while reproducing, from before this round and not touched: a waiting child whose forced step (millStill > millForce) never finds room tries a step at every moment and does nothing else (no glance, no marching). In seed 7 at Kawasaki 8:20 at 30 km/h, 4 children went 21.6 s without moving while their teacher moved. Base has an 18.8 s case in a similar run; I did not check its mechanism. A cheap fix would be to fall back to marching when a forced step finds no room, but that is a behaviour change outside this round.",
+    "P (174.8 ms > 140) and V (49.5 s > 40) stay above target, as declared last round.",
+    "platCapClears: unchanged, still unreachable in the measured plans.",
+    "I briefly copied the test file to /tmp/x and deleted it at once; nothing else written outside the scratch folder."
+   ],
+   "paraElIntegrador": [
+    "Against 86de8fe only the held-child cases change (5/288 trace runs). Against base eb38a2b, 91/288 runs with the canonical real plan change because of the two mill fixes; that is a third of the runs, not the 2–3 % declared last round.",
+    "The G fix is now conditional: a resting file stops its moments once its wait is over only while no child of the file is held off its place by a grown-up (millHeld). Freeze in view is back to base: 7.7 s, 0 runs over 10 s.",
+    "To declare: at Tokyo's start, one child of the fence group shows only its head over veg-corridor in about half the loads (base 3/6, tree 3/7, skeptic's rays). It goes against contract 7 and needs its own round.",
+    "Scripts and data for this round: /private/tmp/claude-501/-Users-clickcom-tokyo-loop/e1b59861-02da-4399-b691-9be2283bf797/scratchpad/npc/final5/calle/r6/ (trace.ts is the skeptic's, copied unchanged; cdp.mjs with --mute-audio)."
+   ]
+  }
+ },
+ "esceptico": {
+  "primeraRevision": {
+   "veredicto": "integrar con arreglos",
+   "resumen": "Lo que se prometía sin cambios se sostiene. El plan es idéntico campo a campo, 12 de 12 configuraciones en el navegador: base eb38a2b = d806c65 = 86de8fe (4 semillas × fusibles encendidos / kids=off / npclife=off, más npclife=off&kids=off). La traza de búferes de d806c65 es idéntica a la de base en 3×288 recorridos (unos 2 M de fotogramas). checkWorld es idéntico en las 4 estaciones del año. El velo no se relaja: veil, kidLo y kidHi tienen el mismo hash en todos los planes. npcLife tarda 50,5 s (n=3). update() baja de 0,0243 a 0,0185 ms por fotograma. Los dos arreglos de comportamiento sí cambian lo que se ve, y mucho más de lo declarado: divergen 91 y 119 de 288 recorridos con el plan real, frente a los «4/120» que dice el ingeniero. El arreglo G empeora la vida: cuando a un niño lo retiene un adulto junto a su plaza, el resto de la fila que espera en el extremo deja de moverse. Hay grupos a cuadro sin que nadie se mueva hasta 84,7 s, frente a un máximo de 7,7 s en base; en 12 recorridos pasa de 10 s, frente a 0. Eso rompe la regla «nunca 10 s sin que se mueva nadie» y ningún test lo ve. Arreglo barato: quitar la guarda de G y dejar solo el comentario corregido, o condicionarla a que nadie del grupo esté retenido, con un test de esa situación. Aparte, y de antes de esta vuelta (también pasa en base), en la vista de inicio de Tokio a un niño del grupo de la valla solo se le ve la cabeza por encima de los arbustos del corredor (veg-corridor) en la mitad de las cargas. F es diseño, como dice el ingeniero: ese tramo no tiene enlace en 13 de 13 cargas.",
+   "hallazgos": [
+    {
+     "titulo": "G congela a la vista una fila que espera en el extremo cuando a uno de sus niños lo retiene un adulto",
+     "gravedad": "importante",
+     "donde": "src/game/streetLife.ts mill(): `if (this.rest[i] && this.waitT[i] <= 0) return` (≈l.3506); restOver() exige millState 0 y aside 0 en todo el grupo",
+     "evidencia": "Traza de métricas con el plan REAL volcado del navegador (out/planx.json): 12 estaciones × 6 horas × parado/30 km/h × 2 semillas = 288 recorridos de 7200 fotogramas. Mido el grupo dentro del frustum en el que no cambia ni posición, ni fotograma, ni volteo de ningún miembro. Semilla canónica: base máx 7,7 s, 0 recorridos >10 s; 86de8fe máx 84,7 s, 12 recorridos >10 s (Ginza 7:30 parado, semilla 1: 84,7 s; Nagoya 12 h: 80,2 s). Semilla 7: base máx 18,8 s y 2 recorridos; árbol máx 31,2 s y 7 recorridos. Atribución: solo G → máx 87,0 s y 13 recorridos; solo el arreglo 1 → máx 7,7 s y 0. Volcado del caso de Ginza a los 12 s quieto: 4 niños con rest=1, waitT=−15 y millState 0; el quinto (j=4) en millState 4, aside −0,01, alternando 2↔4 porque adultCloser lo bloquea. restOver no dispara nunca y los demás ya no hacen ningún gesto. Los niños quietos 5 s seguidos (a <160 u) suben de 213 a 294 y de 218 a 317. El test nuevo de G suelta a todos los adultos antes de medir (X.release), así que no cubre este caso, y «nadie se queda como un poste» solo mira grupos que esperan para echar a andar. Ficheros: out/met2-planx-{base,tree,onlyG,onlyFix1}.txt y out/met2-planx_seed_7-*.txt.",
+     "arreglo": "Lo barato, que el encargo permitía: quitar la guarda y quedarse con el comentario corregido con la cifra medida. O bien mantenerla solo mientras ningún niño del grupo esté retenido por un adulto (millState 2/4 bloqueado por adultCloser), y añadir un test: un adulto quieto junto a la plaza de un niño de una fila en reposo y la regla «nunca 10 s sin que se mueva nadie» aplicada a filas en reposo. Probé un tope ingenuo (volver a los gestos pasados millEvery[1] desde el fin de la espera): devuelve 7,7 s y 0 recorridos, pero rompe el test nuevo de G (21,2 s frente a un tope de 4,8 s), así que la condición tiene que depender del adulto, no del tiempo."
+    },
+    {
+     "titulo": "A un niño del grupo de la valla, en la vista de inicio de Tokio, solo se le ve la cabeza por encima de los arbustos del corredor (de antes de esta vuelta)",
+     "gravedad": "importante",
+     "donde": "Vista de inicio de Tokio a las 7:30, parado; camino 973 a 55–63 u. Los arbustos del corredor (veg-corridor-*, Trackside.ts: mallas opacas de hasta 0,76–0,92 u) no están en la rejilla que pregunta el velo",
+     "evidencia": "Raycaster de three contra las mallas opacas de la escena, sin los sprites ni la cabina, a la altura de la gorra (1,17), la cintura (0,50) y los pies (0,15) del velo, 41 muestras en 40 s por carga. En el árbol, gorra visible con cintura y pies tapados en 3 de 7 cargas (36, 24 y 20 muestras). En base, en 3 de 6 cargas (25, 33 y 6). El objeto que tapa es veg-corridor-0, a 53 u, con el impacto a y=0,52 y 0,22. Como el plan es idéntico, ya pasaba antes; no lo introduce esta vuelta. Ficheros: out/f-tree-*.json, out/f-base-*.json y out/veg.json.",
+     "arreglo": "Fuera de esta vuelta: que el velo (lowAcross) vea los arbustos del corredor, metiéndolos en la ObstacleGrid como caja baja, o que la vista de inicio no elija ese tramo. Hay que declararlo: es lo primero que se ve al abrir el juego y va contra el contrato 7."
+    },
+    {
+     "titulo": "El cambio de comportamiento de F/G está muy por encima de lo declarado («2/120 y 4/120»)",
+     "gravedad": "declarar",
+     "donde": "Las dos guardas de mill() en 86de8fe",
+     "evidencia": "Traza de los búferes de la calle fotograma a fotograma, 288 recorridos de 2400 fotogramas. Base contra d806c65: 0 divergentes con el plan abierto, el real canónico y el real de semilla 7. Base contra 86de8fe: 66 de 288 (plan abierto), 91 de 288 (real canónico) y 119 de 288 (real, semilla 7), casi todo parado (59 de 66). Solo el arreglo 1, la comprobación de nearerAdult antes de millRoom: 50, 78 y 89. Solo G: 37, 59 y 65. Los grupos que echan a andar apenas cambian (10→10 y 9→8). Ficheros: out/tr-*.txt, out/tr-open.log y out/tr-real.log.",
+     "arreglo": "Que el integrador sepa que esta vuelta cambia la vida de los colegiales en cerca de un tercio de los recorridos con el plan real, no en un 2–3 %. El arreglo 1 está justificado: era un fallo real y tiene test."
+    },
+    {
+     "titulo": "Se borró una aserción en vez de arreglarla: el título del test sigue prometiendo que «los grupos echan a andar»",
+     "gravedad": "menor",
+     "donde": "test/npcLife.test.ts, test «un adulto encajonado entre dos grupos que esperan…» (≈l.2993)",
+     "evidencia": "Se quitó `groupsOff >= 1` (con el arreglo 1, en esos 6 recorridos sale 0). La lógica la cubre el test nuevo que llama a setOff directamente, y el mutante `stepped` muere. Pero el título sigue diciendo «y los grupos echan a andar» y el test ya no lo comprueba. En mis métricas del plan real, el número de grupos que echan a andar no baja de forma apreciable (10→10, 9→8).",
+     "arreglo": "Cambiar el título para que diga lo que comprueba (nadie retenido más de 8 s a la vista)."
+    },
+    {
+     "titulo": "Guardas que siguen sin test, o que no hacen nada",
+     "gravedad": "menor",
+     "donde": "streetLife.ts: platformHides `Math.min(yAt(f0,hc),yAt(f1,hc)) < top`; kidCloser «se aleja: siempre permitido»; prefiltro de adultCloser",
+     "evidencia": "De mis 27 mutantes, ejecutados contra streetLife.test.ts y npcLife.test.ts enteros, sobreviven 4. platCapClears: declarado por el ingeniero. kidCloserNow (devuelve true sin mirar si se acerca): ningún test lo caza, pero tampoco cambia la traza, 0 de 288 recorridos con el plan real, así que en la práctica no se dispara. adultCloserPrefilter (`d2 >= r2 && d2 >= by2` → `d2 >= r2`) es equivalente: passRoom (0,92) < kidRoom implica by2 < r2, y la segunda condición sobra. binsearchOff1 (`<` → `<=`) es equivalente salvo empates exactos de alturas en float.",
+     "arreglo": "Simplificar el prefiltro a `d2 >= r2`. Para kidCloserNow, o un test directo, o quitarlo con un barrido que demuestre que no se dispara nunca."
+    },
+    {
+     "titulo": "P y V se quedan por encima del objetivo (ya declarado)",
+     "gravedad": "declarar",
+     "donde": "planStreetSpots; test/npcLife.test.ts",
+     "evidencia": "Plan en el navegador, streetNight.ms.street, canónico, 5+5 cargas alternando el orden: base 239,8–247,8 ms (mediana 244,1); árbol 174,3–192,7 ms (mediana 174,8). Baja un 28 %, pero no llega a 140. npcLife.test.ts: 50,5 / 50,6 / 50,5 s, por debajo de 60 pero no de 40.",
+     "arreglo": "Ninguno en esta vuelta: queda declarado."
+    }
+   ],
+   "comprobado": [
+    "Plan idéntico campo a campo en el navegador (hash FNV de cada typed array de spots y del objeto refused) entre base eb38a2b, d806c65 y 86de8fe, en 12 configuraciones: semilla canónica, calle-a, yamanote-b y 7 × {fusibles encendidos, kids=off, npclife=off}; además ?npclife=off&kids=off base contra árbol: diff [] en todos. El plan es el anillo entero (30 estaciones). out/pd-*.json, out/pdoff-*.json",
+    "El velo no se relaja: veil, kidLo y kidHi idénticos en todos esos planes (mismos caminos y tramos elegibles antes y después; F no tocó el plan)",
+    "Traza de búferes (offsets/data/misc digeridos por fotograma), base contra d806c65: 0 divergentes en 288×2400 con el plan abierto, el real canónico y el real de semilla 7 (12 estaciones × 6 horas × parado/30 km/h × 2 semillas). out/tr-*.txt",
+    "Con la vida y los niños apagados, traza base contra árbol sobre el plan npclife=off&kids=off: 0 de 288 divergentes; el test contra el fixture 5d231f7 pasa dentro de npcLife",
+    "checkWorld en ?canon&capture&checkWorld del árbol: idéntico en las 4 estaciones del año, semántico y estructural (spring d828c361/f245ae62 … winter bd9dbb62/1d4d64f9). out/wc-tree.json",
+    "npcLife.test.ts en el árbol, 3 pasadas seguidas: 50,52 / 50,64 / 50,45 s reales, 55 de 55 pasan, carga 4–5. out/v-tree*.txt",
+    "Ningún test se ha quitado: 76 → 82 tests en npcLife+streetLife, uno renombrado. Se quitó una aserción (groupsOff) y el test del 石垣 pasa a sight:false (he comprobado en el código que el bloque de visibilidad solo escribe sight, veil, kidLo/kidHi y link*, no quiet)",
+    "Mutación, 27 mutantes contra las dos suites de la calle enteras: mueren 23 (capHidden, capHiddenNever, nearShape, lowBothFeet, lowUnder, veilRun1, platformHides, kidStretchWhole, kidNzero, inARowNeighbourL, runTakenOff, easing, fileGoingBy, boxed, stepped, retry, forceNear, millRoomA2, passRoom, restOverHome, runInFrame, restWaitOver, forceNearOrder); viven 4: platCapClears, binsearchOff1, kidCloserNow y adultCloserPrefilter. mut/*.json",
+    "F en el navegador, 40 s en 7 cargas del árbol y 6 de base: el grupo de la valla está en el camino 973 con linkRun −1 en 13 de 13 cargas, no echa a andar nunca y su desplazamiento neto máximo es ≤ 0,95 u. Es lo que dice el ingeniero: diseño, no fallo",
+    "Coste por fotograma de update() en node, plan real, 288 recorridos × 2400 fotogramas, 5 pasadas alternando el orden: base 0,0242–0,0245 ms, árbol 0,0183–0,0189 ms (carga 3–6). out/ubench.txt",
+    "Todos los procesos que abrí están parados: vite en 5453 (pid 73576 y su npx) y los Chrome de cdp.mjs. No toqué 5400 ni 5403"
+   ],
+   "noComprobado": [
+    "Coste del plan en node (n≥5): solo lo medí en el navegador",
+    "npm test entero, npx tsc --noEmit y npm run build en 86de8fe: no los ejecuté (sí las dos suites de la calle, en el árbol y en cada mutante)",
+    "El test de fuente de cero asignaciones por fotograma lo di por bueno porque pasa dentro de npcLife; no hice un perfil de memoria aparte",
+    "No repetí la cifra G del ingeniero (mediana y p90 de la espera en el extremo); medí en su lugar la quietud de los grupos",
+    "Captura visual de la cabeza sobre los arbustos: solo está medido por rayo, sin captura",
+    "La lista exacta de los 30 mutantes de la revisión anterior no estaba disponible; repetí los que nombra el encargo más los de las guardas y optimizaciones nuevas (27 en total)"
+   ],
+   "medidas": [
+    {
+     "que": "Plan de la calle en el navegador (streetNight.ms.street), canónico",
+     "antes": "base: mediana 244,1 ms (239,8–247,8)",
+     "valor": "árbol: mediana 174,8 ms (174,3–192,7)",
+     "n": "5+5 alternando, carga 12→66 (procesos del sistema)",
+     "fuente": "esceptico-1/out/ptime.txt"
+    },
+    {
+     "que": "update() en node, plan real canónico, ms por fotograma (media sobre 691k fotogramas)",
+     "antes": "0,0242–0,0245",
+     "valor": "0,0183–0,0189",
+     "n": "5+5 alternando, carga 3–6",
+     "fuente": "esceptico-1/out/ubench.txt"
+    },
+    {
+     "que": "npcLife.test.ts solo",
+     "valor": "50,52 / 50,64 / 50,45 s",
+     "n": "3",
+     "fuente": "esceptico-1/out/v-tree.txt"
+    },
+    {
+     "que": "Recorridos con traza distinta de base (plan real canónico / semilla 7 / plan abierto)",
+     "antes": "d806c65: 0/288 en los tres",
+     "valor": "86de8fe: 91/288, 119/288 y 66/288; solo el arreglo 1: 78, 89 y 50; solo G: 59, 65 y 37",
+     "n": "288 × 2400 fotogramas cada uno",
+     "fuente": "esceptico-1/out/tr-real.log y tr-open.log"
+    },
+    {
+     "que": "Grupo a cuadro sin que se mueva ningún miembro: máximo y recorridos >10 s (plan real canónico)",
+     "antes": "base: 7,7 s, 0",
+     "valor": "árbol: 84,7 s, 12 (solo G: 87,0 s, 13; G con tope ingenuo: 7,7 s, 0, pero falla el test de G)",
+     "n": "288 × 7200 fotogramas",
+     "fuente": "esceptico-1/out/met2-planx-*.txt"
+    },
+    {
+     "que": "Lo mismo con el plan real de semilla 7",
+     "antes": "18,8 s, 2",
+     "valor": "31,2 s, 7",
+     "n": "288 × 7200",
+     "fuente": "esceptico-1/out/met2-planx_seed_7-*.txt"
+    },
+    {
+     "que": "Vista de inicio de Tokio: cargas con un niño al que solo se le ve la cabeza (rayo a la gorra libre; a la cintura y los pies tapado por veg-corridor)",
+     "antes": "base: 3 de 6",
+     "valor": "árbol: 3 de 7",
+     "n": "13 cargas de 40 s",
+     "fuente": "esceptico-1/out/f-base-*.json y f-tree-*.json"
+    },
+    {
+     "que": "Mutantes muertos",
+     "valor": "23/27 (vivos: platCapClears, binsearchOff1 y adultCloserPrefilter, estos dos equivalentes, y kidCloserNow, que no cambia la traza: 0/288)",
+     "fuente": "esceptico-1/mut/summary.txt y mut/*.json"
+    }
+   ]
+  },
+  "revisionFinal": {
+   "veredicto": "integrar con arreglos",
+   "resumen": "I could not prove that 2f4dd5d broke anything I tested. Identity holds. The street plan matches base eb38a2b in all 30 fields in all 12 configurations I loaded in the browser: 4 seeds, each with the fuses on, kids=off and npclife=off. The plan covers the whole ring, so all 30 stations. The optimisation commit d806c65 gives a buffer trace identical to base in 4×288 runs: canonical real plan, seed-7 real plan, open plan, and life/kids off. Every behaviour change comes from 86de8fe (the two mill fixes) plus 5 runs from 2f4dd5d. Against base, 91/288 runs change on the canonical plan, 119/288 on seed 7 (not declared) and 66/288 on the open plan. With life and kids off, 0 runs change, and the fixture test passes. checkWorld is identical in all four seasons. npm test passes 1184/1184 in 54.7 s; tsc and build are OK. npcLife.test.ts takes 49.3–49.7 s (n=3), and no test was removed, only two renamed. Of 55 mutants, 49 die. All the T mutants from the brief die, and so do the new ones: groupHeld, millHeld never set, millHeld never cleared, kidCloserNow, kidNzero, runTakenOff and sortLow. One real gap is left. The new veil optimisation (inARow) loses its right-hand scan without any test failing. In the browser that mutant relaxes the real plan's veil: 1096→1030 veiled spots, 75 walkways change. That is contract 7 without a test guarding it. Cost: plan 248.6→179.4 ms (median, n=6 per tree, alternating, under load from system daemons). That is better but still above the 140 ms target. Per-frame update is −36 % in node. G improves with the real plans: longest end wait 27.8 s and 26.9 s, against 61.0 s and 61.9 s in base. F is by design: walkway 973 has no link in 7 of 7 loads. The heads showing over veg-corridor at Tokyo's start were already there with the same plan and are not new.",
+   "hallazgos": [
+    {
+     "titulo": "The new veil optimisation (inARow) loses its right-hand scan and no test notices, yet the real plan's veil relaxes",
+     "gravedad": "menor",
+     "donde": "src/game/streetLife.ts, planStreetSpots → inARow (the line `for (let k = m + 1; n < R && k < probeN && probeAt(k) & bit; k++) n++`)",
+     "evidencia": "Mutant inARowNeighbourR (that line deleted): streetLife.test.ts and npcLife.test.ts both pass (esceptico-2/mut/inARowNeighbourR.json). Served in the browser (?canon&capture), its plan differs from 2f4dd5d's in veil, kidLo, kidHi, linkRun, linkEnd and linkSpot (out/pd-mR.json against out/pd-tree.json). Veiled spots go from 1096 to 1030, children's spots from 5665 to 5732, and 75 walkways change (out/pf-mR.json, out/pf-tree.json). With veilRun = 2, a run of exactly 2 probes whose first probe has index ≡ 1 mod 2 is only found by the right-hand scan. The current code is correct (plan identical to base in the 12 configurations), but contract 7 has no node test guarding this optimisation.",
+     "arreglo": "In test/support/veilWorld.ts or streetLife.test.ts, add a property test: random bit strings, inARow checked against the linear scan (alongW/alongF from eb38a2b). Or add a veilWorld case with a low box exactly veilRun probes wide that starts on an odd index, asserting it is veiled. Re-run the mutant: it must die."
+    },
+    {
+     "titulo": "The behaviour change against base is larger with seed 7 than declared",
+     "gravedad": "declarar",
+     "donde": "86de8fe (forced step looks before millRoom; G guard) + 2f4dd5d (groupHeld)",
+     "evidencia": "My trace, 288 runs × 2400 frames: canonical 91/288, seed 7 119/288, open plan 66/288, life/kids off 0/288. Split for the canonical plan: forceNearOrder alone 54/288, G alone 78/288. For seed 7: 65 and 89 (out/tr-summary.txt). The engineer only reports the canonical 91/288.",
+     "arreglo": "Put in the integrator's notes that, against base, 32–41 % of runs with the real plan change, by design of the two mill fixes."
+    },
+    {
+     "titulo": "P and V above the preferred target",
+     "gravedad": "declarar",
+     "donde": "planStreetSpots; test/npcLife.test.ts",
+     "evidencia": "Street plan in the browser (data-street-night.street): base 5400 243.9–251.4 ms (median 248.6), tree 177.6–190.3 ms (median 179.4); n=6 each, alternating order; load 8.3–9.7, from mediaanalysisd and backupd (out/p-times.txt, out/p.up). Target ≤140 ms not met. npcLife.test.ts: 49.28/49.49/49.59 s, load 1.9–2.6 (out/v-tree-*.txt). Within ≤60 s, not within ≤40 s.",
+     "arreglo": "Already declared. If P is chased later, the rest is in the veil and in grid (70–90 ms, outside the street's own figure)."
+    },
+    {
+     "titulo": "Heads showing over veg-corridor at Tokyo's start (contract 7), from before this round",
+     "gravedad": "declarar",
+     "donde": "Tokyo 7:30 stopped, walkway of 5 spots at about 62 u (kidLo 0, kidHi 4, veil 0)",
+     "evidencia": "Rays from the camera, with the cap clear and both waist and feet hidden: tree 3 of 7 loads (1, 35 and 29 samples), base 5400 1 of 6 (33). Waist hit on veg-corridor-0 at y≈0.49, feet at y≈0.19 (out/f-summary.txt, out/f-5453-5.json). The plan is identical to base, so this round did not cause it.",
+     "arreglo": "Its own round: why the veil does not count veg-corridor-0 there (veilRun, or the eye positions it samples)."
+    },
+    {
+     "titulo": "Mutants that survive because they are equivalent or unreachable",
+     "gravedad": "menor",
+     "donde": "streetLife.ts: spawn (millHeld=0), crossHold (adults), lowAcrossBoth (binary search), platCapClears",
+     "evidencia": "millHeldSpawnKeep survives. It is redundant: release and restAtEnd already clear millHeld before a slot is reused. adultsAllSlots survives: it is equivalent by design, being only an optimisation, and the trace is identical. binsearchOff1 differs only on exact float ties. platCapClears is unreachable, as declared.",
+     "arreglo": "Either nothing, or drop the redundant millHeld reset in spawn."
+    }
+   ],
+   "comprobado": [
+    "Plan field by field (30 fields, FNV hash of each typed array) between base eb38a2b and tree 2f4dd5d, in the browser: canon, seed calle-a, yamanote-b and 7, each with fuses on, kids=off and npclife=off. 12/12 identical (esceptico-2/out/pd-*.json)",
+    "Buffer trace frame by frame. 12 stations × 6 hours × stopped and at 30 km/h × 2 seeds = 288 runs × 2400 frames, for four plan sets. base→d806c65: 0 divergent in all four. 86de8fe→2f4dd5d: 5/288 canonical, 0 with seed 7 and with the open plan (out/tr-summary.txt)",
+    "npclife=off&kids=off: trace identical to base (0/288), and the streetLife-5d231f7 fixture test passes in npm test",
+    "checkWorld at http://localhost:5453/?canon&capture&checkWorld identical to the reference in all 4 seasons, semantic and structural; the same on 5400 (out/wc-5453.json, out/wc-5400.json)",
+    "Zero allocations in the new update code (groupHeld, adultCloser with adultScratch, kidCloser with kidScratch, runTaken; everything allocated in the constructor). The source test passes",
+    "One walkway per group: runTakenOff dies (4 tests); trace identical base→d806c65",
+    "No new dice: the plan is identical",
+    "55 mutants against both street suites: 49 killed, 5 alive (platCapClears, binsearchOff1, inARowNeighbourR, millHeldSpawnKeep, adultsAllSlots), and 1 old mutant no longer applies because 2f4dd5d rewrote that guard (restWaitOver, replaced by restWaitOverNow) (esceptico-2/mut/*.json, out/mut-summary.txt)",
+    "No test lost: base has 51+25 tests, the tree 57+27; the only base titles missing are two renamed",
+    "V: npcLife.test.ts 49.3/49.5/49.7 s, 57/57 (n=3, load 1.9–2.6)",
+    "npm test 1184/1184 in 54.7 s; npx tsc --noEmit OK; npm run build OK",
+    "U, node: engineer's bench (test plan, 18 scenarios × 1800 frames) gives base 0.0362–0.0365 against tree 0.0230–0.0234 ms per frame; my trace bench (canonical real plan, 96 runs) gives base 0.0264–0.0270 against tree 0.0208–0.0209 ms per frame. n=5 alternating, load 2.3–3.2 (out/u-bench.txt). d806c65 gives the same as the tree",
+    "P in the browser: median plan 248.6 ms base against 179.4 ms tree, n=6 each, alternating",
+    "F: 7 loads of Tokyo 7:30 for 40 s on the tree. The group on walkway 973 (linkRun −1) never set off; its largest net move was 0.21–1.0 u (out/f-summary.txt)",
+    "G with the real plans (96 runs × 7200 frames, measured with a copy of the engineer's gwait.ts changed to load a plan): tree canonical n=140, median 15.6 s, p90 26.0 s, max 27.8 s; tree seed 7 n=117, max 26.9 s. Base: max 61.0 s and 61.9 s, with 9 and 17 waits over 34 s (out/gw-*.txt). The code comment's figure (max 41.1 s, open plan) holds",
+    "Processes: my vite on 5453 is stopped and nothing is listening on 5453 or 9805–9808. No Chrome of mine is left. 5400 was only loaded read-only; 5403 was not touched"
+   ],
+   "noComprobado": [
+    "Plan cost in node: I only measured it in the browser",
+    "I did not use node --cpu-prof: the U gain is measured, not attributed function by function",
+    "Contract 7 zone by zone between base and tree: I did not count it separately, because the plan (veil, kidLo, kidHi) is byte-identical",
+    "That no child is out at night: I did not measure it separately; the trace at 21 h is identical base→d806c65, and the mill changes do not touch spawning",
+    "F at other hours or starting stations"
+   ],
+   "medidas": [
+    {
+     "que": "Street plan in the browser (data-street-night.street, canonical)",
+     "antes": "base 5400: 243.9, 249.4, 250.1, 247.8, 245.5, 251.4 ms (median 248.6)",
+     "valor": "tree 5453: 178.5, 180.6, 178.8, 179.9, 190.3, 177.6 ms (median 179.4)",
+     "n": "6+6 alternating, load 8.3→9.7 (system daemons)",
+     "fuente": "esceptico-2/out/p-times.txt, p.up"
+    },
+    {
+     "que": "update() ms per frame, node, test plan (bench.ts)",
+     "antes": "base 0.0362–0.0365",
+     "valor": "tree 0.0230–0.0234 (d806c65 0.0230–0.0231)",
+     "n": "5 alternating",
+     "fuente": "esceptico-2/out/u-bench.txt (load 2.3–3.2)"
+    },
+    {
+     "que": "update() ms per frame, node, canonical real plan (trace bench, 96 runs × 2400)",
+     "antes": "base 0.0264–0.0270",
+     "valor": "tree 0.0208–0.0209",
+     "n": "5 alternating",
+     "fuente": "esceptico-2/out/u-bench.txt"
+    },
+    {
+     "que": "npcLife.test.ts alone",
+     "valor": "49.28 / 49.49 / 49.59 s, 57/57",
+     "n": "3",
+     "fuente": "esceptico-2/out/v-tree-{1,2,3}.txt (load 1.9–2.6)"
+    },
+    {
+     "que": "Trace runs that differ from base",
+     "valor": "d806c65: 0/288 in all four sets; tree: 91/288 canonical, 119/288 seed 7, 66/288 open, 0/288 off",
+     "n": "288 × 2400 per set",
+     "fuente": "esceptico-2/out/tr-summary.txt"
+    },
+    {
+     "que": "Mutants",
+     "valor": "49 killed, 5 alive (platCapClears, binsearchOff1, inARowNeighbourR, millHeldSpawnKeep, adultsAllSlots), 1 no longer applies",
+     "n": "55",
+     "fuente": "esceptico-2/out/mut-summary.txt, esceptico-2/mut/*.json"
+    },
+    {
+     "que": "Real veil with the inARowNeighbourR mutant",
+     "antes": "tree: 1096 veiled spots, 5665 children's spots",
+     "valor": "mutant: 1030 veiled, 5732 children's spots, 75 walkways changed",
+     "n": "1 load each",
+     "fuente": "esceptico-2/out/pf-tree.json, pf-mR.json"
+    },
+    {
+     "que": "Wait at the end of a walkway (real plan)",
+     "antes": "base: canonical n=109, median 21.7, p90 29.9, max 61.0 s; seed 7 n=86, max 61.9 s",
+     "valor": "tree: canonical n=140, median 15.6, p90 26.0, max 27.8 s; seed 7 n=117, max 26.9 s",
+     "n": "96 runs × 7200 frames",
+     "fuente": "esceptico-2/out/gw-*.txt"
+    },
+    {
+     "que": "F, Tokyo 7:30 stopped, 40 s",
+     "antes": "base: group 973 set off 0/6; head-only loads 1/6",
+     "valor": "tree: group 973 set off 0/7 (net ≤1.0 u); head-only loads 3/7 (veg-corridor-0, same plan as base)",
+     "n": "7 + 6 loads",
+     "fuente": "esceptico-2/out/f-summary.txt"
+    },
+    {
+     "que": "npm test",
+     "valor": "1184/1184, 54.7 s",
+     "n": "1",
+     "fuente": "esceptico-2/out/npmtest.txt"
+    }
+   ]
+  }
+ },
+ "integracion": {
+  "arbol": "2413d75",
+  "testQueFaltaba": "probesInARow (856d3a8): el mutante del escéptico (sin la vuelta a la derecha) falla ahora en test/streetLife.test.ts; con él mueren 50 de 55 mutantes",
+  "planIdentico": "30 campos (hash FNV de cada array tipado) en 12 configuraciones (semilla por defecto, calle-a, yamanote-b, 7 × fusibles encendidos, kids=off, npclife=off), el árbol integrado servido en localhost:5400 contra las referencias del escéptico para eb38a2b y para 2f4dd5d: 24 de 24 comparaciones idénticas",
+  "npmTest": "1186 de 1186, duration_ms 54559 (58,2 s de pared)",
+  "tsc": "limpio",
+  "build": "correcto",
+  "huellaDelMundo": "idéntica a la referencia en las cuatro estaciones del año, semántico y estructural (spring d828c361/f245ae62, summer 3cfe20f8/b068acbc, autumn 7f43edff/36bb4ec7, winter bd9dbb62/1d4d64f9)"
+ }
+}

@@ -1,0 +1,2402 @@
+{
+ "que": "Coste de la entrega «personajes 2D» (integrado 2413d75, servido en localhost:5400) contra el árbol PUBLICADO (3e39ec6, localhost:5403, worktree pub-5d231f7), servidos a la vez; parejas alternando el orden (AGENTS.md, regla 12 de 0.2.4).",
+ "fecha": "2026-12-10",
+ "integrado": "2413d75",
+ "publicado": "3e39ec6",
+ "metodo": {
+  "comun": "Un único chrome-headless-shell (Playwright 1228) por CDP con --mute-audio, --use-angle=metal, ventana 800×370 a DPR 1; cada pasada en una pestaña NUEVA (Target.createTarget) tras Storage.clearDataForOrigin; URL ?canon&capture; orden P-I en rondas pares e I-P en impares. Guiones en tools/ (run.mjs, common.js, gpu_noon.js, gpu_night.js, gpu_arr.js, cpu.js, boot.js, agg.py); crudos en raw/<serie>/rN-<P|I|Ioff>.json.",
+  "gpuMediodia": "__table(): cabina, 13:00, 11 estaciones (tokyo, takayama, fukuoka, kamakura, kiyomizu, dotonbori, nagoya, nara, nishiki, susukino, enoshima), 9 muestras por pose (gpuMs = la muestra más rápida, src/dev/measure.ts); suma de gpuMs de las 11 poses; 8 parejas.",
+  "gpuNoche": "__table(): cabina, 22:00, 6 paradas de ciudad (dotonbori, nagoya, susukino, tokyo, hiroshima, kawasaki), 15 muestras por pose; suma de gpuMs; 8 parejas.",
+  "gpuLlegada": "__table() no admite distancia, así que se usa el mismo medidor (__measure, measureFrame) con __pose({station, distance: 40 y 55, camera: cab, hour: 8, hud: false}) en tokyo, nagoya, susukino, dotonbori, hiroshima y takayama (12 poses); una primera pasada pose+__advance(60) por todas para enlazar programas (como hace __table), y en la segunda __pose + __advance(300) (5 s de vida con la hora congelada a las 8:00) + __measure({samples: 15}); suma de gpuMs de las 12 poses; 8 parejas. Se anota cuántas personas presentes (modo≠2) caen dentro del frustum (sin oclusión: solo contexto de que los sprites están en el cuadro).",
+  "cpu": "Passengers.update envuelto en la página (performance.now antes/después); por pose __pose({station, hour, camera: cab}) y 600 × __advance(1) (step de 1/60 s + dibujo), tiempo de pared de cada __advance; 9 poses; 6 pasadas por árbol alternando. ATENCIÓN: la página no está aislada (crossOriginIsolated=false) y performance.now tiene una resolución de 0,1 ms: la media por frame (µs) es la cifra útil; mediana, p99 y máximo por frame salen cuantizados a 100 µs y el frame del arnés a 0,1 ms.",
+  "arranque": "(await import('/src/game/buildTimes.ts')).buildTimes() 2 s después de tener el arnés, y data-street-night → ms; 6 rondas rotando P, I, I con &npclife=off&kids=off."
+ },
+ "gpuMediodia": {
+  "pasadas": 8,
+  "orden": [
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P"
+  ],
+  "publicadoSumaMs": [
+   6.752,
+   6.708,
+   6.586,
+   6.447,
+   6.707,
+   6.562,
+   6.695,
+   6.786
+  ],
+  "integradoSumaMs": [
+   6.473,
+   6.549,
+   6.716,
+   6.716,
+   6.726,
+   6.543,
+   6.565,
+   6.723
+  ],
+  "diferenciaPorPareja%": [
+   -4.13,
+   -2.37,
+   1.97,
+   4.17,
+   0.28,
+   -0.29,
+   -1.94,
+   -0.93
+  ],
+  "medianaDiferencia%": -0.61,
+  "integradoMasCaroEn": "3 de 8 parejas",
+  "medianaPublicadoMs": 6.701,
+  "medianaIntegradoMs": 6.64,
+  "dispersionPublicado": {
+   "min": 6.447,
+   "max": 6.786,
+   "mediana": 6.701,
+   "rangoRelativo%": 5.1,
+   "desvTipicaRelativa%": 1.6
+  },
+  "dispersionIntegrado": {
+   "min": 6.473,
+   "max": 6.726,
+   "mediana": 6.64,
+   "rangoRelativo%": 3.8,
+   "desvTipicaRelativa%": 1.5
+  },
+  "porPose": {
+   "tokyo-cab-1300": {
+    "publicadoMedianaMs": 0.738,
+    "integradoMedianaMs": 0.631,
+    "diferenciaMedianas%": -14.6
+   },
+   "takayama-cab-1300": {
+    "publicadoMedianaMs": 0.615,
+    "integradoMedianaMs": 0.618,
+    "diferenciaMedianas%": 0.4
+   },
+   "fukuoka-cab-1300": {
+    "publicadoMedianaMs": 0.589,
+    "integradoMedianaMs": 0.591,
+    "diferenciaMedianas%": 0.3
+   },
+   "kamakura-cab-1300": {
+    "publicadoMedianaMs": 0.616,
+    "integradoMedianaMs": 0.611,
+    "diferenciaMedianas%": -0.9
+   },
+   "kiyomizu-cab-1300": {
+    "publicadoMedianaMs": 0.607,
+    "integradoMedianaMs": 0.609,
+    "diferenciaMedianas%": 0.2
+   },
+   "dotonbori-cab-1300": {
+    "publicadoMedianaMs": 0.565,
+    "integradoMedianaMs": 0.562,
+    "diferenciaMedianas%": -0.4
+   },
+   "nagoya-cab-1300": {
+    "publicadoMedianaMs": 0.602,
+    "integradoMedianaMs": 0.599,
+    "diferenciaMedianas%": -0.5
+   },
+   "nara-cab-1300": {
+    "publicadoMedianaMs": 0.59,
+    "integradoMedianaMs": 0.587,
+    "diferenciaMedianas%": -0.6
+   },
+   "nishiki-cab-1300": {
+    "publicadoMedianaMs": 0.59,
+    "integradoMedianaMs": 0.588,
+    "diferenciaMedianas%": -0.3
+   },
+   "susukino-cab-1300": {
+    "publicadoMedianaMs": 0.601,
+    "integradoMedianaMs": 0.601,
+    "diferenciaMedianas%": -0.1
+   },
+   "enoshima-cab-1300": {
+    "publicadoMedianaMs": 0.607,
+    "integradoMedianaMs": 0.603,
+    "diferenciaMedianas%": -0.7
+   }
+  },
+  "drawsYTriangulosPorPose": {
+   "tokyo-cab-1300": {
+    "publicado": [
+     133,
+     405162
+    ],
+    "integrado": [
+     133,
+     405222
+    ]
+   },
+   "takayama-cab-1300": {
+    "publicado": [
+     151,
+     387908
+    ],
+    "integrado": [
+     151,
+     387968
+    ]
+   },
+   "fukuoka-cab-1300": {
+    "publicado": [
+     124,
+     362706
+    ],
+    "integrado": [
+     124,
+     362766
+    ]
+   },
+   "kamakura-cab-1300": {
+    "publicado": [
+     158,
+     406796
+    ],
+    "integrado": [
+     158,
+     406856
+    ]
+   },
+   "kiyomizu-cab-1300": {
+    "publicado": [
+     168,
+     396624
+    ],
+    "integrado": [
+     168,
+     396684
+    ]
+   },
+   "dotonbori-cab-1300": {
+    "publicado": [
+     146,
+     367498
+    ],
+    "integrado": [
+     146,
+     367558
+    ]
+   },
+   "nagoya-cab-1300": {
+    "publicado": [
+     154,
+     365762
+    ],
+    "integrado": [
+     154,
+     365822
+    ]
+   },
+   "nara-cab-1300": {
+    "publicado": [
+     136,
+     378780
+    ],
+    "integrado": [
+     130,
+     374212
+    ]
+   },
+   "nishiki-cab-1300": {
+    "publicado": [
+     132,
+     388864
+    ],
+    "integrado": [
+     132,
+     388924
+    ]
+   },
+   "susukino-cab-1300": {
+    "publicado": [
+     137,
+     413144
+    ],
+    "integrado": [
+     137,
+     413204
+    ]
+   },
+   "enoshima-cab-1300": {
+    "publicado": [
+     155,
+     387558
+    ],
+    "integrado": [
+     155,
+     387618
+    ]
+   }
+  }
+ },
+ "gpuNoche": {
+  "pasadas": 8,
+  "orden": [
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P"
+  ],
+  "publicadoSumaMs": [
+   3.164,
+   3.13,
+   3.126,
+   3.291,
+   3.266,
+   3.047,
+   3.125,
+   3.198
+  ],
+  "integradoSumaMs": [
+   3.187,
+   3.122,
+   3.164,
+   3.185,
+   3.209,
+   3.2,
+   3.097,
+   3.123
+  ],
+  "diferenciaPorPareja%": [
+   0.73,
+   -0.26,
+   1.22,
+   -3.22,
+   -1.75,
+   5.02,
+   -0.9,
+   -2.35
+  ],
+  "medianaDiferencia%": -0.58,
+  "integradoMasCaroEn": "3 de 8 parejas",
+  "medianaPublicadoMs": 3.147,
+  "medianaIntegradoMs": 3.175,
+  "dispersionPublicado": {
+   "min": 3.047,
+   "max": 3.291,
+   "mediana": 3.147,
+   "rangoRelativo%": 7.8,
+   "desvTipicaRelativa%": 2.4
+  },
+  "dispersionIntegrado": {
+   "min": 3.097,
+   "max": 3.209,
+   "mediana": 3.175,
+   "rangoRelativo%": 3.5,
+   "desvTipicaRelativa%": 1.2
+  },
+  "porPose": {
+   "dotonbori-cab-2200": {
+    "publicadoMedianaMs": 0.549,
+    "integradoMedianaMs": 0.581,
+    "diferenciaMedianas%": 5.7
+   },
+   "nagoya-cab-2200": {
+    "publicadoMedianaMs": 0.537,
+    "integradoMedianaMs": 0.537,
+    "diferenciaMedianas%": 0.0
+   },
+   "susukino-cab-2200": {
+    "publicadoMedianaMs": 0.524,
+    "integradoMedianaMs": 0.523,
+    "diferenciaMedianas%": -0.3
+   },
+   "tokyo-cab-2200": {
+    "publicadoMedianaMs": 0.496,
+    "integradoMedianaMs": 0.498,
+    "diferenciaMedianas%": 0.4
+   },
+   "hiroshima-cab-2200": {
+    "publicadoMedianaMs": 0.49,
+    "integradoMedianaMs": 0.491,
+    "diferenciaMedianas%": 0.3
+   },
+   "kawasaki-cab-2200": {
+    "publicadoMedianaMs": 0.548,
+    "integradoMedianaMs": 0.54,
+    "diferenciaMedianas%": -1.6
+   }
+  },
+  "drawsYTriangulosPorPose": {
+   "dotonbori-cab-2200": {
+    "publicado": [
+     135,
+     315190
+    ],
+    "integrado": [
+     135,
+     315250
+    ]
+   },
+   "nagoya-cab-2200": {
+    "publicado": [
+     142,
+     315438
+    ],
+    "integrado": [
+     142,
+     315498
+    ]
+   },
+   "susukino-cab-2200": {
+    "publicado": [
+     125,
+     361888
+    ],
+    "integrado": [
+     125,
+     361948
+    ]
+   },
+   "tokyo-cab-2200": {
+    "publicado": [
+     125,
+     355590
+    ],
+    "integrado": [
+     125,
+     355650
+    ]
+   },
+   "hiroshima-cab-2200": {
+    "publicado": [
+     142,
+     314580
+    ],
+    "integrado": [
+     142,
+     314640
+    ]
+   },
+   "kawasaki-cab-2200": {
+    "publicado": [
+     148,
+     353182
+    ],
+    "integrado": [
+     148,
+     353242
+    ]
+   }
+  }
+ },
+ "gpuLlegada": {
+  "pasadas": 8,
+  "orden": [
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P",
+   "P-I",
+   "I-P"
+  ],
+  "publicadoSumaMs": [
+   6.844,
+   7.028,
+   6.87,
+   7.002,
+   7.112,
+   7.044,
+   7.067,
+   7.046
+  ],
+  "integradoSumaMs": [
+   7.074,
+   6.888,
+   6.873,
+   7.039,
+   7.05,
+   6.827,
+   6.951,
+   6.99
+  ],
+  "diferenciaPorPareja%": [
+   3.36,
+   -1.99,
+   0.04,
+   0.53,
+   -0.87,
+   -3.08,
+   -1.64,
+   -0.79
+  ],
+  "medianaDiferencia%": -0.83,
+  "integradoMasCaroEn": "3 de 8 parejas",
+  "medianaPublicadoMs": 7.036,
+  "medianaIntegradoMs": 6.971,
+  "dispersionPublicado": {
+   "min": 6.844,
+   "max": 7.112,
+   "mediana": 7.036,
+   "rangoRelativo%": 3.8,
+   "desvTipicaRelativa%": 1.3
+  },
+  "dispersionIntegrado": {
+   "min": 6.827,
+   "max": 7.074,
+   "mediana": 6.971,
+   "rangoRelativo%": 3.5,
+   "desvTipicaRelativa%": 1.2
+  },
+  "porPose": {
+   "tokyo-40": {
+    "publicadoMedianaMs": 0.768,
+    "integradoMedianaMs": 0.659,
+    "diferenciaMedianas%": -14.2
+   },
+   "tokyo-55": {
+    "publicadoMedianaMs": 0.575,
+    "integradoMedianaMs": 0.582,
+    "diferenciaMedianas%": 1.2
+   },
+   "nagoya-40": {
+    "publicadoMedianaMs": 0.567,
+    "integradoMedianaMs": 0.567,
+    "diferenciaMedianas%": -0.1
+   },
+   "nagoya-55": {
+    "publicadoMedianaMs": 0.558,
+    "integradoMedianaMs": 0.562,
+    "diferenciaMedianas%": 0.8
+   },
+   "susukino-40": {
+    "publicadoMedianaMs": 0.565,
+    "integradoMedianaMs": 0.563,
+    "diferenciaMedianas%": -0.4
+   },
+   "susukino-55": {
+    "publicadoMedianaMs": 0.568,
+    "integradoMedianaMs": 0.567,
+    "diferenciaMedianas%": -0.1
+   },
+   "dotonbori-40": {
+    "publicadoMedianaMs": 0.528,
+    "integradoMedianaMs": 0.522,
+    "diferenciaMedianas%": -1.0
+   },
+   "dotonbori-55": {
+    "publicadoMedianaMs": 0.518,
+    "integradoMedianaMs": 0.523,
+    "diferenciaMedianas%": 0.9
+   },
+   "hiroshima-40": {
+    "publicadoMedianaMs": 0.58,
+    "integradoMedianaMs": 0.584,
+    "diferenciaMedianas%": 0.7
+   },
+   "hiroshima-55": {
+    "publicadoMedianaMs": 0.585,
+    "integradoMedianaMs": 0.575,
+    "diferenciaMedianas%": -1.9
+   },
+   "takayama-40": {
+    "publicadoMedianaMs": 0.613,
+    "integradoMedianaMs": 0.613,
+    "diferenciaMedianas%": 0.0
+   },
+   "takayama-55": {
+    "publicadoMedianaMs": 0.623,
+    "integradoMedianaMs": 0.632,
+    "diferenciaMedianas%": 1.4
+   }
+  },
+  "drawsYTriangulosPorPose": {
+   "tokyo-40": {
+    "publicado": [
+     132,
+     407016
+    ],
+    "integrado": [
+     132,
+     407076
+    ]
+   },
+   "tokyo-55": {
+    "publicado": [
+     132,
+     407016
+    ],
+    "integrado": [
+     132,
+     407076
+    ]
+   },
+   "nagoya-40": {
+    "publicado": [
+     144,
+     364542
+    ],
+    "integrado": [
+     144,
+     364602
+    ]
+   },
+   "nagoya-55": {
+    "publicado": [
+     144,
+     364542
+    ],
+    "integrado": [
+     144,
+     364602
+    ]
+   },
+   "susukino-40": {
+    "publicado": [
+     134,
+     389698
+    ],
+    "integrado": [
+     128,
+     385130
+    ]
+   },
+   "susukino-55": {
+    "publicado": [
+     134,
+     389698
+    ],
+    "integrado": [
+     128,
+     385130
+    ]
+   },
+   "dotonbori-40": {
+    "publicado": [
+     142,
+     362972
+    ],
+    "integrado": [
+     142,
+     363032
+    ]
+   },
+   "dotonbori-55": {
+    "publicado": [
+     142,
+     362972
+    ],
+    "integrado": [
+     142,
+     363032
+    ]
+   },
+   "hiroshima-40": {
+    "publicado": [
+     149,
+     363908
+    ],
+    "integrado": [
+     149,
+     363968
+    ]
+   },
+   "hiroshima-55": {
+    "publicado": [
+     150,
+     365780
+    ],
+    "integrado": [
+     150,
+     365840
+    ]
+   },
+   "takayama-40": {
+    "publicado": [
+     146,
+     381870
+    ],
+    "integrado": [
+     146,
+     381930
+    ]
+   },
+   "takayama-55": {
+    "publicado": [
+     145,
+     378426
+    ],
+    "integrado": [
+     145,
+     378486
+    ]
+   }
+  },
+  "personasEnFrustumMediana": {
+   "tokyo-40": {
+    "publicado": 60.0,
+    "integrado": 92.5
+   },
+   "tokyo-55": {
+    "publicado": 60.5,
+    "integrado": 103.5
+   },
+   "nagoya-40": {
+    "publicado": 78.5,
+    "integrado": 100.0
+   },
+   "nagoya-55": {
+    "publicado": 74.5,
+    "integrado": 97.0
+   },
+   "susukino-40": {
+    "publicado": 64.5,
+    "integrado": 71.0
+   },
+   "susukino-55": {
+    "publicado": 64.0,
+    "integrado": 70.0
+   },
+   "dotonbori-40": {
+    "publicado": 97.0,
+    "integrado": 108.5
+   },
+   "dotonbori-55": {
+    "publicado": 96.0,
+    "integrado": 109.0
+   },
+   "hiroshima-40": {
+    "publicado": 75.0,
+    "integrado": 82.0
+   },
+   "hiroshima-55": {
+    "publicado": 74.0,
+    "integrado": 84.0
+   },
+   "takayama-40": {
+    "publicado": 48.0,
+    "integrado": 61.0
+   },
+   "takayama-55": {
+    "publicado": 49.0,
+    "integrado": 64.0
+   }
+  }
+ },
+ "cpu": {
+  "pasadas": 6,
+  "framesPorPose": 600,
+  "porPose": {
+   "nagoya-8": {
+    "publicado": {
+     "mediaPorFrameUs_porPasada": [
+      16.3,
+      14.2,
+      12.8,
+      12.8,
+      16.5,
+      16.0
+     ],
+     "mediaPorFrameUs_mediana": 15.1,
+     "p99Us_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "maxUs_porPasada": [
+      200,
+      200,
+      200,
+      100,
+      800,
+      200
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7
+     ],
+     "frameArnesMedianaMs": 0.7,
+     "frameArnesP99Ms_mediana": 1.3,
+     "personasPresentesYEnFrustum": [
+      [
+       262,
+       114
+      ],
+      [
+       256,
+       114
+      ],
+      [
+       261,
+       121
+      ],
+      [
+       262,
+       119
+      ],
+      [
+       267,
+       122
+      ],
+      [
+       258,
+       112
+      ]
+     ]
+    },
+    "integrado": {
+     "mediaPorFrameUs_porPasada": [
+      37.7,
+      40.3,
+      40.5,
+      29.8,
+      33.2,
+      36.7
+     ],
+     "mediaPorFrameUs_mediana": 37.2,
+     "p99Us_porPasada": [
+      200,
+      200,
+      200,
+      100,
+      200,
+      100
+     ],
+     "maxUs_porPasada": [
+      700,
+      200,
+      200,
+      200,
+      200,
+      200
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7
+     ],
+     "frameArnesMedianaMs": 0.7,
+     "frameArnesP99Ms_mediana": 1.3,
+     "personasPresentesYEnFrustum": [
+      [
+       275,
+       167
+      ],
+      [
+       271,
+       159
+      ],
+      [
+       274,
+       169
+      ],
+      [
+       277,
+       169
+      ],
+      [
+       267,
+       163
+      ],
+      [
+       281,
+       167
+      ]
+     ]
+    },
+    "diferenciaPorPareja%": [
+     130.6,
+     184.7,
+     215.6,
+     132.5,
+     101.0,
+     129.2
+    ],
+    "integradoMasCaroEn": "6 de 6 parejas"
+   },
+   "nagoya-13": {
+    "publicado": {
+     "mediaPorFrameUs_porPasada": [
+      10.7,
+      11.7,
+      10.7,
+      9.2,
+      11.7,
+      12.0
+     ],
+     "mediaPorFrameUs_mediana": 11.2,
+     "p99Us_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "maxUs_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      300,
+      200
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.7,
+      0.6,
+      0.7,
+      0.6,
+      0.7,
+      0.6
+     ],
+     "frameArnesMedianaMs": 0.65,
+     "frameArnesP99Ms_mediana": 1.1,
+     "personasPresentesYEnFrustum": [
+      [
+       218,
+       99
+      ],
+      [
+       214,
+       101
+      ],
+      [
+       213,
+       105
+      ],
+      [
+       220,
+       106
+      ],
+      [
+       219,
+       108
+      ],
+      [
+       213,
+       97
+      ]
+     ]
+    },
+    "integrado": {
+     "mediaPorFrameUs_porPasada": [
+      23.7,
+      25.5,
+      28.0,
+      21.7,
+      28.8,
+      23.0
+     ],
+     "mediaPorFrameUs_mediana": 24.6,
+     "p99Us_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      200,
+      100
+     ],
+     "maxUs_porPasada": [
+      200,
+      200,
+      200,
+      200,
+      400,
+      200
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.6,
+      0.6,
+      0.7,
+      0.7,
+      0.7,
+      0.6
+     ],
+     "frameArnesMedianaMs": 0.65,
+     "frameArnesP99Ms_mediana": 1.2,
+     "personasPresentesYEnFrustum": [
+      [
+       234,
+       153
+      ],
+      [
+       231,
+       149
+      ],
+      [
+       227,
+       154
+      ],
+      [
+       232,
+       154
+      ],
+      [
+       223,
+       148
+      ],
+      [
+       236,
+       151
+      ]
+     ]
+    },
+    "diferenciaPorPareja%": [
+     121.9,
+     118.6,
+     162.5,
+     136.4,
+     147.1,
+     91.7
+    ],
+    "integradoMasCaroEn": "6 de 6 parejas"
+   },
+   "tokyo-8": {
+    "publicado": {
+     "mediaPorFrameUs_porPasada": [
+      9.0,
+      8.5,
+      7.5,
+      9.7,
+      8.2,
+      8.0
+     ],
+     "mediaPorFrameUs_mediana": 8.3,
+     "p99Us_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "maxUs_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6
+     ],
+     "frameArnesMedianaMs": 0.6,
+     "frameArnesP99Ms_mediana": 1.05,
+     "personasPresentesYEnFrustum": [
+      [
+       231,
+       92
+      ],
+      [
+       225,
+       90
+      ],
+      [
+       230,
+       88
+      ],
+      [
+       231,
+       94
+      ],
+      [
+       236,
+       92
+      ],
+      [
+       227,
+       93
+      ]
+     ]
+    },
+    "integrado": {
+     "mediaPorFrameUs_porPasada": [
+      30.2,
+      26.8,
+      27.2,
+      31.7,
+      23.2,
+      30.2
+     ],
+     "mediaPorFrameUs_mediana": 28.7,
+     "p99Us_porPasada": [
+      200,
+      100,
+      100,
+      200,
+      100,
+      100
+     ],
+     "maxUs_porPasada": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6
+     ],
+     "frameArnesMedianaMs": 0.6,
+     "frameArnesP99Ms_mediana": 1.1,
+     "personasPresentesYEnFrustum": [
+      [
+       247,
+       125
+      ],
+      [
+       246,
+       128
+      ],
+      [
+       241,
+       123
+      ],
+      [
+       246,
+       121
+      ],
+      [
+       236,
+       122
+      ],
+      [
+       262,
+       137
+      ]
+     ]
+    },
+    "diferenciaPorPareja%": [
+     235.2,
+     215.7,
+     262.2,
+     227.6,
+     183.7,
+     277.1
+    ],
+    "integradoMasCaroEn": "6 de 6 parejas"
+   },
+   "dotonbori-22": {
+    "publicado": {
+     "mediaPorFrameUs_porPasada": [
+      8.8,
+      8.7,
+      9.5,
+      7.0,
+      9.5,
+      11.0
+     ],
+     "mediaPorFrameUs_mediana": 9.2,
+     "p99Us_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "maxUs_porPasada": [
+      100,
+      100,
+      200,
+      100,
+      100,
+      100
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.5,
+      0.5,
+      0.6,
+      0.5,
+      0.5,
+      0.5
+     ],
+     "frameArnesMedianaMs": 0.5,
+     "frameArnesP99Ms_mediana": 0.8,
+     "personasPresentesYEnFrustum": [
+      [
+       218,
+       64
+      ],
+      [
+       214,
+       62
+      ],
+      [
+       213,
+       59
+      ],
+      [
+       220,
+       61
+      ],
+      [
+       219,
+       61
+      ],
+      [
+       213,
+       56
+      ]
+     ]
+    },
+    "integrado": {
+     "mediaPorFrameUs_porPasada": [
+      18.2,
+      17.8,
+      19.3,
+      20.0,
+      19.2,
+      18.5
+     ],
+     "mediaPorFrameUs_mediana": 18.8,
+     "p99Us_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "maxUs_porPasada": [
+      100,
+      200,
+      200,
+      200,
+      100,
+      100
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5
+     ],
+     "frameArnesMedianaMs": 0.5,
+     "frameArnesP99Ms_mediana": 0.9,
+     "personasPresentesYEnFrustum": [
+      [
+       179,
+       64
+      ],
+      [
+       177,
+       62
+      ],
+      [
+       175,
+       66
+      ],
+      [
+       178,
+       64
+      ],
+      [
+       171,
+       66
+      ],
+      [
+       183,
+       61
+      ]
+     ]
+    },
+    "diferenciaPorPareja%": [
+     105.7,
+     105.8,
+     103.5,
+     185.7,
+     101.8,
+     68.2
+    ],
+    "integradoMasCaroEn": "6 de 6 parejas"
+   },
+   "susukino-13": {
+    "publicado": {
+     "mediaPorFrameUs_porPasada": [
+      8.5,
+      9.0,
+      7.5,
+      7.7,
+      7.8,
+      7.0
+     ],
+     "mediaPorFrameUs_mediana": 7.8,
+     "p99Us_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "maxUs_porPasada": [
+      200,
+      100,
+      100,
+      100,
+      100,
+      200
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6
+     ],
+     "frameArnesMedianaMs": 0.6,
+     "frameArnesP99Ms_mediana": 1.25,
+     "personasPresentesYEnFrustum": [
+      [
+       189,
+       64
+      ],
+      [
+       185,
+       64
+      ],
+      [
+       184,
+       60
+      ],
+      [
+       191,
+       64
+      ],
+      [
+       190,
+       68
+      ],
+      [
+       184,
+       67
+      ]
+     ]
+    },
+    "integrado": {
+     "mediaPorFrameUs_porPasada": [
+      18.5,
+      21.5,
+      22.7,
+      24.7,
+      25.0,
+      21.0
+     ],
+     "mediaPorFrameUs_mediana": 22.1,
+     "p99Us_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      200,
+      100
+     ],
+     "maxUs_porPasada": [
+      100,
+      200,
+      200,
+      200,
+      200,
+      200
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6
+     ],
+     "frameArnesMedianaMs": 0.6,
+     "frameArnesP99Ms_mediana": 1.2,
+     "personasPresentesYEnFrustum": [
+      [
+       194,
+       70
+      ],
+      [
+       190,
+       69
+      ],
+      [
+       186,
+       68
+      ],
+      [
+       193,
+       67
+      ],
+      [
+       184,
+       65
+      ],
+      [
+       196,
+       66
+      ]
+     ]
+    },
+    "diferenciaPorPareja%": [
+     117.6,
+     138.9,
+     202.2,
+     221.7,
+     219.1,
+     200.0
+    ],
+    "integradoMasCaroEn": "6 de 6 parejas"
+   },
+   "nishiki-13": {
+    "publicado": {
+     "mediaPorFrameUs_porPasada": [
+      7.0,
+      6.5,
+      7.0,
+      9.2,
+      11.7,
+      9.5
+     ],
+     "mediaPorFrameUs_mediana": 8.1,
+     "p99Us_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "maxUs_porPasada": [
+      100,
+      300,
+      100,
+      100,
+      100,
+      200
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6
+     ],
+     "frameArnesMedianaMs": 0.6,
+     "frameArnesP99Ms_mediana": 1.0,
+     "personasPresentesYEnFrustum": [
+      [
+       200,
+       49
+      ],
+      [
+       196,
+       49
+      ],
+      [
+       195,
+       50
+      ],
+      [
+       202,
+       51
+      ],
+      [
+       201,
+       50
+      ],
+      [
+       195,
+       52
+      ]
+     ]
+    },
+    "integrado": {
+     "mediaPorFrameUs_porPasada": [
+      11.5,
+      12.0,
+      10.2,
+      10.3,
+      10.5,
+      10.8
+     ],
+     "mediaPorFrameUs_mediana": 10.7,
+     "p99Us_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "maxUs_porPasada": [
+      200,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6
+     ],
+     "frameArnesMedianaMs": 0.6,
+     "frameArnesP99Ms_mediana": 1.1,
+     "personasPresentesYEnFrustum": [
+      [
+       142,
+       45
+      ],
+      [
+       139,
+       46
+      ],
+      [
+       136,
+       46
+      ],
+      [
+       142,
+       46
+      ],
+      [
+       132,
+       45
+      ],
+      [
+       148,
+       46
+      ]
+     ]
+    },
+    "diferenciaPorPareja%": [
+     64.3,
+     84.6,
+     45.2,
+     12.7,
+     -10.0,
+     14.0
+    ],
+    "integradoMasCaroEn": "5 de 6 parejas"
+   },
+   "takayama-8": {
+    "publicado": {
+     "mediaPorFrameUs_porPasada": [
+      2.0,
+      2.0,
+      2.8,
+      1.5,
+      2.0,
+      1.5
+     ],
+     "mediaPorFrameUs_mediana": 2.0,
+     "p99Us_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "maxUs_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.6,
+      0.6,
+      0.7,
+      0.6,
+      0.6,
+      0.6
+     ],
+     "frameArnesMedianaMs": 0.6,
+     "frameArnesP99Ms_mediana": 1.15,
+     "personasPresentesYEnFrustum": [
+      [
+       157,
+       51
+      ],
+      [
+       151,
+       52
+      ],
+      [
+       156,
+       57
+      ],
+      [
+       157,
+       52
+      ],
+      [
+       162,
+       58
+      ],
+      [
+       153,
+       51
+      ]
+     ]
+    },
+    "integrado": {
+     "mediaPorFrameUs_porPasada": [
+      24.8,
+      24.7,
+      29.2,
+      25.3,
+      20.8,
+      25.3
+     ],
+     "mediaPorFrameUs_mediana": 25.1,
+     "p99Us_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "maxUs_porPasada": [
+      500,
+      200,
+      200,
+      100,
+      200,
+      200
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.6,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.6
+     ],
+     "frameArnesMedianaMs": 0.7,
+     "frameArnesP99Ms_mediana": 1.2,
+     "personasPresentesYEnFrustum": [
+      [
+       173,
+       67
+      ],
+      [
+       172,
+       69
+      ],
+      [
+       170,
+       66
+      ],
+      [
+       175,
+       68
+      ],
+      [
+       159,
+       57
+      ],
+      [
+       178,
+       67
+      ]
+     ]
+    },
+    "diferenciaPorPareja%": [
+     1141.7,
+     1133.3,
+     929.4,
+     1588.9,
+     941.7,
+     1588.9
+    ],
+    "integradoMasCaroEn": "6 de 6 parejas"
+   },
+   "nara-13": {
+    "publicado": {
+     "mediaPorFrameUs_porPasada": [
+      25.7,
+      25.5,
+      28.2,
+      25.5,
+      28.5,
+      24.7
+     ],
+     "mediaPorFrameUs_mediana": 25.6,
+     "p99Us_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "maxUs_porPasada": [
+      200,
+      200,
+      500,
+      200,
+      300,
+      200
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.6,
+      0.6,
+      0.7,
+      0.6,
+      0.6,
+      0.6
+     ],
+     "frameArnesMedianaMs": 0.6,
+     "frameArnesP99Ms_mediana": 1.05,
+     "personasPresentesYEnFrustum": [
+      [
+       148,
+       28
+      ],
+      [
+       146,
+       30
+      ],
+      [
+       146,
+       29
+      ],
+      [
+       149,
+       27
+      ],
+      [
+       152,
+       31
+      ],
+      [
+       144,
+       28
+      ]
+     ]
+    },
+    "integrado": {
+     "mediaPorFrameUs_porPasada": [
+      7.7,
+      11.3,
+      9.7,
+      7.8,
+      11.0,
+      10
+     ],
+     "mediaPorFrameUs_mediana": 9.8,
+     "p99Us_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "maxUs_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6,
+      0.6
+     ],
+     "frameArnesMedianaMs": 0.6,
+     "frameArnesP99Ms_mediana": 1.0,
+     "personasPresentesYEnFrustum": [
+      [
+       125,
+       30
+      ],
+      [
+       122,
+       31
+      ],
+      [
+       117,
+       27
+      ],
+      [
+       124,
+       28
+      ],
+      [
+       114,
+       27
+      ],
+      [
+       131,
+       27
+      ]
+     ]
+    },
+    "diferenciaPorPareja%": [
+     -70.1,
+     -55.6,
+     -65.7,
+     -69.3,
+     -61.4,
+     -59.5
+    ],
+    "integradoMasCaroEn": "0 de 6 parejas"
+   },
+   "kawasaki-16": {
+    "publicado": {
+     "mediaPorFrameUs_porPasada": [
+      7.7,
+      12.2,
+      10.3,
+      7.0,
+      8.0,
+      8.2
+     ],
+     "mediaPorFrameUs_mediana": 8.1,
+     "p99Us_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "maxUs_porPasada": [
+      100,
+      200,
+      100,
+      100,
+      100,
+      100
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.7,
+      0.7,
+      0.7,
+      0.6,
+      0.7,
+      0.7
+     ],
+     "frameArnesMedianaMs": 0.7,
+     "frameArnesP99Ms_mediana": 1.15,
+     "personasPresentesYEnFrustum": [
+      [
+       206,
+       84
+      ],
+      [
+       197,
+       80
+      ],
+      [
+       201,
+       86
+      ],
+      [
+       207,
+       87
+      ],
+      [
+       209,
+       85
+      ],
+      [
+       202,
+       83
+      ]
+     ]
+    },
+    "integrado": {
+     "mediaPorFrameUs_porPasada": [
+      25.0,
+      22.5,
+      24.5,
+      24.3,
+      23.7,
+      21.8
+     ],
+     "mediaPorFrameUs_mediana": 24.0,
+     "p99Us_porPasada": [
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "maxUs_porPasada": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+     ],
+     "frameArnesMedianaMs_porPasada": [
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7,
+      0.7
+     ],
+     "frameArnesMedianaMs": 0.7,
+     "frameArnesP99Ms_mediana": 1.2,
+     "personasPresentesYEnFrustum": [
+      [
+       204,
+       105
+      ],
+      [
+       201,
+       104
+      ],
+      [
+       202,
+       105
+      ],
+      [
+       206,
+       107
+      ],
+      [
+       194,
+       105
+      ],
+      [
+       204,
+       110
+      ]
+     ]
+    },
+    "diferenciaPorPareja%": [
+     226.1,
+     84.9,
+     137.1,
+     247.6,
+     195.8,
+     167.3
+    ],
+    "integradoMasCaroEn": "6 de 6 parejas"
+   }
+  },
+  "mediaDeLasPosesUs": {
+   "publicado_porPasada": [
+    10.6,
+    10.9,
+    10.7,
+    9.9,
+    11.5,
+    10.9
+   ],
+   "integrado_porPasada": [
+    21.9,
+    22.5,
+    23.5,
+    21.7,
+    21.7,
+    21.9
+   ],
+   "publicadoMediana": 10.8,
+   "integradoMediana": 21.9,
+   "diferenciaPorPareja%": [
+    106.1,
+    106.3,
+    119.2,
+    118.6,
+    88.1,
+    101.7
+   ],
+   "medianaDiferencia%": 106.2,
+   "integradoMasCaroEn": "6 de 6 parejas",
+   "dispersionPublicado": {
+    "min": 9.944,
+    "max": 11.537,
+    "mediana": 10.787,
+    "rangoRelativo%": 14.8,
+    "desvTipicaRelativa%": 4.4
+   },
+   "dispersionIntegrado": {
+    "min": 21.704,
+    "max": 23.463,
+    "mediana": 21.917,
+    "rangoRelativo%": 8.0,
+    "desvTipicaRelativa%": 2.8
+   }
+  }
+ },
+ "arranque": {
+  "publicado": {
+   "streetMs": [
+    110.2,
+    110,
+    112.1,
+    106.9,
+    110.4,
+    111.7
+   ],
+   "streetMediana": 110.3,
+   "planCalleMs_streetNight": [
+    {
+     "fronts": 19.5,
+     "grid": 43.2,
+     "sode": 13.7,
+     "street": 33.6,
+     "total": 110
+    },
+    {
+     "fronts": 19.5,
+     "grid": 43.6,
+     "sode": 14.4,
+     "street": 32.3,
+     "total": 109.8
+    },
+    {
+     "fronts": 20,
+     "grid": 44.5,
+     "sode": 14.2,
+     "street": 33.2,
+     "total": 111.9
+    },
+    {
+     "fronts": 14.7,
+     "grid": 45.8,
+     "sode": 14,
+     "street": 32.4,
+     "total": 106.9
+    },
+    {
+     "fronts": 19.7,
+     "grid": 44.7,
+     "sode": 13.7,
+     "street": 32,
+     "total": 110.1
+    },
+    {
+     "fronts": 19.5,
+     "grid": 44.4,
+     "sode": 14.4,
+     "street": 33.3,
+     "total": 111.6
+    }
+   ],
+   "restoConstructoresMs": [
+    1398.2,
+    1395.0,
+    1396.0,
+    1408.5,
+    1395.6,
+    1392.3
+   ],
+   "restoMediana": 1395.8,
+   "buildMsPorClave_mediana": {
+    "cabBake": 0.3,
+    "fabric": 804.3,
+    "groves": 84.8,
+    "ridge": 34.8,
+    "nearRow": 121.5,
+    "parcels": 346.0,
+    "facStatic": 3.4,
+    "street": 110.3
+   },
+   "cargaPaginaHastaArnesMs": [
+    2880,
+    2640,
+    2599,
+    2599,
+    2617,
+    2595
+   ]
+  },
+  "integrado": {
+   "streetMs": [
+    316.9,
+    293.6,
+    283.7,
+    300.3,
+    288.5,
+    300.6
+   ],
+   "streetMediana": 297.0,
+   "planCalleMs_streetNight": [
+    {
+     "fronts": 23.9,
+     "grid": 89.6,
+     "sode": 15.2,
+     "street": 187.9,
+     "total": 316.6
+    },
+    {
+     "fronts": 20.1,
+     "grid": 77.4,
+     "sode": 15,
+     "street": 181,
+     "total": 293.5
+    },
+    {
+     "fronts": 19.5,
+     "grid": 77.6,
+     "sode": 14.1,
+     "street": 172.3,
+     "total": 283.5
+    },
+    {
+     "fronts": 19.3,
+     "grid": 87.3,
+     "sode": 14.4,
+     "street": 179.1,
+     "total": 300.1
+    },
+    {
+     "fronts": 19,
+     "grid": 78.2,
+     "sode": 13.9,
+     "street": 177.3,
+     "total": 288.4
+    },
+    {
+     "fronts": 19.5,
+     "grid": 87.9,
+     "sode": 14.5,
+     "street": 178.5,
+     "total": 300.4
+    }
+   ],
+   "restoConstructoresMs": [
+    1434.3,
+    1423.5,
+    1384.9,
+    1393.7,
+    1377.8,
+    1414.7
+   ],
+   "restoMediana": 1404.2,
+   "buildMsPorClave_mediana": {
+    "cabBake": 0.4,
+    "fabric": 806.8,
+    "groves": 81.0,
+    "ridge": 34.8,
+    "nearRow": 121.8,
+    "parcels": 349.4,
+    "facStatic": 3.3,
+    "street": 297.0
+   },
+   "cargaPaginaHastaArnesMs": [
+    2992,
+    2845,
+    2765,
+    2788,
+    2764,
+    2820
+   ]
+  },
+  "integradoVidaYNinosApagados": {
+   "streetMs": [
+    128.9,
+    131.6,
+    132.8,
+    129,
+    147.9,
+    119
+   ],
+   "streetMediana": 130.3,
+   "planCalleMs_streetNight": [
+    {
+     "fronts": 19.7,
+     "grid": 57.1,
+     "sode": 14.1,
+     "street": 37.7,
+     "total": 128.6
+    },
+    {
+     "fronts": 19.1,
+     "grid": 60.1,
+     "sode": 14.4,
+     "street": 37.9,
+     "total": 131.5
+    },
+    {
+     "fronts": 18.9,
+     "grid": 60.9,
+     "sode": 14,
+     "street": 38.8,
+     "total": 132.6
+    },
+    {
+     "fronts": 19.5,
+     "grid": 56.8,
+     "sode": 14.3,
+     "street": 38.2,
+     "total": 128.8
+    },
+    {
+     "fronts": 24.9,
+     "grid": 61.9,
+     "sode": 15,
+     "street": 46,
+     "total": 147.8
+    },
+    {
+     "fronts": 14.6,
+     "grid": 52.8,
+     "sode": 14.1,
+     "street": 37.4,
+     "total": 118.9
+    }
+   ],
+   "restoConstructoresMs": [
+    1388.8,
+    1382.2,
+    1378.4,
+    1390.1,
+    1430.1,
+    1387.0
+   ],
+   "restoMediana": 1387.9,
+   "buildMsPorClave_mediana": {
+    "cabBake": 0.2,
+    "fabric": 804.4,
+    "groves": 84.8,
+    "ridge": 34.6,
+    "nearRow": 121.9,
+    "parcels": 340.5,
+    "facStatic": 3.3,
+    "street": 130.3
+   },
+   "cargaPaginaHastaArnesMs": [
+    2642,
+    2629,
+    2594,
+    2621,
+    2713,
+    2578
+   ]
+  },
+  "diferenciaStreetPorPareja%": [
+   187.6,
+   166.9,
+   153.1,
+   180.9,
+   161.3,
+   169.1
+  ],
+  "medianaDiferenciaStreet%": 168.0,
+  "integradoMasCaroEn": "6 de 6 parejas",
+  "comparacionConSerieAnterior": "personajes-2d.json (933466e, árbol 9330ae8) daba street 181,7 ms de mediana en el integrado y 112,95 en el publicado; hoy el integrado 2413d75 da 297,0 ms (plan de plazas «street» ≈178 ms frente a 33 del publicado; rejilla «grid» ≈83 frente a 44)."
+ },
+ "aviso": "Sin chrome-headless-shell de otro agente al empezar (pgrep vacío). Carga a 1 min al empezar cada serie: mediodía 3,02; noche 5,90 → pico de 15,28 a las 18:57:31 (30 s después de cerrar mi Chrome de la serie anterior; no sé de qué proceso era), se esperaron 2,5 min hasta 3,72; llegada 4,74 → 3,60 tras 30 s; cpu 2,79; arranque 2,97 (raw/carga.txt, raw/<serie>/log.txt). La máquina no estaba en reposo absoluto (carga 2–5 durante las series). La primera pose medida en cada página (tokyo) es bimodal en LOS DOS árboles (≈0,56 o ≈0,76 ms según la pasada; raw/gpuMediodia y raw/gpuLlegada, rows[0]): su «−14 %» por mediana es ruido de la primera medida, no de los personajes. Los relojes de la página van a 0,1 ms (ver metodo.cpu). La medida de GPU es de un Mac (Metal por ANGLE en headless), no de un teléfono.",
+ "_informe": {
+  "arbolMedido": "2413d75",
+  "publicado": "3e39ec6",
+  "veredicto": "Se puede publicar con lo declarado. No hay coste de GPU medible en ninguna de las tres series: las medianas van de −0,8 a −0,6 %, el integrado sale más caro en 3 de 8 parejas en cada una y la diferencia es menor que el ruido entre pasadas del mismo árbol. En cambio, Passengers.update cuesta el doble (de 10,8 a 21,9 µs por frame, unos +11 µs, 6 de 6 parejas), y el constructor de la calle añade unos 187 ms al arranque (de 110 a 297 ms, 6 de 6). Ese arranque es peor que los 182 ms medidos en la serie anterior, y hay que declararlo.",
+  "resumen": "Comparé el integrado (2413d75, localhost:5400) con el publicado (3e39ec6, localhost:5403), los dos servidos a la vez. Cada pasada se hizo en una pestaña nueva, en parejas alternando el orden (P-I, I-P…). Usé un solo chrome-headless-shell con --mute-audio y ventana de 800×370. Todas las cifras salen de coste.json, que se rehace desde raw/<serie>/rN-<P|I|Ioff>.json con tools/agg.py (copia intermedia en agregado.json).\n\n1) GPU a mediodía (cabina, 13:00, 11 estaciones, 9 muestras por pose, 8 parejas). Suma publicada de 6,447 a 6,786 ms (mediana 6,701); integrada de 6,473 a 6,726 ms (mediana 6,640). Diferencia por pareja: −4,13 / −2,37 / +1,97 / +4,17 / +0,28 / −0,29 / −1,94 / −0,93 %. Mediana −0,61 %; el integrado sale más caro en 3 de 8 parejas. La dispersión dentro de un mismo árbol es de 5,1 % (publicado) y 3,8 % (integrado): la diferencia es menor que el ruido.\n\n2) GPU de noche (cabina, 22:00, 6 paradas de ciudad, 15 muestras, 8 parejas). Publicado de 3,047 a 3,291 ms (mediana 3,147); integrado de 3,097 a 3,209 ms (mediana 3,175). Diferencia por pareja de −3,22 a +5,02 %, mediana −0,58 %; más caro en 3 de 8. Rango dentro del mismo árbol: 7,8 % y 3,5 %. Diferencia menor que el ruido.\n\n3) GPU llegando al andén (cabina, 8:00, 40 y 55 u antes del marcador, 6 estaciones, 12 poses, 15 muestras, 8 parejas). __table() no admite distancia, así que usé __pose + __advance(300) + __measure, el mismo medidor que usa __table. Publicado de 6,844 a 7,112 ms (mediana 7,036); integrado de 6,827 a 7,074 ms (mediana 6,971). Diferencia por pareja de −3,08 a +3,36 %, mediana −0,83 %; más caro en 3 de 8. Rango dentro del mismo árbol: 3,8 % y 3,5 %. Los sprites sí estaban en el cuadro: personas dentro del frustum (sin oclusión), mediana por pose, de 48 a 97 en el publicado y de 61 a 109 en el integrado (por ejemplo, tokyo-55: 60,5 frente a 103,5). Aun así no se mide coste de GPU.\n\n4) CPU, tiempo dentro de Passengers.update (9 poses, 600 frames cada una, 6 pasadas por árbol). Media de las 9 poses por frame: publicado 9,9 a 11,5 µs (mediana 10,8); integrado 21,7 a 23,5 µs (mediana 21,9). Diferencia por pareja +88 a +119 %, mediana +106 %; más caro en 6 de 6. Supera con mucho la dispersión (14,8 % y 8,0 %).\n- Por pose, mediana publicado → integrado: nagoya 8:00 15,1→37,2; nagoya 13:00 11,2→24,6; tokyo 8:00 8,3→28,7; dotonbori 22:00 9,2→18,8; susukino 13:00 7,8→22,1; nishiki 13:00 8,1→10,7; takayama 8:00 2,0→25,1; nara 13:00 25,6→9,8 (aquí el integrado sale más barato en 6 de 6); kawasaki 16:00 8,1→24,0 µs.\n- Máximo por frame: integrado 100 a 700 µs, publicado 100 a 800 µs. El p99 por frame es de 100 a 200 µs en el integrado y de 100 µs en el publicado.\n- Ojo con la precisión: performance.now va a pasos de 0,1 ms porque la página no tiene crossOriginIsolated. Máximo y p99 salen redondeados a 100 µs, y el frame del arnés a 0,1 ms.\n- El frame del arnés (step + dibujo) tiene la misma mediana en los dos árboles en todas las poses, entre 0,5 y 0,7 ms. Su p99 va de 0,8 a 1,3 ms en ambos.\n\n5) Arranque (buildTimes, 6 rondas rotando P / I / I con npclife=off&kids=off).\n- buildMs.street: publicado 106,9 a 112,1 ms (mediana 110,3); integrado 283,7 a 316,9 ms (mediana 297,0); integrado con vida y niños apagados 119,0 a 147,9 ms (mediana 130,3).\n- Diferencia por pareja +153 a +188 %, mediana +168 %; más caro en 6 de 6.\n- Desglose de data-street-night: el plan de plazas («street») pasa de unos 33 a unos 178 ms, y la rejilla («grid») de unos 44 a unos 84 ms.\n- El resto de constructores no cambia (mediana 1395,8 ms publicado, 1404,2 integrado).\n- Es más que en la serie anterior (personajes-2d.json, árbol 9330ae8): entonces el integrado daba 181,7 ms y el publicado 112,95.\n\nDraws y triángulos en cabina son iguales salvo +60 triángulos por pose. En susukino (llegada) y nara (13:00) el integrado tiene 6 draws menos.",
+  "defectos": [
+   {
+    "titulo": "El constructor de la calle añade unos 187 ms al arranque, y es más que en la serie anterior",
+    "gravedad": "importante",
+    "donde": "Game.buildStreetNight / streetLife (buildMs.street; data-street-night: «street» y «grid»)",
+    "evidencia": "Mediana de buildMs.street: publicado 110,3 ms, integrado 297,0 ms (diferencia por pareja +153 a +188 %, 6 de 6). El plan de plazas pasa de unos 33 a unos 178 ms y la rejilla de unos 44 a unos 84 ms. Con npclife=off y kids=off queda en 130,3 ms. La serie anterior (9330ae8) daba 181,7 ms en el integrado. El mensaje de 2413d75 dice que el plan es más barato, pero en esta serie no lo es. Fichero: coste.json → arranque.",
+    "yaEstabaEnLoPublicado": false
+   },
+   {
+    "titulo": "Passengers.update cuesta el doble por frame",
+    "gravedad": "declarar",
+    "donde": "src/game/Passengers.ts update()",
+    "evidencia": "Media de las 9 poses: 10,8 → 21,9 µs por frame (mediana de las diferencias +106 %, 6 de 6 parejas). En takayama 8:00 pasa de 2,0 a 25,1 µs y en nagoya 8:00 de 15,1 a 37,2 µs. En nara 13:00 baja de 25,6 a 9,8 µs. En valor absoluto son unos +11 µs por frame, y la mediana del frame del arnés (step + dibujo) no cambia (0,5 a 0,7 ms en los dos árboles). Fichero: coste.json → cpu.",
+    "yaEstabaEnLoPublicado": false
+   },
+   {
+    "titulo": "La primera pose medida en cada página da un tiempo de GPU bimodal",
+    "gravedad": "menor",
+    "donde": "Medidor de GPU del arnés (src/dev/measure.ts), primera pose de __table o de la serie",
+    "evidencia": "tokyo-cab-1300 y tokyo-40 dan unos 0,56 o unos 0,76 ms según la pasada, en los dos árboles (raw/gpuMediodia y raw/gpuLlegada, rows[0]). Eso produce un falso −14 % en la mediana de esa pose. No viene de los personajes.",
+    "yaEstabaEnLoPublicado": true
+   }
+  ],
+  "noMedido": [
+   "No medí en un teléfono: todo el coste de GPU y CPU es de este Mac (Metal por ANGLE, Chrome headless). Las sondas físicas del iPhone siguen pendientes.",
+   "Mediana, p99 y máximo de Passengers.update por frame no se pueden leer por debajo de 100 µs (performance.now va a pasos de 0,1 ms sin crossOriginIsolated). Solo la media por frame tiene resolución útil, y el frame del arnés solo se ve a 0,1 ms.",
+   "No medí el integrado con ?walkaround=on ni con ?npc3d=on, como pedía el encargo.",
+   "En la serie de llegada, «personas en el cuadro» cuenta las que caen dentro del frustum sin comprobar oclusión. No es la medida de «se ve» por rayo; aquí solo sirve como contexto.",
+   "No medí GPU ni CPU con el bucle real ni con la hora corriendo: el arnés congela la hora (8:00, 13:00, etc.) y la vida avanza solo con __advance.",
+   "No medí las cámaras exterior ni de andén (solo cabina), ni el consumo de memoria."
+  ]
+ },
+ "_verificacion": {
+  "veredicto": "se sostienen con correcciones",
+  "resumen": "Repetí las cinco series con guiones propios (t/runner.mjs, noon.js, night.js, arr.js, cpu.js, boot.js y agg.py). Los crudos están en raw/<serie>/rN-<P|I>.json y el agregado en verif.json. Usé un solo chrome-headless-shell en 127.0.0.1:9863 con --mute-audio y ventana de 800×370, una pestaña nueva por pasada y orden P-I / I-P alterno. Antes de cada serie no había ningún otro chrome-headless vivo. La carga a 1 min al empezar cada serie fue de 1,42 / 2,66 / 3,47 / 4,06 / 3,54 (raw/carga.txt). Al terminar, mi Chrome (pid 98834) había salido y el repo quedó intacto.\n\nConclusiones:\n- GPU: se sostiene que no hay coste medible.\n  - Mediodía: mediana −0,07 % (n=4 parejas), más caro en 2 de 4.\n  - Noche: +0,73 %, más caro en 3 de 4.\n  - En las dos, la diferencia queda por debajo de mi ruido dentro del mismo árbol: 0,9–2,5 % a mediodía y 1,8–2,5 % de noche.\n  - Llegada en 3 ciudades: la suma da +2,56 % (3 de 4). Todo sale de tokyo-40, la primera pose medida en cada página, que es bimodal (0,61 o 0,77 ms en los dos árboles, como ya avisaba el otro agente). Sin esa pose da −0,44 % (−1,26 a −0,22 %) (llegada-subconjunto.txt).\n- CPU de Passengers.update: se sostiene el orden de magnitud (aproximadamente el doble, unos +10 µs por frame).\n  - Lo medí con un reloj fino: añadí COOP/COEP solo al documento por CDP Fetch, sin tocar el repo, y la página quedó crossOriginIsolated, con resolución de 5 µs.\n  - Media de 4 poses: publicado 12,05–12,43 µs (mediana 12,17); integrado 21,89–22,69 µs (mediana 22,37). Diferencia +76 a +88 % (mediana +83,8 %), más caro en 3 de 3.\n  - Corrección 1: en esas mismas 4 poses sus medianas dan +98 % y las mías +84 %. En nagoya-8 el integrado me da 26,4–27,8 µs, por debajo de todo su rango (29,8–40,5). Probablemente pesa que yo dejo 60 frames de asentamiento tras __pose antes de medir y ellos no.\n  - Corrección 2: con reloj fino el máximo y el p99 son mucho menores de lo que dice su informe. El integrado da p99 de 55–75 µs y máximo de 65–245 µs; el publicado, p99 de 10–55 µs y máximo de 15–315 µs. Sus «100 a 700 µs» son artefacto del paso de 100 µs.\n  - El frame del arnés tiene la misma mediana en los dos árboles (0,57–0,68 ms).\n- Arranque: se sostiene de lleno.\n  - buildMs.street: publicado 108,9–111,4 ms (mediana 111,1); integrado 290,8–300,3 ms (mediana 297,9), n=3. Diferencia +161,8 a +173,6 %, mediana +169,6 %, más caro en 3 de 3. Ruido dentro del árbol: 2,3 % y 3,2 %.\n  - Desglose: el plan de plazas («street») pasa de 31,9–32,7 a 178–180,4 ms; la rejilla («grid») de 43,7–45,3 a 77,2–88,7 ms.\n- Las 8 cifras de su JSON elegidas al azar más 2 extra salen exactas de sus crudos (check8.json, recalculado con t/check8.py). Matiz: su «grid ~84» tiene una mediana real de 82,75.\n- Confirmo +60 triángulos por pose y que en nara a las 13:00 el integrado tiene 6 draws menos (136→130).\n\nNo medido:\n- Susukino en llegada (no estaba en mi subconjunto).\n- Visibilidad por rayo: mi recuento de personas dentro del parabrisas es solo por proyección, sin oclusión.\n- El trabajo por frame del integrado fuera de Passengers.update (streetBustle/zoneOfT y el informe data-npc, que solo existe en dev).\n- Build de producción: todo se midió en dev.\n- Teléfono: la GPU es de un Mac (Metal por ANGLE en headless).\n\nSu veredicto («se puede publicar con lo declarado: sin coste de GPU; update ≈×2; +187 ms de arranque que hay que declarar») se sostiene. Hay que corregir el máximo y el p99 de CPU, y matizar el porcentaje de update (+84 % frente a +98 % en las mismas poses).",
+  "contrastes": [
+   {
+    "cifra": "GPU mediodía: mediana de la diferencia por pareja (verif.json gpuMediodia)",
+    "suValor": "−0,61 % (n=8, más caro en 3/8)",
+    "miValor": "−0,07 % (n=4, de −1,45 a +0,19 %, más caro en 2/4)",
+    "coincide": true,
+    "nota": "Mi ruido dentro del árbol: 0,9 % (P) y 2,5 % (I)."
+   },
+   {
+    "cifra": "GPU mediodía: suma por pasada",
+    "suValor": "P 6,447–6,786 (mediana 6,701); I 6,473–6,726 (mediana 6,640)",
+    "miValor": "P 6,676–6,733 (mediana 6,692); I 6,579–6,746 (mediana 6,688), n=4",
+    "coincide": true
+   },
+   {
+    "cifra": "GPU noche: mediana de la diferencia",
+    "suValor": "−0,58 % (n=8, más caro en 3/8)",
+    "miValor": "+0,73 % (n=4, de −0,38 a +1,59 %, más caro en 3/4)",
+    "coincide": true,
+    "nota": "Menor que mi rango dentro del árbol (1,8 % P, 2,5 % I). Sumas: P 3,123–3,179 / I 3,122–3,201 ms."
+   },
+   {
+    "cifra": "GPU llegada 8:00: mediana de la diferencia",
+    "suValor": "−0,83 % (12 poses en 6 estaciones, n=8); en su subconjunto tokyo/nagoya/dotonbori −1,73 %",
+    "miValor": "+2,56 % (6 poses, n=4, de −1,23 a +4,55 %); sin tokyo-40, −0,44 % (de −1,26 a −0,22 %)",
+    "coincide": true,
+    "nota": "Mi + sale entero de tokyo-40, la primera pose medida: es bimodal en los dos árboles (P 0,62–0,685; I 0,614–0,785). Lo dicen sus avisos y lo confirma llegada-subconjunto.txt."
+   },
+   {
+    "cifra": "Personas en el cuadro al llegar, tokyo-55 (P frente a I)",
+    "suValor": "60,5 frente a 103,5 en el frustum (mediana)",
+    "miValor": "54–57 frente a 101–104 dentro del parabrisas, por proyección y sin oclusión (n=4)",
+    "coincide": true,
+    "nota": "No es una medida por rayo."
+   },
+   {
+    "cifra": "CPU Passengers.update, media de poses",
+    "suValor": "9 poses: 10,8 → 21,9 µs (+106 %, 6/6). En mis 4 poses, sus medianas dan 12,75 → 25,2 µs (+98 %)",
+    "miValor": "4 poses: 12,17 → 22,37 µs (P 12,05–12,43; I 21,89–22,69), +83,8 % (de +76 a +88 %), 3/3, reloj de 5 µs",
+    "coincide": true,
+    "nota": "El orden (aproximadamente ×2, +10 µs) coincide. El porcentaje exacto supera mi ruido (3,1 % y 3,6 %): +84 % frente a +98 % en las mismas poses."
+   },
+   {
+    "cifra": "CPU nagoya-8, integrado",
+    "suValor": "37,2 µs (29,8–40,5)",
+    "miValor": "26,5 µs (26,4–27,8), n=3",
+    "coincide": false,
+    "nota": "Fuera de su rango. Diferencia de método: yo asiento 60 frames tras __pose y uso un reloj fino."
+   },
+   {
+    "cifra": "CPU nara-13 (el integrado más barato)",
+    "suValor": "25,6 → 9,8 µs",
+    "miValor": "24,7 (24,0–25,1) → 9,7 (9,7–10,3) µs, 3/3 más barato",
+    "coincide": true
+   },
+   {
+    "cifra": "CPU takayama-8",
+    "suValor": "2,0 → 25,1 µs",
+    "miValor": "2,6 → 25,8 µs",
+    "coincide": true
+   },
+   {
+    "cifra": "CPU máximo y p99 por frame",
+    "suValor": "máximo: I 100–700 µs, P 100–800 µs; p99: I 100–200 µs, P 100 µs",
+    "miValor": "máximo: I 65–245 µs, P 15–315 µs; p99: I 55–75 µs, P 10–55 µs (reloj de 5 µs)",
+    "coincide": false,
+    "nota": "Sus cifras son artefacto del paso de 0,1 ms. Las mías son más fiables."
+   },
+   {
+    "cifra": "Frame del arnés, mediana",
+    "suValor": "igual en los dos árboles, 0,5–0,7 ms",
+    "miValor": "P 0,575–0,67; I 0,57–0,68 ms",
+    "coincide": true
+   },
+   {
+    "cifra": "Arranque buildMs.street",
+    "suValor": "P mediana 110,3 (106,9–112,1); I 297,0 (283,7–316,9); +168 %, 6/6",
+    "miValor": "P 111,1 (108,9–111,4); I 297,9 (290,8–300,3); +169,6 % (+161,8 a +173,6), 3/3",
+    "coincide": true
+   },
+   {
+    "cifra": "Desglose de streetNight",
+    "suValor": "plan («street») ~33→~178 ms; rejilla («grid») ~44→~84 ms",
+    "miValor": "plan 31,9–32,7 → 178–180,4 ms; rejilla 43,7–45,3 → 77,2–88,7 ms",
+    "coincide": true,
+    "nota": "En sus crudos, la mediana de grid del integrado es 82,75, no 84."
+   },
+   {
+    "cifra": "Resto de constructores",
+    "suValor": "1395,8 frente a 1404,2 ms",
+    "miValor": "1385,4 (1384,4–1391,3) frente a 1394,5 (1385,9–1403,6) ms",
+    "coincide": true
+   },
+   {
+    "cifra": "Draws y triángulos",
+    "suValor": "+60 triángulos por pose; nara 13:00 con 6 draws menos",
+    "miValor": "+60 triángulos en todas las poses; nara 136→130 draws (374212 frente a 378780 tri)",
+    "coincide": true
+   },
+   {
+    "cifra": "Verificación de 8 cifras de su coste.json frente a sus crudos (check8.json)",
+    "suValor": "6,447; 5,02 %; −0,61 %; 60,5 / 103,5; 21,9; 25,6; 297,0; 119,0",
+    "miValor": "idénticas, recalculadas con t/check8.py",
+    "coincide": true
+   }
+  ],
+  "correcciones": [
+   "El máximo y el p99 por frame de Passengers.update están inflados por el reloj de 0,1 ms. Con reloj de 5 µs (crossOriginIsolated por CDP): p99 de 55–75 µs en el integrado y de 10–55 µs en el publicado; máximo de 65–245 µs en el integrado y de 15–315 µs en el publicado (verif.json → cpu).",
+   "El sobrecoste de Passengers.update en las mismas 4 poses es +84 % (+76 a +88 %, n=3), no +98 %. Su nagoya-8 del integrado (37,2 µs) sale alto frente a mis 26,4–27,8 µs, probablemente por medir sin asentar tras __pose. El orden (aproximadamente ×2, unos +10 µs por frame) se mantiene.",
+   "La rejilla («grid») del integrado tiene mediana de 82,75 ms en sus propios crudos, no ~84.",
+   "La serie de llegada no debería contar la primera pose medida (tokyo-40), que es bimodal: en mi muestra, por sí sola, da un +2,6 % aparente."
+  ],
+  "defectosNuevos": [
+   {
+    "titulo": "Precisión del reloj en su serie de CPU",
+    "gravedad": "menor",
+    "evidencia": "Su cpu.js mide con performance.now a 100 µs (la página no está crossOriginIsolated). Mi cpu.js, con COOP/COEP añadidos solo al documento por CDP Fetch (timerResUs=5 en verif.json), da un máximo y un p99 entre 2 y 4 veces más bajos. Las medias coinciden en orden de magnitud."
+   },
+   {
+    "titulo": "El coste de CPU del integrado no está entero dentro de Passengers.update",
+    "gravedad": "menor (no medido)",
+    "evidencia": "Game.ts (2413d75) calcula cada frame streetBustle(zoneOfT(...)) fuera de update. Además, en dev llama a passengers.report una vez por segundo (data-npc). Ninguna de las dos mediciones lo incluye. Lo del informe es solo de dev."
+   }
+  ]
+ }
+}

@@ -1,0 +1,1908 @@
+{
+ "que": "Vuelta 14 · mirada a ciegas sobre el arreglo de la parada (comingThrough): 14 escenas con los mismos dados, seis jueces, regla fijada antes de mirar; y el cierre del último hueco del test",
+ "fecha": "2026-12-12",
+ "publicado": "bae384b",
+ "arbol": "7355021 (el material) · 496488b (la rama tras el cierre del test; el código de src es el mismo)",
+ "clave": "en porEscena cada voto ya está traducido a «arbol» (el arreglo) o «base» (lo publicado); los jueces solo vieron X e Y",
+ "nota": "Las rutas de trabajo se han acortado.",
+ "regla": "Fijada antes de mirar. Solo cuentan las escenas que divergen (las idénticas fotograma a fotograma son controles) y la escena conocida (Takayama, semilla 51) va aparte. El arreglo pasa al panel de siete solo si: R1 en lo rural los votos por el árbol no son menos que los votos por la base; R2 en la ciudad tampoco; R3 ningún juez prefiere la base en lo rural por tres escenas netas o más; R4 los encimados contados en lo rural no son más en el árbol que en la base; R5 las paradas contadas en lo rural en el árbol no bajan del 60 % de las de la base. «Se ve» (informativo, no decide): en lo rural prefieren el árbol más votos y más escenas.",
+ "pasa": true,
+ "seVe": true,
+ "reglas": {
+  "R1": true,
+  "R2": true,
+  "R3": true,
+  "R4": true,
+  "R5": true
+ },
+ "rural": {
+  "escenas": 9,
+  "ks": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "votosArbol": 15,
+  "votosBase": 2,
+  "votosIgual": 37,
+  "escenasArbol": 4,
+  "escenasBase": 1,
+  "paranArbol": 39,
+  "paranBase": 29,
+  "encimadosArbol": 34,
+  "encimadosBase": 53,
+  "cruzanArbol": 30,
+  "cruzanBase": 34
+ },
+ "ciudad": {
+  "escenas": 1,
+  "ks": [
+   13
+  ],
+  "votosArbol": 0,
+  "votosBase": 0,
+  "votosIgual": 6,
+  "escenasArbol": 0,
+  "escenasBase": 0,
+  "paranArbol": 0,
+  "paranBase": 0,
+  "encimadosArbol": 0,
+  "encimadosBase": 0,
+  "cruzanArbol": 0,
+  "cruzanBase": 0
+ },
+ "conocida": {
+  "escenas": 1,
+  "ks": [
+   1
+  ],
+  "votosArbol": 5,
+  "votosBase": 0,
+  "votosIgual": 1,
+  "escenasArbol": 1,
+  "escenasBase": 0,
+  "paranArbol": 5,
+  "paranBase": 5,
+  "encimadosArbol": 7,
+  "encimadosBase": 12,
+  "cruzanArbol": 5,
+  "cruzanBase": 6
+ },
+ "controles": {
+  "escenas": 3,
+  "ks": [
+   11,
+   12,
+   14
+  ],
+  "votosArbol": 0,
+  "votosBase": 0,
+  "votosIgual": 18,
+  "escenasArbol": 0,
+  "escenasBase": 0,
+  "paranArbol": 0,
+  "paranBase": 0,
+  "encimadosArbol": 4,
+  "encimadosBase": 4,
+  "cruzanArbol": 1,
+  "cruzanBase": 1
+ },
+ "porJuez": [
+  {
+   "juez": "vida",
+   "escenasVistas": 14,
+   "netoBaseRural": -4,
+   "preferenciasEnIdenticas": 0
+  },
+  {
+   "juez": "defectos",
+   "escenasVistas": 14,
+   "netoBaseRural": -2,
+   "preferenciasEnIdenticas": 0
+  },
+  {
+   "juez": "pueblo sosegado",
+   "escenasVistas": 14,
+   "netoBaseRural": -2,
+   "preferenciasEnIdenticas": 0
+  },
+  {
+   "juez": "calle japonesa",
+   "escenasVistas": 14,
+   "netoBaseRural": -3,
+   "preferenciasEnIdenticas": 0
+  },
+  {
+   "juez": "teléfono",
+   "escenasVistas": 14,
+   "netoBaseRural": 0,
+   "preferenciasEnIdenticas": 0
+  },
+  {
+   "juez": "sin contexto",
+   "escenasVistas": 14,
+   "netoBaseRural": -2,
+   "preferenciasEnIdenticas": 0
+  }
+ ],
+ "porEscena": [
+  {
+   "k": 1,
+   "estacion": "Takayama",
+   "hora": 13,
+   "llegada": false,
+   "rural": true,
+   "conocida": true,
+   "control": false,
+   "identicos": "10/121",
+   "divergeEnS": 5,
+   "votos": {
+    "arbol": 5,
+    "base": 0,
+    "igual": 1
+   },
+   "gana": "arbol",
+   "recuentos": {
+    "paranArbol": 5,
+    "paranBase": 5,
+    "encimadosArbol": 7,
+    "encimadosBase": 12,
+    "cruzanArbol": 5,
+    "cruzanBase": 6,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "arbol",
+     "seguridad": 1,
+     "porque": "Los dos lados tienen el mismo grupo de tres andando junto a la valla. En X el de rojo y el de granate van pegados y se tapan varias veces seguidas (t=25, t=31-36); en Y van separados casi todo el tiempo y solo se apiñan junto al banco al final (t=42-44).",
+     "defectosArbol": [
+      "t=42-44: grupo amontonado junto al banco del fondo"
+     ],
+     "defectosBase": [
+      "t=25: rojo y granate superpuestos",
+      "t=33-36: el grupo de tres convertido en una sola mancha"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "arbol",
+     "seguridad": 1,
+     "porque": "En X la pareja de rojo y morado va pegada, tapándose, durante casi todo el zoom (25, 30-31 y 33-40 s). En Y se separan más, aunque también se juntan hacia los 37-41 s y al final se apiñan con el grupo.",
+     "defectosArbol": [
+      "rojo y morado pegados 37-41 s",
+      "apiñamiento de varias figuras 42-44 s"
+     ],
+     "defectosBase": [
+      "rojo y morado encimados a los 25 s",
+      "rojo y morado encimados 30-31 s",
+      "rojo y morado encimados 33-40 s",
+      "grupo del fondo apiñado 35-38 s"
+     ]
+    },
+    {
+     "juez": "pueblo sosegado",
+     "voto": "arbol",
+     "seguridad": 1,
+     "porque": "En X la de rojo y la de morado van encimadas varios segundos (25-29 s y otra vez 35-40 s). En Y los tres paseantes van en fila con hueco entre ellos y el paso es tranquilo; los dos lados acaban apiñados hacia los 42-44 s.",
+     "defectosArbol": [
+      "42-44 s: grupo apelotonado junto a la valla del fondo"
+     ],
+     "defectosBase": [
+      "25-29 s: rojo y morado tapándose mientras andan",
+      "35-40 s: grupo rojo/blanco/morado apelotonado"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "En Y los tres que van junto a la valla (blanco, rojo, granate) caminan en fila con su hueco entre t25 y t32, como en una calle estrecha de verdad. En X el rojo y el granate van pegados y se tapan varias veces.",
+     "defectosArbol": [
+      "t15-16: el rojo se monta sobre el blanco",
+      "t42-44: grupo amontonado al fondo"
+     ],
+     "defectosBase": [
+      "t25-27: el rojo y el granate, uno encima del otro",
+      "t30-31: el rojo y el granate se vuelven a tapar",
+      "t33-34 y t42-44: amontonados junto al poste"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "En la serie la gente de la valla son puntitos de pocos píxeles y los dos lados se ven iguales. Solo en el zoom se nota que en X la pareja roja y morada va pegada más rato, mientras que en Y van lado a lado.",
+     "defectosArbol": [
+      "zoom 41-44 s: grupo apelotonado junto al fondo"
+     ],
+     "defectosBase": [
+      "zoom 21-24 s y 33-38 s: la figura roja y la morada van pegadas, una tapando a la otra"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "arbol",
+     "seguridad": 1,
+     "porque": "Desde t≈15 la gente deja de coincidir. En X la mujer de rojo y la de morado avanzan casi fundidas en una sola figura durante muchos segundos; en Y el trío (blanco, rojo, morado) va en fila con hueco entre ellos y se lee mejor.",
+     "defectosArbol": [
+      "t=42-44: el grupo vuelve a amontonarse junto a la valla y varios se tapan"
+     ],
+     "defectosBase": [
+      "t=24-25: la de rojo y la de morado se tapan casi por completo",
+      "t=31-35: rojo, morado y blanco forman un bulto en el que se tapan"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 2,
+   "estacion": "Takayama",
+   "hora": 13,
+   "llegada": false,
+   "rural": true,
+   "conocida": false,
+   "control": false,
+   "identicos": "5/121",
+   "divergeEnS": 2.5,
+   "votos": {
+    "arbol": 4,
+    "base": 0,
+    "igual": 2
+   },
+   "gana": "arbol",
+   "recuentos": {
+    "paranArbol": 6,
+    "paranBase": 4,
+    "encimadosArbol": 8,
+    "encimadosBase": 13,
+    "cruzanArbol": 5,
+    "cruzanBase": 8,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "arbol",
+     "seguridad": 1,
+     "porque": "En los dos lados el grupo escolar de la valla va apiñado. En Y además la pareja de delante (gorra verde y rojo) acaba fundida en t=22-24, y en t=35-42 el adulto morado camina metido dentro del grupo.",
+     "defectosArbol": [
+      "t=35-40: grupo de niños muy apretado, cuerpos solapados"
+     ],
+     "defectosBase": [
+      "t=22-24: gorra verde y rojo superpuestos",
+      "t=35-42: adulto morado atravesando el grupo de niños"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "arbol",
+     "seguridad": 1,
+     "porque": "En Y el de gorra verde y el de rojo se montan uno encima del otro en 21-24 y 25-29 s, y el corro de 35-44 s es más denso y dura más. En X el trío cercano va espaciado; el corro de 32-40 s está en los dos lados.",
+     "defectosArbol": [
+      "corro apiñado junto al bloque 32-40 s",
+      "grupo del fondo amontonado 20-24 s"
+     ],
+     "defectosBase": [
+      "gorra verde y rojo encimados 21-24 s",
+      "gorra verde y rojo se solapan 25-29 s",
+      "corro muy apiñado 33-44 s, incluso junto al poste 6"
+     ]
+    },
+    {
+     "juez": "pueblo sosegado",
+     "voto": "arbol",
+     "seguridad": 1,
+     "porque": "En los dos lados el grupo de colegiales va muy apiñado. En X el de rojo se para un momento (26-27 s) y luego sigue, que casa con un pueblo. En Y el pelotón está más amontonado entre los 35 y los 42 s.",
+     "defectosArbol": [
+      "33-40 s: grupo de niños y adultos amontonado"
+     ],
+     "defectosBase": [
+      "26-29 s: blanco y rojo encimados",
+      "35-42 s: pelotón compacto donde no se distingue a nadie"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "En Y el de gorra verde y el de rojo se meten uno dentro del otro (t21-24 y t25-27). En X guardan su distancia hasta que se juntan con el grupo al final.",
+     "defectosArbol": [
+      "t32-34: grupo apiñado delante de la caja oscura"
+     ],
+     "defectosBase": [
+      "t21-24: el rojo atraviesa al de gorra verde",
+      "t25-27: el rojo, tapado por el verde/blanco",
+      "t32-34: grupo apiñado"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Los dos lados tienen el mismo grupo denso junto a la valla. A simple vista no se distinguen. En el zoom hay leves cambios de posición, pero el carácter es el mismo.",
+     "defectosArbol": [
+      "zoom 32-34 s: grupo amontonado, figuras solapadas"
+     ],
+     "defectosBase": [
+      "zoom 27 s: la de gorra verde y la roja se tapan",
+      "zoom 33-34 s: grupo amontonado"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Cambia el orden de la gente, pero en los dos lados el grupo grande acaba hecho un bulto compacto junto al poste negro entre t≈33 y 42. X lo deshace un poco antes; no basta para preferir uno.",
+     "defectosArbol": [
+      "t=33-40: un grupo de unas 6 personas montadas unas encima de otras"
+     ],
+     "defectosBase": [
+      "t=25-28: el de blanco y el de rojo se tapan",
+      "t=34-42: el grupo grande se amontona todavía más tiempo"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 3,
+   "estacion": "Takayama",
+   "hora": 13,
+   "llegada": true,
+   "rural": true,
+   "conocida": false,
+   "control": false,
+   "identicos": "18/121",
+   "divergeEnS": 9,
+   "votos": {
+    "arbol": 1,
+    "base": 2,
+    "igual": 3
+   },
+   "gana": "base (sin mayoría)",
+   "recuentos": {
+    "paranArbol": 5,
+    "paranBase": 3,
+    "encimadosArbol": 10,
+    "encimadosBase": 9,
+    "cruzanArbol": 4,
+    "cruzanBase": 4,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "arbol",
+     "seguridad": 1,
+     "porque": "Divergen hacia t=40. En X el grupo de colegiales sigue en primer plano pero amontonado, cuerpo sobre cuerpo (t=42-49); en Y el grupo se va y quedan dos figuras que andan y se paran con naturalidad.",
+     "defectosArbol": [
+      "t=40-43: grupo apiñado en el borde izquierdo antes de irse",
+      "t=28-29: amontonamiento junto a la caseta"
+     ],
+     "defectosBase": [
+      "t=42-49: grupo en primer plano con cuerpos solapados de forma continua"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "base",
+     "seguridad": 1,
+     "porque": "En los dos lados un adulto se mete en el grupo de niños. En Y el amasijo de adulto y niños dura de 22 a 39 s sin deshacerse; en X se deshace hacia los 34 s.",
+     "defectosArbol": [
+      "adulto oscuro dentro del grupo de niños 22-29 s",
+      "gorra verde absorbido por el grupo 28-29 s",
+      "grupo apiñado 30-39 s"
+     ],
+     "defectosBase": [
+      "adulto oscuro metido en el grupo de niños 23-33 s"
+     ]
+    },
+    {
+     "juez": "pueblo sosegado",
+     "voto": "base",
+     "seguridad": 1,
+     "porque": "Con la cabina en marcha los dos lados se parecen mucho. En Y el trío de primer plano va encimado casi todo el tramo (30-39 s); en X hay algo más de separación a partir de los 35 s.",
+     "defectosArbol": [
+      "30-39 s: tres figuras superpuestas junto al poste 6"
+     ],
+     "defectosBase": [
+      "35-39 s: dos figuras pegadas"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En los dos lados el grupo de colegiales va apelotonado y el adulto de gorra verde lo atraviesa: en Y hacia t28-29 y en X hacia t30-31. El carácter es el mismo.",
+     "defectosArbol": [
+      "t27-29: el adulto de gorra verde se mete en el grupo de niños",
+      "t30-34: grupo de niños apilado"
+     ],
+     "defectosBase": [
+      "t30-32: el adulto de gorra verde, dentro del grupo de niños",
+      "grupo de niños muy apelotonado todo el tramo"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "El tren llega y en los dos lados el grupo cercano camina en piña, con figuras solapadas. No hay nada que distinga un lado del otro a simple vista.",
+     "defectosArbol": [
+      "zoom 30-39 s: piña de figuras solapadas que dura más"
+     ],
+     "defectosBase": [
+      "zoom 30-37 s: varias figuras apiñadas, una encima de otra"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Con el tren llegando, los dos lados muestran grupos de tres o cuatro peatones pegados que se tapan entre sí. Cambia en qué momento se separan, no la impresión general.",
+     "defectosArbol": [
+      "t=30-35: un trío tapado",
+      "t=40-43: un grupo de cuatro que se tapan"
+     ],
+     "defectosBase": [
+      "t=30-35: un trío tapado junto al poste del 6",
+      "t=43-49: un grupo de cuatro o cinco que se tapan"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 4,
+   "estacion": "Kōyasan",
+   "hora": 13,
+   "llegada": false,
+   "rural": true,
+   "conocida": false,
+   "control": false,
+   "identicos": "0/121",
+   "divergeEnS": 0,
+   "votos": {
+    "arbol": 4,
+    "base": 0,
+    "igual": 2
+   },
+   "gana": "arbol",
+   "recuentos": {
+    "paranArbol": 4,
+    "paranBase": 6,
+    "encimadosArbol": 0,
+    "encimadosBase": 6,
+    "cruzanArbol": 0,
+    "cruzanBase": 1,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Mismo reparto y mismos recorridos. Solo cambia algún paso suelto de la persona de azul (en Y se para en t=20-22 y luego sigue), nada que cambie el carácter de la escena.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "En Y la pareja que camina (camisa blanca y rojo) va solapada de 26 a 34 s casi sin separarse. En X los mismos dos caminan separados y no hay nada roto.",
+     "defectosArbol": [],
+     "defectosBase": [
+      "blanco y rojo encimados mientras caminan 26-34 s"
+     ]
+    },
+    {
+     "juez": "pueblo sosegado",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "En Y el de blanco y el de rojo van uno dentro del otro casi todo el tramo de 26 a 34 s. En X caminan juntos pero con hueco, y el ritmo es sosegado.",
+     "defectosArbol": [],
+     "defectosBase": [
+      "26-34 s: blanco y rojo encimados de forma continua"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "En Y la pareja blanco/rojo del fondo va una encima de otra casi todo el tramo t26-34. En X van lado a lado, cerca pero sin taparse.",
+     "defectosArbol": [],
+     "defectosBase": [
+      "t26-34: el blanco y el rojo, superpuestos de forma continuada"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En la serie la gente es invisible a ese tamaño. En el zoom, en Y la figura blanca y la roja caminan encimadas durante casi 10 s, y en X van separadas. Es una ligera ventaja para X que en el teléfono no se ve.",
+     "defectosArbol": [],
+     "defectosBase": [
+      "zoom 26-34 s: la figura blanca y la roja caminan una encima de otra"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "En Y la de rojo y el de blanco caminan uno dentro del otro durante muchos recortes seguidos. En X esa pareja va lado a lado y separada.",
+     "defectosArbol": [],
+     "defectosBase": [
+      "t=26-33: la de rojo y el de blanco, superpuestos",
+      "t=35-39: otra vez superpuestos"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 5,
+   "estacion": "Kōyasan",
+   "hora": 13,
+   "llegada": false,
+   "rural": true,
+   "conocida": false,
+   "control": false,
+   "identicos": "3/121",
+   "divergeEnS": 1.5,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "paranArbol": 8,
+    "paranBase": 6,
+    "encimadosArbol": 2,
+    "encimadosBase": 2,
+    "cruzanArbol": 5,
+    "cruzanBase": 5,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Prácticamente iguales todo el tramo: la misma gente, los mismos caminos y las mismas paradas.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "El comportamiento es prácticamente el mismo. El anciano pasa por delante del trajeado y se cruza con la camisa blanca en los dos lados, casi en los mismos segundos.",
+     "defectosArbol": [
+      "anciano tapando al trajeado 25-27 s",
+      "anciano desaparece detrás de la camisa blanca a los 33 s"
+     ],
+     "defectosBase": [
+      "anciano tapando al trajeado parado 25-28 s",
+      "anciano y camisa blanca se atraviesan 33-34 s"
+     ]
+    },
+    {
+     "juez": "pueblo sosegado",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En los dos el hombre de blanco y el anciano se quedan parados unos segundos y luego andan, y en los dos el anciano acaba pasando muy pegado al de blanco hacia los 32-34 s.",
+     "defectosArbol": [
+      "32-34 s: anciano y blanco casi se atraviesan"
+     ],
+     "defectosBase": [
+      "33-34 s: anciano y blanco casi se atraviesan"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Mismas trayectorias. En los dos lados el anciano y el de blanco se cruzan tapándose hacia t32-34. La pausa del de blanco en Y (t25-28) no cambia el conjunto.",
+     "defectosArbol": [
+      "t32-34: el de blanco pasa a través del anciano"
+     ],
+     "defectosBase": [
+      "t32-34: el anciano y el de blanco, superpuestos"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "En los dos lados el anciano y el de camisa blanca se cruzan junto a la valla en el mismo momento. A simple vista son iguales.",
+     "defectosArbol": [
+      "zoom 32-34 s: el anciano y el de blanco se atraviesan"
+     ],
+     "defectosBase": [
+      "zoom 33-34 s: el anciano y el de blanco se atraviesan"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Lo que hace el anciano y el chico de blanco cambia un poco, pero en los dos lados se cruzan solapándose un momento. Por lo demás, iguales.",
+     "defectosArbol": [
+      "t=32-34: el anciano y el de blanco se atraviesan"
+     ],
+     "defectosBase": [
+      "t=33-35: el anciano y el de blanco se atraviesan"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 6,
+   "estacion": "Yoshino",
+   "hora": 13,
+   "llegada": false,
+   "rural": true,
+   "conocida": false,
+   "control": false,
+   "identicos": "29/121",
+   "divergeEnS": 14.5,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "paranArbol": 0,
+    "paranBase": 0,
+    "encimadosArbol": 0,
+    "encimadosBase": 0,
+    "cruzanArbol": 0,
+    "cruzanBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Recortes idénticos en los dos lados.",
+     "defectosArbol": [
+      "t=15-24: dos niños y un adulto pegados junto al poste, en los dos lados"
+     ],
+     "defectosBase": [
+      "igual que X"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los recortes son casi idénticos. Solo cambia hacia dónde miran los dos colegiales parados.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "pueblo sosegado",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Las posiciones son las mismas; la pareja del primer plano sigue de pie en los dos lados. Solo cambia hacia dónde miran.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Solo cambia hacia dónde mira la pareja quieta. Posiciones y movimientos son prácticamente idénticos.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Son prácticamente iguales: solo cambia hacia dónde mira la pareja de delante.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Son prácticamente iguales; solo cambia hacia dónde mira la pareja quieta de primer plano.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 7,
+   "estacion": "Yoshino",
+   "hora": 13,
+   "llegada": false,
+   "rural": true,
+   "conocida": false,
+   "control": false,
+   "identicos": "16/121",
+   "divergeEnS": 8,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "paranArbol": 6,
+    "paranBase": 6,
+    "encimadosArbol": 5,
+    "encimadosBase": 5,
+    "cruzanArbol": 0,
+    "cruzanBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Casi idénticas. Solo el adulto de gorra verde del primer plano se queda quieto en X (t=21-24), mientras en Y sigue andando: diferencia mínima.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Solo cambia el ritmo del niño de gorra verde que va solo: en X se para en 21-24 s y en Y sigue andando despacio. El solape del de rojo con la fila de niños (31-34 s) está en los dos.",
+     "defectosArbol": [
+      "rojo solapado con la fila de niños 31-34 s"
+     ],
+     "defectosBase": [
+      "rojo solapado con la fila de niños 31-34 s"
+     ]
+    },
+    {
+     "juez": "pueblo sosegado",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Mismo grupo y mismo recorrido. Hay pequeñas diferencias de cuándo se para el niño de gorra verde o el de rojo, pero no cambian el carácter de la calle.",
+     "defectosArbol": [
+      "28-34 s: grupo de niños apretado junto al poste 9"
+     ],
+     "defectosBase": [
+      "28-34 s: grupo de niños apretado junto al poste 9"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Las trayectorias casi coinciden. El de gorra verde se detiene detrás del grupo en los dos, y el de rojo se junta con los niños igual en ambos.",
+     "defectosArbol": [
+      "t38-44: el de rojo, metido en el grupo de niños"
+     ],
+     "defectosBase": [
+      "t38-44: el de rojo, metido en el grupo de niños"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "El mismo grupo de colegiales junto al poste en los dos lados. Solo varía un poco el paso del de gorra verde de delante.",
+     "defectosArbol": [
+      "zoom 28-34 s: grupo de niños apiñado junto al poste 5"
+     ],
+     "defectosBase": [
+      "zoom 28-34 s: grupo de niños apiñado junto al poste 5"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Casi idénticas; el de gorra verde está en otro sitio en algunos segundos, sin cambiar el carácter de la escena.",
+     "defectosArbol": [
+      "t=36-44: el grupo del fondo se amontona"
+     ],
+     "defectosBase": [
+      "t=36-44: el grupo del fondo se amontona"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 8,
+   "estacion": "Kanazawa",
+   "hora": 13,
+   "llegada": false,
+   "rural": true,
+   "conocida": false,
+   "control": false,
+   "identicos": "9/121",
+   "divergeEnS": 4.5,
+   "votos": {
+    "arbol": 5,
+    "base": 0,
+    "igual": 1
+   },
+   "gana": "arbol",
+   "recuentos": {
+    "paranArbol": 7,
+    "paranBase": 1,
+    "encimadosArbol": 2,
+    "encimadosBase": 9,
+    "cruzanArbol": 4,
+    "cruzanBase": 3,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "En X la pareja del primer plano camina y se para pegada, una figura tapando a la otra durante varios segundos (t=36-41 y t=44). En Y la misma pareja se separa, cada uno va a lo suyo y uno se marcha: se ve más natural.",
+     "defectosArbol": [
+      "t=36: la pareja se toca un momento"
+     ],
+     "defectosBase": [
+      "t=36-41: pareja del primer plano superpuesta",
+      "t=44: vuelven a solaparse"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "En X la pareja que entra por la izquierda va una encima de la otra en 34-37 s y otra vez en 41-44 s (a ratos solo se ve una). En Y hay un cruce breve en 36-37 s y luego van separados.",
+     "defectosArbol": [
+      "dos figuras se atraviesan 36-37 s"
+     ],
+     "defectosBase": [
+      "pareja de la izquierda encimada 34-37 s",
+      "una figura oculta detrás de otra 41-43 s",
+      "de nuevo solapados a los 44 s"
+     ]
+    },
+    {
+     "juez": "pueblo sosegado",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "En Y un hombre entra, se para unos segundos a mirar (28-34 s) y sigue, que es justo el ritmo de pueblo. Además los dos adultos del primer plano se separan pronto. En X esos dos adultos van encimados de 33 a 42 s.",
+     "defectosArbol": [
+      "36-37 s: dos adultos se cruzan muy pegados"
+     ],
+     "defectosBase": [
+      "33-42 s: dos adultos en primer plano tapándose",
+      "25-34 s: grupo rojo/blanco apiñado al fondo"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "En X la pareja que entra por la izquierda camina superpuesta (t33-37 y t41-44). En Y el primero llega, se queda en su sitio y el segundo mantiene la distancia.",
+     "defectosArbol": [
+      "t36-37: breve solapamiento de la pareja de la izquierda"
+     ],
+     "defectosBase": [
+      "t33-37: dos peatones a la izquierda, uno encima del otro",
+      "t41-44: se vuelven a tapar"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En la serie no se distingue nada. En el zoom, X tiene una pareja en primer plano que camina pegada, una tapando a la otra, entre los 34 y los 42 s. En Y la gente entra antes, se separa y se cruza solo un instante. Si acaso Y está algo mejor, pero no se nota a simple vista.",
+     "defectosArbol": [
+      "zoom 36-37 s: el de blanco y la de gris se atraviesan"
+     ],
+     "defectosBase": [
+      "zoom 34-42 s: dos peatones en primer plano caminan encimados"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "En X las dos personas de primer plano entran y siguen pegadas, tapándose, de t=34 a 41. En Y una entra antes, se para y la otra llega después; se separan y la escena tiene más vida.",
+     "defectosArbol": [
+      "t=36-37: la pareja de primer plano se tapa un momento",
+      "t=43-44: el grupo de rojo del fondo, en un bulto"
+     ],
+     "defectosBase": [
+      "t=34-41: la pareja de primer plano, superpuesta",
+      "t=43-44: el grupo de rojo del fondo, en un bulto"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 9,
+   "estacion": "Nara",
+   "hora": 8,
+   "llegada": false,
+   "rural": true,
+   "conocida": false,
+   "control": false,
+   "identicos": "8/121",
+   "divergeEnS": 4,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "paranArbol": 3,
+    "paranBase": 3,
+    "encimadosArbol": 4,
+    "encimadosBase": 6,
+    "cruzanArbol": 9,
+    "cruzanBase": 10,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En los dos lados hay solo colegiales que dan vueltas en corro. Los solapes momentáneos aparecen en los dos (Y en t=16-18 y t=22; X en t=37 y t=40); ninguno de los lados se ve claramente mejor.",
+     "defectosArbol": [
+      "t=21-22: parte del grupo sale del recorte",
+      "t=40: niños apiñados junto al poste"
+     ],
+     "defectosBase": [
+      "t=16-18: dos niños superpuestos",
+      "t=22: dos niños superpuestos"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En los dos lados los colegiales van y vienen en poco sitio y se apilan a ratos: en Y sobre todo a los 16-18 y 27-29 s, en X a los 29-30 y 32-34 s. Los dos tienen una cantidad parecida de fallos.",
+     "defectosArbol": [
+      "niños apilados 29-30 s",
+      "niños apilados 32-34 s",
+      "niños pegados al borde del recorte"
+     ],
+     "defectosBase": [
+      "niños apilados 16-18 s",
+      "niños apilados 27-29 s",
+      "dos niños uno encima de otro a los 22 s"
+     ]
+    },
+    {
+     "juez": "pueblo sosegado",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Los colegiales dan vueltas en corro en los dos lados y en los dos hay solapes breves. No veo ningún carácter distinto.",
+     "defectosArbol": [
+      "29-30 s y 32 s: dos niños superpuestos"
+     ],
+     "defectosBase": [
+      "27-29 s: dos niños superpuestos"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "En los dos lados los colegiales de gorra amarilla dan vueltas en el mismo sitio y se solapan a ratos, en momentos distintos pero con la misma frecuencia.",
+     "defectosArbol": [
+      "t29-30 y t32-34: niños solapados"
+     ],
+     "defectosBase": [
+      "t27-29 y t33: niños solapados"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Los colegiales de gorra amarilla van y vienen y se solapan a ratos en los dos lados por igual.",
+     "defectosArbol": [
+      "zoom 29-30 s y 32-34 s: niños solapados"
+     ],
+     "defectosBase": [
+      "zoom 27-29 s y 33-34 s: niños solapados"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 1,
+     "porque": "Solo hay colegiales. En los dos lados se arremolinan y se solapan a ratos; no veo una pauta mejor en ninguno.",
+     "defectosArbol": [
+      "t=29-30 y t=32-34: niños superpuestos"
+     ],
+     "defectosBase": [
+      "t=27-29 y t=33: niños superpuestos"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 10,
+   "estacion": "Nara",
+   "hora": 13,
+   "llegada": false,
+   "rural": true,
+   "conocida": false,
+   "control": false,
+   "identicos": "5/121",
+   "divergeEnS": 2.5,
+   "votos": {
+    "arbol": 1,
+    "base": 0,
+    "igual": 5
+   },
+   "gana": "arbol (sin mayoría)",
+   "recuentos": {
+    "paranArbol": 0,
+    "paranBase": 0,
+    "encimadosArbol": 3,
+    "encimadosBase": 3,
+    "cruzanArbol": 3,
+    "cruzanBase": 3,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "arbol",
+     "seguridad": 2,
+     "porque": "El trío que anda es igual en los dos. En X los dos adultos plantados (gorra verde y traje oscuro) miran a cámara inmóviles todo el minuto; en Y se giran y cambian de orientación, y parecen más vivos.",
+     "defectosArbol": [
+      "t=15-24 y t=35-44: el trío repite el mismo tramo de ida y vuelta",
+      "t=43-44: el trío pasa pegado delante de los adultos"
+     ],
+     "defectosBase": [
+      "dos adultos completamente rígidos todo el minuto",
+      "t=15-24 y t=35-44: el trío repite el mismo tramo de ida y vuelta"
+     ]
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "El trío que camina hace exactamente lo mismo en los dos lados. Solo cambia hacia dónde miran los dos adultos parados.",
+     "defectosArbol": [
+      "el trío vuelve al mismo sitio (15 s y 35 s): va y viene en un tramo corto"
+     ],
+     "defectosBase": [
+      "el trío vuelve al mismo sitio (15 s y 35 s): va y viene en un tramo corto"
+     ]
+    },
+    {
+     "juez": "pueblo sosegado",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Las posiciones son idénticas en todo el zoom. En Y los que esperan de pie se giran un poco más, pero no basta para preferir un lado.",
+     "defectosArbol": [
+      "43-44 s: anciano tapado por el de gorra verde"
+     ],
+     "defectosBase": [
+      "43-44 s: anciano tapado por el de gorra verde"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Mismas posiciones fotograma a fotograma. Solo cambia la orientación del dibujo de dos figuras quietas.",
+     "defectosArbol": [
+      "t43-44: el mismo paso a través del de gorra verde y del de traje"
+     ],
+     "defectosBase": [
+      "t43-44: el anciano y los niños pasan a través del de gorra verde y del de traje"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "El mismo grupo camina igual en los dos lados. Solo cambia hacia dónde mira el hombre de traje.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Mismas posiciones en los dos; solo cambia hacia dónde miran los adultos quietos. En los dos, el trío que pasea acaba encima de los que están parados (t≈43-44).",
+     "defectosArbol": [
+      "t=43-44: el mismo solapamiento"
+     ],
+     "defectosBase": [
+      "t=43-44: el anciano y las chicas tapan al de gorra verde y al hombre de traje"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 11,
+   "estacion": "Tokio",
+   "hora": 8,
+   "llegada": false,
+   "rural": false,
+   "conocida": false,
+   "control": true,
+   "identicos": "121/121",
+   "divergeEnS": -1,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "paranArbol": 0,
+    "paranBase": 0,
+    "encimadosArbol": 1,
+    "encimadosBase": 1,
+    "cruzanArbol": 0,
+    "cruzanBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Recortes idénticos.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Las imágenes de los dos lados son idénticas.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "pueblo sosegado",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos fotograma a fotograma.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Las imágenes de X e Y son idénticas.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los recortes son idénticos fotograma a fotograma.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Las secuencias son idénticas.",
+     "defectosArbol": [
+      "el grupo de colegiales va siempre apiñado"
+     ],
+     "defectosBase": [
+      "el grupo de colegiales va siempre apiñado"
+     ]
+    }
+   ]
+  },
+  {
+   "k": 12,
+   "estacion": "Nagoya",
+   "hora": 8,
+   "llegada": true,
+   "rural": false,
+   "conocida": false,
+   "control": true,
+   "identicos": "121/121",
+   "divergeEnS": -1,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "paranArbol": 0,
+    "paranBase": 0,
+    "encimadosArbol": 0,
+    "encimadosBase": 0,
+    "cruzanArbol": 0,
+    "cruzanBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Recortes idénticos.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Las imágenes de los dos lados son idénticas.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "pueblo sosegado",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos fotograma a fotograma.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Las imágenes de X e Y son idénticas.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los recortes son idénticos fotograma a fotograma.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Las secuencias son idénticas.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 13,
+   "estacion": "Kawasaki",
+   "hora": 8,
+   "llegada": false,
+   "rural": false,
+   "conocida": false,
+   "control": false,
+   "identicos": "58/121",
+   "divergeEnS": 29,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "paranArbol": 0,
+    "paranBase": 0,
+    "encimadosArbol": 0,
+    "encimadosBase": 0,
+    "cruzanArbol": 0,
+    "cruzanBase": 0,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 2,
+     "porque": "Iguales salvo alguna orientación suelta de la pareja de pie; nadie se mueve de forma distinta.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los adultos hacen lo mismo en los dos lados. Solo se reordena un poco el grupo de niños del fondo.",
+     "defectosArbol": [
+      "una figura de rojo asoma y desaparece por encima del bloque de la izquierda (28, 31-32, 38-39, 42 s)"
+     ],
+     "defectosBase": [
+      "una figura de rojo asoma y desaparece por encima del bloque de la izquierda (28, 31-32, 38-39, 42 s)"
+     ]
+    },
+    {
+     "juez": "pueblo sosegado",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Son prácticamente idénticos. Solo hay mínimas diferencias de orientación y de los niños del fondo hacia los 32-34 s.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Mismas posiciones. Solo cambia algún giro y el momento en que arranca el grupo de niños del fondo.",
+     "defectosArbol": [
+      "Igual: una cabeza asoma por encima del bloque de la izquierda en los mismos segundos"
+     ],
+     "defectosBase": [
+      "t28-29, t31-32, t39, t41-42: una cabeza asoma por encima de un bloque a la izquierda"
+     ]
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Son prácticamente idénticas. Solo hay un detalle mínimo en el gesto de una figura.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Prácticamente idénticas; solo cambia hacia dónde miran algunos de los que están quietos.",
+     "defectosArbol": [],
+     "defectosBase": []
+    }
+   ]
+  },
+  {
+   "k": 14,
+   "estacion": "Dōtonbori",
+   "hora": 21,
+   "llegada": false,
+   "rural": false,
+   "conocida": false,
+   "control": true,
+   "identicos": "121/121",
+   "divergeEnS": -1,
+   "votos": {
+    "arbol": 0,
+    "base": 0,
+    "igual": 6
+   },
+   "gana": "empate",
+   "recuentos": {
+    "paranArbol": 0,
+    "paranBase": 0,
+    "encimadosArbol": 3,
+    "encimadosBase": 3,
+    "cruzanArbol": 1,
+    "cruzanBase": 1,
+    "n": 6
+   },
+   "detalle": [
+    {
+     "juez": "vida",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Recortes idénticos.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "defectos",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Las imágenes de los dos lados son idénticas.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "pueblo sosegado",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los dos lados son idénticos fotograma a fotograma.",
+     "defectosArbol": [
+      "27-29 s: grupo apelotonado (igual en los dos lados)"
+     ],
+     "defectosBase": [
+      "27-29 s: grupo apelotonado (igual en los dos lados)"
+     ]
+    },
+    {
+     "juez": "calle japonesa",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Las imágenes de X e Y son idénticas.",
+     "defectosArbol": [],
+     "defectosBase": []
+    },
+    {
+     "juez": "teléfono",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Los recortes son idénticos fotograma a fotograma.",
+     "defectosArbol": [
+      "zoom 27-29 s: grupo apiñado"
+     ],
+     "defectosBase": [
+      "zoom 27-29 s: grupo apiñado"
+     ]
+    },
+    {
+     "juez": "sin contexto",
+     "voto": "igual",
+     "seguridad": 3,
+     "porque": "Las secuencias son idénticas.",
+     "defectosArbol": [
+      "t=27-30: un grupo de cuatro o cinco que se tapan"
+     ],
+     "defectosBase": [
+      "t=27-30: el mismo grupo que se tapa"
+     ]
+    }
+   ]
+  }
+ ],
+ "enGeneral": [
+  {
+   "juez": "vida",
+   "enGeneral": "En la mayoría de las escenas (5, 6, 11, 12, 13 y 14) los dos lados son iguales o casi, y en la 4 y la 7 las diferencias son mínimas. Donde sí difieren (1, 3, 8 y 10), el lado que prefiero es el que separa a la gente que va junta en vez de llevarla superpuesta, y el que da algo de movimiento (giros, alguien que se aparta) a quien está de pie. En la 2 fue al revés: el lado peor tenía más solapes. Las diferencias son pequeñas y mi seguridad es baja en casi todas.",
+   "material": "Miré sobre todo los zoom-1 (t=15-24 o t=20-29) y zoom-3 (t=35-49); el zoom-2 solo en la escena 1. No abrí las series ni el cine. Así que los recuentos cubren unos 20 de los 30 recortes del zoom y pueden quedarse cortos. En la escena 14 (noche) y en la 9 (niños lejos) las figuras se distinguen mal y cuesta contar solapes."
+  },
+  {
+   "juez": "defectos",
+   "enGeneral": "Donde he visto diferencia (escenas 1, 2, 3, 4 y 8), he preferido el lado en que las personas que caminan juntas no se montan una encima de otra durante muchos recortes seguidos, y en que los grupos no se quedan apiñados en un amasijo. No hay un lado que siempre gane: la diferencia está en las parejas y grupos que caminan pegados. En el resto de escenas los dos lados son idénticos o casi.",
+   "material": "Las escenas 11, 12 y 14 tienen ficheros idénticos en X e Y. En la escena 6 la serie-1 y el cine son idénticos, y la 13 no se separa hasta la serie-3. Miré sobre todo los «zoom»; en varias escenas no abrí todos los zoom-3 ni casi ningún «cine» ni «serie», así que los recuentos son aproximados. Con figuras tan pequeñas a veces no se distingue si dos personas se tapan de verdad o solo están a distinta profundidad, sobre todo con los grupos de niños del fondo (escenas 2, 3 y 9)."
+  },
+  {
+   "juez": "pueblo sosegado",
+   "enGeneral": "Las escenas 11 a 14 son iguales en los dos lados, y en la 6 y la 10 solo cambia hacia dónde mira la gente. El lado que prefiero gana sobre todo porque la gente que pasea junta mantiene el hueco entre sí y no va uno dentro de otro (escenas 1, 4 y 8). También cuenta algún adulto que se para un momento y sigue (escena 8). No veo que un lado tenga claramente más paradas que el otro; la diferencia está en los solapes.",
+   "material": "Juzgué sobre todo con el «zoom» (siempre el tramo de 25-34 s, y el de 35-44 s en las escenas 1, 2, 6, 8, 10 y 11). No abrí ni las series ni el cine, así que los recuentos son de esos tramos y no de los 30 s completos. Los grupos de colegiales apiñados (escenas 2, 3 y 9) se ven tan pequeños y amontonados que no siempre distingo si se tapan de verdad o es la cámara la que los junta. En la escena 3 la cabina va en marcha y eso complica seguir a cada figura."
+  },
+  {
+   "juez": "calle japonesa",
+   "enGeneral": "Lo que separa al lado preferido es casi siempre lo mismo: los adultos que van juntos por el camino de la valla guardan un hueco entre ellos, en fila, en vez de caminar uno encima del otro durante varios segundos. Elegí Y en 1 y 8, y X en 2 y 4. En las demás escenas el carácter es el mismo o las imágenes son idénticas. Los defectos que comparten los dos lados (colegiales apelotonados, adultos que atraviesan al grupo de niños, una cabeza que asoma por encima de un bloque) no deciden nada.",
+   "material": "Se veía lo suficiente. En las escenas 11, 12 y 14 los ficheros de X e Y son idénticos, y en la 6, la 10 y la 13 solo cambia la orientación de algunas figuras. A la resolución del zoom, la profundidad entre figuras que están lejos se juzga mal, sobre todo en los grupos de colegiales (escenas 3 y 9): ahí los recuentos de encimados y cruces son aproximados. En las escenas con diferencia miré sobre todo los zooms, y no revisé todas las series y cines."
+  },
+  {
+   "juez": "teléfono",
+   "enGeneral": "A simple vista, que es como mira el teléfono, no distingo ningún lado en ninguna escena. En la serie del encuadre completo la gente son figuritas de muy pocos píxeles y cualquier diferencia de comportamiento queda por debajo de lo que se percibe. En el zoom solo aparecen diferencias pequeñas en las escenas 1, 4 y 8, y siempre del mismo tipo: en un lado una pareja camina pegada, una tapando a la otra, y en el otro va separada. El lado más limpio es Y en la 1 y en la 8, y X en la 4. Las escenas 11, 12 y 14 se ven idénticas, y la 6, la 10 y la 13 casi.",
+   "material": "En la serie no se puede seguir a las personas: son demasiado pequeñas para notar si alguien se para o se solapa, así que los recuentos salen del zoom. Para ahorrar tiempo revisé a fondo solo el zoom-2 (t≈25-34 s) de cada escena. En la 1 vi además el zoom-1 y el zoom-3, y en la 8 el zoom-3. No abrí los cine. Por eso los recuentos son orientativos y cubren unos 10 de los 30 recortes en la mayoría de escenas. En la escena 14, de noche, cuesta separar las figuras del grupo."
+  },
+  {
+   "juez": "sin contexto",
+   "enGeneral": "En la mayoría de escenas (6, 7, 10-14) no hay diferencia o es nula. Donde la hay, he preferido el lado en el que las personas que caminan juntas guardan hueco entre ellas y no avanzan fundidas una dentro de la otra durante varios segundos. Los dos lados comparten los mismos defectos de fondo: grupos grandes que se amontonan y colegiales apiñados.",
+   "material": "Por tiempo he mirado sobre todo los zoom-2 y zoom-3 de cada lado (t≈25-49), más el zoom-1 de la escena 1. No he abierto las series ni los cines, así que lo que ocurre fuera de esa ventana no está juzgado. Los recuentos son aproximados. En los grupos de seis o más (escenas 2, 3 y 14) y en la escena nocturna 14, con figuras pequeñas y oscuras, no se distingue bien a cada persona."
+  }
+ ],
+ "preparador": {
+  "carpeta": "scratch/npc/final14/ciegas/material",
+  "escenas": [
+   {
+    "k": 1,
+    "hecha": true,
+    "ficherosX": [
+     "scratch/npc/final14/ciegas/material/escena-01/X/serie-1.png",
+     "scratch/npc/final14/ciegas/material/escena-01/X/serie-2.png",
+     "scratch/npc/final14/ciegas/material/escena-01/X/serie-3.png",
+     "scratch/npc/final14/ciegas/material/escena-01/X/serie-4.png",
+     "scratch/npc/final14/ciegas/material/escena-01/X/serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-01/X/zoom-1.png",
+     "scratch/npc/final14/ciegas/material/escena-01/X/zoom-2.png",
+     "scratch/npc/final14/ciegas/material/escena-01/X/zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-01/X/cine.png"
+    ],
+    "ficherosY": [
+     "scratch/npc/final14/ciegas/material/escena-01/Y/serie-1.png",
+     "scratch/npc/final14/ciegas/material/escena-01/Y/serie-2.png",
+     "scratch/npc/final14/ciegas/material/escena-01/Y/serie-3.png",
+     "scratch/npc/final14/ciegas/material/escena-01/Y/serie-4.png",
+     "scratch/npc/final14/ciegas/material/escena-01/Y/serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-01/Y/zoom-1.png",
+     "scratch/npc/final14/ciegas/material/escena-01/Y/zoom-2.png",
+     "scratch/npc/final14/ciegas/material/escena-01/Y/zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-01/Y/cine.png"
+    ],
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 10,
+    "divergeEnS": 5,
+    "nota": "Zoom en [797,535,127,95] a 3x; cine desde t=7,5 s. Visto: misma ventana, gente distinta desde 5 s."
+   },
+   {
+    "k": 2,
+    "hecha": true,
+    "ficherosX": [
+     "scratch/npc/final14/ciegas/material/escena-02/X/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-02/X/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-02/X/cine.png"
+    ],
+    "ficherosY": [
+     "scratch/npc/final14/ciegas/material/escena-02/Y/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-02/Y/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-02/Y/cine.png"
+    ],
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 5,
+    "divergeEnS": 2.5,
+    "nota": "Zoom [792,535,131,98] a 2,9x; cine desde 43,5 s."
+   },
+   {
+    "k": 3,
+    "hecha": true,
+    "ficherosX": [
+     "scratch/npc/final14/ciegas/material/escena-03/X/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-03/X/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-03/X/cine.png"
+    ],
+    "ficherosY": [
+     "scratch/npc/final14/ciegas/material/escena-03/Y/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-03/Y/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-03/Y/cine.png"
+    ],
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 18,
+    "divergeEnS": 9,
+    "nota": "Llegada: el tren está parado desde t=20 s de la captura (8 s de rodaje a 30 km/h y 20 s de frenada). El rectángulo del zoom es fijo, así que el zoom usa t=20…49 s (no los 30 centrales) y el cine solo puede empezar desde t≥20 s (empieza en 37 s). Zoom [761,541,136,102] a 2,8x."
+   },
+   {
+    "k": 4,
+    "hecha": true,
+    "ficherosX": [
+     "scratch/npc/final14/ciegas/material/escena-04/X/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-04/X/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-04/X/cine.png"
+    ],
+    "ficherosY": [
+     "scratch/npc/final14/ciegas/material/escena-04/Y/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-04/Y/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-04/Y/cine.png"
+    ],
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 0,
+    "divergeEnS": 0,
+    "nota": "Los dos lados ya llegan distintos al fotograma 0: la divergencia ocurre en los 8 s de rodaje (la gente era idéntica en la pose, all0 igual). En la serie la gente de la calle sale lejos y pequeña; se distingue bien en el zoom [789,532,127,95] a 3x."
+   },
+   {
+    "k": 5,
+    "hecha": true,
+    "ficherosX": [
+     "scratch/npc/final14/ciegas/material/escena-05/X/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-05/X/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-05/X/cine.png"
+    ],
+    "ficherosY": [
+     "scratch/npc/final14/ciegas/material/escena-05/Y/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-05/Y/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-05/Y/cine.png"
+    ],
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 3,
+    "divergeEnS": 1.5,
+    "nota": "Zoom [764,556,131,98] a 2,9x; cine desde 13 s. Esta escena no la abrí a ojo."
+   },
+   {
+    "k": 6,
+    "hecha": true,
+    "ficherosX": [
+     "scratch/npc/final14/ciegas/material/escena-06/X/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-06/X/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-06/X/cine.png"
+    ],
+    "ficherosY": [
+     "scratch/npc/final14/ciegas/material/escena-06/Y/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-06/Y/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-06/Y/cine.png"
+    ],
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 29,
+    "divergeEnS": 14.5,
+    "nota": "Zoom [759,558,127,95] a 3x; cine desde 0 s. En zoom-3 (35–44 s) apenas una pareja quieta en el borde izquierdo y un grupo lejano: zona pobre de gente en ese tramo."
+   },
+   {
+    "k": 7,
+    "hecha": true,
+    "ficherosX": [
+     "scratch/npc/final14/ciegas/material/escena-07/X/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-07/X/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-07/X/cine.png"
+    ],
+    "ficherosY": [
+     "scratch/npc/final14/ciegas/material/escena-07/Y/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-07/Y/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-07/Y/cine.png"
+    ],
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 16,
+    "divergeEnS": 8,
+    "nota": "Zoom [794,534,127,95] a 3x; cine desde 43 s. Esta escena no la abrí a ojo."
+   },
+   {
+    "k": 8,
+    "hecha": true,
+    "ficherosX": [
+     "scratch/npc/final14/ciegas/material/escena-08/X/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-08/X/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-08/X/cine.png"
+    ],
+    "ficherosY": [
+     "scratch/npc/final14/ciegas/material/escena-08/Y/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-08/Y/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-08/Y/cine.png"
+    ],
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 9,
+    "divergeEnS": 4.5,
+    "nota": "Zoom [785,537,131,98] a 2,9x; cine desde 7 s."
+   },
+   {
+    "k": 9,
+    "hecha": true,
+    "ficherosX": [
+     "scratch/npc/final14/ciegas/material/escena-09/X/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-09/X/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-09/X/cine.png"
+    ],
+    "ficherosY": [
+     "scratch/npc/final14/ciegas/material/escena-09/Y/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-09/Y/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-09/Y/cine.png"
+    ],
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 8,
+    "divergeEnS": 4,
+    "nota": "Zoom [1167,601,271,204] a 1,4x (aquí la gente ya es grande: adulto p10 ≈62 px ampliado); cine desde 14 s. Esta escena no la abrí a ojo."
+   },
+   {
+    "k": 10,
+    "hecha": true,
+    "ficherosX": [
+     "scratch/npc/final14/ciegas/material/escena-10/X/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-10/X/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-10/X/cine.png"
+    ],
+    "ficherosY": [
+     "scratch/npc/final14/ciegas/material/escena-10/Y/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-10/Y/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-10/Y/cine.png"
+    ],
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 5,
+    "divergeEnS": 2.5,
+    "nota": "La elección automática del zoom (127x95 a 3x) cortaba al grupo; lo ensanché a mano a [1130,545,190,143] a 2x, el mismo en los dos lados, mirando los dos. Cine desde 0 s."
+   },
+   {
+    "k": 11,
+    "hecha": true,
+    "ficherosX": [
+     "scratch/npc/final14/ciegas/material/escena-11/X/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-11/X/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-11/X/cine.png"
+    ],
+    "ficherosY": [
+     "scratch/npc/final14/ciegas/material/escena-11/Y/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-11/Y/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-11/Y/cine.png"
+    ],
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 121,
+    "divergeEnS": -1,
+    "nota": "Escena de control: X e Y idénticos byte a byte en los 121 fotogramas. A __pose se le pasó el id «tokyo», porque «Tokio» no coincide con ningún nombre del juego. Zoom [758,539,127,95] a 3x."
+   },
+   {
+    "k": 12,
+    "hecha": true,
+    "ficherosX": [
+     "scratch/npc/final14/ciegas/material/escena-12/X/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-12/X/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-12/X/cine.png"
+    ],
+    "ficherosY": [
+     "scratch/npc/final14/ciegas/material/escena-12/Y/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-12/Y/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-12/Y/cine.png"
+    ],
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 121,
+    "divergeEnS": -1,
+    "nota": "Llegada de control: idéntica byte a byte en los 121 fotogramas. Igual que en la escena 3, el zoom usa t=20…49 s (tren parado) y el cine empieza en 20 s. Zoom [1072,538,136,102] a 2,8x."
+   },
+   {
+    "k": 13,
+    "hecha": true,
+    "ficherosX": [
+     "scratch/npc/final14/ciegas/material/escena-13/X/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-13/X/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-13/X/cine.png"
+    ],
+    "ficherosY": [
+     "scratch/npc/final14/ciegas/material/escena-13/Y/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-13/Y/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-13/Y/cine.png"
+    ],
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 58,
+    "divergeEnS": 29,
+    "nota": "Zoom [729,541,127,95] a 3x; cine desde 49 s. Esta escena no la abrí a ojo."
+   },
+   {
+    "k": 14,
+    "hecha": true,
+    "ficherosX": [
+     "scratch/npc/final14/ciegas/material/escena-14/X/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-14/X/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-14/X/cine.png"
+    ],
+    "ficherosY": [
+     "scratch/npc/final14/ciegas/material/escena-14/Y/serie-1.png … serie-5.png",
+     "scratch/npc/final14/ciegas/material/escena-14/Y/zoom-1.png … zoom-3.png",
+     "scratch/npc/final14/ciegas/material/escena-14/Y/cine.png"
+    ],
+    "fotogramasComparados": 121,
+    "fotogramasIdenticos": 121,
+    "divergeEnS": -1,
+    "nota": "Control nocturno: idéntico byte a byte en los 121 fotogramas. La gente sale lejos (adulto ≈14–18 px en el fotograma), así que el zoom [814,546,78,58] va a 4,9x y queda pixelado, pero se distingue a cada persona. Hay gente en cuadro, así que no cambié la distancia."
+   }
+  ],
+  "comoSeHizo": "Saqué el commit 7355021 con git archive a scratch/npc/final14/ciegas/tree (node_modules enlazado) y lo serví con vite en :5483. Copié las herramientas a scratch/npc/final14/ciegas/privado/tools/: cap.mjs, b.js y vis.js de remate/r2 sin cambios; compose.mjs, pick.mjs, audit.py y queue.mjs de final12, adaptados. queue.mjs lee la clave privada (clave.json) y lanza Chrome headless (--mute-audio) en 9891 y 9892, dos a la vez. Por escena y lado hay una sola carga: http://localhost:<puerto>/?canon&capture, pose de cabina con hud:false, 8 s de rodaje y 121 fotogramas de 1920x1080 (uno cada 0,5 s durante 60 s). En las llegadas, el modo arrive de b.js. Añadí diff.mjs, un decodificador PNG en node que compara fotograma a fotograma los bytes, los píxeles y la gente vista (seen). pick.mjs elige un rectángulo de zoom con las cajas de la gente de los dos lados, el mismo para X e Y, con el adulto p10 en ≥60 px una vez ampliado. Lo ajusté a mano en la escena 10. compose.mjs monta en un Chrome about:blank con --mute-audio: 5 hojas de serie de 2 columnas x 3 filas (1932x1636; 3 columnas pasaban de 2000 px), 3 hojas de zoom de 5x2 (1924x582, ampliación sin suavizado) y un cine de 12 recortes en 4x3 (1540x871). Cada recorte lleva su segundo rotulado. Lo hice en tandas (1–4, 5–8, 9–11, 12–14): captura, diff, pick, montaje, revisión y borrado de los PNG en bruto. Abrí 12 hojas de 10 escenas (1, 3, 4, 6, 8, 10 dos veces, 11, 12 y 14, más 01X frente a 01Y para comparar el encuadre): se distingue a cada persona, se ve quién anda entre un recorte y el siguiente, y X e Y tienen el mismo encuadre con la gente en otro sitio desde la divergencia. Las escenas 2, 5, 7, 9 y 13 no las abrí a ojo.",
+  "arbolesDemostrados": "Por contenido, con curl a http://localhost:<puerto>/src/game/streetLife.ts y contando «comingThrough»: :5400 → 0; :5483 → 3. En la copia extraída, grep -c da también 3 en src/game/streetLife.ts. git cat-file confirmó que 7355021 es un commit antes del archive.",
+  "mismosDados": "Repetí entera la captura de dos escenas en los dos lados. Escena 1 (Takayama 13:00, semilla 51), lado de :5400 dos veces: 121/121 PNG idénticos byte a byte. Lado de :5483: la primera carga, que fue la primera petición al servidor recién arrancado, tenía la misma gente en los 121 fotogramas pero unos 700 píxeles distintos en cada uno (máx. 20 niveles, caja 824,457–1195,544). La segunda y la tercera carga coinciden byte a byte entre sí en 121/121. Descarté la primera y usé la segunda. Escena 4 (Kōyasan 13:00, semilla 204), los dos lados dos veces: misma gente en los 121 fotogramas; por fotograma difieren 11–22 píxeles con un máximo de 3 niveles, que es ruido de rasterizado de la GPU. En todas las repeticiones y en las 14 parejas X/Y, rcLoad (6941) y rcAfterPose coinciden, y all0 (la gente en la pose) es idéntico.",
+  "cegueraComprobada": "Nombres neutros: escena-NN/X|Y/serie-1..5.png, zoom-1..3.png y cine.png, más escena-NN/LEEME.txt con solo estación, hora, si la cabina está parada o el tren llega, y «cámara de cabina; 60 s de juego; el mismo guion en X y en Y». En la carpeta del material hay 266 ficheros: 252 PNG y 14 LEEME. audit.py, con la lista de palabras delatoras ampliada (puertos, localhost, rama, commit, remate, comingthrough, base, árbol, nuevo, viejo, publicado, arreglo, tree, etc.), dio 0 problemas en nombres y textos. Los PNG solo llevan los fragmentos IHDR, IDAT e IEND: nada de tEXt, iTXt, zTXt, eXIf ni tIME, y ninguno pasa de 2000 px. Un strings sobre todos los PNG no encontró ninguna cadena delatora (solo bytes comprimidos al azar). La pose usa hud:false. Revisé fotogramas completos de los dos servidores y no aparece etiqueta de versión ni HUD de desarrollo; solo la cabina, igual en los dos. Los dos lados salen del mismo guion, que montan el mismo código y el mismo rectángulo. Qué servidor da X está solo en privado/clave.json.",
+  "limpieza": "Paré mi vite de :5483 matando el pid 3138, y lsof ya no muestra nada en 5483. :5400 sigue escuchando (pid 26806) y no lo toqué. No queda ningún chrome-headless-shell de mis pruebas: cada cap.mjs y compose.mjs mata el suyo, y ps lo confirma con 0. Tampoco queda nada escuchando en 9891–9894. Borré todos los fotogramas en bruto (solo quedan los meta.json) y los perfiles de Chrome. scratch/npc/final14/ciegas ocupa 545 MB. Lo privado está en scratch/npc/final14/ciegas/privado/: clave.json, params.json, override.json, diffs.jsonl, registro.txt, los registros y tools/. Lo dejo para quien necesite la clave. No toqué el repositorio ni el worktree del compañero, y no hice commits.",
+  "problemas": [
+   "La primera carga del árbol en :5483 (la primera petición a un vite recién arrancado) dio unos 700 px distintos por fotograma (máx. 20 niveles, zona central baja) frente a las cargas posteriores, con la misma gente. La sustituí por una carga repetida que se reproduce byte a byte. Quien repita esto debe calentar el servidor con una carga antes de capturar.",
+   "Ruido de GPU: en la escena 4 dos cargas del mismo árbol difieren en 11–22 px por fotograma (máx. 3 niveles). Las cifras de «fotogramasIdenticos» son estrictas, píxel a píxel; en esta tanda las parejas X/Y no tuvieron diferencias pequeñas de ruido antes de la divergencia, salvo en la escena 4, que ya difería por la gente.",
+   "Escena 4: los dos lados divergen durante los 8 s de rodaje, así que ningún fotograma capturado es idéntico (divergeEnS = 0 significa que ya difieren en el primero).",
+   "Llegadas (escenas 3 y 12): el rectángulo del zoom es fijo en pantalla, así que el zoom cubre t=20–49 s (tren parado) en vez de los 30 s centrales, y el cine se buscó desde t≥20 s.",
+   "Escena 10: cambié a mano el zoom automático a [1130,545,190,143] a 2x (igual en X e Y) porque el de 3x cortaba al grupo.",
+   "Escena 14 (Dōtonbori 21:00): la gente sale lejos; el zoom a 4,9x queda pixelado aunque se distingue a cada persona. Escena 6: en zoom-3 hay poca gente dentro del rectángulo.",
+   "Las hojas de serie van en 2 columnas x 3 filas y no en 3x2, porque 3 columnas de 960 px pasan del límite de 2000 px.",
+   "No abrí a ojo las hojas de las escenas 2, 5, 7, 9 y 13; las demás sí.",
+   "«Tokio» no es un nombre de estación del juego; a __pose le pasé el id «tokyo». El LEEME dice «Tokio»."
+  ]
+ },
+ "cierre": {
+  "sha": "496488b",
+  "rama": "rc/npc-v14-remate",
+  "soloTest": true,
+  "queCambia": "Solo se toca test/streetOverlap.test.ts, con 21 líneas añadidas y 4 cambiadas. stopAhead recibe la opción releaseAt (a los N s quita a b de la calle con release(b); desde entonces deja de medir la distancia) y devuelve first, el segundo en que empieza la primera parada de a (Infinity si no se para). Hay dos casos nuevos. (1) En el test de comingThrough: el otro va 1 spot detrás y no hay lado libre; se le suelta a los 2 s y se afirma 2 ≤ first < 3,5. Sin mutante, first = 2,033 s: la parada aplazada se reintenta y llega en cuanto el otro se ha ido. Una parada perdida volvería pauseEvery después, como pronto a los 8 s, porque byUrbanity interpola entre [8,18] y [9,26]. (2) En el test de ventana, cuerpo y sentido: el mismo caso «más allá de la ventana» (v·T + cuerpo + 0,3 spot), pero el que viene va a 2/3 del paso de a, así que el de delante es 1,5 veces más rápido. Se afirma first < 0,5 y nearest ≥ 0,4. Sin mutante: first = 0, nearest = 1,65 u y la parada dura 5,0 s. Con una ventana calculada con el paso de a (o con el del más rápido), la parada llega a los 3,05 s. El test 1 pasa de unos 57 ms a unos 72 ms (+15 ms); en el test 2 no se aprecia diferencia por encima del ruido (48–50 ms antes y después). Commit 496488b en rc/npc-v14-remate, sin push. El asunto es una sola línea en inglés y lleva el trailer Co-Authored-By que pide la atribución.",
+  "mutantes": [
+   {
+    "mutante": "noRetry",
+    "muere": "sí",
+    "mensaje": "con el otro ya ido a los 2 s, la parada llegó a los Infinity s"
+   },
+   {
+    "mutante": "speedMax",
+    "muere": "sí",
+    "mensaje": "con el otro más lento y más allá de su ventana, la parada llegó a los 3.05 s"
+   },
+   {
+    "mutante": "noguard",
+    "muere": "sí",
+    "mensaje": "el de detrás lo atravesó: a 0.208 u"
+   },
+   {
+    "mutante": "noaside",
+    "muere": "sí",
+    "mensaje": "con lado libre no se paró"
+   },
+   {
+    "mutante": "flipdir",
+    "muere": "sí",
+    "mensaje": "el de detrás lo atravesó: a 0.208 u"
+   },
+   {
+    "mutante": "win0",
+    "muere": "sí",
+    "mensaje": "el de detrás lo atravesó: a 0.208 u"
+   },
+   {
+    "mutante": "halfWin",
+    "muere": "sí",
+    "mensaje": "de lejos, dentro de la ventana: a 0.008 u"
+   },
+   {
+    "mutante": "nobody",
+    "muere": "sí",
+    "mensaje": "en la franja del cuerpo: a 0.249 u"
+   },
+   {
+    "mutante": "aheadGe",
+    "muere": "sí",
+    "mensaje": "con el otro delante alejándose no se paró"
+   },
+   {
+    "mutante": "kidsToo",
+    "muere": "sí",
+    "mensaje": "con una fila de niños detrás no se paró, como en lo publicado"
+   },
+   {
+    "mutante": "anyKind",
+    "muere": "sí",
+    "mensaje": "solo en su camino, sin lado libre, no se paró"
+   },
+   {
+    "mutante": "anyRun",
+    "muere": "sí",
+    "mensaje": "con el otro ya ido a los 2 s, la parada llegó a los Infinity s (ahora la primera aserción que lo mata es la nueva)"
+   },
+   {
+    "mutante": "sameDirOnly",
+    "muere": "sí",
+    "mensaje": "de frente: 0.78 s a menos de 0.4 u"
+   },
+   {
+    "mutante": "speedI",
+    "muere": "sí",
+    "mensaje": "con el otro más lento y más allá de su ventana, la parada llegó a los 3.05 s (antes moría en «de lejos»)"
+   },
+   {
+    "mutante": "noGroups",
+    "muere": "sí",
+    "mensaje": "la pareja lo atravesó: a 0.016 u"
+   },
+   {
+    "mutante": "urbanLongest",
+    "muere": "sí",
+    "mensaje": "de lejos, dentro de la ventana: a 0.008 u"
+   },
+   {
+    "mutante": "winX1_3",
+    "muere": "sí",
+    "mensaje": "con el otro más allá de la ventana no se paró"
+   }
+  ],
+  "comprobaciones": [
+   {
+    "que": "Mutantes aplicados en una copia (cierre/snap, sacada de git archive HEAD, con el test nuevo copiado) y lanzados con node --experimental-strip-types --test --test-name-pattern=comingThrough test/streetOverlap.test.ts, el mismo runner que usa npm test",
+    "resultado": "Mueren los 17, incluidos noRetry y speedMax. El árbol sin mutante (NONE) pasa los 4 tests de comingThrough"
+   },
+   {
+    "que": "test/streetOverlap.test.ts entero sin mutante, 30 veces seguidas en el worktree",
+    "resultado": "0 fallos en 30 (17 tests, 17 pasan en cada pasada)"
+   },
+   {
+    "que": "npx tsc --noEmit en el worktree",
+    "resultado": "código de salida 0"
+   },
+   {
+    "que": "npm test entero en el worktree",
+    "resultado": "1215 tests, 1215 pasan, 0 fallan, 0 cancelados, 0 omitidos; código de salida 0"
+   },
+   {
+    "que": "git diff 7355021 -- src",
+    "resultado": "vacío (0 bytes)"
+   },
+   {
+    "que": "Coste de los casos nuevos (duration_ms del test, la máquina está compartida)",
+    "resultado": "test 1: unos 57 → 72 ms; test 2: sin diferencia apreciable (48–50 ms). Muy por debajo de 100 ms"
+   },
+   {
+    "que": "Limpieza",
+    "resultado": "Borradas la copia snap y los árboles de mutantes. En cierre/ quedan mutc.py, mut.txt, npmtest.log, run.log y orig.test.ts"
+   }
+  ],
+  "declarado": [
+   "La cota inferior first ≥ 2 del caso del reintento tiene un margen de 2 fotogramas: el reintento cae en 2,033 s. Es determinista porque está sembrado (30 de 30), pero un cambio en el reparto de nextPause que corriera el reintento un poco antes de soltar a b lo rompería. La cota no puede ser más amplia, porque es la que demuestra que no se paró antes de que el otro se fuera.",
+   "anyRun y speedI siguen muriendo, pero ahora la primera aserción que los mata es una de las nuevas (antes eran «se paró…» y «de lejos»).",
+   "En el caso «más lento» se afirma first < 0,5 y no stopped: con speedMax, a acaba parándose dentro de los T+4 s porque se aleja del otro, así que stopped no basta para matarlo. Es la aserción sobre cuándo empieza la parada la que lo mata."
+  ],
+  "problemas": []
+ }
+}

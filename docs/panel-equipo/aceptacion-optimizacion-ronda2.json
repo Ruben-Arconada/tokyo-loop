@@ -1,0 +1,613 @@
+{
+ "que": "Panel de aceptación, ronda 2: el árbol con la pista del plan y la de los picos dentro (sin cambio de comportamiento a propósito) contra lo publicado",
+ "fecha": "2026-12-11",
+ "candidato": "9dd221a",
+ "codigo": "9c7923e",
+ "rama": "rc-0.2.4",
+ "publicado": "3738bf0",
+ "nota": "Votos tal como los devolvió cada juez. Las rutas de trabajo van abreviadas: S = carpeta temporal de la sesión (no está en el repositorio), . = raíz del repositorio. Después del panel se corrigieron los documentos que pidió y se sembró un test (ver aceptacion-optimizacion-ronda2.md); src/ no cambió.",
+ "notas": [
+  {
+   "nombre": "Aiko Tanabe",
+   "nota": 9,
+   "bloqueos": 0
+  },
+  {
+   "nombre": "Marco Ferretti",
+   "nota": 8,
+   "bloqueos": 0
+  },
+  {
+   "nombre": "Yui Sakamoto",
+   "nota": 8,
+   "bloqueos": 0
+  },
+  {
+   "nombre": "Diego Reyes",
+   "nota": 8,
+   "bloqueos": 0
+  },
+  {
+   "nombre": "Haruto Endo",
+   "nota": 8,
+   "bloqueos": 0
+  },
+  {
+   "nombre": "Lena Vogt",
+   "nota": 8,
+   "bloqueos": 0
+  },
+  {
+   "nombre": "Sam Okafor",
+   "nota": 8,
+   "bloqueos": 0
+  }
+ ],
+ "minimo": 8,
+ "sieteDeSiete": true,
+ "bloqueos": [],
+ "panel": [
+  {
+   "nombre": "Aiko Tanabe",
+   "nota": 9,
+   "veredicto": "Se publica. Pasé el mismo guion con el reloj corriendo por el candidato (5400, 9dd221a) y por lo publicado (5403, 3738bf0): 11 escenas, 26 muestras de 1 s cada una (25 s de juego por escena, que con 1 h = 20 s son unos 75 min de reloj). Un jugador que conozca lo publicado no notaría nada. Lo determinista sale idéntico al número en las 11 escenas: reloj, fase del día, intensidad de las tres luces (sol, relleno y faro, incluida la rampa del faro de 0 a 260 entre las 17:41 y las 18:17), color y alcance de la niebla, curva del túnel, estado del tren y textos del HUD. Lo que no se siembra, la gente, tiene el mismo carácter: las diferencias que vi en una primera tanda (Nagoya a las 8:00, «andando» 21 contra 19) se diluyen al repetir (11 + 11 cargas, rangos solapados). Los dos builds de producción arrancan igual, sin excepciones, y entre ellos solo difieren index.html, sw.js y el bundle principal; no cambia ni un recurso. El §10 es honrado con Nara. Le falta una frase llana para Rubén: «nada de esto se ve ni se oye».",
+   "cambiosParaElJugador": [],
+   "defectos": [
+    {
+     "donde": "docs/panel-equipo/informe-personajes-2d.md §10.1",
+     "que": "El documento que lee Rubén no dice en ninguna parte, en llano, que esta entrega no cambia nada de lo que se ve ni se oye. Tampoco recoge las pruebas de identidad (288 trazas idénticas byte a byte, plan idéntico, checkWorld idéntico, HUD 360/360), que solo están en SISTEMAS-0.2.4.md §23.1. Además, la fila de los picos dice «Arreglado», y Rubén puede leer que el juego irá más fluido en su iPhone, cuando la misma fila aclara que la media, el máximo y el frame entero no cambian y que solo está medido en Chrome.",
+     "gravedad": "arreglar antes de publicar si es barato",
+     "evidencia": "Leí el §10 entero (líneas 677–747). «no se ve» solo aparece referido a la rama de Nara (línea 733). La identidad está en SISTEMAS-0.2.4.md §23.1 («HUD idéntico en 360 de 360 muestras…»).",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "mi propio arnés (no es del árbol)",
+     "que": "Mi primera tanda, con las 11 escenas seguidas en una sola evaluación y 60 pasos de 1/60 por segundo, se quedó colgada más de 30 minutos en los dos builds por igual y tuve que matarla. Escena a escena, con 30 pasos de 1/30, cada escena tarda unos 0,7 s en los dos builds. No averigüé la causa. Como pasó igual en candidato y publicado, no lo atribuyo al candidato.",
+     "gravedad": "declarar",
+     "evidencia": "Primera tanda: procesos 12309/12311 vivos 33 min sin escribir nada. Segunda tanda: tiempos en ms por escena en cand2.json/pub2.json, del orden de 630–740 en las dos.",
+     "yaEstabaEnLoPublicado": true
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "Esta entrega no la vas a ver ni a oír. Lo comprobé con el reloj corriendo en el arranque de Tokio (cabina, andén y exterior), en la llegada a Nagoya a las 8:00, en Takayama a las 13:00, en Dōtonbori a las 22:00, en el primer túnel y en el anochecer, y salen idénticos al número el reloj, la luz, el faro, la niebla, el túnel y el HUD. La gente se comporta igual: en Nagoya, repitiendo 11 veces por lado, caminan unos 20 de media en los dos. Nara sigue como la tienes, con sus caminantes que van y vienen, a propósito: el arreglo deja más gente quieta, y eso fue justo tu queja. Lo que gana esta entrega es por dentro: menos tirones de V8 en el primer anochecer, el primer túnel y la llegada a Nagoya, medidos solo en Chrome. Si en tu iPhone se nota, nadie lo sabe todavía, y la media de fluidez no se mueve. Publicarla no arriesga nada de lo que ya ves. Pedí una frase en el informe que te lo diga así de claro.",
+   "comprobado": [
+    "Escenas (candidato y publicado, mismo guion, __pose + reloj despausado + __advance de 30 pasos de 1/30 s por muestra, 26 muestras): tokyo-cab, tokyo-platform y tokyo-exterior a las 7:30; nagoya-0800 en cab y platform a 30 km/h; takayama-1300-cab; dotonbori-2200 en cab y exterior; tunel-1200-cab (desde Dōtonbori a 80 km/h, tunnelF de 0 a 1 y de vuelta a 0); anochecer-1730 en cab y exterior a 60 km/h (17:30→18:44). Datos en .../panel/aiko/cand2.json y pub2.json; comparación con cmp.py.",
+    "Reloj del HUD 26/26 igual en cada una de las 11 escenas (286/286 en total); fase del día 286/286; timeOfDay con diferencia máxima 0; intensidad de las tres luces con diferencia máxima 0 (el faro sube 0 → 47,75 → 124,2 → 200,8 → 260 igual en los dos); color y alcance de la niebla 286/286; tunnelF con diferencia máxima 0; estado del tren, estación objetivo, velocidad y palanca del HUD 286/286.",
+    "Luma media del fotograma entero: diferencia entre candidato y publicado de 0,18/255 como máximo en una muestra y de 0,01 como máximo en la media por escena (la diferencia es de los sprites dinámicos). Captura del túnel en el segundo 12 idéntica byte a byte; en las otras 32 parejas de capturas solo cambia la gente.",
+    "Carácter de la calle repetido: Nagoya 8:00 en cab con n = 11 + 11 cargas. Andando, candidato 17,2–22,8 (media 20,61) contra publicado 18,3–22,6 (19,76); a la vista por el informe, 24,8–30,9 (28,45) contra 25,1–29,8 (28,25); colegiales vivos 5,05 contra 5,51. Tokio en cab con n = 5 + 5: a la vista 16,6–20,6 contra 17,3–22,8, rangos solapados. Vida del andén de Tokio con n = 5 + 5: visibles 7,02 contra 6,82, con vida 5,74 contra 5,78.",
+    "Capturas que miré a ojo: Nagoya 8:00 en cab, exterior al anochecer en el segundo 24, túnel en el segundo 12 y andén de Tokio. Mismo encuadre, misma luz y misma densidad de gente. Solo cambian las personas concretas.",
+    "Builds de producción copiados a mi carpeta y servidos en 5431/5432. Generaciones 1ecc8d2d (candidato) y 1330ffb5 (publicado), las dos con prefijo 'tokyo-loop-'. diff -rq: solo difieren index.html, sw.js y index-*.js. El bundle del candidato lleva 9dd221a y el publicado 3738bf0. Los dos arrancan, «Step into the cab» funciona, sin excepciones, con el service worker al mando, y el reloj marca 08:05 en los dos tras 12 s.",
+    "Diff del código leído: doubleFields escribe 0,5 y devuelve el valor original; notchLabel produce las mismas cadenas; el objeto del HUD se rellena en sitio (UI.updateTrain no guarda la referencia); el reloj y el código de hora de la cámara de andén se repintan al cambiar el minuto; el frame de la calle sigue escribiendo bustle desde ctx en cada fotograma; StreetLife nace con urbanity 0 como antes; ObstacleGrid.listen solo envuelve la llamada del plan.",
+    "npx tsc --noEmit sin errores. npm test: 1211 pasan y 0 fallan, en 90 s de pared con load average de 24,7 (siete agentes a la vez; el dato de ~28 s en reposo no se puede comprobar en estas condiciones).",
+    "Servidores de dev comprobados por lsof: el 5400 sirve . en 9dd221a, limpio; el 5403 sirve .claude/worktrees/pub-5d231f7 en 3738bf0, limpio.",
+    "Lectura del §10 del informe y del §23.1 de SISTEMAS-0.2.4.md: cuentan con honradez que Nara no entra y por qué (quita los pares encimados pero deja más gente quieta), que el arranque de Tokio no cambia y que el iPhone (JavaScriptCore) está sin demostrar. No hay ningún «×4» ni «×3» presentado como conseguido.",
+    "Limpieza: paré mis Chrome (9931–9934) y mis http.server (5431/5432) por su pid; lsof de mis puertos vacío; el repositorio sigue limpio en 9dd221a."
+   ],
+   "noComprobado": [
+    "Audio: no escuché nada (Chrome con --mute-audio, como mandan las reglas). Del cambio de audio solo leí el código: una llamada a doubleFields sobre tunnelFactor en el constructor de AudioEngine.",
+    "iPhone / JavaScriptCore: ni las tormentas de desoptimización ni la fluidez. Tampoco medí yo las líneas de desoptimización de V8 (127–138 → 13–15): no es mi área.",
+    "Una conducción real con física (aceleración, paradas, puertas): el arnés mueve el tren a velocidad fija y no para. La parada y el embarque (transfer.rate/carry, boardingSeconds) los he visto solo en el código.",
+    "Lluvia o nieve con el reloj corriendo: todas mis escenas son de cielo despejado en primavera, así que los cambios de Precipitation y Seasons solo están leídos, no vistos.",
+    "Trazas de búferes byte a byte y el plan de plazas: no repetí la medida de los ingenieros.",
+    "Nara: no la miré, porque no cambia en este árbol."
+   ],
+   "notaDeVersion": [
+    "Sin cambios visibles ni audibles para el jugador.",
+    "Por dentro: menos tirones de V8 la primera vez que llega el anochecer, el primer túnel o la primera parada (medido en Chrome; en iPhone sin demostrar).",
+    "Con ?street=off la memoria ya no retiene la rejilla de obstáculos."
+   ],
+   "siguiente": [
+    "Añadir al §10.1 del informe una línea llana para Rubén: «Nada de esta entrega se ve ni se oye; la fluidez media no cambia», junto con las cuatro pruebas de identidad, que hoy solo están en SISTEMAS-0.2.4.md §23.1.",
+    "Que Rubén pase la sonda nocturna en su iPhone sobre este build para saber si el arreglo de los picos se nota en JavaScriptCore.",
+    "Lo que él sí vería, la vida del primer cuadro de Tokio y Nara, lo decide él con una mirada a ciegas, fuera de esta entrega."
+   ]
+  },
+  {
+   "nombre": "Marco Ferretti",
+   "nota": 8,
+   "veredicto": "Se puede publicar. He leído el diff de src entero y he atacado los cuatro frentes del encargo: los campos de doubleFields, el objeto hudTrain reutilizado, el reloj y el timecode de la cámara de andén, y la caché de notchLabel. No he encontrado ningún defecto que cambie el comportamiento. Las trazas de búferes salen idénticas byte a byte en las tres opciones, el HUD coincide en 360 de 360 muestras, el reloj y el timecode coinciden con la hora del juego en 440 de 440 comprobaciones de casos límite, y ObstacleGrid.asked queda en null con ?street=off (en lo publicado retenía la rejilla). La tormenta de desoptimización de Nagoya baja de verdad, aunque con mi recuento las cifras no son las del informe. Lo que no he podido demostrar es el node 22.23.5 del despliegue ni el iPhone.",
+   "cambiosParaElJugador": [],
+   "defectos": [
+    {
+     "donde": "src/game/Passengers.ts:1697 (f.bustle = ctx.bustle) con src/game/streetFrame.ts",
+     "que": "bustle nace como double (0), pero updateStreet le escribe ctx.bustle tal cual. Si un llamador no pasa bustle, el campo recibe undefined y el mapa del objeto vuelve a cambiar, que es justo lo que la guarda quería evitar. En el juego no pasa: Game siempre entrega bustle (Game.ts:3681). Solo afecta a los tests y al arnés de node, y la vida usa `f.bustle ?? f.urbanity`, así que el resultado es el mismo.",
+     "gravedad": "declarar",
+     "evidencia": "Lectura del código. trace.ts construye el frame sin bustle y aun así las trazas salen idénticas (288/288 en tres opciones), de modo que lo que se dibuja no cambia.",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "Llegada a Nagoya 8:00, cabina a 30 km/h, fotograma k≈2542",
+     "que": "La tormenta no desaparece del todo. En el candidato sigue habiendo un bailout 'not a Smi' por recorrido, con 5 líneas 'dependent prototype chain changed' en el mismo fotograma. Algún campo entero sigue recibiendo su primera fracción ahí.",
+     "gravedad": "siguiente tanda",
+     "evidencia": "tools/storms.py sobre deopt/2-C.json y deopt/3-C.json: (2542, 6, {'dependent prototype chain changed': 5, 'not a Smi': 1}). Lo publicado (1-P y 4-P) da 57 y 62 líneas en ese fotograma.",
+     "yaEstabaEnLoPublicado": true
+    },
+    {
+     "donde": "docs/panel-equipo/informe-personajes-2d.md:692 («127–138 → 13–15 líneas»)",
+     "que": "Con el mismo prot2.mjs y la misma pose no reproduzco esas cifras. Con mi recuento (líneas de bailout y marking en la ventana k2400–2700) sale 70 y 69 en lo publicado frente a 10 y 13 en el candidato. La dirección se confirma; el número exacto depende de qué se cuente y el informe no lo dice.",
+     "gravedad": "declarar",
+     "evidencia": "deopt/{1-P,2-C,3-C,4-P}.json, n = 2 + 2 intercalado P C C P, --trace-deopt bajo pty, carga 11–21. Contando k ≥ 0 en todo el recorrido: lo publicado tiene 68 y 70 líneas de marking, el candidato 5 y 5.",
+     "yaEstabaEnLoPublicado": false
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "Rubén: esta entrega no cambia nada de lo que ves u oyes, y lo he comprobado en vez de creérmelo. Las trazas de la gente de la calle salen idénticas byte a byte en 288 recorridos, en cada una de las tres opciones. El HUD de una conducción con tres paradas coincide en 360 de 360 muestras. El reloj y la cámara de andén marcan bien la hora en todos los casos raros que probé: abrir la cámara a mitad de minuto, saltos de hora, el reloj en pausa y la medianoche. El arreglo de memoria con ?street=off funciona: lo publicado se quedaba con la rejilla y el candidato la suelta. Los tirones de desoptimización al llegar a Nagoya bajan de unas 70 líneas a unas 10–13 con mi recuento. No es el 127–138 → 13–15 del informe, pero va en la misma dirección. Queda un resto pequeño en ese mismo fotograma. Hay dos cosas que no he podido demostrar. La primera: el despliegue usa node 22.23.5 y yo tengo el 22.22.2. El test nuevo usa intrínsecos de V8 y pasa aquí; si fallara allí, el despliegue se pararía antes de construir, sin publicar nada roto. La segunda: en el iPhone nada de esto está medido, porque es un mecanismo de V8. Publicable.",
+   "comprobado": [
+    "git diff 3738bf0 9c7923e -- src leído entero (15 ficheros de src).",
+    "doubleFields, campo a campo, todos son propiedades de datos inicializadas antes de la llamada, sin accessors: los cinco de Game (GAME_DOUBLE_FIELDS: wetShown = -1 y nightShown = -1 en Game.ts:1374-1375; tunnelF = 0, viewTunnelF = 0, lastTunnelAudioF = -1 en 316-327), Train.boardingSeconds = 8, Schedule.lastArrivalDelay = 0, los ocho de Precipitation (líneas 118-125), AudioEngine.tunnelFactor = 0 (línea 315) y StreetLife.urbanity = 0 (línea 2779). Ninguna clase tiene superclase, así que los inicializadores corren antes del cuerpo del constructor. three 0.185.1: Light.intensity y LightShadow.intensity son propiedades simples (Light.js:47, LightShadow.js:41); SpotLight solo tiene accessor en `power`. Ningún valor de partida es -0 ni NaN, y doubleFields los devolvería tal cual.",
+    "Game.hudTrain: UI.updateTrain es su único consumidor (grep), solo compara campos primitivos con sus propios last* y no guarda la referencia.",
+    "UI.updateClock: lo publicado y el candidato dan 0 discrepancias en 440 comprobaciones por fotograma (out/cctv-cand.json y out/cctv-pub.json). Casos: cámara de andén abierta a mitad de minuto, cerrada y reabierta en el mismo minuto, salto adelante a 21:30, vuelta a 8:00, reloj en pausa con salto a 13:45 y paso por medianoche. Nada más escribe en .cctv-time ni en .hud-clock-time (grep). Los textos son numéricos y no pasan por i18n, así que el cambio de idioma no les afecta.",
+    "Train.notchLabel: 56 entradas (-20…20, -0, NaN, ±Infinity, fracciones, 1e21, fuera de rango) dan 0 diferencias entre 3738bf0 y 9c7923e (tools/notch.mjs). -0 da 'N'.",
+    "npx tsc --noEmit: sale con 0 (carga 7).",
+    "npm test: 1211 de 1211 pasan, 0 fallos, duration_ms 108718 (1:55 de reloj) con carga de 11,7 a 70,5. Los 29 s del informe no se pueden comprobar con esta carga (npmtest.log).",
+    "Trazas de búferes en node con Math.random sembrado y la rng de la vida sembrada: 288 recorridos × 2400 fotogramas por opción (vida y niños, nada, solo niños), 0 divergentes en las tres, sha1 idénticos (traces/). Comprobé que no es una trivialidad: 2400 hashes distintos por recorrido de mediana, y las tres opciones difieren entre sí.",
+    "ObstacleGrid en dev por CDP (Chrome headless con --mute-audio): con ?street=off, el candidato (v0.2.4 · 9dd221a) da asked = null y listen = false, y lo publicado (v0.2.4 · 3738bf0) da asked = ObstacleGrid. Con la calle encendida, null en los dos (out/*.json).",
+    "Desoptimización en Nagoya 8:00, cabina, 30 km/h, --trace-deopt bajo pty, n = 2 + 2 intercalado: el fotograma de la tormenta (k≈2542) tiene 57 y 62 líneas en lo publicado frente a 6 y 6 en el candidato. La tormenta de 'embedded weak objects cleared' en k≈965-999 solo aparece en lo publicado.",
+    "HUD en conducción (drivehud, Math.random sembrado, 10800 fotogramas, 3 paradas): 360 de 360 muestras idénticas e idéntica secuencia de estados.",
+    "scripts/measure/npcSweeps.ts all sobre mi copia del candidato: los cuatro barridos ok y sale con 0 (aside 72 casos, noside 72, home 36, shuttle 40). Sus umbrales coinciden con los asserts de 3738bf0 (closest ≥ 0,55, rapid 0, turnsMax ≤ 1, resumed ≥ 5, gone/watched ≥ 0,66).",
+    "deploy.yml usa node-version 22. La última ejecución (48703449564, lo publicado) usó node v22.23.5 y pasó 1205 tests con un npm test que ya llevaba --experimental-strip-types. --allow-natives-syntax es una opción de V8 que no depende de esa versión.",
+    "Procesos: mis Chrome y nodes terminados; lsof de 9941-9944 y 5441-5443 vacío al acabar."
+   ],
+   "noComprobado": [
+    "test/doubleFields.test.ts con el node v22.23.5 del despliegue: solo hay node 22.22.2 (V8 12.4.254.21) en esta máquina y no he descargado otro. Si en otra versión de V8 cambiara la representación de los campos, fallaría el control del test y el despliegue se pararía antes de construir; no publicaría nada roto.",
+    "JavaScriptCore (iPhone): ningún efecto medido.",
+    "Los builds de producción de final12/pages: no los he servido. checkWorld en las cuatro estaciones y el plan de plazas idéntico: no los he rehecho.",
+    "Milisegundos de Passengers.update y del fotograma: no los he medido, como pedía el encargo."
+   ],
+   "cifrasContrastadas": [
+    {
+     "cifra": "1211 tests",
+     "fuente": "npm test local (npmtest.log)",
+     "coincide": "sí",
+     "nota": "1211 pasan y 0 fallan"
+    },
+    {
+     "cifra": "npm test ~29 s",
+     "fuente": "npm test local con carga de 11 a 70",
+     "coincide": "no",
+     "nota": "108,7 s bajo carga extrema; no se puede comprobar en reposo"
+    },
+    {
+     "cifra": "Trazas idénticas, 288 × 2400 en tres opciones",
+     "fuente": "traces/ con tools/trace.ts y tools/cmptrace.py",
+     "coincide": "sí",
+     "nota": "0 divergentes en las tres opciones"
+    },
+    {
+     "cifra": "HUD idéntico en 360/360",
+     "fuente": "hud/pub.json y hud/cand.json",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "Desoptimización en Nagoya: 127–138 → 13–15 líneas",
+     "fuente": "deopt/*.json, n = 2 + 2",
+     "coincide": "en parte",
+     "nota": "Con mi recuento: 70 y 69 → 10 y 13 en k2400–2700; en el fotograma de la tormenta, 57 y 62 → 6 y 6. La dirección se confirma; la cifra absoluta depende de qué se cuente."
+    },
+    {
+     "cifra": "ObstacleGrid.asked null con ?street=off en el candidato y retenida en lo publicado",
+     "fuente": "out/cand-off.json y out/pub-off.json",
+     "coincide": "sí"
+    }
+   ],
+   "notaDeVersion": [
+    "Sin cambios visibles ni audibles para el jugador.",
+    "Con ?street=off ya no se retienen unos 15 MiB de rejilla de obstáculos durante la sesión.",
+    "Menos desoptimizaciones de V8 al llegar a Nagoya y en el primer túnel o anochecer (medido solo en Chrome de escritorio)."
+   ],
+   "siguiente": [
+    "Localizar el campo que sigue dando 'not a Smi' en k≈2542 de Nagoya 8:00 (deopt/2-C.json).",
+    "Decir en el informe cómo se cuentan las «líneas de desoptimización» (ventana, y qué líneas se suman), para que la cifra se pueda reproducir.",
+    "Ejecutar test/doubleFields.test.ts con la versión exacta de node del despliegue (22.23.5) antes de cada subida de versión mayor de node."
+   ]
+  },
+  {
+   "nombre": "Yui Sakamoto",
+   "nota": 8,
+   "veredicto": "Se publica. En luz, aire y jerarquía el candidato 9dd221a da exactamente la misma imagen que lo publicado 3738bf0. Con Math.random sembrado igual en los dos árboles, 52 de 52 imágenes salen idénticas píxel a píxel (0 píxeles distintos). Eso vale para 22 poses fijas y para 30 fotogramas de tres series con el reloj o el tren en marcha, y se repitió en dos tandas: con la gente quitada y con la gente puesta. Los valores de luz (faro, sombra del sol, niebla, precipitación, noche, mojado y túnel) coinciden fotograma a fotograma en las tres series de 30 filas. Sin sembrar, la diferencia del candidato contra lo publicado es del mismo tamaño que la de lo publicado contra sí mismo: en 37 de 52 imágenes no es mayor, y en las 15 restantes cae siempre en gente o lluvia (los dos sorteos libres). Hay un límite que conviene decir: solo lo he medido en Chrome de escritorio.",
+   "cambiosParaElJugador": [],
+   "defectos": [],
+   "bloqueos": [],
+   "paraRuben": "En lo que yo miro (la luz del faro, las sombras, la niebla del túnel, la lluvia y la nieve, y que la vía, el borde del andén y el 駅名標 manden en la imagen), esta entrega no cambia nada que se vea. Comparé 52 imágenes del juego nuevo contra lo que tienes en el móvil, con la gente y la lluvia sorteadas igual en los dos, y salen idénticas píxel a píxel. Entre ellas hay mediodía en Tokio y Nara, anochecer, noche en Dōtonbori, el túnel de Otaru y su boca, ventisca a las 22:00 y lluvia. También salen idénticas mientras el reloj cruza el anochecer y mientras el tren entra y sale del túnel con lluvia y con ventisca. El faro se enciende igual y la sombra se va igual; la niebla del túnel entra y sale igual, sin saltos nuevos. Lo he probado en el Chrome del ordenador, no en un iPhone, pero el cambio solo toca cómo guarda los números el motor de JavaScript, no los números en sí. Por mi parte, publicable.",
+   "comprobado": [
+    "Rama y etiquetas: HEAD de . = 9dd221a y el árbol limpio. Las pantallas de inicio dicen «v0.2.4 · 9dd221a» (localhost:5400) y «v0.2.4 · 3738bf0» (localhost:5403), leído en cada tanda (candA.log, pubA.log…).",
+    "Código leído (git diff 3738bf0 9c7923e): doubleFields() escribe 0,5 y luego devuelve el valor original, así que el número no cambia. Se aplica a headlight.intensity (Game.buildHeadlight), a sunLight.shadow.intensity (DayNightCycle), a ATMO_INPUT vía newAtmosphereInput (lightElevationDeg, overcast, tunnel), a los 8 campos de Precipitation, a los 5 números de PROFILE en Seasons y a nightShown/wetShown/tunnelF/viewTunnelF/lastTunnelAudioF en Game. Ningún valor inicial ni fórmula de luz o aire cambia.",
+    "Tanda A, sembrada (SEED=12345 inyectado antes de cargar los scripts, ?canon&capture&npclife=off&kids=off&street=off, para quitar la gente dinámica), un Chrome headless por árbol con el mismo guion. Hay 22 poses fijas: mediodía en Tokio (cabina, exterior y andén), mediodía en Nara (cabina y exterior), Nagoya a las 17:45 y 18:15 (cabina y exterior), Dōtonbori a las 22:00 (cabina, exterior y andén), dentro del túnel a mediodía y a las 22:00, la boca de entrada (cabina y exterior), la salida, ventisca de invierno a las 22:00 en Susukino (cabina y exterior), lluvia a las 13:00 en Nishiki (cabina y exterior) y la boca del túnel con lluvia. Hay además 3 series: anochecer de 17:30 a 19:00 con el reloj corriendo; Dōtonbori a Otaru atravesando el túnel a 60 km/h con lluvia a las 13:00; lo mismo con ventisca a las 22:00. Resultado: 52 PNG (todas distintas entre sí, 52 md5 únicos), con 0 píxeles distintos en las 52 y diferencia máxima 0 (cmp.mjs). El estado numérico (faro, sombra, niebla, fondo, precipitación, noche, mojado, túnel, todas las luces de la escena y la exposición) es idéntico en JSON: stills==stills y series==series (candA/result.json contra pubA/result.json).",
+    "Tanda P, sembrada (SEED=777) con la configuración del jugador (?canon&capture, con la gente puesta): las mismas 52 PNG, 0 píxeles distintos en todas y JSON de estado idéntico.",
+    "Suelo de ruido sin sembrar (?canon&capture): candidato contra publicado (candU contra pubU) y publicado contra publicado (pubU2 contra pubU). Candidato contra publicado NO es mayor en 37 de 52 imágenes. Donde lo es (15), cae en las mismas zonas que el suelo y con el mismo orden de magnitud. Ejemplos: ventisca en cabina, 2509 contra 2788 píxeles (máx. 209 contra 212); lluvia de día en exterior, 4734 contra 7363; boca del túnel en exterior, 2228 contra 1814 (máx. 205 contra 206); dentro del túnel, 0 contra 0. Las cajas de las diferencias están en los andenes, la gente y las cortinas de lluvia o nieve (cu.json, pu.json, trípticos en trip-candU-pubU/ y trip-pubU2-pubU/).",
+    "Transiciones con el reloj o el tren en marcha, iguales en los dos árboles valor a valor (30 filas por serie, 1 s de juego real por fila). Faro: 0 → 28,7 (17:39) → 66,8 (17:45) → 143,4 (17:57) → 258,2 (18:15) → 260, rampa continua. Sombra del sol: 1 → 0,983 (17:51) → 0,544 → 0,051 → 0 (18:09). Túnel: 0 → 0,609 → 1 a la entrada y 1 → 0,021 → 0 a la salida; la niebla pasa de dadde5 a 909297 y luego a 16120d, y de vuelta a d7dce1. Ningún salto nuevo.",
+    "Jerarquía: las imágenes de andén en Tokio a mediodía y Dōtonbori a las 22:00 y la cabina nocturna en Dōtonbori salen idénticas a lo publicado píxel a píxel. Las miré a ojo: borde amarillo del andén, 駅名標, la vía como eje y el cartel NEXT en cabina, todo en su sitio.",
+    "Procesos: solo mis Chrome (puertos 9951 y 9952, como mucho dos a la vez, siempre con --mute-audio). Al terminar no queda ningún proceso run.mjs ni Chrome en 9951–9954, y lsof no muestra nada escuchando en 9951–9954 ni 5451–5453. Todos los ficheros están en S/npc/final12/panel/yui/"
+   ],
+   "noComprobado": [
+    "iPhone / JavaScriptCore: todo lo medí en Chrome headless de escritorio (Metal).",
+    "Los builds de producción (final12/pages/cand y pub): no los serví; comparé los servidores de dev 5400 y 5403.",
+    "npm test y npx tsc --noEmit: no los ejecuté (no son de mi área y hay seis compañeros cargando la máquina; uptime al empezar: carga 6,34).",
+    "Las desoptimizaciones de V8, las trazas de búferes de la calle, el HUD y el reloj por minuto: son la pista de rendimiento y no las medí. Solo leí el diff de UI.updateClock y Train.notchLabel.",
+    "Las series están muestreadas cada 1 s de juego real (60 pasos de 1/60 s); dentro de un intervalo no hay muestra, aunque los dos árboles son idénticos en cada muestra.",
+    "El trayecto con la vida de la calle de Nara (rama rc/npc-v12-calle): queda fuera del candidato a propósito."
+   ],
+   "cifrasContrastadas": [
+    {
+     "cifra": "Ningún cambio pretende alterar lo que el jugador ve: valores de luz y aire intactos",
+     "fuente": "candA/ y pubA/ (SEED=12345, sin gente) y candP/ y pubP/ (SEED=777, con gente): 52+52 PNG con 0 píxeles distintos y result.json idénticos",
+     "coincide": "sí",
+     "nota": "Mi medida es por píxel y por valor de luz, no la traza de búferes de los ingenieros"
+    },
+    {
+     "cifra": "checkWorld idéntico en las cuatro estaciones del año",
+     "fuente": "No lo ejecuté; solo cubrí primavera e invierno por píxel",
+     "coincide": "en parte",
+     "nota": "Mis poses de primavera e invierno coinciden píxel a píxel; verano y otoño no los capturé"
+    },
+    {
+     "cifra": "Medido solo en Chrome (iPhone sin demostrar)",
+     "fuente": "Mis medidas también son solo Chrome",
+     "coincide": "sí"
+    }
+   ],
+   "notaDeVersion": [
+    "Sin cambios visibles: luz, sombras, niebla, túnel, lluvia y nieve son idénticos a 0.2.4 · 3738bf0 (52 imágenes iguales píxel a píxel con el mismo sorteo, en Chrome de escritorio)."
+   ],
+   "siguiente": [
+    "Si se quiere cerrar lo de JavaScriptCore, repetir la tanda sembrada con el mismo SEED en Safari o WebKit. Sería prueba de identidad, no de rendimiento.",
+    "Mi guion run.mjs (con siembra de Math.random antes de cargar, más cmp.mjs y png.mjs, sin dependencias) podría pasar a scripts/capture/ como comparación A/B de identidad: hace innecesario el «suelo de ruido» cuando el cambio no debe tocar la imagen."
+   ]
+  },
+  {
+   "nombre": "Diego Reyes",
+   "nota": 8,
+   "veredicto": "Se puede publicar. En el audio, la entrega es lo que dice. El diff de src/audio entre 3738bf0 y 9c7923e es un import y una llamada en el constructor de AudioEngine (4 líneas). tunnelFactor es un campo plano (`private tunnelFactor = 0`, línea 315), no un accessor. La escritura de 0,5 y la vuelta a 0 ocurren en el constructor, cuando ctx todavía es null y no existe ningún nodo de audio. Son dos asignaciones numéricas seguidas sobre un objeto no congelado y no hay nada entre ellas que pueda lanzar. Los jingles, las melodías, los avisos PA y public/ no cambian. Tampoco cambia la lógica que lleva el túnel al audio (tunnelF, viewTunnelF, lastTunnelAudioF y la compuerta de audio.setTunnel): se añaden la llamada del constructor y una línea de comentario. Los tests pasan: 1211 de 1211 en npm test y 136 de 136 en los de audio, jingles y doubleFields. tsc tampoco da errores. Mi única reserva es que no he escuchado nada: eso le toca a Rubén en el iPhone.",
+   "cambiosParaElJugador": [],
+   "defectos": [
+    {
+     "donde": "src/audio/AudioEngine.ts y Game.ts (todo el camino del sonido)",
+     "que": "Todo lo de audio está comprobado leyendo el código y en node. No hay ninguna escucha ni ninguna medida de sonido en un navegador o un teléfono. El beneficio de rendimiento (menos desoptimizaciones) está demostrado solo en V8; en JavaScriptCore (iPhone) no se ha demostrado. El valor que llega a setTunnel es el mismo por construcción, así que lo que se oye no debería cambiar. Que el iPhone vaya mejor no está probado.",
+     "gravedad": "declarar",
+     "evidencia": "Lo dice el propio encargo («medido solo en Chrome») y yo no abrí ningún Chrome: puertos 9961-9964 y 5461-5463 libres según lsof",
+     "yaEstabaEnLoPublicado": false
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "En el sonido no cambia nada que se pueda oír. La única línea nueva en el audio hace que el número del túnel nazca «decimal» en lugar de «entero». Lo hace en el constructor, antes de que exista el sonido, y lo deja en 0, igual que estaba. Comprobado en node: nace en 0, sube a 0,37 en el túnel y vuelve a 0 al salir. Los jingles, las melodías y los avisos son idénticos byte a byte. Para darlo por bueno en tu teléfono, sal de Tokio y escucha dos cosas. La primera, la entrada y la salida del primer túnel: tiene que crecer la reverberación oscura y apagarse el rumor de la calle al entrar, y volver todo igual al salir. La segunda, una parada en el andén: el jingle de la estación tiene que sonar como hoy, con las puertas y el ambiente de siempre. Dos cosas solo puedes comprobarlas tú: que suene igual en el altavoz real, y si el iPhone (que no usa el motor de Chrome) nota algún tirón menos.",
+   "comprobado": [
+    "git diff 3738bf0 9c7923e -- src/audio: un import y una llamada doubleFields(this, ['tunnelFactor']) con 2 líneas de comentario, 4 inserciones en total, sin borrados",
+    "tunnelFactor es un campo plano `private tunnelFactor = 0` (AudioEngine.ts:315). No tiene get/set ni Object.freeze/seal sobre la instancia; el único freeze es la constante STREET_SOUND",
+    "El constructor solo asigna streetLayer antes de doubleFields. ctx se crea en otro método (línea 371, new Ctx()), así que no hay nodos de audio cuando se escriben el 0,5 y el valor de vuelta",
+    "doubleFields escribe 0,5 y el valor original en dos asignaciones seguidas sin código intermedio: no hay forma de quedarse en 0,5. Si el constructor lanzara, no habría instancia que lo arrastrara",
+    "Usos de tunnelFactor en AudioEngine sin cambios: setTunnel (1177), tunnelBoost de la rodadura (829), calle (964, streetGainFor), voces cercanas (1257, 1289) y ambiente parado (1537)",
+    "Node con --allow-natives-syntax (mi script tf.mjs): new AudioEngine da tunnelFactor 0 (Object.is 0, true) y ctx null. Tras setTunnel(0,37) vale 0,37 y conserva el mapa; setTunnel(0) vuelve a 0. Control: una clase con el mismo campo y sin la guarda cambia de mapa al recibir 0,37",
+    "Game.ts: lastTunnelAudioF=-1, tunnelF=0 y viewTunnelF=0 tienen los mismos valores iniciales que en 3738bf0. Las escrituras (3509 y 3515) y la compuerta de setTunnel (3621-3623) no aparecen en el diff; solo se añade doubleFields(GAME_DOUBLE_FIELDS) al principio del constructor. Las inicializaciones de campo corren antes del cuerpo porque la clase no es derivada",
+    "Precipitation (audioLevel y windAudio del perfil del tiempo): solo se añade doubleFields sobre 8 campos con inicializador plano. Train: boardingSeconds=8 conservado. notchLabel devuelve las mismas etiquetas desde una tabla",
+    "UI.updateTrain copia primitivos (lastNotchLabel, lastDoorPhase…) y no retiene el objeto hudTrain reutilizado, así que no se pierden transiciones de puertas",
+    "git diff --quiet 3738bf0 9dd221a sobre jingleSynth.ts, jingleVoices.ts, data/jingles.ts, data/melodies.ts, data/paClips.ts, ui/jukebox.ts y public/: sin cambios",
+    "Tests de audio y doubleFields (audioEngine, jingleDocs, jingleLevels, jingleSynth, jingles, doubleFields): 136 de 136; salida en …/panel/diego/audio-tests.txt",
+    "npm test completo: 1211 de 1211 pasan, 0 fallan, 1:05 de reloj con carga media de 5,3; salida en …/panel/diego/npm-test.txt",
+    "npx tsc --noEmit: código de salida 0",
+    "test/doubleFields.test.ts:101 cubre AudioEngine.tunnelFactor con %HaveSameMap"
+   ],
+   "noComprobado": [
+    "Escucha real, imposible por las reglas: ningún proceso mío ha sonado ni ha abierto Chrome",
+    "Comportamiento en JavaScriptCore (iPhone): ni el beneficio en desoptimizaciones ni la ausencia de efectos",
+    "Los builds de producción en cand/ y pub/: no los serví ni busqué la llamada en el bundle",
+    "Las cifras de los ingenieros sobre desoptimización (127–138 → 13–15), las trazas byte a byte y el HUD 360/360: no las repetí, solo los tests que las respaldan"
+   ],
+   "notaDeVersion": [
+    "Sin cambios audibles. El factor de túnel del audio nace como número decimal para que V8 no tire el código optimizado en la primera boca de túnel. Su valor y su uso son los mismos que antes."
+   ],
+   "siguiente": [
+    "Que Rubén escuche en el iPhone la entrada y la salida del primer túnel desde Tokio y una parada con jingle antes de cerrar la 0.2.4",
+    "Si se quiere demostrar el beneficio en el iPhone, hace falta una medida en JavaScriptCore; hoy solo está medido en V8"
+   ],
+   "cifrasContrastadas": [
+    {
+     "cifra": "La entrega toca el audio en una sola línea",
+     "fuente": "git diff 3738bf0 9c7923e -- src/audio",
+     "coincide": "sí",
+     "nota": "Una llamada más el import y 2 líneas de comentario: 4 inserciones"
+    },
+    {
+     "cifra": "Los jingles no cambian",
+     "fuente": "git diff --quiet sobre los ficheros de jingles, melodías y PA",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "Batería de ~29 s",
+     "fuente": "time npm test (mi ejecución)",
+     "coincide": "no",
+     "nota": "1:05 de reloj con carga media de 5,3 y seis compañeros a la vez; no sirve como contraste, solo cuento los recuentos (1211/1211)"
+    }
+   ]
+  },
+  {
+   "nombre": "Haruto Endo",
+   "nota": 8,
+   "veredicto": "Se publica. Conduje los dos árboles con el mismo guion de mandos, la misma semilla de Math.random y el bucle de física real: tren fijo de 1/60 con train.update + Game.step, sin el teletransporte de velocidad. Fueron 4 paradas: Tokio, Yokohama, Susukino (cerré las puertas a mitad de embarque y se quedaron 58 en el andén) y Nishiki. En 11.480 fotogramas no hay ni un solo fotograma distinto, ni en el HUD ni en el estado del tren y del servicio. Las 14 muescas de la palanca muestran la misma etiqueta y la misma clase. Colegiales, empleado de andén y reloj CCTV salen idénticos byte a byte. Lo único que encontré es un test aleatorio (platformLife) que falló una vez en npm test. No lo achaco a la entrega, pero lo declaro: si falla en el despliegue, el despliegue se para.",
+   "cambiosParaElJugador": [],
+   "defectos": [
+    {
+     "donde": "test/platformLife.test.ts:214-241 («andenes con vida (clase real): llegando, como mucho medio paso…»)",
+     "que": "Test que falla de forma aleatoria: usa Math.random sin semilla y espera que en Nishiki alguien dé medio paso. En mi npm test sobre 9dd221a falló una vez (1210 de 1211 en verde) con el error «nishiki: llegando el tren alguien da medio paso». Como deploy.yml ejecuta npm test antes de construir, un fallo así puede parar un despliegue, aunque no rompe nada en producción.",
+     "gravedad": "declarar",
+     "evidencia": "npmtest.log: «not ok 652», fail 1. Repeticiones sin semilla de la misma prueba: candidato 1 fallo de 150, publicado 0 de 150; aislado, 0 de 40 en cada árbol; el fichero entero, 0 de 30 en cada árbol. Con semilla (300 semillas, de la 0 a la 299, cargada con --import seed.mjs): 0 fallos en los dos árboles y el mismo resultado semilla a semilla (diff vacío). En Passengers.ts el único cambio en esa zona es convertir el cierre set() de updateStaff en el método setStaff (mismo cuerpo) y streetFrame → newStreetFrame; nada toca la vida del andén ni sus sorteos.",
+     "yaEstabaEnLoPublicado": true
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "Rubén: lo que cambió no se nota al jugar. Conduje Tokio→Yokohama→Susukino→Nishiki en lo publicado y en el candidato con los mismos mandos. En los 11.480 fotogramas salen iguales la velocidad, la muesca, las estaciones y sus códigos JL, el horario, A BORDO, la barra del tramo, el botón de puertas y su relleno, el reloj, la nota y los puntos. Sube y baja la misma gente: 36 en Yokohama; en Susukino bajan 16, suben 82 y se quedan 58 porque cerré antes de tiempo; en Nishiki bajan 12 y suben 29. La palanca dice lo mismo de EB a P5. Los colegiales salen a las 8:30 y no a las 20:00 ni a las 22:00, y el empleado de andén sigue igual. Un aviso: un test de la vida del andén es aleatorio y falló una vez en mi pasada; si el despliegue se para por ese test, relánzalo, no hay que tocar el juego. Lo de iPhone (JavaScriptCore) sigue sin demostrar, aunque aquí no cambia lo que ves.",
+   "comprobado": [
+    "Conducción con el bucle de física real (train.update(1/60) + __advance(1,{dt:1/60}), igual que el acumulador de Game con FIXED_DT=1/60), sin speedKmh forzada, con Math.random sembrado antes de cargar la página y localStorage vacío. Candidato en http://localhost:5400 y publicado en http://localhost:5403, con ?canon&capture. Guion: puertas en Tokio, salida, llegada a Yokohama con embarque completo, Susukino (espero 5 s parado, abro y cierro al 50 % del embarque) y Nishiki completo, más 300 fotogramas de salida. Resultado: 11.480 fotogramas en cada árbol y 0 fotogramas con distinto hash FNV. El hash cubre el HUD (velocidad, palanca y su clase, texto entero del HUD con PARADA ACTUAL/PRÓXIMA y JL, barra del tramo y tren, clase/deshabilitado/etiqueta/relleno del botón de puertas, reloj, retraso y su clase, ocupación, puntos, mejor, puntos de línea) y el juego (speedKmh, progressFraction, notch, state, índices de estación, boardingSeconds, boardingRemaining, boardingComplete, doorsOpenAmount, schedule.lastArrivalDelay, schedule.delay(), g.transfer completo con rate/carry, onboard, timeOfDay, lastStopResult). Además coinciden la lista de eventos, 188 muestras completas y todos los textos de toast. Ficheros: drive4.js, cand-drive4.json, pub-drive4.json.",
+    "Valores leídos (iguales en los dos árboles): boardingSeconds 8 → 10,45 → 17,6 → 11,1375; lastArrivalDelay −1,2995 / 1,6750 / 8,4298 s; transfer de Yokohama rate 6, +36; Susukino rate 12,3106, ↓16 ↑82 y 58 se quedan; Nishiki ↓12 ↑29. Toasts: Perfect stop en las tres llegadas, «Cutting it fine — +8s» en Nishiki. Al final: ON BOARD 119, 615 puntos, x3.",
+    "Primera pasada más corta (2 cierres: 4.269 fotogramas): también 0 diferencias (cand-drive.json / pub-drive.json).",
+    "Recorrido de muescas de −8 a 5: EB, B7…B1, N, P1…P5, con clase braking/powering idéntica en los dos árboles.",
+    "Colegiales y empleado de andén: Tokio y Nagoya a las 8:30, 20:00 y 22:00, cámara de andén, reloj corriendo, 360 fotogramas cada uno. Hash de aOffset/aData/aMisc (incluyen las instancias del empleado, STAFF_BASE) idéntico en 6 × 360 fotogramas; data-npc idéntico. A las 8:30, kidSlot 40 y ninosVivos en la calle 7 (Tokio) y 4 (Nagoya); a las 20:00 y a las 22:00, 0 y 0. Ficheros: kids.js, cand-kids.json, pub-kids.json.",
+    "Reloj del HUD y timecode CCTV (UI.updateClock ahora escribe una vez por minuto): 1.200 fotogramas en Yokohama alternando cámaras (andén/cabina/exterior) cada 37 fotogramas y con un __pose a mitad. Registros idénticos entre árboles, y 0 fotogramas con el CCTV visible y una hora distinta a la del reloj (cctv.js).",
+    "Lectura del código: updateTrain no guarda el objeto hudTrain reutilizado (compara campo a campo con lastX), así que rellenarlo en sitio es seguro. notchLabel devuelve el mismo texto para enteros y cae a spellNotch con cualquier otro valor. doubleFields lee el valor, escribe 0,5 y vuelve a escribir el original, y los campos tienen inicializador antes del constructor (boardingSeconds = 8, lastArrivalDelay = 0). setStaff es el mismo cuerpo que el cierre anterior.",
+    "npx tsc --noEmit sin errores. npm test: 1211 pruebas, 1210 ok, 1 fallo aleatorio (ver defectos). Carga de la máquina entre 6 y 34.",
+    "Árbol del repositorio intacto (git status limpio, rama rc-0.2.4). Mis Chrome (puertos 9971/9972, con --mute-audio, headless shell) están cerrados; lsof de 9971-9974 y 5471-5473 vacío."
+   ],
+   "noComprobado": [
+    "iPhone / JavaScriptCore: no hay dispositivo; la desoptimización de V8 no la medí (no es mi área).",
+    "Builds de producción (cand 1ecc8d2d / pub 1330ffb5): no los serví; todo lo mío es sobre los servidores de desarrollo.",
+    "La apertura automática por el revisor (OPEN_AUTO_SECONDS) y el aviso de prisa al cerrar: solo esperé 5 s parado, así que no se dispararon.",
+    "Idiomas japonés y español: el HUD se comparó en inglés (por defecto, con el almacenamiento vacío). Las etiquetas de muesca no se traducen.",
+    "El tramo largo del anillo más allá de Nishiki, y las paradas de noche o con lluvia en conducción real."
+   ],
+   "cifrasContrastadas": [
+    {
+     "cifra": "HUD idéntico en 360 de 360 muestras de una conducción",
+     "fuente": "Mi conducción propia: 11.480 fotogramas en 4 paradas (drive4.js)",
+     "coincide": "sí",
+     "nota": "En mi medida, 0 diferencias por fotograma, no solo por muestra."
+    },
+    {
+     "cifra": "La batería bajó de ~55 s a ~29 s",
+     "fuente": "Mi npm test: duration_ms 50.104 (56,5 s de reloj) con carga 34",
+     "coincide": "en parte",
+     "nota": "Bajo carga no lo puedo confirmar; los milisegundos no son fiables con seis compañeros en la máquina."
+    },
+    {
+     "cifra": "Ninguna de las dos pistas cambia lo que el jugador ve u oye",
+     "fuente": "Comparación por fotograma de HUD, servicio y búferes de pasajeros",
+     "coincide": "sí",
+     "nota": "Comprobado en lo que ve y lee el maquinista. El audio no lo medí."
+    }
+   ],
+   "notaDeVersion": [
+    "0.2.4 (rc 9dd221a): sin cambios visibles. Menos trabajo por fotograma en el HUD y menos recompilaciones del motor de JavaScript a mitad de partida (medido en Chrome).",
+    "Conocido: un test de la vida del andén es aleatorio y puede fallar de vez en cuando (en mi pasada, 1 de 150 repeticiones sin semilla en el candidato y 0 de 150 en lo publicado)."
+   ],
+   "siguiente": [
+    "Sembrar Math.random en test/platformLife.test.ts (o pedir que el medio paso ocurra en N de M semillas) para que un fallo aleatorio no pare un despliegue.",
+    "Una conducción comparada que cubra la apertura automática y el aviso de prisa al cerrar, y una parada de noche con lluvia."
+   ]
+  },
+  {
+   "nombre": "Lena Vogt",
+   "nota": 8,
+   "veredicto": "Se puede publicar. En lo que me toca (HUD, reloj, CCTV, idiomas, pausa, ocultar la página y quality=low) el candidato 9dd221a se comporta igual que lo publicado 3738bf0 en todas las muestras que tomé, con el bucle real y a tamaño de teléfono. Lo probé en dev a 844×390 con DSF 3 y a 667×375 con DSF 2; en dev con ?quality=low, y en los dos builds de producción servidos desde copias mías. Ninguna muestra tuvo el reloj descuadrado respecto a la hora del juego. La CCTV salió a la hora en el acto al abrirla, al reabrirla tras varios minutos, tras un salto grande de hora y tras un salto que cae en el mismo minuto. Los textos y los idiomas son idénticos entre los dos árboles. La entrega no añade claves de almacenamiento ni textos nuevos y no toca gfxFlags. Pausa y «Acerca de» muestran «v0.2.4 · 9dd221a». No llego a 9 porque todo esto es Chrome headless: el iPhone (WebKit/JavaScriptCore, toque real y una ocultación de verdad) no lo he visto.",
+   "cambiosParaElJugador": [
+    {
+     "donde": "HUD (reloj, CCTV, velocidad, palanca, estaciones, puertas, horario)",
+     "que": "Ningún cambio visible: mismos textos y mismas transiciones en los dos árboles; el reloj avanza minuto a minuto igual. Por dentro solo cambia cuándo se reescribe el DOM (una vez por minuto de juego en lugar de en cada fotograma).",
+     "sentido": "neutro",
+     "evidencia": "out/cand-844.json frente a out/pub-844.json (y sus gemelos 667 y low): 23 eventos con los mismos textos en ambos, salvo una diferencia de un minuto al reanudar que es tiempo de muestreo (en los dos casos el texto coincide con la hora esperada)"
+    },
+    {
+     "donde": "Pausa y «Acerca de»",
+     "que": "La línea de build dice «v0.2.4 · 9dd221a» en lugar de «v0.2.4 · 3738bf0»",
+     "sentido": "neutro",
+     "evidencia": "pauseStamp/aboutStamp en out/cand-*.json; aboutStamp en out/prod-cand.json (build de producción, generación de caché 1ecc8d2d)"
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "Nombres de estación en el HUD en español",
+     "que": "En español el HUD dice «Tokyo» y no «Tokio». Esta entrega no lo cambia, pero lo anoto para quien revise idiomas.",
+     "gravedad": "declarar",
+     "evidencia": "evento lang-es+2raf: «PARADA ACTUAL Tokyo / PRÓXIMA Yokohama», idéntico en candidato y publicado",
+     "yaEstabaEnLoPublicado": true
+    },
+    {
+     "donde": "Alcance de la verificación",
+     "que": "El comportamiento del reloj y de la CCTV solo está comprobado en Chromium headless. En el iPhone (JavaScriptCore/WebKit) no está demostrado, igual que pasa con las cifras de desoptimización de la entrega.",
+     "gravedad": "declarar",
+     "evidencia": "todas mis pruebas usan chrome-headless-shell con --mute-audio",
+     "yaEstabaEnLoPublicado": false
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "Lo que tocas en la pantalla no cambia. El reloj, la cámara de andén, la velocidad, las estaciones, el botón de puertas y los tres idiomas se ven y se comportan igual que lo que tienes ahora. Lo comprobé en tamaño de móvil, con el juego en marcha, contra tu versión servida al lado, incluso con la hora cambiada a mano, pausando y cambiando de idioma en marcha. La entrega no añade textos ni preferencias guardadas. Para darlo por bueno en tu teléfono te basta un minuto en dos pasos: (1) abre el juego con red, mira «Acerca de» y comprueba que pone «v0.2.4 · 9dd221a» (si sigue en 3738bf0, cierra y vuelve a abrir para que entre la versión nueva). (2) Arranca, conduce unos segundos mirando que el reloj de arriba avance de minuto en minuto, cambia a la cámara de andén y comprueba que la hora del REC sale en el acto y es la misma que la del reloj; luego elige «Noche» en la hoja de Atmósfera y mira que las dos horas pasen a 22:00 a la vez.",
+   "comprobado": [
+    "Reloj frente a hora del juego, muestreando cada 0,2 s durante 20 s reales con el bucle real (sin ?capture), en dev y en los dos árboles: 0 discrepancias. El tramo de 07:30 a 08:30 recorre 61 minutos distintos y entre muestras salta 0 o 1 minuto (nunca 2). Probado a 844×390 con DSF 3 (n=170 muestras por árbol, out/cand-844.json y out/pub-844.json), a 667×375 con DSF 2 (n=171, out/*-667.json) y con ?quality=low a 844×390 (n=171, out/*-low.json).",
+    "CCTV: al abrirla la hora sale a los 2 rAF y es igual que la del reloj (08:31/08:31). Cerrada 3 s reales (9 minutos de juego) y reabierta, la hora es correcta al instante (08:46/08:46 en el candidato). Con la CCTV visible, ninguna muestra tiene la CCTV distinta del reloj (0 en todas las tandas). Nunca aparece «--:--» después del arranque.",
+    "Hoja de Atmósfera con la CCTV abierta: el salto a las 22:00 pone reloj y CCTV a 22:00 y la franja en «Dead of night». Pulsar dos veces 12:30, que cae en el mismo minuto, deja los dos en 12:30. El caso trampa también sale bien: CCTV cerrada, se avanza a 12:36, se vuelve a 12:30 (el último minuto que había pintado) y al reabrirla dice 12:30. Coincide en candidato y publicado.",
+    "Cambio de idioma en marcha ja → es → en → es: reloj correcto, franja del día (昼/Mediodía/Midday), velocidad y km/h, etiquetas de parada (ただいま/次は, PARADA ACTUAL/PRÓXIMA), nombres de estación (東京/横浜), puertas (ドア/PUERTAS/DOORS), cámara (運転台/Cabina/Cab) y horario (ダイヤ/HORARIO). Textos idénticos entre los dos árboles.",
+    "Pausa: el reloj se congela (12:49 a los 0 s y a los 2 s) y se repone al reanudar. Página oculta (simulé document.hidden y disparé visibilitychange): se abre el menú de pausa y, al volver y reanudar, el HUD sigue correcto.",
+    "Builds de producción copiados a mi carpeta y servidos en localhost:5481 y 5482 (generaciones 1ecc8d2d y 1330ffb5): 100 muestras del reloj de 07:30 a 08:30 sin saltos y 15 muestras con la CCTV abierta, todas iguales al reloj. «Acerca de» dice «v0.2.4 · 9dd221a» frente a «v0.2.4 · 3738bf0». Hay service worker controlando la página. Sin excepciones en la consola.",
+    "En dev con ?tester=1, Pausa y «Acerca de» muestran «v0.2.4 · 9dd221a» en el candidato.",
+    "git diff 3738bf0 9c7923e -- src/i18n src/storage.ts src/boot index.html src/game/gfxFlags.ts: 0 líneas. No hay líneas añadidas en src/ con localStorage, writePref, readPref, sessionStorage ni indexedDB. El diff de UI.ts no trae textos nuevos. 9c7923e..9dd221a solo toca documentación. package.json, vite.config.ts, sw-template.js y public no cambian.",
+    "Lectura del código de UI.updateClock: los únicos que escriben .cctv-time son buildHud (una vez, con «--:--» y lastCctvMinute=-1) y updateClock, así que el texto siempre es el del minuto en lastCctvMinute. Game.hudTrain se rellena en sitio y updateTrain no guarda la referencia. notchLabel devuelve los mismos textos (EB, B7–B1, N, P1–P5). doubleFields solo escribe 0,5 y devuelve el valor original sobre campos que ya existen.",
+    "npx tsc --noEmit: sale con 0. npm test: 1211 de 1211 en verde y 0 fallos. Tardó 45 s con la máquina cargada (load 17–21), así que no confirmo ni desmiento los ~29 s."
+   ],
+   "noComprobado": [
+    "El iPhone real (WebKit/JavaScriptCore): ni el reloj, ni la CCTV, ni la reducción de desoptimizaciones.",
+    "Una ocultación real de la página (cambio de app o bloqueo de pantalla): la simulé redefiniendo document.hidden. Tampoco pagehide/pageshow ni el bfcache.",
+    "Que ?quality=low se aplicara de verdad: no leí el nivel efectivo, solo cargué la URL.",
+    "Los toques reales: usé element.click() en lugar de eventos táctiles.",
+    "Las trazas de búferes, checkWorld, el plan de plazas y las cifras de desoptimización de la entrega: no son mi área y no las repetí.",
+    "Actualización de la PWA instalada desde 1330ffb5 a 1ecc8d2d: en producción solo cargué cada build por separado."
+   ],
+   "cifrasContrastadas": [
+    {
+     "cifra": "HUD idéntico en 360/360 muestras de una conducción",
+     "fuente": "mis tandas out/*-844.json, *-667.json, *-low.json",
+     "coincide": "en parte",
+     "nota": "No repetí su prueba. En las mías el reloj coincide con la hora esperada en 512/512 muestras de dev por árbol y los 23 eventos dan los mismos textos en candidato y publicado."
+    },
+    {
+     "cifra": "Batería de npm test de ~55 s a ~29 s",
+     "fuente": "mi ejecución de npm test",
+     "coincide": "en parte",
+     "nota": "1211/1211 en verde en 45 s con load 17–21 y seis compañeros trabajando a la vez: el tiempo no sirve para confirmarla ni para desmentirla."
+    },
+    {
+     "cifra": "La versión sigue en 0.2.4 y no hay fusibles nuevos",
+     "fuente": "git diff 3738bf0 9c7923e -- src/game/gfxFlags.ts package.json y la línea de build",
+     "coincide": "sí"
+    }
+   ],
+   "notaDeVersion": [
+    "0.2.4 · 9dd221a: sin cambios visibles para el jugador. El HUD escribe el reloj una vez por minuto de juego y deja de crear un objeto nuevo en cada fotograma. Algunos números internos nacen ya con decimales para evitar tirones de recompilación en Chrome (en iPhone está sin demostrar). Los tests largos de la calle pasan a un guion de medida aparte."
+   ],
+   "siguiente": [
+    "Rubén, en su iPhone: comprobar en «Acerca de» que pone 9dd221a, y luego mirar el reloj y la hora de la CCTV al cambiar de cámara y al elegir «Noche» en la hoja de Atmósfera.",
+    "Si se quiere cerrar lo de JavaScriptCore: medir en el iPhone la llegada a Nagoya con PerfLog, candidato contra publicado.",
+    "Decidir con un revisor de idiomas si en español las estaciones se escriben «Tokyo» o «Tokio» (no es de esta entrega)."
+   ]
+  },
+  {
+   "nombre": "Sam Okafor",
+   "nota": 8,
+   "veredicto": "Se puede publicar 9dd221a en la URL de siempre. Es un fast-forward sobre 3738bf0 y la versión sigue en 0.2.4. El service worker, su plantilla, vite.config, index.html y public/ no cambian entre los dos commits. Los sw.js de producción solo difieren en la lista de bundles y en la generación. La actualización, probada navegando de verdad, crea tokyo-loop-1ecc8d2d, borra tokyo-loop-1330ffb5 y no toca abismo-prueba ni otra-cosa. Sin red, el candidato abre desde la caché y muestra «v0.2.4 · 9dd221a». npm test pasa 1211/1211 y tsc devuelve 0. Contrasté diez cifras con los JSON: siete cuadran exactas y tres en parte (redondeos favorables o una base mal nombrada, ninguna inventada). La rama de la calle de Nara no está en el árbol. Ningún texto afirma «×4» ni «×3» como conseguido. Lo flojo es documental: la tabla §10.1, que se presenta como «qué pasó con cada deuda», omite varias deudas del panel anterior, y el «~28 s» de la batería es el mejor caso de un rango.",
+   "cambiosParaElJugador": [
+    {
+     "donde": "Pantalla de inicio y Acerca de",
+     "que": "La línea de versión pasa de «v0.2.4 · 3738bf0» a «v0.2.4 · 9dd221a». La de inicio solo se ve con ?tester=1; la de Acerca de, siempre.",
+     "sentido": "neutro",
+     "evidencia": "Bundles de producción: cand/assets/index-BE_P4WNn.js devuelve `v0.2.4 · 9dd221a` y pub/assets/index-zNwvVCzW.js devuelve `v0.2.4 · 3738bf0`. Sin red, con ?tester=1, se leen dos .build-stamp «v0.2.4 · 9dd221a» (stamp.mjs)."
+    },
+    {
+     "donde": "Primera visita tras el despliegue (PWA)",
+     "que": "El navegador descarga una generación nueva de la caché: un bundle JS distinto, con el mismo CSS, el mismo three y los mismos audios. Es lo normal de cualquier despliegue.",
+     "sentido": "neutro",
+     "evidencia": "Las listas ASSETS de los dos sw.js solo difieren en index-zNwvVCzW.js frente a index-BE_P4WNn.js. El resto del sw.js es idéntico salvo la generación (diff con la generación enmascarada)."
+    }
+   ],
+   "defectos": [
+    {
+     "donde": "docs/panel-equipo/informe-personajes-2d.md §10.1",
+     "que": "La tabla «Qué pasó con cada deuda» omite deudas que dejó el panel anterior. D12: el bullicio legible a escala de pantalla, que pidieron Aiko, Yui, Haruto y Lena. D19: Hiroshima a las 8:00, con los colegiales tapados. D16: un mutante superviviente y el niño que espera hasta 21,6 s. D17 y D18. El coste de fondo de D15 (×2,4 de media, +20 µs por fotograma) solo aparece de forma indirecta («la media no cambia»). Tampoco figura la petición más repetida del panel, que Rubén lo juegue en su iPhone. Nada de esto es falso, pero una tabla que se presenta como completa calla deudas.",
+     "gravedad": "arreglar antes de publicar si es barato",
+     "evidencia": "aceptacion-personajes-2d.md, líneas 46-82, y la lista D12-D20 del informe (líneas 460-545) comparadas con las siete filas de §10.1.",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "AGENTS.md (regla 12 de Personajes), SISTEMAS-0.2.4.md §23.1 e informe §10.1",
+     "que": "«La batería bajó de ~55 s a ~28 s». La fuente (vuelta10, P3) dice «de 54-57 s a 27,8-32 s», y el resumen del ingeniero da 32,2, 32,0 y 28,7 s. «~28» es el mejor caso del rango; lo honrado sería «~28-32 s». En mi pasada, con la máquina cargada (load 54), npm test tardó 107 s (1211/1211), así que no puedo confirmar ni refutar la cifra en reposo.",
+     "gravedad": "arreglar antes de publicar si es barato",
+     "evidencia": "Contexto de P3 en personajes-2d-vuelta10-plan.json; el tiempo y el uptime de mi pasada están en panel/sam/npmtest.txt.",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "informe §10.2, «226 de 288 trazas divergen de lo publicado»",
+     "que": "La fuente compara contra 029219f, no contra lo publicado (3738bf0). Los ingenieros dan 029219f por equivalente en las trazas, pero el texto nombra mal la base.",
+     "gravedad": "siguiente tanda",
+     "evidencia": "vuelta12.json: «Frente a 029219f divergen 226 (plan real) y 228 (abierto)».",
+     "yaEstabaEnLoPublicado": false
+    },
+    {
+     "donde": "informe §10.2",
+     "que": "El verificador pidió declarar que también hay gente quieta y pares de quietos en Nara a las 13:00 (2 frente a 0 en el navegador, 15 frente a 0 en node) y en Tokio a las 8:00 (2 frente a 0, el más largo de 15,8 s). §10.2 solo da las cifras de Nara a las 8:00. Afecta a una rama que NO se publica.",
+     "gravedad": "declarar",
+     "evidencia": "vuelta12.json, verificacion: objetivo L2 («sin declarar») y defecto «Gente quieta».",
+     "yaEstabaEnLoPublicado": false
+    }
+   ],
+   "bloqueos": [],
+   "paraRuben": "Gana que el juego deja de tirar de golpe el código optimizado de V8 al llegar a Nagoya, en el primer túnel, al anochecer y en la primera parada: de 127-138 a 13-15 líneas de desoptimización. Además, con ?street=off ya no se quedan 15 MiB retenidos. Lo que ves y oyes no cambia. No se ha conseguido que el juego vaya más rápido de media ni que bajen el fotograma más lento o el tiempo de arranque. Nara sigue igual que en lo publicado (su arreglo está fuera porque deja más gente quieta), y nada de esto está medido en un iPhone. Tienes que decidir si publicas, que es un fast-forward seguro con la caché probada. Después, juégalo en tu iPhone llegando a Nagoya y a Nara a las 8:00, y decide lo de Nara y las preguntas de §7 que siguen sin contestar.",
+   "comprobado": [
+    "git merge-base --is-ancestor 3738bf0 9dd221a: sí (publicar es un fast-forward); origin/main = 3738bf0.",
+    "git diff --stat 3738bf0 9dd221a -- src/sw-template.js vite.config.ts index.html public/: vacío.",
+    "Diff completo: 27 ficheros. Ninguno es gráfico, de gfxFlags ni de service worker.",
+    "package.json 0.2.4; package-lock.json 0.2.4 en la raíz y en el paquete \"\".",
+    "git branch -a --contains f943012: solo rc/npc-v12-calle y rc/npc-v12-integ. «penned» aparece 0 veces en src/game/streetLife.ts.",
+    "«×4» y «×3» en los docs añadidos, los JSON y los mensajes de commit: solo como repeticiones («npm test ×3», «recortes ×4») o nombres de mutantes; ninguno como objetivo conseguido. Los bundles no contienen «×4» ni «×3».",
+    "Rutas personales en los tres JSON: 0 «/Users/» y 0 «/private/» (rutas relativas «S/…»). Los «@» son «@@» de diff, «update@3994» y el noreply de Anthropic de un trailer de commit; ningún correo personal.",
+    "npm test: 1211/1211 pass, 0 fail, duration_ms 107328 con load average 54 (salida en panel/sam/npmtest.txt).",
+    "npx tsc --noEmit: 0.",
+    "SW (1): lo publicado se instala (tokyo-loop-1330ffb5, 25 entradas, index-zNwvVCzW.js) y, matando mi servidor, Page.navigate abre el juego controlado por el SW sin errores.",
+    "SW (2): con el candidato en la carpeta, la primera recarga ya sirve index-BE_P4WNn.js; las cachés quedan en [abismo-prueba, otra-cosa, tokyo-loop-1ecc8d2d], sin 1330ffb5. Las dos cachés vecinas conservan su contenido («soy abismo-prueba», «soy otra-cosa»). Sin worker en espera. Dos pasadas completas con el mismo resultado.",
+    "SW (3): sin red tras actualizar, el juego abre desde tokyo-loop-1ecc8d2d (dos navegaciones), y con ?tester=1 la pantalla de inicio dice «v0.2.4 · 9dd221a».",
+    "sw.js de pub y cand: idénticos salvo ASSETS (un bundle) y la generación.",
+    "Diez cifras contrastadas (abajo). Las deudas de aceptacion-personajes-2d.md cotejadas con la tabla §10.1.",
+    "Procesos: Chrome (pids 12888, 13481, 13941) y servidores python (12859, 13025, 13480, 13580) parados; lsof de 9991 y 5491 vacío; git status limpio."
+   ],
+   "noComprobado": [
+    "Nada en iPhone ni en JavaScriptCore.",
+    "No repetí las medidas de desoptimización por pty, ni las trazas de búferes 288×2400, ni el HUD 360/360, ni checkWorld: las contrasté con los JSON, no las ejecuté.",
+    "No ejecuté scripts/measure/npcSweeps.ts por la carga de la máquina (load 27-54).",
+    "No probé la conexión colgada ni la actualización interrumpida del SW: el SW no cambia entre los dos árboles y test/serviceWorker.test.ts pasa dentro de npm test.",
+    "No miré los servidores de dev 5400 y 5403."
+   ],
+   "cifrasContrastadas": [
+    {
+     "cifra": "Desoptimizaciones en los fotogramas 2530-2560 de Nagoya: 127-138 → 13-15 (n = 4 + 4)",
+     "fuente": "vuelta12.json: base «127, 135, 138, 130», árbol «13, 13, 15, 14», orden ABBA ABBA",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "Fotogramas > 300 µs en esa ventana: 21-29 → 5-18",
+     "fuente": "vuelta12.json (2530-2700)",
+     "coincide": "en parte",
+     "nota": "La fuente usa la ventana 2530-2700 y el doc dice «esa ventana» justo después de citar 2530-2560."
+    },
+    {
+     "cifra": "Media de Passengers.update 25,2 → 25,0 µs en 9 poses",
+     "fuente": "vuelta12.json: mediana 25,22 frente a 25,03 µs, 0,986×, 6 + 6 cargas × 9 poses",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "ObstacleGrid retenida: 135 188 cajas, 14,75 MiB; typed arrays en producción con street=off 37,97 → 23,22 MiB, por defecto sin cambio",
+     "fuente": "vuelta10-plan.json P1 («135.188 cajas, 14,75 MiB»; «por defecto 23,60 = 23,60»)",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "Batería ~55 s → ~28 s",
+     "fuente": "vuelta10-plan.json P3: «de 54-57 s a 27,8-32 s»",
+     "coincide": "en parte",
+     "nota": "«~28» es el mínimo del rango. Mi pasada: 107 s con load 54, no comparable."
+    },
+    {
+     "cifra": "Construcción de la calle 225-236 ms antes y después",
+     "fuente": "vuelta10: ingeniero 236,2 → 235,8 (8 parejas); integrador 234,0 → 225,6",
+     "coincide": "sí",
+     "nota": "Junta dos medidas, pero el rango es fiel."
+    },
+    {
+     "cifra": "Tormentas: ~35 funciones en el fotograma 2543 de Nagoya; túnel 33; anochecer 38; sombra 8",
+     "fuente": "vuelta11.json (fotograma 2543, unas 35 wrong map/dependent prototype; el bloque de 120 estaba en k = −594) y vuelta12.json («33 funciones en la base, ninguna en el árbol», «38», «8»)",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "Entre el 51 % y el 64 % de los picos sin evento de V8",
+     "fuente": "vuelta11.json: A (n = 4, 301 picos) 51 %, B (n = 4, 269 picos) 64 %",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "El frame asigna 117-133 KB, ~80 % de three.js",
+     "fuente": "vuelta12.json: «three pesa un 80–81 % de unos 117–133 KB por fotograma»",
+     "coincide": "sí"
+    },
+    {
+     "cifra": "Nara (rama fuera del candidato): pares ≥ 5 s 15→0 (integrador) y 7→0 (verificador); vaivén 16→0 y 6→0; 60 semillas 56→2 y racha 28,2→15,2 s; 226 de 288 trazas divergen «de lo publicado»",
+     "fuente": "vuelta12.json, integración y verificación",
+     "coincide": "en parte",
+     "nota": "Todas las cifras cuadran, pero el 226 es frente a 029219f, no frente a 3738bf0."
+    }
+   ],
+   "notaDeVersion": [
+    "0.2.4 · 9dd221a: sin cambios visibles ni audibles.",
+    "Menos parones internos del motor JavaScript (V8) al llegar a una ciudad, en el primer túnel, al anochecer y en la primera parada (medido solo en Chrome de escritorio).",
+    "El HUD ya no reconstruye su objeto en cada fotograma y el reloj se escribe una vez por minuto de juego.",
+    "Con el fusible ?street=off se liberan unos 15 MiB que antes quedaban retenidos.",
+    "Batería de tests más corta: los cuatro barridos largos de la calle pasan a scripts/measure/npcSweeps.ts."
+   ],
+   "siguiente": [
+    "Completar la tabla §10.1 con D12, D16-D19 y la prueba en iPhone, y escribir la batería como «~28-32 s en reposo».",
+    "Que Rubén mida en su iPhone la llegada a Nagoya a las 8:00: la mejora está demostrada solo en V8.",
+    "Decidir Nara con la mirada a ciegas sobre el build integrado (regla 13 de 0.2.4) antes de otro panel."
+   ]
+  }
+ ]
+}

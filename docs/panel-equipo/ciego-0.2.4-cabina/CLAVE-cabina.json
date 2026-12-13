@@ -1,0 +1,57 @@
+{
+ "10": {
+  "pose": "nagoya-cab-day",
+  "x": "horneada",
+  "y": "legacy"
+ },
+ "11": {
+  "pose": "kamakura-cab-day-4x3",
+  "x": "horneada",
+  "y": "legacy"
+ },
+ "01": {
+  "pose": "takayama-cab-day-4x3",
+  "x": "horneada",
+  "y": "legacy"
+ },
+ "02": {
+  "pose": "nishiki-cab-day",
+  "x": "legacy",
+  "y": "horneada"
+ },
+ "03": {
+  "pose": "dotonbori-cab-night",
+  "x": "legacy",
+  "y": "horneada"
+ },
+ "04": {
+  "pose": "arranque",
+  "x": "horneada",
+  "y": "legacy"
+ },
+ "05": {
+  "pose": "susukino-cab-day",
+  "x": "horneada",
+  "y": "legacy"
+ },
+ "06": {
+  "pose": "nagoya-cab-night",
+  "x": "legacy",
+  "y": "horneada"
+ },
+ "07": {
+  "pose": "tokyo-cab-day-4x3",
+  "x": "legacy",
+  "y": "horneada"
+ },
+ "08": {
+  "pose": "fukuoka-cab-day-4x3",
+  "x": "legacy",
+  "y": "horneada"
+ },
+ "09": {
+  "pose": "nara-cab-day",
+  "x": "horneada",
+  "y": "legacy"
+ }
+}

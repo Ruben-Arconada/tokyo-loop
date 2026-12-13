@@ -23,7 +23,15 @@ const CACHE_PREFIX = 'tokyo-loop-'
 const GENERATION = '__GENERATION__'
 /** Replaced at build time with the files this build actually emitted. */
 const ASSETS = __ASSETS__
+/**
+ * Replaced at build time with the entries of ASSETS whose NAME carries their
+ * content hash — the bundles, which the plugin takes from Rollup's output and
+ * nowhere else. Everything else in ASSETS keeps its name (the icon, the
+ * privacy page) and is revalidated at install.
+ */
+const CONTENT_NAMED = __CONTENT_NAMED__
 const CACHE = CACHE_PREFIX + GENERATION
+const RETIRED_PA_PATH = new URL('./audio/pa/', location.href).pathname
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -35,12 +43,28 @@ self.addEventListener('install', (event) => {
         // fails, and the previous generation keeps serving — instead of
         // leaving a page cached that asks for scripts nobody has. An
         // interrupted update costs you the update, never the working copy.
-        await cache.addAll(ASSETS.map((f) => `./${f}`))
+        //
+        // A file whose name never changes goes PAST the HTTP cache ('no-cache':
+        // revalidated with its ETag, the same mode as index.html below). The
+        // generation id is computed from those files' CONTENT, so a new
+        // generation promises their new bytes — but Pages serves them with
+        // max-age=600, and a player who opened the game in the ten minutes
+        // before a deploy had the old ones still "fresh" in the HTTP cache. A
+        // plain addAll would save the old icon and privacy page in the new
+        // generation, then activate() would sweep the old one. A hashed bundle
+        // cannot be stale under its own name, so it keeps the default mode and
+        // is not downloaded again for nothing. The split is by provenance, not
+        // by a pattern on the name: anything the plugin does not declare
+        // content-named — including any fixed file added later — gets the safe
+        // mode by default.
+        await cache.addAll(
+          ASSETS.map((f) => (CONTENT_NAMED.includes(f) ? `./${f}` : new Request(`./${f}`, { cache: 'no-cache' }))),
+        )
         const shell = await fetch('./index.html', { cache: 'no-cache' })
         if (!shell.ok) throw new Error(`index.html: ${shell.status}`)
         await cache.put('./index.html', shell.clone())
         await cache.put('./', shell.clone())
-        await cache.add('./manifest.webmanifest')
+        await cache.add(new Request('./manifest.webmanifest', { cache: 'no-cache' }))
       } catch (err) {
         // caches.open() has already created the generation by the time a
         // download fails, so a half-deployed update would leave an empty
@@ -70,19 +94,80 @@ self.addEventListener('activate', (event) => {
   )
 })
 
+/**
+ * How long a navigation waits for the network before the offline copy answers
+ * instead. Long enough that an ordinary connection always wins (so a deploy
+ * still lands on the very next launch), short enough that nobody is left
+ * staring at an empty launch screen.
+ */
+const NAVIGATION_TIMEOUT_MS = 3000
+
+/**
+ * Where a navigated-to document lives in the cache: looked up by PATH.
+ *
+ * `cache.match(request)` compares the query string as well, so
+ * `…/tokyo-loop/?seed=kioto` found nothing offline unless that exact URL had
+ * been visited with a connection. The query never selects a different
+ * document here — `?seed`, `?canon` and `?sectors` are read by the page — and
+ * a directory URL is simply its index.html, which is the name install() stored
+ * it under.
+ */
+function documentKey(url) {
+  return url.origin + (url.pathname.endsWith('/') ? `${url.pathname}index.html` : url.pathname)
+}
+
+function isHtml(res) {
+  return (res.headers.get('content-type') || '').includes('text/html')
+}
+
+/**
+ * A response worth showing in place of the offline copy. An opaque redirect
+ * has to be passed through for the browser to follow it; a 404 or a 5xx from
+ * a host having a bad minute is no improvement on a working game.
+ */
+function usable(res) {
+  return !!res && (res.ok || res.type === 'opaqueredirect')
+}
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url)
   if (event.request.method !== 'GET' || url.origin !== location.origin) return
 
   event.respondWith(
     (async () => {
+      // activate() removed the old app caches, but a tab claimed mid-game
+      // can still request the retired recordings. Even a fetch for a file
+      // deleted from Pages could copy it back from the browser's HTTP cache.
+      if (url.pathname.startsWith(RETIRED_PA_PATH)) {
+        return new Response(null, { status: 410, headers: { 'Cache-Control': 'no-store' } })
+      }
       const cache = await caches.open(CACHE)
-      const cached = await cache.match(event.request)
+      const isNavigation = event.request.mode === 'navigate'
+      const cached = isNavigation ? await cache.match(documentKey(url)) : await cache.match(event.request)
       // The write is part of the promise, not fired and forgotten: a response
       // that never reaches the cache is a revalidation that did not happen.
       const network = fetch(event.request)
         .then(async (res) => {
-          if (res.ok) await cache.put(event.request, res.clone())
+          // HTML is NEVER written here. A document belongs to the generation
+          // whose install() stored it, next to the exact bundles it asks for.
+          // This handler used to store whatever HTML a navigation fetched —
+          // and right after a deploy the worker still in charge is the OLD
+          // one, so it filed the NEW shell in its own cache, on top of the
+          // shell that matched its bundles. If the new generation then failed
+          // to install (a closed app, a dropped connection: install cleans up
+          // after itself), the next launch without network served a page
+          // asking for scripts nobody had. Install's whole promise — an
+          // interrupted update costs you the update, never the working copy —
+          // undone by a second writer. The new shell arrives with its own
+          // generation or not at all.
+          if (res.ok && !isNavigation && !isHtml(res)) {
+            try {
+              await cache.put(event.request, res.clone())
+            } catch {
+              // Out of quota. The response itself is perfectly good; before
+              // this guard a failed write turned it into "no network".
+            }
+          }
           return res
         })
         .catch(() => null)
@@ -91,13 +176,27 @@ self.addEventListener('fetch', (event) => {
       // browser keeps it alive for whatever waitUntil is given, so the
       // background revalidation actually completes.
       event.waitUntil(network)
-      // Navigations prefer fresh HTML so a deploy lands at once; hashed assets
-      // serve instantly from cache. Either way the cached copy is the
+      // Hashed assets serve instantly from cache; the cached copy is also the
       // fallback, which is what makes this work with no network at all.
-      // Awaiting `network` here also awaits its cache.put, so a navigation
-      // never answers with HTML it has not managed to store.
-      if (event.request.mode === 'navigate') return (await network) || cached || Response.error()
-      return cached || (await network) || Response.error()
+      if (!isNavigation) return cached || (await network) || Response.error()
+      // Navigations prefer fresh HTML so a deploy lands at once. With nothing
+      // stored there is nothing to fall back to: wait for the network however
+      // long it takes.
+      if (!cached) return (await network) || Response.error()
+      // …but with a complete offline copy in hand, "prefer" is not "wait for
+      // ever". fetch() only REJECTS when there is no network at all. On a
+      // connection that is present and not answering — a tunnel, one bar of
+      // signal, a captive portal swallowing HTTPS — it hangs until the
+      // browser's own timeout, a minute or more, and for all of it the
+      // installed game showed an empty launch screen while holding every file
+      // it needed. The slow request is not aborted: waitUntil above lets it
+      // finish, and since navigations no longer write, finishing changes
+      // nothing.
+      const fresh = await Promise.race([
+        network,
+        new Promise((resolve) => setTimeout(() => resolve(null), NAVIGATION_TIMEOUT_MS)),
+      ])
+      return usable(fresh) ? fresh : cached
     })(),
   )
 })

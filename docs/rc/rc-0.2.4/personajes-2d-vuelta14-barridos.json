@@ -1,0 +1,54 @@
+{
+ "_": "Los cuatro barridos largos de la vida de la calle, relanzados sobre el candidato de la vuelta 14 (regla 12 de «Personajes»: se tocó la clase StreetLife) a petición del panel de aceptación, ronda 3. Código f790738 (rc-0.2.4 en 3488e35; src/ y test/ idénticos).",
+ "fecha": "2026-12-12",
+ "orden": "node --experimental-strip-types scripts/measure/npcSweeps.ts all",
+ "codigoDeSalida": 0,
+ "barridos": [
+  {
+   "sweep": "aside",
+   "cases": 72,
+   "s": 7.6,
+   "ok": true,
+   "broken": [],
+   "pairs": 232560,
+   "asideMoves": 401765,
+   "pausedAside": 856,
+   "closest": 0.999777508828457,
+   "maxEase": 0.02666667103767395,
+   "maxJump": 0.026782752338767146,
+   "wrongSide": 0,
+   "stillSteps": 4540,
+   "stillSlides": 0
+  },
+  {
+   "sweep": "noside",
+   "cases": 72,
+   "s": 5.4,
+   "ok": true,
+   "broken": [],
+   "pairs": 43567,
+   "turns": 554,
+   "closest": 0.9540273550648426,
+   "rapid": 0
+  },
+  {
+   "sweep": "home",
+   "cases": 36,
+   "s": 3,
+   "ok": true,
+   "broken": [],
+   "watched": 18,
+   "gone": 16
+  },
+  {
+   "sweep": "shuttle",
+   "cases": 40,
+   "s": 3.3,
+   "ok": true,
+   "broken": [],
+   "turnsMax": 1,
+   "resumed": 21,
+   "groupsSeen": 117889
+  }
+ ]
+}
