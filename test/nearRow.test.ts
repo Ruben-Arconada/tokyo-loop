@@ -637,7 +637,7 @@ test('las réplicas sin asignación son las funciones del tejido (corte de segme
 })
 
 test('vista exterior de arranque: el lado de la cámara bajo la línea a la falda del tren; el bastidor se ve', () => {
-  // The starting camera (Game's EXT_DEFAULT_YAW, behind-right, pitch 0.42) is the fabric's orbitEye: its eye
+  // The classic camera (Game's EXT_DEFAULT_YAW, behind-right, pitch 0.42) is the fabric's orbitEye: its eye
   // and the line from it to the consist's lower edge (1.2 over the rail, 1.4 out) — the ceiling the layout uses.
   const start = ORBIT_VIEWS.find((v) => v.pitch === FABRIC_ORBIT.pitch && Math.cos(v.yaw) < 0)!
   assert.match(src('game', 'Game.ts'), /const EXT_DEFAULT_YAW = -\(Math\.PI - 0\.55\)/)

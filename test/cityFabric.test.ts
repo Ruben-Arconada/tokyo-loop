@@ -639,12 +639,12 @@ test('Scenery: pinos y matorral no se plantan dentro de un bloque; los postes cu
   }
 })
 
-test('vista exterior: ningún lote entre la cámara orbital y el tren (flancos de salida, pitch 0,42 y 0,95)', () => {
+test('vista exterior: ningún lote entre la cámara orbital y el tren (flancos clásicos, pitch 0,42 y 0,95)', () => {
   // Pinned to Game's own numbers.
   assert.match(gameSource, /const EXT_DISTANCE = 36\n/)
   assert.match(gameSource, /const EXT_FOCUS_Y = 2\.8\n/)
   assert.match(gameSource, /const EXT_DEFAULT_YAW = -\(Math\.PI - 0\.55\)\n/)
-  assert.match(gameSource, /private extPitch = 0\.42\n/)
+  assert.match(gameSource, /private extPitch = GFX\.showa \? EXT_PITCH_MIN : 0\.42\n/)
   assert.match(gameSource, /const EXT_PITCH_MAX = 0\.95\n/)
   assert.match(gameSource, /const normal = this\.camNormal\.set\(tangent\.z, 0, -tangent\.x\)\.normalize\(\)/)
   assert.deepEqual([FABRIC_ORBIT.distance, FABRIC_ORBIT.focusY, FABRIC_ORBIT.pitch, FABRIC_ORBIT.pitchMax, FABRIC_ORBIT.flank], [36, 2.8, 0.42, 0.95, 0.55])

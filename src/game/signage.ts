@@ -5,6 +5,7 @@ import { STATIONS } from '../data/stations.ts'
 // these makers for real (against a recording canvas) to pin their output.
 import { hashString, mulberry32 } from './Rng.ts'
 import { BALLAST_ATLAS, paintBallastAtlas } from './trackBed.ts'
+import { paintAmberName } from './amberDisplay.ts'
 
 // Everything in this file bakes ARTWORK — grime, window grids, tile noise —
 // so it runs on fixed seeds rather than a world stream: the textures should
@@ -280,7 +281,7 @@ export function makeStationSignPlaceholderTexture(): THREE.CanvasTexture {
  * not translated. Painted once per destination (CabInterior.setDestination),
  * never per frame.
  */
-export function makeDestinationTexture(text: string, nextLabel = false, finished = false): THREE.CanvasTexture {
+export function makeDestinationTexture(text: string, nextLabel = false, finished = false, matrix = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = 512
   canvas.height = 128
@@ -336,7 +337,7 @@ export function makeDestinationTexture(text: string, nextLabel = false, finished
     px = Math.max(30, Math.floor((px * room) / w))
     ctx.font = `700 ${px}px Arial, sans-serif`
   }
-  ctx.fillText(text, canvas.width / 2, nameY)
+  if (!matrix || !paintAmberName(ctx, text, nameY)) ctx.fillText(text, canvas.width / 2, nameY)
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
   return tex

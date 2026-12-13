@@ -55,7 +55,13 @@ function assertPlayerBuild(files: Map<string, string>) {
   }
   for (const name of files.keys()) assert.doesNotMatch(name, /^audio\/pa\/|\.m4a$/i)
   for (const [name, code] of bundles) {
-    assert.doesNotMatch(code, /audio\/pa\/|data-pa=["'](?:es|en)|yamanote-pa-lang|speechSynthesis/, name + ' still loads or offers speech')
+    assert.doesNotMatch(code, /audio\/pa\/|data-pa=["'](?:es|en)|yamanote-pa-lang|speechSynthesis/, name + ' still references retired speech')
+  }
+  const packs = bundles.filter(([, code]) => code.includes('data:audio/mpeg;base64,'))
+  assert.equal(packs.length, 31, '30 station modules and one shared door module')
+  for (const [file] of packs) {
+    assert.ok(!file.startsWith('assets/index-'), 'audio bytes leaked into main')
+    if (files.has('sw.js')) assert.ok(files.get('sw.js')!.includes(file), file + ' missing offline')
   }
   for (const [name, code] of files) {
     if (!name.endsWith('.js') && !name.endsWith('.css')) continue

@@ -16,6 +16,7 @@ export class StationAcoustics {
   readonly music: GainNode
   /** Train sounds recede from the fixed platform microphone. */
   readonly rolling: GainNode
+  private readonly rollingTone: BiquadFilterNode
   readonly speaker: BiquadFilterNode
   /** PA carrier, key, fanfare and chime. */
   readonly announcement: BiquadFilterNode
@@ -35,7 +36,17 @@ export class StationAcoustics {
 
   constructor(ctx: AudioContext, master: GainNode, wetSend: GainNode, view: CameraMode) {
     this.rolling = ctx.createGain()
-    this.rolling.connect(master)
+    // Floor and windscreen soften rail hiss inside the cab. Reflections
+    // use the existing room/tunnel crossfade AFTER platform attenuation.
+    this.rollingTone = ctx.createBiquadFilter()
+    this.rollingTone.type = 'lowpass'
+    this.rollingTone.Q.value = -3
+    this.rolling.connect(this.rollingTone)
+    this.rollingTone.connect(master)
+    const railRoom = ctx.createGain()
+    railRoom.gain.value = 0.27
+    this.rollingTone.connect(railRoom)
+    railRoom.connect(wetSend)
     this.music = ctx.createGain()
     this.speaker = ctx.createBiquadFilter()
     this.speaker.type = 'highpass'
@@ -136,6 +147,7 @@ export class StationAcoustics {
       this.last.train = train
     }
     if (changed) {
+      tune(this.rollingTone.frequency, cab ? 2450 : 8100, t, initial)
       tune(this.reflection.gain, cab ? 0.095 : platform ? 0.19 : 0.145, t, initial)
     }
     if (changed || side !== this.last.side) {

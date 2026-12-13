@@ -8,13 +8,18 @@ import { perfMark, perfTime, perfTimeout } from '../game/PerfLog.ts'
 import { GFX } from '../game/gfxFlags.ts'
 import type { CameraMode } from '../game/cameraModes.ts'
 import { StationAcoustics } from './StationAcoustics.ts'
+import type { StationDef } from '../data/stations.ts'
+import { StationVoices, voiceLanguage, getVoiceMode } from './stationVoices.ts'
+import type { Locale } from '../i18n/index.ts'
 import { doubleFields } from '../game/doubleFields.ts'
-import { mulberry32 } from '../game/Rng.ts'
+import { buildRailBed, buildRailImpacts, railProfile } from './railSound.ts'
+import type { RailContact } from '../game/trainRide.ts'
 
 export type Timbre = 'bell' | 'chime' | 'attention' | 'retro'
 
-/** PA cues are synthesized locally in every build. */
+/** The synthesized chime can be followed by a local recording. */
 export interface AnnounceOptions {
+  stop?: StationDef
   fanfare?: boolean
   /** A queued cue may no longer correspond to the next stop. */
   valid?: () => boolean
@@ -23,6 +28,7 @@ export interface AnnounceOptions {
 }
 
 interface QueuedAnnouncement {
+  stop?: StationDef
   fanfare: boolean
   kind: string
   valid?: () => boolean
@@ -67,6 +73,8 @@ export const CAB_MUFFLE_HZ = 3200
 export const OPEN_AIR_HZ = 20000
 /** How quickly the muffle follows a change of view. */
 const CAB_MUFFLE_TC = 0.25
+/** In-cab reference mix after the quieter traction motor, ahead of the PA duck. */
+const RIDE_LEVEL = 1.58
 
 // Brake air. The numbers below are the old one-shot's, re-expressed per
 // SECOND instead of per frame: it took the needle's per-frame step (×12, the
@@ -147,8 +155,13 @@ export class AudioEngine {
   private roomToneGain: GainNode | null = null
 
   private noiseBuffer: AudioBuffer | null = null
-  /** One short wheel impact, shared by every axle. */
-  private railImpact: AudioBuffer | null = null
+  private railImpacts: AudioBuffer[] = []
+  private rearFloor!: BiquadFilterNode
+  private railJoint = 0
+  private railTrailing = false
+  private tractionNotch = 0
+  private bogieFilter: BiquadFilterNode | null = null
+  private bogieGain: GainNode | null = null
   private bitcrushCurveCache: Float32Array<ArrayBuffer> | null = null
 
   private motorSubOsc: OscillatorNode | null = null
@@ -189,6 +202,7 @@ export class AudioEngine {
   private pluckOut: AudioNode | null = null
   private autoResumeInstalled = false
   private announcing = false
+  private readonly voices = new StationVoices()
   private announceQueue: QueuedAnnouncement[] = []
   /** Bumped on every start/abort so stale callbacks from an old sequence die quietly. */
   private announceEpoch = 0
@@ -344,7 +358,7 @@ export class AudioEngine {
     this.station = new StationAcoustics(this.ctx, this.master, this.wetSend, this.listenerView)
 
     this.noiseBuffer = this.buildNoiseBuffer()
-    this.railImpact = this.buildRailImpact()
+    this.railImpacts = buildRailImpacts(this.ctx)
     this.startAmbientBed()
     this.ensurePaBed()
     this.ensureBrakeAir()
@@ -570,38 +584,6 @@ export class AudioEngine {
     return buffer
   }
 
-  /**
-   * One wheel hitting a joint. The bogie supplies the actual two axle times.
-   * Give the contact some energy above the motor and soften the noisy attack
-   * so it reads on a phone without a sharp tick in headphones. The body dies
-   * away before the second wheel even at line speed (62.5 ms apart).
-   */
-  private buildRailImpact(): AudioBuffer {
-    const ctx = this.ctx!
-    const rate = ctx.sampleRate
-    const buffer = ctx.createBuffer(1, Math.ceil(0.08 * rate), rate)
-    const data = buffer.getChannelData(0)
-    const random = mulberry32(0x74726169)
-    const smooth = 1 - Math.exp(-2 * Math.PI * 2100 / rate)
-    let tap = 0, contact = 0, peak = 0
-    for (let i = 0; i < data.length; i++) {
-      const t = i / rate
-      const a = 2 * Math.PI * t
-      // Two low-pass stages on the contact noise, plus short inharmonic
-      // resonances. The metal decays twice as fast as the lower thump.
-      tap += smooth * (random() * 2 - 1 - tap)
-      contact += smooth * (tap - contact)
-      const body = (0.50 * Math.sin(277 * a) + 0.58 * Math.sin(514 * a)) * Math.exp(-t / 0.014)
-      const rim = (0.49 * Math.sin(857 * a) + 0.34 * Math.sin(1323 * a) + 0.18 * Math.sin(1921 * a) + 1.8 * contact) * Math.exp(-t / 0.007)
-      const envelope = Math.min(1, t / 0.0008, (data.length - i - 1) / (rate * 0.008))
-      data[i] = (body + rim) * envelope
-      peak = Math.max(peak, Math.abs(data[i]))
-    }
-    // Keep headroom predictable across Web Audio sample rates.
-    for (let i = 0; i < data.length; i++) data[i] /= peak
-    return buffer
-  }
-
   /** A short synthesized impulse response (exponential-decay filtered noise) standing in for platform reverb. */
   private buildImpulseResponse(): AudioBuffer {
     const ctx = this.ctx!
@@ -690,20 +672,39 @@ export class AudioEngine {
     this.motorOsc.start()
     this.motorSubOsc.start()
 
-    // Rolling wheel/rail noise bed.
+    // One moving surface drives both the underframe and the brighter
+    // wheel rub. No new loop, filter or timer per axle or change of speed.
     this.noiseSource = ctx.createBufferSource()
-    this.noiseSource.buffer = this.noiseBuffer
+    this.noiseSource.buffer = buildRailBed(ctx)
     this.noiseSource.loop = true
+    this.noiseSource.playbackRate.value = 0.25
+    this.bogieFilter = ctx.createBiquadFilter()
+    this.bogieFilter.type = 'bandpass'
+    this.bogieFilter.frequency.value = 112
+    this.bogieFilter.Q.value = 1.1
+    this.bogieGain = ctx.createGain()
+    this.bogieGain.gain.value = 0
+    this.noiseSource.connect(this.bogieFilter)
+    this.bogieFilter.connect(this.bogieGain)
+    this.bogieGain.connect(this.station!.rolling)
     this.noiseFilter = ctx.createBiquadFilter()
     this.noiseFilter.type = 'bandpass'
-    this.noiseFilter.frequency.value = 400
-    this.noiseFilter.Q.value = 0.7
+    this.noiseFilter.frequency.value = 580
+    this.noiseFilter.Q.value = 0.85
     this.noiseGain = ctx.createGain()
     this.noiseGain.gain.value = 0
     this.noiseSource.connect(this.noiseFilter)
     this.noiseFilter.connect(this.noiseGain)
     this.noiseGain.connect(this.station!.rolling)
     this.noiseSource.start()
+
+    // The rear bogie is twelve metres away, heard through the frame.
+    // Filter the whole path once, with no delay line to ring after a stop.
+    this.rearFloor = ctx.createBiquadFilter()
+    this.rearFloor.type = 'lowpass'
+    this.rearFloor.frequency.value = 980
+    this.rearFloor.Q.value = -3
+    this.rearFloor.connect(this.station!.rolling)
 
     // Platform "room tone" — reuses the same noise buffer, band-limited to a
     // distant-murmur range, gated on by stillness rather than always-on so it
@@ -729,7 +730,7 @@ export class AudioEngine {
    * how much boarding bustle to play (doors-open amount). Distances are in
    * track units from listener to platform and train respectively.
    */
-  updateAmbient(speed01: number, brakeAmount: number, hour = 12, crowd = 0, stationMurmur = 0, stationPan = 0, strike = 0, stationDistance = 0, trainDistance = 0) {
+  updateAmbient(speed01: number, brakeAmount: number, hour = 12, crowd = 0, stationMurmur = 0, stationPan = 0, strike = 0, stationDistance = 0, trainDistance = 0, rear?: Readonly<RailContact>) {
     // A frame is proof the game is running. If the pause was never lifted —
     // a caller that resumed the loop without saying so — lift it here rather
     // than drive a whole session with the melody loop parked.
@@ -741,25 +742,28 @@ export class AudioEngine {
     if (!this.ctx || !this.live) return
     const t = this.ctx.currentTime
     this.station?.update(this.listenerView, crowd, stationPan, stationDistance, trainDistance, t)
-    const eased = Math.pow(speed01, 0.6)
     const ducked = t < this.duckUntil
     const duckMul = ducked ? 0.5 : 1
-    // The lining throws the train's own sound straight back at the cab.
-    const tunnelBoost = 1 + 0.55 * this.tunnelFactor
+    const moving = Math.min(1, speed01 * 16)
+    const wheelLevel = RIDE_LEVEL * moving * duckMul * (1 + 0.22 * this.tunnelFactor)
 
-    // Softer motor: lower ceiling than before, and the sub follows an octave down.
-    this.motorOsc?.frequency.setTargetAtTime(55 + eased * 190, t, 0.08)
-    this.motorSubOsc?.frequency.setTargetAtTime((55 + eased * 190) / 2, t, 0.08)
-    this.motorFilter?.frequency.setTargetAtTime(130 + eased * 640, t, 0.08)
-    this.motorGain?.gain.setTargetAtTime(speed01 > 0.01 ? (0.045 + eased * 0.095) * duckMul * tunnelBoost : 0, t, 0.15)
+    // Traction falls away in neutral. The wheel bed carries on at the
+    // actual train speed, so coasting does not sound like powering.
+    const load = Math.max(0, this.tractionNotch) / 5
+    const motorLevel = 0.003 + load * (0.017 + 0.007 * speed01) + 0.008 * brakeAmount
+    const motorHz = 66 + 329 * speed01
+    this.motorOsc?.frequency.setTargetAtTime(motorHz, t, 0.08)
+    this.motorSubOsc?.frequency.setTargetAtTime(motorHz / 2, t, 0.08)
+    this.motorFilter?.frequency.setTargetAtTime(158 + 590 * speed01, t, 0.08)
+    this.motorGain?.gain.setTargetAtTime(motorLevel * wheelLevel, t, 0.13)
 
-    this.noiseFilter?.frequency.setTargetAtTime(300 + eased * 2200, t, 0.1)
-    this.noiseGain?.gain.setTargetAtTime(speed01 > 0.01 ? (0.02 + eased * 0.055) * duckMul * tunnelBoost : 0, t, 0.15)
-
-    if (brakeAmount > 0.55 && speed01 > 0.03 && speed01 < 0.5) {
-      this.noiseFilter?.frequency.setTargetAtTime(1800 + brakeAmount * 1500, t, 0.05)
-      this.noiseGain?.gain.setTargetAtTime((0.05 + brakeAmount * 0.1) * duckMul, t, 0.05)
-    }
+    this.noiseSource?.playbackRate.setTargetAtTime(0.25 + 0.75 * speed01, t, 0.1)
+    this.bogieFilter?.frequency.setTargetAtTime(112 + 141 * speed01, t, 0.1)
+    this.bogieGain?.gain.setTargetAtTime((0.064 + 0.117 * speed01) * wheelLevel, t, 0.15)
+    // Brake rub shares the upper band and leaves the lower rumble intact.
+    const rub = Math.max(0, brakeAmount - 0.5) * Math.max(0, 1 - 2 * speed01) * 2
+    this.noiseFilter?.frequency.setTargetAtTime(580 + 1270 * speed01 + 2290 * rub, t, 0.09)
+    this.noiseGain?.gain.setTargetAtTime((0.007 + 0.023 * speed01 + 0.065 * rub) * wheelLevel, t, 0.1)
 
     // At a fixed microphone the weather and street stay put as the train
     // leaves. Only the closed cab hears the outside through moving doors.
@@ -772,9 +776,10 @@ export class AudioEngine {
 
     // Each axle sounds when it crosses, sharing the suspension and haptic
     // event. The two beats naturally spread out on approach to the platform.
-    if (strike > 0 && this.station!.trainAudible) {
-      const level = (0.05 + speed01 * 0.20) * (1 + 0.22 * this.tunnelFactor)
-      this.railClack(t, level * duckMul * strike)
+    if ((strike > 0 || rear) && this.station!.trainAudible) {
+      const level = (0.093 + speed01 * 0.167) * wheelLevel
+      if (strike > 0) this.railClack(t, level * strike, speed01)
+      if (rear) this.railClack(t, level * rear.strength * 0.48, speed01, rear)
     }
     this.updateTimeAmbience(t, hour, listenerSpeed, duckMul)
     this.updateCrowd(t, hour, crowd, duckMul)
@@ -1400,17 +1405,30 @@ export class AudioEngine {
     this.cabMuffle.frequency.setTargetAtTime(view === 'cab' ? CAB_MUFFLE_HZ : OPEN_AIR_HZ, this.ctx.currentTime, CAB_MUFFLE_TC)
   }
 
-  private railClack(when: number, vol: number) {
+  setTraction(notch: number) {
+    this.tractionNotch = notch
+  }
+
+  /** Metadata only. The physical strike passed to updateAmbient owns timing. */
+  setRailContact(joint: number, trailing: boolean) {
+    this.railJoint = joint
+    this.railTrailing = trailing
+  }
+
+  private railClack(when: number, vol: number, speed01: number, rear?: Readonly<RailContact>) {
     const ctx = this.ctx!
     const src = ctx.createBufferSource()
-    src.buffer = this.railImpact
-    src.playbackRate.value = 0.965 + Math.random() * 0.07
+    const joint = rear?.joint ?? this.railJoint
+    src.buffer = this.railImpacts[railProfile(joint, rear?.trailing ?? this.railTrailing)]
+    // Subtle change of contact time with speed and the local rail profile.
+    const surface = (Math.imul(joint, 0x45d9f3b) & 255) / 255
+    src.playbackRate.value = (rear ? 0.79 : 0.962) + 0.052 * speed01 + 0.022 * surface
     // The attack is part of the sample. A late render frame cannot consume
     // its short envelope before the source has even started.
     const g = ctx.createGain()
     g.gain.value = vol
     src.connect(g)
-    g.connect(this.station!.rolling)
+    g.connect(rear ? this.rearFloor : this.station!.rolling)
     src.start(when)
   }
 
@@ -2020,13 +2038,23 @@ export class AudioEngine {
   }
   // </reference-bell>
 
+  prepareVoices(current: StationDef, next: StationDef, locale: Locale) {
+    if (this.ctx) this.voices.prepare(this.ctx, voiceLanguage(getVoiceMode(), locale), current, next)
+  }
+
+  /** A jump or opening the doors makes a pending approach cue obsolete. */
+  clearStationCall() {
+    if (this.announcing) this.dropAnnouncements()
+  }
+
   /** Synthesized attention chime and optional fanfare, one cue at a time. */
   announce(opts: AnnounceOptions = {}) {
     // Dropped, not queued, while muted or behind a hidden page: by the time
     // it could sound it would be stale. (A timer can still get here with the
     // page hidden — the welcome cue is on one.)
     if (!this.ctx || this.parked) return
-    const item: QueuedAnnouncement = { fanfare: !!opts.fanfare, kind: opts.kind ?? 'general', valid: opts.valid }
+    const item: QueuedAnnouncement = { fanfare: !!opts.fanfare, kind: opts.kind ?? 'general', valid: opts.valid, stop: opts.stop }
+    if (item.stop && (item.kind === 'closing' || item.kind === 'manualClose')) this.clearStationCall()
     if (this.announcing) {
       const queuedIdx = this.announceQueue.findIndex((q) => q.kind === item.kind)
       if (queuedIdx >= 0) this.announceQueue[queuedIdx] = item
@@ -2100,6 +2128,7 @@ export class AudioEngine {
 
   /** Discard pending cues and invalidate any timers on mute or suspension. */
   private dropAnnouncements() {
+    this.voices.stop()
     this.announceQueue.length = 0
     this.announceEpoch++
     this.stopPaBed()
@@ -2125,18 +2154,41 @@ export class AudioEngine {
       return
     }
     perfMark('announce')
-    this.station!.startAnnouncement(item.kind === 'closing', this.ctx!.currentTime)
+    const atButton = item.kind === 'manualClose'
+    this.station!.startAnnouncement(item.kind === 'closing' || atButton, this.ctx!.currentTime)
     const epoch = ++this.announceEpoch
     this.announcing = true
     const fanfareDuration = item.fanfare ? perfTime('a:fanfare', () => this.scheduleMelody(RETRO_FANFARE, 'retro', 0.4, 0, this.station!.announcement)) : 0
     // Schedule on the audio clock so the two never overlap. scheduleMelody
     // also ducks the ambient bed for the duration of the entire cue.
-    const leadIn = perfTime('chime', () => this.scheduleMelody(ATTENTION_CHIME, 'attention', 0.27, fanfareDuration, this.station!.announcement))
+    // A manual close already has the door tone. Keep the warning in sync
+    // with the motor, even if a frame takes longer than usual.
+    const leadIn = atButton ? 0 : perfTime('chime', () => this.scheduleMelody(ATTENTION_CHIME, 'attention', 0.27, fanfareDuration, this.station!.announcement))
     perfTime('pa-bed', () => this.startPaBed())
 
-    perfTimeout('a:tmr-chime-end', () => {
+    // The lead-in doubles as a cold-load window. Resolve the slices only
+    // after it, and never start a late voice after mute, suspension or a jump.
+    const voiceAt = this.ctx!.currentTime + leadIn + (atButton ? 0.02 : 0.13)
+    const speak = () => {
+      if (epoch !== this.announceEpoch) return
+      const ctx = this.ctx!
+      if (item.stop && this.live && (!item.valid || item.valid())) {
+        const start = Math.max(voiceAt, ctx.currentTime + 0.02)
+        const length = this.voices.play(ctx, this.station!.announcement, item.kind, item.stop, start)
+        if (length > 0) {
+          const end = start + length
+          this.holdTail(end)
+          this.duckFor(end - ctx.currentTime + 0.15)
+          perfTimeout('a:tmr-voice-end', () => {
+            if (epoch === this.announceEpoch) this.finishAnnouncement()
+          }, (end - ctx.currentTime) * 1000 + 80)
+          return
+        }
+      }
       if (epoch === this.announceEpoch) this.finishAnnouncement()
-    }, leadIn * 1000 + 150)
+    }
+    if (atButton) speak()
+    else perfTimeout('a:tmr-chime-end', speak, item.stop ? Math.max(0, leadIn * 1000 - 120) : leadIn * 1000 + 150)
   }
 
   /** Breathing gap after an announcement, then the next queued one (if any) takes the mic. */
@@ -2215,6 +2267,7 @@ export class AudioEngine {
     const t = this.ctx.currentTime
     // The squeal lives on the rolling-noise gain, so this takes it too.
     this.motorGain?.gain.setTargetAtTime(0, t, PAUSE_FADE_TC)
+    this.bogieGain?.gain.setTargetAtTime(0, t, PAUSE_FADE_TC)
     this.noiseGain?.gain.setTargetAtTime(0, t, PAUSE_FADE_TC)
     // The sky is still there behind a menu, just further away: the flat
     // level each bed has before speed, doors and gusts are applied, halved.

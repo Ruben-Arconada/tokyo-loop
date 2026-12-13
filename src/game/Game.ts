@@ -18,7 +18,7 @@ import { TrainConsist, CAB_OFFSET, CAR_OFFSETS, CONTACT_WIRE_Y } from './TrainCo
 import { TrainRide } from './trainRide'
 import { getRideMotion } from './rideSettings'
 import { controlHaptic, railHaptic, stopRideHaptics } from './rideHaptics'
-import { interpolateLoopProgress, stepAlpha } from './renderInterp'
+import { interpolateLoopProgress, shortestLoopDelta, stepAlpha } from './renderInterp'
 import { CabInterior, CAB_FRAMING } from './CabInterior'
 import { CabDriver } from './CabDriver'
 import type { DriverInput } from './driverGestures'
@@ -93,9 +93,9 @@ import { showFatalError, graphicsLost, graphicsRestored, bootTiming } from '../b
 import { ScreenWakeLock } from '../boot/wakeLock'
 import { FrameLoop } from '../boot/frameLoop'
 import { SEASONS, WEATHERS } from './Seasons'
-import { CAMERA_MODES } from './cameraModes'
+import { CAMERA_MODES, showaYaw } from './cameraModes'
 import { SCHEDULE_LEVELS } from './Schedule'
-import { t, onLocaleChange } from '../i18n'
+import { t, getLocale, onLocaleChange } from '../i18n'
 import { tt } from '../i18n/tester'
 import { isTesterMode } from '../tester'
 import { Trackside } from './Trackside'
@@ -179,19 +179,9 @@ const EXT_FOCUS_Y = 2.8
 /** Elevation limits: never at train height, never a map view. */
 const EXT_PITCH_MIN = 0.18
 const EXT_PITCH_MAX = 0.95
-/**
- * Where the outside view starts: a rear three-quarter, which is how you look at
- * a train. Both properties are load-bearing and were measured, not guessed.
- *
- * BEHIND comes from the negative sine (the along-track term), and this flank
- * from the negative cosine. The flank matters because a platform canopy is
- * opaque: standing on the platform side, the camera watches a roof instead of a
- * train. Neither flank clears every station (the door side alternates around
- * the ring), but this one is blocked at 15 of the 30 rather than 16 — and,
- * decisively, it is the one that leaves TOKYO clear, which is where a session
- * begins. Raising the elevation does not help: the canopy is tall enough that
- * every pitch in the allowed range is blocked at the same stations.
- */
+// The high rear view also defines the building setback used by the city.
+// For the 301, start on the same unobstructed flank at Nagoya, looking
+// towards the driving cab. Never reverse the orbit as door sides change.
 const EXT_DEFAULT_YAW = -(Math.PI - 0.55)
 /** How far past a platform the train must get before the platform camera hands over. */
 const PLATFORM_HANDOVER_UNITS = 150
@@ -399,9 +389,10 @@ export class Game {
   private timeScale: number = this.skyClock.fixed === null ? this.skyClock.pace : 0
   private lookYaw = 0
   private lookPitch = 0
-  /** Outside-view orbit: yaw is free, pitch is fenced (see EXT_PITCH_*). Starts on a rear three-quarter view. */
-  private extYaw = EXT_DEFAULT_YAW
-  private extPitch = 0.42
+  /** Outside-view orbit: yaw is free, pitch is fenced (see EXT_PITCH_*). */
+  private extAuto = GFX.showa
+  private extYaw = GFX.showa ? showaYaw(Infinity) : EXT_DEFAULT_YAW
+  private extPitch = GFX.showa ? EXT_PITCH_MIN : 0.42
   /** Which platform the standing camera is on — it lags the train's target on purpose. */
   private platformStation = 0
   private readonly platformMix = doubleFields({
@@ -725,6 +716,13 @@ export class Game {
         this.train.setNotch(n)
       },
       onLook: (dx, dy) => this.handleLook(dx, dy),
+      onViewTap: (x, y) => {
+        if (!this.running || !this.started || this.cameraMode !== 'cab') return
+        if (this.train.state !== 'stopped' && this.train.state !== 'doors_open') return
+        if (this.cab.hitsDoorButton(this.camera, this.renderer.domElement.getBoundingClientRect(), x, y)) {
+          this.ui.pressDoorButton()
+        }
+      },
     })
     this.coach = new DriveCoach(mount, this.track, FIXED_DT, FORCE_CANONICAL)
     this.ui = new UI(mount, {
@@ -753,6 +751,7 @@ export class Game {
         this.previewAtmosphere()
       }),
       onCameraSet: (m) => this.byPlayer(() => this.setCameraMode(m)),
+      onVoiceChange: () => this.prepareVoices(),
       onScheduleLevelSet: (level) => {
         this.schedule.setLevel(level, this.track, MAX_SPEED_KMH * SPEED_SCALE)
         writePref(SCHEDULE_KEY, level)
@@ -827,6 +826,7 @@ export class Game {
       if (import.meta.env.DEV && e.code === 'KeyP' && isTesterMode()) this.togglePerfRecording()
       if (e.code === 'KeyD') this.handleDoorButton()
     })
+    onLocaleChange(() => this.prepareVoices())
     if (import.meta.env.DEV) onLocaleChange(() => this.pushPerfState())
     // Leaving the page is a PAUSE, not just silence. This used to only mute:
     // rAF freezes by itself while the tab is hidden, so the simulation simply
@@ -1096,6 +1096,7 @@ export class Game {
     // that answered nothing. Silent is a far better failure than that.
     try {
       audio.unlock()
+      this.prepareVoices()
     } catch (err) {
       console.warn('[audio] unlock failed — running silent', err)
     }
@@ -1676,6 +1677,7 @@ export class Game {
    */
   private teleportToStation(idx: number, announce = true, landingUnits = 300) {
     if (!import.meta.env.DEV || !isTesterMode() || !this.started) return
+    audio.clearStationCall()
     passport.interrupt()
     // Do not carry a braking instruction across a jump. Probe teleports
     // must not consume the first-run guide on behalf of the player.
@@ -1745,6 +1747,7 @@ export class Game {
       // Free all the way round the sides; the elevation is what gets fenced.
       // Outside views pan opposite to the cab: dragging moves the CAMERA,
       // not the head, so the sign flips (Rubén, 0.1.9).
+      if (dx || dy) this.extAuto = false
       this.extYaw += dx * 0.005
       this.extPitch = THREE.MathUtils.clamp(this.extPitch + dy * 0.004, EXT_PITCH_MIN, EXT_PITCH_MAX)
       if (!this.running) this.renderOnce()
@@ -1765,13 +1768,19 @@ export class Game {
     this.lookPitch = THREE.MathUtils.clamp(this.lookPitch - dy * sens, -LOOK_PITCH_LIMIT, LOOK_PITCH_LIMIT)
   }
 
-  /** The original fanfare and chimes are synthesized locally in both builds. */
+  private prepareVoices() {
+    const idx = this.train.targetStationIndex
+    audio.prepareVoices(STATIONS[idx], STATIONS[nextStationIndex(idx)], getLocale())
+  }
+
   private handleWelcomeAnnounce() {
-    audio.announce({ fanfare: true, kind: 'depart' })
+    const idx = this.train.targetStationIndex
+    audio.announce({ fanfare: true, kind: 'depart', stop: STATIONS[idx], valid: () => idx === this.train.targetStationIndex })
   }
 
   private handleDepartAnnounce(nextIdx: number) {
     audio.announce({
+      stop: STATIONS[nextIdx],
       kind: 'depart',
       valid: () => this.train.targetStationIndex === nextIdx,
     })
@@ -1779,6 +1788,7 @@ export class Game {
 
   private handleArrivingAnnounce(idx: number) {
     audio.announce({
+      stop: STATIONS[idx],
       kind: 'arriving',
       valid: () => this.train.targetStationIndex === idx,
     })
@@ -1790,6 +1800,8 @@ export class Game {
   }
 
   private handleDoorsOpen(idx: number, info: DoorActionInfo) {
+    audio.clearStationCall()
+    this.driver.gestures.pressDoor('open')
     this.controls.syncNotch(0)
     audio.playDoorCycle(true)
     const chimeDuration = audio.playMelody(DOOR_CHIME_OPEN, 'attention', 0.45) || 0.5
@@ -1882,7 +1894,7 @@ export class Game {
     // Stop future melody repeats so the closing-warning window reads
     // clearly instead of competing with the next loop iteration.
     this.stopStationMelody()
-    audio.announce({ kind: 'closing' })
+    audio.announce({ kind: 'closing', stop: STATIONS[this.train.targetStationIndex] })
   }
 
   /** Doors shut: settle up. Whoever did not cross is simply still where they were. */
@@ -1903,6 +1915,7 @@ export class Game {
   }
 
   private handleDoorsClose(info: DoorActionInfo) {
+    this.driver.gestures.pressDoor('close')
     this.closeAtmoTip()
     this.coach.finish()
     this.settleTransfer()
@@ -1910,10 +1923,8 @@ export class Game {
     audio.playDoorCycle(false)
     audio.playMelody(DOOR_CHIME_CLOSE, 'attention', 0.4)
     this.passengers.endBoarding()
-    if (!info.auto) {
-      // Manual closes announce as they act (like a real conductor) — unless
-      // the hurry-up warning already said it seconds ago.
-      if (info.delaySeconds < CLOSE_HURRY_SECONDS) this.handleDoorsClosingWarning()
+    if (!info.auto && info.delaySeconds < CLOSE_HURRY_SECONDS) {
+      audio.announce({ kind: 'manualClose', stop: STATIONS[this.train.targetStationIndex] })
     }
     // Not for a close that cut the boarding short — see isSharpDeparture.
     if (isSharpDeparture(info)) this.applyDoorBonus(DOOR_CLOSE_SHARP_POINTS, t('bonus.departure'))
@@ -2549,6 +2560,7 @@ export class Game {
     this.cabRig = this.cab.group
     // The operator has a separate two-draw budget from the desk itself.
     this.driver = new CabDriver(GFX.occluder ? OPAQUE_ORDER.cab : 0)
+    this.driver.group.visible = GFX.cabDriver
     this.cabRig.add(this.driver.group)
     // Only worth voicing from inside: outside you cannot hear the cylinders.
     this.cab.onBrakeAir = (d) => {
@@ -2648,7 +2660,9 @@ export class Game {
     driver.distanceToStation = this.train.distanceToTarget
     driver.targetStationIndex = this.train.targetStationIndex
     driver.enabled = GFX.rideMotion && getRideMotion() > 0
-    this.driver.update(dt, driver, this.cab.masterGrip, this.cab.brakeGrip, this.cab.handleLight, this.camera.aspect < 1)
+    if (GFX.cabDriver) {
+      this.driver.update(dt, driver, this.cab.masterGrip, this.cab.brakeGrip, this.cab.handleLight, this.camera.aspect < 1, this.cab.doorControl)
+    }
     if (this.train.targetStationIndex !== this.lastDestinationIdx) {
       this.lastDestinationIdx = this.train.targetStationIndex
       // Watch the REPLACEMENT: its upload is a real per-station cost that the
@@ -2864,9 +2878,9 @@ export class Game {
       this.cabRig.quaternion.copy(baseQuat)
       this.camera.position.copy(eye)
       // Only the driver's head takes the inertial nod and the manual look.
-      const { headPitch, headRoll } = this.ride
-      if (headPitch || headRoll) {
-        this.camera.position.add(this.camNormal.set(headRoll * 1.1, 0, -headPitch * 0.8).applyQuaternion(baseQuat))
+      const { headPitch, headRoll, headSway, headHeave } = this.ride
+      if (headPitch || headRoll || headSway || headHeave) {
+        this.camera.position.add(this.camNormal.set(headRoll * 1.1 + headSway, headHeave, -headPitch * 0.8).applyQuaternion(baseQuat))
         baseQuat.multiply(this.camQuatLook.setFromEuler(this.camEuler.set(-headPitch, 0, -headRoll, 'ZXY')))
       }
       const lookQuat = this.camQuatLook.setFromEuler(this.camEuler.set(this.lookPitch, this.lookYaw, 0, 'YXZ'))
@@ -2879,13 +2893,18 @@ export class Game {
       // the way around the sides, but the elevation is clamped so the camera
       // never drops to train height (which put you inside the bodywork and
       // lost the train entirely) and never rises to a map view. Distance is
-      // fixed, so the train cannot leave the frame. The orbit ignores the
-      // station's door side on purpose: mirroring by doorSide flipped the
-      // drag direction half the time and snapped the view 180° whenever the
-      // target station changed.
+      // fixed. Never mirror the orbit on a change of platform or interfere
+      // with the player's chosen angle. The automatic angle only eases
+      // inwards on the same flank as the train nears a canopy.
       const point = this.track.pointAt(t, this.camPoint)
       const tangent = this.track.tangentAt(t, this.camTangent)
       const normal = this.camNormal.set(tangent.z, 0, -tangent.x).normalize()
+      if (this.extAuto) {
+        const from = this.train.currentStationIndex, to = this.train.targetStationIndex
+        const behind = STATIONS[from].doorSide === 'right' ? Math.abs(shortestLoopDelta(t, this.track.markerFor(from).tFraction)) : Infinity
+        const ahead = STATIONS[to].doorSide === 'right' ? Math.abs(shortestLoopDelta(t, this.track.markerFor(to).tFraction)) : Infinity
+        this.extYaw = showaYaw(Math.min(behind, ahead) * len)
+      }
       const yaw = this.extYaw
       const dist = EXT_DISTANCE * Math.cos(this.extPitch)
       const height = EXT_DISTANCE * Math.sin(this.extPitch)
@@ -3697,6 +3716,7 @@ export class Game {
     setNearRowLamp(this.season === 'winter' ? 0 : this.dayNight.lampFactor)
     if (this.train.targetStationIndex !== this.lastMarkedStation) {
       this.lastMarkedStation = this.train.targetStationIndex
+      this.prepareVoices()
       perfMark('station')
     }
     const lamps = this.dayNight.lampFactor
@@ -3858,13 +3878,16 @@ export class Game {
     platformSound(mix, this.track, this.train.progressFraction, this.train.currentStationIndex,
       this.train.targetStationIndex, this.cameraMode, this.platformStation, this.extYaw)
     audio.setStreet(this.zoneUrbanity)
+    audio.setTraction(this.train.notch)
     // Not on the frame that paused from inside itself (finishProbe opens the
     // menu mid-step): updateAmbient would lift that pause and leave motor and
     // weather at running levels behind the menu. See pauseAudio.ts.
     const strike = this.ride.takeStrike()
+    const rear = this.ride.takeRearStrike()
+    if (strike > 0) audio.setRailContact(this.ride.strikeJoint, this.ride.strikeTrailing)
     if (frameDrivesAmbient(this.running)) {
-      perfPhase('f:audio', () => audio.updateAmbient(this.train.speed01, this.train.brakeAmount01, this.dayNight.timeOfDay, this.train.doorsOpenAmount, mix.level, mix.pan, strike, mix.stationDistance, mix.trainDistance))
-      if (strike > 0 && !preview && !this.probe) railHaptic(this.train.speed01, strike)
+      perfPhase('f:audio', () => audio.updateAmbient(this.train.speed01, this.train.brakeAmount01, this.dayNight.timeOfDay, this.train.doorsOpenAmount, mix.level, mix.pan, strike, mix.stationDistance, mix.trainDistance, rear))
+      if (strike > 0 && !preview && !this.probe && this.cameraMode !== 'platform') railHaptic(this.train.speed01, strike)
     }
     this.controls.syncNotch(this.train.notch)
     perfPhase('f:track', () => this.updateTrackView(dt))

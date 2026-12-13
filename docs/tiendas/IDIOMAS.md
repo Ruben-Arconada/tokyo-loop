@@ -50,7 +50,7 @@ Indicios de género en Japón:
 
 ## 2. Riesgos de calidad
 
-1. **Megafonía generada con voces del sistema de macOS (bloqueante).** `scripts/build-pa.mjs` (línea 51) usa `say` con las voces Kyoko, Mónica y Samantha. La licencia de macOS (Sequoia, §2.F, leída en el PDF oficial) las limita a uso personal no comercial. Prohíbe expresamente grabarlas, publicarlas o redistribuirlas en contexto comercial o de difusión pública. Hay que regrabar con un servicio de voz con licencia comercial o con un locutor antes de publicar. Además, el público ferroviario japonés detecta enseguida un acento tonal sintético en los nombres de estación.
+1. **Megafonía de 0.3.0.** Las grabaciones de macOS se retiraron. No las recuperes de los respaldos. Las locuciones actuales se generaron localmente con Kokoro. Antes del envío, completa la revisión de derechos de las voces y comprueba la pronunciación de las 30 paradas con una persona nativa. Véase [LICENSES.md](../../LICENSES.md).
 2. **El fraseo japonés es correcto.** «次は、◯◯、◯◯です。お出口は左側です。» y «ドアが閉まります。ご注意ください。» son naturales. El inglés real de JR East dice «The doors on the left side will open»; el juego dice «Doors will open on the left side». Alinearlo es opcional.
 3. **Rótulo de cabina «戸締» (por verificar).** Está en `src/game/CabInterior.ts` (línea 588). Según mi conocimiento, la leyenda habitual es «戸閉» o «戸じめ»; no encontré fuente que lo confirme. Es justo lo que debe revisar un aficionado nativo.
 4. **Terminología japonesa.** Lista de mi conocimiento, a validar por un revisor nativo:

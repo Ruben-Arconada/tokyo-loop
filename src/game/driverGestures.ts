@@ -17,12 +17,27 @@ const LOWER = 0.5
 const END = RAISE + HOLD + LOWER
 const QUICK_RETURN = 0.12
 
+export type DoorCommand = 'open' | 'close'
+// Button travel is separate from the reach: the fingertip arrives first,
+// follows the spring through its stroke and releases before pulling away.
+const ARRIVE = 0.29
+const DOWN = ARRIVE + 0.065
+const RELEASE = DOWN + 0.10
+const UP = RELEASE + 0.085
+const BACK = UP + 0.28
+
+function ease(x: number): number {
+  const u = Math.max(0, Math.min(1, x))
+  return u * u * (3 - 2 * u)
+}
+
 /** Unsmoothed extension, shared by the pose and an interrupted return. */
 function reach(t: number): number {
   return Math.min(t / RAISE, 1, (END - t) / LOWER)
 }
 
-/** The driver's right hand points ahead once on departure and once on approach. */
+/** Independent hands: left on the master controller and door switch,
+ * right on the brake and the departure/approach checks. */
 export class DriverGestures {
   private target = -1
   private departurePending = false
@@ -30,23 +45,68 @@ export class DriverGestures {
   private approachAt = -Infinity
   private elapsed = END
   private returning = false
+  private doorTime = BACK
+  private repeat: DoorCommand | null = null
+  private command: DoorCommand = 'open'
+
+  /** Called on a successful train transition, including automatic operation.
+   * Never delay the train, sound, scoring or haptics for the animation. */
+  pressDoor(command: DoorCommand): void {
+    // A close can interrupt boarding even before the first finger tap has
+    // finished. Tap again in place instead of teleporting the glove home.
+    if (this.doorTime < UP) {
+      this.repeat = command
+      return
+    }
+    this.command = command
+    this.doorTime = ARRIVE * Math.max(0, (BACK - this.doorTime) / (BACK - UP))
+  }
+
+  get doorCommand(): DoorCommand { return this.command }
+
+  get doorReach(): number {
+    return ease(Math.min(this.doorTime / ARRIVE, (BACK - this.doorTime) / (BACK - UP)))
+  }
+
+  get doorDepth(): number {
+    return ease(Math.min((this.doorTime - ARRIVE) / (DOWN - ARRIVE), (UP - this.doorTime) / (UP - RELEASE)))
+  }
 
   reset(): void {
     this.target = -1
     this.doorsWereOpen = false
     this.elapsed = END
+    this.doorTime = BACK
+    this.repeat = null
   }
 
   /** Seconds of game time. Zero freezes the pose and consumes no events. */
   update(dt: number, input: DriverInput): number {
     if (dt > 0) this.advance(dt, input)
     if (!input.enabled) return 0
-    const x = reach(this.elapsed)
-    return x * x * (3 - 2 * x)
+    return ease(reach(this.elapsed))
   }
 
   private advance(dt: number, s: DriverInput): void {
     const open = s.doorsOpenAmount > 0
+    if (this.doorTime < BACK) {
+      // Only a very early close can release the train before the arm is
+      // back. Give a moving controller priority, just as on the brake.
+      const powering = !open && s.notch > 0 && s.speedKmh > 0
+      if (powering || !s.enabled) {
+        this.repeat = null
+        if (!s.enabled) this.doorTime = BACK
+        else if (this.doorTime < ARRIVE) this.doorTime = BACK - (BACK - UP) * this.doorTime / ARRIVE
+        else if (this.doorTime < RELEASE) this.doorTime = UP - (UP - RELEASE) * Math.min(1, (this.doorTime - ARRIVE) / (DOWN - ARRIVE))
+      }
+      this.doorTime += dt * (powering ? (BACK - RELEASE) / QUICK_RETURN : 1)
+      if (this.repeat && this.doorTime >= UP) {
+        this.command = this.repeat
+        this.repeat = null
+        this.doorTime = ARRIVE + this.doorTime - UP
+      }
+      this.doorTime = Math.min(BACK, this.doorTime)
+    }
     const closed = this.doorsWereOpen && !open
     this.doorsWereOpen = open
 

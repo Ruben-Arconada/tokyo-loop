@@ -36,9 +36,22 @@ No other runtime dependencies are used — see `package.json`.
 
 **App icons and the social preview image** — `public/icons/*.png`. Pre-rendered bitmap files supplied by the project owner, not drawn by code. The 512 px file was introduced in `d246056` and revised in `1c3bcf0` and `1548c19`. The owner-supplied source image is kept outside Git as `assets/tokyo-loop-app-icon.png` (SHA-256 `a2d94b9e741a5c656096d3b57340dadca5bb08e3d05f198dfba4f8f6d06c3d22`). Archive the author and distribution permission for the icons and social image before submission. A source hash alone does not establish those rights.
 
+### Station announcements in 0.3.0
+
+The 31 MP3 files in `src/audio/announcements/` contain 130 new phrases scripted for Japan Loop. They were rendered locally with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) using `jf_alpha` (Japanese), `ef_dora` (Spanish) and `af_heart` (US English). The model card identifies the weights as Apache-2.0. The game ships the rendered audio and a timing index. It does not include the inference software, model or voice embeddings.
+
+The offline recipe is [render-announcements.py](scripts/audio/render-announcements.py). It uses the two [ONNX v1.0 release files](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0). Their SHA-256 digests are recorded to identify the inputs.
+
+| File | SHA-256 |
+| --- | --- |
+| `kokoro-v1.0.onnx` | `7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5` |
+| `voices-v1.0.bin` | `bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d` |
+
+Before commercial submission, archive the applicable voice and model terms and review distribution rights for the rendered speech.
+
 ## Generated in code
 
-Everything else: all 3D geometry, the signage and cab textures (drawn to canvases at runtime), the station melodies, and the rest of the audio — motor, running noise, ambience, doors and effects — synthesized live with the Web Audio API. No third-party art, music, sound-effect or model files are bundled.
+The game draws its own 3D geometry, signage and cab textures at runtime. The Web Audio API synthesizes the original station melodies, motor, wheels, ambience, doors and other effects.
 
 ## Retired station recordings
 

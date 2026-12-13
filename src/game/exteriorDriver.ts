@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { ROLL_UV } from './showaExterior.ts'
 import { STOPPED_EYE } from './stationKitRecipe.ts'
 
 // A seated counterpart to the platform attendant. The train's exterior
@@ -76,7 +77,7 @@ function driverPortrait(): THREE.CanvasTexture {
   return texture
 }
 
-export function exteriorDriverGlass(base: THREE.MeshStandardMaterial, height: number, eyeToPane: number) {
+export function exteriorDriverGlass(base: THREE.MeshStandardMaterial, height: number, eyeToPane: number, night?: THREE.Uniform<number>) {
   const glass = base.clone()
   const portrait = driverPortrait()
   // The orbit is above the roof even at its lowest stop. Showing the full
@@ -84,7 +85,7 @@ export function exteriorDriverGlass(base: THREE.MeshStandardMaterial, height: nu
   // Compress only the apparent depth, keeping the actual eye height and
   // centreline. Project in car space so the cap slips behind the top frame.
   const layout = new THREE.Vector4(STOPPED_EYE.y, height, eyeToPane * 0.1, 1 - EYES / SIZE)
-  glass.customProgramCacheKey = () => 'leading-driver-v1'
+  glass.customProgramCacheKey = () => night ? 'leading-driver-v2' : 'leading-driver-v1'
   glass.onBeforeCompile = (shader) => {
     shader.uniforms.driverLayout = { value: layout }
     shader.uniforms.driverPortrait = { value: portrait }
@@ -106,15 +107,36 @@ export function exteriorDriverGlass(base: THREE.MeshStandardMaterial, height: nu
         }
       #endif
     `)
-    shader.fragmentShader = `
-      uniform sampler2D driverPortrait;
-      varying vec3 vDriver;
-    ` + shader.fragmentShader.replace('#include <opaque_fragment>', `
+    // The portrait sits behind a blue-grey reflection shared with the
+    // backdrop. The blind above the cab is lit separately from the saloon.
+    if (night) {
+      shader.uniforms.cabNight = night
+      shader.uniforms.rollBounds = { value: ROLL_UV }
+    }
+    const glazing = night ? `
+      if (vDriver.z > 0.) {
+        vec4 driver = texture2D(driverPortrait, vDriver.xy);
+        vec3 cab = mix(diffuseColor.rgb * 0.72, driver.rgb * vec3(0.66, 0.72, 0.76), driver.a * vDriver.z);
+        float sky = smoothstep(0.68, 0.99, vMapUv.y);
+        vec3 reflection = vec3(0.065, 0.135, 0.17) * sky * (1. - 0.83 * cabNight);
+        vec3 light = mix(vec3(1.), vec3(0.46, 0.34, 0.26), cabNight);
+        outgoingLight = cab * light + reflection + min(totalSpecular * 0.3, vec3(0.085));
+      } else if (all(greaterThan(vMapUv, rollBounds.xy)) && all(lessThan(vMapUv, rollBounds.zw))) {
+        outgoingLight = diffuseColor.rgb * mix(vec3(0.94), vec3(1.0, 0.83, 0.59), cabNight);
+      }
+    ` : `
       if (vDriver.z > 0.) {
         vec4 driver = texture2D(driverPortrait, vDriver.xy);
         vec3 behindGlass = driver.rgb * vec3(0.80, 0.84, 0.88) + min(totalSpecular * 0.22, vec3(0.09));
         outgoingLight = mix(outgoingLight, behindGlass, driver.a * vDriver.z);
       }
+    `
+    shader.fragmentShader = `
+      uniform sampler2D driverPortrait;
+      ${night ? 'uniform float cabNight; uniform vec4 rollBounds;' : ''}
+      varying vec3 vDriver;
+    ` + shader.fragmentShader.replace('#include <opaque_fragment>', `
+      ${glazing}
       #include <opaque_fragment>
     `)
   }

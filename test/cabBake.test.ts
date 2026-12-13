@@ -17,6 +17,7 @@ import {
   vertexViewWeights,
 } from '../src/game/cabBake.ts'
 import { CAB0212_BUDGET, enforceCab0212Budget } from '../src/game/cab0212Contract.ts'
+import { CabDriver } from '../src/game/CabDriver.ts'
 
 // ————————————————————————————————————————————————————————————————
 // D3-1 — the cab lit by its own windows (design meeting 3).
@@ -447,6 +448,105 @@ test('pupitre: una sola hoja sustituye al panel antiguo sin añadir mallas, luce
     cab.dispose()
     before.dispose()
   }
+})
+
+test('pulsador de puertas: el índice sigue el recorrido físico de apertura y cierre, sin mallas nuevas', () => {
+  const worst = new CabInterior(new THREE.Scene(), { ...ON, cabDriver: true, cabFinish: false })
+  assert.ok(worst.report.triangles <= 3462, 'el pulsador cabe incluso con el pupitre antiguo y el horneado')
+  worst.dispose()
+  for (const flags of [LEGACY, ON]) {
+    const desk = { ...flags, cabFinish: true }
+    const cab = new CabInterior(new THREE.Scene(), { ...desk, cabDriver: true })
+    const before = new CabInterior(new THREE.Scene(), { ...desk, cabDriver: false })
+    const driver = new CabDriver(-2)
+    assert.equal(enforceCab0212Budget(cab.report, true), true)
+    assert.equal(cab.report.draws, before.report.draws)
+    assert.equal(cab.report.textures, before.report.textures)
+    assert.ok(cab.report.triangles - before.report.triangles <= 160)
+    let triangles = cab.report.triangles
+    for (const glove of [driver.left, driver.right]) triangles += glove.geometry.index!.count / 3
+    assert.ok(triangles <= CAB0212_BUDGET.triangles + 2400)
+    const door = cab.doorControl
+    const home = door.contact.clone()
+    const accents = roomMeshes(cab)[3].mesh.geometry
+    const positions = accents.getAttribute('position') as THREE.BufferAttribute
+    const colors = accents.getAttribute('color') as THREE.BufferAttribute
+    const rest = positions.array.slice()
+    const enamel = colors.array.slice()
+    const glove = driver.left.geometry.getAttribute('position')
+    const parked = glove.array.slice()
+    const tip = new THREE.Vector3()
+    const input = {
+      speedKmh: 0, notch: -1, doorsOpenAmount: 0.1, distanceToStation: 0, targetStationIndex: 1, enabled: true,
+    }
+    const update = (dt: number) => {
+      driver.update(dt, input, cab.masterGrip, cab.brakeGrip, cab.handleLight, flags === LEGACY, door)
+      driver.left.updateMatrix()
+    }
+    update(0.1)
+    const right = driver.right.position.clone()
+    for (const command of ['open', 'close'] as const) {
+      driver.gestures.pressDoor(command)
+      update(0.29)
+      for (const dt of [0, 0.03, 0.07, 0.05, 0.06, 0.04]) {
+        update(dt)
+        let nearest = Infinity
+        for (let i = 0; i < glove.count; i++) {
+          tip.fromBufferAttribute(glove, i).applyMatrix4(driver.left.matrix)
+          nearest = Math.min(nearest, tip.distanceTo(door.contact))
+        }
+        assert.ok(nearest < 0.001, `finger is ${nearest} away from the button`)
+        assert.ok(driver.right.position.distanceTo(right) < 1e-8, 'el freno queda atendido')
+        if (driver.gestures.doorDepth === 1) {
+          assert.ok(Math.abs(home.distanceTo(door.contact) - 0.014) < 1e-7)
+          const cap = colors.updateRanges[0].start / 3
+          assert.equal(colors.getY(cap) > colors.getX(cap), command === 'open')
+          assert.notDeepEqual(positions.array, rest)
+          assert.equal(positions.updateRanges.length, 1)
+          assert.ok(positions.updateRanges[0].count < positions.array.length / 4)
+        }
+      }
+      update(0.4)
+      assert.deepEqual(positions.array, rest)
+      assert.deepEqual(colors.array, enamel)
+      assert.deepEqual(glove.array, parked)
+      const version = positions.version
+      update(0.1)
+      assert.equal(positions.version, version)
+    }
+    driver.dispose()
+    cab.dispose()
+    before.dispose()
+  }
+})
+
+test('al mantener la señal de salida el guante deja leer la pantalla de destino en horizontal', () => {
+  const cab = new CabInterior(new THREE.Scene())
+  const driver = new CabDriver(-2)
+  let destination: THREE.Mesh | undefined
+  for (const child of cab.group.children) {
+    if (child instanceof THREE.Mesh && child.geometry.type === 'PlaneGeometry' && child.geometry.parameters.width === 0.56) {
+      destination = child
+    }
+  }
+  assert.ok(destination)
+  cab.group.add(driver.group)
+  const state = {
+    speedKmh: 0, notch: 5, doorsOpenAmount: 0, distanceToStation: 428, targetStationIndex: 1, enabled: true,
+  }
+  cab.update(0.55, { ...state, nightFactor: 0, tunnelFactor: 0, coldOutside: 0, frost: 0 })
+  driver.update(0.55, state, cab.masterGrip, cab.brakeGrip, cab.handleLight, false, cab.doorControl)
+  cab.group.updateMatrixWorld(true)
+  assert.ok(driver.right.position.y > -0.3)
+  const ray = new THREE.Raycaster()
+  for (let x = -4; x <= 4; x++) for (let y = -2; y <= 2; y++) {
+    const point = new THREE.Vector3(x * 0.06, y * 0.025, 0).applyMatrix4(destination.matrixWorld)
+    ray.far = point.length()
+    ray.ray.direction.copy(point).normalize()
+    assert.equal(ray.intersectObject(driver.group).length, 0)
+  }
+  driver.dispose()
+  cab.dispose()
 })
 
 test('pupitre: ninguna cara coplanaria visible compite por los píxeles de los marcos', () => {

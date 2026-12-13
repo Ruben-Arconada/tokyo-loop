@@ -341,6 +341,10 @@ export interface GfxFlags {
   readonly cabFinish: boolean
   /** ?ride=off locks the suspension for a comparison without changing the saved setting. */
   readonly rideMotion: boolean
+  /** 0.3.0 comparison switches. Only the development server reads these. */
+  readonly cabDriver: boolean
+  readonly showa: boolean
+  readonly cabPatina: boolean
   /**
    * `?cabceil=legacy` leaves out the non-functional fabrication of the cab's
    * upper third (a cornice, panel joints, the unlit lamp housing, an air
@@ -609,6 +613,9 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   cabBake: 'legacy',
   cabFinish: true,
   rideMotion: true,
+  cabDriver: true,
+  showa: true,
+  cabPatina: true,
   cabCeil: true,
   cabSky: false,
   trainRoof: true,
@@ -721,6 +728,9 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     // Both positions are spelled out, so the A/B survives whichever one ships as the default.
     cabFinish: params.get('cabfinish') !== 'legacy',
     rideMotion: params.get('ride') !== 'off',
+    cabDriver: params.get('driver') !== 'off',
+    showa: params.get('showa') !== 'off',
+    cabPatina: params.get('patina') !== 'off',
     cabBake: params.get('cabbake') === 'legacy' ? 'legacy' : params.get('cabbake') === 'on' ? 'on' : GFX_DEFAULTS.cabBake,
     cabCeil: params.get('cabceil') === 'legacy' ? false : params.get('cabceil') === 'on' ? true : GFX_DEFAULTS.cabCeil,
     cabSky: params.get('cabsky') === 'on',

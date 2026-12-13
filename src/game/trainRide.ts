@@ -61,6 +61,7 @@ class Suspension {
 }
 
 type TrainStep = Pick<Train, 'progressFraction' | 'prevProgressFraction' | 'speedKmh' | 'prevSpeedKmh'>
+export interface RailContact { joint: number; trailing: boolean; strength: number }
 
 /**
  * Secondary motion only. Never feeds back into the timetable, adhesion or stop solver.
@@ -78,9 +79,17 @@ export class TrainRide {
   readonly cars = this.springs.map(s => s.pose)
   private readonly nod = new Spring()
   private readonly lean = new Spring()
+  private readonly lateralLag = new Spring()
+  private readonly seat = new Spring()
   headPitch = 0
   headRoll = 0
+  headSway = 0
+  headHeave = 0
+  strikeJoint = 0
+  strikeTrailing = false
   private strike = 0
+  private rearPending = false
+  private readonly rear = { joint: 0, trailing: false, strength: 0 }
 
   constructor(track: Track) {
     this.track = track
@@ -96,6 +105,11 @@ export class TrainRide {
     for (const car of this.springs) car.reset()
     this.nod.reset()
     this.lean.reset()
+    this.seat.reset()
+    this.lateralLag.reset()
+    this.headSway = this.headHeave = this.strikeJoint = 0
+    this.strikeTrailing = false
+    this.rearPending = false
     this.headPitch = this.headRoll = this.strike = 0
   }
 
@@ -104,6 +118,14 @@ export class TrainRide {
     const strength = this.strike
     this.strike = 0
     return strength
+  }
+
+  /** The far end of this car reaches the same rail later. No delayed
+   * playback timer and no extra haptic. Reuse this record each frame. */
+  takeRearStrike(): Readonly<RailContact> | undefined {
+    if (!this.rearPending) return
+    this.rearPending = false
+    return this.rear
   }
 
   private bogie(s: Suspension, z: number, travel: number, speed: number, front: boolean, audible: boolean) {
@@ -119,7 +141,22 @@ export class TrainRide {
     s.heave.velocity += 0.057 * hit
     s.pitch.velocity += (front ? -0.009 : 0.009) * hit
     s.roll.velocity += 0.021 * hit * Math.sin(phase * 89)
-    if (audible) this.strike = Math.max(this.strike, strength)
+    if (audible && !front) {
+      if (!this.rearPending || strength > this.rear.strength) {
+        this.rearPending = true
+        this.rear.joint = joint
+        this.rear.trailing = !leading
+        this.rear.strength = strength
+      }
+    } else if (audible) {
+      // The leading wheelset compresses the seat before its rebound.
+      this.seat.velocity -= 0.102 * hit
+      if (strength > this.strike) {
+        this.strike = strength
+        this.strikeTrailing = !leading
+        this.strikeJoint = joint
+      }
+    }
   }
 
   step(train: TrainStep, dt: number) {
@@ -133,7 +170,10 @@ export class TrainRide {
     // finalizeStop snaps the final few km/h to zero. Release the springs at
     // rest instead of interpreting that bookkeeping as enormous deceleration.
     const braking = v === 0 ? 0 : limit((train.prevSpeedKmh - train.speedKmh) / (3.6 * dt), 1.8)
-    if (speed < 0.06) this.strike = 0
+    if (speed < 0.06) {
+      this.strike = 0
+      this.rearPending = false
+    }
     const d = BOGIE_Z / this.length
     for (let i = 0; i < this.springs.length; i++) {
       const s = this.springs[i]
@@ -152,7 +192,7 @@ export class TrainRide {
         vertical = speed * (Math.sin(phase * 487) + 0.46 * Math.sin(phase * 811))
         if (speed >= 0.06 && travel > 0) {
           this.bogie(s, z + BOGIE_Z, travel, speed, true, i === 0)
-          this.bogie(s, z - BOGIE_Z, travel, speed, false, false)
+          this.bogie(s, z - BOGIE_Z, travel, speed, false, i === 0)
         }
       }
       s.roll.step(0.0105 * lateral + 0.0065 * uneven, 0.94, 0.46, dt)
@@ -162,8 +202,18 @@ export class TrainRide {
       if (i === 0) {
         // The driver's weight shifts a little later than the car, with a
         // small counter-roll to steady the horizon. Free look stays separate.
-        this.nod.step(0.0058 * braking - 0.046 * s.heave.velocity, 1.5, 0.52, dt)
-        this.lean.step(-0.27 * s.roll.value - 0.046 * s.roll.velocity, 1.3, 0.61, dt)
+        // A seated driver follows the coach with a lag. Different spatial
+        // wavelengths for cross-level and vertical irregularities let the
+        // instruments move against the horizon without shaking the HUD.
+        // Whole wavelengths around the loop keep the ride continuous.
+        const phase = 2 * Math.PI * t
+        const activity = speed * (1.65 - 0.65 * speed)
+        const drift = activity * (0.65 * Math.sin(phase * 257) + 0.35 * Math.sin(phase * 409))
+        const rise = activity * (0.68 * Math.sin(phase * 331) + 0.32 * Math.sin(phase * 617))
+        this.lateralLag.step(0.014 * drift - 0.005 * lateral - 0.07 * s.sway.velocity, 1.18, 0.58, dt)
+        this.seat.step(0.009 * rise - 0.048 * s.heave.velocity, 1.66, 0.49, dt)
+        this.nod.step(0.0072 * braking - 0.052 * s.heave.velocity + 0.0038 * rise, 1.5, 0.52, dt)
+        this.lean.step(-0.27 * s.roll.value - 0.046 * s.roll.velocity + 0.0034 * drift, 1.3, 0.61, dt)
       }
     }
   }
@@ -172,5 +222,7 @@ export class TrainRide {
     for (let i = 0; i < this.springs.length; i++) this.springs[i].sample(alpha, scale)
     this.headPitch = this.nod.sample(alpha, scale, 0.011)
     this.headRoll = this.lean.sample(alpha, scale, 0.006)
+    this.headSway = this.lateralLag.sample(alpha, scale, 0.017)
+    this.headHeave = this.seat.sample(alpha, scale, 0.013)
   }
 }

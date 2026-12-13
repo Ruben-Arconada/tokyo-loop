@@ -2,6 +2,23 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { LookDrag } from '../src/ui/lookDrag.ts'
 
+test('only a short stationary viewport tap may operate the desk', () => {
+  const drag = new LookDrag()
+  drag.begin(1, 200, 320)
+  drag.move(2, 0, 0)
+  assert.equal(drag.isTap(2, 200, 320), false)
+  assert.equal(drag.isTap(1, 202, 321), true)
+  drag.move(1, 250, 320)
+  drag.move(1, 200, 320)
+  assert.equal(drag.isTap(1, 200, 320), false)
+  drag.end(1)
+  drag.begin(3, 200, 320)
+  assert.equal(drag.isTap(3, 212, 330), false)
+  assert.equal(drag.isTap(3, 200, 320), true)
+  drag.end(3)
+  assert.equal(drag.isTap(3, 200, 320), false)
+})
+
 // ————————————————————————————————————————————————————————————————
 // The look-drag kept one "last position" and no idea whose it was. Every
 // pointer bubbles through its listeners, so with one thumb looking around, a

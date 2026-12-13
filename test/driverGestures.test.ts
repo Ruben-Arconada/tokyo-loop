@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DriverGestures, type DriverInput } from '../src/game/driverGestures.ts'
+import { DriverGestures, type DoorCommand, type DriverInput } from '../src/game/driverGestures.ts'
 import { Track } from '../src/game/Track.ts'
 import { Train } from '../src/game/Train.ts'
 
@@ -114,4 +114,88 @@ test('paused previews freeze time, disabled motion consumes events without repla
   assert.equal(hands.update(0.1, approach), 0)
   approach.enabled = true
   assert.equal(hands.update(0.1, approach), 0)
+})
+
+test('only accepted door commands drive the left hand, with both manual and automatic cycles', () => {
+  for (const manual of [true, false]) {
+    const hands = new DriverGestures()
+    const train = new Train(new Track(), {
+      onDoorsOpen: () => hands.pressDoor('open'),
+      onDoorsClose: () => hands.pressDoor('close'),
+    })
+    const presses: DoorCommand[] = []
+    let held = false
+    const tick = () => {
+      train.update(1 / 60)
+      const lift = hands.update(1 / 60, {
+        speedKmh: train.speedKmh, notch: train.notch, doorsOpenAmount: train.doorsOpenAmount,
+        distanceToStation: train.distanceToTarget, targetStationIndex: train.targetStationIndex, enabled: true,
+      })
+      if (hands.doorDepth > 0) {
+        assert.equal(hands.doorReach, 1)
+        if (!held) presses.push(hands.doorCommand)
+      }
+      held = hands.doorDepth > 0
+      return lift
+    }
+    assert.equal(train.requestDoorAction(), false)
+    train.jumpToApproach(1, 1)
+    assert.equal(tick(), 0)
+    assert.equal(hands.doorReach, 0)
+    if (manual) assert.equal(train.requestDoorAction(), true)
+    for (let i = 0; i < 60 * 45 && train.targetStationIndex === 1; i++) {
+      if (manual && train.state === 'doors_open' && train.boardingComplete) assert.equal(train.requestDoorAction(), true)
+      const lift = tick()
+      if (train.targetStationIndex === 1) assert.equal(lift, 0)
+      else assert.ok(lift > 0, 'right hand still signals on departure')
+    }
+    assert.equal(train.targetStationIndex, 2)
+    assert.deepEqual(presses, ['open', 'close'])
+    assert.equal(hands.doorReach, 0)
+  }
+})
+
+test('quick close taps twice, freezes on pause and yields to power without replaying', () => {
+  for (const hz of [24, 30, 60, 120]) {
+    const hands = new DriverGestures()
+    const waiting = frame({ doorsOpenAmount: 0.1 })
+    hands.pressDoor('open')
+    hands.update(0.1, waiting)
+    const reach = hands.doorReach
+    assert.ok(reach > 0 && reach < 1)
+    hands.pressDoor('close')
+    hands.update(0, waiting)
+    assert.equal(hands.doorReach, reach)
+    assert.equal(hands.doorCommand, 'open')
+    const held = new Set<DoorCommand>()
+    for (let i = 0; i < 2 * hz; i++) {
+      hands.update(1 / hz, waiting)
+      if (hands.doorDepth === 1) held.add(hands.doorCommand)
+    }
+    assert.deepEqual([...held], ['open', 'close'])
+    assert.equal(hands.doorReach, 0)
+    hands.pressDoor('open')
+    hands.update(0.39, waiting)
+    assert.equal(hands.doorDepth, 1)
+    hands.pressDoor('close')
+    hands.update(0.12, frame({ notch: 1, speedKmh: 0.01 }))
+    assert.equal(hands.doorReach, 0)
+    assert.equal(hands.doorDepth, 0)
+  }
+})
+
+test('jump and reduced motion discard outstanding door gestures', () => {
+  const hands = new DriverGestures()
+  for (const jump of [true, false]) {
+    hands.pressDoor('open')
+    hands.update(0.1, frame())
+    hands.pressDoor('close')
+    if (jump) hands.reset()
+    else hands.update(1 / 60, frame({ enabled: false }))
+    for (let i = 0; i < 80; i++) {
+      hands.update(1 / 60, frame())
+      assert.equal(hands.doorReach, 0)
+      assert.equal(hands.doorDepth, 0)
+    }
+  }
 })

@@ -9,6 +9,7 @@ import { CAMERA_MODES, type CameraMode } from '../game/cameraModes'
 import { getQuality, getQualityPreference, setQualityPreference, type QualityLevel } from '../game/quality'
 import { CAB_VIEWS, CAB_VIEW_EVENT, getCabView, setCabView, type CabView } from '../game/cabView'
 import { getRideMotion, setRideMotion, hasRideHaptics, getRideHaptics, setRideHaptics } from '../game/rideSettings'
+import { getVoiceMode, setVoiceMode, VOICE_MODES, type VoiceMode } from '../audio/stationVoices'
 import { Schedule, SCHEDULE_LEVELS, ON_TIME_TOLERANCE, LATE_TOLERANCE, type ScheduleLevel } from '../game/Schedule'
 import type { DayPhase } from '../game/DayNightCycle'
 import { DoorTapGuard, doorPhaseActionable, type DoorPhase } from './doorButton'
@@ -46,6 +47,7 @@ export interface UICallbacks {
   onWeatherAutoSet: () => void
   /** HUD mute switch. */
   onMuteToggle: (muted: boolean) => void
+  onVoiceChange: () => void
   /** First time the player opens the Atmosphere panel — stops the discovery pulse for good. */
   onAtmoOpened: () => void
   /** How tight the timetable is. */
@@ -312,6 +314,12 @@ export class UI {
   /** Null until the first update applies a phase, so the initial paint isn't skipped. */
   private lastDoorPhase: DoorPhase | null = null
   private doorTapGuard = new DoorTapGuard()
+
+  /** One guard across the HUD, desk and D key. A second tap must never
+   * cut boarding short even if the player switches between controls. */
+  pressDoorButton() {
+    if (this.doorTapGuard.press(this.lastDoorPhase, performance.now())) this.cb.onDoorAction()
+  }
   private scoreValueEl!: HTMLSpanElement
   private scoreBestEl!: HTMLElement
   private lastNotchLabel = 'N'
@@ -651,10 +659,7 @@ export class UI {
     this.doorBtn = this.hud.querySelector('.door-btn')!
     this.doorBtnLabel = this.hud.querySelector('.door-btn-label')!
     this.doorBtnProgress = this.hud.querySelector('.door-btn-progress')!
-    this.doorBtn.addEventListener('click', () => {
-      // The second tap of a double tap is not a decision to close (DoorTapGuard).
-      if (this.doorTapGuard.press(this.lastDoorPhase, performance.now())) this.cb.onDoorAction()
-    })
+    this.doorBtn.addEventListener('click', () => this.pressDoorButton())
     this.scoreValueEl = this.hud.querySelector('.score-value')!
     this.scoreBestEl = this.hud.querySelector('.score-best')!
     this.lineDiagram = this.hud.querySelector('.line-diagram')!
@@ -1285,6 +1290,12 @@ export class UI {
             <button data-ride-haptics="0" aria-pressed="false" ${i18n('menu.rideHaptics.off')}></button>
             <button data-ride-haptics="1" aria-pressed="false" ${i18n('menu.rideHaptics.on')}></button>`,
         }) : ''}
+        ${optionGroup({
+          id: 'menu-opt-voices',
+          titleAttrs: i18n('menu.voices'),
+          row: 'pa-lang-row voice-row',
+          buttons: VOICE_MODES.map(v => `<button data-voice="${v}" aria-pressed="false" ${i18n(`menu.voices.${v}`)}></button>`).join(''),
+        })}
         ${optionGroup({ id: 'menu-opt-lang', titleText: LANGUAGE_HEADING, row: 'pa-lang-row lang-switch', buttons: languageButtons() })}
         <div class="perf-block">
           <span class="perf-title" ${i18n('menu.controls')}></span>
@@ -1352,6 +1363,14 @@ export class UI {
       })
     })
     const motionButtons = el.querySelectorAll<HTMLButtonElement>('[data-ride-motion]')
+    const voiceButtons = el.querySelectorAll<HTMLButtonElement>('[data-voice]')
+    const paintVoices = () => markPressed(voiceButtons, b => b.dataset.voice === getVoiceMode())
+    paintVoices()
+    voiceButtons.forEach(btn => btn.addEventListener('click', () => {
+      setVoiceMode(btn.dataset.voice as VoiceMode)
+      this.cb.onVoiceChange()
+      paintVoices()
+    }))
     const hapticButtons = el.querySelectorAll<HTMLButtonElement>('[data-ride-haptics]')
     const paintRideSettings = () => {
       markPressed(motionButtons, (b) => Number(b.dataset.rideMotion) === getRideMotion())

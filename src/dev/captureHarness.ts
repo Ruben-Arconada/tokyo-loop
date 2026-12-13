@@ -109,6 +109,7 @@ interface GameInternals {
   lookYaw: number
   lookPitch: number
   extYaw: number
+  extAuto: boolean
   extPitch: number
   platformStation: number
   platYaw: number
@@ -125,7 +126,7 @@ interface GameInternals {
 const INTERNAL_NAMES: readonly (keyof GameInternals)[] = [
   'renderer', 'scene', 'camera', 'track', 'train', 'dayNight', 'cab', 'passengers', 'flow', 'schedule', 'controls', 'ui',
   'scenery', 'city', 'season', 'weather', 'weatherAuto', 'cameraMode', 'started', 'running', 'probe', 'transfer',
-  'physicsAccumulator', 'wetLingerSeconds', 'atmoTipShown', 'railTipShown', 'lookYaw', 'lookPitch', 'extYaw', 'extPitch',
+  'physicsAccumulator', 'wetLingerSeconds', 'atmoTipShown', 'railTipShown', 'lookYaw', 'lookPitch', 'extYaw', 'extPitch', 'extAuto',
   'platformStation', 'platYaw', 'platPitch', 'start', 'setRunning', 'step', 'applyAtmosphere', 'applyRailCondition',
   'abortProbe', 'updateCameraFromTrain', 'ride',
 ]
@@ -263,6 +264,7 @@ export function installCaptureHarness(game: Game): CaptureHarness | null {
   // and the platform crowds as the game dealt them. A pose puts both back, so
   // it does not depend on what was done to the session before it.
   const restExtYaw = g.extYaw
+  const restExtAuto = g.extAuto
   const restExtPitch = g.extPitch
   const crowd0 = g.flow.waiting.slice()
 
@@ -394,6 +396,7 @@ export function installCaptureHarness(game: Game): CaptureHarness | null {
       g.lookPitch = p.pitch ?? 0
     } else if (p.camera === 'exterior') {
       g.extYaw = p.yaw ?? restExtYaw
+      g.extAuto = p.yaw == null && p.pitch == null && restExtAuto
       g.extPitch = p.pitch ?? restExtPitch
     } else {
       // The station's own camera watches THIS station, whichever one the

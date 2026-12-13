@@ -27,13 +27,21 @@ test('joint beats follow both wheelsets across the seam, halving the time at dou
     let x = start
     const hits: number[] = []
     const forces: number[] = []
+    const joints: number[] = []
     while (x < start + ride.jointSpacing + 5) {
       x = drive(ride, x, speed)
       const strike = ride.takeStrike()
-      if (strike) { hits.push(x - start); forces.push(strike) }
+      if (strike) {
+        assert.equal(ride.strikeTrailing, hits.length % 2 === 1)
+        hits.push(x - start)
+        forces.push(strike)
+        joints.push(ride.strikeJoint)
+      }
       assert.equal(ride.takeStrike(), 0, 'a repeated frame must be silent')
     }
     assert.equal(hits.length, 4)
+    const period = Math.round(length / ride.jointSpacing)
+    assert.deepEqual(joints.map(i => i % period), [0, 0, 1, 1])
     for (let i = 0; i < 4; i++) {
       const expected = 1 + (i % 2) * 2 * AXLE_Z + (i > 1 ? ride.jointSpacing : 0)
       assert.ok(Math.abs(hits[i] - expected) <= speed * SPEED_SCALE * dt + 1e-8)
@@ -67,6 +75,48 @@ test('fixed steps pitch up on power, down under braking and settle without an id
   for (const pose of ride.cars) assert.deepEqual(pose, {roll: 0, pitch: 0, heave: 0, sway: 0})
   assert.equal(ride.headPitch, 0)
   assert.equal(ride.headRoll, 0)
+  assert.equal(ride.headSway, 0)
+  assert.equal(ride.headHeave, 0)
+})
+
+test('the quieter bogie follows the same joint by the physical wheelbase, including under braking', () => {
+  const ride = new TrainRide(track)
+  let x = ride.jointOffset + 5 * ride.jointSpacing - CAR_OFFSETS[0] - BOGIE_Z - AXLE_Z - 1
+  const start = x
+  const hits: number[] = []
+  while (x < start + 18) {
+    x = drive(ride, x, x < start + 5 ? 50 : 25)
+    const front = ride.takeStrike()
+    const rear = ride.takeRearStrike()
+    if (!rear) continue
+    assert.equal(rear.joint, 5)
+    assert.equal(rear.trailing, hits.length === 1)
+    assert.ok(Math.abs(x - start - (1 + 2 * BOGIE_Z + hits.length * 2 * AXLE_Z)) <= 25 * SPEED_SCALE * dt)
+    assert.equal(ride.takeRearStrike(), undefined)
+    assert.equal(front, 0, 'rear must not add haptics')
+    hits.push(x)
+  }
+  assert.equal(hits.length, 2)
+})
+
+test('steady coasting moves the seat relative to the dials, interpolated and scaled by comfort mode', () => {
+  const ride = new TrainRide(track)
+  let x = 0, sway = 0, heave = 0
+  for (let i = 0; i < 1200; i++) {
+    const a = ride.headSway, b = ride.headHeave
+    x = drive(ride, x, 50)
+    const c = ride.headSway, d = ride.headHeave
+    sway += c * c
+    heave += d * d
+    ride.sample(0.5, 0.5)
+    assert.ok(Math.abs(ride.headSway - (a + c) / 4) < 1e-8)
+    assert.ok(Math.abs(ride.headHeave - (b + d) / 4) < 1e-8)
+    ride.sample(1, 1)
+  }
+  assert.ok(Math.sqrt(sway / 1200) > 0.004)
+  assert.ok(Math.sqrt(heave / 1200) > 0.003)
+  ride.sample(1, 0)
+  assert.equal(Math.abs(ride.headSway) + Math.abs(ride.headHeave), 0)
 })
 
 test('real loop at maximum speed stays bounded, cars move independently and disabled motion is the exact original frame', () => {
@@ -81,6 +131,7 @@ test('real loop at maximum speed stays bounded, cars move independently and disa
       assert.ok(Math.abs(pose.pitch) <= 0.0032 && Math.abs(pose.heave) <= 0.009 && Math.abs(pose.sway) <= 0.014)
     }
     assert.ok(Math.abs(ride.headRoll) <= 0.006 && Math.abs(ride.headPitch) <= 0.011)
+    assert.ok(Math.abs(ride.headSway) <= 0.017 && Math.abs(ride.headHeave) <= 0.013)
   }
   assert.ok(maxDifference > 0.004 && maxRoll > 0.01 && maxRoll <= 0.021)
   assert.equal(beats, Math.round(length / ride.jointSpacing) * 2)

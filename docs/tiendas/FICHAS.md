@@ -61,8 +61,9 @@ primeras líneas de la descripción, y lo están.
   Antes de enviar la ficha a una tienda sigue haciendo falta que la lea una
   persona nativa. Mismo criterio que la interfaz.
 - **Sonido.** La web y el paquete de tiendas excluyen las locuciones
-  generadas con las voces de Apple. Conservan la fanfarria, las melodías de
-  estación y los avisos originales sin voz. Al preparar vídeos para las
+  generadas con las voces de Apple. La 0.3.0 incluye 130 frases de megafonía
+  con Kokoro. Revisa [la procedencia de las voces](../../LICENSES.md) y su
+  distribución antes del envío. Al preparar vídeos para las
   fichas, usa la versión actual. No redistribuyas las grabaciones de voz
   de versiones anteriores.
 - **«No recoge ningún dato».** Es cierto del juego tal como está

@@ -2,6 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { GFX, GFX_DEFAULTS, activeGfxFlags, gfxToolsAllowed, parseGfxFlags, playerGfxFlags } from '../src/game/gfxFlags.ts'
 
+test('0.3.0 cab and livery comparisons never override player settings in production', () => {
+  for (const [param, key] of [['driver','cabDriver'], ['showa','showa'], ['patina','cabPatina']] as const) {
+    const url = '?' + param + '=off'
+    assert.equal(parseGfxFlags(url, true)[key], false)
+    assert.equal(playerGfxFlags(url)[key], true)
+    assert.equal(parseGfxFlags('', true)[key], true)
+  }
+})
+
 // ————————————————————————————————————————————————————————————————
 // The graphics flags are how the release candidate gets compared against the
 // image it replaces, and how a failed device probe gets walked back one rung

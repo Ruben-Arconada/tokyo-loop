@@ -9,17 +9,17 @@ import { makeScuffedPanelTexture } from './signage.ts'
 import { GFX } from './gfxFlags.ts'
 import { tagGroup } from './worldHash.ts'
 import { exteriorDriverGlass } from './exteriorDriver.ts'
+import { ENAMEL, HEAD, TAIL, finishRoof, lightSaloon, showaAtlas, showaFace, showaLeaf, showaSaloon, showaWaist } from './showaExterior.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The train itself, seen from outside. Until now the player drove a camera:
 // there was no vehicle in the world at all, which is why the doors could be
 // "implied" and the passengers boarded thin air.
 //
-// The shape is the old Japanese commuter EMU — flat cab front with rounded
-// corners, a panoramic windscreen, round headlights low on the skirt, a
-// destination board above, and a single bright body colour with no livery
-// beyond a band. Doors on BOTH sides, because half the ritual is that only
-// the correct side opens.
+// The Shōwa set carries high round headlights and a mechanical blind over
+// the panoramic cab, small red tail lamps at the waist, and a cream belt
+// wrapping the end. ?showa=off in dev restores the earlier green body with
+// low lights. Both share the door pockets and the cab's structural dimensions.
 //
 // Draw-call budget is the constraint that shapes everything here: the three
 // cars share one geometry (instanced), both cab noses share another, and all
@@ -441,7 +441,7 @@ const BAND_WALL_LOCAL: THREE.Matrix4[] = [-1, 1].flatMap((side) =>
 const BAND_WALL_COUNT = CAR_COUNT * BAND_WALL_LOCAL.length
 
 /** Windows plus the dark interior box seen through them and through open doors. */
-function buildCarGlass(): THREE.BufferGeometry {
+function buildCarGlass(showa: boolean): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = []
   const halfLen = CAR_LEN / 2
   const winY = 2.86
@@ -460,6 +460,7 @@ function buildCarGlass(): THREE.BufferGeometry {
   // the cab's blind rear bulkhead. The geometry is shared by all three cars, so
   // the setback costs nothing and gives every car a more believable end panel.
   segs.push([from, halfLen - CAB_LEN_IN_CAR])
+  if (showa) return showaSaloon(parts[0], segs, HALF_W + WALL_T / 2 + 0.03, winY, winH)
   for (const side of [-1, 1]) {
     for (const [a, b] of segs) {
       const len = b - a
@@ -837,58 +838,73 @@ export class TrainConsist {
   private wire: ContactWire | null | undefined = undefined
   private scene: THREE.Scene
   private glassMat: THREE.MeshStandardMaterial
-  private lampMat: THREE.MeshStandardMaterial
+  private lampMat: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial
+  private readonly showa: boolean
+  private readonly glassNight = new THREE.Uniform(0)
   private track: Track
   /** Per-leaf identity: [carIndex, side(-1|1), doorwayZ, leafDirection]. */
   private leafDefs: { car: number; side: number; z: number; dir: number }[] = []
 
   /**
-   * `roof` defaults to the URL fuse (`?trainroof=off`) and `pantograph` to
-   * PANTOGRAPH_ENTERS; Game passes neither. They are parameters so the test
-   * can build the train both ways in one process (GFX is read once per page).
+   * Game uses the graphics flags. The extra arguments let tests construct
+   * both variants of the roof and the train in one process.
    */
-  constructor(scene: THREE.Scene, track: Track, roof: boolean = GFX.trainRoof, pantograph: boolean = PANTOGRAPH_ENTERS) {
+  constructor(
+    scene: THREE.Scene, track: Track, roof: boolean = GFX.trainRoof,
+    pantograph: boolean = PANTOGRAPH_ENTERS, showa: boolean = GFX.showa,
+  ) {
     this.track = track
-
-    const panel = makeScuffedPanelTexture('#8fc31f')
+    this.showa = showa
+    const bandHeight = BAND_H * 1.65
+    const atlas = showa ? showaAtlas() : null
+    const panel = makeScuffedPanelTexture(showa ? ENAMEL : '#8fc31f')
     panel.repeat.set(2, 1)
-    const bodyMat = new THREE.MeshStandardMaterial({ color: BODY_COLOR, map: panel, roughness: 0.52, metalness: 0.18 })
-    const bandMat = new THREE.MeshStandardMaterial({ color: BAND_COLOR, roughness: 0.6 })
-    this.glassMat = new THREE.MeshStandardMaterial({ color: 0x11161f, roughness: 0.22, metalness: 0.55, emissive: 0xffd9a0, emissiveIntensity: 0 })
-    // With the roof kit this material also paints the roof sheet and the air
-    // conditioning (they ride the bogie instances: see buildBogie), so it is
-    // the roof's grey — and the bogies take the same railway grey. A second
-    // colour on one material would need vertex colours: a new program.
-    const skirtMat = new THREE.MeshStandardMaterial({ color: roof ? ROOF_COLOR : SKIRT_COLOR, roughness: 0.75, metalness: 0.3 })
+    const bodyMat = new THREE.MeshStandardMaterial({ color: showa ? 0xffffff : BODY_COLOR, map: panel, roughness: 0.52, metalness: 0.18 })
+    const bandMat = new THREE.MeshStandardMaterial({ color: showa ? 0xffffff : BAND_COLOR, map: atlas, roughness: 0.6 })
+    this.glassMat = new THREE.MeshStandardMaterial(showa
+      ? { map: atlas, roughness: 0.38, metalness: 0.1, emissiveMap: atlas, emissive: 0xffdfae, emissiveIntensity: 0 }
+      : { color: 0x11161f, roughness: 0.22, metalness: 0.55, emissive: 0xffd9a0, emissiveIntensity: 0 })
+    // With the roof kit this material also paints the roof sheet and AC.
+    const skirtMat = new THREE.MeshStandardMaterial({
+      color: roof ? showa ? 0xffffff : ROOF_COLOR : SKIRT_COLOR, map: roof ? atlas : null, roughness: 0.75, metalness: 0.3,
+    })
     // Doors a shade paler than the body: on the real thing they are a
     // different panel, and it makes the opening legible at a distance.
-    const doorMat = new THREE.MeshStandardMaterial({ color: 0xa9d84a, roughness: 0.5, metalness: 0.2 })
-    this.lampMat = new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffe6b0, emissiveIntensity: 1.2, roughness: 0.4 })
+    const doorMat = new THREE.MeshStandardMaterial({ color: showa ? 0x398d71 : 0xa9d84a, roughness: 0.5, metalness: 0.2 })
+    this.lampMat = showa ? new THREE.MeshBasicMaterial() : new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffe6b0, emissiveIntensity: 1.2, roughness: 0.4 })
 
     this.shells = new THREE.InstancedMesh(buildCarShell(), bodyMat, CAR_COUNT)
-    this.glass = new THREE.InstancedMesh(buildCarGlass(), this.glassMat, CAR_COUNT)
+    this.glass = new THREE.InstancedMesh(buildCarGlass(showa), this.glassMat, CAR_COUNT)
     this.noses = new THREE.InstancedMesh(buildNose(), bodyMat, 2)
     const eyeToPane = CAR_OFFSETS[0] + CAR_LEN / 2 + WINDSCREEN.z - CAB_OFFSET
-    const frontGlass = exteriorDriverGlass(this.glassMat, WINDSCREEN.paneH, eyeToPane)
-    this.noseGlass = new THREE.InstancedMesh(buildNoseGlass(), frontGlass, 2)
-    this.bogies = new THREE.InstancedMesh(buildBogie(roof), skirtMat, CAR_COUNT * 2)
+    const frontGlass = exteriorDriverGlass(this.glassMat, WINDSCREEN.paneH, eyeToPane, showa ? this.glassNight : undefined)
+    if (showa) lightSaloon(this.glassMat)
+    const face = showa ? showaFace({
+      halfWidth: HALF_W, length: NOSE_LEN, floor: FLOOR_Y, glass: WINDSCREEN, side: CAB_SIDE_WINDOW, board: NOSE_BOARD,
+      band: { x: BAND_X, y: BAND_Y, h: bandHeight },
+    }) : buildNoseGlass()
+    this.noseGlass = new THREE.InstancedMesh(face, frontGlass, 2)
+    const bogie = buildBogie(roof)
+    if (showa && roof) finishRoof(bogie, ROOF_TOP_Y, ROOF_SLAB.halfW + TRAIN_ROOF.skin, ROOF_HALF_SPAN)
+    this.bogies = new THREE.InstancedMesh(bogie, skirtMat, CAR_COUNT * 2)
     this.turnRearBogie = roof
     if (roof && pantograph) {
-      // The acta asked for skirtMat itself; skirtMat is now the ROOF's grey,
-      // and a pantograph in the roof's own grey disappears against the roof
-      // it stands on. So a clone with one colour changed: the same material
-      // type, the same defines and the same roughness/metalness as skirtMat
-      // — colour is a uniform, so it is skirtMat's program (0 new, measured
-      // with __table()). Darker than the roof: a fine dark silhouette against
-      // the sky, not a second light surface competing with the wire (Yui).
+      // Keep the arm a single shade of dark metal against the sky. The
+      // roof's painted seams and grilles belong to the bogie UVs alone.
       const pantoMat = skirtMat.clone()
+      pantoMat.map = null
       pantoMat.color.setHex(PANTOGRAPH_COLOR)
       this.pantograph = tagGroup(new THREE.InstancedMesh(buildPantograph(), pantoMat, 1), 'train-pantograph')
     }
 
-    const lamp = new THREE.CylinderGeometry(0.17, 0.17, 0.1, 10)
-    lamp.rotateX(Math.PI / 2)
+    const lamp = showa ? new THREE.CircleGeometry(1, 14) : new THREE.CylinderGeometry(0.17, 0.17, 0.1, 10)
+    if (!showa) lamp.rotateX(Math.PI / 2)
     this.lamps = new THREE.InstancedMesh(lamp, this.lampMat, 4)
+    if (showa) {
+      // Only the leading end displays white light. The rear has the two
+      // smaller red markers lit in the belt and both upper lamps dark.
+      for (let i = 0; i < 4; i++) this.lamps.setColorAt(i, new THREE.Color(i < 2 ? 0xffe6ae : 0xff2616))
+    }
 
     // 3 cars × 2 sides × 2 doorways × 2 leaves.
     for (let c = 0; c < CAR_COUNT; c++) {
@@ -901,9 +917,11 @@ export class TrainConsist {
       }
     }
     this.leaves = new THREE.InstancedMesh(buildDoorLeaf(), doorMat, this.leafDefs.length)
-    this.doorGlass = new THREE.InstancedMesh(buildDoorGlass(), this.glassMat, this.leafDefs.length)
+    this.doorGlass = new THREE.InstancedMesh(showa ? showaLeaf(LEAF_PANE_T, LEAF_W) : buildDoorGlass(), this.glassMat, this.leafDefs.length)
     // The fixed wall pieces first, then one strip per leaf in leafDefs order.
-    this.bands = new THREE.InstancedMesh(buildBandUnit(), bandMat, BAND_WALL_COUNT + this.leafDefs.length)
+    this.bands = new THREE.InstancedMesh(
+      showa ? showaWaist(BAND_T, bandHeight, BAND_Y) : buildBandUnit(), bandMat, BAND_WALL_COUNT + this.leafDefs.length,
+    )
 
     for (const m of [this.shells, this.bands, this.glass, this.noses, this.noseGlass, this.bogies, this.leaves, this.doorGlass, this.lamps]) {
       m.frustumCulled = false
@@ -963,8 +981,15 @@ export class TrainConsist {
    */
   update(progress: number, doorsOpenAmount: number, doorSide: 'left' | 'right', nightFactor: number, ride?: readonly RidePose[]) {
     // Lit interior after dark, seen through the windows and the open doors.
-    this.glassMat.emissiveIntensity = this.noseGlass.material.emissiveIntensity = nightFactor * 0.55
-    this.lampMat.emissiveIntensity = 0.5 + nightFactor * 1.6
+    if (this.lampMat instanceof THREE.MeshBasicMaterial) {
+      this.glassNight.value = nightFactor
+      this.glassMat.emissiveIntensity = 0.19 + nightFactor * 1.01
+      this.noseGlass.material.emissiveIntensity = 0.04 + nightFactor * 0.005
+      this.lampMat.color.setScalar(1.35 + nightFactor * 1.4)
+    } else {
+      this.glassMat.emissiveIntensity = this.noseGlass.material.emissiveIntensity = nightFactor * 0.55
+      this.lampMat.emissiveIntensity = 0.5 + nightFactor * 1.6
+    }
     if (!this.group.visible) return
 
     if (this.pantograph && this.wire === undefined) this.wire = ContactWire.find(this.scene)
@@ -1012,12 +1037,17 @@ export class TrainConsist {
       M.premultiply(CAR_MATRICES[carIdx])
       this.noses.setMatrixAt(n, M)
       this.noseGlass.setMatrixAt(n, M)
-      // Two round headlights low on each nose.
-      for (const x of [-1, 1]) {
-        M.makeTranslation(x * HALF_W * 0.55, FLOOR_Y + 0.05, zLocal + (n === 0 ? NOSE_LEN : -NOSE_LEN))
-        if (n === 1) M.multiply(M2.makeRotationY(Math.PI))
-        M.premultiply(CAR_MATRICES[carIdx])
-        this.lamps.setMatrixAt(n * 2 + (x > 0 ? 1 : 0), M)
+      for (let x = -1; x <= 1; x += 2) {
+        if (this.showa) {
+          const light = n === 0 ? HEAD : TAIL
+          M2.makeScale(light.r, light.r, 1).setPosition(x * light.x, light.y, WINDSCREEN.z + 0.2)
+          M2.premultiply(M)
+        } else {
+          M2.makeTranslation(x * HALF_W * 0.55, FLOOR_Y + 0.05, zLocal + (n === 0 ? NOSE_LEN : -NOSE_LEN))
+          if (n === 1) M2.multiply(M.makeRotationY(Math.PI))
+          M2.premultiply(CAR_MATRICES[carIdx])
+        }
+        this.lamps.setMatrixAt(n * 2 + (x > 0 ? 1 : 0), M2)
       }
     }
     this.noses.instanceMatrix.needsUpdate = true

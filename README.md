@@ -8,7 +8,7 @@ Un simulador de conducción de trenes en 3D para navegador: un anillo que es un 
 
 ## Tu primera partida
 
-Entra con **Subir a la cabina**. Mueve la palanca hacia arriba para salir de Nagoya. La guía calcula cuándo frenar con la velocidad actual, la pendiente y el estado del carril. Al detenerte podrás abrir las puertas y esperar a que acabe el embarque. Puedes volver a activar las indicaciones en **Pausa → Repetir guía**.
+Entra con **Subir a la cabina**. Mueve la palanca hacia arriba para salir de Nagoya. La guía calcula cuándo frenar con la velocidad actual, la pendiente y el estado del carril. Al detenerte, toca el pulsador entre los dos relojes, el botón de puertas de la pantalla o la tecla D. El maquinista pulsa con el guante izquierdo. El botón se ilumina en verde al abrir y en ámbar al cerrar. Espera al final del embarque para que nadie se quede en el andén. Puedes volver a activar las indicaciones en **Pausa → Repetir guía**.
 
 Cada estación tiene un sello. El **Pasaporte** se abre desde la portada o desde Pausa y recuerda tu mejor parada en cada andén. Si sales de Nagoya y haces todas las paradas en orden, conseguirás tres logros en el mismo viaje.
 
@@ -45,7 +45,7 @@ En **Pausa → Balanceo del tren** elige Normal, Suave o Ninguno. Suave reduce e
 
 En **Pausa → Vibración** puedes desactivar los pulsos de la vía, palanca y puertas sin silenciar el sonido. Solo aparece en entornos con una API compatible. En Safari de iPhone, incluido el acceso de la pantalla de inicio, se mantienen el sonido y el balanceo. La [app de prueba para iOS](ios/README.md) incorpora la respuesta táctil nativa para hardware compatible.
 
-El sonido y los pulsos siguen los dos ejes del primer bogie al cruzar juntas espaciadas unas 25 unidades en el circuito. La suspensión se integra a 60 Hz por separado en los tres coches. Para comparar con la cámara rígida, `?ride=off` desactiva el movimiento visual durante esa visita y conserva la preferencia guardada.
+El sonido y los pulsos siguen los dos ejes del primer bogie al cruzar juntas espaciadas unas 25 unidades en el circuito. El bogie trasero del primer coche añade un segundo par de golpes amortiguados. La suspensión se integra a 60 Hz por separado en los tres coches. El movimiento del asiento desplaza la vista respecto al pupitre. Puedes reducirlo o desactivarlo en Pausa. Para comparar con la cámara rígida, `?ride=off` desactiva el movimiento visual durante esa visita y conserva la preferencia guardada.
 
 Toca el reloj para abrir **Atmósfera**. La conducción y la puntualidad se detienen mientras eliges hora, estación del año o clima. Desde Pausa, «Listo» vuelve a Pausa. **Fijar hora** conserva la luz elegida entre partidas. La meteorología sigue su propio ritmo. El ciclo «Viaje» dura 26 min 40 s, el clásico 8 min y el rápido 2 min.
 
@@ -53,12 +53,15 @@ El horario contempla la pendiente en suelo mojado o nevado y deja completar los 
 
 ### Escucha desde cada cámara
 
-Al llegar, cambia entre **Cabina**, **Exterior** y **Andén** durante la misma melodía. La cabina amortigua los altavoces hasta que abres las puertas. Al girar la cámara exterior, el sonido sigue el lado del andén. Desde la cámara fija, el murmullo se queda cerca mientras el motor y las ruedas se alejan. La fanfarria de bienvenida, las campanillas y las melodías de estación son avisos musicales sin voz.
+Al llegar, cambia entre **Cabina**, **Exterior** y **Andén** durante la misma melodía. La cabina amortigua los altavoces hasta que abres las puertas. Al girar la cámara exterior, el sonido sigue el lado del andén. Desde la cámara fija, el murmullo se queda cerca mientras el motor y las ruedas se alejan.
+
+En **Pausa → Megafonía**, Auto sigue el idioma de la interfaz. Puedes fijar japonés, japonés con español o japonés con inglés. La voz anuncia el siguiente destino y el lado de salida al llegar. El cierre manual usa una frase breve en japonés que cabe en el recorrido de las hojas. El aviso previo al cierre automático admite traducción. **Sin voz** conserva la fanfarria y las campanillas.
 
 ## Qué hay dentro
 
 - **Cabina en primera persona** sobre un anillo estilizado con 30 paradas que recorren Japón entero: la colina de Kiyomizu, las casas de Shirakawa-gō, el torii de Fushimi Inari, el neón de Dōtonbori, la costa de Kamakura y Enoshima…
-- **Palanca única (wan-handle)** como en los trenes japoneses de verdad: arriba acelera (P1–P5), abajo frena (B1–B7 / freno de emergencia), tanto arrastrando en pantalla táctil como con teclado (↑/W, ↓/S, espacio).
+- **JL 301** de tres coches con faros redondos, indicador de destino mecánico, carrocería verde y marfil, relojes analógicos y visor ámbar.
+- **Un solo control táctil** para dos mandos en cabina. Arrastra hacia arriba para acelerar (P1–P5) y hacia abajo para frenar (B1–B7 y emergencia). También puedes usar ↑/W, ↓/S y espacio.
 - **Precisión de parada** con sistema de puntos: frena para detener el tren justo en el andén — perfecta / buena / correcta / fallada, con racha de perfectas y récord guardado.
 - **Ciclo día/noche completo**: amanecer, mañana, mediodía, atardecer, crepúsculo y noche cerrada, con sol y luna, estrellas, y ventanas de la ciudad que se encienden una a una al anochecer. Toca el reloj para saltar a la hora que quieras.
 - **Estaciones emblemáticas** con ambientación propia: Nagoya (terminal de ladrillo), Nara (parque), Fukuoka y Tokyo (rascacielos), Fushimi Inari (gran torii entre pinos), Dōtonbori (pantalla gigante y el túnel bajo la ciudad) y Kamakura–Enoshima (la costa).
@@ -72,7 +75,7 @@ Al llegar, cambia entre **Cabina**, **Exterior** y **Andén** durante la misma m
 
 Las melodías que suenan al abrir las puertas son composiciones originales escritas para este juego, inspiradas en el estilo de las famosas "hassha melody" japonesas, pero **no son transcripciones de ninguna melodía real**, que siguen protegidas por derechos de autor de sus compositores.
 
-La web y el paquete para tiendas excluyen las locuciones generadas con las voces de Apple. Ambos conservan la fanfarria y los avisos originales sin voz. Si tienes una versión anterior con aquellas grabaciones, **no las redistribuyas**. Consulta [LICENSES.md](LICENSES.md).
+La web y el paquete para tiendas excluyen las locuciones generadas con las voces de Apple. La versión 0.3.0 incorpora locuciones generadas con Kokoro que se reproducen sin conexión. Si tienes una versión anterior con aquellas grabaciones, **no las redistribuyas**. Consulta [LICENSES.md](LICENSES.md).
 
 ## Desarrollo local
 

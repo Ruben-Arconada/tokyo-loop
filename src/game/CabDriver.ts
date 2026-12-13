@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { DriverGestures, type DriverInput } from './driverGestures.ts'
+import type { CabDoorControl } from './CabDoorControl.ts'
 
 /** Handle measurements come from the rotating parts of the real desk. */
 export interface Grip {
@@ -11,11 +12,18 @@ export interface Grip {
 // Each cross section runs through the centre of the cotton, with the two
 // following radii measured across and through the hand respectively.
 type Section = [x: number, y: number, z: number, width: number, height: number]
-const cotton = 0xf3f1e8
-const seam = 0xc3cdd0
-const navy = 0x253951
+const cotton = 0xeeede6
+const seam = 0xb7c4c6
+const navy = 0x273c55
 const wool = 0x16293e
-const braid = 0xe9bf72
+const braid = 0xd8ad61
+const SCALE = 0.84
+// Mirrored into the left glove below. Both the loft and contact solver
+// reference the same fingertip, including the scale of the hand.
+const indexTip = new THREE.Vector3(-0.0895, 0.10, -0.224)
+const leftTip = indexTip.clone().multiply(new THREE.Vector3(-SCALE, SCALE, SCALE))
+const pressAngle = new THREE.Euler(0.18, -0.59, 0.11, 'YXZ')
+const pressOffset = leftTip.clone().applyEuler(pressAngle)
 
 /** One opaque vertex-coloured mesh per hand, including cuff and sleeve.
  * Sections follow the skeleton in the direction from the wrist to the tips.
@@ -47,7 +55,9 @@ function glove(right: boolean, point: boolean) {
           row[2] + across.z * x + up.z * y)
         const nd = side * (c * across.x + s * up.x) * light.x +
           (c * across.y + s * up.y) * light.y + (c * across.z + s * up.z) * light.z
-        const k = 0.38 + 0.63 * Math.max(0, nd) + 0.07 * s
+        // A little cool bounce beneath the fingers. Keep the seams and
+        // thumb readable in ivory without blowing out the top of the fist.
+        const k = 0.28 + 0.68 * Math.max(0, nd) + 0.065 * s
         rgb.push(shade.r * k, shade.g * k + 0.002, shade.b * k + (1 - k) * 0.019)
         if (i > 0) {
           const p = offset + j, q = offset + (j + 1) % n
@@ -60,7 +70,7 @@ function glove(right: boolean, point: boolean) {
 
   // Wool sleeve, a narrow braid over the cuff and an ivory shirt showing.
   loft([
-    [0.09,-0.20,0.89,0.155,0.145], [0.05,-0.04,0.58,0.138,0.118],
+    [0.09,-0.32,1.22,0.167,0.157], [0.05,-0.04,0.58,0.138,0.118],
     [0.03,0.018,0.43,0.126,0.113], [0.022,0.042,0.388,0.113,0.102],
     [0.018,0.046,0.352,0.123,0.108], [0.014,0.053,0.316,0.115,0.101],
     [0.013,0.055,0.313,0.116,0.102], [0.011,0.057,0.297,0.115,0.101],
@@ -104,7 +114,7 @@ function glove(right: boolean, point: boolean) {
         [x-0.004,0.106,-0.074,0.026,0.028], [x-0.008,0.113,-0.098,0.026,0.027],
         [x-0.012,0.115,-0.123,0.023,0.024], [x-0.017,0.111,-0.173,0.022,0.023],
         [x-0.019,0.105,-0.201,0.021,0.022], [x-0.019,0.102,-0.217,0.015,0.016],
-        [x-0.019,0.100,-0.224,0.001,0.001])
+        [indexTip.x,indexTip.y,indexTip.z,0.001,0.001])
     } else {
       const dz = z + (point ? 0.02 : 0)
       rows.push(
@@ -132,6 +142,52 @@ function glove(right: boolean, point: boolean) {
   return geo
 }
 
+/** Only the fingers change shape. Store and upload their span, including
+ * the baked highlights which rotate with the uncurled finger joints. */
+class GloveFlex {
+  private readonly changes: {
+    attr: THREE.BufferAttribute
+    offset: number
+    rest: Float32Array
+    open: Float32Array
+  }[] = []
+  private curl = -0.5
+
+  constructor(mesh: THREE.Mesh, right: boolean) {
+    const closed = mesh.geometry
+    const extended = glove(right, true)
+    closed.computeBoundingSphere()
+    extended.computeBoundingSphere()
+    closed.boundingSphere!.union(extended.boundingSphere!)
+    for (const name of ['position', 'color']) {
+      const attr = closed.getAttribute(name) as THREE.BufferAttribute
+      attr.setUsage(THREE.DynamicDrawUsage)
+      const a = attr.array, b = extended.getAttribute(name).array
+      let first = 0, end = a.length
+      while (first < end && a[first] === b[first]) first++
+      while (end > first && a[end - 1] === b[end - 1]) end--
+      if (first < end) this.changes.push({
+        attr, offset: first,
+        rest: new Float32Array(a.subarray(first, end)),
+        open: new Float32Array(b.subarray(first, end)),
+      })
+    }
+    this.curl = 0
+    extended.dispose()
+  }
+
+  set(curl: number): void {
+    if (this.curl === curl) return
+    this.curl = curl
+    for (const { attr, offset, rest, open } of this.changes) {
+      for (let i = 0; i < rest.length; i++) attr.array[offset + i] = rest[i] + curl * (open[i] - rest[i])
+      attr.clearUpdateRanges()
+      attr.addUpdateRange(offset, rest.length)
+      attr.needsUpdate = true
+    }
+  }
+}
+
 /** Two moving foreground meshes separate from the cab furniture. The hand
  * sockets follow the damped handles in eye space, including during free look. */
 export class CabDriver {
@@ -140,59 +196,66 @@ export class CabDriver {
   readonly material = new THREE.MeshBasicMaterial({ vertexColors:true, toneMapped:false, fog:false })
   readonly left = new THREE.Mesh(glove(false,false),this.material)
   readonly right = new THREE.Mesh(glove(true,false),this.material)
-  private readonly rest: Float32Array
-  private readonly raised: Float32Array
-  private lastCurl = 0
+  private readonly leftFlex = new GloveFlex(this.left, false)
+  private readonly rightFlex = new GloveFlex(this.right, true)
   private readonly point = new THREE.Vector3()
-  private readonly pose = new THREE.Vector3()
 
   constructor(renderOrder: number) {
     this.group.userData.dynamic = true
     this.group.name = 'Driver'
     this.left.renderOrder = this.right.renderOrder = renderOrder
-    this.left.scale.setScalar(0.91)
-    this.right.scale.setScalar(0.91)
+    this.left.scale.setScalar(SCALE)
+    this.right.scale.setScalar(SCALE)
     this.group.add(this.left, this.right)
-    const raised = glove(true, true)
-    const position = this.right.geometry.getAttribute('position') as THREE.BufferAttribute
-    position.setUsage(THREE.DynamicDrawUsage)
-    this.rest = new Float32Array(position.array)
-    this.raised = new Float32Array(raised.getAttribute('position').array)
-    // A curled finger is closer to the wrist. Cover both endpoints when
-    // the renderer culls the moving hand in a narrow portrait view.
-    this.right.geometry.computeBoundingSphere()
-    raised.computeBoundingSphere()
-    this.right.geometry.boundingSphere!.union(raised.boundingSphere!)
-    raised.dispose()
   }
 
   private atGrip(mesh: THREE.Mesh, grip: Grip) {
     mesh.position.set(0,grip.spindle,-grip.arm).applyQuaternion(grip.pivot.quaternion).add(grip.pivot.position)
   }
 
-  update(dt: number, input: DriverInput, master: Grip, brake: Grip, light: THREE.Color, portrait: boolean) {
-    const lift = this.gestures.update(dt,input)
+  update(dt: number, input: DriverInput, master: Grip, brake: Grip, light: THREE.Color, portrait: boolean, door?: CabDoorControl) {
+    const lift = this.gestures.update(dt, input)
+    if (!this.group.visible) return
     this.material.color.copy(light)
-    this.atGrip(this.left,master)
-    this.atGrip(this.right,brake)
-    this.left.rotation.set(0.06, -0.29 - 0.15 * master.pivot.rotation.y, 0.09, 'YXZ')
+    this.atGrip(this.left, master)
+    this.atGrip(this.right, brake)
+
+    // The free hand operates the cab's spring switch while stopped. Leave
+    // the right hand independent for the brake and the departure check.
+    const reach = input.enabled && door ? this.gestures.doorReach : 0
+    door?.update(input.enabled ? this.gestures.doorDepth : 0, this.gestures.doorCommand)
+    const yaw = -0.24 - 0.20 * master.pivot.rotation.y
+    this.left.rotation.set(
+      THREE.MathUtils.lerp(0.06, pressAngle.x, reach),
+      THREE.MathUtils.lerp(yaw, pressAngle.y, reach),
+      THREE.MathUtils.lerp(0.09, pressAngle.z, reach), 'YXZ',
+    )
+    if (reach > 0 && door) {
+      this.point.copy(door.contact).sub(pressOffset)
+      this.left.position.lerp(this.point, reach)
+      const clear = Math.sin(Math.PI * reach)
+      this.left.position.y += clear * 0.14
+      this.left.position.z += clear * 0.075
+    }
+    this.leftFlex.set(THREE.MathUtils.smoothstep(reach, 0.13, 0.84))
+
     // Uncurl the index once the glove has cleared the handle, then lower
     // the wrist into the very same socket, even if the brake is moving.
-    this.point.set(portrait ? 0.225 : 0.465, portrait ? -0.30 : -0.26, -1.16)
-    this.pose.copy(this.right.position).lerp(this.point, lift)
-    this.pose.y += Math.sin(Math.PI * lift) * 0.085
-    this.pose.x += Math.sin(Math.PI * lift) * (portrait ? 0.0 : 0.075)
-    this.right.position.copy(this.pose)
-    this.right.rotation.set(0.06 + 0.56 * lift, 0.29 - 0.15 * brake.pivot.rotation.y + (portrait ? 0.07 : 0.50) * lift, -0.09 - 0.21 * lift, 'YXZ')
-    const curl = THREE.MathUtils.smoothstep(lift,0.18,0.82)
-    if (this.lastCurl !== curl) {
-      const attr = this.right.geometry.getAttribute('position') as THREE.BufferAttribute
-      for (let i=0; i<this.rest.length; i++) {
-        if (this.rest[i] !== this.raised[i]) attr.array[i] = this.rest[i] + curl * (this.raised[i] - this.rest[i])
-      }
-      attr.needsUpdate = true
-      this.lastCurl = curl
-    }
+    if (portrait) this.point.set(0.174, -0.25, -1.22)
+    else this.point.set(0.425, -0.20, -1.145)
+    this.right.position.lerp(this.point, lift)
+    const arc = Math.sin(Math.PI * lift)
+    // Swing the elbow out past the route display in landscape. In portrait
+    // tuck it in so the finger clears the on-screen traction slider.
+    this.right.position.x += arc * (portrait ? -0.03 : 0.15)
+    this.right.position.y += arc * (portrait ? 0.085 : 0.045)
+    this.right.position.z += arc * (portrait ? 0 : 0.08)
+    this.right.rotation.set(
+      0.06 + (portrait ? 0.56 : 0.44) * lift,
+      0.24 - 0.20 * brake.pivot.rotation.y + (portrait ? 0.09 : 0.615) * lift,
+      -0.09 - (portrait ? 0.21 : 0.12) * lift, 'YXZ',
+    )
+    this.rightFlex.set(THREE.MathUtils.smoothstep(lift, 0.18, 0.82))
   }
 
   dispose() {
