@@ -1,7 +1,7 @@
 import test, { afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { STATIONS, nextStationIndex } from '../src/data/stations.ts'
-import { departureIndex, rememberDeparture } from '../src/game/departure.ts'
+import { departureFocus, departureIndex, rememberDeparture } from '../src/game/departure.ts'
 import { Passport, PASSPORT_KEY } from '../src/game/passport.ts'
 import { DWELL_ALLOWANCE, SCHEDULE_LEVELS, Schedule, minimumRunTime } from '../src/game/Schedule.ts'
 import { Track } from '../src/game/Track.ts'
@@ -187,4 +187,19 @@ test('every departure starts on time and keeps the timetable across JL30 → JL0
       from = to
     }
   }
+})
+
+test('origin grid follows its current columns and leaves activation to the button', () => {
+  let index = 0
+  for (let k = 0; k < 4; k++) index = departureFocus(index, 4, 'ArrowDown')!
+  assert.equal(index, 16)
+  assert.equal(departureFocus(16, 2, 'ArrowUp'), 14)
+  assert.equal(departureFocus(27, 4, 'ArrowDown'), 29)
+  assert.equal(departureFocus(28, 4, 'ArrowDown'), 28)
+  assert.equal(departureFocus(3, 4, 'ArrowUp'), 3)
+  assert.equal(departureFocus(0, 4, 'ArrowLeft'), 0)
+  assert.equal(departureFocus(29, 2, 'ArrowRight'), 29)
+  assert.equal(departureFocus(16, 4, 'Home'), 0)
+  assert.equal(departureFocus(0, 4, 'End'), 29)
+  for (const key of ['Enter', 'Tab', 'Escape', ' ']) assert.equal(departureFocus(3, 2, key), null)
 })

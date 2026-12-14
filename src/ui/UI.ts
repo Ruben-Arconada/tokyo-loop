@@ -4,8 +4,8 @@ import { createPassport, passportLabel, milestoneMessage } from './passport'
 import { checkTitle, rideCheckDialog } from './rideCheck'
 import type { CheckViewer } from '../game/rideCheck'
 import { STATIONS, nextStationIndex, type StationDef } from '../data/stations'
-import { departureIndex, rememberDeparture } from '../game/departure'
-import type { StopResult } from '../game/Train'
+import { departureFocus, departureIndex, rememberDeparture } from '../game/departure'
+import { OPEN_AUTO_SECONDS, type StopResult } from '../game/Train'
 import { TEAM, AUTHOR_CREDIT } from '../data/team'
 import { SEASONS, WEATHERS, weatherFace, rainPhaseKey, type Season, type Weather } from '../game/Seasons'
 import { CAMERA_MODES, type CameraMode } from '../game/cameraModes'
@@ -146,6 +146,8 @@ function localize(root: ParentNode) {
     const key = el.dataset.i18n as MessageKey
     if (key === 'start.route') {
       el.textContent = lessonRoute(Number(el.dataset.origin), stationName)
+    } else if (key === 'howto.service' || key === 'help.doors') {
+      el.textContent = t(key, { seconds: OPEN_AUTO_SECONDS })
     } else {
       el.textContent = t(key)
     }
@@ -550,6 +552,21 @@ export class UI {
   private onModalKey(e: KeyboardEvent) {
     // Only the innermost dialog listens; the ones underneath wait their turn.
     const modal = this.modalStack[this.modalStack.length - 1]
+    // Arrow keys do not reach the grid itself. Handle them inside the
+    // modal fence, using the current layout even after a screen rotation.
+    if (modal?.el.classList.contains('origin-overlay') && !e.ctrlKey && !e.metaKey && !e.altKey &&
+        e.target instanceof HTMLButtonElement && e.target.hasAttribute('data-origin') && modal.el.contains(e.target)) {
+      const rows = [...modal.el.querySelectorAll<HTMLButtonElement>('button[data-origin]')]
+      const columns = rows.findIndex(button => button.offsetTop !== rows[0].offsetTop)
+      const next = departureFocus(Number(e.target.dataset.origin), columns < 1 ? rows.length : columns, e.key)
+      if (next !== null) {
+        e.preventDefault()
+        e.stopPropagation()
+        rows[next].focus({ preventScroll: true })
+        rows[next].scrollIntoView({ block: 'nearest' })
+        return
+      }
+    }
     // The driving keys are fenced off HERE, once, for both listeners that act
     // on them (the lever in Controls, doors and recording in Game): this runs
     // in the capture phase, ahead of either. Four presses are not driving —
@@ -2283,6 +2300,9 @@ export class UI {
       if (this.toastLineEls.has(line.id)) continue
       const el = document.createElement('div')
       el.className = `toast-line grade-${line.grade}`
+      // A receipt belongs to the cab. Copy confirmations raised from the
+      // menu itself must still be visible while that menu is open.
+      if (!this.menuOpen) el.classList.add('ride-note')
       el.textContent = line.text
       this.toastEl.appendChild(el)
       this.toastLineEls.set(line.id, el)

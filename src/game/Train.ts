@@ -80,7 +80,7 @@ export const DOOR_ANIM_SECONDS = 1.4
 // in a station. Bonus windows are generous enough to hit on a phone.
 export const OPEN_INSTANT_SECONDS = 2.0 // open within this after stopping → top bonus
 export const OPEN_QUICK_SECONDS = 4.5 // → smaller bonus
-const OPEN_AUTO_SECONDS = 9 // conductor takes over, no bonus
+export const OPEN_AUTO_SECONDS = 9 // conductor takes over, no bonus
 export const CLOSE_WINDOW_SECONDS = 3.5 // close within this after boarding ends → departure bonus
 export const CLOSE_HURRY_SECONDS = 5.5 // hurry-up warning if doors still open past this
 const CLOSE_AUTO_SECONDS = 9.5 // doors close on their own, no bonus

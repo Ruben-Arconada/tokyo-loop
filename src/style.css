@@ -618,6 +618,9 @@ canvas.game-canvas {
   /* The way out; UI.ts removes the node once this has run (TOAST_FADE_MS). */
   transition: opacity 0.25s, transform 0.25s;
 }
+/* The menu follows the live toast rail in the game root. */
+.toast:has(~ .menu-overlay:not(.hidden)) .ride-note { display: none; }
+
 .toast-line.leaving { opacity: 0; transform: translateY(-10px); }
 @keyframes toast-in {
   from { opacity: 0; transform: translateY(-10px); }
@@ -1850,6 +1853,16 @@ html.cctv-legacy body.cctv-look .game-canvas {
 .instructions-overlay li + li { margin-top: 6px; }
 .instructions-overlay .btn-close { flex-shrink: 0; background: #202b40; }
 .instructions-overlay .overlay-card, .start-overlay, .menu-overlay .overlay-card { touch-action: pan-y; }
+
+/* Short, wide phones. The service description already states the objective.
+   Keep the door instruction in view above the back button. */
+@media (orientation: landscape) and (min-width: 550px) and (max-height: 390px) {
+  .instructions-overlay .overlay-card { padding: 10px 15px; max-height: 100%; }
+  .instructions-overlay h2 { margin-bottom: 6px; }
+  .instructions-body { grid-template-columns: 31% 1fr; gap: 12px; }
+  .instructions-body .howto li:has([data-i18n="howto.goal.label"]) { display: none; }
+  .instructions-body .howto li + li { margin-top: 4px; }
+}
 @media (max-height: 470px), (max-width: 699px) and (max-height: 700px) {
   .jl-departure-body .tagline { margin: 8px auto 13px; font-size: 13px; line-height: 1.35; }
   .jl-departure-body .btn-start, .jl-departure-body .btn-passport { min-height: 45px; font-size: 15px; padding: 8px 14px; border-radius: 12px; }
