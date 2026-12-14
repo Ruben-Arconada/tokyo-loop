@@ -21,8 +21,8 @@ import { GlassRepaintGate, glassKeyFrost, glassKeyNight } from './glassRepaint'
 import type { CabFraming, CabInstrumentExtent } from './framing'
 import { provideCabInstruments } from './cabView'
 import type { Grip } from './CabDriver'
-import { CHARM, PAPER_WIDTH, WORKTOP, lampMask, finishEnamel, paintHandleWell, paintLining } from './deskCraft.ts'
-import { CabDoorControl } from './CabDoorControl.ts'
+import { CHARM, KEY_BANK, PAPER_WIDTH, WORKTOP, lampMask, finishEnamel, paintHandleWell, paintLining } from './deskCraft.ts'
+import { CabPushButton } from './CabPushButton.ts'
 import { mulberry32 } from './Rng.ts'
 
 /**
@@ -196,7 +196,7 @@ export type CabFlags = Pick<GfxFlags, 'cabBake' | 'cabCeil' | 'cabSky'> & Partia
 // One static sheet. The lower 48 rows fit a plan view of the top at the
 // correct aspect, the return of the front lip and neutral hardware samples.
 const DESK_FACE_W = DESK_HALF_W * 1.86
-const DESK_ATLAS = { width: 1024, height: 192, face: 144 } as const
+const DESK_ATLAS = { width: 1024, height: 192, face: KEY_BANK.height } as const
 // The large and narrow desks share the cab shell, instruments and materials.
 // Each grip, its engraved detents and the contact shadow use the same dimensions.
 const STANDARD = {
@@ -267,15 +267,16 @@ function makeDeskFinish(doorButton: boolean, patina: boolean, crafted: boolean):
   inset(-0.05, 12, 1.24, 126, 12)
   inset(-1.02, 29, 0.65, 118, 7)
   inset(0.947, 30, 0.65, 73, 7)
-  // The door button takes the centre bay, leaving the narrow speaker
+  // Both push buttons take the centre bay, leaving the narrow speaker
   // beside the pressure gauge. Its mounting well is part of the same sheet.
-  for (const x of [-0.045, 0.495]) {
+  for (const x of [KEY_BANK.x, 0.495]) {
     const center = x < 0
-    inset(x, center ? 29 : 41, center ? 0.178 : 0.123, center ? 85 : 63, 8)
     if (center && doorButton) {
-      for (const y of [37, 101]) stripe(x, y, 0.106, 3, '#0f1f22')
+      inset(x, 10, .178, 120, 8)
+      stripe(x, 56, .123, 2, '#0f1f22')
       continue
     }
+    inset(x, center ? 29 : 41, center ? 0.178 : 0.123, center ? 85 : 63, 8)
     for (let i = 0; i < (center ? 8 : 6); i++) {
       const w = center ? 0.131 : 0.085
       const y = (center ? 39 : 49) + i * 8
@@ -751,7 +752,8 @@ export class CabInterior {
   private readonly brakeHandle = new THREE.Object3D()
   readonly masterGrip: Grip = { pivot: this.mascon, arm: 0, spindle: 0 }
   readonly brakeGrip: Grip = { pivot: this.brakeHandle, arm: 0, spindle: 0 }
-  readonly doorControl = new CabDoorControl()
+  readonly doorControl = new CabPushButton('door')
+  readonly emergencyControl = new CabPushButton('emergency')
   handleLight!: THREE.Color
   private readonly speedNeedle = new THREE.Object3D()
   /** ブレーキシリンダ — brake cylinder pressure, the needle that RISES as you brake. */
@@ -1850,13 +1852,17 @@ export class CabInterior {
     accents.push(rim)
 
     if (this.flags.cabDriver) {
-      const base = this.gaugeMount(-0.045, BINNACLE_T / 2)
+      const mount = (y: number) => this.gaugeMount(KEY_BANK.x, BINNACLE_T / 2, (.5 - y / KEY_BANK.height) * BINNACLE_H).pos
       const firstPart = accents.length
-      this.doorControl.append(accents, base.pos, BINNACLE_TILT)
+      this.doorControl.append(accents, mount(KEY_BANK.door), BINNACLE_TILT)
+      this.emergencyControl.append(accents, mount(KEY_BANK.emergency), BINNACLE_TILT)
       for (let i = firstPart; i < accents.length; i++) bakeKind(accents[i], BAKE_KIND.keep)
     }
     const accentGeo = this.bakeMerged('accents', accents, new THREE.Color(0x303531))
-    if (this.flags.cabDriver) this.doorControl.bind(accentGeo, crafted)
+    if (this.flags.cabDriver) {
+      this.doorControl.bind(accentGeo, crafted)
+      this.emergencyControl.bind(accentGeo, crafted)
+    }
     if (alloy.size) {
       const color = accentGeo.getAttribute('color')
       const normal = accentGeo.getAttribute('normal')
@@ -2218,11 +2224,19 @@ export class CabInterior {
   }
 
   /** Project only on a tap, following the actual lens, cab roll and free look. */
-  hitsDoorButton(camera: THREE.Camera, canvas: DOMRect, x: number, y: number): boolean {
-    if (!this.flags.cabDriver || !this.visible) return false
-    const p = SCRATCH.copy(this.doorControl.contact).applyMatrix4(this.group.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
+  buttonAt(camera: THREE.Camera, canvas: DOMRect, x: number, y: number): 'door' | 'emergency' | null {
+    if (!this.flags.cabDriver || !this.visible) return null
+    // Only the visible EB key should brake. Don't extend it toward the
+    // door key, whose generous touch target is useful while boarding.
+    if (this.hitsButton(this.emergencyControl, camera, canvas, x, y, 0)) return 'emergency'
+    if (this.hitsButton(this.doorControl, camera, canvas, x, y, 22)) return 'door'
+    return null
+  }
+
+  private hitsButton(button: CabPushButton, camera: THREE.Camera, canvas: DOMRect, x: number, y: number, minRadius: number): boolean {
+    const p = SCRATCH.copy(button.contact).applyMatrix4(this.group.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
     if (p.z >= 0) return false
-    const radius = Math.max(22, 0.075 * canvas.height * camera.projectionMatrix.elements[5] / (-2 * p.z))
+    const radius = Math.max(minRadius, button.radius * canvas.height * camera.projectionMatrix.elements[5] / (-2 * p.z))
     p.applyMatrix4(camera.projectionMatrix)
     if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || Math.abs(p.z) > 1) return false
     const dx = x - canvas.left - (1 + p.x) * canvas.width / 2

@@ -39,6 +39,9 @@ export function paintLining(): THREE.CanvasTexture {
   return tex
 }
 
+// Key centres on the 144 px panel atlas, also used to mount the 3D caps.
+export const KEY_BANK = { x: -.045, height: 144, emergency: 32, door: 86 } as const
+
 /** Light through the windscreen catches the rolled lip. Keep the wells
  * dark and wear the paint only at the rim and where fingers find the button. */
 export function finishEnamel(ctx: Ctx, width: number, X: (metres: number) => number, button: boolean) {
@@ -103,7 +106,12 @@ export function finishEnamel(ctx: Ctx, width: number, X: (metres: number) => num
   ctx.fillRect(0, 128, width, 16)
 
   if (button) {
-    const x = X(-.045)
+    const x = X(KEY_BANK.x)
+    // A black rubber gasket and a shallow contact shadow under the red key.
+    disc(ctx, x + 1, KEY_BANK.emergency + 2, 22, '#091413')
+    disc(ctx, x, KEY_BANK.emergency, 21, '#422f1e')
+    ctx.save()
+    ctx.translate(0, KEY_BANK.door - 72)
     const seat = ctx.createRadialGradient(x, 74, 13, x + 1, 76, 32)
     seat.addColorStop(0, '#03070b')
     seat.addColorStop(.54, '#050e0ff2')
@@ -120,18 +128,19 @@ export function finishEnamel(ctx: Ctx, width: number, X: (metres: number) => num
       ctx.fillRect(x + Math.cos(t) * r, 72 + Math.sin(t) * r, 2, 1)
     }
     ctx.fillStyle = '#172423'
-    ctx.fillRect(x - 19, 30, 38, 13)
+    ctx.fillRect(x - 16, 99, 32, 13)
     ctx.fillStyle = '#efe7c8'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.font = 'bold 12px "Hiragino Sans", "Yu Gothic", sans-serif'
-    ctx.fillText('ドア', x, 37)
-    for (const dx of [-13, 13]) {
+    ctx.fillText('ドア', x, 106)
+    for (const dx of [-21, 21]) {
       disc(ctx, x + dx, 103, 3.5, '#111615')
       disc(ctx, x + dx, 102, 2.4, '#a29978')
       ctx.fillStyle = '#282a22'
       ctx.fillRect(x + dx - 2, 101, 4, 1)
     }
+    ctx.restore()
   }
   // Each return has its own swatch, separated by wide mip gutters.
   ctx.fillStyle = band(ctx, 0, 150, 0, 36, [

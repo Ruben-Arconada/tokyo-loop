@@ -693,6 +693,82 @@ test('pulsador de puertas: el índice sigue el recorrido físico de apertura y c
   }
 })
 
+test('EB: el índice derecho acompaña el pulsador hasta el fondo y vuelve a la empuñadura', () => {
+  for (const portrait of [false, true]) {
+    const cab = new CabInterior(new THREE.Scene(), { ...ON, cabDriver: true, cabFinish: true, cabCraft: true })
+    cab.setPortraitDesk(portrait)
+    const driver = new CabDriver(-2, true, true)
+    const input = {
+      speedKmh: 42, notch: -8, doorsOpenAmount: 0, distanceToStation: 310, targetStationIndex: 1, enabled: true,
+    }
+    cab.update(1, { ...input, nightFactor: 0, tunnelFactor: 0, coldOutside: 0, frost: 0 })
+    const step = (dt: number) => driver.update(dt, input, cab.masterGrip, cab.brakeGrip, cab.handleLight,
+      portrait, cab.doorControl, undefined, cab.emergencyControl)
+    step(.1)
+    const left = driver.left.position.clone(), right = driver.right.position.clone()
+    const key = cab.emergencyControl.contact, home = key.clone(), door = cab.doorControl.contact.clone()
+    const glove = driver.right.geometry.getAttribute('position')
+    const desk = roomMeshes(cab)[3].mesh.geometry
+    const positions = desk.getAttribute('position') as THREE.BufferAttribute
+    const colors = desk.getAttribute('color') as THREE.BufferAttribute
+    const rest = positions.array.slice(), enamel = colors.array.slice()
+    driver.gestures.pressEmergency()
+    const v = new THREE.Vector3()
+    for (const dt of [.29, .035, .06, .12, .05, .055]) {
+      step(dt)
+      driver.right.updateMatrix()
+      assert.ok(driver.left.position.equals(left))
+      assert.ok(cab.doorControl.contact.equals(door))
+      assert.ok(Math.abs(home.distanceTo(key) - .014 * driver.gestures.emergencyDepth) < 1e-7)
+      let nearest = Infinity
+      for (let i = 0; i < glove.count; i++) {
+        v.fromBufferAttribute(glove, i).applyMatrix4(driver.right.matrix)
+        nearest = Math.min(nearest, v.distanceTo(key))
+      }
+      assert.ok(nearest < .00001, `distancia al botón: ${nearest}`)
+      if (driver.gestures.emergencyDepth === 1) {
+        assert.notDeepEqual(positions.array, rest)
+        assert.notDeepEqual(colors.array, enamel)
+        assert.equal(positions.updateRanges.length, 1)
+      }
+    }
+    step(.4)
+    assert.ok(driver.right.position.distanceTo(right) < 1e-8)
+    assert.deepEqual(positions.array, rest)
+    assert.deepEqual(colors.array, enamel)
+    const version = positions.version
+    step(1)
+    assert.equal(positions.version, version)
+    driver.dispose()
+    cab.dispose()
+  }
+})
+
+test('las dos teclas físicas se pueden distinguir con la cámara real en ambas orientaciones', () => {
+  const cab = new CabInterior(new THREE.Scene(), { ...LEGACY, cabDriver: true, cabFinish: true, cabCraft: true })
+  for (const [width, height] of [[932, 430], [640, 320], [390, 844], [320, 568]]) {
+    cab.setPortraitDesk(width < height)
+    const lens = solveFraming({ width, height, cab: CAB_FRAMING, mode: 'cab', view: 'wide', portraitDesk: true,
+      safe: { top: 0, right: 0, bottom: 0, left: 0 }, legacy: false, hud: [] })
+    const cam = new THREE.PerspectiveCamera(lens.fovY, width / height, .01, 100)
+    cam.rotation.x = -(lens.pitchDown ?? 0)
+    cam.setViewOffset(width, height, 0, lens.shiftY * height / 2, width, height)
+    cam.updateMatrixWorld()
+    const canvas = { width, height, left: 5, top: 11 } as DOMRect
+    const tap = (contact: THREE.Vector3) => {
+      const p = contact.clone().project(cam)
+      return cab.buttonAt(cam, canvas, canvas.left + (1 + p.x) * width / 2, canvas.top + (1 - p.y) * height / 2)
+    }
+    cab.visible = true
+    assert.equal(tap(cab.doorControl.contact), 'door')
+    assert.equal(tap(cab.emergencyControl.contact), 'emergency')
+    assert.equal(cab.buttonAt(cam, canvas, 0, 0), null)
+    cab.visible = false
+    assert.equal(tap(cab.emergencyControl.contact), null)
+  }
+  cab.dispose()
+})
+
 test('al mantener la señal de salida el guante deja leer la pantalla de destino en horizontal', () => {
   const cab = new CabInterior(new THREE.Scene())
   const driver = new CabDriver(-2)

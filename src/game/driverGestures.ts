@@ -20,13 +20,19 @@ const END = RAISE + HOLD + LOWER
 const QUICK_RETURN = 0.12
 
 export type DoorCommand = 'open' | 'close'
+type ButtonCommand = DoorCommand | 'emergency'
+
 // Button travel is separate from the reach: the fingertip arrives first,
 // follows the spring through its stroke and releases before pulling away.
 const ARRIVE = 0.29
 const DOWN = ARRIVE + 0.065
-const RELEASE = DOWN + 0.10
-const UP = RELEASE + 0.085
-const BACK = UP + 0.28
+function stroke(hold: number) {
+  const release = DOWN + hold
+  const up = release + 0.085
+  return { release, up, back: up + 0.28 }
+}
+const DOOR = stroke(0.10)
+const EMERGENCY = stroke(0.17)
 
 function ease(x: number): number {
   const u = Math.max(0, Math.min(1, x))
@@ -38,8 +44,8 @@ function reach(t: number): number {
   return Math.min(t / RAISE, 1, (END - t) / LOWER)
 }
 
-/** Independent hands: left on the master controller and door switch,
- * right on the brake and the departure/approach checks. */
+/** Left on the master controller and doors, right on the brake, EB and
+ * the departure/approach checks. The two adjacent keys share reach space. */
 export class DriverGestures {
   private target = -1
   private departurePending = false
@@ -47,39 +53,66 @@ export class DriverGestures {
   private approachAt = -Infinity
   private elapsed = END
   private returning = false
-  private doorTime = BACK
-  private repeat: DoorCommand | null = null
+  private button = DOOR
+  private pressTime = DOOR.back
+  private pending: ButtonCommand | null = null
   private command: DoorCommand = 'open'
 
   /** Called on a successful train transition, including automatic operation.
    * Never delay the train, sound, scoring or haptics for the animation. */
   pressDoor(command: DoorCommand): void {
-    // A close can interrupt boarding even before the first finger tap has
-    // finished. Tap again in place instead of teleporting the glove home.
-    if (this.doorTime < UP) {
-      this.repeat = command
+    if (this.pending !== 'emergency') this.press(command)
+  }
+
+  /** Trigger once on entering EB, even if the player releases it before
+   * the next simulation step. Holding the detent cannot repeat a press. */
+  pressEmergency(): void {
+    this.press('emergency')
+  }
+
+  private press(command: ButtonCommand, queued = false): void {
+    const next = command === 'emergency' ? EMERGENCY : DOOR
+    const { up, back } = this.button
+    // A second tap can start in place. Let one glove withdraw before
+    // reaching for the neighbouring key with the other.
+    if (this.pressTime < (next === this.button ? up : back)) {
+      this.pending = command
       return
     }
-    this.command = command
-    this.doorTime = ARRIVE * Math.max(0, (BACK - this.doorTime) / (BACK - UP))
+    this.pressTime = queued && next === this.button
+      ? ARRIVE + (this.pressTime - up)
+      : ARRIVE * (back - this.pressTime) / (back - up)
+    this.button = next
+    if (command !== 'emergency') this.command = command
+    this.pending = null
+  }
+
+  private get extension(): number {
+    const { back, up } = this.button
+    return ease(Math.min(this.pressTime / ARRIVE, (back - this.pressTime) / (back - up)))
+  }
+
+  private get depth(): number {
+    const { up, release } = this.button
+    return ease(Math.min((this.pressTime - ARRIVE) / (DOWN - ARRIVE), (up - this.pressTime) / (up - release)))
   }
 
   get doorCommand(): DoorCommand { return this.command }
+  get doorReach(): number { return this.button === DOOR ? this.extension : 0 }
+  get doorDepth(): number { return this.button === DOOR ? this.depth : 0 }
+  get emergencyReach(): number { return this.button === EMERGENCY ? this.extension : 0 }
+  get emergencyDepth(): number { return this.button === EMERGENCY ? this.depth : 0 }
 
-  get doorReach(): number {
-    return ease(Math.min(this.doorTime / ARRIVE, (BACK - this.doorTime) / (BACK - UP)))
-  }
-
-  get doorDepth(): number {
-    return ease(Math.min((this.doorTime - ARRIVE) / (DOWN - ARRIVE), (UP - this.doorTime) / (UP - RELEASE)))
+  private restHands(): void {
+    this.pressTime = this.button.back
+    this.pending = null
   }
 
   reset(): void {
     this.target = -1
     this.doorsWereOpen = false
     this.elapsed = END
-    this.doorTime = BACK
-    this.repeat = null
+    this.restHands()
   }
 
   /** Seconds of game time. Zero freezes the pose and consumes no events. */
@@ -89,26 +122,26 @@ export class DriverGestures {
     return ease(reach(this.elapsed))
   }
 
+  private advanceButton(dt: number, powering: boolean): void {
+    const { release, up, back } = this.button
+    if (this.pressTime >= back) return
+
+    // Release the door key early for EB or traction. Start the return
+    // from the exact reach and spring compression already on screen.
+    if (this.button === DOOR && (powering || this.pending === 'emergency')) {
+      if (powering && this.pending !== 'emergency') this.pending = null
+      if (this.pressTime < ARRIVE) this.pressTime = back - (back - up) * this.pressTime / ARRIVE
+      else if (this.pressTime < release) this.pressTime = up - (up - release) * Math.min(1, (this.pressTime - ARRIVE) / (DOWN - ARRIVE))
+      dt *= (back - release) / QUICK_RETURN
+    }
+    this.pressTime = Math.min(back, this.pressTime + dt)
+    if (this.pending && this.pressTime >= up) this.press(this.pending, true)
+  }
+
   private advance(dt: number, s: DriverInput): void {
     const open = s.doorsOpenAmount > 0
-    if (this.doorTime < BACK) {
-      // Only a very early close can release the train before the arm is
-      // back. Give a moving controller priority, just as on the brake.
-      const powering = !open && s.notch > 0 && s.speedKmh > 0
-      if (powering || !s.enabled) {
-        this.repeat = null
-        if (!s.enabled) this.doorTime = BACK
-        else if (this.doorTime < ARRIVE) this.doorTime = BACK - (BACK - UP) * this.doorTime / ARRIVE
-        else if (this.doorTime < RELEASE) this.doorTime = UP - (UP - RELEASE) * Math.min(1, (this.doorTime - ARRIVE) / (DOWN - ARRIVE))
-      }
-      this.doorTime += dt * (powering ? (BACK - RELEASE) / QUICK_RETURN : 1)
-      if (this.repeat && this.doorTime >= UP) {
-        this.command = this.repeat
-        this.repeat = null
-        this.doorTime = ARRIVE + this.doorTime - UP
-      }
-      this.doorTime = Math.min(BACK, this.doorTime)
-    }
+    if (s.enabled) this.advanceButton(dt, !open && s.notch > 0 && s.speedKmh > 0)
+    else this.restHands()
     const closed = this.doorsWereOpen && !open
     this.doorsWereOpen = open
 

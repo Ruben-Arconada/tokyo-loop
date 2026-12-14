@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { DriverGestures, type DriverInput } from './driverGestures.ts'
-import type { CabDoorControl } from './CabDoorControl.ts'
+import type { CabPushButton } from './CabPushButton.ts'
 import { DriverArms } from './DriverArms.ts'
 
 /** Handle measurements come from the rotating parts of the real desk. */
@@ -533,30 +533,39 @@ export class CabDriver {
     mesh.position.set(0,grip.spindle,-grip.arm).applyQuaternion(grip.pivot.quaternion).add(grip.pivot.position)
   }
 
-  update(dt: number, input: DriverInput, master: Grip, brake: Grip, light: THREE.Color, portrait: boolean, door?: CabDoorControl, torso?: THREE.Object3D) {
+  /** Mirror the same cotton pad and wrist about the centreline. The cap
+   * moves with the finger throughout the stroke, including release. */
+  private reachButton(hand: THREE.Mesh, button: CabPushButton, reach: number) {
+    const side = hand === this.left ? 1 : -1
+    const r = hand.rotation
+    r.set(
+      THREE.MathUtils.lerp(r.x, this.wrist.x, reach),
+      THREE.MathUtils.lerp(r.y, side * this.wrist.y, reach),
+      THREE.MathUtils.lerp(r.z, side * this.wrist.z, reach), 'YXZ',
+    )
+    this.point.copy(this.fingertip)
+    this.point.x *= side
+    this.point.subVectors(button.contact, this.point)
+    hand.position.lerp(this.point, reach)
+    const clear = Math.sin(Math.PI * reach)
+    hand.position.y += clear * .14
+    hand.position.z += clear * .075
+  }
+
+  update(dt: number, input: DriverInput, master: Grip, brake: Grip, light: THREE.Color, portrait: boolean, door?: CabPushButton, torso?: THREE.Object3D, emergency?: CabPushButton) {
     const lift = this.gestures.update(dt, input)
     if (!this.group.visible) return
     this.material.color.copy(light)
     this.atGrip(this.left, master)
     this.atGrip(this.right, brake)
 
-    // The free hand operates the cab's spring switch while stopped. Leave
-    // the right hand independent for the brake and the departure check.
+    // Reach from the right for EB so the driver can still read the speed.
     const reach = input.enabled && door ? this.gestures.doorReach : 0
+    const press = input.enabled && emergency ? this.gestures.emergencyReach : 0
     door?.update(input.enabled ? this.gestures.doorDepth : 0, this.gestures.doorCommand)
-    const yaw = -0.24 - 0.20 * master.pivot.rotation.y
-    this.left.rotation.set(
-      THREE.MathUtils.lerp(0.06, this.wrist.x, reach),
-      THREE.MathUtils.lerp(yaw, this.wrist.y, reach),
-      THREE.MathUtils.lerp(0.09, this.wrist.z, reach), 'YXZ',
-    )
-    if (reach > 0 && door) {
-      this.point.copy(door.contact).sub(this.fingertip)
-      this.left.position.lerp(this.point, reach)
-      const clear = Math.sin(Math.PI * reach)
-      this.left.position.y += clear * 0.14
-      this.left.position.z += clear * 0.075
-    }
+    emergency?.update(input.enabled ? this.gestures.emergencyDepth : 0)
+    this.left.rotation.set(.06, -.24 - .20 * master.pivot.rotation.y, .09, 'YXZ')
+    if (reach > 0 && door) this.reachButton(this.left, door, reach)
     this.leftFlex.set(THREE.MathUtils.smoothstep(reach, 0.13, 0.84))
 
     // Uncurl the index once the glove has cleared the handle, then lower
@@ -575,7 +584,8 @@ export class CabDriver {
       0.24 - 0.20 * brake.pivot.rotation.y + (portrait ? 0.09 : 0.615) * lift,
       -0.09 - (portrait ? 0.21 : 0.12) * lift, 'YXZ',
     )
-    this.rightFlex.set(THREE.MathUtils.smoothstep(lift, 0.18, 0.82))
+    if (press > 0 && emergency) this.reachButton(this.right, emergency, press)
+    this.rightFlex.set(Math.max(THREE.MathUtils.smoothstep(lift, .18, .82), THREE.MathUtils.smoothstep(press, .13, .84)))
     this.arms?.update(torso, light)
   }
 

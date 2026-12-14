@@ -212,3 +212,91 @@ test('jump and reduced motion discard outstanding door gestures', () => {
     }
   }
 })
+
+test('one EB stroke per activation, with a firm hold and no lingering signal check', () => {
+  for (const hz of [24, 30, 60, 120]) {
+    const hands = new DriverGestures()
+    const braking = frame({ notch: -8, speedKmh: 48 })
+    assert.ok(hands.update(.3, frame({ notch: 1 })) > 0)
+    hands.pressEmergency()
+    let down = 0, taps = 0, pressing = false
+    for (let i = 1; i <= 2 * hz; i++) {
+      const check = hands.update(1 / hz, braking)
+      if (i / hz > .12) assert.equal(check, 0)
+      assert.equal(hands.doorReach, 0)
+      assert.equal(hands.doorDepth, 0)
+      const depth = hands.emergencyDepth
+      if (depth > 0) {
+        assert.equal(hands.emergencyReach, 1)
+        if (!pressing) taps++
+        if (depth === 1) down++
+      }
+      pressing = depth > 0
+      if (i / hz >= .9) assert.equal(hands.emergencyReach, 0)
+    }
+    assert.equal(taps, 1)
+    assert.ok(Math.abs(down / hz - .17) <= 1 / hz)
+    // A quick dip into EB can end between two renders.
+    hands.pressEmergency()
+    hands.update(.4, frame({ notch: -7 }))
+    assert.equal(hands.emergencyDepth, 1)
+  }
+})
+
+test('EB preempts the door key smoothly, then hands it back through the controller', () => {
+  for (const elapsed of [.13, .32, .44, .7]) {
+    const hands = new DriverGestures()
+    const state = frame({ doorsOpenAmount: .1, notch: -8 })
+    hands.pressDoor('open')
+    hands.update(elapsed, state)
+    const reach = hands.doorReach, depth = hands.doorDepth
+    hands.pressEmergency()
+    hands.update(0, state)
+    assert.equal(hands.doorReach, reach)
+    assert.equal(hands.doorDepth, depth)
+    hands.update(.001, state)
+    assert.ok(Math.abs(hands.doorReach - reach) < .02)
+    assert.ok(Math.abs(hands.doorDepth - depth) < .06)
+    hands.update(.12, state)
+    assert.equal(hands.doorReach, 0)
+    assert.equal(hands.emergencyReach, 0)
+    hands.update(.4, state)
+    assert.equal(hands.emergencyDepth, 1)
+    hands.pressDoor('close')
+    hands.update(0, state)
+    assert.equal(hands.emergencyDepth, 1)
+    let home = false, closed = false
+    for (let i = 0; i < 90; i++) {
+      hands.update(1 / 60, state)
+      assert.ok(hands.doorReach === 0 || hands.emergencyReach === 0)
+      if (hands.emergencyReach === 0 && hands.doorReach === 0) home = true
+      if (hands.doorDepth === 1) {
+        assert.ok(home)
+        assert.equal(hands.doorCommand, 'close')
+        closed = true
+      }
+    }
+    assert.ok(closed)
+  }
+})
+
+test('reset and disabled motion discard both active and queued EB presses', () => {
+  for (const queued of [true, false]) for (const jump of [true, false]) {
+    const hands = new DriverGestures()
+    const braking = frame({ notch: -8 })
+    if (queued) {
+      hands.pressDoor('open')
+      hands.update(.4, braking)
+    }
+    hands.pressEmergency()
+    if (!queued) hands.update(.4, braking)
+    if (jump) hands.reset()
+    else hands.update(.01, frame({ enabled: false }))
+    for (let i = 0; i < 90; i++) {
+      hands.update(1 / 60, braking)
+      assert.equal(hands.emergencyReach, 0)
+      assert.equal(hands.emergencyDepth, 0)
+      assert.equal(hands.doorReach, 0)
+    }
+  }
+})

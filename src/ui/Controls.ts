@@ -43,6 +43,7 @@ export class Controls {
   private handle: HTMLDivElement
   private track: HTMLDivElement
   private labelEl: HTMLDivElement
+  private ebrake: HTMLButtonElement
   private cb: ControlsCallbacks
 
   constructor(mount: HTMLElement, cb: ControlsCallbacks) {
@@ -76,9 +77,9 @@ export class Controls {
     // it follows the interface language like the rest of the screen. (The
     // notch codes on the scale do not: N, P1–P5, B1–B7 and EB are what is
     // printed on the handle of a real train, in any country.)
-    const ebrake = this.root.querySelector('.controller-eb')!
+    this.ebrake = this.root.querySelector('.controller-eb')!
     const nameControls = () => {
-      ebrake.setAttribute('aria-label', t('hud.ebrake'))
+      this.ebrake.setAttribute('aria-label', t('hud.ebrake'))
       this.track.setAttribute('aria-label', t('hud.lever'))
       this.paint()
     }
@@ -204,8 +205,13 @@ export class Controls {
     })
   }
 
+  /** Tap on the physical key in the 3D cab. */
+  pressEmergency() {
+    this.setNotch(MIN_NOTCH)
+  }
+
   private bindEmergency() {
-    const btn = this.root.querySelector('.controller-eb')!
+    const btn = this.ebrake
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault()
       this.setNotch(MIN_NOTCH)
@@ -280,6 +286,7 @@ export class Controls {
     this.handle.classList.toggle('controller-handle-brake', this.notch < 0)
     this.handle.classList.toggle('controller-handle-power', this.notch > 0)
     this.handle.classList.toggle('controller-handle-eb', this.notch === MIN_NOTCH)
+    this.ebrake.setAttribute('aria-pressed', String(this.notch === MIN_NOTCH))
   }
 
   /** External sync, e.g. after the physics layer clamps notch to 0 for doors. */

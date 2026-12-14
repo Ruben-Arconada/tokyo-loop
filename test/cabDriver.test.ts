@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { CabDoorControl } from '../src/game/CabDoorControl.ts'
+import { CabPushButton } from '../src/game/CabPushButton.ts'
+import { KEY_BANK } from '../src/game/deskCraft.ts'
 import { CabDriver, type Grip } from '../src/game/CabDriver.ts'
 import { DRIVER_SHOULDER, SeatedDriver } from '../src/game/SeatedDriver.ts'
 import type { DriverInput } from '../src/game/driverGestures.ts'
@@ -102,7 +103,7 @@ test('both extended index fingers form rounded pads through the last joint', () 
   const { driver, master, brake, state } = driverFixture()
   driver.gestures.pressDoor('open')
   state.notch = 4
-  driver.update(0.42, state, master, brake, new THREE.Color(), false, new CabDoorControl())
+  driver.update(0.42, state, master, brake, new THREE.Color(), false, new CabPushButton('door'))
   for (const hand of [driver.left,driver.right]) {
     const position = hand.geometry.getAttribute('position')
     const points = Array.from({length:position.count}, (_,i) => new THREE.Vector3().fromBufferAttribute(position,i))
@@ -124,7 +125,7 @@ test('both extended index fingers form rounded pads through the last joint', () 
 
 test('the side of the index pad touches the door button without piercing the inclined cap', () => {
   const { driver, master, brake, state } = driverFixture(true, true)
-  const door = new CabDoorControl()
+  const door = new CabPushButton('door')
   const parts: THREE.BufferGeometry[] = []
   const mount = new THREE.Vector3(-0.05,-0.83,-1.80)
   door.append(parts,mount,0.38)
@@ -255,7 +256,7 @@ function checkFolds(geometry: THREE.BufferGeometry, obstacles: ReturnType<typeof
 
 test('fingers clear the palm and one another through pressing, pointing and returning', () => {
   const { driver, master, brake, state } = driverFixture()
-  const door = new CabDoorControl()
+  const door = new CabPushButton('door')
   const light = new THREE.Color()
   const hands = [driver.left,driver.right]
   const versions = [-1,-1]
@@ -314,8 +315,11 @@ test('sleeves stay sewn to the cuffs and shoulders without folding or cutting th
   const legs = seat.group.getObjectByName('Seat and legs')
   assert.ok(legs instanceof THREE.Mesh)
   const knees = triangles(legs.geometry)
-  const door = new CabDoorControl()
-  door.contact.set(-0.045,-0.88929,-1.85132)
+  const door = new CabPushButton('door'), eb = new CabPushButton('emergency')
+  const up = new THREE.Vector3(0, Math.cos(.38), -Math.sin(.38))
+  for (const [button, row] of [[door, KEY_BANK.door], [eb, KEY_BANK.emergency]] as const) {
+    button.contact.set(KEY_BANK.x, -.88929, -1.85132).addScaledVector(up, (.5 - row / KEY_BANK.height) * .46)
+  }
   const light = new THREE.Color()
   const top = -0.705 - 0.46*Math.cos(0.38)
   const v = new THREE.Vector3(), point = new THREE.Vector3(), shoulder = new THREE.Vector3()
@@ -334,14 +338,17 @@ test('sleeves stay sewn to the cuffs and shoulders without folding or cutting th
     }
     state.notch = 5
     driver.gestures.pressDoor('open')
-    for (let frame=0; frame<=40; frame++) {
-      if (frame === 22) state.notch = -8
+    for (let frame=0; frame<=54; frame++) {
+      if (frame === 22) {
+        state.notch = -8
+        driver.gestures.pressEmergency()
+      }
       const power = THREE.MathUtils.smoothstep(frame,0,9) - THREE.MathUtils.smoothstep(frame,22,32)
       const braking = THREE.MathUtils.smoothstep(frame,22,32)
       master.pivot.rotation.y = compact ? -0.035 + power*0.63 : 0.20 + power*0.85
       brake.pivot.rotation.y = compact ? 0.60 - braking*0.52 : -0.18 - braking*0.95
       seat.update(light,0.02*Math.sin(frame),0.012,0.02*Math.cos(frame))
-      driver.update(1/30,state,master,brake,light,compact,door,seat.torso)
+      driver.update(1/30,state,master,brake,light,compact,door,seat.torso,eb)
       for (const mesh of [driver.left,driver.right,sleeves]) {
         mesh.updateMatrix()
         const pos = mesh.geometry.getAttribute('position')

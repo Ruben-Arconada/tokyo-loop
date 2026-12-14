@@ -9,7 +9,7 @@ import { makeSleeperGeometry, makeSleeperTexture } from './sleeperTexture'
 import { makeBallastBedTexture } from './signage'
 import { arcStarts, arcVisible, SLEEPER_ARCS } from './trackArcs'
 import { focalPixels } from './projectedSize'
-import { Train, notchLabel, MAX_NOTCH, MAX_SPEED_KMH, SPEED_SCALE, OPEN_INSTANT_SECONDS, OPEN_QUICK_SECONDS, CLOSE_HURRY_SECONDS, railAdvisoryKmh, isSharpDeparture, type DoorActionInfo, type RailCondition } from './Train'
+import { Train, notchLabel, MAX_NOTCH, MIN_NOTCH, MAX_SPEED_KMH, SPEED_SCALE, OPEN_INSTANT_SECONDS, OPEN_QUICK_SECONDS, CLOSE_HURRY_SECONDS, railAdvisoryKmh, isSharpDeparture, type DoorActionInfo, type RailCondition } from './Train'
 import { WindshieldFX } from './WindshieldFX'
 import { WindscreenClip } from './windscreenClip.ts'
 import { PlatformCutaway } from './platformCutaway'
@@ -823,6 +823,8 @@ export class Game {
         // The detent is the sound of the handle the cab now visibly moves.
         audio.notchDetent(n, this.train.notch)
         this.train.setNotch(n)
+        // Button, lever and keyboard share the same detent transition.
+        if (n === MIN_NOTCH) this.driver.gestures.pressEmergency()
       },
       onLook: (dx, dy) => this.handleLook(dx, dy),
       onViewDragEnd: () => this.viewTaps.reset(),
@@ -830,12 +832,16 @@ export class Game {
         if (!this.running || !this.started) return
         if (this.cinema.playing) return this.cancelCinema()
         if (this.cameraMode !== 'cab') return
-        if (this.train.state === 'stopped' || this.train.state === 'doors_open') {
-          if (this.cab.hitsDoorButton(this.camera, this.renderer.domElement.getBoundingClientRect(), x, y)) {
-            this.viewTaps.reset()
-            this.ui.pressDoorButton()
-            return
-          }
+        const key = this.cab.buttonAt(this.camera, this.renderer.domElement.getBoundingClientRect(), x, y)
+        if (key === 'emergency') {
+          this.viewTaps.reset()
+          this.controls.pressEmergency()
+          return
+        }
+        if (key === 'door' && (this.train.state === 'stopped' || this.train.state === 'doors_open')) {
+          this.viewTaps.reset()
+          this.ui.pressDoorButton()
+          return
         }
         if (this.viewTaps.tap(x, y, performance.now())) {
           this.lookPitch = this.lookYaw = 0
@@ -2927,7 +2933,7 @@ export class Game {
     const { headPitch, headRoll, headSway } = this.ride
     this.seatedDriver?.update(this.cab.handleLight, headPitch, headRoll, headSway)
     this.driver.update(dt, driver, this.cab.masterGrip, this.cab.brakeGrip, this.cab.handleLight,
-      this.camera.aspect < 1, this.cab.doorControl, this.seatedDriver?.torso)
+      this.camera.aspect < 1, this.cab.doorControl, this.seatedDriver?.torso, this.cab.emergencyControl)
   }
 
   private cancelCinema() {
