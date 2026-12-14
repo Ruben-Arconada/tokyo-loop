@@ -55,6 +55,8 @@
         -webkit-text-size-adjust: 100%;
       }
       .boot-done { opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+      /* Fade the shared illustration only. The two titles have different baselines. */
+      .boot-done .jl-departure-body { visibility: hidden; }
       .boot-card { width: 100%; max-width: 420px; margin: auto; }
       .boot-title { margin: 0 0 22px; font-size: 26px; line-height: 1.25; font-weight: 700; }
       .boot-title-en { display: block; margin-top: 4px; font-size: 14px; font-weight: 400; letter-spacing: 0.08em; color: #b9b9bd; }

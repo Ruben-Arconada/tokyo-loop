@@ -124,6 +124,13 @@
   :root.hud-rc .score-value { font-size: 15px; line-height: 1.06; }
   :root.hud-rc .rail-chip { top: calc(var(--safe-top) + 133px); max-width: 96vw; }
   :root.hud-rc .toast { top: calc(var(--safe-top) + 164px); }
+  /* The portrait instrument row ends at 127px. In the platform view the
+     camera name, adhesion advisory and stop results each need their own line. */
+  :root.hud-rc .cctv-corner.tl, :root.hud-rc .cctv-corner.tr,
+  :root.hud-rc .cctv-banner { top: calc(var(--safe-top) + 133px); }
+  :root.hud-rc .cctv-banner { gap: 8px; padding-inline: 8px; font-size: clamp(9px, 2.8vw, 11px); }
+  :root.hud-rc .cctv:not(.hidden) ~ .rail-chip { top: calc(var(--safe-top) + 160px); }
+  :root.hud-rc body.cctv-look .toast { top: calc(var(--safe-top) + 191px); }
   :root.hud-rc .drive-coach {
     left: calc(var(--safe-left) + 56px);
     right: calc(var(--safe-right) + 56px);
@@ -280,4 +287,10 @@
     :root.hud-rc.cabview-wide .hud-left-stack .score-value { font-size: 18px; line-height: 22px; }
     :root.hud-rc.cabview-wide .hud-left-stack .score-best { letter-spacing: normal; line-height: 22px; }
   }
+}
+
+/* The adhesion warning and CCTV tag used to share the same landscape row. */
+@media (orientation: landscape) and (max-height: 480px) and (min-aspect-ratio: 3/2) {
+  :root.hud-rc body.cctv-look .rail-chip { top: calc(var(--hud-under-row) + 26px); }
+  :root.hud-rc body.cctv-look .toast { top: calc(var(--hud-under-row) + 58px); }
 }

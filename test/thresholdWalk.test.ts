@@ -21,7 +21,7 @@ installRecordingDocument()
 const { Track } = await import('../src/game/Track.ts')
 const { STATIONS } = await import('../src/data/stations.ts')
 const { PLATFORM_GEOM } = await import('../src/game/platformGeom.ts')
-const { CAR_OFFSETS, HALF_W, FLOOR_Y, DOOR_ZS, placeCar } = await import('../src/game/TrainConsist.ts')
+const { TrainConsist, CAR_OFFSETS, HALF_W, FLOOR_Y, DOOR_ZS, placeCar } = await import('../src/game/TrainConsist.ts')
 const { stopPassages } = await import('../src/game/thresholdWalk.ts')
 const { Passengers } = await import('../src/game/Passengers.ts')
 const track = new Track()
@@ -56,7 +56,7 @@ test('desvío de parada y pendiente: cada fila cruza el centro de una puerta fre
   for (const [s, { matrix, side }] of state.frames.entries()) {
     for (const error of [-26, -7, -4.65, -2, 0, 2, 4.65, 7, 26]) {
       const train = stop(s, error)
-      const passages = stopPassages(train, matrix, side)
+      const { passages } = stopPassages(train, matrix, side)
       const actual = CAR_OFFSETS.flatMap((_, i) => {
         const car = new THREE.Matrix4()
         placeCar(track, train.progress, i, car)
@@ -191,6 +191,50 @@ test('cierre en pleno paso: sigue hacia la salida, termina de entrar o vuelve a 
       assert.equal(state.aData.getY(w.index), 2)
       if (phase === 'enter') assert.ok(frames < 21)
       else assert.ok(frames > 42)
+    }
+  }
+})
+
+test('puertas selectivas · ni una hoja ni su cristal se abren fuera del andén, incluso al cerrar', () => {
+  const { p, state } = platform()
+  const consist = new TrainConsist(new THREE.Scene(), track, true, false, false, false)
+  consist.setVisible(true)
+  const meshes = consist as unknown as {
+    leaves: THREE.InstancedMesh
+    doorGlass: THREE.InstancedMesh
+    leafDefs: { z: number; side: number }[]
+  }
+  const m = new THREE.Matrix4()
+  for (const [s, { matrix, side }] of state.frames.entries()) {
+    for (const error of [-26, -15, 0, 15, 26]) {
+      const train = stop(s, error)
+      consist.platformDoors = p.beginAlighting(s, 0, train)
+      const doorSide = STATIONS[s].doorSide
+      const valid = DOOR_ZS.map(z => {
+        const car = CAR_OFFSETS.findIndex(center => Math.abs(z - center) < 9.2)
+        const pose = new THREE.Matrix4()
+        placeCar(track, train.progress, car, pose)
+        const sill = new THREE.Vector3(side * HALF_W, FLOOR_Y, z - CAR_OFFSETS[car])
+          .applyMatrix4(pose).applyMatrix4(matrix.clone().invert())
+        return Math.abs(sill.z) <= PLATFORM_GEOM.len / 2 - 1
+      })
+      assert.ok(valid.some(Boolean))
+      if (Math.abs(error) === 26) assert.ok(valid.includes(false))
+      consist.update(train.progress, 0, doorSide, 0)
+      const surfaces = [meshes.leaves, meshes.doorGlass]
+      const shut = surfaces.map(mesh => Array.from(mesh.instanceMatrix.array))
+      p.endBoarding()
+      for (const amount of [1, 0.45, 0]) {
+        consist.update(train.progress, amount, doorSide, 0)
+        for (const [n, mesh] of surfaces.entries()) {
+          for (const [i, leaf] of meshes.leafDefs.entries()) {
+            mesh.getMatrixAt(i, m)
+            const moved = [12, 13, 14].some(j => Math.abs(m.elements[j] - shut[n][i * 16 + j]) > 0.01)
+            const shouldOpen = amount > 0 && leaf.side === side && valid[DOOR_ZS.indexOf(leaf.z)]
+            assert.equal(moved, shouldOpen, STATIONS[s].placeId + ' ' + error + ' / ' + leaf.z)
+          }
+        }
+      }
     }
   }
 })

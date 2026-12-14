@@ -2034,7 +2034,7 @@ export class Game {
     // released only once these are clear (updateTransfer decides when).
     if (this.transfer && this.transfer.station === idx) {
       this.transfer.phase = this.transfer.alightLeft > 0 ? 'alighting' : 'boarding'
-      this.passengers.beginAlighting(idx, Math.round(this.transfer.alightLeft / 6), {
+      this.consist.platformDoors = this.passengers.beginAlighting(idx, Math.round(this.transfer.alightLeft / 6), {
         track: this.track, progress: this.train.progressFraction,
       })
       if (this.transfer.phase === 'boarding') this.passengers.releaseQueue(idx, this.train.boardingSeconds)

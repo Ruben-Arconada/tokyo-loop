@@ -847,8 +847,11 @@ export class TrainConsist {
   private readonly glassNight = new THREE.Uniform(0)
   private track: RunningLine
   private readonly returnBounds?: THREE.Sphere
+  /** Set once on opening, held through the last closing frame, even after
+   * the queue is released. Standalone previews default to the whole flank. */
+  platformDoors = -1
   /** Per-leaf identity: [carIndex, side(-1|1), doorwayZ, leafDirection]. */
-  private leafDefs: { car: number; side: number; z: number; dir: number }[] = []
+  private leafDefs: { car: number; bit: number; side: number; z: number; dir: number }[] = []
 
   /**
    * Game uses the graphics flags. The extra arguments let tests construct
@@ -923,7 +926,8 @@ export class TrainConsist {
       for (const side of [-1, 1]) {
         for (const dz of CAR_DOOR_ZS) {
           for (const dir of [-1, 1]) {
-            this.leafDefs.push({ car: c, side, z: CAR_OFFSETS[c] + dz, dir })
+            const z = CAR_OFFSETS[c] + dz
+            this.leafDefs.push({ car: c, side, z, dir, bit: 1 << DOOR_ZS.indexOf(z) })
           }
         }
       }
@@ -1096,7 +1100,7 @@ export class TrainConsist {
     const openSide = doorSide === 'left' ? 1 : -1
     for (let i = 0; i < this.leafDefs.length; i++) {
       const d = this.leafDefs[i]
-      const open = d.side === openSide ? doorsOpenAmount : 0
+      const open = d.side === openSide && (this.platformDoors & d.bit) !== 0 ? doorsOpenAmount : 0
       const slide = d.dir * (LEAF_W / 2 + open * (LEAF_W + 0.02))
       const zLocal = d.z - CAR_OFFSETS[d.car] + slide
       // Open leaves tuck just inside the body so they read as pocketed.

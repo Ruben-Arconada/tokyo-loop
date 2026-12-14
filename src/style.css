@@ -338,7 +338,7 @@ canvas.game-canvas {
   position: absolute;
   top: 50%;
   left: 0%;
-  transform: translate(-55%, -58%);
+  transform: translate(-50%, -58%);
   font-size: 11px;
   line-height: 1;
   transition: left 0.3s linear;

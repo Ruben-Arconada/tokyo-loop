@@ -2044,7 +2044,8 @@ export class UI {
     if (pct !== this.lastSegmentPct) {
       this.lastSegmentPct = pct
       this.segmentFillEl.style.width = `${pct}%`
-      this.segmentTrainEl.style.left = `${pct}%`
+      // Keep the full vehicle inside its own rail, even at either endpoint.
+      this.segmentTrainEl.style.left = `clamp(0.7em, ${pct}%, calc(100% - 0.7em))`
     }
     // Door button: class/label churn only on phase change; the boarding
     // fill is the one thing that really does animate.

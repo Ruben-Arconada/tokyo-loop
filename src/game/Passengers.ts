@@ -2084,7 +2084,8 @@ export class Passengers {
     if (this.lifeOn) this.settleStation(station)
     this.boardingStation = station
     const frame = this.frames[station]
-    this.passages = train && GFX.thresholdWalk ? stopPassages(train, frame.matrix, frame.side) : undefined
+    const access = train ? stopPassages(train, frame.matrix, frame.side) : undefined
+    this.passages = GFX.thresholdWalk ? access?.passages : undefined
     const doorX = frame.side * (PLATFORM_GEOM.inner + 0.55)
     const exits = this.exitObstacles.get(station)
     const shown = Math.min(ALIGHT_POOL, Math.max(0, alighting))
@@ -2128,6 +2129,7 @@ export class Passengers {
         plan: passage || (this.walkAroundOn && this.platformBoxes[station]) ? { points, speed } : undefined,
       })
     }
+    return access?.doorMask ?? -1
   }
 
   /**
