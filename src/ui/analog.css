@@ -252,6 +252,47 @@
   .approach-card:has(.mark-strip:not([hidden])) .print-diamond { width: 17px; height: 17px; }
 }
 
+/* Keep the arrow in the holder. In the forward cab only, the pencilled
+   metres sit just above the platform sightline, still as the halves meet.
+   Leave room for the watch, destination and wet-rail advisory on short screens. */
+.hud[data-view="cab"] {
+  --mark-inset: 36%;
+  --mark-clearance: 0px;
+}
+:root.hud-rc.analog-drive .hud[data-view="cab"]:not(.looking-away)
+  .approach-card:has(.mark-strip:not([hidden], .find-mark)) .printed-stop {
+  display: flex;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+}
+:root.hud-rc.analog-drive .hud[data-view="cab"]:not(.looking-away)
+  .mark-strip:not([hidden], .find-mark) {
+  position: fixed;
+  top: max(calc(var(--key-y) + 65px), 31% - 44px);
+  right: var(--mark-inset);
+  transform: translateX(50%);
+  padding-block: 4px;
+  border: 1px solid #827253;
+  border-radius: 2px;
+  background: linear-gradient(104deg, #e1d5b5, #fff6db 12%, #f3e8c8 92%, #d2c8a9);
+  box-shadow: 0 1px 3px #161b17a6, inset 0 0 0 1px #fff7;
+  pointer-events: none;
+}
+:root.hud-rc.analog-drive .hud[data-view="cab"]:not(.looking-away)
+  .mark-left .mark-strip:not([hidden], .find-mark) {
+  top: max(calc(var(--key-y) + 52px), 31% - 44px);
+  right: auto;
+  left: max(var(--mark-inset), var(--mark-clearance));
+  transform: translateX(-50%);
+}
+@media (orientation: portrait) {
+  .hud[data-view="cab"] { --mark-inset: 28%; }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .hud[data-view="cab"]:has(.rail-chip:not(.hidden)) { --mark-clearance: calc(var(--safe-left) + 258px); }
+}
+
 /* The wide cab already has a working speedometer. Keep exact values readable
    by VoiceOver in all views, and bring up a repeater outside the cab. */
 :root.hud-rc.analog-drive .hud .hud-bottom .speed-gauge {
