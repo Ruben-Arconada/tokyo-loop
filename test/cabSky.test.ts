@@ -171,12 +171,13 @@ test("the audio's tunnelFactor, read where Game hands it over; nothing allocated
   // The cab keeps no tunnel value of its own: no field, no easing.
   assert.ok(!/this\.\w*[tT]unnel/.test(cab), 'CabInterior stores a tunnel value')
   assert.ok(/s\.tunnelFactor/.test(room), 'the lean reads the tunnelFactor it is handed')
-  // The listener shares the train's tunnel factor except at a fixed
-  // platform camera. The cab itself always remains on the train.
+  // The listener follows the eye in the tracking and platform views.
+  // The cab itself always remains on the train.
   const literal = game.slice(game.indexOf('this.cab.update(dt, {'), game.indexOf('})', game.indexOf('this.cab.update(dt, {')))
   assert.match(literal, /tunnelFactor: this\.tunnelF,/)
   assert.match(literal, /skyTint: this\.dayNight\.horizonColor,/)
-  assert.match(game, /this\.viewTunnelF = this\.cameraMode === 'platform' \? this\.track\.tunnelAmountAt\(viewT\) : this\.tunnelF/)
+  assert.match(game, /this\.viewTunnelF = this\.cameraMode === 'cab' \? this\.tunnelF : this\.track\.tunnelAmountAt\(viewT\)/)
+  assert.match(game, /orbitProgress\(this\.track, drawnT, this\.extYaw\)/)
   assert.match(game, /audio\.setTunnel\(this\.viewTunnelF\)/)
   // No allocation in the per-frame path.
   for (const body of [update, room]) {

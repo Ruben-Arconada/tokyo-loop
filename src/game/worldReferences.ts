@@ -239,12 +239,18 @@ export interface SeasonReference {
  * passing-bed, passing-rails, passing-sleepers, veg-corridor (fence),
  * catenary-arms and catenary-poles. The return train itself is dynamic.
  * ?mountainstops=off&hanami=off&passing=off restores the old landscape.
+ *
+ * 2026-12-14, 0.3.7. Two clean loads per quality. Nine groups differ
+ * from 12c2b94 in each season: tunnel-gallery, tunnel-portal-boxes,
+ * tunnel-portals, woodland-yoshino, city-buildings-business,
+ * city-buildings-green, city-fabric-business, ground-plane and embankment.
+ * The last two include the terrain occupancy below the lower roofline.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '4fe2a58e', structural: 'cce99c87' },
-  summer: { semantic: '64562bce', structural: 'dd198c97' },
-  autumn: { semantic: 'cdaa3b7c', structural: '2c3b6f10' },
-  winter: { semantic: 'cb321c07', structural: '3f6a9962' },
+  spring: { semantic: '4b2d11de', structural: '4d09b1ea' },
+  summer: { semantic: '5271410a', structural: 'ebe44b86' },
+  autumn: { semantic: '812fe784', structural: 'ab79d819' },
+  winter: { semantic: '67428f5b', structural: 'e8a4234f' },
 }
 
 // ————————————————————————————————————————————————————————————————

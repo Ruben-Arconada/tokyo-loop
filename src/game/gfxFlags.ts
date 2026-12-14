@@ -373,6 +373,8 @@ export interface GfxFlags {
   readonly sleeperPlates: boolean
   /** `?tunnelwash=off` — uniform concrete in the tunnel instead of light under each tube. */
   readonly tunnelWash: boolean
+  /** Compare the Dōtonbori interior, approach and enclosed exterior shot with 0.3.4. */
+  readonly bore: boolean
   /**
    * `?cabceil=legacy` leaves out the non-functional fabrication of the cab's
    * upper third (a cornice, panel joints, the unlit lamp housing, an air
@@ -663,6 +665,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   carriage: true,
   sleeperPlates: true,
   tunnelWash: true,
+  bore: true,
   cabCeil: true,
   cabSky: false,
   trainRoof: true,
@@ -797,6 +800,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     carriage: params.get('carriage') !== 'off',
     sleeperPlates: params.get('plates') !== 'off',
     tunnelWash: params.get('tunnelwash') !== 'off',
+    bore: params.get('bore') !== 'off',
     cabBake: params.get('cabbake') === 'legacy' ? 'legacy' : params.get('cabbake') === 'on' ? 'on' : GFX_DEFAULTS.cabBake,
     cabCeil: params.get('cabceil') === 'legacy' ? false : params.get('cabceil') === 'on' ? true : GFX_DEFAULTS.cabCeil,
     cabSky: params.get('cabsky') === 'on',

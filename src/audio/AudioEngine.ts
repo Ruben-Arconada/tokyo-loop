@@ -78,6 +78,8 @@ export const OPEN_AIR_HZ = 20000
 const CAB_MUFFLE_TC = 0.25
 /** In-cab reference mix after the quieter traction motor, ahead of the PA duck. */
 const RIDE_LEVEL = 1.58
+/** Per side, before the cab's own roll-off. The direct axle stays centred. */
+const TUNNEL_WALL_RETURN = 0.32
 
 // Brake air. The numbers below are the old one-shot's, re-expressed per
 // SECOND instead of per frame: it took the needle's per-frame step (×12, the
@@ -169,6 +171,7 @@ export class AudioEngine {
   private lastPan = 0
   private lampGain: GainNode | null = null
   private rearFloor!: BiquadFilterNode
+  private tunnelWalls!: GainNode
   private railJoint = 0
   private railTrailing = false
   private tractionNotch = 0
@@ -732,6 +735,27 @@ export class AudioEngine {
     this.rearFloor.Q.value = -3
     this.rearFloor.connect(this.station!.rolling)
 
+    // Two early reflections off the lining before the long diffuse tail.
+    // A round trip across the 12 m bore is about 35 ms. The two paths
+    // straddle it, returning a little of the steel but not the floor thud.
+    // Only joint impacts feed this graph. No extra sources or feedback.
+    this.tunnelWalls = ctx.createGain()
+    this.tunnelWalls.gain.value = this.tunnelFactor * TUNNEL_WALL_RETURN
+    const lining = ctx.createBiquadFilter()
+    lining.type = 'bandpass'
+    lining.frequency.value = 780
+    lining.Q.value = 0.64
+    this.tunnelWalls.connect(lining)
+    for (const side of [-1, 1]) {
+      const bounce = ctx.createDelay(0.045)
+      bounce.delayTime.value = 0.035 + side * 0.0035
+      const direction = ctx.createStereoPanner()
+      direction.pan.value = side * 0.72
+      lining.connect(bounce)
+      bounce.connect(direction)
+      direction.connect(this.station!.rolling)
+    }
+
     // Platform "room tone" — reuses the same noise buffer, band-limited to a
     // distant-murmur range, gated on by stillness rather than always-on so it
     // doesn't compete with the motor/rail bed while running.
@@ -1193,8 +1217,16 @@ export class AudioEngine {
     // bone-dry, which is what makes the portal crossing audible in both
     // directions.
     const t = this.ctx.currentTime
+    // The train can traverse the entire tunnel while iOS holds the
+    // audio clock still. Only the latest room belongs at that instant.
+    if (!this.live) {
+      this.roomWet.gain.cancelScheduledValues(t)
+      this.tunnelWet.gain.cancelScheduledValues(t)
+      this.tunnelWalls.gain.cancelScheduledValues(t)
+    }
     this.roomWet.gain.setTargetAtTime(0.22 - 0.12 * f01, t, 0.4)
     this.tunnelWet.gain.setTargetAtTime(0.62 * f01, t, 0.4)
+    this.tunnelWalls.gain.setTargetAtTime(TUNNEL_WALL_RETURN * f01, t, 0.1)
   }
 
   /**
@@ -1528,6 +1560,9 @@ export class AudioEngine {
     g.gain.value = vol
     src.connect(g)
     g.connect(rear ? this.rearFloor : this.station!.rolling)
+    // Tap after PA ducking. Neither the fixed crossing nor a listener
+    // standing on a platform can hear these close walls.
+    if (this.tunnelFactor > 0 && axle < 0 && this.listenerView !== 'platform') g.connect(this.tunnelWalls)
     src.start(when)
   }
 

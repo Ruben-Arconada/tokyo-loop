@@ -3,6 +3,7 @@ import { STATIONS } from '../data/stations.ts'
 import { hashString, mulberry32, WORLD_SEED } from './Rng.ts'
 import { groundHeightAt, terrainRelief, type Track } from './Track.ts'
 import type { FabricObstacle } from './cityFabricLayout.ts'
+import { fabricBlocks } from './cityFabricTypes.ts'
 import type { Season } from './Seasons.ts'
 
 // Distances are measured across the track, not along a tangent plane.
@@ -16,10 +17,30 @@ const palette = {
   fir: [0x497040, 0x315639, 0x51583c, 0x637b77],
   maple: [0x89ae56, 0x52863f, 0xc35528, 0x9b9590],
   cherry: [0xe8a9b5, 0x619343, 0xcb7730, 0x9c9088],
+  grove: [0xcea4b2, 0x63805b, 0xb87246, 0x909699],
+  pine: [0x3e615b, 0x355449, 0x43514c, 0x536768],
+  sugi: [0x66805c, 0x577052, 0x6c6541, 0x7d8c86],
   bark: [0x544035, 0x453526, 0x543a2e, 0x484041],
 }
 type Paint = keyof typeof palette
 const seasons: Record<Season, number> = { spring: 0, summer: 1, autumn: 2, winter: 3 }
+
+// Shinsekai's office blocks used to keep their full height right up to the
+// cherry walk. Step the roofs down over the last part of the approach. Keep
+// all footprints, plinths, setback checks and the layout's random stream.
+export function yoshinoRoofline(track: Track) {
+  const index = STATIONS.findIndex(s => s.placeId === 'yoshino')
+  const stop = track.markerFor(index).tFraction
+  const length = track.getLength()
+  return (t: number, height: number) => {
+    const along = (t - stop) * length
+    if (along <= -196 || along >= 260) return height
+    const blend = along < 0
+      ? THREE.MathUtils.smoothstep(-along, 112, 196)
+      : THREE.MathUtils.smoothstep(along, 198, 260)
+    return THREE.MathUtils.lerp(Math.min(height, 6.1 + height * .08), height, blend)
+  }
+}
 
 export function hillsAt(track: Track, place: Place, buildings: readonly FabricObstacle[]) {
   const rand = mulberry32(hashString(WORLD_SEED + '/mountain/' + place))
@@ -69,7 +90,7 @@ export function hillsAt(track: Track, place: Place, buildings: readonly FabricOb
         if (far) distant.push(top, b, a)
       }
     }
-    fan(tip, ring(4, -2, height * 0.029, 'bark', 0.46), 4, true)
+    fan(tip, ring(4, -2, height * 0.029, 'bark', 0.46), 4, place !== 'yoshino')
     if (deciduous) {
       const bottom = ring(7, height * 0.32, width * 0.83, paint, 0.56 * light, 0)
       const mid = ring(7, height * 0.79, width * 0.9, paint, light, 0.11)
@@ -101,30 +122,72 @@ export function hillsAt(track: Track, place: Place, buildings: readonly FabricOb
   function fanFar(top: number, rim: number) {
     for (let i = 0; i < 8; i += 2) distant.push(top, rim + ((i + 2) % 8), rim + i)
   }
+  // A continuous canopy on the steeper slopes. These crowns are embedded
+  // straight into the hillside instead of standing on visible trunks.
+  function thicket(p: THREE.Vector3, paint: Paint, far: boolean) {
+    const cherry = paint === 'grove'
+    const radius = 6 + 7 * rand()
+    const height = cherry ? 6 + rand() * 6 : 8 + rand() * 13
+    const hue = .78 + rand() * .52
+    const angle = rand() * 6.28
+    const tip = v(p, radius * .32 * Math.cos(angle), height, radius * .27 * Math.sin(angle), paint, 1.21 * hue)
+    const rim = inks.length
+    for (let i = 0; i < 6; i++) {
+      const a = angle + i * Math.PI / 3
+      const dx = radius * Math.cos(a), dz = radius * Math.sin(a)
+      v(p, dx, -4 - rand() * 3, dz, paint, .45 * hue)
+      if (cherry) v(p, dx * .74, height * (.44 + .34 * rand()), dz * .74, paint, (.79 + rand() * .36) * hue)
+    }
+    const step = cherry ? 2 : 1
+    for (let i = 0; i < 6; i++) {
+      const j = rim + i * step, k = rim + (i + 1) % 6 * step
+      if (cherry) faces.push(tip, k + 1, j + 1, j, j + 1, k, k, j + 1, k + 1)
+      else faces.push(tip, k, j)
+      if (far && !(i % 2)) distant.push(tip, rim + (i + 2) % 6 * step, j)
+    }
+  }
   for (const side of [-1, 1]) {
     const phase = rand() * 6.28
     const height = place === 'shirakawa-go' ? 77 : place === 'koyasan' ? 58 : 44
+    const valley = place === 'yoshino'
+    const rings = valley ? 40 : 28
     let prev: number[] = []
-    for (let i = 0; i <= 28; i++) {
-      const z = i * 14 - 196
-      const taper = Math.sin((i / 28) * Math.PI)
-      const summit = height * taper * (0.83 + Math.sin(i * 0.47 + phase) * 0.17 + rand() * 0.09)
+    for (let i = 0; i <= rings; i++) {
+      const z = valley ? i * 16 - 224 : i * 14 - 196
+      const taper = Math.sin((i / rings) * Math.PI)
+      // The line rounds a spur on departure. Fold each shoulder inwards
+      // at a different point on the bend, behind the low houses. From the
+      // platform these overlap the distant towers of the *next* district.
+      const eased = THREE.MathUtils.smoothstep
+      const fold = side < 0
+        ? eased(z, 215, 307) * (1 - eased(z, 354, 416))
+        : eased(z, 97, 198) * (1 - eased(z, 247, 301))
+      const toe = valley ? 121 - fold * (side < 0 ? 81 : 72) : 121
+      const crest = valley ? 181 - fold * (side < 0 ? 114 : 109) : 181
+      const rise = valley ? 51 * taper + fold * (side < 0 ? 69 : 19) : height * taper
+      const summit = rise * (0.83 + Math.sin(i * 0.47 + phase) * 0.17 + rand() * 0.09)
       const row = []
       for (const [d, ratio] of [
-        [121, 0],
-        [144, 0.47],
-        [181, 1],
+        [toe, 0],
+        [valley ? (toe + crest) / 2 : 144, 0.47],
+        [crest, 1],
         [224, 0.58],
         [259, 0],
       ]) {
         const base = point(z, side * (d + rand() * 6))
-        row.push(v(base, 0, ratio ? summit * ratio : -12, 0, 'ground', 0.52 + ratio * 0.48))
-        if (i === 0 || i === 28 || d > 181) continue
-        // Layered blossom follows the shoulders of Yoshino. Break up the
-        // crest with narrow evergreens, especially above the snow line.
-        const crown = place === 'yoshino' && d === 144
+        row.push(v(base, 0, ratio ? summit * ratio : -12, 0, valley ? 'pine' : 'ground', 0.52 + ratio * 0.48))
+        if (i === 0 || i === rings || d > 181 || valley) continue
         if (ratio) base.y += summit * ratio - 3
-        tree(base, (14 + rand() * 15) * (0.72 + taper * 0.44), 8 + rand() * 5, crown ? 'cherry' : rand() < 0.57 ? 'cedar' : 'fir')
+        tree(base, (14 + rand() * 15) * (0.72 + taper * 0.44), 8 + rand() * 5, rand() < 0.57 ? 'cedar' : 'fir')
+      }
+      if (valley && i && i < rings) {
+        for (let j = 0; j <= 6; j++) {
+          const r = j / 6
+          const p = point(z + rand() * 12 - 6, side * (toe + r * (crest - toe) + rand() * 5))
+          p.y += r * summit
+          const petals = j > 0 && j < 5 && Math.sin(i * .83 + j * 1.26 + phase) > .05
+          thicket(p, petals ? 'grove' : rand() < .58 ? 'sugi' : 'pine', j % 2 === 0)
+        }
       }
       if (i)
         for (let j = 0; j < 4; j++) {
@@ -140,6 +203,7 @@ export function hillsAt(track: Track, place: Place, buildings: readonly FabricOb
     }
     for (let z = -118; z < 140; z += 7 + rand() * 4) {
       const p = point(z, side * (49 + rand() * 34))
+      if (valley && fabricBlocks(p.x, p.z, 5)) continue
       if (buildings.some((b) => Math.hypot(p.x - b.x, p.z - b.z) < Math.hypot(b.w, b.d) * 0.5 + 5)) continue
       const r = rand()
       const paint =

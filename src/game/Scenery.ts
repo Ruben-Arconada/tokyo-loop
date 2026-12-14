@@ -35,6 +35,8 @@ import { TAKAYAMA } from './matsuriLayout.ts'
 import { Fumikiri } from './fumikiri.ts'
 import { cherryWalk, HANAMI_STOPS, type Cherry } from './hanamiLayout'
 import { BlossomBreeze, cherryBoughs } from './hanami'
+import { paintLining, tunnelPrints } from './tunnelArt'
+import { tunnelKit } from './tunnelKit'
 
 const N = STATIONS.length
 
@@ -2795,14 +2797,17 @@ export class Scenery {
     const liningTex = (() => {
       if (!GFX.tunnelWash) return concreteTex
       const canvas = document.createElement('canvas')
-      canvas.width = 512
-      canvas.height = 256
+      const density = GFX.bore ? 2 : 1
+      canvas.width = 512 * density
+      canvas.height = 256 * density
       const ctx = canvas.getContext('2d')!
+      ctx.scale(density, density)
       for (const x of [0, 256]) for (const y of [0, 128]) ctx.drawImage(concreteTex.image, x, y)
       // Start the lining a little cooler and darker between fittings. The
       // rail, sleepers and the eye's adaptation remain unchanged.
       ctx.fillStyle = 'rgba(24,31,43,0.19)'
       ctx.fillRect(0, 0, 512, 256)
+      if (GFX.bore) paintLining(ctx)
       const wash = (x: number, y: number, rx: number, ry: number, power: number) => {
         ctx.save()
         ctx.translate(x, y)
@@ -2834,10 +2839,15 @@ export class Scenery {
       ctx.clip()
       wash(128, 125, 125, 99, 0.34)
       wash(384, 125, 125, 73, 0.07)
+      if (GFX.bore) {
+        wash(128, 157, 111, 95, .38)
+        wash(128, 182, 63, 47, .12)
+      }
       ctx.restore()
       const tex = new THREE.CanvasTexture(canvas)
       tex.wrapS = THREE.RepeatWrapping
       tex.colorSpace = THREE.SRGBColorSpace
+      if (GFX.bore) tex.anisotropy = 4
       return tex
     })()
     const concrete = new THREE.MeshStandardMaterial({
@@ -2914,6 +2924,16 @@ export class Scenery {
     strip(wallR, 'tunnel-wall-right')
     strip(ceil, 'tunnel-ceiling')
 
+    if (GFX.bore) {
+      const kit = new THREE.Mesh(
+        tunnelKit(this.track, { start: t0, length: spanUnits, bays: lampCount, width: WALL_X, height: CLEAR_H, lampOffset }),
+        new THREE.MeshBasicMaterial({ map: tunnelPrints(), vertexColors: true, side: THREE.DoubleSide }),
+      )
+      this.scene.add(tagGroup(kit, 'tunnel-gallery'))
+      const bounds = kit.geometry.boundingSphere!
+      drawDistance.add(kit, bounds.center, bounds.radius, { keepWithin: 390 })
+    }
+
     // Sodium lamps along the ceiling: MeshBasicMaterial ignores lighting, so
     // they stay lit inside without costing a single real light source.
     const lampMat = new THREE.MeshBasicMaterial({ color: 0xffb060 }) // true sodium orange, not cream (round 1)
@@ -2955,6 +2975,17 @@ export class Scenery {
       const ctx = canvas.getContext('2d')!
       ctx.fillStyle = '#3a3f45'
       ctx.fillRect(0, 0, 256, 64)
+      if (GFX.bore) {
+        ctx.fillStyle = '#183639'
+        ctx.fillRect(0, 0, 256, 64)
+        ctx.strokeStyle = '#d1b276'
+        ctx.lineWidth = 2
+        ctx.strokeRect(4, 4, 248, 56)
+        for (const x of [11, 245]) for (const y of [11, 53]) {
+          ctx.fillStyle = '#94876c'
+          ctx.fillRect(x - 2, y - 2, 4, 4)
+        }
+      }
       ctx.fillStyle = '#e8e6da'
       ctx.font = '700 40px "Hiragino Sans", sans-serif'
       ctx.textAlign = 'center'
@@ -2970,7 +3001,8 @@ export class Scenery {
       const g = new THREE.Group()
       g.position.set(p.x, p.y, p.z)
       // Face down the track, opening toward the approaching train.
-      const facing = tPortal === t0 ? 1 : -1
+      // +Z is the printed side. On entry the driver looks along +tangent.
+      const facing = (tPortal === t0 ? 1 : -1) * (GFX.bore ? -1 : 1)
       g.rotation.y = Math.atan2(tangent.x * facing, tangent.z * facing)
       g.updateMatrixWorld(true)
       const putBox = (lx: number, ly: number, lz: number, sx: number, sy: number, sz: number, ry = 0) => {
@@ -2987,7 +3019,8 @@ export class Scenery {
       // the whole overlap rectangle, and that patch shimmered (Rubén's
       // red-circle screenshot, round 3). No box shares a plane with any
       // other: that is the portal's one law now.
-      putBox(0, CLEAR_H + 0.825, 0, 16.0, 2.55, 1.7)
+      // Keep the lintel above the 6.6-unit rigid wire, including its joints.
+      putBox(0, CLEAR_H + (GFX.bore ? 1.025 : .825), 0, 16.0, GFX.bore ? 2.15 : 2.55, 1.7)
       for (const sx of [-1, 1]) {
         // Inner pillar face at WALL_X + 0.2, NOT at WALL_X: flush with the
         // lining wall the two coplanar surfaces z-fought all over the

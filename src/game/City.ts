@@ -19,6 +19,7 @@ import { platformFixtures } from './platformFixtures'
 import { FACADE_STOPS_UNIFORM, FACADE_STOP_COUNT, FACADE_TOKYO_UNIFORM, FACADE_TRACK_UNIFORM, makeFacadeMaterial, bakeFacadeAttributes, setFacadeSeason } from './facadeShader'
 import { FABRIC, FABRIC_COAST, fabricCrossingT, tangentYaw, towerYaw, type FabricObstacle } from './cityFabricLayout.ts'
 import { buildCityFabric, type CityFabric } from './cityFabric'
+import { yoshinoRoofline } from './mountainWoods'
 import { timeBuild } from './buildTimes.ts'
 import { FAMILY_GLASS, FAMILY_MASKS, LANDMARK_PALETTES, NAGOYA_TOWER_SEED, TOKYO_FLOOR_H, districtPalette, familyAt, familyTrackPolyline, kanbanNightMultiplier, takesFamily, type FamilySite } from './facadeLayout.ts'
 import type { FabricLot } from './cityFabricTypes'
@@ -422,6 +423,7 @@ export class City {
     // Background buildings randomize per load — without this check, sooner or
     // later one squats on the mountain road's asphalt.
     const road = mountainRoadPath(this.track)
+    const roofline = GFX.mountainstops && GFX.stationKit ? yoshinoRoofline(this.track) : null
     const blocksRoad = (x: number, z: number, halfSize: number) => {
       const r = 6 + halfSize
       const r2 = r * r
@@ -486,7 +488,8 @@ export class City {
         // that reads at any hour), with landmark stations getting an extra
         // flourish within their own tier's range rather than overriding it.
         const heightSpan = visualZone.maxH - visualZone.minH
-        const height = visualZone.minH + this.rngCity() * heightSpan * (visualStation.landmark ? 1.25 : 1)
+        const rolled = visualZone.minH + this.rngCity() * heightSpan * (visualStation.landmark ? 1.25 : 1)
+        const height = roofline ? roofline(t, rolled) : rolled
         const width = 10 + this.rngCity() * 12
         const depth = 10 + this.rngCity() * 12
 

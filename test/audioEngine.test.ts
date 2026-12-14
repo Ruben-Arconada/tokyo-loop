@@ -1709,6 +1709,69 @@ test('rail joints: the same joint has a repeatable profile, reused with no synth
   assert.equal(filters.mock.callCount(), 0)
 })
 
+test('Dotonbori: only rail strikes under cover feed two damped wall returns, with no second source', t => {
+  const { engine, ctx } = bootSeated(t, e => e.setListenerView('cab'))
+  const { station, tunnelWalls, rearFloor } = priv(engine)
+  const wall = tunnelWalls as FakeNode
+  const lining = wall.outputs[0] as FakeNode
+  assert.equal(wall.gain.heading, 0)
+  assert.equal(lining.type, 'bandpass')
+  assert.ok(lining.frequency.value > 500 && lining.frequency.value < 1100 && lining.Q.value < 1)
+  const paths = lining.outputs as FakeNode[]
+  assert.equal(paths.length, 2)
+  for (const delay of paths) {
+    assert.equal(delay.kind, 'delay')
+    assert.ok(delay.delayTime.value >= .03 && delay.delayTime.value < .04)
+    const pan = delay.outputs[0] as FakeNode
+    assert.ok(feeds(delay, pan) && feeds(pan, station.rolling), 'one pass, still behind the cab glass')
+    assert.equal(Math.sign(pan.pan.value), Math.sign(delay.delayTime.value - .035))
+  }
+  assert.ok(paths[0].delayTime.value < .035 && paths[1].delayTime.value > .035)
+  const hit = () => {
+    engine.updateAmbient(.68, 0, 12, 0, 0, 0, 1)
+    return railHits(engine, ctx).at(-1)!.outputs[0] as FakeNode
+  }
+  assert.ok(feeds(hit(), station.rolling))
+  const built = ctx.nodes.length
+  engine.setTunnel(.4)
+  const mouth = wall.gain.heading
+  assert.ok(feeds(hit(), station.rolling, wall))
+  engine.setTunnel(1)
+  assert.ok(mouth > 0 && mouth < wall.gain.heading && wall.gain.heading <= .33)
+  const full = hit()
+  assert.ok(feeds(full, station.rolling, wall))
+  priv(engine).duckFor(1)
+  const quiet = hit()
+  assert.ok(feeds(quiet, station.rolling, wall))
+  assert.equal(quiet.gain.value, full.gain.value * .5)
+  engine.updateAmbient(.68, 0, 12, 0, 0, 0, 0, 0, 0, { joint: 8, trailing: true, strength: .8 })
+  assert.ok(feeds(railHits(engine, ctx).at(-1)!.outputs[0] as FakeNode, rearFloor, wall))
+  assert.equal(ctx.nodes.length - built, 4 * 2, 'just the usual source and gain per impact')
+  assert.equal(ctx.nodes.filter(n => n.outputs.includes(wall)).length, 4, 'no motor, PA or other continuous sends')
+  engine.setListenerView('platform')
+  assert.ok(feeds(hit(), station.rolling))
+  engine.setListenerView('cab')
+  engine.setTunnel(0)
+  assert.equal(wall.gain.heading, 0)
+  assert.ok(feeds(hit(), station.rolling))
+})
+
+test('Dotonbori: a frozen audio clock retains just the latest room, never a queue of impacts', t => {
+  const { engine, ctx } = bootSeated(t, e => e.setListenerView('cab'))
+  const { roomWet, tunnelWet, tunnelWalls } = priv(engine)
+  ctx.state = 'interrupted'
+  for (let i = 0; i <= 40; i++) {
+    engine.setTunnel(1 - Math.abs(1 - i / 20))
+    engine.updateAmbient(.7, 0, 12, 0, 0, 0, 1)
+  }
+  for (const bus of [roomWet, tunnelWet, tunnelWalls]) assert.equal(bus.gain.events.length, 1)
+  assert.equal(tunnelWet.gain.heading, 0)
+  assert.equal(tunnelWalls.gain.heading, 0)
+  ctx.state = 'running'
+  engine.updateAmbient(.7, 0)
+  assert.equal(railHits(engine, ctx).length, 0)
+})
+
 test('coasting releases traction while the wheels keep turning, glass and tunnel shape the whole train', t => {
   const { engine, ctx } = bootSeated(t, e => e.setListenerView('cab'))
   const { station, motorGain, noiseSource, noiseGain, bogieGain, wetSend, master } = priv(engine)

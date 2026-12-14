@@ -41,6 +41,7 @@ import {
 export { fabricInstanceColor, fabricNightEnergy, FABRIC_NIGHT_ENERGY_D2, FABRIC_NIGHT_ENERGY_TALL, FABRIC_NIGHT_SPREAD, FABRIC_ROW_PLANE, FABRIC_ROW_SHADE }
 import { platformStops, utilityPoles } from './poleLayout.ts'
 import { BALCONY_MARK } from './facadeLayout.ts'
+import { yoshinoRoofline } from './mountainWoods.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The urban fabric, built (design meeting 2 of 0.2.4, D2-2).
@@ -127,6 +128,7 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
     return null
   }
   const { track } = site
+  const roofline = GFX.mountainstops && GFX.stationKit ? yoshinoRoofline(track) : null
   const tall = site.tall ?? GFX.fabricTall
   const energyTable = tall ? FABRIC_NIGHT_ENERGY_TALL : FABRIC_NIGHT_ENERGY_D2
   const road = mountainRoadPath(track)
@@ -187,7 +189,7 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
     const mesh = new THREE.InstancedMesh(geo, material, total)
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(total * 3), 3)
     boxes.forEach((box, i) => {
-      const h = box.height + FABRIC.sink
+      const h = (!box.podium && roofline ? roofline(box.lot.t, box.height) : box.height) + FABRIC.sink
       dummy.position.set(box.x, box.groundY - FABRIC.sink + h / 2, box.z)
       dummy.rotation.set(0, box.yaw, 0)
       // Local x across the track (depth), local z along it (frontage): the faces that look at the rails are ±x, sized by the frontage.
@@ -200,9 +202,10 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
     })
     // After every box of the pool, so the boxes keep their indices; each in its lot's colour, green marked.
     poolBalconies.forEach((bal, k) => {
-      dummy.position.set(bal.x, bal.y0 + bal.height / 2, bal.z)
+      const height = roofline ? bal.height - (bal.lot.height - roofline(bal.lot.t, bal.lot.height)) : bal.height
+      dummy.position.set(bal.x, bal.y0 + height / 2, bal.z)
       dummy.rotation.set(0, bal.yaw, 0)
-      dummy.scale.set(bal.depth, bal.height, bal.width)
+      dummy.scale.set(bal.depth, height, bal.width)
       dummy.updateMatrix()
       mesh.setMatrixAt(boxes.length + k, dummy.matrix)
       const [r, g, b] = fabricInstanceColor(bal.lot.row, fabricNightEnergy(bal.lot, track, energyTable, plan.night?.[bal.lot.index]), false)

@@ -112,6 +112,7 @@ import { ScreenWakeLock } from '../boot/wakeLock'
 import { FrameLoop } from '../boot/frameLoop'
 import { SEASONS, WEATHERS } from './Seasons'
 import { CAMERA_MODES, showaYaw } from './cameraModes'
+import { orbitProgress, TunnelCamera, TunnelCull } from './tunnelCamera'
 import { CrossingCinema, crossingFov, type CinemaState } from './crossingCinema'
 import { getCinemaMode } from './cinemaSettings'
 import { SCHEDULE_LEVELS } from './Schedule'
@@ -331,15 +332,12 @@ export class Game {
   private lastWindAudioLevel = -1
   private lastShoreAudioLevel = -1
   private lastTunnelAudioF = -1
-  /** 0 = open air, 1 = inside the Shibuya tunnel — recomputed each frame from the cab's position. */
+  /** 0 = open air, 1 = inside the Dōtonbori tunnel — recomputed each frame from the cab's position. */
   private tunnelF = 0
   /**
    * The same factor at the EYE — what the picture (light, fog, far plane,
-   * rain curtain) reads. Only the platform view tells them apart: its camera
-   * stands on a platform while the train may be anywhere, and with the
-   * train's own factor the open-air platform at Otaru went tunnel-dark and
-   * lost its rain for the 370 units the train spends underground on its way
-   * there. Sound and everything aboard the train keep `tunnelF`.
+   * rain curtain) and acoustics read. The exterior lens can trail the cab
+   * by a whole consist. A fixed platform camera stays in the open air.
    */
   private viewTunnelF = 0
   private wasInTunnel = false
@@ -724,6 +722,7 @@ export class Game {
     // …and the station shells' LOD, by projected size, for whichever camera is
     // about to draw — the loop, a paused frame, the capture harness alike.
     this.scene.onBeforeRender = (renderer, _s, camera) => {
+      this.tunnelCull?.beforeRender(this.track, this.cameraMode === 'cab' && camera === this.camera, this.presentedProgress())
       this.driverVisibility?.beforeRender(this.cameraMode === 'cab' && camera === this.camera ? camera : null)
       drawDistance.beforeRender(camera)
       this.scenery.beforeRender(camera) // D2-3: groves past the fog (Scenery.beforeRender)
@@ -1021,6 +1020,7 @@ export class Game {
     // setCameraMode below is the scene's first render, and a pool answered inside its own first draw is
     // held out of that draw — the first picture of the game came out without towers, fabric or houses.
     prepareFacadeStatic(this.scene, this.renderer)
+    if (GFX.bore) this.tunnelCull = new TunnelCull(this.scene)
     this.setCameraMode(this.cameraMode)
     this.onResize()
     this.updateCameraFromTrain()
@@ -3049,6 +3049,8 @@ export class Game {
   private readonly camTangent = new THREE.Vector3()
   private readonly camNormal = new THREE.Vector3()
   private readonly camEye = new THREE.Vector3()
+  private readonly tunnelCamera = new TunnelCamera()
+  private tunnelCull?: TunnelCull
   private readonly camAim = new THREE.Vector3()
   private readonly camMat = new THREE.Matrix4()
   private readonly camQuatBase = new THREE.Quaternion()
@@ -3142,6 +3144,7 @@ export class Game {
       const front = THREE.MathUtils.smoothstep(Math.sin(yaw), 0.79, 0.99)
       const low = 1 - THREE.MathUtils.smoothstep(this.extPitch, EXT_PITCH_MIN, 0.42)
       focus.addScaledVector(tangent, front * low * CAB_OFFSET)
+      if (GFX.bore) this.tunnelCamera.blend(this.track, t, yaw, this.extPitch, eye, focus)
       this.camMat.lookAt(eye, focus, WORLD_UP)
       this.camera.position.copy(eye)
       this.camera.quaternion.setFromRotationMatrix(this.camMat)
@@ -3825,12 +3828,13 @@ export class Game {
       if (this.cinema.playing) audio.setCrossingView(true, d, this.train.speedKmh)
     }
     this.tunnelF = this.track.tunnelAmountAt(drawnT + CAB_OFFSET / trackLen)
-    // Where the eye is on the ring: aboard (or orbiting) the train, except in
-    // the platform view, whose camera stands at its station's mark.
+    // The lens and the air it hears cross a portal together.
     const viewT = this.cameraMode === 'platform'
       ? this.track.markerFor(this.platformStation).tFraction
-      : drawnT + CAB_OFFSET / trackLen
-    this.viewTunnelF = this.cameraMode === 'platform' ? this.track.tunnelAmountAt(viewT) : this.tunnelF
+      : this.cameraMode === 'exterior' && GFX.bore
+        ? orbitProgress(this.track, drawnT, this.extYaw)
+        : drawnT + CAB_OFFSET / trackLen
+    this.viewTunnelF = this.cameraMode === 'cab' ? this.tunnelF : this.track.tunnelAmountAt(viewT)
     const inTunnel = this.tunnelF > 0.5
     if (inTunnel !== this.wasInTunnel) {
       this.wasInTunnel = inTunnel
