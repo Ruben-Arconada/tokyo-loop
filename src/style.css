@@ -484,7 +484,7 @@ canvas.game-canvas {
 /* Door button — the conductor half of the game. A glass chip like its row
    mates while idle, waking into a real pulsing control whenever a door
    action is available. Fixed min-width so the label swaps don't make the
-   whole bottom row jitter — sized for the LONGEST label («◀ CERRAR YA»
+   whole bottom row jitter — sized for the LONGEST label («◀ END EARLY»
    measures 127px here), which is why it is wider than «PUERTAS» needs; the
    old 96px had quietly stopped covering «CERRANDO…» (122px). One line
    always: a wrapped label would grow the row. */
@@ -1379,7 +1379,7 @@ html.cctv-legacy body.cctv-look .game-canvas {
      the lever's 64px to its right. Doors + speed + notch asked for ~261px
      even before the door label grew, which only a 390px phone could give — at
      375 the notch chip ran into the rail, at 320 the row left the screen. It
-     is tightened here (259px at its widest: 112 is «◀ CERRAR YA» at this
+     is tightened here (259px at its widest: 112 is «◀ END EARLY» at this
      size) and sheds its two least-needed pieces further down, so it always
      ends short of the lever. */
   .hud-bottom { gap: 6px; }

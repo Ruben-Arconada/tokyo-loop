@@ -245,12 +245,18 @@ export interface SeasonReference {
  * tunnel-portals, woodland-yoshino, city-buildings-business,
  * city-buildings-green, city-fabric-business, ground-plane and embankment.
  * The last two include the terrain occupancy below the lower roofline.
+ *
+ * 2026-12-14, 0.3.8. Two clean loads per quality. Added 24 local views
+ * and JL15's river and avenue (the tram is dynamic). Six relocated street
+ * scenes, Inari's stone foxes and sightline reservations change neighbouring
+ * lots, signs, planting and ground occupancy. With ?places=off all eight
+ * hashes reproduce 170bce1. No change to platform positions or track.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '4b2d11de', structural: '4d09b1ea' },
-  summer: { semantic: '5271410a', structural: 'ebe44b86' },
-  autumn: { semantic: '812fe784', structural: 'ab79d819' },
-  winter: { semantic: '67428f5b', structural: 'e8a4234f' },
+  spring: { semantic: '30eb1ad8', structural: 'daa6e7fc' },
+  summer: { semantic: 'b1fe045d', structural: '5d573f31' },
+  autumn: { semantic: '0c4cbd8a', structural: '28a115de' },
+  winter: { semantic: '903c4906', structural: 'e28f0f47' },
 }
 
 // ————————————————————————————————————————————————————————————————

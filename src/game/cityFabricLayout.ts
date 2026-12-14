@@ -1,3 +1,4 @@
+import { GFX } from './gfxFlags.ts'
 // ————————————————————————————————————————————————————————————————
 // The urban fabric's plan, as numbers (design meeting 2 of 0.2.4, D2-2).
 //
@@ -733,6 +734,15 @@ export function obstaclesOverlap(a: FabricObstacle, b: FabricObstacle, air = 0):
     if (maxA < minB || maxB < minA) return false
   }
   return true
+}
+
+// A small monument needs a clear apron whichever side faces the approach.
+// Preserve the full oriented footprint for long halls and their platforms.
+function blocksLandmark(box: FabricObstacle, landmark: FabricObstacle): boolean {
+  if (obstaclesOverlap(box, landmark, FABRIC.obstacleAir)) return true
+  const { x, z, w, d } = landmark
+  if (!GFX.places || Math.max(w, d) > 1.5 * Math.min(w, d)) return false
+  return segmentHitsBox(x, z, x, z, box, Math.hypot(w, d) / 2 + FABRIC.obstacleAir)
 }
 
 /** Does the plan segment a→b pass through the box (grown by `air`)? Slab test in the box's own frame. */
@@ -1592,7 +1602,7 @@ export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => n
     }
     if (world.shells?.propBlocked(x, z, halfDiag)) return { why: 'shell' }
     if (world.towers?.some((o) => obstaclesOverlap(box, o, FABRIC.obstacleAir))) return { why: 'tower' }
-    if (world.landmarks?.some((o) => obstaclesOverlap(box, o, FABRIC.obstacleAir))) return { why: 'landmark' }
+    if (world.landmarks?.some((o) => blocksLandmark(box, o))) return { why: 'landmark' }
     // The ground under every corner and the centre: the base goes under the lowest.
     let gMin = Infinity
     let gMax = -Infinity
@@ -1697,7 +1707,7 @@ export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => n
     }
     if (world.shells?.propBlocked(pb.x, pb.z, halfDiag)) return refuse('shell')
     if (world.towers?.some((o) => obstaclesOverlap(box, o, FABRIC.obstacleAir))) return refuse('tower')
-    if (world.landmarks?.some((o) => obstaclesOverlap(box, o, FABRIC.obstacleAir))) return refuse('landmark')
+    if (world.landmarks?.some((o) => blocksLandmark(box, o))) return refuse('landmark')
     const g = podiumGround(track, lot, box, world.groundAt)
     if (g.max - g.min > FABRIC.maxGroundStep) return refuse('ground')
     if (sight.blocked(box, sA - 20, sB + 20)) return refuse('sight')

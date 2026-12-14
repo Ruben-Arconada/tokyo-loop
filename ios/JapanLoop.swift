@@ -18,6 +18,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate, WKNavigationDeleg
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         RideHaptics.install(in: config)
+        #if JAPAN_LOOP_GAME_CENTER
+        LoopGameCenter.install(in: config)
+        #endif
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         web.scrollView.contentInsetAdjustmentBehavior = .never
@@ -31,7 +34,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate, WKNavigationDeleg
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
-                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+                 decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void) {
         let url = action.request.url
         let allowed: Bool
         if webView == game {

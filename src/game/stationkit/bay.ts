@@ -1,3 +1,4 @@
+import { GFX } from '../gfxFlags.ts'
 import {
   addBench,
   addClock,
@@ -646,8 +647,9 @@ const enoshima: StationKitRecipe = {
 export const family: StationKitFamilyModule = {
   family: 'bay',
   recipes: {
-    kamakura,
+    // The two low sheds share a silhouette. Only their town-facing side differs.
+    kamakura: GFX.places ? kobe : kamakura,
     enoshima,
-    kobe,
+    kobe: GFX.places ? kamakura : kobe,
   },
 }

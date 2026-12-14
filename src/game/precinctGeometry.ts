@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { GeometryBatch, type ArtPieceFx } from './ArtKit.ts'
+import { GFX } from './gfxFlags.ts'
 import type { Precinct } from './landmarkLayout.ts'
 
 const copper = 0x455158,
@@ -164,7 +165,9 @@ export function precinctGeometry(p: Precinct, frame: THREE.Matrix4) {
     } else {
       bar(0, 0.793, 0.129, 0.215, 0.12, gold)
       bar(0, 0.793, 0.113, 0.2, 0.127, dark)
-      for (const t of [0.75, 0.8, 0.85]) box(0, base + t * h, z - 0.064 * h, 0.03 * h, 0.027 * h, 0.013 * h, gold)
+      // The first plaque hides the tiny gold lettering on the five behind it.
+      if (!GFX.places || p.name !== 'gates' || z < -9)
+        for (const t of [0.75, 0.8, 0.85]) box(0, base + t * h, z - 0.064 * h, 0.03 * h, 0.027 * h, 0.013 * h, gold)
       for (const s of [-1, 1]) {
         bar(s * 0.436, 0.029, 0.151, 0.059, 0.155, stone)
         bar(s * 0.4, 0.858, 0.139, 0.047, 0.145, 0x442622)
@@ -293,6 +296,17 @@ export function precinctGeometry(p: Precinct, frame: THREE.Matrix4) {
       if (fine)
         for (const s of [-1, 1]) {
           light(s * 3.08, 0.22, -11.27, 2.33)
+          if (GFX.places) {
+            // Inari's seated stone messengers, wearing red bibs.
+            const x = s * 2.1
+            box(x, 0.48, -12.14, 1, 0.68, 1.24, stone, snow)
+            box(x, 1.27, -12.14, 0.54, 1, 0.62, 0xb4afa0)
+            box(x, 1.49, -12.44, 0.52, 0.46, 0.1, lacquer)
+            box(x, 1.95, -12.26, 0.68, 0.54, 0.64, 0xbab5a8, snow)
+            box(x, 1.86, -12.63, 0.37, 0.22, 0.35, 0xaaa79c)
+            for (const ear of [-1, 1]) solid(crown, x + ear * 0.23, 2.31, -12.29, 0.28, 0.44, 0.31, stone)
+            box(x + s * 0.37, 1.19, -11.93, 0.24, 0.89, 0.38, stone, undefined, -s * 0.5)
+          }
           azaleas(s * 3.79, 0, -6.14, 0.86)
           for (let i = 0; i < 3; i++) {
             const x = s * 2.34,

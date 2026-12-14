@@ -35,7 +35,7 @@ export const es: Messages = {
 
   'door.idle': 'PUERTAS',
   'door.can-open': '▶ ABRIR',
-  'door.boarding': '◀ CERRAR YA',
+  'door.boarding': '◀ FORZAR',
   'door.can-close': '◀ CERRAR',
   'door.closing': 'CERRANDO…',
 
@@ -128,7 +128,7 @@ export const es: Messages = {
   'coach.brake': 'Frena con {notch}',
   'coach.creep': 'Avanza despacio',
   'coach.open': 'Abre las puertas',
-  'coach.wait': 'Espera al embarque',
+  'coach.wait': 'Espera a que suban',
   'coach.close': 'Cierra las puertas',
   'howto.goal.label': 'Objetivo:',
   'howto.goal': 'detén el tren justo en el andén de cada estación.',
@@ -208,6 +208,8 @@ export const es: Messages = {
   'stop.ok': 'Parada correcta',
   'stop.overshot': 'Te has pasado el andén…',
   'stop.undershot': 'Te has quedado corto…',
+  'stop.short': '{distance} m antes',
+  'stop.past': '{distance} m de más',
   'stop.verdict': '{station} — {verdict}',
   'stop.missed': '{station} — sin parada, seguimos hasta la próxima',
 

@@ -37,7 +37,7 @@ export const en = {
   // The door button names what a press does NOW (see DOOR_LABEL_KEYS in UI.ts).
   'door.idle': 'DOORS',
   'door.can-open': '▶ OPEN',
-  'door.boarding': '◀ CLOSE NOW',
+  'door.boarding': '◀ END EARLY',
   'door.can-close': '◀ CLOSE',
   'door.closing': 'CLOSING…',
 
@@ -217,6 +217,8 @@ export const en = {
   'stop.ok': 'Decent stop',
   'stop.overshot': 'You overshot the platform…',
   'stop.undershot': 'You stopped short…',
+  'stop.short': '{distance} m short',
+  'stop.past': '{distance} m past',
   'stop.verdict': '{station} — {verdict}',
   'stop.missed': '{station} — no stop, carrying on to the next one',
 

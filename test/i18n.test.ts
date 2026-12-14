@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   resolveLocale,
+  stopOffset,
   interpolate,
   t,
   tn,
@@ -111,7 +112,7 @@ test('the tester catalogues obey the same two rules', () => {
 test('t() speaks the active language and follows a switch', () => {
   setLocale('es')
   assert.equal(getLocale(), 'es')
-  assert.equal(t('door.boarding'), '◀ CERRAR YA')
+  assert.equal(t('door.boarding'), '◀ FORZAR')
   assert.equal(t('hud.onboard', { n: 264 }), 'A BORDO 264')
   setLocale('ja')
   assert.equal(t('season.spring'), '春')
@@ -220,4 +221,20 @@ test('the frame-time headline kept its Spanish wording, and follows the language
   assert.match(perfHeadline(log), / fps average · p95 /)
   setLocale('ja')
   assert.match(perfHeadline(log), /^\d+:\d\d · 平均 /)
+})
+
+test('a stop shows how far to adjust next time in the active language, without signed zero', () => {
+  const prev = getLocale()
+  try {
+    setLocale('es')
+    assert.equal(stopOffset(-0.74), '0,74 m antes')
+    assert.equal(stopOffset(2.526), '2,53 m de más')
+    assert.equal(stopOffset(-0.004), '0 m')
+    setLocale('en')
+    assert.equal(stopOffset(-1), '1.00 m short')
+    setLocale('ja')
+    assert.equal(stopOffset(1.02), '1.02 m超過')
+  } finally {
+    setLocale(prev)
+  }
 })

@@ -204,3 +204,12 @@ export function tn(key: PluralKey, n: number, vars?: Vars): string {
   const chosen = (Object.prototype.hasOwnProperty.call(en, exact) ? exact : `${key}.other`) as MessageKey
   return t(chosen, { ...vars, n })
 }
+
+/** The train's signed error is positive beyond the stop marker. Show the
+ * same centimetre resolution as the passport, including at the loop seam. */
+export function stopOffset(error: number): string {
+  const cm = Math.round(Math.abs(error) * 100)
+  if (cm === 0) return '0 m'
+  const distance = (cm / 100).toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return t(error < 0 ? 'stop.short' : 'stop.past', { distance })
+}

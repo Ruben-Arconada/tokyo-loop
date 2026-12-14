@@ -1,4 +1,5 @@
 import { passport } from './passport'
+import { precisionService } from './gameCenter'
 import { readSkyClock, saveSkyClock } from './skyClock'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -61,6 +62,9 @@ import { NAGOYA, SHOPS } from './nagoyaLayout'
 import { TakayamaGrove } from './TakayamaGrove'
 import { TempleSites } from './TempleSites'
 import { MountainStops, mountainObstacles } from './MountainStops'
+import { Hiroshima } from './Hiroshima'
+import { reservePlaces } from './placePlots'
+import { LocalViews } from './LocalViews'
 import { NEIGHBOUR_LIMIT } from './matsuriStreet'
 import { STALLS, TAKAYAMA } from './matsuriLayout'
 import { artPlatformObstacles } from './artStations'
@@ -122,6 +126,7 @@ import { isTesterMode } from '../tester'
 import { Trackside } from './Trackside'
 import { frameDrivesAmbient, melodyStartsAfterChime } from './pauseAudio'
 import { playerSceneChange } from './probeGuard'
+import { CHECK_SPEED, RideCheck, type CheckViewer } from './rideCheck'
 import { skipRefreshesScore } from './skipScore'
 import { startsNewLap } from './lapResults'
 
@@ -288,6 +293,8 @@ export class Game {
   private readonly takayamaGrove: TakayamaGrove | null
   private readonly templeSites: TempleSites | null
   private readonly mountainStops: MountainStops | null
+  private readonly hiroshima?: Hiroshima
+  private readonly localViews?: LocalViews
   private readonly traffic: RoadTraffic | null
   private neighbourhoodTime = 0
   /**
@@ -377,6 +384,7 @@ export class Game {
   private readonly coach: DriveCoach
   private clock = new THREE.Clock()
   private started = false
+  private rideCheck?: RideCheck
   /** Whether the WebGL animation loop is actually spinning (false = single static frame, no rAF). */
   private running = false
   /**
@@ -584,6 +592,7 @@ export class Game {
         this.handleArrivingAnnounce(idx)
       },
       onStopped: (idx, result) => {
+        if (this.rideCheck) return
         // Nobody moves yet — the stop only PLANS the transfer. People walk
         // through the doors while they are open (see updateTransfer), so
         // closing early really does leave them behind.
@@ -619,6 +628,8 @@ export class Game {
         // two different skills and conflating them hides which one you failed.
         const beforeTime = this.score
         const delay = this.schedule.arrive(idx, this.train.boardingSeconds)
+        if (driving) precisionService.stop(idx, result, delay, this.schedule.level, this.train.railCondition)
+        else precisionService.interrupt()
         if (delay <= ON_TIME_TOLERANCE) {
           this.score += ON_TIME_POINTS
         } else if (delay > LATE_TOLERANCE) {
@@ -628,7 +639,9 @@ export class Game {
         this.ui.showPunctualityToast(delay, this.score - beforeTime)
       },
       onMissed: (idx) => {
+        if (this.rideCheck) return
         passport.interrupt()
+        precisionService.interrupt()
         perfMark('missed')
         // The train moves its target on as this returns; the timetable goes
         // with it, or the chip spends the whole next segment measuring
@@ -667,6 +680,7 @@ export class Game {
     // must keep clear of. StationKit fuses these same records further down.
     const kitRecords = recordStationKit(this.track, kitPlan, GFX.boardingMarks)
     this.shells = ShellClearance.fromRecords(this.track, kitRecords)
+    if (GFX.stationKit && GFX.places) this.shells = reservePlaces(this.track, this.shells)
     this.city = new City(this.scene, this.track, kitPlan, this.shells)
     // A board painted on the move (a train that never dwells) is uploaded at once, not on the frame it enters the view.
     this.city.useSignUploader(this.renderer)
@@ -734,6 +748,8 @@ export class Game {
       this.takayamaGrove?.beforeRender(camera, height, this.neighbourhoodTime)
       this.templeSites?.beforeRender(camera, height)
       this.mountainStops?.beforeRender(camera, height)
+      this.hiroshima?.beforeRender(camera, height, this.neighbourhoodTime)
+      this.localViews?.beforeRender(camera, height)
       this.passingTrack?.beforeRender(camera)
       this.traffic?.beforeRender(camera, this.neighbourhoodTime)
       if (this.festival) {
@@ -761,6 +777,8 @@ export class Game {
     this.traffic = this.scenery.crossing
       ? new RoadTraffic(places, this.scene, this.track, levelCrossingT(this.track), this.scenery.crossing) : null
     this.mountainStops = GFX.stationKit && GFX.mountainstops ? new MountainStops(places, this.track, this.city.towerFootprints) : null
+    if (GFX.stationKit && GFX.places) this.hiroshima = new Hiroshima(places, this.track)
+    if (GFX.stationKit && GFX.places) this.localViews = new LocalViews(places, this.track)
     if (this.parallel) {
       this.oncoming = this.consist.returnService(this.scene, this.parallel)
       this.passingTrack = new PassingTrack(places, this.parallel, this.ballastMat, this.sleeperMat, this.sleeperArcs[0].geometry)
@@ -828,6 +846,8 @@ export class Game {
         this.coach.replay()
       },
       onStart: (origin) => this.start(FORCE_CANONICAL ? 0 : origin),
+      onCheckStart: view => this.startRideCheck(view),
+      onCheckCancel: () => this.endRideCheck(false),
       onPauseToggle: (p) => this.setPaused(p),
       onTimeScaleChange: (pace) => this.byPlayer(() => {
         if (pace) this.skyClock.pace = pace
@@ -862,6 +882,7 @@ export class Game {
       },
       onVoiceChange: () => this.prepareVoices(),
       onScheduleLevelSet: (level) => {
+        if (level !== 'normal') precisionService.interrupt()
         this.schedule.setLevel(level, this.track, MAX_SPEED_KMH * SPEED_SCALE)
         writePref(SCHEDULE_KEY, level)
         this.ui.setScheduleLevel(level)
@@ -952,6 +973,7 @@ export class Game {
     // from being interrupted by the screen locking in the first place.
     const onHidden = () => {
       audio.setBackgrounded(true)
+      this.endRideCheck(false)
       if (this.started) this.ui.openPauseMenu()
     }
     const onShown = () => {
@@ -986,6 +1008,7 @@ export class Game {
       e.preventDefault()
       this.contextLost = true
       this.contextLosses++
+      this.endRideCheck(false)
       if (this.started) this.ui.openPauseMenu()
       graphicsLost()
     })
@@ -1196,6 +1219,54 @@ export class Game {
     this.ui.setPerfState(this.perf.recording, perfHeadline(this.perf), this.perf.frames > 0 || PerfLog.hasStored())
   }
 
+  // A fixed tour from the title, never an existing drive. The start modal
+  // stays in the keyboard stack and 'started' stays false throughout. The
+  // result screen returns via a fresh launch, like starting a new service.
+  private startRideCheck(view: CheckViewer) {
+    if (this.started || this.rideCheck || this.fatal || this.contextLost || document.hidden) return view.done(null)
+    const canvas = this.renderer.domElement
+    this.rideCheck = new RideCheck(view, canvas.width, canvas.height)
+    this.timeScale = 0
+    this.dayNight.timeOfDay = NOON_PROBE_SCENE.hour
+    this.weatherAuto = false
+    this.season = NOON_PROBE_SCENE.season
+    this.weather = NOON_PROBE_SCENE.weather
+    // A previous rainy drive can leave the rail wet after the sky clears.
+    this.wetness = this.wetLingerSeconds = 0
+    this.applyAtmosphere()
+    this.dayNight.overcast = this.dayNight.overcastGoal
+    try { audio.unlock() } catch { /* as on boarding, silent play is supported */ }
+    this.placeRideCheck(this.rideCheck)
+    this.clock.start()
+    this.setRunning(true)
+  }
+
+  private placeRideCheck(check: RideCheck) {
+    const { station, from, exterior } = check.leg
+    audio.clearStationCall()
+    this.train.jumpToApproach(station, from)
+    this.train.prevSpeedKmh = this.train.speedKmh = CHECK_SPEED
+    this.physicsAccumulator = 0
+    this.ride.reset()
+    this.service?.reset()
+    this.oncoming?.setVisible(false)
+    this.driver.gestures.reset()
+    this.schedule.resync(station, from)
+    this.applyRailCondition(station)
+    this.applyCamera(exterior ? 'exterior' : 'cab', true)
+    this.prepareVoices()
+    check.showProgress()
+  }
+
+  private endRideCheck(complete: boolean) {
+    const check = this.rideCheck
+    if (!check) return
+    this.rideCheck = undefined
+    this.setRunning(false)
+    audio.setGamePaused(true)
+    check.viewer.done(complete ? check.report(this.muted) : null)
+  }
+
   private start(origin: number) {
     if (this.started) return
     this.train.departFrom(origin)
@@ -1209,6 +1280,7 @@ export class Game {
     this.driver.gestures.reset()
     this.applyRailCondition(this.train.targetStationIndex)
     this.schedule.reset(this.train.targetStationIndex)
+    precisionService.start(this.train.originStationIndex, this.schedule.level, this.train.railCondition)
     this.updateCameraFromTrain()
     // A phone with no usable Web Audio must still be drivable. unlock() creates
     // the AudioContext, and if that threw it did so AFTER the UI had hidden the
@@ -1351,6 +1423,8 @@ export class Game {
     this.scenery.setSeason(this.season)
     this.takayamaGrove?.setSeason(this.season)
     this.mountainStops?.setSeason(this.season)
+    this.hiroshima?.setSeason(this.season)
+    this.localViews?.setSeason(this.season)
     this.scenery.setWeather(this.weather)
     this.city.setSeason(this.season)
     this.artPass021.setSeason(this.season)
@@ -1698,6 +1772,7 @@ export class Game {
       return
     }
     this.schedule.setRailCondition(cond)
+    if (cond !== 'dry') precisionService.interrupt()
     const kmh = this.syncRailAdvisory(newTarget ?? this.train.targetStationIndex)
     if (cond !== 'dry' && !this.railTipShown && this.started && !this.probe) {
       this.railTipShown = true
@@ -1806,6 +1881,7 @@ export class Game {
     this.cancelCinema()
     audio.clearStationCall()
     passport.interrupt()
+    precisionService.interrupt()
     // Do not carry a braking instruction across a jump. Probe teleports
     // must not consume the first-run guide on behalf of the player.
     this.coach.finish(announce)
@@ -3646,6 +3722,14 @@ export class Game {
     // The raw interval is what the player felt; the clamped one is what the
     // simulation is allowed to swallow. The recorder wants the former.
     const rawDt = this.clock.getDelta()
+    if (this.rideCheck) {
+      const check = this.rideCheck
+      const canvas = this.renderer.domElement
+      if (canvas.width !== check.width || canvas.height !== check.height) return this.endRideCheck(false)
+      const action = check.sample(rawDt * 1000, this.train.distanceToTarget)
+      if (action === 'finish') return this.endRideCheck(true)
+      if (action === 'advance') this.placeRideCheck(check)
+    }
     const frameDt = Math.min(rawDt, MAX_FRAME_DT)
     // Train physics (position/speed integration, stop detection, scoring)
     // runs in FIXED steps via an accumulator — decoupled from the render

@@ -1,3 +1,4 @@
+import { STATIONS } from '../../data/stations.ts'
 import {
   addBench,
   addClock,
@@ -1333,18 +1334,27 @@ function shinsekaiFar(b: KitBuilder, p: StationKitParams) {
 /** The rear railing opens along a building's platform face (nothing to open for one past the platform start). */
 const openingFor = (house: readonly [number, number, number, number]) => [house[2] - 0.6, house[3] + 0.6] as const
 
+// Keep the physical roof and all its fixture anchors. Only the buildings,
+// windows and street beyond the end of the platform follow the sign.
+const localScenes = {
+  himeji: { style: HIMEJI.canopy, opening: openingFor(HIMEJI_HOUSE), house: himejiHouse, vignette: himejiVignette, far: himejiFar },
+  yokohama: { style: YOKOHAMA.canopy, opening: openingFor(YOKOHAMA_HOUSE), house: yokohamaHouse, vignette: yokohamaVignette, far: yokohamaFar },
+  otaru: { style: OTARU.canopy, opening: [8.4, 29.6], house: otaruHouse, vignette: otaruVignette, far: otaruFar },
+  shinsekai: { style: SHINSEKAI.canopy, opening: openingFor(SHINSEKAI_HOUSE), house: shinsekaiHouse, vignette: shinsekaiVignette, far: shinsekaiFar },
+} as const
+
+function localTerminal(canopy: Canopy, site: keyof typeof localScenes) {
+  const identity = STATIONS.find(s => s.id === site)?.placeId
+  const scene = GFX.places && identity && Object.hasOwn(localScenes, identity)
+    ? localScenes[identity as keyof typeof localScenes] : localScenes[site]
+  return terminalRecipe({ canopy, ...scene })
+}
+
 export const family: StationKitFamilyModule = {
   family: 'terminal',
   recipes: {
     tokyo,
-    yokohama: terminalRecipe({
-      canopy: PORTAL,
-      style: YOKOHAMA.canopy,
-      opening: openingFor(YOKOHAMA_HOUSE),
-      house: yokohamaHouse,
-      vignette: yokohamaVignette,
-      far: yokohamaFar,
-    }),
+    yokohama: localTerminal(PORTAL, 'yokohama'),
     sendai: terminalRecipe({
       canopy: BUTTERFLY,
       style: SENDAI.canopy,
@@ -1353,14 +1363,7 @@ export const family: StationKitFamilyModule = {
       vignette: sendaiVignette,
       far: sendaiFar,
     }),
-    otaru: terminalRecipe({
-      canopy: TRUSS,
-      style: OTARU.canopy,
-      opening: [8.4, 29.6],
-      house: otaruHouse,
-      vignette: otaruVignette,
-      far: otaruFar,
-    }),
+    otaru: localTerminal(TRUSS, 'otaru'),
     shizuoka: terminalRecipe({
       canopy: PORTAL,
       style: SHIZUOKA.canopy,
@@ -1377,22 +1380,8 @@ export const family: StationKitFamilyModule = {
       vignette: kawasakiVignette,
       far: kawasakiFar,
     }),
-    himeji: terminalRecipe({
-      canopy: BUTTERFLY,
-      style: HIMEJI.canopy,
-      opening: openingFor(HIMEJI_HOUSE),
-      house: himejiHouse,
-      vignette: himejiVignette,
-      far: himejiFar,
-    }),
-    shinsekai: terminalRecipe({
-      canopy: PORTAL,
-      style: SHINSEKAI.canopy,
-      opening: openingFor(SHINSEKAI_HOUSE),
-      house: shinsekaiHouse,
-      vignette: shinsekaiVignette,
-      far: shinsekaiFar,
-    }),
+    himeji: localTerminal(BUTTERFLY, 'himeji'),
+    shinsekai: localTerminal(PORTAL, 'shinsekai'),
     ginza: terminalRecipe({
       canopy: BUTTERFLY,
       style: GINZA.canopy,

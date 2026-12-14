@@ -1,6 +1,8 @@
 import { isSkyPace, type SkyPace } from '../game/skyClock'
 import { railIcon } from './railIcon'
 import { createPassport, passportLabel, milestoneMessage } from './passport'
+import { checkTitle, rideCheckDialog } from './rideCheck'
+import type { CheckViewer } from '../game/rideCheck'
 import { STATIONS, nextStationIndex, type StationDef } from '../data/stations'
 import { departureIndex, rememberDeparture } from '../game/departure'
 import type { StopResult } from '../game/Train'
@@ -21,7 +23,7 @@ import type { DayPhase } from '../game/DayNightCycle'
 import { DoorTapGuard, doorPhaseActionable, type DoorPhase } from './doorButton'
 import { ToastStack } from './toastStack'
 import { scoreChange } from './scoreChange'
-import { t, tn, getLocale, setLocale, onLocaleChange, isLocale, LOCALES, LANGUAGE_HEADING, type MessageKey } from '../i18n'
+import { t, tn, stopOffset, getLocale, setLocale, onLocaleChange, isLocale, LOCALES, LANGUAGE_HEADING, type MessageKey } from '../i18n'
 import { tt, type TesterKey } from '../i18n/tester'
 import { isTesterMode } from '../tester'
 import { GFX } from '../game/gfxFlags'
@@ -39,6 +41,8 @@ import THREE_LICENSE from '../../node_modules/three/LICENSE?raw'
 
 export interface UICallbacks {
   onStart: (origin: number) => void
+  onCheckStart: (view: CheckViewer) => void
+  onCheckCancel: () => void
   onReplayCoach?: () => void
   onPauseToggle: (paused: boolean) => void
   onTimeScaleChange: (pace: SkyPace | null) => void
@@ -89,7 +93,7 @@ export type { DoorPhase }
 // it still shows how far the boarding has got.
 //
 // The words themselves are `door.<phase>` in the catalogue: «PUERTAS», «▶
-// ABRIR», «◀ CERRAR YA», «◀ CERRAR», «CERRANDO…» in the language they were
+// ABRIR», «◀ FORZAR», «◀ CERRAR», «CERRANDO…» in the language they were
 // first written in.
 function doorLabel(phase: DoorPhase): string {
   return t(`door.${phase}`)
@@ -422,6 +426,13 @@ export class UI {
     // gesture because it unlocks the audio — and focus is left where it is, so
     // a touch screen does not open with a focus ring on the button.
     this.setModalOpen(this.startOverlay, true, () => {}, false)
+    if (new URLSearchParams(location.search).get('ridecheck') === '1') {
+      // Only offer the tour. Audio and motion wait for a real tap.
+      const url = new URL(location.href)
+      url.searchParams.delete('ridecheck')
+      try { history.replaceState(history.state, '', url) } catch { /* embedded web view */ }
+      this.showRideCheck()
+    }
 
     // One listener for every dialog: Escape dismisses, Tab cannot walk out
     // behind the card. Registered in CAPTURE so it wins before the driving
@@ -1698,10 +1709,30 @@ export class UI {
       this.setModalOpen(el, false, close)
       el.remove()
     }
+    if (!this.startOverlay.classList.contains('hidden')) {
+      const link = document.createElement('button')
+      link.className = 'rc-link'
+      link.textContent = checkTitle()
+      link.onclick = () => { close(); this.showRideCheck() }
+      el.querySelector('.build-stamp')!.after(link)
+    }
     el.querySelector('.btn-close')!.addEventListener('click', close)
     this.mount.appendChild(el)
     // Appended AFTER mounting: focusing an element outside the document does
     // nothing, and the trap needs to measure real visibility.
+    this.setModalOpen(el, true, close)
+  }
+
+  private showRideCheck() {
+    const { el, close } = rideCheckDialog(view => {
+      this.startOverlay.classList.add('hidden')
+      this.mount.classList.add('rc-tour')
+      this.cb.onCheckStart(view)
+    }, this.cb.onCheckCancel, () => {
+      this.setModalOpen(el, false, close)
+      el.remove()
+    })
+    this.mount.appendChild(el)
     this.setModalOpen(el, true, close)
   }
 
@@ -2063,7 +2094,7 @@ export class UI {
     const points = gained > 0 ? `  +${gained}` : ''
     const verdict = t('stop.verdict', { station: stationName(station), verdict: t(`stop.${result.grade}`) })
     const note = milestone ? milestoneMessage() : stamp ? passportLabel() : ''
-    this.flashToast(`${verdict}${points}${note ? ' · ' + note : ''}`, result.grade)
+    this.flashToast(`${verdict} · ${stopOffset(result.errorUnits)}${points}${note ? ' · ' + note : ''}`, result.grade)
   }
 
   /** The H3 front director narrating the sky: rain starting/stopping only. */

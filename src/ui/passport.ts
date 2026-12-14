@@ -1,5 +1,7 @@
+import { STATION_SEALS } from '../data/stationSeals'
 import { STATIONS, type StationDef } from '../data/stations'
 import { MILESTONES, passport, type Medal } from '../game/passport'
+import { gameCenterBridge, gameCenterResults, perfectStops, precisionService } from '../game/gameCenter'
 import { getLocale, t, type Locale } from '../i18n'
 import './passport.css'
 
@@ -70,45 +72,14 @@ const FRONTISPIECE = `
   <path d="M52 67H120 M124 67H184" stroke="#e76a40" stroke-width="3"/>
 </svg>`
 
-// Railway stamps use the local skyline, not a generic medal icon. Each
-// vignette sits over the station's own place name, which forms its seal.
-const VIEWS = {
-  skyline: 'M2 19H54 M6 18V11H14V18 M17 18V5H26V18 M20 9H23 M20 13H23 M31 18V9H38V18 M41 18V3H49V18 M45 3V1 M44 7H46 M44 11H46',
-  market: 'M3 19H53 M9 18V10H47V18 M5 10L13 5H43L51 10 M14 6V3H42V6 M16 11V18 M24 11V18 M32 11V18 M40 11V18',
-  peaks: 'M3 19H53 M6 17L17 8L24 13 M16 18L29 3H34L49 18 M24 10L30 8L32 11L35 8L39 10',
-  water: 'M3 17Q9 13 16 17T29 17T42 17T55 17 M11 11H43L39 14H15Z M24 10V1L37 9H24 M20 4L14 9H20Z',
-  beach: 'M3 11H53 M9 11L17 4L26 11 M33 11A6 6 0 0 1 45 11 M3 16Q9 12 16 16T29 16T42 16T55 16 M12 20H25 M34 20H44',
-  port: 'M3 18Q9 14 16 18T29 18T42 18T55 18 M21 15Q29 9 23 3H33Q27 9 35 15 M20 3H36 M22 1H34 M25 10H31 M3 13H14V9H18V13 M39 13H44V7H50V13H53',
-  gate: 'M3 19H53 M6 2Q28 6 50 2 M10 6H46 M12 11H44 M19 6L17 19 M37 6L39 19 M28 7V11',
-  tower: 'M4 19H52 M8 18V12H15V18 M40 18V10H47V18 M18 19Q26 12 28 1Q30 12 38 19 M21 12H35 M24 7H32 M22 18L28 14L34 18',
-  grove: 'M4 19H52 M16 18V12 M28 18V8 M40 18V12 M10 14L16 5L22 14Z M21 12L28 1L35 12Z M34 14L40 5L46 14Z',
-} as const
-
-function vignette(station: StationDef): string {
-  switch (station.placeId) {
-    case 'tokyo': return VIEWS.skyline
-    case 'kamakura': return VIEWS.beach
-    case 'kobe': return VIEWS.port
-    case 'fushimi-inari': return VIEWS.gate
-    case 'shizuoka': case 'shirakawa-go': case 'koyasan': return VIEWS.peaks
-    case 'yokohama': case 'otaru': case 'enoshima': return VIEWS.water
-    case 'shinsekai': case 'nagoya': return VIEWS.tower
-  }
-  switch (station.theme.district) {
-    case 'green': return VIEWS.grove
-    case 'shitamachi': return VIEWS.market
-    case 'bay': return VIEWS.water
-    default: return VIEWS.skyline
-  }
-}
-
 function seal(station: StationDef, index: number, copy: BookText): string {
+  const { ink, path } = STATION_SEALS[station.placeId]
   const grade = passport.best(station.placeId)
   const stars = grade === 'perfect' ? '★★★' : grade === 'good' ? '★★' : grade === 'ok' ? '★' : ''
   const code = `JL${String(index + 1).padStart(2, '0')}`
   return `<li class="pp-entry${grade ? ' pp-earned' : ''}">
-    <div class="pp-seal">
-      <svg viewBox="0 0 56 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${vignette(station)}"/></svg>
+    <div class="pp-seal" style="--stamp-ink: ${ink}">
+      <svg viewBox="0 0 72 40" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>
       <span class="pp-kanji" lang="ja">${station.nameJa}</span>
       <span class="pp-code">${code}</span>
     </div>
@@ -129,6 +100,73 @@ function service(copy: BookText): string {
       ${target ? `<p>${target === 3 ? copy.route : copy.streak}</p>` : ''}
       <div class="pp-route">${route}</div>
     </section>`
+}
+
+const PRECISION = {
+  es: {
+    title: 'Precisión de frenada', perfect: 'Paradas perfectas', best: 'Récord local',
+    rule: 'Sal de Nagoya hacia Nishiki con vía seca y horario normal. Llega puntual a las tres paradas. Se suman los centímetros que te falten o te pases de cada marca. Cuanto menos, mejor.',
+  },
+  en: {
+    title: 'Stopping accuracy', perfect: 'Perfect stops', best: 'Local best',
+    rule: 'Start in Nagoya and reach Nishiki on dry rails with a normal timetable. Make all three stops on time. Every centimetre short or past each mark adds to your total. Lower is better.',
+  },
+  ja: {
+    title: '停車精度', perfect: 'ぴったり停車', best: '端末の自己ベスト',
+    rule: '名古屋から錦まで、標準ダイヤで乾いた線路を走り、3駅連続で定時に停車。停止位置の手前でも超えても、ずれた距離を合計します。短いほど好成績です。',
+  },
+}
+
+function precisionCard(): string {
+  const copy = PRECISION[getLocale()]
+  const best = precisionService.bestCm
+  return `<section class="pp-precision">
+    <div><strong>${copy.title}</strong><span>${copy.best} · ${best === undefined ? '—' : best + ' cm'}</span></div>
+    <p>${copy.rule}</p>
+  </section>`
+}
+
+/** Sharing stays absent in Pages, simulators and builds without the native capability. */
+function addGameCenter(el: HTMLElement) {
+  const bridge = gameCenterBridge()
+  if (!bridge) return
+  const copy = {
+    es: {
+      awards: 'Logros', share: 'Compartir resultados',
+      wait: 'Conectando…', done: 'Resultados enviados.', error: 'Game Center no está disponible. Puedes volver a intentarlo.',
+    },
+    en: {
+      awards: 'Achievements', share: 'Share results',
+      wait: 'Connecting…', done: 'Results sent.', error: 'Game Center is unavailable. You can try again later.',
+    },
+    ja: {
+      awards: '達成項目', share: '結果を共有',
+      wait: '接続中…', done: '結果を送信しました。', error: 'Game Centerに接続できません。あとでもう一度お試しください。',
+    },
+  }[getLocale()]
+  const results = gameCenterResults(passport, precisionService)
+  const canShare = results.awards.length > 0 || results.cm !== undefined
+  const panel = document.createElement('section')
+  panel.className = 'pp-game-center'
+  panel.innerHTML = `<div><strong>${copy.awards} · ${results.awards.length}/5</strong></div>
+    <button type="button" data-action="open">Game Center</button>
+    ${canShare ? `<button type="button" data-action="share">${copy.share}</button>` : ''}
+    <div role="status"></div>`
+  const status = panel.querySelector<HTMLElement>('[role="status"]')!
+  const buttons = panel.querySelectorAll('button')
+  buttons.forEach(button => button.addEventListener('click', async () => {
+    buttons.forEach(b => { b.disabled = true })
+    status.textContent = copy.wait
+    try {
+      const state = await bridge.postMessage(button.dataset.action === 'share' ? { action: 'share', ...results } : { action: 'open' })
+      status.textContent = state === 'shared' ? copy.done : ''
+    } catch {
+      status.textContent = copy.error
+    } finally {
+      buttons.forEach(b => { b.disabled = false })
+    }
+  }))
+  el.querySelector('.pp-precision')!.after(panel)
 }
 
 /** Mounted and stacked by UI exactly like About. No independent pause or key handlers. */
@@ -152,12 +190,16 @@ export function createPassport(close: () => void): HTMLDivElement {
           <div><strong>${passport.count}<span> / ${STATIONS.length}</span></strong><div>${copy.stamps}</div></div>
           ${FRONTISPIECE}
         </div>
-        <p class="pp-hint">${passport.count === STATIONS.length ? copy.full : copy.hint}</p>
+        <p class="pp-hint">${passport.count === STATIONS.length
+          ? `${copy.full} <strong>${PRECISION[getLocale()].perfect} · ${perfectStops(passport)}/${STATIONS.length}</strong>`
+          : copy.hint}</p>
         ${passport.sessionOnly ? `<p class="pp-warning">${copy.temporary}</p>` : ''}
         ${service(copy)}
+        ${precisionCard()}
         <ol class="pp-stamps" role="list">${STATIONS.map((st, i) => seal(st, i, copy)).join('')}</ol>
       </div>
     </div>`
   el.querySelector('button')!.addEventListener('click', close)
+  if (import.meta.env.VITE_STORE_BUILD === '1') addGameCenter(el)
   return el
 }

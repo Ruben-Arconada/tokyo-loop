@@ -219,6 +219,8 @@ export const ja: Messages = {
   'stop.ok': 'まずまずの停車です',
   'stop.overshot': 'オーバーランしました…',
   'stop.undershot': '停止位置の手前で止まりました…',
+  'stop.short': '{distance} m手前',
+  'stop.past': '{distance} m超過',
   'stop.verdict': '{station}：{verdict}',
   'stop.missed': '{station}：通過してしまいました。次の駅へ向かいます',
 
