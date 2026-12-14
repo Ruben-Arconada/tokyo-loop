@@ -43,18 +43,25 @@ test('cabina: las inscripciones y el comienzo de la banda roja conservan su valo
 test('las cifras del JL 301 dejan esmalte visible entre el número y las graduaciones', () => {
   const [kmh, kpa] = artwork()
   for (const dial of [kmh, kpa]) {
-    // Los numerales de 34 y 28 px ocupan hasta 26 y 22 px de tinta.
-    const halfHeight = dial === kmh ? 13 : 11
     for (const line of dial.lines) {
       if (!/^fillText\("\d+"/.test(line)) continue
       const [text, x, y, width] = JSON.parse(`[${line.slice(9, -1)}]`) as [string, number, number, number]
       const dx = Math.abs(x - 128), dy = Math.abs(y - 128)
       assert.ok(width >= text.length * (dial === kmh ? 14 : 12), text)
-      // Hasta la esquina más alejada queda dentro de la marca blanca (radio 95).
-      assert.ok(Math.hypot(dx + width / 2, dy + halfHeight) <= 92, text)
-      if (dial === kpa && Number(text) <= 400) {
-        // El arco rojo acaba en el radio 46. Comprobar el borde más cercano.
-        assert.ok(Math.hypot(Math.max(0, dx - width / 2), Math.max(0, dy - halfHeight)) >= 49, text)
+      // Cota conservadora de tinta de 39/36 px en el velocímetro y 28 en el manómetro.
+      const halfHeight = dial === kmh ? (text.length === 3 ? 14 : 15) : 11
+      const far = Math.hypot(dx + width / 2, dy + halfHeight)
+      const near = Math.hypot(Math.max(0, dx - width / 2), Math.max(0, dy - halfHeight))
+      if (dial === kmh) {
+        // Los números quedan entre la escala interior (r=58) y el bisel (r=113).
+        assert.ok(near >= 61 && far <= 112, text)
+        const a = gaugeAngle(Number(text) / speed.max)
+        assert.ok(Math.abs((x - 128) - Math.cos(a) * 86) < 1e-6, text)
+        assert.ok(Math.abs((y - 128) - Math.sin(a) * 86) < 1e-6, text)
+      } else {
+        // Las cifras del manómetro siguen dentro de las marcas y fuera del arco rojo.
+        assert.ok(far <= 92, text)
+        if (Number(text) <= 400) assert.ok(near >= 49, text)
       }
     }
   }

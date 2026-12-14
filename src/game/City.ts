@@ -859,6 +859,7 @@ export class City {
         emissiveIntensity: 0.05,
         roughness: 0.7,
       })
+      signMat.userData.platformBoard = true
       this.signEntries.push({
         index: s,
         material: signMat,

@@ -32,6 +32,8 @@ import { pauseHold, removeDialog, routeDriveKey } from './pauseHold'
 import { markPressed, optionGroup } from './optionGroup'
 import { readEnumPref, writePref } from '../storage'
 import { FORCE_CANONICAL } from '../game/worldHash'
+import { paintApproachPlate } from '../game/approachPlate'
+import { boardingEntry, lessonRoute, printedDiamond } from './workingCard'
 import { speedAngle, speedFace, watchAngles, watchFace } from './analogInstruments'
 import { paintWideHud, wideHudActive } from './cabViewHud'
 import { buildJukebox, type JukeboxSource } from './jukebox'
@@ -143,8 +145,7 @@ function localize(root: ParentNode) {
   root.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
     const key = el.dataset.i18n as MessageKey
     if (key === 'start.route') {
-      const [origin, first, second, third] = STATIONS.slice(0, 4).map(stationName)
-      el.textContent = t(key, { origin, first, second, third })
+      el.textContent = lessonRoute(Number(el.dataset.origin), stationName)
     } else {
       el.textContent = t(key)
     }
@@ -246,6 +247,8 @@ export class UI {
   private skyLabel = ''
   private lookingAway = false
   private approachCard!: HTMLSpanElement
+  private dwellCard!: HTMLSpanElement
+  private dwellError: number | null = null
   private cardSpeed: number | null = null
   private hud: HTMLDivElement
   private startOverlay: HTMLDivElement
@@ -526,6 +529,7 @@ export class UI {
     this.paintPhase()
     this.paintDelay()
     this.setApproachCard(this.cardSpeed)
+    if (this.dwellError !== null) this.writeDwellOffset(this.dwellError)
     if (this.menuOpen) this.paintServiceLog()
     this.paintPerfTools(this.mount)
     // The rail chip and the Atmosphere sheet rebuild their own sentences, so
@@ -639,7 +643,15 @@ export class UI {
             <div class="hud-station-next">
               <small ${i18n('hud.station.next')}></small>
               <span class="hud-station-row"><span class="tl-badge hud-station-next-code">JL02</span><span class="hud-station-next-name"></span></span>
-              <span class="approach-card" role="img" hidden><span>100 m</span> <b></b> km/h</span>
+              <span class="approach-card" role="img" hidden>
+                <canvas width="128" height="96" aria-hidden="true"></canvas>
+                <span class="printed-speed"><span ${i18n('hud.passAt')}></span><span><b></b> km/h</span></span>
+                <span class="printed-stop">${printedDiamond}<span ${i18n('hud.lineUp')}></span></span>
+              </span>
+              <span class="dwell-card" hidden>
+                <b class="dwell-offset" role="status"></b>
+                <span class="dwell-count"></span><span class="dwell-clock"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6"/><path d="M8 3v5l3 2"/></svg><span class="dwell-delay"></span></span>
+              </span>
             </div>
           </div>
           <div class="segment-progress">
@@ -711,6 +723,9 @@ export class UI {
     this.stationNowCodeEl = this.hud.querySelector('.hud-station-now-code')!
     this.stationNextCodeEl = this.hud.querySelector('.hud-station-next-code')!
     this.approachCard = this.hud.querySelector('.approach-card')!
+    const plate = this.approachCard.querySelector('canvas')!.getContext('2d')
+    if (plate) paintApproachPlate(plate, 100)
+    this.dwellCard = this.hud.querySelector('.dwell-card')!
     this.segmentFillEl = this.hud.querySelector('.segment-progress-fill')!
     this.delayChip = this.hud.querySelector('.delay-chip')!
     this.delayValueEl = this.hud.querySelector('.delay-value')!
@@ -840,6 +855,7 @@ export class UI {
   private paintOccupancy() {
     const n = Math.max(0, this.lastOnboard)
     this.occLabel.textContent = t('hud.onboard', { n })
+    this.dwellCard.querySelector('.dwell-count')!.textContent = this.occLabel.textContent
     this.occCount.textContent = String(n)
   }
 
@@ -853,6 +869,9 @@ export class UI {
 
   private paintDelay() {
     this.delayValueEl.textContent = Schedule.format(this.lastDelaySeconds)
+    const delay = this.dwellCard.querySelector('.dwell-delay')!
+    delay.textContent = this.delayValueEl.textContent
+    delay.setAttribute('aria-label', t('hud.timetable') + ' ' + delay.textContent)
   }
 
   /** Write once when the driver opens the book, never on a frame tick. */
@@ -1238,7 +1257,7 @@ export class UI {
         <div class="instructions-body" tabindex="0">
           <div>
             <h3 ${i18n('start.first')}></h3>
-            <p ${i18n('start.route')}></p>
+            <p ${i18n('start.route')} data-origin="${this.departure}"></p>
           </div>
           <ul class="howto"></ul>
         </div>
@@ -1832,7 +1851,8 @@ export class UI {
   showTransferToast(stationIdx: number, alighted: number, boarded: number, missed: number, delta: number) {
     const station = STATIONS[stationIdx]
     if (this.analog) {
-      if (missed > 0) this.flashToast(`${stationName(station)} · ${tn('transfer.missed', missed)}`, 'overshot')
+      const note = missed > 0 ? tn('transfer.missed', missed) : boardingEntry(boarded, alighted)
+      this.flashToast(`${stationName(station)} · ${note}`, missed > 0 ? 'overshot' : 'ok')
       return
     }
     const bits: string[] = []
@@ -2162,6 +2182,10 @@ export class UI {
       // a considered one.
       if (opts.doorPhase === 'boarding') this.doorTapGuard.doorsOpened(performance.now())
       this.lastDoorPhase = opts.doorPhase
+      if (opts.doorPhase === 'idle') {
+        this.dwellError = null
+        this.dwellCard.hidden = true
+      }
       this.doorBtn.className = `door-btn door-${opts.doorPhase}`
       this.doorBtn.disabled = !doorPhaseActionable(opts.doorPhase)
       this.paintDoor()
@@ -2197,12 +2221,18 @@ export class UI {
     window.setTimeout(() => this.scoreValueEl.classList.remove('bump'), 160)
   }
 
+  // Keep the accepted error on the paper slip throughout the dwell, even
+  // if the driver changes instruments or language before closing the doors.
+  private writeDwellOffset(error: number) {
+    this.dwellError = error
+    this.dwellCard.querySelector('.dwell-offset')!.textContent = stopOffset(error)
+    this.dwellCard.hidden = false
+  }
+
   showStopToast(stationIdx: number, result: StopResult, gained = 0, milestone = false, stamp = false) {
     const station = STATIONS[stationIdx]
-    if (this.analog) {
-      this.flashToast(`${stationName(station)} · ${stopOffset(result.errorUnits)}`, 'ok')
-      return
-    }
+    this.writeDwellOffset(result.errorUnits)
+    if (this.analog) return
     const points = gained > 0 ? `  +${gained}` : ''
     const verdict = t('stop.verdict', { station: stationName(station), verdict: t(`stop.${result.grade}`) })
     const note = milestone ? milestoneMessage() : stamp ? passportLabel() : ''

@@ -251,12 +251,16 @@ export interface SeasonReference {
  * scenes, Inari's stone foxes and sightline reservations change neighbouring
  * lots, signs, planting and ground occupancy. With ?places=off all eight
  * hashes reproduce 170bce1. No change to platform positions or track.
+ *
+ * 2026-12-14, 0.4.0. Two loads per quality. Against e626dfa only
+ * stop-diamond and ground-plane (new static footprints) change in all
+ * four seasons. The exterior cutaway leaves the static meshes intact.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '30eb1ad8', structural: 'daa6e7fc' },
-  summer: { semantic: 'b1fe045d', structural: '5d573f31' },
-  autumn: { semantic: '0c4cbd8a', structural: '28a115de' },
-  winter: { semantic: '903c4906', structural: 'e28f0f47' },
+  spring: { semantic: '368e75c4', structural: '56ce96e8' },
+  summer: { semantic: '86fa3ae9', structural: '1e1d04e1' },
+  autumn: { semantic: '76ceb3ae', structural: '78f8d646' },
+  winter: { semantic: '00b061e2', structural: 'f24205a3' },
 }
 
 // ————————————————————————————————————————————————————————————————

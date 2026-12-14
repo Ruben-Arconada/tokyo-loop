@@ -11,6 +11,7 @@ import { worldStream, mulberry32 } from './Rng'
 import { utilityPoles, enforcePoleClearance, platformStops, poleClearanceReport, POLE_CLEARANCE } from './poleLayout'
 import { tagGroup } from './worldHash'
 import { GFX } from './gfxFlags'
+import { buildStopDiamonds } from './stopDiamond.ts'
 import { paintApproachPlate, type ApproachDistance } from './approachPlate'
 import { CLOUD_COUNT_BASE, CLOUD_COUNT_MAX, cloudLook } from './seasonLook'
 import { AmbienceTrack } from './zoneAmbience'
@@ -379,6 +380,7 @@ export class Scenery {
   private sakuraCloud = new SakuraCanopyCloud()
   private readonly cherries: Cherry[] = []
   private readonly boughs: THREE.Mesh[] = []
+  private readonly stopDiamonds: THREE.Mesh[]
   private breeze?: BlossomBreeze
   private petalCarpet = new PetalCarpet()
   /** Card-cloud pool ranges + carpet spots, collected by every tree builder and consumed by finalizeCanopies(). */
@@ -455,6 +457,7 @@ export class Scenery {
     this.buildHouseRows()
     this.buildHillDressing()
     this.buildApproachBoards()
+    this.stopDiamonds = GFX.analog ? buildStopDiamonds(this.scene, this.track) : []
     this.buildUtilityPoles()
     this.buildNeonSigns()
     this.buildCrossings()
@@ -3481,6 +3484,12 @@ export class Scenery {
         })
       }
       if (this.dome) this.paintRidge(this.ridge, this.dome, camera)
+    }
+    // The boards are at most a couple of pixels across beyond here. Never
+    // submit multiple stations down the line just because the weather is clear.
+    for (const sign of this.stopDiamonds) {
+      const bound = sign.geometry.boundingSphere!
+      sign.visible = camera.position.distanceToSquared(bound.center) < (bound.radius + 215) ** 2
     }
     for (const wood of this.boughs) {
       const bound = wood.geometry.boundingSphere!

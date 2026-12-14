@@ -12,12 +12,14 @@ import { focalPixels } from './projectedSize'
 import { Train, notchLabel, MAX_NOTCH, MAX_SPEED_KMH, SPEED_SCALE, OPEN_INSTANT_SECONDS, OPEN_QUICK_SECONDS, CLOSE_HURRY_SECONDS, railAdvisoryKmh, isSharpDeparture, type DoorActionInfo, type RailCondition } from './Train'
 import { WindshieldFX } from './WindshieldFX'
 import { WindscreenClip } from './windscreenClip.ts'
+import { PlatformCutaway } from './platformCutaway'
 import { City, PLATFORM_GEOM } from './City'
 import { CCTV_AIM, CCTV_BACK, CCTV_HEIGHT, CCTV_LATERAL, CCTV_PITCH_MAX, CCTV_PITCH_MIN, CCTV_YAW_LIMIT } from './cctvMount'
 import { Passengers, type PassengerContext } from './Passengers'
 import { timeBuild } from './buildTimes'
 import { Precipitation } from './Precipitation'
-import { TrainConsist, CAB_OFFSET, CAR_OFFSETS, CONTACT_WIRE_Y } from './TrainConsist'
+import { CAB_EYE_Y } from './stopDiamond'
+import { TrainConsist, CAB_OFFSET, CAR_OFFSETS, CONTACT_WIRE_Y, CONSIST_LEN } from './TrainConsist'
 import { TrainRide } from './trainRide'
 import { PassingLine, PassingService, mastShift } from './passingLine'
 import { PassingTrack } from './PassingTrack'
@@ -89,7 +91,7 @@ import { catenaryMasts, enforcePoleClearance, platformStops, poleClearanceReport
 import { fabricBalconies } from './cityFabricLayout'
 import { writeRenderInfo } from '../dev/renderInfo'
 import { TextureUploadWatch } from './textureWatch'
-import { startWarmup } from './warmup'
+import { registerWarmupObject, startWarmup } from './warmup'
 import { Scenery, levelCrossingT } from './Scenery'
 import { DayNightCycle, ENVIRONMENT_ENCLOSED } from './DayNightCycle'
 import { QUALITY, renderPixelRatio } from './quality'
@@ -197,9 +199,6 @@ const STREAK_BONUS_CAP = 200
 const DOOR_OPEN_INSTANT_POINTS = 30
 const DOOR_OPEN_QUICK_POINTS = 15
 const DOOR_CLOSE_SHARP_POINTS = 30
-/** Boarding takes longer in the rush hours: base + crowd-scaled extra. */
-/** Height of the driver's eye above the rail head. */
-const CAB_EYE_Y = 3.15
 /** Orbit radius of the outside view, and what it aims at. */
 const EXT_DISTANCE = 36
 const EXT_FOCUS_Y = 2.8
@@ -286,6 +285,7 @@ export class Game {
   private artPass023: ArtPass023
   /** The 0.2.4 railway corridor; null under `?corridor=off`. */
   readonly trackside: Trackside | null = null
+  private canopyCut?: PlatformCutaway
   private stationKit: StationKit
   private readonly festival: Matsuri | null
   private readonly naraDeer: NaraDeer | null
@@ -543,8 +543,7 @@ export class Game {
     // and the renderer silently swaps it for exactly this, warning as it goes.
     // Same pixels as before — we simply stop believing we have soft shadows.
     this.renderer.shadowMap.type = THREE.PCFShadowMap
-    // Only the ground plane uses clipping (the hole over the Shibuya
-    // trench); every other material is untouched by this flag.
+    // The Shibuya trench and the exterior camera’s platform cutaway.
     this.renderer.localClippingEnabled = true
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -719,6 +718,7 @@ export class Game {
     this.art023Report = this.artPass023.report
     this.stationKit = new StationKit(this.scene, this.track, kitRecords, this.city.retiredLegacy)
     this.stationKitReport = this.stationKit.report
+    if (GFX.canopy) this.canopyCut = new PlatformCutaway(this.scene)
     this.dayNight = new DayNightCycle(this.scene)
     if (this.skyClock.fixed !== null) this.dayNight.timeOfDay = this.skyClock.fixed
     this.consist = new TrainConsist(this.scene, this.track)
@@ -741,6 +741,7 @@ export class Game {
       drawDistance.beforeRender(camera)
       this.scenery.beforeRender(camera) // D2-3: groves past the fog (Scenery.beforeRender)
       this.trackside?.beforeRender(renderer, camera)
+      this.canopyCut?.beforeRender(this.cameraMode === 'exterior' && !this.extAuto && camera === this.camera && !this.cinema.playing)
       this.stationKit.beforeRender(camera, renderer.domElement.height)
       const height = renderer.domElement.height
       this.naraDeer?.beforeRender(camera, height, this.neighbourhoodTime)
@@ -801,7 +802,7 @@ export class Game {
     // and the sectorizer cuts the ring. Order between the two is free — the
     // halos are dynamic and the sectorizer skips them.
     this.glowCards = new GlowCards(this.scene, NEON_SIGNS.map((d) => d.fg), {
-      pools: GFX.sodeKanban, festival: this.festival?.glows,
+      pools: GFX.sodeKanban, festival: this.festival?.glows, canopy: this.canopyCut?.haloPlanes,
     })
     // Only when asked for with `?sectors=N`. Cutting the ring's pools into
     // angular sectors is the experiment that buys the graphics budget for what
@@ -1062,6 +1063,7 @@ export class Game {
     // slices behind the overlay, instead of on the frame that first needs it
     // (dusk, the tunnel mouth, the first closed sky). `warmupReady` in
     // warmup.ts is what a loading screen waits for.
+    this.canopyCut?.warm(registerWarmupObject)
     startWarmup({
       renderer: this.renderer,
       scene: this.scene,
@@ -3224,6 +3226,7 @@ export class Game {
       const front = THREE.MathUtils.smoothstep(Math.sin(yaw), 0.79, 0.99)
       const low = 1 - THREE.MathUtils.smoothstep(this.extPitch, EXT_PITCH_MIN, 0.42)
       focus.addScaledVector(tangent, front * low * CAB_OFFSET)
+      this.canopyCut?.update(point, tangent, eye, CONSIST_LEN)
       if (GFX.bore) this.tunnelCamera.blend(this.track, t, yaw, this.extPitch, eye, focus)
       this.camMat.lookAt(eye, focus, WORLD_UP)
       this.camera.position.copy(eye)

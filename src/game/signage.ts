@@ -1109,7 +1109,7 @@ export function gaugeAngle(fraction: number): number {
  * this project measures and refuses.
  */
 export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false, crafted = true): THREE.CanvasTexture {
-  // 256, not 512. The speedometer is 0.35 m across at 2.13 m from the eye:
+  // 256, not 512. The speedometer is 0.39 m across at 2.13 m from the eye:
   // about 12% of screen height, ~105 real pixels on the phone once pixelRatio
   // is capped. 512 was oversampled five times over, for 2.1 MB of VRAM.
   const size = 256
@@ -1119,8 +1119,9 @@ export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false, c
   const ctx = canvas.getContext('2d')!
   const c = size / 2
   const recessed = finished && crafted
-  const face = opts.face ?? (finished ? '#0a151a' : '#0d1016')
-  const ink = opts.ink ?? (finished ? '#fff6db' : '#e8ecf2')
+  const speed = recessed && opts.unit === 'km/h'
+  const face = opts.face ?? (speed ? '#050c10' : finished ? '#0a151a' : '#0d1016')
+  const ink = opts.ink ?? (speed ? '#fffbe9' : finished ? '#fff6db' : '#e8ecf2')
 
   // Dial well, with a soft vignette so the face reads as recessed metal.
   // The upper lip shades the scale. Light returned by the desk reaches
@@ -1217,9 +1218,9 @@ export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false, c
   // The red band goes UNDER the ticks so the marks stay readable on top of it.
   if (opts.redFrom !== undefined) {
     ctx.strokeStyle = 'rgba(214,58,58,0.85)'
-    ctx.lineWidth = finished ? 13 : 7.5
+    ctx.lineWidth = speed ? 11 : finished ? 13 : 7.5
     ctx.beginPath()
-    ctx.arc(c, c, c - (finished ? 21 : 15), gaugeAngle(opts.redFrom / opts.max), gaugeAngle(1))
+    ctx.arc(c, c, speed ? 54 : c - (finished ? 21 : 15), gaugeAngle(opts.redFrom / opts.max), gaugeAngle(1))
     ctx.stroke()
   }
 
@@ -1229,12 +1230,12 @@ export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false, c
       // Subdivisions are on the outer scale only. Keep the two pressure
       // ranges distinct where a phone resolves just a few pixels per mark.
       ctx.strokeStyle = '#cedbd8'
-      ctx.lineWidth = recessed ? 2.65 : 2.2
+      ctx.lineWidth = speed ? 3.2 : recessed ? 2.65 : 2.2
       for (let i = 1; i < steps * 4; i += 2) {
         const a = gaugeAngle(i / (steps * 4))
         ctx.beginPath()
         ctx.moveTo(...polar(a, radius))
-        ctx.lineTo(...polar(a, radius - (recessed ? 7 : 5)))
+        ctx.lineTo(...polar(a, radius - (speed ? 6 : recessed ? 7 : 5)))
         ctx.stroke()
       }
     }
@@ -1250,7 +1251,7 @@ export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false, c
       const [x1, y1] = polar(a, outer)
       const [x2, y2] = polar(a, inner)
       ctx.strokeStyle = color
-      ctx.lineWidth = finished ? (major ? 5.2 : 3.2) : (major ? 3 : 1.5)
+      ctx.lineWidth = speed ? (major ? 6 : 4) : finished ? (major ? 5.2 : 3.2) : (major ? 3 : 1.5)
       ctx.lineCap = recessed ? 'butt' : 'round'
       ctx.beginPath()
       ctx.moveTo(x1, y1)
@@ -1258,12 +1259,18 @@ export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false, c
       ctx.stroke()
       if (major && numerals) {
         ctx.fillStyle = color
-        if (recessed) ctx.font = `700 ${opts.inner ? 28 : 34}px "Arial Narrow", Arial, sans-serif`
+        const label = String(Math.round(value))
+        if (speed) ctx.font = label.length === 3 ? '700 36px Arial, sans-serif' : '700 39px Arial, sans-serif'
+        else if (recessed) ctx.font = `700 ${opts.inner ? 28 : 34}px "Arial Narrow", Arial, sans-serif`
         else ctx.font = finished && !opts.inner ? '700 27px Arial, sans-serif' : '700 21px Arial, sans-serif'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
-        const label = String(Math.round(value))
-        if (recessed) {
+        if (speed) {
+          // Upright figures outside the sweep. Condense the last two
+          // groups to preserve a dark gap before the stainless rim.
+          const [tx, ty] = polar(a, 86)
+          ctx.fillText(label, tx, ty, label.length === 3 ? 42 : label.length * 18)
+        } else if (recessed) {
           // Project the upright number's box onto its tick. Leave four
           // texels of dark enamel even at 100, 120 and 1000, without
           // squeezing the digits together on a small screen.
@@ -1283,7 +1290,7 @@ export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false, c
     }
   }
 
-  drawScale(opts.max, opts.majorEvery, c - (finished ? 17 : 11), ink, true)
+  drawScale(opts.max, opts.majorEvery, speed ? 58 : c - (finished ? 17 : 11), ink, true)
   // The red scale sits just inside the 200 and 400 labels.
   if (opts.inner) drawScale(opts.inner.max, opts.inner.majorEvery, c - (recessed ? 82 : finished ? 80 : 59), opts.inner.color, false)
 

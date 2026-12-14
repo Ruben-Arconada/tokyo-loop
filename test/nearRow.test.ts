@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path'
 import { mulberry32, worldStream } from '../src/game/Rng.ts'
 import { Track, groundHeightAt, mountainRoadPath, terrainRelief } from '../src/game/Track.ts'
 import { STATIONS } from '../src/data/stations.ts'
+import { CAB_EYE_Y } from '../src/game/stopDiamond.ts'
 import { PLATFORM_GEOM } from '../src/game/platformGeom.ts'
 import { PLATFORM_CLEAR_END, PLATFORM_CLEAR_SIDE } from '../src/game/tracksideClearance.ts'
 import { CORRIDOR, CROSSING_GAP_HALF, TRENCH_APPROACH, TRENCH_DEPTH_GAP } from '../src/game/corridorLayout.ts'
@@ -304,8 +305,8 @@ test('visión (piezas como sólidos): 0 cortes en los objetivos del tejido', () 
   }
   assert.equal(cuts, 0)
   assert.ok(checked > 1000, 'el test cruzó visuales con piezas de verdad')
-  // The eye is the cab's: Game's CAB_EYE_Y.
-  assert.match(src('game', 'Game.ts'), new RegExp(`const CAB_EYE_Y = ${NEAR_ROW_SIGHT.eye}\\b`))
+  assert.equal(NEAR_ROW_SIGHT.eye, CAB_EYE_Y)
+  assert.match(src('game', 'Game.ts'), /eye\.y \+= CAB_EYE_Y/)
 })
 
 test('órbita: ninguna pieza entre la cámara exterior de arranque y el tren (orbitBlocks del tejido)', () => {

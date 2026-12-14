@@ -97,6 +97,11 @@ export const CAB_FRAMING: CabFraming = Object.freeze({
  * version did: 0.49-wide dials on a 0.34 panel, sliced in half by its edge).
  */
 const BINNACLE_H = 0.46
+// Keep the speedometer's bezel on the stamping, clear of the service
+// seam (6 mm half-width), its lower lip, and the pressing of the door key.
+const SPEED_RADIUS = BINNACLE_H / 2 - 0.035
+const LEGACY_SPEED_RADIUS = 0.175
+const speedRadius = (flags: CabFlags) => flags.cabFinish && flags.cabCraft ? SPEED_RADIUS : LEGACY_SPEED_RADIUS
 const BINNACLE_TILT = 0.38
 const DESK_TOP = SCREEN_BOTTOM - BINNACLE_H * Math.cos(BINNACLE_TILT)
 const DESK_NEAR_Z = fwd(1.02)
@@ -280,7 +285,7 @@ function makeDeskFinish(doorButton: boolean, patina: boolean, crafted: boolean):
   }
   // Edge shadow under each metal bezel. The driver's side of the well is
   // darker, where the casing blocks the light from the windshield.
-  for (const [x, r] of [[-0.36, 0.175], [0.24, 0.125]]) {
+  for (const [x, r] of [[-0.36, crafted ? SPEED_RADIUS : LEGACY_SPEED_RADIUS], [0.24, 0.125]]) {
     const shadow = ctx.createRadialGradient(X(x), 76, r * scale, X(x) + 2, 79, (r + 0.068) * scale)
     shadow.addColorStop(0, '#03080b')
     shadow.addColorStop(0.42, 'rgba(0,6,9,0.93)')
@@ -1291,7 +1296,7 @@ export class CabInterior {
    * frame — is exactly the per-frame cost this project measures and refuses.
    */
   private buildGauges() {
-    const { cabFinish, cabCraft = true } = this.flags
+    const { cabFinish, cabCraft = false } = this.flags
     const speedTex = makeGaugeFaceTexture({ max: 120, majorEvery: 20, unit: 'km/h', redFrom: MAX_SPEED_KMH }, cabFinish, cabCraft)
     // Both needles share the same 0–1000 kPa dial. The red one reads
     // cylinder pressure, the white one the main reservoir.
@@ -1322,7 +1327,7 @@ export class CabInterior {
       return mesh
     }
 
-    faceOf(speedTex, 0.175, mountSpeed)
+    faceOf(speedTex, speedRadius(this.flags), mountSpeed)
     faceOf(pressTex, 0.125, mountPress)
 
     // Needles. Each hangs off a pivot at the dial's hub so the rotation is a
@@ -1377,7 +1382,12 @@ export class CabInterior {
       return holder
     }
 
-    hang(this.speedNeedle, -0.36, needle(0.183, 0xffb703, 0.014), BINNACLE_FACE + 0.008)
+    // The short amber pointer meets the inner scale at r=56/128.
+    // Leave the numerals clear at every speed, including the 40 km/h mark.
+    const pointer = cabFinish && cabCraft
+      ? needle(SPEED_RADIUS * 56 / (128 * 0.84), 0xff821b, 0.021)
+      : needle(0.183, 0xffb703, 0.014)
+    hang(this.speedNeedle, -0.36, pointer, BINNACLE_FACE + 0.008)
     // Red for ブレーキシリンダ, white for 元空気溜 — the Japanese convention.
     hang(this.mrNeedle, 0.24, needle(0.131, 0xe8ecf2, 0.011), BINNACLE_FACE + 0.009)
     hang(this.bcNeedle, 0.24, needle(0.131, 0xff6b4a, 0.011), BINNACLE_FACE + 0.013)
@@ -1801,7 +1811,7 @@ export class CabInterior {
     }
 
     // Physical bezels around both dial textures.
-    for (const [x, radius] of [[-0.36, 0.175], [0.24, 0.125]] as const) {
+    for (const [x, radius] of [[-0.36, speedRadius(this.flags)], [0.24, 0.125]] as const) {
       const mount = this.gaugeMount(x, BINNACLE_FACE + 0.007)
       const ring = new THREE.TorusGeometry(radius + 0.011, 0.012, 6, 28)
       ring.rotateX(mount.rotX)
@@ -1812,7 +1822,7 @@ export class CabInterior {
     // Binnacle seam and fasteners: enough to show separate service panels
     // without drawing a grid over the controls.
     {
-      const seam = this.gaugeMount(this.flags.cabFinish ? -0.05 : 0, BINNACLE_FACE + 0.006, this.flags.cabFinish ? -0.215 : -0.19)
+      const seam = this.gaugeMount(this.flags.cabFinish ? -0.05 : 0, BINNACLE_FACE + 0.006, crafted ? -0.224 : this.flags.cabFinish ? -0.215 : -0.19)
       accents.push(bakeKind(tilted(this.flags.cabFinish ? 1.23 : DESK_HALF_W * 1.75, 0.012, 0.016, -BINNACLE_TILT, seam.pos.x, seam.pos.y, seam.pos.z), BAKE_KIND.keep))
       for (const x of [-1.53, -0.68, 0.58, 1.52]) {
         for (const along of [-0.18, 0.19]) {
@@ -2396,7 +2406,7 @@ export const CAB_INSTRUMENT_EXTENT: CabInstrumentExtent = provideCabInstruments(
     const panel = (x: number, w: number, h: number, along: number) =>
       box([-1, 1].flatMap((sx) => [-1, 1].map((sy) => mount(x + (sx * w) / 2, BINNACLE_FACE, along + (sy * h) / 2).pos)))
     return Object.freeze({
-      speedometer: dial(-0.36, 0.175),
+      speedometer: dial(-0.36, speedRadius(GFX)),
       pressure: dial(0.24, 0.125),
       annunciators: panel(-1.02, 0.54, 0.18, 0.02),
       next: panel(0.95, 0.56, 0.14, 0.02),

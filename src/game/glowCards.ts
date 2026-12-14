@@ -252,6 +252,8 @@ export interface GlowOptions {
   /** The 袖看板's pools of light (D5-4): GFX.sodeKanban. Off, the program and the instances are today's. */
   pools?: boolean
   festival?: readonly FestivalGlow[]
+  /** World-space cutaway of the manually orbited station. */
+  canopy?: Float32Array
 }
 
 /** What the halos drew from, for the dev report and the tests. */
@@ -397,9 +399,17 @@ export class GlowCards {
     if (poolsOn) geo.setAttribute('aFlat', new THREE.InstancedBufferAttribute(new Float32Array(flat), 1))
     geo.instanceCount = this.baseInstances
     this.uniforms.uMap.value = makeHaloTexture()
+    const vertex = poolsOn ? GLOW_VERTEX_POOL : GLOW_VERTEX
     const material = new THREE.ShaderMaterial({
-      uniforms: this.uniforms,
-      vertexShader: poolsOn ? GLOW_VERTEX_POOL : GLOW_VERTEX,
+      uniforms: options.canopy ? { ...this.uniforms, uCanopy: { value: options.canopy } } : this.uniforms,
+      vertexShader: options.canopy ? 'uniform vec4 uCanopy[4];\n' + vertex.replace('vCeil = aCeil;', `
+        vCeil = aCeil;
+        vec4 lamp = vec4(aPos, 1.);
+        if (aCeil < ${NO_CEILING.toFixed(1)} && dot(lamp, uCanopy[0]) < 0. && dot(lamp, uCanopy[1]) < 0.
+            && dot(lamp, uCanopy[2]) < 0. && dot(lamp, uCanopy[3]) < 0.) {
+          gl_Position = vec4(2., 2., 2., 1.);
+          return;
+        }`) : vertex,
       fragmentShader: poolsOn ? GLOW_FRAGMENT_POOL : GLOW_FRAGMENT,
       transparent: true,
       blending: THREE.AdditiveBlending,

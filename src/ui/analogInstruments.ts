@@ -11,10 +11,10 @@ function tick(angle: number, major: boolean) {
   return `<path transform="rotate(${angle} 50 50)" stroke="currentColor" stroke-width="${major ? 3 : 1.15}" d="M50 6v${major ? 8 : 4}"/>`
 }
 
-function numeral(angle: number, value: number) {
+function numeral(angle: number, value: number, radius = 27) {
   const rad = angle * Math.PI / 180
-  const x = (50 + 27 * Math.sin(rad)).toFixed(1)
-  const y = (50 - 27 * Math.cos(rad)).toFixed(1)
+  const x = (50 + radius * Math.sin(rad)).toFixed(1)
+  const y = (50 - radius * Math.cos(rad)).toFixed(1)
   return `<text fill="currentColor" x="${x}" y="${y}" dy=".35em" text-anchor="middle">${value}</text>`
 }
 
@@ -31,12 +31,18 @@ export function watchFace() {
 
 /** Repeater for views where the physical speedometer is out of sight. */
 export function speedFace() {
-  const scale = Array.from({ length: 25 }, (_, i) => tick(speedAngle(i * 5), i % 2 === 0)).join('')
-  const numbers = [0, 20, 40, 60, 80, 100, 120].map(i => numeral(speedAngle(i), i)).join('')
+  // The same layout as the enamel dial. The hand sweeps inside the numbers
+  // so that it cannot hide the very speed it points to.
+  const scale = Array.from({ length: 25 }, (_, i) => {
+    const length = i % 4 === 0 ? 6 : i % 2 === 0 ? 4 : 2.5
+    return `<path transform="rotate(${speedAngle(i * 5)} 50 50)" stroke="currentColor" stroke-width="${i % 4 === 0 ? 2.4 : 1.4}" d="M50 27v${length}"/>`
+  }).join('')
+  const numbers = [0, 20, 40, 60, 80].map(i => numeral(speedAngle(i), i, 34)).join('')
+  const upper = [100, 120].map(i => numeral(speedAngle(i), i, 35)).join('')
   return `<svg class="instrument repeater" aria-hidden="true" viewBox="0 0 100 100">
-    ${scale}${numbers}
-    <text fill="currentColor" x="50" y="88" text-anchor="middle">km/h</text>
-    <path class="speed-hand" fill="#ffb63d" transform="rotate(-135 50 50)" d="M46 57L49 6H51L54 57Z"/>
+    ${scale}<g font-size="14">${numbers}</g>${upper}
+    <text fill="currentColor" x="50" y="89" text-anchor="middle">km/h</text>
+    <path class="speed-hand" fill="#ff9539" transform="rotate(-135 50 50)" d="M47 54L49 28H51L53 54Z"/>
     <circle cx="50" cy="50" r="5" fill="#282d2c" stroke="#b7985e" stroke-width="2"/>
   </svg>`
 }

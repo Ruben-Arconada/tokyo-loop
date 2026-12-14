@@ -284,7 +284,7 @@ test('D4-1: CAB_INSTRUMENT_EXTENT envuelve las mallas que la cabina construye de
     const m = o as THREE.Mesh
     if (!m.isMesh) return
     const p = (m.geometry as THREE.BufferGeometry & { parameters?: Record<string, number> }).parameters ?? {}
-    if (m.geometry.type === 'CircleGeometry' && p.radius === 0.175) found.speedometer = tangentsOf(m)
+    if (m.geometry.type === 'CircleGeometry' && p.radius === 0.195) found.speedometer = tangentsOf(m)
     if (m.geometry.type === 'CircleGeometry' && p.radius === 0.125) found.pressure = tangentsOf(m)
     if (m.geometry.type === 'PlaneGeometry' && p.width === 0.54 && p.height === 0.18) found.annunciators = tangentsOf(m)
     if (m.geometry.type === 'PlaneGeometry' && p.width === 0.56 && p.height === 0.14) found.next = tangentsOf(m)
@@ -297,6 +297,32 @@ test('D4-1: CAB_INSTRUMENT_EXTENT envuelve las mallas que la cabina construye de
     // …and is no bigger than the bezel around it (0.023 m on a dial, nothing on a screen).
     const slack = name === 'speedometer' || name === 'pressure' ? 0.016 : 1e-6
     for (const k of ['x0', 'x1', 'y0', 'y1'] as const) assert.ok(Math.abs(box[k] - mesh[k]) <= slack, `${name}.${k}: ${box[k]} vs ${mesh[k]}`)
+  }
+  cab.dispose()
+})
+
+test('velocímetro: la punta llega a las marcas de 5 km/h y deja los números libres desde el asiento', () => {
+  const cab = new CabInterior(new THREE.Scene())
+  const dial = cab.group.children.find(o => o instanceof THREE.Mesh &&
+    o.geometry instanceof THREE.CircleGeometry && o.geometry.parameters.radius === 0.195) as THREE.Mesh<THREE.CircleGeometry>
+  const holder = (cab as unknown as { speedNeedle: THREE.Object3D }).speedNeedle.children[0]
+  const points = (holder.children[0] as THREE.Mesh).geometry.getAttribute('position')
+  // Proyectar desde el ojo a través de la aguja hasta el esmalte. La separación
+  // entre la aguja y su esfera desplaza la lectura hacia el borde más cercano.
+  const p = new THREE.Vector3()
+  for (let speedKmh = 0; speedKmh <= 120; speedKmh += 5) {
+    cab.update(4, { speedKmh, notch: 0, doorsOpenAmount: 0, nightFactor: 0, tunnelFactor: 0, coldOutside: 0, frost: 0 })
+    cab.group.updateMatrixWorld(true)
+    const eye = dial.worldToLocal(new THREE.Vector3())
+    let tip = 0
+    for (let i = 0; i < points.count; i++) {
+      p.fromBufferAttribute(points, i).applyMatrix4(holder.children[0].matrixWorld)
+      dial.worldToLocal(p)
+      p.lerp(eye, -p.z / (eye.z - p.z))
+      tip = Math.max(tip, p.length() * 128 / dial.geometry.parameters.radius)
+    }
+    // Radio en téxeles. La marca más corta llega a 52 y las cifras empiezan en 61.
+    assert.ok(tip >= 52 && tip < 60, `${speedKmh} km/h · ${tip}`)
   }
   cab.dispose()
 })

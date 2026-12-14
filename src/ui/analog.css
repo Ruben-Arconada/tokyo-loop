@@ -126,26 +126,55 @@
   font: bold 19px/1.25 Georgia, 'Hiragino Mincho ProN', serif;
   color: #242d26;
 }
-/* Printed for the lesson alone. Both columns remain fixed all the way in. */
-:root.hud-rc.analog-drive .hud .hud-station-next:has(.approach-card:not([hidden])) {
-  padding-block: 2px 3px;
+/* One paper slip per phase. Keep the actual 100 m artwork in the lesson.
+   In the platform register, red ink is the stopping error, not a score. */
+.dwell-card { display: none; }
+:root.hud-rc.analog-drive .hud .hud-station-next:has(:is(.approach-card,.dwell-card):not([hidden])) {
+  padding: 2px 8px 3px;
+  background:
+    radial-gradient(ellipse at 92% 102%, #af854038, transparent 36%),
+    radial-gradient(ellipse at 12% 0, #9f722726, transparent 30%),
+    linear-gradient(101deg, #c8bda0, #faf2d9 8%, #eee4c6 89%, #d2c8a9);
 }
-:root.hud-rc.analog-drive .approach-card:not([hidden]) {
-  display: flex;
-  justify-content: center;
-  align-items: baseline;
-  gap: 4px;
+:root.hud-rc.analog-drive :is(.approach-card,.dwell-card):not([hidden]) {
+  display: grid;
+  align-items: center;
+  column-gap: 7px;
+  padding-top: 3px;
+  margin-top: 2px;
   border-top: 1px solid #8272538c;
-  font: bold 12px/1.3 Georgia, serif;
+  font: bold 12px/1.1 Georgia, 'Hiragino Mincho ProN', serif;
   color: #333827;
   white-space: nowrap;
 }
-:root.hud-rc.analog-drive .approach-card span {
-  border-bottom: 3px solid #db9f28;
-  line-height: 1;
-  margin-right: auto;
+:root.hud-rc.analog-drive .approach-card:not([hidden]) { grid-template-columns: auto 1fr auto; }
+.approach-card canvas { width: 40px; height: 30px; }
+.printed-speed, .printed-stop { display: grid; justify-items: center; }
+.printed-speed b { font-size: 17px; color: #85331f; }
+.printed-stop { padding-left: 6px; border-left: 1px solid #958463; font-size: 11px; }
+.print-diamond { width: 20px; height: 20px; }
+:root.hud-rc.analog-drive .dwell-card:not([hidden]) {
+  grid-template-columns: 1fr auto;
+  font: bold 12px/1.28 'Courier New', monospace;
 }
-:root.hud-rc.analog-drive .approach-card b { font-size: 15px; color: #803727; }
+.dwell-offset { grid-column: span 2; text-align: center; color: #83321d; font-size: 14px; }
+.dwell-clock { display: flex; align-items: center; gap: 2px; }
+.dwell-clock svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+@media (max-width: 390px) {
+  :root.hud-rc.analog-drive .hud .hud-station-next:has(:is(.approach-card,.dwell-card):not([hidden])) { padding-inline: 5px; }
+  :root.hud-rc.analog-drive :is(.approach-card,.dwell-card):not([hidden]) { column-gap: 4px; font-size: 11px; }
+  .approach-card canvas { width: 36px; height: 27px; }
+  .printed-stop { padding-left: 3px; }
+}
+@media (max-width: 355px) {
+  :root.hud-rc.analog-drive .hud .hud-station-next:has(:is(.approach-card,.dwell-card):not([hidden])) { padding-inline: 3px; }
+  :root.hud-rc.analog-drive .hud-top { gap: 5px; }
+  :root.hud-rc.analog-drive .approach-card:not([hidden]) { grid-template-columns: auto 1fr; }
+  .printed-stop { grid-column: span 2; display: flex; justify-content: center; gap: 3px; border: 0; padding: 0; }
+  .print-diamond { width: 15px; height: 15px; }
+  .dwell-offset { font-size: 12px; }
+  :root.hud-rc.analog-drive .dwell-card:not([hidden]) { font-size: 10px; white-space: normal; }
+}
 @media (max-width: 439px) {
   :root.hud-rc.analog-drive .hud .hud-station-next { padding: 6px; }
   :root.hud-rc.analog-drive .hud .hud-station-next-name { font-size: 15px; }
@@ -163,7 +192,7 @@
    by VoiceOver in all views, and bring up a repeater outside the cab. */
 :root.hud-rc.analog-drive .hud .hud-bottom .speed-gauge {
   position: fixed;
-  inset: calc(var(--key-y) + 62px) calc(var(--safe-right) + 12px) auto auto;
+  inset: calc(var(--key-y) + 84px) calc(var(--safe-right) + 12px) auto auto;
   width: 80px;
   height: 80px;
   min-width: 0;
@@ -202,11 +231,11 @@
 :root.hud-rc.analog-drive .hud .cinema-chip:not([hidden]) + .rail-chip,
 :root.hud-rc.analog-drive .hud .cctv:not(.hidden) ~ .rail-chip { top: calc(var(--key-y) + 105px); }
 @media (orientation: landscape) {
-  :root.hud-rc.analog-drive .hud .cctv-banner { top: calc(var(--key-y) + 63px); }
+  :root.hud-rc.analog-drive .hud :is(.cctv-banner, .cctv-corner.tr) { top: calc(var(--key-y) + 78px); }
 }
 @media (orientation: portrait) {
   :root.hud-rc.analog-drive .hud .cctv:not(.hidden) ~ .rail-chip { top: calc(var(--key-y) + 60px); }
-  :root.hud-rc.analog-drive .hud :is(.cctv-banner,.cctv-corner.tl,.cctv-corner.tr) { top: calc(var(--key-y) + 149px); }
+  :root.hud-rc.analog-drive .hud :is(.cctv-banner,.cctv-corner.tl,.cctv-corner.tr) { top: calc(var(--key-y) + 173px); }
 }
 @media (orientation: landscape) and (max-width: 720px) {
   :root.hud-rc.analog-drive .hud .cctv-banner { gap: 8px; padding-inline: 6px; font-size: 10px; }
@@ -309,3 +338,13 @@
 @media (max-width: 414px) {
   :root.analog-drive .service-log { grid-template-columns: repeat(2, 1fr); }
 }
+
+@media (max-width: 355px) {
+  :root.hud-rc.analog-drive .hud .hud-bottom .speed-gauge { top: calc(var(--key-y) + 98px); }
+  :root.hud-rc.analog-drive .hud .cctv:not(.hidden) ~ .rail-chip { top: calc(var(--key-y) + 96px); }
+  :root.hud-rc.analog-drive .hud :is(.cctv-banner,.cctv-corner.tl,.cctv-corner.tr) { top: calc(var(--key-y) + 188px); }
+}
+
+/* The one-time early closing explanation must remain readable and tappable
+   when a transfer note is printed at the same instant on a short phone. */
+:root.hud-rc.analog-drive .hint-card { z-index: 31; }

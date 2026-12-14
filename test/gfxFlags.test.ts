@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { GFX, GFX_DEFAULTS, activeGfxFlags, gfxToolsAllowed, parseGfxFlags, playerGfxFlags } from '../src/game/gfxFlags.ts'
 
 test('district scenery can be inspected separately without exposing debug switches to players', () => {
-  for (const key of ['grove', 'shops', 'deer', 'shrines', 'traffic', 'mountainstops', 'hanami', 'passing', 'carriage', 'bore', 'places', 'analog'] as const) {
+  for (const key of ['grove', 'shops', 'deer', 'shrines', 'traffic', 'mountainstops', 'hanami', 'passing', 'carriage', 'bore', 'places', 'analog', 'canopy'] as const) {
     const url = '?' + key + '=off'
     assert.deepEqual(activeGfxFlags(parseGfxFlags(url, true)), [key + '=false'])
     assert.equal(playerGfxFlags(url)[key], true)

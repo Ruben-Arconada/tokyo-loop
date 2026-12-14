@@ -65,9 +65,22 @@ test('D5-4 con ?sode=off el programa de los halos es el de hoy: sin atributo ni 
   assert.equal((glow.mesh!.geometry as THREE.InstancedBufferGeometry).instanceCount, 4)
   assert.equal(glow.report.pools, 0)
   // The legacy shaders are kept character for character and chosen when the option is off.
-  assert.match(SOURCE, /vertexShader: poolsOn \? GLOW_VERTEX_POOL : GLOW_VERTEX,/)
+  assert.match(SOURCE, /const vertex = poolsOn \? GLOW_VERTEX_POOL : GLOW_VERTEX/)
+  assert.doesNotMatch(mat.vertexShader, /uCanopy/)
   assert.match(SOURCE, /fragmentShader: poolsOn \? GLOW_FRAGMENT_POOL : GLOW_FRAGMENT,/)
   assert.match(GAME, /new GlowCards\(this\.scene, NEON_SIGNS\.map\(\(d\) => d\.fg\), \{\s*pools: GFX\.sodeKanban\b/)
+})
+
+test('el recorte manual mueve también el halo cubierto, con y sin los reflejos de los rótulos', () => {
+  for (const pools of [false, true]) {
+    const canopy = new Float32Array(16)
+    const glow = new GlowCards(scene(true), COLOURS, { pools, canopy })
+    const mat = glow.mesh!.material as THREE.ShaderMaterial
+    assert.equal(mat.uniforms.uCanopy.value, canopy)
+    assert.match(mat.vertexShader, /aCeil < .+dot\(lamp, uCanopy\[0\]\)/)
+    assert.match(mat.vertexShader, /dot\(lamp, uCanopy\[3\]\) < 0\./)
+    assert.equal(mat.vertexShader.includes('aFlat'), pools)
+  }
 })
 
 const festival = [
