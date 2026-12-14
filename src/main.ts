@@ -1,5 +1,7 @@
 import './style.css'
 import './ui/cabDesk.css'
+import './ui/analog.css'
+import './ui/enamel.css'
 import * as THREE from 'three'
 import { Game } from './game/Game'
 import { audio } from './audio/AudioEngine'

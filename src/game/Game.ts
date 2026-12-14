@@ -839,8 +839,9 @@ export class Game {
         }
       },
     })
-    this.coach = new DriveCoach(mount, this.track, FIXED_DT, FORCE_CANONICAL)
+    this.coach = new DriveCoach(mount, this.track, FIXED_DT, FORCE_CANONICAL, kmh => this.ui.setApproachCard(kmh))
     this.ui = new UI(mount, {
+      onInstrumentsChange: () => this.applyProjection(true),
       onReplayCoach: () => {
         this.closeAtmoTip()
         this.coach.replay()
@@ -1781,7 +1782,9 @@ export class Game {
       // for everyone — and the first rain of a profile on the way down to
       // Shirakawa-go put «below 65» on screen next to a chip saying 45.
       this.closeAtmoTip()
-      this.ui.showHint(t('hint.rail.title'), t(cond === 'wet' ? 'hint.rail.wet' : 'hint.rail.snow', { kmh }))
+      this.ui.showHint(t('hint.rail.title'), this.ui.analog
+        ? t(cond === 'wet' ? 'hint.desk.wet' : 'hint.desk.snow', { kmh })
+        : t(cond === 'wet' ? 'hint.rail.wet' : 'hint.rail.snow', { kmh }))
     }
   }
 
@@ -2905,6 +2908,7 @@ export class Game {
     driver.notch = this.train.notch
     driver.doorsOpenAmount = this.train.doorsOpenAmount
     driver.distanceToStation = this.train.distanceToTarget
+    driver.desk = this.ui.analog
     driver.targetStationIndex = this.train.targetStationIndex
     driver.enabled = GFX.rideMotion && getRideMotion() > 0
     // The gesture clock must keep running in outside views. Only the
@@ -4228,6 +4232,7 @@ export class Game {
     perfPhase('f:track', () => this.updateTrackView(dt))
     perfPhase('f:lever', () => this.updateLever(dt))
     this.ui.updateClock(this.dayNight.timeOfDay, this.dayNight.phase)
+    this.ui.setLookingAway(Math.abs(this.lookYaw) > .35 || this.lookPitch > .11 || this.lookPitch < -.57)
     if (this.cameraMode === 'platform') this.ui.setCctvLabel(STATIONS[this.platformStation].nameEn)
     this.ui.updateAtmoPhase(this.season, this.weather, this.dayNight.timeOfDay)
     // Progress along the current segment for the HUD's reference bar.
@@ -4255,7 +4260,7 @@ export class Game {
       o.segmentProgress = segmentProgress
       o.distanceToTarget = distanceToTarget
       this.ui.updateTrain(o, this.running && this.started && !preview ? dt : 0)
-      if (this.started && !this.probe) this.coach.update(this.train, doorPhase)
+      if (this.started && !this.probe) this.coach.update(this.train, doorPhase, this.ui.analog)
     })
   }
 }

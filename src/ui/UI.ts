@@ -30,6 +30,9 @@ import { GFX } from '../game/gfxFlags'
 import { HUD_WAKE_MS, accessoriesDimmed, nextRunning } from './hudCruise'
 import { pauseHold, removeDialog, routeDriveKey } from './pauseHold'
 import { markPressed, optionGroup } from './optionGroup'
+import { readEnumPref, writePref } from '../storage'
+import { FORCE_CANONICAL } from '../game/worldHash'
+import { speedAngle, speedFace, watchAngles, watchFace } from './analogInstruments'
 import { paintWideHud, wideHudActive } from './cabViewHud'
 import { buildJukebox, type JukeboxSource } from './jukebox'
 // The MIT licence of three.js, read from the package itself so the copyright
@@ -40,6 +43,7 @@ import { buildJukebox, type JukeboxSource } from './jukebox'
 import THREE_LICENSE from '../../node_modules/three/LICENSE?raw'
 
 export interface UICallbacks {
+  onInstrumentsChange?: () => void
   onStart: (origin: number) => void
   onCheckStart: (view: CheckViewer) => void
   onCheckCancel: () => void
@@ -228,7 +232,21 @@ const TIME_PRESETS: { icon: string; key: MessageKey; hour: number }[] = [
   { icon: '🌙', key: 'time.night', hour: 22 },
 ]
 
+const INSTRUMENTS_KEY = 'yamanote-instruments-v1'
+const INSTRUMENTS = ['analog', 'full'] as const
+
 export class UI {
+  private readonly instrumentChoice = GFX.analog && GFX.hudLandscape &&
+    GFX.frame !== 'legacy' && !FORCE_CANONICAL
+  private instruments: typeof INSTRUMENTS[number] = this.instrumentChoice ? readEnumPref(INSTRUMENTS_KEY, INSTRUMENTS, 'analog') : 'full'
+  get analog() { return this.instruments === 'analog' }
+  private hourHand!: SVGPathElement
+  private minuteHand!: SVGPathElement
+  private speedHand!: SVGPathElement
+  private skyLabel = ''
+  private lookingAway = false
+  private approachCard!: HTMLSpanElement
+  private cardSpeed: number | null = null
   private hud: HTMLDivElement
   private startOverlay: HTMLDivElement
   private departure = departureIndex(window.location.search)
@@ -371,6 +389,7 @@ export class UI {
     // The landscape phone layout (last block of style.css) hangs off this
     // class, so `?hud=legacy` brings back the 0.2.3 HUD in one switch.
     if (GFX.hudLandscape) document.documentElement.classList.add('hud-rc')
+    document.documentElement.classList.toggle('analog-drive', this.analog)
     if (GFX.hudBlurLegacy) document.documentElement.classList.add('hud-blur-legacy')
     // The wide cab view lays the HUD out around the desk it shows (style.css,
     // "Wide cab view"; cabViewHud.ts says when). Kept in step with Pause →
@@ -506,6 +525,8 @@ export class UI {
     this.paintBest()
     this.paintPhase()
     this.paintDelay()
+    this.setApproachCard(this.cardSpeed)
+    if (this.menuOpen) this.paintServiceLog()
     this.paintPerfTools(this.mount)
     // The rail chip and the Atmosphere sheet rebuild their own sentences, so
     // forget what they last compared against and run them again.
@@ -602,6 +623,7 @@ export class UI {
           </svg>
         </button>
         <button class="hud-clock" aria-label="${t('hud.atmo')}" aria-haspopup="dialog" aria-expanded="false">
+          ${watchFace()}
           <span class="hud-clock-row">
             <span class="hud-clock-time">07:30</span>
             <span class="hud-clock-atmo" aria-hidden="true">🌸☀️</span>
@@ -617,6 +639,7 @@ export class UI {
             <div class="hud-station-next">
               <small ${i18n('hud.station.next')}></small>
               <span class="hud-station-row"><span class="tl-badge hud-station-next-code">JL02</span><span class="hud-station-next-name"></span></span>
+              <span class="approach-card" role="img" hidden><span>100 m</span> <b></b> km/h</span>
             </div>
           </div>
           <div class="segment-progress">
@@ -636,6 +659,7 @@ export class UI {
           <span class="door-btn-label"></span>
         </button>
         <div class="speed-gauge">
+          ${speedFace()}
           <span class="speed-value">0</span>
           <span class="speed-unit">km/h</span>
         </div>
@@ -676,6 +700,9 @@ export class UI {
       </div>
     `
     this.clockEl = this.hud.querySelector('.hud-clock-time')!
+    this.hourHand = this.hud.querySelector('.watch-hour')!
+    this.minuteHand = this.hud.querySelector('.watch-minute')!
+    this.speedHand = this.hud.querySelector('.speed-hand')!
     this.phaseEl = this.hud.querySelector('.hud-clock-phase')!
     this.speedEl = this.hud.querySelector('.speed-value')!
     this.notchEl = this.hud.querySelector('.notch-readout')!
@@ -683,6 +710,7 @@ export class UI {
     this.stationNextEl = this.hud.querySelector('.hud-station-next-name')!
     this.stationNowCodeEl = this.hud.querySelector('.hud-station-now-code')!
     this.stationNextCodeEl = this.hud.querySelector('.hud-station-next-code')!
+    this.approachCard = this.hud.querySelector('.approach-card')!
     this.segmentFillEl = this.hud.querySelector('.segment-progress-fill')!
     this.delayChip = this.hud.querySelector('.delay-chip')!
     this.delayValueEl = this.hud.querySelector('.delay-value')!
@@ -825,6 +853,24 @@ export class UI {
 
   private paintDelay() {
     this.delayValueEl.textContent = Schedule.format(this.lastDelaySeconds)
+  }
+
+  /** Write once when the driver opens the book, never on a frame tick. */
+  private paintServiceLog() {
+    if (!this.analog) return
+    const log = this.menuOverlay.querySelector('.service-log')!
+    log.replaceChildren(...[
+      this.clockStamp,
+      this.stationNextEl.textContent,
+      `${t('hud.timetable')} ${Schedule.format(this.lastDelaySeconds)}`,
+      t('hud.onboard', { n: Math.max(0, this.lastOnboard) }),
+      t('hud.score', { n: Number(this.scoreValueEl.textContent) }),
+      t('hud.best', { n: this.best }),
+    ].map(label => {
+      const field = document.createElement('span')
+      field.textContent = label
+      return field
+    }))
   }
 
   /** One short sheet, with the frozen scene still visible behind it. */
@@ -1076,12 +1122,12 @@ export class UI {
     // The advisory speed leads the sentence: it is the one actionable datum,
     // and a narrow portrait truncates from the END (Lena, round 1). Every
     // language keeps that order in its `rail.*` entry.
-    const text = cond === 'dry' ? '' : t(cond === 'wet' ? 'rail.wet' : 'rail.snow', { kmh: advisoryKmh })
+    const text = cond === 'dry' ? '' : t(this.analog ? `rail.desk.${cond}` : `rail.${cond}`, { kmh: advisoryKmh })
     if (text === this.lastRailText) return
     this.lastRailText = text
     // Measure visible driving time. Opening Atmosphere or pausing shouldn't
     // use up the driver's chance to read a newly lowered recommendation.
-    this.railDetailSeconds = text && GFX.hudLandscape ? 6 : 0
+    this.railDetailSeconds = text && GFX.hudLandscape && !this.analog ? 6 : 0
     this.railChip.setAttribute('aria-label', text)
     this.railChip.classList.toggle('hidden', !text)
     this.railChip.classList.toggle('snow', cond === 'snow')
@@ -1112,7 +1158,8 @@ export class UI {
     const s = SEASONS.find((x) => x.id === season)!
     const face = weatherFace(weather, season)
     this.atmoGlyphEl.textContent = `${s.icon}${face.icon}`
-    this.atmoChip.setAttribute('aria-label', t('hud.atmo.now', { season: t(`season.${season}`), weather: t(face.key) }))
+    this.skyLabel = t('hud.atmo.now', { season: t(`season.${season}`), weather: t(face.key) })
+    this.paintWatchLabel()
     markPressed(this.atmoOverlay.querySelectorAll<HTMLButtonElement>('[data-season]'), (b) => b.dataset.season === season)
     markPressed(this.atmoOverlay.querySelectorAll<HTMLButtonElement>('[data-weather]'), (b) => b.dataset.weather === weather)
     this.updateAtmoPhase(season, weather, hour)
@@ -1357,7 +1404,8 @@ export class UI {
     this.howtoEl.innerHTML = `
       ${helpLine('howto.goal.label', 'howto.goal')}
       ${helpLine('howto.lever.label', 'howto.lever')}
-      ${helpLine('howto.doors.label', 'howto.doors')}
+      ${this.analog ? helpLine('howto.boards.label', 'howto.boards') : ''}
+      ${helpLine('howto.doors.label', this.analog ? 'howto.service' : 'howto.doors')}
       ${touch ? '' : helpLine('help.keyboard.label', 'help.keyboard')}
     `
     localize(this.howtoEl)
@@ -1371,6 +1419,7 @@ export class UI {
         <h2 ${i18n('menu.title')}></h2>
         ${this.buildStampHtml()}
         <button class="btn-resume" ${i18n('menu.resume')}></button>
+        <div class="service-log"></div>
         <div class="jl-pause-tools">
           ${this.passportButton()}
           <button class="btn-coach">${railIcon('guide')}<span ${i18n('menu.replayCoach')}></span></button>
@@ -1379,6 +1428,12 @@ export class UI {
           <button class="btn-atmo" ${i18n('menu.atmo')}></button>
           <button class="btn-new-trip" aria-haspopup="dialog" ${i18n('menu.newTrip')}></button>
         </div>
+        ${this.instrumentChoice ? optionGroup({
+          id: 'menu-opt-instruments',
+          titleAttrs: i18n('menu.instruments'),
+          row: 'pa-lang-row instruments-row',
+          buttons: INSTRUMENTS.map((v) => `<button data-instruments="${v}" aria-pressed="false" ${i18n(`menu.instruments.${v}`)}></button>`).join(''),
+        }) : ''}
         ${optionGroup({
           id: 'menu-opt-timetable',
           titleAttrs: i18n('menu.timetable'),
@@ -1448,6 +1503,7 @@ export class UI {
           <span class="perf-title" ${i18n('menu.controls')}></span>
           <ul class="controls-help">
             ${helpLine('help.lever.label', 'help.lever')}
+            ${this.instrumentChoice ? helpLine('howto.boards.label', 'howto.boards') : ''}
             ${helpLine('help.doors.label', 'help.doors')}
             ${helpLine('help.view.label', 'help.view')}
             ${helpLine('help.stations.label', 'help.stations')}
@@ -1493,6 +1549,25 @@ export class UI {
     el.querySelector('.btn-quality-reload')!.addEventListener('click', () => window.location.reload())
     // Cab view (D4-1): applies at once — the lens is re-solved behind the menu.
     // The pick is marked by a ✓ and aria-pressed, not by colour alone.
+    const instrumentButtons = el.querySelectorAll<HTMLButtonElement>('[data-instruments]')
+    const paintInstruments = () => markPressed(instrumentButtons, b => b.dataset.instruments === this.instruments)
+    paintInstruments()
+    for (const btn of instrumentButtons) {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.instruments
+        if ((mode !== 'analog' && mode !== 'full') || mode === this.instruments) return
+        this.instruments = mode
+        writePref(INSTRUMENTS_KEY, mode)
+        document.documentElement.classList.toggle('analog-drive', this.analog)
+        this.setRailCondition(this.rail.cond, this.rail.advisoryKmh)
+        paintInstruments()
+        this.paintServiceLog()
+        this.renderHowto()
+        this.setEffectiveCabView(null)
+        this.cb.onInstrumentsChange?.()
+      })
+    }
+
     const cabViewButtons = el.querySelectorAll<HTMLButtonElement>('[data-cabview]')
     const paintCabView = () => {
       const now = getCabView()
@@ -1756,6 +1831,10 @@ export class UI {
    */
   showTransferToast(stationIdx: number, alighted: number, boarded: number, missed: number, delta: number) {
     const station = STATIONS[stationIdx]
+    if (this.analog) {
+      if (missed > 0) this.flashToast(`${stationName(station)} · ${tn('transfer.missed', missed)}`, 'overshot')
+      return
+    }
     const bits: string[] = []
     if (alighted > 0) bits.push(`↓${alighted}`)
     if (boarded > 0) bits.push(`↑${boarded}`)
@@ -1773,7 +1852,7 @@ export class UI {
     if (stranded > 0) bits.push(t('skip.stranded', { n: stranded }))
     if (carried > 0) bits.push(tn('skip.carried', carried))
     const detail = bits.length ? ` — ${bits.join(t('list.separator'))}` : ''
-    this.flashToast(`${t('skip.title', { station: stationName(station) })}${detail}${scoreChange(delta)}`, 'overshot')
+    this.flashToast(`${t('skip.title', { station: stationName(station) })}${detail}${this.analog ? '' : scoreChange(delta)}`, 'overshot')
   }
 
   /**
@@ -1801,6 +1880,7 @@ export class UI {
 
   /** Verdict on an arrival, in the language a train crew would use. */
   showPunctualityToast(delay: number, delta: number) {
+    if (this.analog) return
     const points = scoreChange(delta)
     if (delay <= ON_TIME_TOLERANCE) {
       const label = delay < -ON_TIME_TOLERANCE ? t('punctuality.early', { time: Schedule.format(delay) }) : t('punctuality.onTime')
@@ -1865,8 +1945,23 @@ export class UI {
     ;(this.cctvEl.querySelector('.cctv-station') as HTMLElement).textContent = station.toUpperCase()
   }
 
+  setApproachCard(kmh: number | null) {
+    this.cardSpeed = kmh
+    this.approachCard.hidden = kmh === null
+    if (kmh === null) return
+    this.approachCard.querySelector('b')!.textContent = String(kmh)
+    this.approachCard.setAttribute('aria-label', t('hud.approachCard', { kmh }))
+  }
+
+  setLookingAway(away: boolean) {
+    if (this.lookingAway === away) return
+    this.lookingAway = away
+    this.hud.classList.toggle('looking-away', away)
+  }
+
   setCameraMode(mode: CameraMode) {
     this.cameraMode = mode
+    this.hud.dataset.view = mode
     this.paintCamera()
     this.setEffectiveCabView(null)
   }
@@ -1946,10 +2041,17 @@ export class UI {
 
   private toggleMenu() {
     this.menuOpen = !this.menuOpen
-    if (this.menuOpen) this.paintPassport()
+    if (this.menuOpen) {
+      this.paintPassport()
+      this.paintServiceLog()
+    }
     this.menuOverlay.classList.toggle('hidden', !this.menuOpen)
     this.holdGame()
     this.setModalOpen(this.menuOverlay, this.menuOpen, () => this.toggleMenu())
+  }
+
+  private paintWatchLabel() {
+    this.atmoChip.setAttribute('aria-label', `${this.clockStamp} · ${this.skyLabel || t('hud.atmo')}`)
   }
 
   updateClock(timeOfDay: number, phase: DayPhase) {
@@ -1964,6 +2066,10 @@ export class UI {
       this.lastClockMinute = minute
       this.clockStamp = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
       this.clockEl.textContent = this.clockStamp
+      const angles = watchAngles(minute)
+      this.hourHand.setAttribute('transform', `rotate(${angles.hour} 50 50)`)
+      this.minuteHand.setAttribute('transform', `rotate(${angles.minute} 50 50)`)
+      this.paintWatchLabel()
     }
     const stamp = this.clockStamp
     // The caption changes eleven times a day; the id is compared every frame
@@ -2008,6 +2114,7 @@ export class UI {
     if (speedText !== this.lastSpeedText) {
       this.lastSpeedText = speedText
       this.speedEl.textContent = speedText
+      this.speedHand.setAttribute('transform', `rotate(${speedAngle(Number(speedText))} 50 50)`)
     }
     if (opts.notchLabel !== this.lastNotchLabel) {
       this.lastNotchLabel = opts.notchLabel
@@ -2092,6 +2199,10 @@ export class UI {
 
   showStopToast(stationIdx: number, result: StopResult, gained = 0, milestone = false, stamp = false) {
     const station = STATIONS[stationIdx]
+    if (this.analog) {
+      this.flashToast(`${stationName(station)} · ${stopOffset(result.errorUnits)}`, 'ok')
+      return
+    }
     const points = gained > 0 ? `  +${gained}` : ''
     const verdict = t('stop.verdict', { station: stationName(station), verdict: t(`stop.${result.grade}`) })
     const note = milestone ? milestoneMessage() : stamp ? passportLabel() : ''
@@ -2105,6 +2216,7 @@ export class UI {
 
   /** Door-work bonus feedback — same toast rail as stop grades, always positive. */
   showDoorToast(label: string, points: number) {
+    if (this.analog) return
     this.flashToast(`${label}  +${points}`, 'good')
   }
 

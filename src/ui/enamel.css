@@ -1,0 +1,129 @@
+/* Master controller. The printed scale can disappear on a phone, so its
+   backing belongs to the scale itself. The rail keeps the marks and slot. */
+:root.hud-rc.analog-drive .controller {
+  --desk-edge: #101715;
+  --desk-glint: #e2d9be;
+}
+:root.hud-rc.analog-drive .controller-notches::before {
+  content: '';
+  position: absolute;
+  inset: -1px -6px -1px 0;
+  border-radius: 6px 2px 2px 6px;
+  background: linear-gradient(90deg, #303f38, #1d2925 25%, #1a2622);
+  box-shadow: inset 0 1px #bdbca0, inset 0 -2px #121915, 0 0 0 1px var(--desk-edge);
+}
+:root.hud-rc.analog-drive .controller-tick {
+  color: #b7d6a5;
+  text-shadow: 0 1px #08130d;
+}
+:root.hud-rc.analog-drive .controller-tick-zero { color: #fff3d4; }
+:root.hud-rc.analog-drive .controller-tick-zero ~ .controller-tick { color: #f0ad97; }
+:root.hud-rc.analog-drive .controller-tick-major:last-child { color: #ffcb74; }
+
+/* Cast green housing, countersunk fasteners and the polished lips of the
+   slot. Keep the 1px border and the padding used by the lever hit test. */
+:root.hud-rc.analog-drive .controller-track {
+  --screw: radial-gradient(circle, #aaa891 28%, #666c5f 42%, #18201d 51%, #959787 66%, transparent 73%);
+  --slot: linear-gradient(135deg, transparent 44%, #30332d 45% 55%, transparent 56%);
+  background:
+    var(--slot) left 5px top 5px / 7px 7px no-repeat,
+    var(--screw) left 5px top 5px / 7px 7px no-repeat,
+    var(--slot) right 5px bottom 5px / 7px 7px no-repeat,
+    var(--screw) right 5px bottom 5px / 7px 7px no-repeat,
+    linear-gradient(110deg, #ffedc814, transparent 35%, #03080624),
+    linear-gradient(90deg, #55615a, #34443c 10%, #27382f 37%, #44564b 69%, #293930 94%, #62695b);
+  border-color: var(--desk-edge);
+  border-radius: 8px;
+  box-shadow:
+    inset 0 1px var(--desk-glint), inset 1px 0 #afa991, inset -1px -2px #141d18,
+    inset 0 0 0 3px #778171, inset 0 0 0 4px #1f2c26, 0 2px 4px #05090791;
+}
+:root.hud-rc.analog-drive .controller-track::before {
+  background: linear-gradient(90deg, #060909, #101512 69%, #030505);
+  box-shadow:
+    inset 1px 3px 3px #000, 0 -1px 0 1px #171e18, 1px 1px 0 2px #afa785,
+    0 0 0 4px #101a16a1;
+}
+:root.hud-rc.analog-drive .controller-track:focus-visible {
+  outline: 2px solid var(--color-warn);
+  outline-offset: 2px;
+}
+
+/* The moulded grip has a coloured rim that remains visible under a thumb. */
+:root.hud-rc.analog-drive .controller-handle {
+  --grip: #232220;
+  border-color: var(--desk-glint);
+  color: #fff5d8;
+  background:
+    linear-gradient(90deg, #0005, transparent 20% 80%, #0006),
+    linear-gradient(#fff4d82e, #fff4d84d 12%, #fff4d80d 26%, transparent 52%, #0007 90%, #fff4d821),
+    var(--grip);
+  box-shadow:
+    inset 0 1px #fff5d983, inset 0 -3px #0809079c, 0 0 0 1px #0e100e,
+    0 3px 0 #151712, 0 5px 5px #030604ba;
+  text-shadow: 0 1px 1px #000;
+}
+:root.hud-rc.analog-drive .controller-handle::before,
+:root.hud-rc.analog-drive .controller-handle::after {
+  background: repeating-linear-gradient(#060908 0 1px, #eddcb096 1px 2px, transparent 2px 4px);
+}
+:root.hud-rc.analog-drive .controller-handle-power { --grip: #143b2b; border-color: #9ac88a; }
+:root.hud-rc.analog-drive .controller-handle-brake { --grip: #5a221c; border-color: #ef957e; }
+:root.hud-rc.analog-drive .controller-handle-eb { --grip: #8b2013; border-color: #ffc96a; }
+:root.hud-rc.analog-drive .controller-handle.dragging {
+  box-shadow: inset 0 2px 4px #04080591, 0 0 0 1px #0e100e, 0 2px 3px #030604bd;
+}
+
+/* Emergency mushroom with a yellow safety collar and a rubber gasket. */
+:root.hud-rc.analog-drive .controller-eb {
+  color: #fff8df;
+  border-color: #ecc272 #c99644 #986927 #d8aa5d;
+  background:
+    radial-gradient(ellipse at 48% 18%, #ffe1b84d, transparent 31%),
+    radial-gradient(circle at 50% 44%, #bc3223 36%, #9f2116 54%, #63160f 59%, #430d09 65%, #211b15 66%);
+  box-shadow:
+    inset 0 0 0 2px #211b16, inset 0 4px 1px #ff946b, inset 0 -5px 0 #4f120a,
+    0 0 0 1px #241d10, 0 3px 4px #0009;
+}
+:root.hud-rc.analog-drive .controller-eb:active {
+  box-shadow: inset 0 0 0 3px #251b13, inset 0 4px 7px 2px #3e0906;
+}
+
+/* Door key. Steady lamp rather than a pulse, with fill behind the legend.
+   The brass line at its foot makes short boarding progress easy to see. */
+:root.hud-rc.analog-drive .door-btn {
+  animation: none;
+  min-height: 44px;
+  --key: #303932;
+  color: #c8c6b6;
+  border-color: #777e6f #454d43 #252f27 #646c60;
+  border-radius: 7px;
+  background: linear-gradient(#fff7df29, transparent 24%, #04080521 80%, #04080566), var(--key);
+  box-shadow:
+    0 0 0 1px #101613, inset 0 1px #fff4d83b, inset 0 -3px #080c09a6,
+    inset 0 0 0 2px #f4edce14, 0 2px 3px #0308058c;
+  text-shadow: 0 1px #101410;
+}
+:root.hud-rc.analog-drive .door-btn.door-can-open {
+  --key: #1c4933;
+  color: #cef2b9;
+  border-color: #9ec58e;
+}
+:root.hud-rc.analog-drive .door-btn.door-boarding {
+  --key: #392e1e;
+  color: #ffe3a2;
+  border-color: #d3a454;
+}
+:root.hud-rc.analog-drive .door-btn-progress {
+  background: #e9a13038;
+  box-shadow: inset 0 -4px #efb956;
+}
+:root.hud-rc.analog-drive .door-btn.door-can-close {
+  --key: #183c4d;
+  color: #bce6f6;
+  border-color: #89bfd4;
+}
+:root.hud-rc.analog-drive .door-btn.door-closing { color: #fff4d6; }
+:root.hud-rc.analog-drive .door-btn:active:enabled {
+  box-shadow: 0 0 0 1px #101613, inset 0 3px 6px #030704a6, inset 0 -1px #fff4d85c;
+}

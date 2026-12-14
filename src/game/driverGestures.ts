@@ -9,6 +9,8 @@ export interface DriverInput {
   targetStationIndex: number
   /** Motion preference. Keep updating even when the cab is out of view. */
   enabled: boolean
+  /** Begin the check while the approach board is still in the windscreen. */
+  desk?: boolean
 }
 
 const RAISE = 0.45
@@ -116,7 +118,11 @@ export class DriverGestures {
       this.target = s.targetStationIndex
       this.departurePending = closed || s.speedKmh <= 1
       // Some entire legs are shorter than the 250-unit approach board.
-      this.approachAt = Math.min(RAIL_ADVISORY_BOARD_UNITS, s.distanceToStation * 0.6)
+      // Allow for the leading cab, arm lift and sightline past the left
+      // pillar. Leave enough distance after departure on short legs.
+      this.approachAt = s.desk
+        ? Math.min(RAIL_ADVISORY_BOARD_UNITS + 65, s.distanceToStation * .7)
+        : Math.min(RAIL_ADVISORY_BOARD_UNITS, s.distanceToStation * .6)
       this.elapsed = END
     }
 

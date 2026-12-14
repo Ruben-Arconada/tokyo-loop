@@ -11,6 +11,7 @@ import { worldStream, mulberry32 } from './Rng'
 import { utilityPoles, enforcePoleClearance, platformStops, poleClearanceReport, POLE_CLEARANCE } from './poleLayout'
 import { tagGroup } from './worldHash'
 import { GFX } from './gfxFlags'
+import { paintApproachPlate, type ApproachDistance } from './approachPlate'
 import { CLOUD_COUNT_BASE, CLOUD_COUNT_MAX, cloudLook } from './seasonLook'
 import { AmbienceTrack } from './zoneAmbience'
 import { QUALITY } from './quality'
@@ -2517,7 +2518,7 @@ export class Scenery {
 
   /**
    * Trackside distance boards on the approach to every station — 500m, 250m
-   * and 100m on the driver's left, Japanese yellow-board style. They give the
+   * and 100m on the driver's left, with three, two or one bar. They give the
    * braking point a visual language: the PA already calls the arrival at
    * ~260 units, but nothing on the TRACK warned the eye before the platform
    * ambushed you around a curve.
@@ -2525,23 +2526,26 @@ export class Scenery {
   private buildApproachBoards() {
     const len = this.track.getLength()
     const crossT = this.crossingTFraction()
-    const DISTANCES = [500, 250, 100]
+    const DISTANCES = [500, 250, 100] as const
 
-    const makeBoardTexture = (label: string) => {
+    const makeBoardTexture = (distance: ApproachDistance) => {
       const canvas = document.createElement('canvas')
       canvas.width = 128
       canvas.height = 96
       const ctx = canvas.getContext('2d')!
-      ctx.fillStyle = '#1a1a1a'
-      ctx.fillRect(0, 0, 128, 96)
-      ctx.fillStyle = '#f2c937'
-      ctx.fillRect(5, 5, 118, 86)
-      ctx.fillStyle = '#141414'
-      ctx.textAlign = 'center'
-      ctx.font = '800 44px system-ui, sans-serif'
-      ctx.fillText(label, 64, 52)
-      ctx.font = '700 24px system-ui, sans-serif'
-      ctx.fillText('m', 64, 80)
+      if (GFX.analog) paintApproachPlate(ctx, distance)
+      else {
+        ctx.fillStyle = '#1a1a1a'
+        ctx.fillRect(0, 0, 128, 96)
+        ctx.fillStyle = '#f2c937'
+        ctx.fillRect(5, 5, 118, 86)
+        ctx.fillStyle = '#141414'
+        ctx.textAlign = 'center'
+        ctx.font = '800 44px system-ui, sans-serif'
+        ctx.fillText(String(distance), 64, 52)
+        ctx.font = '700 24px system-ui, sans-serif'
+        ctx.fillText('m', 64, 80)
+      }
       const tex = new THREE.CanvasTexture(canvas)
       tex.colorSpace = THREE.SRGBColorSpace
       return tex
@@ -2550,7 +2554,7 @@ export class Scenery {
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x4b4f55, roughness: 0.7, metalness: 0.3 })
     const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.07, 2.6, 6), poleMat, N * DISTANCES.length)
     const boardMeshes = DISTANCES.map((d) => {
-      const tex = makeBoardTexture(String(d))
+      const tex = makeBoardTexture(d)
       // A whisper of emissive so the board stays readable at dusk without
       // needing its own light.
       const mat = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.06, roughness: 0.75 })

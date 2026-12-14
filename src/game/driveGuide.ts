@@ -23,7 +23,7 @@ export class DriveGuide {
     this.dt = dt
   }
 
-  cue(train: Readonly<Train>, phase: DoorPhase): Cue {
+  cue(train: Readonly<Train>, phase: DoorPhase, analog = false): Cue {
     if (phase === 'can-open') return 'open'
     if (phase === 'boarding') return 'wait'
     if (phase === 'can-close') return 'close'
@@ -34,6 +34,12 @@ export class DriveGuide {
       this.sampledAt = Infinity
       // A low power notch can still be motionless on a steep climb.
       return train.announcedArriving && train.notch <= 0 ? 'creep' : 'start'
+    }
+    // At the desk the driver reads the boards. Keep the stationary lesson,
+    // but do not simulate a second train or prescribe a brake notch in motion.
+    if (analog) {
+      this.sampledAt = Infinity
+      return null
     }
     // A changed control/rail/destination or another four world units
     // travelled, never a simulation per render tick. A crawl costs little.

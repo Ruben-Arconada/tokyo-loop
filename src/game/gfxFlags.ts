@@ -377,6 +377,8 @@ export interface GfxFlags {
   readonly bore: boolean
   /** Local landmarks, keyed to the public station name. */
   readonly places: boolean
+  /** Physical approach boards and a period driving interface. */
+  readonly analog: boolean
   /**
    * `?cabceil=legacy` leaves out the non-functional fabrication of the cab's
    * upper third (a cornice, panel joints, the unlit lamp housing, an air
@@ -669,6 +671,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   tunnelWash: true,
   bore: true,
   places: true,
+  analog: true,
   cabCeil: true,
   cabSky: false,
   trainRoof: true,
@@ -805,6 +808,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     tunnelWash: params.get('tunnelwash') !== 'off',
     bore: params.get('bore') !== 'off',
     places: params.get('places') !== 'off',
+    analog: params.get('analog') !== 'off',
     cabBake: params.get('cabbake') === 'legacy' ? 'legacy' : params.get('cabbake') === 'on' ? 'on' : GFX_DEFAULTS.cabBake,
     cabCeil: params.get('cabceil') === 'legacy' ? false : params.get('cabceil') === 'on' ? true : GFX_DEFAULTS.cabCeil,
     cabSky: params.get('cabsky') === 'on',

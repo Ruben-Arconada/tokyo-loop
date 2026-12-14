@@ -82,6 +82,19 @@ test('approach once at the board, later on a short leg, with no departure for a 
   assert.ok(hands.update(0.1, cruise) > 0)
 })
 
+test('desk check starts ahead of the cab passing the 250 board, never against a brake application', () => {
+  for (const notch of [-2, 0, 3]) {
+    const hands = new DriverGestures()
+    const cruise = frame({ speedKmh: 55, distanceToStation: 520, desk: true })
+    hands.update(.1, cruise)
+    cruise.distanceToStation = 316
+    assert.equal(hands.update(.1, cruise), 0)
+    cruise.distanceToStation = 314
+    cruise.notch = notch
+    assert.equal(hands.update(.1, cruise) > 0, notch >= 0)
+  }
+})
+
 test('braking before or on the board rules out a late signal even after coasting again', () => {
   for (const distanceToStation of [300, 250]) {
     const hands = new DriverGestures()

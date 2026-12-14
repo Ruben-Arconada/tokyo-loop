@@ -1,4 +1,5 @@
 import { DriveGuide, type Cue } from '../game/driveGuide.ts'
+import { approachCardKmh } from '../game/approachCard.ts'
 import { notchLabel, type Train } from '../game/Train.ts'
 import type { Track } from '../game/Track.ts'
 import { t, onLocaleChange } from '../i18n/index.ts'
@@ -15,7 +16,12 @@ export class DriveCoach {
   private readonly track: Track
   private readonly dt: number
 
-  constructor(mount: HTMLElement, track: Track, dt: number, canonical: boolean) {
+  private readonly showCard?: (kmh: number | null) => void
+  private cardStation = -1
+  private cardRail = ''
+
+  constructor(mount: HTMLElement, track: Track, dt: number, canonical: boolean, showCard?: (kmh: number | null) => void) {
+    this.showCard = showCard
     this.track = track
     this.dt = dt
     this.line = document.createElement('div')
@@ -38,18 +44,32 @@ export class DriveCoach {
 
   finish(remember = true) {
     if (!this.guide) return
+    this.clearCard()
     this.guide = null
     this.cue = null
     this.paint()
     if (remember) writePref(SEEN, '1')
   }
 
-  update(train: Readonly<Train>, phase: DoorPhase) {
+  update(train: Readonly<Train>, phase: DoorPhase, analog = false) {
     if (!this.guide) return
-    const cue = this.guide.cue(train, phase)
+    if (analog && phase === 'idle' && this.showCard) {
+      if (this.cardStation !== train.targetStationIndex || this.cardRail !== train.railCondition) {
+        this.cardStation = train.targetStationIndex
+        this.cardRail = train.railCondition
+        this.showCard(approachCardKmh(this.track, this.cardStation, train.railCondition))
+      }
+    } else this.clearCard()
+    const cue = this.guide.cue(train, phase, analog)
     if (cue === this.cue) return
     this.cue = cue
     this.paint()
+  }
+
+  private clearCard() {
+    if (this.cardStation < 0) return
+    this.cardStation = -1
+    this.showCard?.(null)
   }
 
   private paint() {

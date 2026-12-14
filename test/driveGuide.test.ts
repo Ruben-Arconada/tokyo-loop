@@ -101,7 +101,8 @@ test('a first run is remembered, can be replayed and changes language in place',
     t.after(() => previous ? void Object.defineProperty(globalThis, key, previous) : void Reflect.deleteProperty(globalThis, key))
   }
   const train = new Train(track)
-  const init = () => new DriveCoach(mount, track, dt, false)
+  const cards: (number | null)[] = []
+  const init = () => new DriveCoach(mount, track, dt, false, speed => cards.push(speed))
   assert.equal(new DriveCoach(mount, track, dt, true).active, false)
   init().finish(false) // a probe cancels the lesson without consuming it
   const coach = init()
@@ -113,6 +114,14 @@ test('a first run is remembered, can be replayed and changes language in place',
   train.jumpToApproach(1, 200)
   train.speedKmh = 65
   coach.update(train, 'idle')
+  assert.match(line.textContent ?? '', /B5/)
+  coach.update(train, 'idle', true)
+  assert.equal(line.hidden, true)
+  assert.equal(line.textContent, '')
+  coach.update(train, 'idle', true)
+  assert.deepEqual(cards, [40])
+  coach.update(train, 'idle', false)
+  assert.deepEqual(cards, [40, null])
   for (const locale of ['es', 'ja', 'en'] as const) {
     setLocale(locale)
     assert.match(line.textContent ?? '', /B5/)
@@ -123,7 +132,12 @@ test('a first run is remembered, can be replayed and changes language in place',
   const again = init()
   assert.equal(again.active, false)
   again.replay()
-  again.update(train, 'boarding')
+  train.jumpToApproach(10, 300)
+  train.railCondition = 'snow'
+  again.update(train, 'idle', true)
+  assert.equal(cards.at(-1), 22)
+  again.update(train, 'boarding', true)
+  assert.equal(cards.at(-1), null)
   assert.equal(lines.at(-1)!.textContent, 'Wait for boarding')
 })
 
