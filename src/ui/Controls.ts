@@ -7,9 +7,9 @@ import { t, onLocaleChange } from '../i18n'
 
 export interface ControlsCallbacks {
   onNotchChange: (notch: number) => void
-  onLook?: (dx: number, dy: number) => void
+  onLook?: (dx: number, dy: number, tapping: boolean) => void
   onViewTap?: (x: number, y: number) => void
-  onViewDragEnd?: () => void
+  onViewTapCancel?: () => void
 }
 
 /**
@@ -236,20 +236,25 @@ export class Controls {
       // (now independent siblings, not nested) — excluding the wrapper
       // keeps a tap on either from also starting a look-drag. A hint card is
       // dismissed by tapping it, which must not swing the camera either.
-      if (target.closest('.controls-layer, .hud, .overlay, .hint-card')) return
+      if (target.closest('.controls-layer, .hud, .overlay, .hint-card')) {
+        this.cb.onViewTapCancel?.()
+        return
+      }
       if (!drag.begin(e.pointerId, e.clientX, e.clientY)) return
       pressedAt = e.timeStamp
       // So a mouse drag that leaves the window still gets its release.
       capturePointer(target, e.pointerId)
     })
     mount.addEventListener('pointermove', (e) => {
-      if (drag.move(e.pointerId, e.clientX, e.clientY)) this.cb.onLook?.(drag.dx, drag.dy)
+      if (drag.move(e.pointerId, e.clientX, e.clientY)) {
+        this.cb.onLook?.(drag.dx, drag.dy, drag.isTap(e.pointerId, e.clientX, e.clientY))
+      }
     })
     // Only the looking pointer's own release ends the look. iOS cancels a
     // gesture for the home bar or a notification; that clears it too, so the
     // view never stays glued to a finger that is gone.
     const end = (e: PointerEvent) => {
-      if (drag.end(e.pointerId)) this.cb.onViewDragEnd?.()
+      if (drag.end(e.pointerId)) this.cb.onViewTapCancel?.()
     }
     mount.addEventListener('pointerup', e => {
       const tap = e.timeStamp - pressedAt < 600 && drag.isTap(e.pointerId, e.clientX, e.clientY)

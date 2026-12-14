@@ -1,4 +1,4 @@
-import { markNote, type MarkNote } from '../src/ui/markNote.ts'
+import { markNote, outsideMetres, type MarkNote } from '../src/ui/markNote.ts'
 import { APPROACH_BOARD_UNITS } from '../src/game/approachCard.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -163,6 +163,7 @@ test('the sky card is a later boarding hint, never a timer while driving', () =>
   assert.doesNotMatch(game, /atmoTipTimer/)
   const open = game.slice(game.indexOf('private handleDoorsOpen('), game.indexOf('private startStationMelody('))
   assert.match(open, /!this\.coach\.active.*!this\.probe.*!this\.ui\.hasHint/)
+  assert.match(open, /!this\.driverWindow/)
   assert.match(open, /this\.ui\.showHint\(t\('hint.atmo.title'\)/)
   assert.match(game, /onBoardingComplete: \(\) => \{\s*this\.closeAtmoTip/)
   assert.match(game, /onReplayCoach: \(\) => \{\s*this\.closeAtmoTip/)
@@ -179,6 +180,11 @@ test('score lines show what the player really gained or lost, including the floo
 
 test('pencilled distances narrow at 30 m and 10 m, with a sign beyond the mark', () => {
   assert.equal(markNote(105), 'find')
+  assert.equal(outsideMetres(251), null)
+  assert.equal(outsideMetres(250), 250)
+  assert.equal(outsideMetres(126), 125)
+  assert.equal(outsideMetres(19), markNote(19))
+  assert.equal(outsideMetres(-4.3), -4)
   assert.equal(markNote(100), 100)
   assert.equal(markNote(62), 60)
   assert.equal(markNote(30), 30)

@@ -122,7 +122,7 @@ import { showFatalError, graphicsLost, graphicsRestored, bootTiming } from '../b
 import { ScreenWakeLock } from '../boot/wakeLock'
 import { FrameLoop } from '../boot/frameLoop'
 import { SEASONS, WEATHERS } from './Seasons'
-import { CAMERA_MODES, DRIVER_PITCH, showaYaw } from './cameraModes'
+import { CAMERA_MODES, DRIVER_PITCH, driverWindowFov, exteriorLateral, showaYaw } from './cameraModes'
 import { orbitProgress, TunnelCamera, TunnelCull } from './tunnelCamera'
 import { CrossingCinema, crossingFov, type CinemaState } from './crossingCinema'
 import { getCinemaMode } from './cinemaSettings'
@@ -444,6 +444,8 @@ export class Game {
   private readonly viewTaps = new ViewDoubleTap()
   /** Outside-view orbit: yaw is free, pitch is fenced (see EXT_PITCH_*). */
   private extAuto = GFX.showa
+  private driverWindow = false
+  private driverWindowTipShown = false
   private extYaw = GFX.showa ? showaYaw(Infinity) : EXT_DEFAULT_YAW
   private extPitch = GFX.showa ? DRIVER_PITCH : 0.42
   /** Which platform the standing camera is on — it lags the train's target on purpose. */
@@ -817,17 +819,32 @@ export class Game {
     
     this.controls = new Controls(mount, {
       onNotchChange: (n) => {
+        this.viewTaps.reset()
         // The detent is the sound of the handle the cab now visibly moves.
         audio.notchDetent(n, this.train.notch)
         this.train.setNotch(n)
         // Button, lever and keyboard share the same detent transition.
         if (n === MIN_NOTCH) this.driver.gestures.pressEmergency()
       },
-      onLook: (dx, dy) => this.handleLook(dx, dy),
-      onViewDragEnd: () => this.viewTaps.reset(),
+      onLook: (dx, dy, tapping) => {
+        if (tapping && this.cameraMode === 'exterior') return
+        this.handleLook(dx, dy)
+      },
+      onViewTapCancel: () => this.viewTaps.reset(),
       onViewTap: (x, y) => {
         if (!this.running || !this.started) return
         if (this.cinema.playing) return this.cancelCinema()
+        if (this.cameraMode === 'exterior' && this.exteriorDriver) {
+          if (this.viewTaps.tap(x, y, performance.now())) {
+            // A displaced orbit always comes home first. Only the next
+            // deliberate pair of taps brings the window up close.
+            const detail = this.extAuto && !this.driverWindow
+            this.extAuto = true
+            this.extPitch = DRIVER_PITCH
+            this.setDriverWindow(detail)
+          }
+          return
+        }
         if (this.cameraMode !== 'cab') return
         const key = this.cab.buttonAt(this.camera, this.renderer.domElement.getBoundingClientRect(), x, y)
         if (key === 'emergency') {
@@ -1957,6 +1974,7 @@ export class Game {
   /** One control for both door moves — the train decides which (if any) applies right now. */
   private handleDoorButton() {
     if (!this.started) return
+    this.viewTaps.reset()
     const wasBoarding = this.train.state === 'doors_open' && !this.train.boardingComplete
     if (!this.train.requestDoorAction()) return
     controlHaptic('doors')
@@ -1969,15 +1987,27 @@ export class Game {
     }
   }
 
+  private setDriverWindow(active: boolean) {
+    if (active === this.driverWindow) return
+    this.driverWindow = active
+    if (active) this.closeAtmoTip()
+    this.ui.setDriverWindow(active)
+    this.applyProjection()
+  }
+
   private handleLook(dx: number, dy: number) {
     if (this.cinema.playing) return
     if (this.cameraMode === 'exterior') {
       // Free all the way round the sides; the elevation is what gets fenced.
       // Outside views pan opposite to the cab: dragging moves the CAMERA,
       // not the head, so the sign flips (Rubén, 0.1.9).
-      if (dx || dy) this.extAuto = false
-      this.extYaw += dx * 0.005
-      this.extPitch = THREE.MathUtils.clamp(this.extPitch + dy * 0.004, GFX.showa ? EXT_INSPECT_PITCH : EXT_PITCH_MIN, EXT_PITCH_MAX)
+      if (dx || dy) {
+        this.extAuto = false
+        this.setDriverWindow(false)
+      }
+      this.extYaw += dx * (GFX.showa ? .0035 : .005)
+      this.extPitch = THREE.MathUtils.clamp(this.extPitch + dy * (GFX.showa ? .0025 : .004),
+        GFX.showa ? EXT_INSPECT_PITCH : EXT_PITCH_MIN, EXT_PITCH_MAX)
       if (!this.running) this.renderOnce()
       return
     }
@@ -2071,7 +2101,7 @@ export class Game {
     this.city.armSignUploads(this.renderer, this.train)
     // The old fixed 22 s hint arrived as a new driver needed to brake
     // for Yokohama. Leave the first guided boarding to the door prompts.
-    if (!this.atmoSeen && !this.atmoTipShown && !this.coach.active && !this.probe && !FORCE_CANONICAL && !this.ui.hasHint) {
+    if (!this.atmoSeen && !this.atmoTipShown && !this.driverWindow && !this.coach.active && !this.probe && !FORCE_CANONICAL && !this.ui.hasHint) {
       this.atmoTipShown = true
       this.dismissAtmo = this.ui.showHint(t('hint.atmo.title'), t('hint.atmo'))
     }
@@ -2986,10 +3016,17 @@ export class Game {
     }
     writePref(CAMERA_KEY, mode)
     this.applyCamera(mode, false)
+    if (mode === 'exterior' && this.extAuto && this.exteriorDriver && !this.driverWindowTipShown
+      && this.running && this.started && this.ui.analog && this.coach.active && this.coach.instructor
+      && this.train.distanceToTarget > 250 && !this.probe && !FORCE_CANONICAL) {
+      this.ui.showDriverWindowTip()
+      this.driverWindowTipShown = true
+    }
   }
 
   private applyCamera(mode: CameraMode, temporary: boolean) {
     this.viewTaps.reset()
+    this.driverWindow = false
     this.cameraMode = mode
     this.cabRig.visible = mode === 'cab'
     this.consist.setVisible(mode !== 'cab')
@@ -3069,8 +3106,9 @@ export class Game {
         this.updateCameraFromTrain()
       }
     }
-    cam.fov = this.cinema.playing ? crossingFov(w / h) : this.framing.fovY
-    if (!this.cinema.playing && this.framing.shiftY !== 0) {
+    cam.fov = this.cinema.playing ? crossingFov(w / h)
+      : this.driverWindow ? driverWindowFov(w / h) : this.framing.fovY
+    if (!this.cinema.playing && !this.driverWindow && this.framing.shiftY !== 0) {
       // +shift NDC moves the picture up: the frustum window slides DOWN by
       // shift × h/2 px of a full view the same size as the canvas.
       cam.setViewOffset(w, h, 0, (this.framing.shiftY * h) / 2, w, h)
@@ -3235,8 +3273,8 @@ export class Game {
       // An orbit around the consist, deliberately fenced in: you can swing all
       // the way around the sides, but the elevation is clamped so the camera
       // never drops to train height (which put you inside the bodywork and
-      // lost the train entirely) and never rises to a map view. Distance is
-      // fixed. Never mirror the orbit on a change of platform or interfere
+      // lost the train entirely) and never rises to a map view.
+      // Never mirror the orbit on a change of platform or interfere
       // with the player's chosen angle. The automatic angle only eases
       // inwards on the same flank as the train nears a canopy.
       const point = this.track.pointAt(t, this.camPoint)
@@ -3248,20 +3286,34 @@ export class Game {
         const ahead = STATIONS[to].doorSide === 'right' ? Math.abs(shortestLoopDelta(t, this.track.markerFor(to).tFraction)) : Infinity
         this.extYaw = showaYaw(Math.min(behind, ahead) * len)
       }
+      if (this.driverWindow) {
+        // Ride the same leading-car frame as the driver's hands. The lens
+        // stays just outside the sliding side sash, even in the tunnel.
+        const car = this.consist.carMatrix(0)
+        const z = CAB_OFFSET - CAR_OFFSETS[0]
+        const eye = this.camEye.set(-2.56, 3.37, z + 1.87).applyMatrix4(car)
+        const focus = this.camAim.set(0, 2.665, z + .93).applyMatrix4(car)
+        this.camMat.lookAt(eye, focus, this.camNormal.set(0, 1, 0).transformDirection(car))
+        this.camera.position.copy(eye)
+        this.camera.quaternion.setFromRotationMatrix(this.camMat)
+        this.canopyCut?.update(point, tangent, eye, CONSIST_LEN)
+        return
+      }
       const yaw = this.extYaw
       const dist = EXT_DISTANCE * Math.cos(this.extPitch)
       const height = EXT_DISTANCE * Math.sin(this.extPitch)
       const focus = this.camAim.copy(point)
       focus.y += EXT_FOCUS_Y
+      const lateral = Math.cos(yaw) * dist
       const eye = this.camEye
         .copy(focus)
-        .addScaledVector(normal, Math.cos(yaw) * dist)
+        .addScaledVector(normal, GFX.showa ? exteriorLateral(lateral, this.extPitch) : lateral)
         .addScaledVector(tangent, Math.sin(yaw) * dist)
       eye.y += height
       // On the low frontal arc the middle car used to aim the lens over the
       // driver's head. Ease the aim towards the front cab, keeping the orbit
       // and the rear, side and high views unchanged.
-      const front = THREE.MathUtils.smoothstep(Math.sin(yaw), 0.79, 0.99)
+      const front = THREE.MathUtils.smoothstep(Math.sin(yaw), GFX.showa ? .05 : .79, .99)
       const low = 1 - THREE.MathUtils.smoothstep(this.extPitch, EXT_PITCH_MIN, 0.42)
       focus.addScaledVector(tangent, front * low * CAB_OFFSET)
       this.canopyCut?.update(point, tangent, eye, CONSIST_LEN)
@@ -3963,7 +4015,7 @@ export class Game {
     // The lens and the air it hears cross a portal together.
     const viewT = this.cameraMode === 'platform'
       ? this.track.markerFor(this.platformStation).tFraction
-      : this.cameraMode === 'exterior' && GFX.bore
+      : this.cameraMode === 'exterior' && GFX.bore && !this.driverWindow
         ? orbitProgress(this.track, drawnT, this.extYaw)
         : drawnT + CAB_OFFSET / trackLen
     this.viewTunnelF = this.cameraMode === 'cab' ? this.tunnelF : this.track.tunnelAmountAt(viewT)
@@ -4284,7 +4336,8 @@ export class Game {
     const currentT = this.track.markerFor(this.train.currentStationIndex).tFraction
     const targetT = this.track.markerFor(this.train.targetStationIndex).tFraction
     const segLen = ((((targetT - currentT) % 1) + 1) % 1) * this.track.getLength() || 1
-    const distanceToTarget = this.train.distanceToTarget
+    const distanceToMark = this.train.signedDistanceToMark
+    const distanceToTarget = Math.max(0, distanceToMark)
     const segmentProgress = THREE.MathUtils.clamp(1 - distanceToTarget / segLen, 0, 1)
     // Door-button phase for the HUD: what a tap would do right now.
     const doorPhase =
@@ -4307,7 +4360,7 @@ export class Game {
       const left = tr ? tr.alightLeft + tr.boardLeft : 0
       o.boardingProgress = Math.min(elapsed, left > 0 ? moved / (moved + left) : 1)
       o.segmentProgress = segmentProgress
-      o.distanceToTarget = distanceToTarget
+      o.distanceToTarget = distanceToMark
       this.ui.updateTrain(o, this.running && this.started && !preview ? dt : 0)
       if (this.started && !this.probe) this.coach.update(this.train, doorPhase, this.ui.analog, this.transfer)
       const inside = this.cameraMode === 'cab'
@@ -4315,6 +4368,7 @@ export class Game {
         this.ui.analog && (inside ? !lookingAway : !!this.exteriorDriver) && !this.cinema.playing
       this.driverInput.lesson = this.lesson.update(this.train, this.camera, this.wsClip,
         instruct ? this.coach.referenceKmh : null, inside)
+      this.ui.setOutsideReference(this.lesson.outsideReference)
     })
   }
 }

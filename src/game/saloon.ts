@@ -72,6 +72,9 @@ export function sashReflection(night: THREE.Uniform<number>, windscreenWidth: nu
       float sky = smoothstep(.3, 1.1, vSash.x - vSash.y);
       outgoingLight = mix(vec3(.009,.051,.067), vec3(.24,.44,.51), sky) * (1. - .94 * uDusk);
       diffuseColor.a = .21 + .21 * sky + .32 * vSash.z * vSash.z;
+      // Shade the window with the lens hood at close range. Reciprocal
+      // depth is already available here, with no second glass pass.
+      diffuseColor.a *= 1. - .76 * smoothstep(.65, 1.55, gl_FragCoord.w);
       if (vSash.w > -.8) {
         float glint = smoothstep(.18,.19,vSash.w) - smoothstep(.20,.35,vSash.w);
         glint += .48 * (smoothstep(.77,.78,vSash.w) - smoothstep(.79,.84,vSash.w));

@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { CAB_OFFSET, CAR_COUNT, CAR_LEN, TrainConsist, WINDSCREEN } from '../src/game/TrainConsist.ts'
 import { DOOR_LIGHT, SASH } from '../src/game/saloon.ts'
 import { HEAD, TAIL } from '../src/game/showaExterior.ts'
-import { DRIVER_PITCH, showaYaw } from '../src/game/cameraModes.ts'
+import { DRIVER_PITCH, driverWindowFov, exteriorLateral, showaYaw } from '../src/game/cameraModes.ts'
 import { CAB_FIT } from '../src/game/cabDimensions.ts'
 import { Track } from '../src/game/Track.ts'
 import { TRAIN_CAPACITY } from '../src/game/PassengerFlow.ts'
@@ -35,6 +35,33 @@ test('the 301 starts at three quarters in Nagoya and stays on one flank under ri
     assert.ok(Math.cos(showaYaw(d)) < 0)
   }
 })
+
+test('a low orbit clears the street fronts without moving the default camera', () => {
+  for (const distance of [0, 100, 160, Infinity]) {
+    const side = Math.cos(showaYaw(distance)) * 36 * Math.cos(DRIVER_PITCH)
+    assert.equal(exteriorLateral(side, DRIVER_PITCH), side)
+  }
+  for (let i = 1; i <= 360; i++) {
+    const side = i / 10
+    const low = exteriorLateral(side, .018)
+    assert.equal(exteriorLateral(-side, .018), -low)
+    assert.ok(low > 0 && low <= 7.6 && low <= side)
+    assert.ok(low >= exteriorLateral(side - .1, .018))
+    assert.ok(exteriorLateral(side, .42) >= low)
+  }
+  const high = 36 * Math.cos(.95)
+  assert.equal(exteriorLateral(high, .95), high)
+  const side = 36 * Math.cos(.55) * Math.cos(.42)
+  assert.ok(exteriorLateral(side, .42) > 20 && exteriorLateral(side, .42) <= side)
+})
+
+test('the side window fits the reach of both hands when the phone turns', () => {
+  for (const aspect of [320 / 720, 390 / 844, 1, 1200 / 720, 932 / 430]) {
+    const half = Math.tan(driverWindowFov(aspect) * Math.PI / 360)
+    assert.ok(half >= .42999 && half * aspect >= .63999)
+  }
+})
+
 type Batch = THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
 
 function fixture(showa: boolean, occupied = true) {

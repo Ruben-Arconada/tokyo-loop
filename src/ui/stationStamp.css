@@ -91,12 +91,11 @@
   opacity: 0;
   filter: drop-shadow(0 .3em .2em #120e0d70);
 }
-/* From further overhead the palm covers the stem. Keep its silhouette
-   below the camera keys and the wet-rail notice on short screens. */
-:root:not(.analog-drive) .stamp-grip,
-:root.analog-drive .station-stamp:has(~ .hud .rail-chip:not(.hidden)) .stamp-grip {
+/* The cuff comes up from the bottom right, leaving the passport heading
+   readable even on the first frame when the hand is over the stamp. */
+.stamp-grip {
   transform-origin: 48px 31px;
-  transform: translateY(26px) rotate(-9deg);
+  transform: rotate(17deg);
 }
 :root:not(.analog-drive) .station-stamp,
 :root.analog-drive .station-stamp:has(~ .hud .rail-chip:not(.hidden)) { --stamp-lift: .25em; }
@@ -123,6 +122,11 @@
 
 @media (orientation: portrait) {
   .station-stamp { top: 40%; transform: translate(-50%, -50%); }
+  :root.analog-drive .driver-window .station-stamp {
+    top: max(29%, calc(var(--safe-top) + 159px));
+    left: calc(50% - 32px);
+    font-size: clamp(7px, 2.1vw, 10px);
+  }
 }
 @media (orientation: landscape) and (max-height: 390px) {
   .station-stamp { font-size: 8.5px; }
@@ -130,6 +134,10 @@
 @media (orientation: landscape) {
   :root.analog-drive .station-stamp {
     left: clamp(calc(var(--safe-left) + 12.6em + 10px), 100% - var(--safe-right) - 12.6em - 287px, 50%);
+  }
+  :root.analog-drive .driver-window .station-stamp {
+    left: min(57%, 100% - var(--safe-right) - 12.6em - 108px);
+    top: calc(var(--safe-top) + 105px);
   }
 }
 @media (orientation: landscape) and (max-width: 720px) {

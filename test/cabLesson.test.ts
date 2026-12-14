@@ -4,12 +4,36 @@ import { Vector3 } from 'three'
 import { Track } from '../src/game/Track.ts'
 import { Train } from '../src/game/Train.ts'
 import { APPROACH_BOARD_UNITS as board } from '../src/game/approachCard.ts'
-import { lessonCue } from '../src/ui/cabLesson.ts'
+import { CabLesson, lessonCue } from '../src/ui/cabLesson.ts'
 import { DriveCoach, passengerCue, type LessonTransfer } from '../src/ui/driveCoach.ts'
 import { pauseHold } from '../src/ui/pauseHold.ts'
 
 const sign = (at: number) => ({ at, centre: new Vector3() })
 const signs = { far: sign(board + 400), prepare: sign(board + 150), hundred: sign(board) }
+
+test('exterior teaching follows the signs without projecting a mark on the outside lens', () => {
+  const cab = Object.create(CabLesson.prototype)
+  const captions: unknown[] = []
+  Object.assign(cab, {
+    station: 1, rail: 'dry', departing: true, finalSpeed: 21, cue: 'speed', speed: 40,
+    signs: { ...signs, thirty: { lateral: 3 }, mark: { side: -1 } },
+    paint() { captions.push(this.cue) },
+  })
+  const cueAt = (signedDistanceToMark: number, speedKmh = 34, notch = 0) =>
+    cab.update({ signedDistanceToMark, speedKmh, notch, targetStationIndex: 1, railCondition: 'dry' },
+      null, null, 40, false)
+  assert.equal(cueAt(700, 8), null)
+  assert.equal(cueAt(700, 10), 'speed')
+  assert.equal(cab.outsideReference, null)
+  assert.equal(cueAt(90), 'right')
+  assert.equal(cab.outsideReference, 21)
+  assert.equal(cueAt(16), 'left')
+  assert.equal(cab.outsideReference, null)
+  assert.equal(cueAt(-2), null)
+  assert.equal(cueAt(20, 24, -8), null)
+  assert.equal(cueAt(20, 0), null)
+  assert.ok(captions.length > 0 && captions.every(c => c === null))
+})
 
 test('the instructor points once at a time from the first pull to the diamond', () => {
   const approach = (d: number) => lessonCue(d, 40, signs, false)

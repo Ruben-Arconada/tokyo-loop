@@ -5,6 +5,16 @@ import { t } from '../i18n/index.ts'
 export type MarkNote = 'find' | number
 export function markNote(metres: number): MarkNote {
   if (metres > 100) return 'find'
+  return roundedMetres(metres)
+}
+
+// Facing back at the train hides the line's distance boards. Relay only
+// their distance in the last approach, without reopening the lesson.
+export function outsideMetres(metres: number): number | null {
+  return metres >= -100 && metres <= 250 ? roundedMetres(metres) : null
+}
+
+function roundedMetres(metres: number) {
   const step = Math.abs(metres) > 30 ? 5 : Math.abs(metres) > 10 ? 2 : 1
   return Math.round(metres / step) * step + 0
 }

@@ -9,14 +9,16 @@ import './stationStamp.css'
 // centre of the printed seal, even when the whole book scales down.
 const press = `<svg class="stamp-press" viewBox="0 0 266 126" aria-hidden="true"
     stroke="#202d34" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
-  <circle cx="48" cy="70" r="44" fill="#36252a"/>
-  <circle cx="48" cy="66" r="44" fill="#953e26"/>
-  <circle cx="48" cy="61" r="43" fill="#bf5632"/>
-  <circle cx="48" cy="61" r="39" fill="none" stroke="#f8be74"/>
-  <path d="M11 70a38 38 0 0 0 73 2M29 94a37 37 0 0 0 22 5" fill="none" stroke="#783622"/>
-  <ellipse cx="49" cy="61" rx="25" ry="20" fill="#753425"/>
-  <path d="M28 61q9-6 7-25h26q-2 17 8 25c-3 15-38 15-41 0Z" fill="#93351e"/>
-  <path d="M35 61q3-4 4-12M32 65q13 8 29 1" stroke="#ef9a59" fill="none"/>
+  <circle cx="48" cy="70" r="41" fill="#332835"/>
+  <rect x="4" y="24" width="88" height="82" rx="10" fill="#865233"/>
+  <rect x="4" y="19" width="88" height="79" rx="10" fill="#ddaa62"/>
+  <rect x="8" y="23" width="80" height="71" rx="7" stroke="#fff0b2" fill="none"/>
+  <path d="M12 73q12-4 19 1m34-1q11 3 19-1M12 79l12-1m49 2 9-1M14 101h67" stroke="#af7540" fill="none"/>
+  <ellipse cx="48" cy="60" rx="25" ry="14" fill="#b78144"/>
+  <path d="M28 61q9-6 7-25h26q-2 17 8 25c-3 15-38 15-41 0Z" fill="#11413c"/>
+  <path d="M35 61q3-4 4-12M32 65q13 8 29 1" stroke="#d6b273" fill="none"/>
+  <rect x="29" y="75" width="38" height="16" rx="2" fill="#15433c"/>
+  <path d="M39 79h8m-4 0v5a3 3 0 0 1-6 0m14-5h5m-2 0v8m-3 0h9v-3" stroke="#fff0bc" fill="none" stroke-width="2.4"/>
 
   <g class="stamp-grip">
   <path fill="#fffdf3" d="M117 36c-12 0-23-15-34-21L62 5Q53 1 43 4L29 9
@@ -25,9 +27,9 @@ const press = `<svg class="stamp-press" viewBox="0 0 266 126" aria-hidden="true"
   <path fill="#c6cfd0" stroke="none" d="M19 48q8 11 19 5l8-21 13 7 28 19q8 7 23 8l-1 12
     -15-5c-17 1-24-9-34-18l-30 4q-9-1-11-11"/>
   <path fill="none" d="M20 25q7-7 15-7M18 43q7-7 15-6M25 51q1-3 6-4"/>
-  <ellipse cx="48" cy="31" rx="22" ry="19" fill="#602a22"/>
-  <ellipse cx="47" cy="26" rx="21" ry="17" fill="#b9482b"/>
-  <path d="M30 27q1-10 14-13m5 0 3 1" fill="none" stroke="#ffd293" stroke-width="3"/>
+  <ellipse cx="48" cy="31" rx="22" ry="19" fill="#112d2b"/>
+  <ellipse cx="47" cy="26" rx="21" ry="17" fill="#216053"/>
+  <path d="M30 27q1-10 14-13m5 0 3 1" fill="none" stroke="#a9d2b4" stroke-width="3"/>
   <path fill="#fffdf3" d="M89 69c-12 3-21-5-29-12l-18-8C26 42 32 29 43 30
     q10 1 21 5l-7-10c-4-7 2-15 11-11l15 8"/>
   <path fill="#d2d8d6" stroke="none" d="M35 39q6 7 22 10c13 3 20 17 38 18-16 5-22 0-34-12L42 47q-5-3-7-8"/>

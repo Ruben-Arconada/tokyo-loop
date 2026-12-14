@@ -67,6 +67,11 @@ export class CabLesson {
   private dial!: ReturnType<CabInterior['speedReference']>
   private speed = 0
   private finalSpeed = 0
+  private outsideSpeed: number | null = null
+
+  /** The 30 m enamel is facing away from an outside observer. Reuse its
+   * lesson on the destination card only for the duration of this cue. */
+  get outsideReference(): number | null { return this.outsideSpeed }
   private cue: Cue | null = null
   private departing = false
 
@@ -137,6 +142,7 @@ export class CabLesson {
 
   update(train: Readonly<Train>, camera: PerspectiveCamera, glass: WindscreenClip, suggested: number | null,
     inside = true): LessonTarget | null {
+    this.outsideSpeed = null
     if (suggested === null || train.notch === MIN_NOTCH || train.speedKmh <= 0) {
       if (this.cue) {
         this.cue = null
@@ -157,6 +163,7 @@ export class CabLesson {
     if (train.speedKmh >= 20 || train.notch < 0) this.departing = false
     const cue = lessonCue(train.signedDistanceToMark, train.speedKmh, this.signs, this.departing)
     const speed = cue === 'thirty' ? this.finalSpeed : suggested
+    if (!inside && cue === 'thirty') this.outsideSpeed = speed
     // The instructor still points when seen from the platform. Only draw
     // grease-pencil marks through the driver's own windscreen.
     const caption = inside ? cue : null

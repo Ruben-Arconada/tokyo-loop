@@ -29,6 +29,7 @@ export const en = {
   'hud.mute': 'Mute sound',
   'hud.unmute': 'Unmute sound',
   'hud.camera': 'View: {view}. Tap to change.',
+  'hud.driverWindow': 'Double-tap the train to see the driver up close',
   'hud.lever': 'Train controller',
   'hud.neutral': 'Neutral',
   'hud.power': 'Power {label}',
@@ -257,7 +258,7 @@ export const en = {
   'help.doors.label': 'Doors:',
   'help.doors': 'press OPEN at a stop and CLOSE after boarding. The doors open automatically if you wait {seconds} seconds.',
   'help.view.label': 'View:',
-  'help.view': 'the camera button cycles cab, exterior and platform.',
+  'help.view': 'cycle through cab, exterior and platform. Outside, double-tap to return to the front. From there, double-tap for a close-up of the driver.',
   'help.stations.label': 'Stations:',
   'help.stations': 'open your Passport to see your stamps and your best stop at each station.',
 

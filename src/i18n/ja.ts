@@ -39,6 +39,7 @@ export const ja: Messages = {
   'hud.mute': '音を消す',
   'hud.unmute': '音を出す',
   'hud.camera': '視点：{view}。タップで切り替えます。',
+  'hud.driverWindow': '車両をダブルタップすると運転士を間近で見られます',
   'hud.lever': 'マスコン',
   'hud.neutral': '中立',
   'hud.power': '力行 {label}',
@@ -259,7 +260,7 @@ export const ja: Messages = {
   'help.doors.label': 'ドア：',
   'help.doors': '停車後に「ドア開」を押し、乗降が済んだら「ドア閉」を押します。停車後{seconds}秒で自動的に開きます。',
   'help.view.label': '視点：',
-  'help.view': 'カメラボタンで運転台・車外・ホームを切り替えます。',
+  'help.view': 'カメラボタンで運転台・車外・ホームを切り替えます。車外でダブルタップすると正面に戻り、正面でもう一度ダブルタップすると運転士を間近で見られます。',
   'help.stations.label': '駅の記録：',
   'help.stations': '駅スタンプ帳で、集めたスタンプと各駅の一番よい停車記録を確認できます。',
 

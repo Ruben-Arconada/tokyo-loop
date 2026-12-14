@@ -34,7 +34,7 @@ import { readEnumPref, writePref } from '../storage'
 import { FORCE_CANONICAL } from '../game/worldHash'
 import { paintApproachPlate } from '../game/approachPlate'
 import type { PassageSpeeds } from '../game/approachCard'
-import { markStrip, writeMark, type MarkNote } from './markNote'
+import { markStrip, outsideMetres, writeMark, type MarkNote } from './markNote'
 import { lessonInvite } from './lessonInvite'
 import { StationStamp } from './stationStamp'
 import { boardingEntry, lessonRoute, printedDiamond } from './workingCard'
@@ -265,6 +265,8 @@ export class UI {
   private cardSpeed: number | null = null
   private cardNote: MarkNote | null = null
   private cardSide: 'left' | 'right' = 'left'
+  private outsideNote: number | null = null
+  private outsideReference: number | null = null
   private hud: HTMLDivElement
   private startOverlay: HTMLDivElement
   private departure = departureIndex(window.location.search)
@@ -679,6 +681,7 @@ export class UI {
                 <canvas width="128" height="96" aria-hidden="true"></canvas>
                 <span class="printed-speed"><span ${i18n('hud.passAt')}></span><span><b></b> km/h</span></span>
                 ${markStrip}
+                <span class="final-board" hidden><span>30 m · B3</span><strong></strong></span>
                 <span class="printed-stop">${printedDiamond}<span ${i18n('hud.lineUp')}></span></span>
               </span>
               <span class="dwell-card" hidden>
@@ -2040,17 +2043,36 @@ export class UI {
     this.cardSpeed = kmh
     this.cardNote = note
     this.cardSide = side
+    this.paintApproach()
+  }
+
+  setOutsideReference(kmh: number | null) {
+    if (kmh === this.outsideReference) return
+    this.outsideReference = kmh
+    this.paintApproach()
+  }
+
+  private paintApproach() {
+    const kmh = this.cardSpeed
+    const note = kmh === null ? this.outsideNote : this.cardNote
+    const side = kmh === null ? STATIONS[this.lastTargetIdx]?.doorSide ?? 'left' : this.cardSide
     const card = this.approachCard
-    card.hidden = kmh === null
-    if (kmh === null) return
+    card.hidden = kmh === null && note === null
+    if (card.hidden) return
+    card.classList.toggle('distance-only', kmh === null)
+    const final = card.querySelector<HTMLElement>('.final-board')!
+    const reference = kmh !== null && typeof note === 'number' ? this.outsideReference : null
+    final.hidden = reference === null
+    if (reference !== null) final.querySelector('strong')!.textContent = '≈ ' + reference + ' km/h'
     const strip = card.querySelector<HTMLElement>('.mark-strip')!
     strip.hidden = note === null
     card.classList.toggle('mark-left', note !== null && side === 'left')
-    if (note === null) {
+    if (note === null && kmh !== null) {
       card.querySelector('b')!.textContent = String(kmh)
       card.setAttribute('aria-label', t('hud.approachCard', { kmh }))
-    } else {
-      card.setAttribute('aria-label', writeMark(strip, note, side))
+    } else if (note !== null) {
+      const mark = writeMark(strip, note, side)
+      card.setAttribute('aria-label', reference === null ? mark : mark + ' · ' + t('lesson.thirty', { kmh: reference }))
     }
   }
 
@@ -2062,9 +2084,30 @@ export class UI {
 
   setCameraMode(mode: CameraMode) {
     this.cameraMode = mode
+    this.setDriverWindow(false)
+    if (mode === 'cab') this.setOutsideReference(null)
+    if (mode === 'cab' && this.outsideNote !== null) {
+      this.outsideNote = null
+      this.paintApproach()
+    }
     this.hud.dataset.view = mode
     this.paintCamera()
     this.setEffectiveCabView(null)
+  }
+
+  setDriverWindow(active: boolean) {
+    document.body.classList.toggle('driver-window', active)
+    if (active || this.cameraMode !== 'exterior') {
+      const tip = this.toasts.lines.find(line => line.grade === 'driver-window')
+      if (tip) {
+        tip.until = 0
+        this.syncToasts()
+      }
+    }
+  }
+
+  showDriverWindowTip() {
+    this.flashToast(t('hud.driverWindow'), 'driver-window')
   }
 
   setCinema(state: CinemaState): void {
@@ -2203,6 +2246,7 @@ export class UI {
     boardingProgress: number
     /** 0..1 — how far along the current inter-station segment the train is. */
     segmentProgress: number
+    /** Signed, including an overrun. */
     distanceToTarget?: number
   }, dt = 0) {
     if (this.railDetailSeconds > 0) {
@@ -2245,6 +2289,12 @@ export class UI {
       this.stationDots[opts.targetStationIdx]?.classList.add('next')
       this.lastCurrentIdx = opts.currentStationIdx
       this.lastTargetIdx = opts.targetStationIdx
+    }
+    const metresOutside = this.cameraMode !== 'cab' && this.analog && opts.doorPhase === 'idle'
+      && opts.distanceToTarget !== undefined ? outsideMetres(opts.distanceToTarget) : null
+    if (metresOutside !== this.outsideNote) {
+      this.outsideNote = metresOutside
+      if (this.cardSpeed === null) this.paintApproach()
     }
     if (this.cinemaState === 'playing' && opts.distanceToTarget !== undefined) {
       // The exterior shot loses the cab's stopping reference. Keep this one quiet.

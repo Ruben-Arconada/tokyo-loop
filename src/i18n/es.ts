@@ -28,6 +28,7 @@ export const es: Messages = {
   'hud.mute': 'Silenciar sonido',
   'hud.unmute': 'Activar sonido',
   'hud.camera': 'Vista: {view}. Tocar para cambiar.',
+  'hud.driverWindow': 'Doble toque en el tren para ver al maquinista',
   'hud.lever': 'Palanca de conducción',
   'hud.neutral': 'Punto muerto',
   'hud.power': 'Tracción {label}',
@@ -248,7 +249,7 @@ export const es: Messages = {
   'help.doors.label': 'Puertas:',
   'help.doors': 'pulsa ABRIR al parar y CERRAR tras el embarque. Si esperas {seconds} s al parar, se abren solas.',
   'help.view.label': 'Vista:',
-  'help.view': 'el botón de cámara alterna cabina, exterior y andén.',
+  'help.view': 'alterna cabina, exterior y andén. En exterior, toca dos veces para recuperar el frontal. Desde ahí, repite para ver al maquinista de cerca.',
   'help.stations.label': 'Estaciones:',
   'help.stations': 'abre el Pasaporte para ver tus sellos y tu mejor parada en cada estación.',
 

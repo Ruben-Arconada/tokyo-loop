@@ -16,6 +16,23 @@ export const CAMERA_MODES: { id: CameraMode }[] = [
 /** Automatic outside view passes below the sunblind and above the sill. */
 export const DRIVER_PITCH = .043
 
+// Keep the low tracking shot in the corridor between the street fronts.
+// The front arc remains circular. Blend into a narrower orbit on the sides,
+// opening the radius as the player lifts the camera above the roofs.
+export function exteriorLateral(x: number, pitch: number) {
+  const a = Math.min(1, Math.max(0, (pitch - .09) / .64))
+  const limit = 7.6 + 28.4 * a * a * (3 - 2 * a)
+  const d = Math.abs(x) - limit + 3
+  if (d <= 0) return x
+  return Math.sign(x) * (limit - 3 * Math.exp(-d / 3))
+}
+
+// Frame the window in both orientations. Reserve more room for the tip
+// of the index finger than the ordinary cab framing does.
+export function driverWindowFov(aspect: number) {
+  return 2 * Math.atan(Math.max(.43, .64 / Math.max(.4, aspect))) * 180 / Math.PI
+}
+
 /** Keep the driver in the front pane, clear of the corner post. Ease
  * towards the nose under canopies, until the player's first drag. */
 export function showaYaw(canopyDistance: number): number {
