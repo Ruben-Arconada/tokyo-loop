@@ -620,7 +620,7 @@ export class Game {
         // Diagnostics drive the same train. Only the player's own arrivals
         // get a stamp, and a jump breaks the three-stop introductory service.
         const driving = this.started && !this.probe && !FORCE_CANONICAL
-        const stamp = driving ? passport.record(idx, result.grade) : null
+        const stamp = driving ? passport.record(idx, result.grade, result.errorUnits) : null
         const speeds = driving ? passageSpeeds(this.track, idx, this.train.boardPass) : null
         this.ui.showStopToast(idx, result, gained, driving && passport.latestMilestone > 0, stamp?.improved, speeds)
         this.ui.setStationResult(idx, result.grade)

@@ -65,6 +65,84 @@ test('each station keeps its best grade, without touching the score or rewriting
   assert.equal(saved.get('yamanote-best-score'), '300')
 })
 
+test('the bookmark follows the latest arrival while the record keeps the closest signed stop at each station', () => {
+  memory()
+  const book = new Passport()
+  assert.equal(book.latestStamp, undefined)
+  const last = STATIONS.length - 1
+  const id = STATIONS[last].placeId
+  book.record(last, 'good', 5.7)
+  assert.equal(book.record(last, 'perfect', -2.95).improved, true)
+  assert.equal(book.record(last, 'perfect', 0.81).improved, false)
+  book.record(last, 'perfect', -0.81)
+  assert.equal(book.bestOffset(id), 0.81)
+  book.record(last, 'perfect', -0.308)
+  book.record(0, 'perfect', 0)
+  assert.equal(new Passport().latestStamp, 'nagoya')
+  book.record(last, 'ok', 10)
+  book.record(1, 'overshot', 27)
+  book.interrupt()
+  const reopened = new Passport()
+  assert.equal(reopened.latestStamp, id)
+  assert.equal(reopened.best(id), 'perfect')
+  assert.equal(reopened.bestOffset(id), -0.308)
+  assert.equal(reopened.bestOffset('nagoya'), 0)
+  assert.equal(reopened.count, 2)
+})
+
+test('old medals never borrow an offset from a lower grade or a souvenir sharing their former platform', () => {
+  memory(JSON.stringify({ stamps: { himeji: 'perfect', yokohama: 'good', nagoya: 'ok' } }))
+  const book = new Passport()
+  assert.equal(book.latestStamp, undefined)
+  assert.equal(book.bestOffset('himeji'), undefined)
+  book.record(1, 'good', 3.01)
+  assert.equal(new Passport().latestStamp, 'himeji')
+  assert.equal(new Passport().bestOffset('himeji'), undefined)
+  book.record(1, 'perfect', -3)
+  book.record(0, 'good', 8)
+  const saved = new Passport()
+  assert.equal(saved.bestOffset('himeji'), -3)
+  assert.equal(saved.bestOffset('nagoya'), 8)
+  assert.equal(saved.bestOffset('yokohama'), undefined)
+  assert.equal(saved.archive.length, 1)
+})
+
+test('malformed bookmarks and measurements cannot create stamps or attach a mismatched record', () => {
+  for (const latest of ['missing', 'yokohama', 'himeji', 1, [], null]) {
+    memory(JSON.stringify({
+      stamps: { nagoya: 'perfect', yokohama: 'good', susukino: 'good', nara: 'ok' },
+      offsets: { nagoya: '1', susukino: -1, nara: 27, himeji: 0 },
+      latest,
+    }))
+    const book = new Passport()
+    assert.equal(book.latestStamp, undefined)
+    assert.equal(book.count, 3)
+    for (const id of ['nagoya', 'susukino', 'nara', 'himeji']) assert.equal(book.bestOffset(id), undefined)
+    for (const d of [NaN, Infinity, -Infinity, 26]) book.record(0, 'perfect', d)
+    assert.equal(new Passport().bestOffset('nagoya'), undefined)
+  }
+})
+
+test('the nearer result wins across tabs, including the first successful write after storage recovers', () => {
+  const saved = memory()
+  const a = new Passport()
+  const b = new Passport()
+  a.record(1, 'perfect', 0.8)
+  b.record(1, 'perfect', -0.19)
+  a.record(1, 'perfect', 0.46)
+  assert.equal(a.bestOffset('himeji'), -0.19)
+  storage(() => { throw Error('blocked') })
+  a.record(1, 'perfect', 0.09)
+  assert.equal(a.sessionOnly, true)
+  assert.equal(a.bestOffset('himeji'), 0.09)
+  memory(saved.get(PASSPORT_KEY))
+  a.record(2, 'good', 4)
+  const reopened = new Passport()
+  assert.equal(reopened.bestOffset('himeji'), 0.09)
+  assert.equal(reopened.latestStamp, 'susukino')
+  assert.equal(a.sessionOnly, false)
+})
+
 test('missed stops and invalid indices earn nothing and break a run', () => {
   memory()
   const book = new Passport()

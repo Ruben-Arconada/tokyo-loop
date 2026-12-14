@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { gaugeAngle, makeCabAnnunciatorTexture, makeGaugeFaceTexture } from '../src/game/signage.ts'
+import { gaugeAngle, makeCabAnnunciatorTexture, makeGaugeFaceTexture, makeSpeedIndex } from '../src/game/signage.ts'
 import { MAX_SPEED_KMH } from '../src/game/Train.ts'
 import { installRecordingDocument, type RecordingCanvas } from './support/recordingCanvas.ts'
 
@@ -82,4 +82,37 @@ test('cabina: las marcas rojas de 0 a 400 kPa coinciden con la calibración real
     ticks++
   }
   assert.equal(ticks, 9)
+})
+
+test('the removable index and the speed needle use the same calibration without repainting per frame', () => {
+  for (const inner of [true, false]) {
+    const dial = makeGaugeFaceTexture(speed, true, inner)
+    const clean = dial.image
+    const initial = dial.version
+    const count = canvases.length
+    const setTarget = makeSpeedIndex(dial, inner)
+    setTarget(null)
+    assert.equal(dial.version, initial)
+    assert.equal(canvases.length, count)
+    setTarget(40)
+    const marked = canvases[count]
+    assert.equal(dial.image, marked)
+    assert.equal(dial.version, initial + 1)
+    assert.ok(marked.lines.includes('rotate(' + gaugeAngle(40 / 120) + ')'))
+    const calls = marked.lines.length
+    setTarget(40)
+    assert.equal(dial.version, initial + 1)
+    assert.equal(marked.lines.length, calls)
+    for (const kmh of [21, 0]) {
+      setTarget(kmh)
+      assert.ok(marked.lines.includes('rotate(' + gaugeAngle(kmh / 120) + ')'))
+    }
+    assert.equal(marked.lines.filter(line => line.startsWith('drawImage(')).length, 3)
+    assert.equal(marked.lines.some(line => line.startsWith('fillText(')), false)
+    assert.equal(canvases.length, count + 1)
+    setTarget(null)
+    assert.equal(dial.image, clean)
+    assert.equal(dial.version, initial + 4)
+    dial.dispose()
+  }
 })

@@ -17,6 +17,7 @@ test('exterior teaching follows the signs without projecting a mark on the outsi
   Object.assign(cab, {
     station: 1, rail: 'dry', departing: true, finalSpeed: 21, cue: 'speed', speed: 40,
     signs: { ...signs, thirty: { lateral: 3 }, mark: { side: -1 } },
+    cab: { setSpeedReference(value: number | null) { assert.equal(value, null) } },
     paint() { captions.push(this.cue) },
   })
   const cueAt = (signedDistanceToMark: number, speedKmh = 34, notch = 0) =>
@@ -41,17 +42,48 @@ test('switching panels at the 30 m cue retains the speed without contradicting a
   Object.assign(cab, {
     station: 1, rail: 'dry', departing: false, finalSpeed: 21, cue: null, speed: 40,
     signs: { ...signs, thirty: { lateral: 3 } }, root: { dataset: {} }, caption,
-    cab: { speedReference() {} }, indicateSpeed() {}, circle: () => true, ring: { style: {} },
+    cab: { setSpeedReference() {} }, circle: () => true, ring: { style: {} },
   })
   const train = { signedDistanceToMark: 57, speedKmh: 38, notch: 0, targetStationIndex: 1, railCondition: 'dry' }
   for (const desk of [true, false, true]) {
     assert.equal(cab.update(train, null, null, 40, true, desk), 'right')
-    assert.match(caption.textContent, /30 m.*21 km\/h/)
+    assert.match(caption.textContent, /30\u00a0m.*21\u00a0km\/h/)
     assert.equal(caption.textContent.includes('B3'), desk)
   }
   train.notch = -8
   assert.equal(cab.update(train, null, null, 40, true, false), null)
   assert.equal(caption.textContent, '')
+})
+
+test('the speed index follows each board and points to zero for the final alignment, in both panels', () => {
+  for (const desk of [true, false]) {
+    const lesson = Object.create(CabLesson.prototype)
+    let target: number | null = null
+    Object.assign(lesson, {
+      station: 1, rail: 'dry', departing: false, finalSpeed: 21, cue: null, speed: 40,
+      signs: { ...signs, thirty: { lateral: 3 }, mark: { side: -1 } },
+      root: { dataset: {} }, caption: {}, circle: () => true, ring: { style: {} },
+      cab: { setSpeedReference(value: number | null) { target = value } },
+    })
+    const step = (d: number, ref: number | null = 40, inside = true, notch = 0, speedKmh = 34) => {
+      lesson.update({ signedDistanceToMark: d, speedKmh, notch, targetStationIndex: 1, railCondition: 'dry' },
+        null, null, ref, inside, desk)
+      return target
+    }
+    assert.equal(step(board + 410), null)
+    assert.equal(step(board + 165), 40)
+    assert.equal(step(board + 43), 40)
+    assert.equal(step(board + 40, 35), 35)
+    assert.equal(step(board + 36, null), null)
+    assert.equal(step(100), 21)
+    assert.equal(step(80, 40, false), null)
+    assert.equal(step(70), 21)
+    assert.equal(step(55, 40, true, -8), null)
+    assert.equal(step(30.1), 21)
+    assert.equal(step(30), 0)
+    assert.equal(step(-1.5), 0)
+    assert.equal(step(-1.5, 40, true, -4, 0), null)
+  }
 })
 
 test('the instructor points once at a time from the first pull to the diamond', () => {

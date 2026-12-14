@@ -12,7 +12,6 @@
   filter: drop-shadow(0 1px 1px #1a120c99);
   overflow: visible;
 }
-.lesson-index { width: 15px; height: 15px; }
 .lesson-loop { aspect-ratio: 1; }
 .cab-lesson > div {
   position: absolute;
@@ -30,6 +29,7 @@
   color: #233f5c;
   background: linear-gradient(98deg, #eddcb6, #fff5d8 10%, #f6e8c5 90%, #d7c6a5);
   text-align: center;
+  text-wrap: balance;
 }
 :root:not(.cabview-wide) .cab-lesson > div { bottom: 21%; }
 @media (orientation: portrait) {

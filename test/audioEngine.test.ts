@@ -1772,6 +1772,59 @@ test('Dotonbori: a frozen audio clock retains just the latest room, never a queu
   assert.equal(railHits(engine, ctx).length, 0)
 })
 
+test('traction notches open the motor smoothly without moving its octave, wheel bed or neutral floor', t => {
+  const { engine, ctx } = bootSeated(t, e => e.setListenerView('cab'))
+  const { motorGain, motorOsc, motorSubOsc, motorFilter, bogieGain, noiseGain } = priv(engine)
+  engine.updateAmbient(0.25, 0)
+  const nodes = ctx.nodes.length
+  const wheels = [bogieGain.gain.heading, noiseGain.gain.heading]
+  const pitch = motorOsc.frequency.heading
+  const neutral = motorGain.gain.heading
+  const release = motorGain.gain.events.at(-1).tc
+  let level = neutral, cutoff = motorFilter.frequency.heading
+  for (let notch = 1; notch <= 5; notch++) {
+    engine.setTraction(notch)
+    engine.updateAmbient(0.25, 0)
+    assert.ok(motorGain.gain.heading > level && motorFilter.frequency.heading > cutoff)
+    assert.equal(motorOsc.frequency.heading, pitch)
+    assert.equal(motorSubOsc.frequency.heading, pitch / 2)
+    assert.deepEqual([bogieGain.gain.heading, noiseGain.gain.heading], wheels)
+    const attack = motorGain.gain.events.at(-1).tc
+    assert.ok(attack >= 0.06 && attack < release)
+    level = motorGain.gain.heading
+    cutoff = motorFilter.frequency.heading
+  }
+  engine.setTraction(0)
+  engine.updateAmbient(0.25, 0)
+  assert.equal(motorGain.gain.heading, neutral)
+  assert.equal(ctx.nodes.length, nodes)
+})
+
+test('traction lift favours departure and leaves room for forest, crossing bell and station music', t => {
+  const { engine, ctx } = bootSeated(t, e => e.setListenerView('cab'))
+  const { motorGain } = priv(engine)
+  engine.setTraction(5)
+  const level = (speed = 0.25) => {
+    engine.updateAmbient(speed, 0)
+    return motorGain.gain.heading
+  }
+  const marker = { id: 'forest-inn', index: 0, tFraction: 0 }
+  engine.setQuietJourney(marker, 0.99, 20000)
+  const forest = level(), forestFast = level(1)
+  engine.setQuietJourney(marker, 0, 20000)
+  const powered = level()
+  const lift = powered / forest, fast = level(1) / forestFast
+  assert.ok(lift > 1.15 && lift < 1.30 && fast > 1 && fast < lift)
+  engine.crossingTick(0.7)
+  ctx.currentTime += 0.38
+  assert.equal(level(), forest)
+  ctx.currentTime += 1
+  assert.equal(level(), powered)
+  engine.playMelody(MELODY)
+  assert.equal(level(), forest / 2)
+  assert.equal(level(0), 0)
+})
+
 test('coasting releases traction while the wheels keep turning, glass and tunnel shape the whole train', t => {
   const { engine, ctx } = bootSeated(t, e => e.setListenerView('cab'))
   const { station, motorGain, noiseSource, noiseGain, bogieGain, wetSend, master } = priv(engine)

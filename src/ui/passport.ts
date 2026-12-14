@@ -5,38 +5,45 @@ import { gameCenterBridge, gameCenterResults, perfectStops, precisionService } f
 import { getLocale, t, type Locale } from '../i18n'
 import './passport.css'
 
-type BookText = Record<Medal | 'label' | 'title' | 'stamps' | 'hint' | 'blank' | 'service' | 'route' | 'done' | 'next' | 'streak' | 'five' | 'ten' | 'full' | 'temporary', string>
+type BookText = Record<Medal | 'label' | 'title' | 'stamps' | 'hint' | 'blank' | 'service' | 'route' | 'done' | 'next' | 'streak' | 'five' | 'ten' | 'full' | 'temporary'
+  | 'cover' | 'latest' | 'best' | 'unknown' | 'short' | 'past' | 'session', string>
 
 const origin = STATIONS[0]
 const COPY: Record<Locale, BookText> = {
   es: {
     label: 'Pasaporte', title: 'Pasaporte de estaciones', stamps: 'Sellos',
-    hint: 'Cada parada te da un sello. El pasaporte guarda tu mejor resultado en cada estación.',
+    hint: 'Cada parada te da un sello. Toca un sello para ver tu mejor resultado.',
+    cover: 'Portada', latest: 'Último sello', best: 'Mejor marca', unknown: 'Sin distancia registrada', session: 'Solo en esta partida',
+    short: ' antes', past: ' de más',
     blank: 'Sin sello', ok: 'Correcta', good: 'Buena', perfect: 'Perfecta',
-    service: 'Primer servicio', route: `Sal de ${origin.nameEn} y haz estas tres paradas seguidas.`,
+    service: `Tres paradas desde ${origin.nameEn}`, route: 'Para en estas tres estaciones seguidas. Las demás rutas también dan sellos.',
     next: 'Próximo servicio', streak: `Desde ${origin.nameEn} sin saltarte ninguna parada.`,
     five: '¡5 paradas seguidas!', ten: '¡10 paradas seguidas!',
-    done: '¡Primer servicio completado!', full: '¡Colección completa!',
+    done: `¡Tres paradas desde ${origin.nameEn}!`, full: '¡Colección completa!',
     temporary: 'El dispositivo no ha podido guardar los últimos sellos. Los verás durante esta partida.',
   },
   en: {
     label: 'Passport', title: 'Station passport', stamps: 'Stamps',
-    hint: 'Stop at each station to earn its stamp. Your best stop stays in the book.',
+    hint: 'Earn a stamp at each stop. Tap a stamp to see your best result.',
+    cover: 'Cover', latest: 'Latest stamp', best: 'Best stop', unknown: 'No distance recorded', session: 'This session only',
+    short: ' short', past: ' past',
     blank: 'No stamp', ok: 'Decent', good: 'Good', perfect: 'Perfect',
-    service: 'First service', route: `Leave ${origin.nameEn} and make these three stops in a row.`,
+    service: `Three stops from ${origin.nameEn}`, route: 'Make these three stops in a row. Other routes earn stamps too.',
     next: 'Next service', streak: `Stop at every station from ${origin.nameEn}.`,
     five: '5 stops in a row!', ten: '10 stops in a row!',
-    done: 'First service complete!', full: 'All stamps collected!',
+    done: `Three stops from ${origin.nameEn} complete!`, full: 'All stamps collected!',
     temporary: 'Your device could not save the latest stamps. They will stay here for this session.',
   },
   ja: {
     label: '駅スタンプ帳', title: '駅スタンプ帳', stamps: '集めたスタンプ',
-    hint: '駅に停まるとスタンプがもらえます。各駅の一番よい停車記録が残ります。',
+    hint: '駅に停まるとスタンプがもらえます。スタンプをタップすると自己ベストを確認できます。',
+    cover: '表紙', latest: '最新のスタンプ', best: '自己ベスト', unknown: '距離の記録なし', session: '今回のみ',
+    short: '手前', past: '超過',
     blank: '未取得', ok: 'まずまず', good: '上手', perfect: 'ぴったり',
-    service: '初めての乗務', route: `${origin.nameJa}を出発し、次の3駅に続けて停まりましょう。`,
+    service: `${origin.nameJa}発・3駅連続停車`, route: '次の3駅に続けて停まりましょう。他のルートでもスタンプは集められます。',
     next: '次の乗務', streak: `${origin.nameJa}から各駅に停まりましょう。`,
     five: '5駅連続停車達成！', ten: '10駅連続停車達成！',
-    done: '初めての乗務を達成！', full: '全駅のスタンプがそろいました！',
+    done: `${origin.nameJa}発・3駅連続停車達成！`, full: '全駅のスタンプがそろいました！',
     temporary: '最新のスタンプを保存できませんでした。今回のプレイ中は表示されます。',
   },
 }
@@ -77,16 +84,72 @@ function seal(station: StationDef | typeof LEGACY_STAMPS[number], index: number,
   const grade = passport.best(station.placeId)
   const stars = grade === 'perfect' ? '★★★' : grade === 'good' ? '★★' : grade === 'ok' ? '★' : ''
   const code = `JL${String(index + 1).padStart(2, '0')}`
-  return `<li class="pp-entry${grade ? ' pp-earned' : ''}">
-    <div class="pp-seal" style="--stamp-ink: ${ink}">
+  const face = `
+    <span class="pp-seal" style="--stamp-ink: ${ink}">
       <svg viewBox="0 0 72 40" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>
       <span class="pp-kanji" lang="ja">${station.nameJa}</span>
       <span class="pp-code">${code}</span>
-    </div>
+    </span>
     <strong class="pp-place" lang="en">${station.nameEn}</strong>
     ${'prefecture' in station ? `<span class="pp-prefecture">${getLocale() === 'ja' ? station.prefectureJa : station.prefecture}</span>` : ''}
-    <span class="pp-grade"><span aria-hidden="true">${stars}</span>${copy[grade ?? 'blank']}</span>
+    <span class="pp-grade"><span aria-hidden="true">${stars}</span>${copy[grade ?? 'blank']}</span>`
+  if (!grade) return `<li class="pp-entry">${face}</li>`
+  return `<li class="pp-entry pp-earned">
+    <button type="button" class="pp-stamp" data-place="${station.placeId}" aria-controls="pp-record">${face}</button>
   </li>`
+}
+
+function stampDetail(el: HTMLElement, copy: BookText) {
+  const page = el.querySelector<HTMLElement>('.pp-page')!
+  const receipt = el.querySelector<HTMLElement>('.pp-receipt')!
+  const record = receipt.querySelector<HTMLElement>('#pp-record')!
+  const cover = receipt.querySelector('button')!
+  let selected: HTMLButtonElement | undefined
+  let latest: HTMLButtonElement | undefined
+  const select = (button: HTMLButtonElement) => {
+    selected?.removeAttribute('aria-current')
+    selected = button
+    button.setAttribute('aria-current', 'true')
+    const id = button.dataset.place!
+    const name = button.querySelector(getLocale() === 'ja' ? '.pp-kanji' : '.pp-place')!.textContent
+    const code = button.querySelector('.pp-code')!.textContent
+    const stars = button.querySelector('.pp-grade span')!.textContent
+    const offset = passport.bestOffset(id)
+    let result = copy.unknown
+    if (offset !== undefined) {
+      const cm = Math.round(Math.abs(offset) * 100)
+      const direction = cm === 0 ? '' : offset < 0 ? copy.short : copy.past
+      result = `${copy.best} · ${cm} cm${direction}`
+    }
+    receipt.hidden = false
+    record.querySelector('strong')!.textContent = `${code} · ${name} ${stars}`
+    record.querySelector('span')!.textContent = result
+    // Scroll the paper only. The heading and close button stay put, even
+    // in the short landscape layout with the receipt open.
+    button.scrollIntoView({ block: 'center', inline: 'nearest' })
+  }
+  for (const button of page.querySelectorAll<HTMLButtonElement>('.pp-stamp')) {
+    button.addEventListener('click', () => select(button))
+    if (button.dataset.place === passport.latestStamp) {
+      latest = button
+      const marker = document.createElement('span')
+      marker.className = 'pp-latest'
+      marker.textContent = copy.latest
+      button.appendChild(marker)
+    }
+  }
+  cover.addEventListener('click', () => {
+    selected?.removeAttribute('aria-current')
+    receipt.hidden = true
+    page.scrollTop = 0
+    page.focus({ preventScroll: true })
+  })
+  // UI mounts the dialog and registers its focus trap synchronously.
+  if (latest) queueMicrotask(() => {
+    if (!latest?.isConnected) return
+    select(latest)
+    latest.focus({ preventScroll: true })
+  })
 }
 
 function service(copy: BookText): string {
@@ -203,8 +266,15 @@ export function createPassport(close: () => void): HTMLDivElement {
         ${archive.length ? `<details class="pp-archive"><summary>${souvenir} · ${archive.length}</summary>
           <ol class="pp-stamps" role="list">${archive.map(st => seal(st, st.index, copy)).join('')}</ol></details>` : ''}
       </div>
+      <footer class="pp-receipt" hidden>
+        <div id="pp-record" role="status" aria-atomic="true">
+          <strong></strong><span></span>${passport.sessionOnly ? ` · ${copy.session}` : ''}
+        </div>
+        <button type="button">↑ ${copy.cover}<small>${passport.count}/${STATIONS.length}</small></button>
+      </footer>
     </div>`
-  el.querySelector('button')!.addEventListener('click', close)
+  el.querySelector('.pp-close')!.addEventListener('click', close)
   if (import.meta.env.VITE_STORE_BUILD === '1') addGameCenter(el)
+  stampDetail(el, copy)
   return el
 }

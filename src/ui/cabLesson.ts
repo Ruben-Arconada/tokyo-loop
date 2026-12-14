@@ -46,16 +46,14 @@ function landmarks(track: Track, scenery: Scenery, station: number) {
   }
 }
 
-// Grease-pencil loop and index, left open to avoid covering the post or
+// Grease-pencil loop, left open to avoid covering the post or
 // dividing the two halves. Project this frame's geometry, never a fixed reticle.
 const loop = 'M39 7C21 2 3 12 4 25C5 43 40 47 44 27C47 13 32 4 17 9'
-const index = 'M1 1L11 7L1 13L3 7Z'
 
 export class CabLesson {
   private readonly root: HTMLDivElement
   private readonly caption: HTMLDivElement
   private readonly ring: SVGSVGElement
-  private readonly pointer: SVGSVGElement
   private readonly a = new Vector3()
   private readonly b = new Vector3()
   private readonly track: Track
@@ -64,7 +62,6 @@ export class CabLesson {
   private station = -1
   private rail = ''
   private signs!: ReturnType<typeof landmarks>
-  private dial!: ReturnType<CabInterior['speedReference']>
   private speed = 0
   private finalSpeed = 0
   private outsideSpeed: number | null = null
@@ -85,11 +82,9 @@ export class CabLesson {
     this.root.hidden = true
     this.root.innerHTML = '<div role="status" aria-atomic="true"></div>' +
       '<svg class="lesson-loop" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-linecap="round">' +
-      '<path stroke="#fff5ce" stroke-width="4" d="' + loop + '"/><path stroke="#bc3d1c" stroke-width="2.1" d="' + loop + '"/></svg>' +
-      '<svg class="lesson-index" aria-hidden="true" viewBox="0 0 14 14"><path fill="#ffc149" stroke="#382416" stroke-width="1.5" d="' + index + '"/></svg>'
+      '<path stroke="#fff5ce" stroke-width="4" d="' + loop + '"/><path stroke="#bc3d1c" stroke-width="2.1" d="' + loop + '"/></svg>'
     this.caption = this.root.querySelector('div')!
     this.ring = this.root.querySelector('.lesson-loop')!
-    this.pointer = this.root.querySelector('.lesson-index')!
     mount.appendChild(this.root)
     onLocaleChange(() => this.paint())
   }
@@ -102,21 +97,9 @@ export class CabLesson {
       return
     }
     this.root.dataset.lesson = cue
-    this.caption.textContent = t(cue === 'thirty' && !this.desk ? 'lesson.thirtyFull' : `lesson.${cue}`, { kmh: this.speed })
-  }
-
-  /** Pointer touches the OUTSIDE of the bevel and points towards the
-   * suggested graduation. It never follows or replaces the actual needle. */
-  private indicateSpeed(camera: PerspectiveCamera) {
-    const { centre, rim } = this.dial
-    const matrix = this.cab.group.matrixWorld
-    const c = this.a.copy(centre).applyMatrix4(matrix).project(camera)
-    const p = this.b.copy(rim).applyMatrix4(matrix).project(camera)
-    const angle = Math.atan2(p.y - c.y, (c.x - p.x) * camera.aspect)
-    this.pointer.style.left = (p.x + 1) * 50 + '%'
-    this.pointer.style.top = (1 - p.y) * 50 + '%'
-    this.pointer.style.transform = 'translate(-50%, -50%) rotate(' + angle + 'rad) translateX(-6px)'
-    this.pointer.style.display = Math.abs(p.x) < .96 && Math.abs(p.y) < .96 && p.z < 1 ? '' : 'none'
+    const label = t(cue === 'thirty' && !this.desk ? 'lesson.thirtyFull' : `lesson.${cue}`, { kmh: this.speed })
+    // Keep each reading intact when the slip wraps in portrait.
+    this.caption.textContent = label.replace(/(\d) (m|km\/h)/g, '$1\u00a0$2')
   }
 
   private circle(camera: PerspectiveCamera, glass: WindscreenClip, cue: Cue) {
@@ -146,6 +129,7 @@ export class CabLesson {
     this.outsideSpeed = null
     if (suggested === null || train.notch === MIN_NOTCH || train.speedKmh <= 0) {
       if (this.cue) {
+        this.cab.setSpeedReference(null)
         this.cue = null
         this.paint()
       }
@@ -172,14 +156,15 @@ export class CabLesson {
       this.desk = desk
       this.cue = caption
       this.speed = speed
-      if (caption) this.dial = this.cab.speedReference(speed)
+      // Each mark means the speed to reach at the next landmark.
+      // Once past the final board the only target is to stop at the diamond.
+      const board = caption === 'prepare' || caption === 'target' || caption === 'hundred' || caption === 'thirty'
+      const stopping = caption === 'align' || caption === 'beyond'
+      this.cab.setSpeedReference(board ? speed : stopping ? 0 : null)
       this.paint()
     }
     if (!cue) return null
     if (inside) {
-      const speedCue = cue === 'target' || cue === 'speed' || cue === 'hundred' || cue === 'thirty'
-      if (speedCue) this.indicateSpeed(camera)
-      else this.pointer.style.display = 'none'
       const ring = this.circle(camera, glass, cue)
       this.ring.style.display = ring ? '' : 'none'
       if (!ring && cue !== 'speed' && cue !== 'target') return null

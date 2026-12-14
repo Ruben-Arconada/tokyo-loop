@@ -1321,6 +1321,56 @@ export function makeGaugeFaceTexture(opts: GaugeFaceOptions, finished = false, c
   return tex
 }
 
+/** A removable mint index on the speedometer's own enamel. Keep the
+ * pristine face for solo driving. Only a new target repaints the small
+ * working canvas, reusing the GPU texture, material and draw. */
+export function makeSpeedIndex(texture: THREE.CanvasTexture, innerScale: boolean) {
+  const clean = texture.image as HTMLCanvasElement
+  let marked: HTMLCanvasElement | undefined
+  let current: number | null = null
+  return (kmh: number | null) => {
+    if (kmh === current) return
+    current = kmh
+    if (kmh === null) {
+      texture.image = clean
+    } else {
+      if (!marked) {
+        marked = document.createElement('canvas')
+        marked.width = clean.width
+        marked.height = clean.height
+      }
+      const ctx = marked.getContext('2d')!
+      ctx.clearRect(0, 0, clean.width, clean.height)
+      ctx.drawImage(clean, 0, 0)
+      ctx.save()
+      ctx.translate(clean.width / 2, clean.height / 2)
+      ctx.rotate(gaugeAngle(kmh / 120))
+      // The JL301 numerals occupy radii 61–112. Put the point on
+      // the graduation and a matching enamel tab on the rolled rim.
+      // Even when the amber needle meets the point, the tab stays in view.
+      ctx.fillStyle = '#68f5b5'
+      ctx.strokeStyle = '#082a24'
+      ctx.lineWidth = 2
+      ctx.lineJoin = 'round'
+      const base = innerScale ? 56 : 119
+      ctx.beginPath()
+      ctx.moveTo(base, -16)
+      ctx.lineTo(base, 16)
+      ctx.lineTo(base - 18, 0)
+      ctx.closePath()
+      ctx.fill()
+      ctx.stroke()
+      if (innerScale) {
+        ctx.fillRect(114, -15, 10, 30)
+        ctx.strokeRect(114, -15, 10, 30)
+      }
+      ctx.restore()
+      texture.image = marked
+    }
+    texture.needsUpdate = true
+  }
+}
+
 /**
  * The row of annunciators over the desk: doors, ATS, and the emergency lamp.
  * Drawn as one strip so the whole row is a single quad — the lit state is a

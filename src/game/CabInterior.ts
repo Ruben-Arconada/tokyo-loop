@@ -11,6 +11,7 @@ import {
   makeCabTimetableTexture,
   makeDestinationTexture,
   makeGaugeFaceTexture,
+  makeSpeedIndex,
   makeScuffedPanelTexture,
   roundRect,
 } from './signage'
@@ -757,6 +758,7 @@ export class CabInterior {
   readonly emergencyControl = new CabPushButton('emergency')
   handleLight!: THREE.Color
   private readonly speedNeedle = new THREE.Object3D()
+  setSpeedReference!: ReturnType<typeof makeSpeedIndex>
   /** ブレーキシリンダ — brake cylinder pressure, the needle that RISES as you brake. */
   private readonly bcNeedle = new THREE.Object3D()
   /** 元空気だめ — main reservoir, which just sits high and full. */
@@ -1305,6 +1307,7 @@ export class CabInterior {
     // cylinder pressure, the white one the main reservoir.
     const pressTex = makeGaugeFaceTexture({ max: 1000, majorEvery: 200, unit: 'kPa', inner: { max: 400, majorEvery: 100, color: '#ff8f6b' } }, cabFinish, cabCraft)
     this.disposables.push(speedTex, pressTex)
+    this.setSpeedReference = makeSpeedIndex(speedTex, !!cabFinish && cabCraft)
 
     // Speedometer left of the axis, where the driver's seat is on a Japanese
     // train; the pressure gauge to its right, smaller, as on the real desk.
@@ -2386,7 +2389,7 @@ export class CabInterior {
   }
 
   /** Two points on the same tilted gauge face as the speed needle.
-   * Used only when changing the instructor's suggested speed. */
+   * Used to check that the pointing glove stays clear of the needle. */
   speedReference(kmh: number) {
     const r = speedRadius(this.flags) + .019
     const angle = gaugeAngle(kmh / 120)

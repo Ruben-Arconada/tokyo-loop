@@ -78,7 +78,7 @@ export const CAB_MUFFLE_HZ = 3200
 export const OPEN_AIR_HZ = 20000
 /** How quickly the muffle follows a change of view. */
 const CAB_MUFFLE_TC = 0.25
-/** In-cab reference mix after the quieter traction motor, ahead of the PA duck. */
+/** In-cab reference mix, ahead of the PA duck. */
 const RIDE_LEVEL = 1.58
 /** Per side, before the cab's own roll-off. The direct axle stays centred. */
 const TUNNEL_WALL_RETURN = 0.32
@@ -165,6 +165,7 @@ export class AudioEngine {
   private railImpacts: AudioBuffer[] = []
   private lampHum!: AudioBuffer
   private crossingBell!: AudioBuffer
+  private bellUntil = -Infinity
   private readonly crossing = new CrossingMix()
   private passingMotor?: AudioBuffer
   private passingTrain: PassingTrain | null = null
@@ -835,15 +836,22 @@ export class AudioEngine {
     const moving = Math.min(1, speed01 * 16)
     const wheelLevel = RIDE_LEVEL * moving * duckMul * (1 + 0.22 * this.tunnelFactor)
 
-    // Traction falls away in neutral. The wheel bed carries on at the
-    // actual train speed, so coasting does not sound like powering.
+    // Let the lever open the motor's tone and bring it forward most on
+    // departure (~2 dB). The extra presence eases off at line speed, in
+    // the woods and on entering a tunnel, which already lifts the bed.
+    // Keep the original mix under cues and at stationary microphones.
     const load = Math.max(0, this.tractionNotch) / 5
-    const motorLevel = 0.003 + load * (0.017 + 0.007 * speed01) + 0.008 * brakeAmount
+    const cue = ducked || this.announcing || t < this.bellUntil
+    const presence = cue || pass.active || this.listenerView === 'platform'
+      ? 0 : load * (1 - this.woods.depth) * (1 - this.tunnelFactor)
+    const pull = load + presence * (0.32 - 0.17 * speed01)
+    const motorLevel = 0.003 + pull * (0.017 + 0.007 * speed01) + 0.008 * brakeAmount
     const motorHz = (66 + 329 * speed01) * pass.pitch
     this.motorOsc?.frequency.setTargetAtTime(motorHz, t, 0.08)
     this.motorSubOsc?.frequency.setTargetAtTime(motorHz / 2, t, 0.08)
-    this.motorFilter?.frequency.setTargetAtTime(158 + 590 * speed01, t, 0.08)
-    this.motorGain?.gain.setTargetAtTime(motorLevel * wheelLevel * pass.motor, t, 0.13)
+    const cutoff = 158 + 590 * speed01 + 54 * presence * (1 - speed01)
+    this.motorFilter?.frequency.setTargetAtTime(cutoff, t, 0.08)
+    this.motorGain?.gain.setTargetAtTime(motorLevel * wheelLevel * pass.motor, t, presence > 0 ? 0.09 : 0.13)
 
     // A passing bogie briefly opens the upper band; the bass carries
     // farther. Both return to their in-train mix through the same ramps.
@@ -2467,6 +2475,8 @@ export class AudioEngine {
     if (!this.ctx || volume <= 0.01 || !this.live || this.gamePaused) return
     const ctx = this.ctx
     const t = ctx.currentTime
+    // Hold through the gap between strikes so the motor does not pump.
+    this.bellUntil = t + 0.5
     const bell = ctx.createBufferSource()
     bell.buffer = this.crossingBell
     const g = ctx.createGain()
