@@ -260,12 +260,16 @@ export interface SeasonReference {
  * mesh at each station. Only its extended terrain footprint (ground-plane,
  * embankment) changes semantic hashes. All three distant board pools match
  * the previous reference in every season and quality.
+ *
+ * 2026-12-14, Shinsekai. Two clean loads per season. Only trench-panels
+ * differs from 1882699. The exit steps down before the 100 m sign and
+ * leaves one bay open. All boards and posts retain their transforms.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: 'a1af8779', structural: 'ed921d20' },
-  summer: { semantic: 'ab8332ec', structural: 'fae56fb9' },
-  autumn: { semantic: 'faaf7dbf', structural: '45f1250e' },
-  winter: { semantic: 'd824a6a7', structural: '4ec38263' },
+  spring: { semantic: 'c6cc1922', structural: 'a304c513' },
+  summer: { semantic: '5f9d4ea7', structural: 'a99626fa' },
+  autumn: { semantic: 'c36d4fc8', structural: '44a57dc9' },
+  winter: { semantic: '21e75930', structural: '7310241c' },
 }
 
 // ————————————————————————————————————————————————————————————————

@@ -1,15 +1,48 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Object3D, Scene, Vector3 } from 'three'
-import { Track, trenchPortalOffset } from '../src/game/Track.ts'
+import { DoubleSide, MeshBasicMaterial, Object3D, Raycaster, Scene, Vector3 } from 'three'
+import { STATIONS } from '../src/data/stations.ts'
+import { groundHeightAt, Track, trenchPortalOffset } from '../src/game/Track.ts'
+import { CAB_EYE_Y } from '../src/game/stopDiamond.ts'
 import { CAB_OFFSET, CONSIST_LEN, HALF_W, PANTOGRAPH } from '../src/game/TrainConsist.ts'
 import { boreBlend, orbitProgress, TunnelCamera, TunnelCull } from '../src/game/tunnelCamera.ts'
-import { tunnelKit } from '../src/game/tunnelKit.ts'
+import { trenchPanels, tunnelKit } from '../src/game/tunnelKit.ts'
 
 const track = new Track()
 const middle = track.trenchCenterFraction
 const length = track.getLength()
 const half = length * trenchPortalOffset()
+
+test('Shinsekai: the exit wall clears the full 100 m plate throughout the guided approach', () => {
+  const station = STATIONS.findIndex(s => s.placeId === 'shinsekai')
+  const t = track.markerFor(station).tFraction - 100 / length
+  const tangent = track.tangentAt(t)
+  const left = new Vector3(tangent.z, 0, -tangent.x).normalize()
+  const centre = track.pointAt(t).addScaledVector(left, 7.5)
+  centre.y = groundHeightAt(centre.y, -7.5) + 2.15
+  const material = new MeshBasicMaterial({ side: DoubleSide })
+  const entry = middle - trenchPortalOffset(), exit = middle + trenchPortalOffset()
+  const wall = trenchPanels(track, entry, exit, [{ t }], material)
+  const original = trenchPanels(track, entry, exit, [], material)
+  assert.equal(wall.count, original.count - 1)
+  const ray = new Raycaster()
+  let blockedBefore = 0
+  for (let d = 10; d <= 106; d += 2) {
+    const eye = track.pointAt(t - d / length)
+    eye.y += CAB_EYE_Y
+    for (const x of [-.85, 0, .85]) for (const y of [-.625, 0, .625]) {
+      const target = centre.clone().addScaledVector(left, x)
+      target.y += y
+      ray.far = eye.distanceTo(target)
+      ray.set(eye, target.sub(eye).normalize())
+      if (ray.intersectObject(original).length) blockedBefore++
+      assert.equal(ray.intersectObject(wall).length, 0, `plate (${x}, ${y}) obscured from ${d} m`)
+    }
+  }
+  assert.ok(blockedBefore > 0, 'the unbroken wall must reproduce the obstruction')
+  for (const mesh of [wall, original]) { mesh.geometry.dispose(); mesh.dispose() }
+  material.dispose()
+})
 
 test('service walks and haunches clear a train and both pantograph horns in one indexed batch', () => {
   // Unroll the same cross sections to test every vertex in track coordinates.

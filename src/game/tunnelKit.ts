@@ -1,6 +1,52 @@
 import * as THREE from 'three'
 import type { Track } from './Track.ts'
+import { TRENCH_APPROACH } from './corridorLayout.ts'
 import { CHEVRON, distancePlate, DOOR, HATCH, MOSAIC, PHONE, SODIUM, WALK, WHITE, type Print } from './tunnelArt.ts'
+
+/** Retaining walls at the two portals. Leave the driver's left clear for
+ * the installed approach boards, including the 100 m plate at Shinsekai. */
+export function trenchPanels(track: Track, entry: number, exit: number, boards: readonly { t: number }[], material: THREE.Material) {
+  const length = track.getLength()
+  const pitch = 7, panelLength = pitch + .3
+  const keepClear = panelLength / 2 + .3 // post, setback and lean
+  // From the board back towards the portal. The cab is still climbing
+  // here, so both of the nearest panels need to clear the lower corners.
+  const heights = [.85, .95, 1.65, 2.35]
+  const panels = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(.5, 3, panelLength), material, 4 * Math.ceil(TRENCH_APPROACH / pitch),
+  )
+  panels.receiveShadow = true
+  const dummy = new THREE.Object3D()
+  let count = 0
+  for (const from of [entry - TRENCH_APPROACH / length, exit]) {
+    for (let d = 0; d < TRENCH_APPROACH; d += pitch) {
+      const t = from + d / length
+      const p = track.pointAt(t)
+      const tangent = track.tangentAt(t)
+      const inv = 1 / Math.hypot(tangent.x, tangent.z)
+      let leftHeight = 3
+      for (const board of boards) {
+        const gap = (board.t - t) * length
+        if (gap < -keepClear) continue
+        const bay = Math.floor((gap - keepClear) / pitch)
+        if (bay < heights.length) leftHeight = Math.min(leftHeight, bay < 0 ? 0 : heights[bay])
+      }
+      for (const side of [1, -1]) {
+        const height = side < 0 ? leftHeight : 3
+        if (!height) continue
+        dummy.position.set(p.x - tangent.z * inv * side * 7.3, p.y - .6 + height / 2, p.z + tangent.x * inv * side * 7.3)
+        dummy.scale.y = height / 3
+        dummy.rotation.set(0, Math.atan2(tangent.x, tangent.z), 0)
+        dummy.rotateZ(-side * .06)
+        dummy.updateMatrix()
+        panels.setMatrixAt(count++, dummy.matrix)
+      }
+    }
+  }
+  panels.count = count
+  panels.instanceMatrix.needsUpdate = true
+  return panels
+}
 
 /** x is to the driver's right and s runs from the first portal, in track
  * units. The welded lining is authoritative, even at the bottom of the dip. */

@@ -38,7 +38,7 @@ import { Fumikiri } from './fumikiri.ts'
 import { cherryWalk, HANAMI_STOPS, type Cherry } from './hanamiLayout'
 import { BlossomBreeze, cherryBoughs } from './hanami'
 import { paintLining, tunnelPrints } from './tunnelArt'
-import { tunnelKit } from './tunnelKit'
+import { trenchPanels, tunnelKit } from './tunnelKit'
 
 const N = STATIONS.length
 
@@ -3052,36 +3052,7 @@ export class Scenery {
     portalBoxes.instanceMatrix.needsUpdate = true
     this.scene.add(tagGroup(portalBoxes, 'tunnel-portal-boxes'))
 
-    // The cutting's retaining walls: short concrete panels flanking the
-    // approach on both sides of both portals, leaning gently into the fill.
-    const APPROACH_UNITS = 46
-    const PANEL = 7
-    const panels = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 3.0, PANEL + 0.3), portalMat, Math.ceil((APPROACH_UNITS / PANEL) * 4) + 4)
-    panels.receiveShadow = true
-    let pi = 0
-    for (const [from, dir] of [
-      [t0 - APPROACH_UNITS / len, 1],
-      [t1, 1],
-    ] as const) {
-      for (let d = 0; d < APPROACH_UNITS; d += PANEL) {
-        const t = from + (d * dir) / len
-        this.track.pointAt(t, p)
-        this.track.tangentAt(t, tangent)
-        const nx = -tangent.z
-        const nz = tangent.x
-        const inv = 1 / Math.hypot(nx, nz)
-        for (const side of [1, -1]) {
-          if (pi >= panels.instanceMatrix.count) break
-          dummy.position.set(p.x + nx * inv * side * 7.3, p.y + 0.9, p.z + nz * inv * side * 7.3)
-          dummy.rotation.set(0, Math.atan2(tangent.x, tangent.z), 0)
-          dummy.rotateZ(-side * 0.06)
-          dummy.updateMatrix()
-          panels.setMatrixAt(pi++, dummy.matrix)
-        }
-      }
-    }
-    panels.count = pi
-    panels.instanceMatrix.needsUpdate = true
+    const panels = trenchPanels(this.track, t0, t1, this.lineBoards, portalMat)
     this.scene.add(tagGroup(panels, 'trench-panels'))
   }
 
