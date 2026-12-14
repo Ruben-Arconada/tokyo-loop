@@ -100,6 +100,8 @@ import { Controls } from '../ui/Controls'
 import { ViewDoubleTap } from '../ui/lookDrag'
 import { UI } from '../ui/UI'
 import { DriveCoach } from '../ui/driveCoach'
+import { CabLesson } from '../ui/cabLesson'
+import '../ui/cabLesson.css'
 import { APPROACH_BOARD_UNITS, passageSpeeds } from './approachCard'
 import '../ui/driveCoach.css'
 import { WIDE_HUD_CLASS, refitToHud } from '../ui/cabViewHud'
@@ -383,6 +385,7 @@ export class Game {
   private controls: Controls
   private ui: UI
   private readonly coach: DriveCoach
+  private readonly lesson: CabLesson
   private clock = new THREE.Clock()
   private started = false
   private rideCheck?: RideCheck
@@ -848,10 +851,18 @@ export class Game {
         }
       },
     })
+    this.lesson = new CabLesson(mount, this.track, this.scenery, this.cab)
     this.coach = new DriveCoach(mount, this.track, FIXED_DT, FORCE_CANONICAL, (kmh, note) => {
       this.ui.setApproachCard(kmh, note, STATIONS[this.train.targetStationIndex].doorSide)
     })
     this.ui = new UI(mount, {
+      instructor: () => this.coach.instructor,
+      shouldAskInstructor: () => this.coach.shouldAsk,
+      onInstructor: enabled => {
+        this.closeAtmoTip()
+        this.coach.chooseInstructor(enabled)
+        if (enabled && this.started) this.faceInstructorView()
+      },
       onInstrumentsChange: () => this.applyProjection(true),
       onReplayCoach: () => {
         this.closeAtmoTip()
@@ -1280,8 +1291,16 @@ export class Game {
     check.viewer.done(complete ? check.report(this.muted) : null)
   }
 
+  /** Show the desk for instruction, keeping the driver's saved camera. */
+  private faceInstructorView() {
+    this.cancelCinema()
+    this.lookPitch = this.lookYaw = 0
+    if (this.cameraMode !== 'cab') this.applyCamera('cab', true)
+  }
+
   private start(origin: number) {
     if (this.started) return
+    if (this.ui.analog && this.coach.instructor) this.faceInstructorView()
     this.train.departFrom(origin)
     if (!FORCE_CANONICAL) this.train.measureApproach(APPROACH_BOARD_UNITS)
     if (this.train.originStationIndex !== 0) passport.interrupt()
@@ -3673,6 +3692,7 @@ export class Game {
     if (!import.meta.env.DEV || !this.perf) return
     const p = this.probe!
     this.probe = null
+    if (this.ui.analog && this.coach.instructor && !this.coach.active) this.coach.replay()
     if (!FORCE_CANONICAL) this.train.measureApproach(APPROACH_BOARD_UNITS)
     this.ui.hideProbeProgress()
     this.train.setNotch(0)
@@ -4248,7 +4268,8 @@ export class Game {
     perfPhase('f:track', () => this.updateTrackView(dt))
     perfPhase('f:lever', () => this.updateLever(dt))
     this.ui.updateClock(this.dayNight.timeOfDay, this.dayNight.phase)
-    this.ui.setLookingAway(Math.abs(this.lookYaw) > .35 || this.lookPitch > .11 || this.lookPitch < -.57)
+    const lookingAway = Math.abs(this.lookYaw) > .35 || this.lookPitch > .11 || this.lookPitch < -.57
+    this.ui.setLookingAway(lookingAway)
     if (this.cameraMode === 'platform') this.ui.setCctvLabel(STATIONS[this.platformStation].nameEn)
     this.ui.updateAtmoPhase(this.season, this.weather, this.dayNight.timeOfDay)
     // Progress along the current segment for the HUD's reference bar.
@@ -4277,6 +4298,10 @@ export class Game {
       o.distanceToTarget = distanceToTarget
       this.ui.updateTrain(o, this.running && this.started && !preview ? dt : 0)
       if (this.started && !this.probe) this.coach.update(this.train, doorPhase, this.ui.analog)
+      const instruct = this.started && !this.probe && this.coach.instructor && this.coach.active &&
+        this.ui.analog && this.cameraMode === 'cab' && !lookingAway && !this.cinema.playing
+      this.driverInput.lesson = this.lesson.update(this.train, this.camera, this.wsClip,
+        instruct ? this.coach.referenceKmh : null)
     })
   }
 }

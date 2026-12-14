@@ -258,6 +258,7 @@
 .hud[data-view="cab"] {
   --mark-inset: 36%;
   --mark-clearance: 0px;
+  --mark-top: calc(22% - 38px);
 }
 :root.hud-rc.analog-drive .hud[data-view="cab"]:not(.looking-away)
   .approach-card:has(.mark-strip:not([hidden], .find-mark)) .printed-stop {
@@ -269,10 +270,12 @@
 :root.hud-rc.analog-drive .hud[data-view="cab"]:not(.looking-away)
   .mark-strip:not([hidden], .find-mark) {
   position: fixed;
-  top: max(calc(var(--key-y) + 65px), 31% - 44px);
+  top: max(calc(var(--key-y) + 61px), var(--mark-top));
   right: var(--mark-inset);
   transform: translateX(50%);
-  padding-block: 4px;
+  width: 84px;
+  min-height: 40px;
+  padding-block: 1px 2px;
   border: 1px solid #827253;
   border-radius: 2px;
   background: linear-gradient(104deg, #e1d5b5, #fff6db 12%, #f3e8c8 92%, #d2c8a9);
@@ -281,13 +284,17 @@
 }
 :root.hud-rc.analog-drive .hud[data-view="cab"]:not(.looking-away)
   .mark-left .mark-strip:not([hidden], .find-mark) {
-  top: max(calc(var(--key-y) + 52px), 31% - 44px);
+  top: max(calc(var(--key-y) + 50px), var(--mark-top));
   right: auto;
   left: max(var(--mark-inset), var(--mark-clearance));
   transform: translateX(-50%);
 }
 @media (orientation: portrait) {
-  .hud[data-view="cab"] { --mark-inset: 28%; }
+  .hud[data-view="cab"] { --mark-inset: 28%; --mark-top: calc(25% - 38px); }
+}
+@media (max-width: 390px) {
+  :root.hud-rc.analog-drive .hud[data-view="cab"]:not(.looking-away)
+    .mark-strip:not([hidden], .find-mark) { width: 74px; }
 }
 @media (max-height: 460px) and (orientation: landscape) {
   .hud[data-view="cab"]:has(.rail-chip:not(.hidden)) { --mark-clearance: calc(var(--safe-left) + 258px); }

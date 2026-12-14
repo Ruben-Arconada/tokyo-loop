@@ -769,6 +769,61 @@ test('las dos teclas físicas se pueden distinguir con la cámara real en ambas 
   cab.dispose()
 })
 
+test('aprendiz: el índice sigue el bisel y señala por debajo de las placas sin cruzar la aguja', () => {
+  const cab = new CabInterior(new THREE.Scene(), { ...ON, cabDriver: true, cabFinish: true, cabCraft: true })
+  const driver = new CabDriver(-2, true, true)
+  const box = CAB_INSTRUMENT_EXTENT.speedometer
+  const ray = new THREE.Raycaster()
+  const tip = new THREE.Vector3()
+  const glove = driver.left.geometry.getAttribute('position')
+  // The actual needle ends at 56/128 of the face radius, 40% of the
+  // distance from the pivot to the teaching mark on the outer bezel.
+  const needle = [0, 20, 40, 60, 80, 100, 120].map(kmh => {
+    const { centre, rim } = cab.speedReference(kmh)
+    return centre.lerp(rim, .40)
+  })
+  for (const portrait of [false, true]) {
+    cab.setPortraitDesk(portrait)
+    for (const lesson of ['speed', 'left', 'right'] as const) {
+      const state = { speedKmh: 32, notch: lesson === 'speed' ? 5 : -3, doorsOpenAmount: 0,
+        distanceToStation: 325, targetStationIndex: 1, enabled: true, desk: true, lesson }
+      cab.update(1, { ...state, nightFactor: 0, tunnelFactor: 0, coldOutside: 0, frost: 0 })
+      const step = (dt: number) => driver.update(dt, state, cab.masterGrip, cab.brakeGrip, cab.handleLight,
+        portrait, cab.doorControl, undefined, cab.emergencyControl)
+      driver.gestures.reset()
+      step(0)
+      const left = driver.left.position.clone(), right = driver.right.position.clone()
+      for (let frame = 1; frame <= 41; frame++) {
+        step(1 / 30)
+        assert.ok(driver.right.position.equals(right))
+        driver.group.updateMatrixWorld(true)
+        for (const point of needle) {
+          ray.far = point.length()
+          ray.ray.direction.copy(point).normalize()
+          assert.equal(ray.intersectObject(driver.group).length, 0)
+        }
+        if (frame !== 18) continue
+        let front = 0
+        for (let i = 1; i < glove.count; i++) if (glove.getZ(i) < glove.getZ(front)) front = i
+        tip.fromBufferAttribute(glove, front).applyMatrix4(driver.left.matrixWorld)
+        const x = tip.x / -tip.z, y = tip.y / -tip.z
+        if (lesson === 'speed') {
+          const dx = (x - box.x0) / (box.x1 - box.x0)
+          const dy = (y - box.y0) / (box.y1 - box.y0)
+          assert.ok(Math.abs(Math.hypot(dx - .5, dy - .5) - .5) < .05)
+          assert.ok(portrait ? dy < .1 : dx < .1)
+        } else {
+          assert.ok(y > CAB_FRAMING.glassBottom && y < -.10)
+          assert.ok(lesson === 'left' ? x < -.15 : x > -.04)
+        }
+      }
+      assert.ok(driver.left.position.equals(left))
+    }
+  }
+  driver.dispose()
+  cab.dispose()
+})
+
 test('al mantener la señal de salida el guante deja leer la pantalla de destino en horizontal', () => {
   const cab = new CabInterior(new THREE.Scene())
   const driver = new CabDriver(-2)

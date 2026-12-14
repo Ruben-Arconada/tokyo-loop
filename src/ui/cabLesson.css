@@ -1,0 +1,49 @@
+/* Each teaching mark is ink on a transparent sheet. The cab stays touchable. */
+.cab-lesson {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  overflow: hidden;
+}
+.cab-lesson svg {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 1px 1px #1a120c99);
+  overflow: visible;
+}
+.lesson-index { width: 15px; height: 15px; }
+.lesson-loop { aspect-ratio: 1; }
+.cab-lesson > div {
+  position: absolute;
+  left: 61%;
+  bottom: 32%;
+  transform: translateX(-50%);
+  padding: 5px 13px;
+  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 154px);
+  width: max-content;
+  font: bold italic clamp(14px, 2.4vh, 18px)/1.2 Georgia, 'Hiragino Mincho ProN', serif;
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 #fff7, 0 1px 3px #1d100a8a;
+  border: 1px solid #826f4c;
+  border-left: 4px double #a84526;
+  color: #233f5c;
+  background: linear-gradient(98deg, #eddcb6, #fff5d8 10%, #f6e8c5 90%, #d7c6a5);
+  text-align: center;
+}
+:root:not(.cabview-wide) .cab-lesson > div { bottom: 21%; }
+@media (orientation: portrait) {
+  :root .cab-lesson > div {
+    left: 65%;
+    bottom: 43.5%;
+    max-width: 65vw;
+    font-size: 15px;
+  }
+}
+@media (max-height: 460px) {
+  .cab-lesson > div { font-size: 14px; padding-block: 4px; }
+}
+:root.analog-drive:has(.drive-coach[data-cue="start"]:not([hidden])) .controller-handle {
+  outline: 2px solid #ffe4a0;
+  outline-offset: 3px;
+}

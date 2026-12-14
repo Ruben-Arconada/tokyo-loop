@@ -4,11 +4,47 @@ import { Track } from '../src/game/Track.ts'
 import { SPEED_SCALE, Train } from '../src/game/Train.ts'
 import { CAB_OFFSET } from '../src/game/TrainConsist.ts'
 import { STATIONS } from '../src/data/stations.ts'
-import { APPROACH_BOARD_UNITS, approachCardKmh, passageSpeeds } from '../src/game/approachCard.ts'
+import { finalBoard } from '../src/game/stopDiamond.ts'
+import { APPROACH_BOARD_UNITS, FINAL_BOARD_UNITS, approachCardKmh, finalBoardKmh, passageSpeeds } from '../src/game/approachCard.ts'
 
 const track = new Track()
 
+test('the 30 m reference starts when the cab reaches the physical enamel, including across the loop seam', () => {
+  const train = new Train(track)
+  for (const [station, { id }] of STATIONS.entries()) {
+    train.jumpToApproach(station, FINAL_BOARD_UNITS)
+    const cab = track.pointAt(train.progressFraction + CAB_OFFSET / track.getLength())
+    const board = finalBoard(track, station)
+    assert.ok(cab.distanceTo(track.pointAt(board.t)) < 1e-8, id)
+    assert.ok(Math.abs(train.signedDistanceToMark - 30) < 1e-8, id)
+  }
+})
+
 for (const rail of ['dry', 'wet', 'snow'] as const) {
+  test(`holding B3 at the 30 m reference gives a perfect stop at every station on ${rail} rail`, () => {
+    const train = new Train(track)
+    train.railCondition = rail
+    for (const [station, { id }] of STATIONS.entries()) {
+      const kmh = finalBoardKmh(track, station, rail)
+      assert.ok(Number.isInteger(kmh) && kmh > 0 && kmh < approachCardKmh(track, station, rail), id)
+      for (const hz of [30, 60]) {
+        const stop = (speed: number) => {
+          train.jumpToApproach(station, FINAL_BOARD_UNITS)
+          train.speedKmh = speed
+          train.setNotch(-3)
+          for (let frame = 0; frame < 60 * hz && !train.lastStopResult && train.speedKmh; ++frame) {
+            train.update(1 / hz)
+          }
+          return Math.abs(train.lastStopResult?.errorUnits ?? train.distanceToTarget)
+        }
+        const miss = stop(kmh)
+        const context = `${id} at ${kmh} km/h, ${hz} Hz: ${miss} m`
+        assert.equal(train.lastStopResult?.grade, 'perfect', context)
+        assert.ok(miss <= stop(kmh - 1) && miss <= stop(kmh + 1), context)
+      }
+    }
+  })
+
   test(`the 100 m card leaves room for a service stop at all stations on ${rail} rail`, () => {
     for (const [station, { id }] of STATIONS.entries()) {
       const kmh = approachCardKmh(track, station, rail)

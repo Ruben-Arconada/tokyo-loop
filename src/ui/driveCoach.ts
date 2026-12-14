@@ -4,13 +4,14 @@ import { approachCardKmh } from '../game/approachCard.ts'
 import { notchLabel, type Train } from '../game/Train.ts'
 import type { Track } from '../game/Track.ts'
 import { t, onLocaleChange } from '../i18n/index.ts'
-import { readFlagPref, writePref } from '../storage.ts'
+import { readFlagPref, readEnumPref, writePref } from '../storage.ts'
 import type { DoorPhase } from './doorButton.ts'
 
 type ShowCard = (kmh: number | null, note?: MarkNote | null) => void
 
 const SEEN = 'yamanote-drive-coach'
 const CARD_SEEN = 'yamanote-mark-lesson-v1'
+const INSTRUCTOR = 'yamanote-instructor-v1'
 
 /** One live line, independent of the three simultaneous score notifications. */
 export class DriveCoach {
@@ -27,6 +28,8 @@ export class DriveCoach {
   private note: MarkNote | null = null
   private cardStation = -1
   private cardRail = ''
+  private choice: 'ask' | '1' | '0' = 'ask'
+  private analog = true
 
   constructor(mount: HTMLElement, track: Track, dt: number, canonical: boolean, showCard?: ShowCard) {
     this.showCard = showCard
@@ -40,8 +43,9 @@ export class DriveCoach {
     mount.appendChild(this.line)
     // Returning drivers get one paper lesson without repeating the
     // introductory controls or changing their saved instrument choice.
-    this.introduceCard = !canonical && !readFlagPref(CARD_SEEN, false)
-    if (!canonical && !readFlagPref(SEEN, false)) this.replay()
+    this.choice = canonical ? '0' : readEnumPref(INSTRUCTOR, ['1', '0', 'ask'], 'ask')
+    this.introduceCard = this.choice === 'ask' && !readFlagPref(CARD_SEEN, false)
+    if (this.choice === '1' || (this.choice === 'ask' && !readFlagPref(SEEN, false))) this.replay()
     onLocaleChange(() => this.paint())
   }
 
@@ -49,11 +53,28 @@ export class DriveCoach {
     return this.guide !== null
   }
 
+  get instructor() { return this.choice === '1' }
+  get shouldAsk() { return this.choice === 'ask' }
+  get referenceKmh() { return this.cardStation >= 0 ? this.cardSpeed : null }
+
+  chooseInstructor(enabled: boolean) {
+    this.choice = enabled ? '1' : '0'
+    writePref(INSTRUCTOR, this.choice)
+    this.finish(false)
+    if (enabled) this.replay()
+  }
+
   replay() {
     this.guide = new DriveGuide(this.track, this.dt)
   }
 
   finish(remember = true) {
+    // Closing the doors ends the original one-shot guide. A driver who
+    // asked for an instructor keeps the lesson across station changes.
+    if (remember && this.analog && this.instructor) {
+      this.clearCard()
+      return
+    }
     if (!this.guide && !this.introduceCard) return
     if (remember && this.cardShown && this.introduceCard) writePref(CARD_SEEN, '1')
     this.introduceCard = false
@@ -67,6 +88,15 @@ export class DriveCoach {
   }
 
   update(train: Readonly<Train>, phase: DoorPhase, analog = false) {
+    // The full instrument panel has its own one-shot guide. Changing
+    // panels must neither enable it nor overwrite the instructor choice.
+    if (analog !== this.analog) {
+      this.analog = analog
+      if (!this.shouldAsk) {
+        this.finish(false)
+        if (analog && this.instructor) this.replay()
+      }
+    }
     if (!this.guide && !this.introduceCard) return
     if (analog && phase === 'idle' && this.showCard) {
       const changed = this.cardStation !== train.targetStationIndex || this.cardRail !== train.railCondition

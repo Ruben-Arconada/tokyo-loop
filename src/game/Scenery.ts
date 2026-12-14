@@ -419,7 +419,12 @@ export class Scenery {
   /** What the groves (D2-3) are placed against, collected as the builders run — no dice of their own. */
   private scrubMat: THREE.MeshStandardMaterial | null = null
   private readonly groveHouses: GroveHouse[] = []
-  private readonly lineBoards: { t: number; x: number; y: number; z: number }[] = []
+  private readonly lineBoards: { station: number; distance: ApproachDistance; t: number; x: number; y: number; z: number }[] = []
+
+  /** Use the installed sign, including omissions in trenches and shifts at crossings. */
+  approachBoard(station: number, distance: ApproachDistance) {
+    return this.lineBoards.find(b => b.station === station && b.distance === distance)
+  }
   /** The far range (D2-3 ridge): its unlit material, tinted by the sky every frame, and its per-ridge colours; null under `?ridge=legacy`. */
   private ridge: { colours: THREE.BufferAttribute; texels: THREE.DataTexture; painter: RidgePainter } | null = null
   /** The sky dome's material (DayNightCycle), whose uniforms tint the far range. */
@@ -2598,7 +2603,7 @@ export class Scenery {
         poles.setMatrixAt(pi++, dummy.matrix)
 
         dummy.position.set(pos.x, groundY + 2.15, pos.z)
-        this.lineBoards.push({ t, x: pos.x, y: groundY + 2.15, z: pos.z })
+        this.lineBoards.push({ station: s, distance: d, t, x: pos.x, y: groundY + 2.15, z: pos.z })
         // Face the oncoming cab: plane +Z looks back down the travel direction.
         dummy.rotation.set(0, Math.atan2(-tangent.x, -tangent.z), 0)
         dummy.updateMatrix()

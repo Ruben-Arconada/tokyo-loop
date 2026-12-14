@@ -35,6 +35,7 @@ import { FORCE_CANONICAL } from '../game/worldHash'
 import { paintApproachPlate } from '../game/approachPlate'
 import type { PassageSpeeds } from '../game/approachCard'
 import { markStrip, writeMark, type MarkNote } from './markNote'
+import { lessonInvite } from './lessonInvite'
 import { boardingEntry, lessonRoute, printedDiamond } from './workingCard'
 import { speedAngle, speedFace, watchAngles, watchFace } from './analogInstruments'
 import { paintWideHud, wideHudActive } from './cabViewHud'
@@ -52,6 +53,9 @@ export interface UICallbacks {
   onCheckStart: (view: CheckViewer) => void
   onCheckCancel: () => void
   onReplayCoach?: () => void
+  instructor: () => boolean
+  shouldAskInstructor: () => boolean
+  onInstructor: (enabled: boolean) => void
   onPauseToggle: (paused: boolean) => void
   onTimeScaleChange: (pace: SkyPace | null) => void
   /** The player tapped a preset in the clock's time picker. */
@@ -524,6 +528,7 @@ export class UI {
    */
   private refreshLocale() {
     localize(this.mount)
+    this.paintCoachButton()
     this.paintDeparture(this.startOverlay)
     this.renderHowto()
     this.paintStations()
@@ -1413,14 +1418,32 @@ export class UI {
     localize(el)
     this.paintDeparture(el)
     el.querySelector('.btn-origin')!.addEventListener('click', () => this.showDepartures())
-    el.querySelector('.btn-start')!.addEventListener('click', (e) => {
+    const start = el.querySelector<HTMLButtonElement>('.btn-start')!
+    const board = () => {
       el.classList.add('hidden')
       this.setModalOpen(el, false, () => {})
       // Not every engine drops focus from a control that has just become
       // invisible, and a focused button answers Enter: without this, a key
       // press mid-drive could "board" a second time.
-      ;(e.currentTarget as HTMLElement).blur()
+      start.blur()
       this.cb.onStart(this.departure)
+    }
+    start.addEventListener('click', () => {
+      if (!this.analog || !this.cb.shouldAskInstructor()) return board()
+      const invite = lessonInvite()
+      const close = () => {
+        this.setModalOpen(invite, false, close)
+        invite.remove()
+      }
+      const choose = (guided: boolean) => {
+        close()
+        this.cb.onInstructor(guided)
+        board()
+      }
+      invite.querySelector('.lesson-yes')!.addEventListener('click', () => choose(true))
+      invite.querySelector('.lesson-no')!.addEventListener('click', () => choose(false))
+      this.mount.appendChild(invite)
+      this.setModalOpen(invite, true, close)
     })
     el.querySelector('.btn-credits')!.addEventListener('click', () => this.showAbout())
     el.querySelector('.btn-guide')!.addEventListener('click', () => this.showInstructions())
@@ -1568,7 +1591,8 @@ export class UI {
     el.querySelector('.btn-resume')!.addEventListener('click', () => this.toggleMenu())
     el.querySelector('.btn-passport')!.addEventListener('click', () => this.showPassport())
     el.querySelector('.btn-coach')!.addEventListener('click', () => {
-      this.cb.onReplayCoach?.()
+      if (this.analog) this.cb.onInstructor(!this.cb.instructor())
+      else this.cb.onReplayCoach?.()
       this.toggleMenu()
     })
     // Keep the hold and return focus. Only the backdrop is hidden for the preview.
@@ -1609,6 +1633,7 @@ export class UI {
         document.documentElement.classList.toggle('analog-drive', this.analog)
         this.setRailCondition(this.rail.cond, this.rail.advisoryKmh)
         paintInstruments()
+        this.paintCoachButton()
         this.paintServiceLog()
         this.renderHowto()
         this.setEffectiveCabView(null)
@@ -2098,9 +2123,15 @@ export class UI {
     }
   }
 
+  private paintCoachButton() {
+    const label = this.menuOverlay.querySelector<HTMLElement>('.btn-coach span[data-i18n]')!
+    label.textContent = t(!this.analog ? 'menu.replayCoach' : this.cb.instructor() ? 'lesson.disable' : 'lesson.enable')
+  }
+
   private toggleMenu() {
     this.menuOpen = !this.menuOpen
     if (this.menuOpen) {
+      this.paintCoachButton()
       this.paintPassport()
       this.paintServiceLog()
     }

@@ -2378,6 +2378,17 @@ export class CabInterior {
     }
   }
 
+  /** Two points on the same tilted gauge face as the speed needle.
+   * Used only when changing the instructor's suggested speed. */
+  speedReference(kmh: number) {
+    const r = speedRadius(this.flags) + .019
+    const angle = gaugeAngle(kmh / 120)
+    return {
+      centre: this.gaugeMount(-.36, BINNACLE_FACE + .008).pos,
+      rim: this.gaugeMount(-.36 + r * Math.cos(angle), BINNACLE_FACE + .008, -r * Math.sin(angle)).pos,
+    }
+  }
+
   dispose() {
     for (const d of this.disposables) d.dispose()
     this.destinationMat.map?.dispose()

@@ -95,6 +95,74 @@ test('desk check starts ahead of the cab passing the 250 board, never against a 
   }
 })
 
+test('one instructor indication per cue, even across the normal board check and service braking', () => {
+  for (const hz of [24, 60, 120]) {
+    const hands = new DriverGestures()
+    const cruise = frame({ desk: true, speedKmh: 52, distanceToStation: 520, notch: 3 })
+    hands.update(.1, cruise)
+    cruise.distanceToStation = 314
+    for (const lesson of ['left', 'speed', 'right'] as const) {
+      cruise.lesson = lesson
+      let held = 0
+      for (let i = 0; i < hz * 2; i++) {
+        if (i === Math.floor(hz / 3)) cruise.notch = -4
+        assert.equal(hands.update(1 / hz, cruise), 0, 'right hand stays on brake')
+        if (hands.lessonReach === 1) held++
+        if (hands.lessonReach > 0) assert.equal(hands.lessonTarget, lesson)
+      }
+      assert.ok(Math.abs(held - hz * .35) <= 1)
+      assert.equal(hands.lessonTarget, null)
+    }
+    hands.update(.1, frame())
+    hands.update(.5, cruise)
+    assert.equal(hands.lessonReach, 1, 'a new lesson may point to the same side')
+  }
+})
+
+test('successive lesson targets change only after withdrawal, with no replay on restoring motion', () => {
+  const hands = new DriverGestures()
+  const s = frame({ desk: true, speedKmh: 40, lesson: 'speed' })
+  hands.update(.5, s)
+  s.lesson = 'left'
+  hands.update(0, s)
+  assert.equal(hands.lessonTarget, 'speed')
+  assert.equal(hands.lessonReach, 1)
+  hands.update(.08, s)
+  assert.ok(hands.lessonReach > 0 && hands.lessonReach < 1)
+  assert.equal(hands.lessonTarget, 'speed')
+  hands.update(.2, s)
+  assert.equal(hands.lessonReach, 0)
+  hands.update(.5, s)
+  assert.equal(hands.lessonTarget, 'left')
+  hands.update(.01, { ...s, enabled: false })
+  hands.update(.5, s)
+  assert.equal(hands.lessonReach, 0)
+  hands.reset()
+  hands.update(.5, s)
+  assert.equal(hands.lessonReach, 1)
+})
+
+test('both pushbuttons supersede a lesson immediately and consume its cue', () => {
+  for (const emergency of [true, false]) {
+    const hands = new DriverGestures()
+    const s = frame({ desk: true, speedKmh: 18, lesson: 'right', notch: -2 })
+    hands.update(.5, s)
+    assert.equal(hands.lessonReach, 1)
+    if (emergency) hands.pressEmergency()
+    else hands.pressDoor('open')
+    hands.update(.06, s)
+    assert.ok(hands.lessonReach > 0 && hands.lessonReach < 1)
+    assert.ok((emergency ? hands.emergencyReach : hands.doorReach) > 0)
+    hands.update(.06, s)
+    assert.equal(hands.lessonReach, 0)
+    hands.update(.28, s)
+    assert.equal(emergency ? hands.emergencyDepth : hands.doorDepth, 1)
+    hands.update(.6, s)
+    hands.update(.5, s)
+    assert.equal(hands.lessonReach, 0)
+  }
+})
+
 test('braking before or on the board rules out a late signal even after coasting again', () => {
   for (const distanceToStation of [300, 250]) {
     const hands = new DriverGestures()

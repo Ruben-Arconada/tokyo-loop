@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { DriverGestures, type DriverInput } from './driverGestures.ts'
+import { DriverGestures, type DriverInput, type LessonTarget } from './driverGestures.ts'
+import { cabInstruments } from './cabView.ts'
 import type { CabPushButton } from './CabPushButton.ts'
 import { DriverArms } from './DriverArms.ts'
 
@@ -23,6 +24,12 @@ const SCALE = 0.84
 // slightly to one side of it, on the soft pad facing the sloping panel.
 const indexTip = new THREE.Vector3(-0.0895, 0.10, -0.224)
 const leftTip = indexTip.clone().multiply(new THREE.Vector3(-SCALE, SCALE, SCALE))
+const lessonWrist = {
+  speed: new THREE.Euler(-.07, -.76, .13, 'YXZ'),
+  compact: new THREE.Euler(.29, -.02, .14, 'YXZ'),
+  left: new THREE.Euler(.75, -.25, .16, 'YXZ'),
+  right: new THREE.Euler(.38, -.91, .18, 'YXZ'),
+}
 const pressAngle = new THREE.Euler(0.18, -0.59, 0.11, 'YXZ')
 // Lift the forearm clear of the desk. Solve from the end of the index
 // again instead of moving the plunger to accommodate the wrist.
@@ -552,6 +559,47 @@ export class CabDriver {
     hand.position.z += clear * .075
   }
 
+  private showLesson(target: LessonTarget, lift: number, portrait: boolean): number {
+    const dial = target === 'speed'
+    const wrist = lessonWrist[dial && portrait ? 'compact' : target]
+    // Solve the wrist from the tip. Follow the actual bezel at nine
+    // o'clock, or six in portrait where the left margin is too narrow.
+    const goal = this.point.copy(leftTip).applyEuler(wrist).negate()
+    if (dial) {
+      const box = cabInstruments()?.speedometer
+      if (!box) return 0
+      const depth = portrait ? 1.27 : 1.42
+      goal.x += THREE.MathUtils.lerp(box.x0, box.x1, portrait ? .52 : .04) * depth
+      goal.y += THREE.MathUtils.lerp(box.y0, box.y1, portrait ? .025 : .4) * depth
+      goal.z -= depth
+    } else {
+      // Indicate the side, keeping the finger below the signs themselves.
+      goal.x -= target === 'left' ? .30 : .02
+      goal.y -= .20
+      goal.z -= 1.42
+    }
+
+    // Release the knob first. On the compact desk it sits immediately
+    // below the speedometer, so swing out before lifting past the dial.
+    const p = this.left.position
+    const travel = THREE.MathUtils.smoothstep(lift, .17, 1)
+    const arc = Math.sin(Math.PI * travel)
+    const swing = portrait && !dial
+    const rise = swing ? THREE.MathUtils.smoothstep(travel, .22, 1) : travel
+    const width = dial ? .04 : swing && target === 'right' ? .4 : .26
+    p.y += (portrait ? .078 : .1) * THREE.MathUtils.smoothstep(lift, 0, .17)
+    p.x = THREE.MathUtils.lerp(p.x, goal.x, travel) - arc * width
+    p.y = THREE.MathUtils.lerp(p.y, goal.y, rise) + (dial ? arc * .052 : 0)
+    p.z = THREE.MathUtils.lerp(p.z, goal.z, travel) + arc * .075
+    const r = this.left.rotation
+    r.set(
+      THREE.MathUtils.lerp(r.x, wrist.x, rise),
+      THREE.MathUtils.lerp(r.y, wrist.y, rise),
+      THREE.MathUtils.lerp(r.z, wrist.z, rise), 'YXZ',
+    )
+    return lift
+  }
+
   update(dt: number, input: DriverInput, master: Grip, brake: Grip, light: THREE.Color, portrait: boolean, door?: CabPushButton, torso?: THREE.Object3D, emergency?: CabPushButton) {
     const lift = this.gestures.update(dt, input)
     if (!this.group.visible) return
@@ -565,8 +613,10 @@ export class CabDriver {
     door?.update(input.enabled ? this.gestures.doorDepth : 0, this.gestures.doorCommand)
     emergency?.update(input.enabled ? this.gestures.emergencyDepth : 0)
     this.left.rotation.set(.06, -.24 - .20 * master.pivot.rotation.y, .09, 'YXZ')
+    const lesson = input.enabled ? this.gestures.lessonTarget : null
+    const signal = lesson ? this.showLesson(lesson, this.gestures.lessonReach, portrait) : 0
     if (reach > 0 && door) this.reachButton(this.left, door, reach)
-    this.leftFlex.set(THREE.MathUtils.smoothstep(reach, 0.13, 0.84))
+    this.leftFlex.set(THREE.MathUtils.smoothstep(Math.max(reach, signal), 0.13, 0.84))
 
     // Uncurl the index once the glove has cleared the handle, then lower
     // the wrist into the very same socket, even if the brake is moving.

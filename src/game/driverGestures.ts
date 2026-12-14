@@ -1,4 +1,6 @@
-import { RAIL_ADVISORY_BOARD_UNITS } from './Train.ts'
+import { MIN_NOTCH, RAIL_ADVISORY_BOARD_UNITS } from './Train.ts'
+
+export type LessonTarget = 'speed' | 'left' | 'right'
 
 export interface DriverInput {
   speedKmh: number
@@ -11,6 +13,8 @@ export interface DriverInput {
   enabled: boolean
   /** Begin the check while the approach board is still in the windscreen. */
   desk?: boolean
+  /** Steady through one lesson, null between two checks of the same kind. */
+  lesson?: LessonTarget | null
 }
 
 const RAISE = 0.45
@@ -53,6 +57,9 @@ export class DriverGestures {
   private approachAt = -Infinity
   private elapsed = END
   private returning = false
+  private lastLesson: LessonTarget | null = null
+  private pointing: LessonTarget | null = null
+  private lessonTime = END
   private button = DOOR
   private pressTime = DOOR.back
   private pending: ButtonCommand | null = null
@@ -102,6 +109,8 @@ export class DriverGestures {
   get doorDepth(): number { return this.button === DOOR ? this.depth : 0 }
   get emergencyReach(): number { return this.button === EMERGENCY ? this.extension : 0 }
   get emergencyDepth(): number { return this.button === EMERGENCY ? this.depth : 0 }
+  get lessonTarget(): LessonTarget | null { return this.pointing }
+  get lessonReach(): number { return ease(reach(this.lessonTime)) }
 
   private restHands(): void {
     this.pressTime = this.button.back
@@ -112,6 +121,8 @@ export class DriverGestures {
     this.target = -1
     this.doorsWereOpen = false
     this.elapsed = END
+    this.lastLesson = this.pointing = null
+    this.lessonTime = END
     this.restHands()
   }
 
@@ -138,12 +149,38 @@ export class DriverGestures {
     if (this.pending && this.pressTime >= up) this.press(this.pending, true)
   }
 
+  // The left glove can show a landmark even under service braking. Keep
+  // the right on the brake and yield both hands to real button presses.
+  private advanceLesson(dt: number, cue: LessonTarget | null, busy: boolean): void {
+    if (busy || !cue) this.lastLesson = cue
+    if (!this.pointing && cue && cue !== this.lastLesson) {
+      this.lastLesson = this.pointing = cue
+      this.lessonTime = 0
+    }
+    if (!this.pointing) return
+    if (busy || cue !== this.pointing || this.lastLesson !== cue) {
+      // Withdraw along the same arc before starting the next indication.
+      this.lessonTime = END - LOWER * reach(this.lessonTime)
+      dt *= LOWER / (busy ? QUICK_RETURN : 0.25)
+    }
+    this.lessonTime = Math.min(END, this.lessonTime + dt)
+    if (this.lessonTime === END) this.pointing = null
+  }
+
   private advance(dt: number, s: DriverInput): void {
     const open = s.doorsOpenAmount > 0
     if (s.enabled) this.advanceButton(dt, !open && s.notch > 0 && s.speedKmh > 0)
     else this.restHands()
     const closed = this.doorsWereOpen && !open
     this.doorsWereOpen = open
+    const cue = s.lesson ?? null
+    if (!s.enabled) {
+      this.lessonTime = END
+      this.pointing = null
+      this.lastLesson = cue
+    } else {
+      this.advanceLesson(dt, cue, open || s.notch === MIN_NOTCH || this.pressTime < this.button.back)
+    }
 
     // Train advances its target when the doors finish closing, or when
     // passing a missed stop at speed. Only the former is a new departure.
@@ -169,7 +206,7 @@ export class DriverGestures {
 
     if (!s.enabled) {
       this.elapsed = END
-    } else if (open || braking) {
+    } else if (open || braking || cue || this.pointing) {
       if (!this.returning && this.elapsed < END) {
         this.elapsed = END - LOWER * reach(this.elapsed)
         this.returning = true
