@@ -352,8 +352,11 @@ test('the train with ?trainroof=off is the release candidate\'s: no pantograph, 
   assert.equal(mat.metalness, 0.3)
   assert.ok(rearBogieTurn(off) < 1e-6, 'the rear bogie is turned with the fuse off')
   assert.equal(peek(off).bogies.receiveShadow, false)
-  // Ten meshes → nine: the release candidate's count.
-  assert.equal(peek(off).group.children.length, 9)
+  // No pantograph. The legacy body still has nine batches, while
+  // the JL adds just the single reflection batch across all three cars.
+  const legacy = new TrainConsist(new THREE.Scene(), track, false, false, false)
+  assert.equal(peek(legacy).group.children.length, 9)
+  assert.equal(peek(off).group.children.length, 10)
   // Shadow casters unchanged either way (Marco): shells and noses only.
   assert.deepEqual(peek(off).group.children.filter((o) => o.castShadow).length, 2)
 })
@@ -396,7 +399,10 @@ test('the train with the roof kit: one tagged pantograph, culled with its sphere
   noPanto.setVisible(true)
   noPanto.update(0.3, 0, 'left', 0)
   assert.equal(noPanto.pantograph, null)
-  assert.equal(peek(noPanto).group.children.length, 9)
+  const legacy = new TrainConsist(new THREE.Scene(), track, true, false, false)
+  assert.equal(peek(legacy).group.children.length, 9)
+  assert.equal(peek(noPanto).group.children.length, 10)
+  assert.equal(peek(on).group.children.length, 11)
   assert.equal((peek(noPanto).bogies.material as THREE.MeshStandardMaterial).color.getHex(), bm.color.getHex())
   assert.ok(Math.abs(rearBogieTurn(noPanto) - Math.PI) < 1e-6)
 })

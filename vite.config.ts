@@ -26,7 +26,7 @@ function swGeneration(): Plugin {
       // Icons requested before the first worker takes control won't have
       // passed through its fetch handler when the player next starts offline.
       const docs = [
-        'privacy/index.html', 'icons/icon-512.png', 'icons/icon-192.png',
+        'privacy/index.html', 'icons/jl301.png', 'icons/icon-512.png', 'icons/icon-192.png',
         'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
       ].filter((f) => existsSync(fileURLToPath(new URL(`./public/${f}`, import.meta.url))))
       const bundles = Object.keys(bundle).filter((name) => /\.(js|css)$/.test(name))

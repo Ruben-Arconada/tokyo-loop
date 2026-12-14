@@ -50,7 +50,7 @@ const scripts = (files: Map<string, string>) => [...files].filter(([name]) => na
 // must omit the controls and translations even when that flag is present.
 function assertPlayerBuild(files: Map<string, string>) {
   const bundles = scripts(files)
-  for (const name of ['icons/icon-512.png', 'icons/apple-touch-icon.png', 'manifest.webmanifest', 'privacy/index.html']) {
+  for (const name of ['icons/jl301.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'manifest.webmanifest', 'privacy/index.html']) {
     assert.ok(files.has(name), 'missing ' + name)
   }
   for (const name of files.keys()) assert.doesNotMatch(name, /^audio\/pa\/|\.m4a$/i)
@@ -131,7 +131,7 @@ test('pages flavour: the Pages base, and a worker that precaches exactly what wa
   for (const name of listed.filter((f) => f.startsWith('assets/'))) assert.ok(files.has(name), `${name} is precached but was not emitted`)
   assert.ok(!listed.some(name => name.startsWith('audio/pa/') || name.endsWith('.m4a')))
   assert.ok(listed.includes('privacy/index.html'))
-  for (const icon of ['icon-512', 'icon-192', 'icon-maskable-512', 'apple-touch-icon', 'favicon-32']) {
+  for (const icon of ['jl301', 'icon-512', 'icon-192', 'icon-maskable-512', 'apple-touch-icon', 'favicon-32']) {
     assert.ok(listed.includes('icons/' + icon + '.png'), icon + ' must be available on the first offline launch')
   }
   // What the worker may take from the HTTP cache at install: exactly the

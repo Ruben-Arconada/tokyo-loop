@@ -15,5 +15,6 @@ xcrun --sdk iphonesimulator swiftc -sdk "$sdk" -target "$(uname -m)-apple-ios16.
     -module-cache-path "$out/cache" -module-name JapanLoopSim -parse-as-library \
     ios/JapanLoop.swift ios/LocalGame.swift ios/RideHaptics.swift -o "$app/JapanLoopSim"
 cp ios/Info.plist "$app/Info.plist"
+cp dist-store/icons/apple-touch-icon.png "$app/AppIcon60x60@3x.png"
 cp -R dist-store "$app/Web"
 printf '%s\n' "$app"

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
 import { CAR_COUNT, CAR_LEN, TrainConsist, WINDSCREEN } from '../src/game/TrainConsist.ts'
+import { DOOR_LIGHT, SASH } from '../src/game/saloon.ts'
 import { HEAD, TAIL } from '../src/game/showaExterior.ts'
 import { showaYaw } from '../src/game/cameraModes.ts'
 import { Track } from '../src/game/Track.ts'
@@ -36,21 +37,24 @@ test('Shōwa shares its atlas, keeps the two shadow casters and costs no draws i
   const stock = fixture(true)
   assert.equal(stock.group.visible, false)
   assert.equal(stock.group.userData.dynamic, true)
-  assert.equal(stock.meshes.length, 10)
-  assert.equal(stock.meshes.length, legacy.meshes.length)
+  assert.equal(legacy.meshes.length, 10)
+  assert.equal(stock.meshes.length, legacy.meshes.length + 1)
   const triangles = (meshes: Batch[]) => meshes.reduce((sum, m) =>
     sum + (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3 * m.count, 0)
   const casters = (meshes: Batch[]) => meshes.filter(m => m.castShadow)
   assert.equal(casters(stock.meshes).length, 2)
-  assert.equal(triangles(casters(stock.meshes)), triangles(casters(legacy.meshes)))
-  assert.ok(triangles(stock.meshes) < 8000)
+  // Fourteen real openings per car add 192 triangles to each shell.
+  // Furnishings and all passengers share a single non-casting batch.
+  assert.equal(triangles(casters(stock.meshes)), triangles(casters(legacy.meshes)) + CAR_COUNT * 192)
+  assert.ok(triangles(stock.meshes) <= 10800)
   const pane = stock.meshes.find(m => m.geometry.hasAttribute('driverPane'))!
   const atlas = pane.material.map as THREE.CanvasTexture<HTMLCanvasElement>
   assert.equal(atlas.image.width, 512)
   assert.equal(atlas.image.height, 512)
   assert.equal(legacy.meshes.find(m => m.geometry.hasAttribute('driverPane'))!.material.map, null)
   assert.equal(stock.meshes.filter(m => m.material.map === atlas).length, 5)
-  assert.ok(stock.meshes.every(m => !m.material.transparent))
+  assert.ok(legacy.meshes.every(m => !m.material.transparent))
+  assert.equal(stock.meshes.filter(m => !m.material.transparent).length, 10)
   for (const m of stock.meshes.filter(m => m.material.map === atlas)) {
     assert.ok(Array.from(m.geometry.attributes.uv.array).every(v => v >= 0 && v <= 1))
   }
@@ -65,7 +69,7 @@ test('the Showa stripe and the windows travel with exactly the same sliding leav
   const stock = fixture(true)
   stock.train.setVisible(true)
   legacy.train.setVisible(true)
-  const doors = (o: Batch) => o.count >= CAR_COUNT * 8
+  const doors = (o: Batch) => !o.material.transparent && o.count >= CAR_COUNT * 8
   const moving = stock.meshes.filter(doors)
   assert.equal(moving.length, 3)
   for (const side of ['left', 'right'] as const) {
@@ -78,7 +82,56 @@ test('the Showa stripe and the windows travel with exactly the same sliding leav
   }
 })
 
-test('only the seven fixed outboard panes per side have riders, mirrored across each car', () => {
+test('one depth-tested reflection batch follows the 42 fixed lights and all 24 moving leaves on their own side', () => {
+  const { train, meshes } = fixture(true)
+  const transparent = meshes.filter(m => m.material.transparent)
+  assert.equal(transparent.length, 1)
+  const [film] = transparent
+  assert.equal(film.material.depthTest, true)
+  assert.equal(film.material.depthWrite, false)
+  assert.equal(film.material.side, THREE.FrontSide)
+  assert.equal(film.castShadow, false)
+  assert.equal(film.receiveShadow, false)
+  assert.equal(film.geometry.index!.count, 6)
+  const fixed = CAR_COUNT * 14
+  const doors = meshes.find(m => m.count === 24 && m.geometry.hasAttribute('windowOrder'))!
+  assert.equal(film.count, fixed + doors.count)
+  train.setVisible(true)
+  const pose = new THREE.Matrix4(), frame = new THREE.Matrix4()
+  for (const platform of ['left', 'right'] as const) {
+    const shut: THREE.Vector3[] = []
+    for (const open of [0, .5, 1]) {
+      train.update(.38, open, platform, .7)
+      for (let i = 0; i < film.count; i++) {
+        film.getMatrixAt(i, pose)
+        const moving = i >= fixed
+        const pane = moving ? DOOR_LIGHT : SASH
+        const car = moving ? Math.floor((i - fixed) / 8) : Math.floor(i / 14)
+        const side = moving ? ((i - fixed) % 8 < 4 ? -1 : 1) : (i % 14 < 7 ? -1 : 1)
+        pose.premultiply(frame.copy(train.carMatrix(car)).invert())
+        const centre = new THREE.Vector3().setFromMatrixPosition(pose)
+        assert.ok(Math.abs(centre.y - pane.y) < .001)
+        assert.equal(Math.sign(centre.x), side)
+        assert.ok(Math.abs(pose.elements[8] - side) < .001, 'film normal must face the platform')
+        assert.ok(Math.abs(pose.elements[5] - (pane.height - 2 * pane.lip)) < .001)
+        if (!open) shut.push(centre)
+        const travel = centre.distanceTo(shut[i])
+        if (moving && side === (platform === 'left' ? 1 : -1) && open) assert.ok(travel > .35)
+        else assert.ok(travel < .001)
+        if (!moving) continue
+        // The small seat behind the trim must follow the actual leaf,
+        // including its inward motion as it slides into the pocket.
+        film.getMatrixAt(i, pose)
+        doors.getMatrixAt(i - fixed, frame)
+        pose.premultiply(frame.invert())
+        const local = new THREE.Vector3().setFromMatrixPosition(pose)
+        assert.ok(local.distanceTo(new THREE.Vector3(-.012 * side, DOOR_LIGHT.y, 0)) < .001)
+      }
+    }
+  }
+})
+
+test('the 63 rider cutouts occupy the benches and aisle, clear of the sash and door glass', () => {
   const { meshes } = fixture(true)
   const tagged = meshes.filter(m => m.geometry.hasAttribute('windowOrder'))
   assert.equal(tagged.length,2)
@@ -88,27 +141,23 @@ test('only the seven fixed outboard panes per side have riders, mirrored across 
   assert.ok(leaves.geometry.attributes.windowOrder.array.every(v => v === 0))
   const { normal, uv, windowOrder: order } = glass.geometry.attributes
   assert.equal(order.itemSize,CAR_COUNT)
-  assert.ok(order.array.byteLength <= 1536)
+  assert.ok(order.array.byteLength <= 4096)
   const ranks = new Map<number,number>()
   for (let i=0; i<order.count; i++) {
     if (!order.getX(i)) continue
-    const side = normal.getX(i)
-    assert.equal(Math.abs(side),1)
-    // Neither the badge, the trim nor the box behind the open doors
-    // should ever become a billboard for a passenger.
+    assert.equal(Math.abs(normal.getX(i)),1)
+    const depth = Math.abs(glass.geometry.attributes.position.getX(i))
+    assert.ok(Math.abs(depth - (Math.abs(order.getX(i)) > 42 ? .12 : 1.61)) < .001)
     const x = uv.getX(i)*512, y = (1-uv.getY(i))*512
-    assert.ok(x >= 2 && x <= 190 && y >= 274 && y <= 430)
+    assert.ok(x >= 202 && x <= 278 && y >= 274 && y <= 430)
     for (let car=0; car<CAR_COUNT; car++) {
       const rank = order.getComponent(i,car)
       assert.equal((Math.abs(rank)-1)%CAR_COUNT,car)
-      ranks.set(rank,(ranks.get(rank) ?? 0)+1)
+      ranks.set(Math.abs(rank),(ranks.get(Math.abs(rank)) ?? 0)+1)
     }
   }
-  assert.equal(ranks.size,42)
-  for (let i=1;i<=21;i++) {
-    assert.equal(ranks.get(i),4)
-    assert.equal(ranks.get(-i),4)
-  }
+  assert.equal(ranks.size,63)
+  for (let i=1;i<=63;i++) assert.equal(ranks.get(i),4)
   for (const [showa, occupied] of [[true,false],[false,true]]) {
     const alt = fixture(showa,occupied)
     assert.ok(alt.meshes.every(m => !m.geometry.hasAttribute('windowOrder')))
@@ -132,7 +181,7 @@ test('boarding fills the benches then the aisle, with one scalar and no texture 
   const riders = shader.uniforms.saloonRiders.value as THREE.CanvasTexture
   const load = shader.uniforms.saloonLoad
   assert.equal(riders.image.width,256)
-  assert.equal(riders.image.height,128)
+  assert.equal(riders.image.height,288)
   assert.equal(riders.colorSpace,THREE.SRGBColorSpace)
   const mask = glass.geometry.getAttribute('windowOrder') as THREE.BufferAttribute
   const versions = [riders.version,glass.material.map!.version,mask.version]
@@ -187,8 +236,13 @@ test('door thresholds use the body paint sheet without changing the train outlin
   assert.equal(painted.length, 3)
   const legacy = fixture(false)
   for (const mesh of painted) {
-    const { uv, position } = mesh.geometry.attributes
-    assert.deepEqual(position.array, legacy.meshes[meshes.indexOf(mesh)].geometry.attributes.position.array)
+    const { uv } = mesh.geometry.attributes
+    const old = legacy.meshes[meshes.indexOf(mesh)].geometry
+    old.computeBoundingBox()
+    mesh.geometry.computeBoundingBox()
+    for (const bound of ['min','max'] as const) {
+      assert.ok(mesh.geometry.boundingBox![bound].distanceTo(old.boundingBox![bound]) < .000001)
+    }
     const door = mesh.count === CAR_COUNT * 8
     for (let i = 0; i < uv.count; i++) {
       const x = 256 * uv.getX(i)
@@ -196,4 +250,29 @@ test('door thresholds use the body paint sheet without changing the train outlin
       assert.ok(uv.getY(i) >= 0 && uv.getY(i) <= 1)
     }
   }
+})
+
+test('the train has sightlines through both walls and the two sliding door lights', () => {
+  const { meshes } = fixture(true)
+  const [shell, , glass, , , , leaf, trim] = meshes
+  const sideMaterial = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
+  const hits = (group: Batch[], z: number, y: number) => {
+    const ray = new THREE.Raycaster(new THREE.Vector3(-3, y, z), new THREE.Vector3(1, 0, 0))
+    return ray.intersectObjects(group.map(m => new THREE.Mesh(m.geometry, sideMaterial)))
+  }
+  // The perforated metal must leave all seven lines open in both walls.
+  // At the sill and in the piers the same ray must meet solid enamel.
+  for (const z of [-8, -6.5, -2.6, -.87, .87, 2.6, 6.3]) {
+    assert.equal(hits([shell], z, SASH.y).length, 0)
+    assert.ok(hits([shell], z, SASH.y - .8).length >= 4)
+    const interior = hits([glass], z, SASH.y)
+    assert.ok(interior.every(hit => Math.abs(hit.point.x) < 1.9))
+  }
+  assert.ok(hits([shell], 0, SASH.y).length >= 4)
+  assert.equal(hits([leaf, trim], 0, DOOR_LIGHT.y).length, 0)
+  assert.ok(hits([leaf], 0, DOOR_LIGHT.y - .6).length >= 2)
+  assert.ok(hits([leaf], .3, DOOR_LIGHT.y).length >= 2)
+  // Door centre is entirely open once the two leaves have slid away.
+  assert.equal(hits([shell, glass], 4.6, 2.45).length, 0)
+  sideMaterial.dispose()
 })

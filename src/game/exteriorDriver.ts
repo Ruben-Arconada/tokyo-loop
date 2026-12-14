@@ -93,15 +93,18 @@ export function exteriorDriverGlass(base: THREE.MeshStandardMaterial, height: nu
       attribute float driverPane;
       uniform vec4 driverLayout;
       varying vec3 vDriver;
+      ${night ? 'varying float vSweep;' : ''}
     ` + shader.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
       vDriver = vec3(0.);
+      ${night ? 'vSweep = 0.;' : ''}
       #ifdef USE_INSTANCING
         if (gl_InstanceID == 0 && driverPane > 0.5) {
           mat4 car = modelMatrix * instanceMatrix;
           vec3 toEye = (cameraPosition - (car * vec4(position, 1.)).xyz) * mat3(car);
           vec2 slope = toEye.xy / max(toEye.z, 0.01);
           vec2 seat = position.xy - vec2(0., driverLayout.x) - slope * driverLayout.z;
+          ${night ? 'vSweep = position.x - position.y * .48 + 1.5 + .54 * normalize(toEye).x;' : ''}
           vDriver.xy = seat / driverLayout.y + vec2(0.5, driverLayout.w);
           vDriver.z = smoothstep(0.12, 0.36, normalize(toEye).z);
         }
@@ -118,7 +121,9 @@ export function exteriorDriverGlass(base: THREE.MeshStandardMaterial, height: nu
         vec4 driver = texture2D(driverPortrait, vDriver.xy);
         vec3 cab = mix(diffuseColor.rgb * 0.72, driver.rgb * vec3(0.66, 0.72, 0.76), driver.a * vDriver.z);
         float sky = smoothstep(0.68, 0.99, vMapUv.y);
-        vec3 reflection = vec3(0.065, 0.135, 0.17) * sky * (1. - 0.83 * cabNight);
+        float sweep = smoothstep(.49, .52, vSweep) - smoothstep(.54, 1.29, vSweep);
+        sweep += .5 * (smoothstep(-1.32,-1.31,vSweep) - smoothstep(-1.18,-.9,vSweep));
+        vec3 reflection = (vec3(.039,.088,.115) * sky + vec3(.064,.094,.089) * sweep) * (1. - .89 * cabNight);
         vec3 light = mix(vec3(1.), vec3(0.46, 0.34, 0.26), cabNight);
         outgoingLight = cab * light + reflection + min(totalSpecular * 0.3, vec3(0.085));
       } else if (all(greaterThan(vMapUv, rollBounds.xy)) && all(lessThan(vMapUv, rollBounds.zw))) {
@@ -135,6 +140,7 @@ export function exteriorDriverGlass(base: THREE.MeshStandardMaterial, height: nu
       uniform sampler2D driverPortrait;
       ${night ? 'uniform float cabNight; uniform vec4 rollBounds;' : ''}
       varying vec3 vDriver;
+      ${night ? 'varying float vSweep;' : ''}
     ` + shader.fragmentShader.replace('#include <opaque_fragment>', `
       ${glazing}
       #include <opaque_fragment>

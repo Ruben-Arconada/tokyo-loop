@@ -9,6 +9,7 @@ import { makeScuffedPanelTexture } from './signage.ts'
 import { GFX } from './gfxFlags.ts'
 import { tagGroup } from './worldHash.ts'
 import { exteriorDriverGlass } from './exteriorDriver.ts'
+import { DOOR_LIGHT, piercedSheet, SASH, sashReflection } from './saloon.ts'
 import { OccupiedWindows } from './occupiedWindows.ts'
 import { ENAMEL, PLUM, HEAD, TAIL, finishEnamel, finishRoof, lightSaloon, showaAtlas, showaFace, showaLeaf, showaSaloon, showaWaist } from './showaExterior.ts'
 
@@ -29,7 +30,7 @@ type RunningLine = Pick<Track, 'pointAt' | 'tangentAt' | 'getLength'>
 // 24 door leaves are one instanced mesh whose matrices are rewritten as the
 // doors slide. Nine draw calls for the whole train (shells, band, glazing,
 // noses, nose glass, bogies, leaves, leaf panes, lamps) — ten with the
-// pantograph (D3-3) — and it is hidden outright in cab view so it costs
+// pantograph (D3-3), eleven with the JL glazing. It is hidden in cab view so it costs
 // nothing at all in the default camera.
 // ————————————————————————————————————————————————————————————————
 
@@ -356,11 +357,33 @@ const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => {
   return g
 }
 
+// Keep the end light clear of the cab bulkhead and all lights clear of
+// the moving leaf pockets. Fixed windows, seats and hand straps share bays.
+const SALOON_BAYS = (() => {
+  const ends = [...CAR_DOOR_ZS.map(z => z - DOOR_W / 2 - .35), CAR_LEN / 2 - CAB_LEN_IN_CAR]
+  return ends.map((end, i) => {
+    const start = i ? CAR_DOOR_ZS[i - 1] + DOOR_W / 2 + .35 : -CAR_LEN / 2 + .5
+    const count = Math.max(1, Math.round((end - start) / 1.7))
+    const pitch = (end - start) / count
+    return Array.from({ length: count }, (_, n) => ({ z: start + pitch * (n + .5), width: pitch - .13 }))
+  })
+})()
+const LEAF_LIGHT = { z: 0, width: LEAF_W - .17 }
+
+// One thin reflection per opening, sharing the transforms of the metalwork.
+const coating = (side: number, x: number, z: number, width: number, light: typeof SASH) =>
+  new THREE.Matrix4().makeRotationY(side * Math.PI / 2)
+    .scale(new THREE.Vector3(width - 2 * light.lip, light.height - 2 * light.lip, 1))
+    .setPosition(side * x, light.y, z)
+const SIDE_PANES = [-1, 1].flatMap(side => SALOON_BAYS.flat().map(({ z, width }) =>
+  coating(side, HALF_W + WALL_T / 2 + .012, z, width, SASH)))
+const LEAF_PANES = [-1, 1].map(side => coating(side, -.012, 0, LEAF_LIGHT.width, DOOR_LIGHT))
+
 /**
  * One car's painted shell: skirt, side walls broken by the doorways, ends and
  * roof. Built once and instanced three times.
  */
-export function buildCarShell(): THREE.BufferGeometry {
+export function buildCarShell(showa = false): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = []
   const halfLen = CAR_LEN / 2
 
@@ -376,10 +399,12 @@ export function buildCarShell(): THREE.BufferGeometry {
   }
   cuts.push([from, halfLen])
   for (const side of [-1, 1]) {
-    for (const [a, b] of cuts) {
+    for (const [i, [a, b]] of cuts.entries()) {
       const len = b - a
       if (len <= 0.01) continue
-      parts.push(box(WALL_T, ROOF_Y - FLOOR_Y, len, side * HALF_W, (FLOOR_Y + ROOF_Y) / 2, (a + b) / 2))
+      parts.push(showa
+        ? piercedSheet(side * HALF_W, WALL_T, FLOOR_Y, ROOF_Y, a, b, SASH, SALOON_BAYS[i])
+        : box(WALL_T, ROOF_Y - FLOOR_Y, len, side * HALF_W, (FLOOR_Y + ROOF_Y) / 2, (a + b) / 2))
     }
     // Header panel over each doorway, so the opening is a door-shaped hole
     // rather than a slot running to the roof.
@@ -447,6 +472,7 @@ const BAND_WALL_COUNT = CAR_COUNT * BAND_WALL_LOCAL.length
 function buildCarGlass(showa: boolean, riders?: OccupiedWindows): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = []
   const halfLen = CAR_LEN / 2
+  if (showa) return showaSaloon(SALOON_BAYS, HALF_W + WALL_T / 2 + .03, halfLen, FLOOR_Y, ROOF_Y, riders)
   const winY = 2.86
   const winH = 1.45
   // Interior shell, inset so it never z-fights the walls.
@@ -463,7 +489,6 @@ function buildCarGlass(showa: boolean, riders?: OccupiedWindows): THREE.BufferGe
   // the cab's blind rear bulkhead. The geometry is shared by all three cars, so
   // the setback costs nothing and gives every car a more believable end panel.
   segs.push([from, halfLen - CAB_LEN_IN_CAR])
-  if (showa) return showaSaloon(parts[0], segs, HALF_W + WALL_T / 2 + 0.03, winY, winH, riders)
   for (const side of [-1, 1]) {
     for (const [a, b] of segs) {
       const len = b - a
@@ -475,7 +500,8 @@ function buildCarGlass(showa: boolean, riders?: OccupiedWindows): THREE.BufferGe
 }
 
 /** One sliding leaf: a panel with its own little window. */
-function buildDoorLeaf(): THREE.BufferGeometry {
+function buildDoorLeaf(showa: boolean): THREE.BufferGeometry {
+  if (showa) return piercedSheet(0, LEAF_T, FLOOR_Y, DOOR_TOP, -LEAF_W / 2, LEAF_W / 2, DOOR_LIGHT, [LEAF_LIGHT])
   return merge([box(LEAF_T, DOOR_TOP - FLOOR_Y, LEAF_W, 0, (FLOOR_Y + DOOR_TOP) / 2, 0)])
 }
 
@@ -832,6 +858,7 @@ export class TrainConsist {
   private bogies: THREE.InstancedMesh
   private leaves: THREE.InstancedMesh
   private doorGlass: THREE.InstancedMesh
+  private readonly reflections?: THREE.InstancedMesh
   private lamps: THREE.InstancedMesh
   /** D3-3's single-arm pantograph, or null under `?trainroof=off` (or PANTOGRAPH_ENTERS = false). */
   readonly pantograph: THREE.InstancedMesh | null = null
@@ -869,9 +896,9 @@ export class TrainConsist {
     const bandHeight = BAND_H * 1.65
     const atlas = showa ? showaAtlas(!!source) : null
     const panel = makeScuffedPanelTexture(showa ? source ? PLUM : ENAMEL : '#8fc31f')
-    const shell = source?.shells.geometry ?? buildCarShell()
+    const shell = source?.shells.geometry ?? buildCarShell(showa)
     const nose = source?.noses.geometry ?? buildNose()
-    const leaves = source?.leaves.geometry ?? buildDoorLeaf()
+    const leaves = source?.leaves.geometry ?? buildDoorLeaf(showa)
     if (showa) finishEnamel(panel, shell, nose, leaves, FLOOR_Y, !!source)
     else panel.repeat.set(2, 1)
     const bodyMat = new THREE.MeshStandardMaterial({ color: showa ? 0xffffff : BODY_COLOR, map: panel, roughness: 0.52, metalness: 0.18 })
@@ -933,7 +960,7 @@ export class TrainConsist {
       }
     }
     this.leaves = new THREE.InstancedMesh(leaves, doorMat, this.leafDefs.length)
-    this.doorGlass = new THREE.InstancedMesh(source?.doorGlass.geometry ?? (showa ? showaLeaf(LEAF_PANE_T, LEAF_W) : buildDoorGlass()), this.glassMat, this.leafDefs.length)
+    this.doorGlass = new THREE.InstancedMesh(source?.doorGlass.geometry ?? (showa ? showaLeaf(LEAF_W, LEAF_LIGHT.width) : buildDoorGlass()), this.glassMat, this.leafDefs.length)
     if (!source) this.riders?.tag(this.doorGlass.geometry)
     // The fixed wall pieces first, then one strip per leaf in leafDefs order.
     this.bands = new THREE.InstancedMesh(
@@ -951,6 +978,12 @@ export class TrainConsist {
     // written, and so its draw is only paid when it is in frame — not in the
     // platform and CCTV poses where the train stands out of shot.
     if (this.pantograph) this.group.add(this.pantograph)
+    if (showa) {
+      this.reflections = new THREE.InstancedMesh(source?.reflections?.geometry ?? new THREE.PlaneGeometry(),
+        sashReflection(this.glassNight), CAR_COUNT * SIDE_PANES.length + this.leafDefs.length)
+      this.reflections.frustumCulled = false
+      this.group.add(this.reflections)
+    }
     // The grey roof sheet rides the bogie mesh, which used to need no shadow:
     // under the car body the bogies were in its shadow by colour alone. Now
     // the same mesh carries the roof, which the platform canopies, the towers
@@ -1047,6 +1080,11 @@ export class TrainConsist {
         this.pantograph.computeBoundingSphere()
       }
       this.glass.setMatrixAt(i, this.carMatrices[i])
+      if (this.reflections) {
+        for (let k = 0; k < SIDE_PANES.length; k++) {
+          this.reflections.setMatrixAt(i * SIDE_PANES.length + k, M.multiplyMatrices(this.carMatrices[i], SIDE_PANES[k]))
+        }
+      }
       // The band's fixed pieces: the stretches of wall between doorways.
       for (let k = 0; k < BAND_WALL_LOCAL.length; k++) {
         M.multiplyMatrices(this.carMatrices[i], BAND_WALL_LOCAL[k])
@@ -1113,6 +1151,7 @@ export class TrainConsist {
       M.makeTranslation(xLocal + d.side * LEAF_PANE_OUT, 0, zLocal)
       M.premultiply(this.carMatrices[d.car])
       this.doorGlass.setMatrixAt(i, M)
+      this.reflections?.setMatrixAt(CAR_COUNT * SIDE_PANES.length + i, M.multiply(LEAF_PANES[d.side > 0 ? 1 : 0]))
       // And so does its strip of the waist band. Shut, it lies in the band's
       // own plane and closes the line across the doorway; opening, it follows
       // the leaf inward and along, and ends up inside the wall's thickness,
@@ -1123,6 +1162,7 @@ export class TrainConsist {
     }
     this.leaves.instanceMatrix.needsUpdate = true
     this.doorGlass.instanceMatrix.needsUpdate = true
+    if (this.reflections) this.reflections.instanceMatrix.needsUpdate = true
     this.bands.instanceMatrix.needsUpdate = true
   }
 }

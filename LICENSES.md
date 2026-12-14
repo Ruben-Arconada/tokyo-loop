@@ -34,7 +34,7 @@ No other runtime dependencies are used — see `package.json`.
 
 ## Bundled assets that are NOT generated at runtime
 
-**App icons and the social preview image** — `public/icons/*.png`. Pre-rendered bitmap files supplied by the project owner, not drawn by code. The 512 px file was introduced in `d246056` and revised in `1c3bcf0` and `1548c19`. The owner-supplied source image is kept outside Git as `assets/tokyo-loop-app-icon.png` (SHA-256 `a2d94b9e741a5c656096d3b57340dadca5bb08e3d05f198dfba4f8f6d06c3d22`). Archive the author and distribution permission for the icons and social image before submission. A source hash alone does not establish those rights.
+**JL 301 cover, app icons and social preview** — `public/icons/*.png`. Original Japan Loop artwork rendered offline by [the print scene](scripts/capture/jl301.mjs) using the game's own Three.js train, driver, enamel and headmark. The mountain, railway and city are drawn procedurally. The Japanese lettering uses local system fonts at export time. No external photograph, illustration or font file is bundled.
 
 ### Station announcements in 0.3.0
 

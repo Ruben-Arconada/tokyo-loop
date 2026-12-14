@@ -10,7 +10,11 @@ test('only the two outward triangles of the leading windscreen carry the driver'
   const scene = new THREE.Scene()
   const train = new TrainConsist(scene, {} as Track, true, false)
   const group = scene.children[0]
-  assert.equal(group.children.length, 9)
+  const legacy = new THREE.Scene()
+  new TrainConsist(legacy, {} as Track, true, false, false)
+  assert.equal(legacy.children[0].children.length, 9)
+  assert.equal(group.children.length, 10)
+  assert.equal(group.children.filter(o => (o as THREE.Mesh<THREE.BufferGeometry, THREE.Material>).material.transparent).length, 1)
   assert.equal(train.visible, false)
   const panes = group.children.filter(o => (o as THREE.Mesh).geometry.hasAttribute('driverPane'))
   assert.equal(panes.length, 1)

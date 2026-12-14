@@ -112,7 +112,10 @@
       .boot-notice-x { padding: 6px 10px; background: transparent; color: #b9b9bd; font-size: 18px; line-height: 1; }
       /* Shared railway title. Kept in the shell so the first frame and
          the playable title screen use the same art, even before JS arrives. */
-      #boot-splash, .start-overlay.overlay { background: #060a15; padding: 0; touch-action: pan-y; }
+      #boot-splash, .start-overlay.overlay {
+        background: radial-gradient(ellipse at 34% 34%, #204641, #0d2929 58%, #091d20);
+        padding: 0; touch-action: pan-y;
+      }
       #boot-splash { -webkit-user-select: none; user-select: none; }
       .jl-departure {
         display: grid;
@@ -124,18 +127,17 @@
         grid-template-columns: 54% 46%;
         align-items: center;
         overflow: hidden;
-        color: #f7f8fb;
+        color: #fff0cd;
         text-align: center;
-        background: radial-gradient(ellipse at 38% 50%, #12213b66, transparent 70%);
       }
       .jl-illustration {
-        width: 114%;
+        justify-self: center;
+        width: min(86%, 86vh, 568px);
         position: relative;
-        margin: 0 -7%;
         aspect-ratio: 1;
-        background: url('/icons/icon-512.png') center / cover no-repeat;
-        -webkit-mask-image: radial-gradient(ellipse 51% 51% at 50% 50%, #000 61%, transparent 98%);
-        mask-image: radial-gradient(ellipse 51% 51% at 50% 50%, #000 61%, transparent 98%);
+        background: url('/icons/jl301.png') center / cover no-repeat;
+        border-radius: 50% 50% 3% 3% / 39% 39% 3% 3%;
+        box-shadow: 0 0 0 2px #f4d18c, 0 0 0 6px #193535, 0 0 0 7px #c79352, 0 15px 34px #03151496;
         pointer-events: none;
       }
       .jl-departure-body {
@@ -158,7 +160,7 @@
       .jl-brand span {
         font: 800 clamp(12px, 1.6vw, 15px)/1.45 'Hiragino Sans', sans-serif;
         letter-spacing: .24em;
-        color: #c0ef66;
+        color: #ffcb7c;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -166,10 +168,11 @@
         margin-bottom: .42em;
       }
       .jl-brand span::before, .jl-brand span::after {
-        content: ''; width: 2em; height: 2px; background: currentColor;
+        content: ''; width: 2.4em; height: 2px; background: currentColor;
+        box-shadow: 0 4px #d45132;
       }
       #boot-splash .boot-bar { margin: 28px auto 12px; height: 4px; background: #28334a; }
-      #boot-splash .boot-bar i { background: #c0ef66; }
+      #boot-splash .boot-bar i { background: #f1c47b; }
       #boot-splash .boot-status { color: #cad3e2; }
       #boot-splash.boot-failed .jl-illustration { display: none; }
       #boot-splash.boot-failed .jl-departure { display: flex; padding: 24px; }
@@ -177,26 +180,25 @@
       #boot-splash.boot-failed .jl-brand { font-size: 30px; margin-bottom: 22px; }
       @media (min-aspect-ratio: 1/1) and (orientation: landscape) {
         .jl-departure { padding-right: env(safe-area-inset-right); padding-left: env(safe-area-inset-left); }
-        .jl-illustration {
-          justify-self: center; margin: 0; width: min(114%, 100vh, 760px);
-        }
       }
       @media (max-aspect-ratio: 1/1) {
-        .jl-departure { grid-template-columns: 100%; grid-template-rows: 1fr auto; align-content: center; }
-        .jl-illustration {
-          grid-row: 1; align-self: stretch; justify-self: center; width: min(124%, 78vh, 700px);
-          margin: 0; aspect-ratio: auto; min-height: 145px;
-          background-size: cover; background-position: center 54%;
-          -webkit-mask-image: linear-gradient(transparent, black 12%, black 70%, transparent);
-          mask-image: linear-gradient(transparent, black 12%, black 70%, transparent);
+        /* Reserve the controls first, then fit the print above them. */
+        .jl-departure {
+          height: 100%;
+          overflow: visible;
+          grid-template-columns: 100%;
+          grid-template-rows: minmax(138px, min(87vw, 520px)) max-content;
+          row-gap: clamp(20px, 3vh, 36px);
+          align-content: safe center;
+          padding-top: max(20px, env(safe-area-inset-top));
         }
-        .jl-departure-body { grid-row: 2; padding: 0 24px max(16px, env(safe-area-inset-bottom)); margin-top: -28px; }
+        .jl-illustration {
+          grid-row: 1;
+          width: auto;
+          height: 100%;
+        }
+        .jl-departure-body { grid-row: 2; padding: 0 24px max(16px, env(safe-area-inset-bottom)); }
         .jl-brand { font-size: clamp(42px, 13vw, 62px); }
-        #boot-splash .jl-departure-body { padding-bottom: 17vh; }
-      }
-      @media (max-aspect-ratio: 1/1) and (min-aspect-ratio: 3/4) {
-        .jl-illustration { background-size: contain; -webkit-mask-image: radial-gradient(closest-side, black 68%, transparent); mask-image: radial-gradient(closest-side, black 68%, transparent); }
-        .jl-departure-body { margin-top: 0; }
       }
       @media (orientation: landscape) and (max-width: 720px) {
         .jl-brand { font-size: clamp(29px, 5vw, 35px); }

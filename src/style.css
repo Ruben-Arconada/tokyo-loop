@@ -1743,7 +1743,7 @@ html.cctv-legacy body.cctv-look .game-canvas {
 .btn-origin svg { color: #8599ba; width: 17px; }
 .btn-origin i {
   width: 9px; height: 9px; justify-self: center;
-  border: solid #c0ef66; border-width: 0 2px 2px 0;
+  border: solid #efd198; border-width: 0 2px 2px 0;
   transform: translateY(-2px) rotate(45deg);
 }
 .origin-code {
@@ -1801,7 +1801,8 @@ html.cctv-legacy body.cctv-look .game-canvas {
 .origin-list button[aria-pressed=true] :is(small, .origin-code) { color: #263b12; }
 .origin-list button:focus-visible { outline: 2px solid white; outline-offset: 1px; }
 @media (hover: hover) {
-  .origin-list button:hover, .jl-departure-body .btn-origin:hover { border-color: #c0ef66; }
+  .origin-list button:hover { border-color: #c0ef66; }
+  .jl-departure-body .btn-origin:hover { border-color: #efd198; }
 }
 @media (max-width: 390px), (max-height: 470px), (orientation: landscape) and (max-width: 820px) {
   .jl-departure-body .btn-origin { margin-bottom: 7px; gap: 6px; font-size: 14px; padding: 6px 10px; }
@@ -1832,9 +1833,18 @@ html.cctv-legacy body.cctv-look .game-canvas {
   font-size: 14px; font-weight: 500; width: auto; margin: 0; gap: 6px;
 }
 .jl-links svg { width: 18px; height: 18px; color: #9daccc; }
-.jl-departure .lang-switch-quiet { margin-top: 8px; border-top: 1px solid #26324b; padding-top: 8px; flex-wrap: nowrap; }
+.jl-departure .lang-switch-quiet { margin-top: 8px; border-top: 1px solid #e8ce9238; padding-top: 8px; flex-wrap: nowrap; }
 .jl-departure .lang-switch-quiet button { font-size: 13px; color: #9daac2; }
-.jl-departure .lang-switch-quiet button.active { color: #c0ef66; border-color: transparent; font-weight: 700; }
+.jl-departure .lang-switch-quiet button.active { color: #efd198; border-color: transparent; font-weight: 700; }
+@media (orientation: portrait) and (max-height: 970px) {
+  .jl-departure-body .tagline { margin: 10px auto 16px; }
+  .jl-departure .lang-switch-quiet { margin-top: 2px; padding-top: 2px; }
+  .jl-links { margin-top: 4px; }
+}
+@media (orientation: portrait) and (max-height: 780px) {
+  .jl-departure-body .tagline { display: none; }
+  .jl-departure-body .btn-origin { margin-top: 14px; }
+}
 .instructions-overlay .overlay-card {
   text-align: left; display: flex; flex-direction: column;
   padding: 22px; max-height: min(90vh, calc(100% - var(--safe-top) - var(--safe-bottom)));
