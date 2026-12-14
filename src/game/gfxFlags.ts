@@ -20,6 +20,8 @@ import { parseShadowStride } from './shadowRig.ts'
 // ————————————————————————————————————————————————————————————————
 
 export interface GfxFlags {
+  /** `?film=off` restores the original colours. `?film=grain` adds fine, stationary grain to the colour print. */
+  readonly film: 'off' | 'on' | 'grain'
   /**
    * `?dpr=N` — forces the renderer's pixel ratio instead of the shipped rule
    * (`min(devicePixelRatio, 2)`). It exists to measure headroom: the same
@@ -516,6 +518,8 @@ export interface GfxFlags {
    * Also takes `facadeReveal` with it.
    */
   readonly facadeDepth: boolean
+  /** `?facshade=off` restores the flat window heads and the previous house tiles. */
+  readonly facadeShade: boolean
   /**
    * `?facreveal=on` — D5-2, what is PAINTED in the facade's fragment: the
    * window reveal with its sash, the sill, the shopfront ground floor and the
@@ -603,6 +607,7 @@ export interface GfxFlags {
 
 /** What every player gets. A flag is "active" when it differs from this. */
 export const GFX_DEFAULTS: GfxFlags = Object.freeze({
+  film: 'on',
   dpr: null,
   warmup: true,
   occluder: true,
@@ -690,6 +695,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   rowNightLit: false,
   facadeStatic: true,
   facadeDepth: true,
+  facadeShade: true,
   facadeReveal: false,
   kanbanText: true,
   parcelFast: true,
@@ -713,6 +719,7 @@ const DPR_MAX = 4
  */
 export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
   const params = new URLSearchParams(search)
+  const film = params.get('film')
   let dpr: number | null = null
   const rawDpr = params.get('dpr')
   if (tools && rawDpr !== null && rawDpr.trim() !== '') {
@@ -741,6 +748,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
   const facadeStatic = fuse('facstatic', 'legacy', GFX_DEFAULTS.facadeStatic)
   const facadeDepth = fuse('facdepth', 'off', GFX_DEFAULTS.facadeDepth)
   return {
+    film: film === 'off' || film === 'on' || film === 'grain' ? film : GFX_DEFAULTS.film,
     dpr,
     warmup,
     occluder,
@@ -830,6 +838,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     rowNightLit: rowLife && fuse('rownight', 'off', GFX_DEFAULTS.rowNightLit),
     facadeStatic,
     facadeDepth,
+    facadeShade: fuse('facshade', 'off', GFX_DEFAULTS.facadeShade),
     // Painted depth needs what it is painted over and the per-building answer; the flag says what is drawn.
     facadeReveal: facadeDepth && facadeStatic && fuse('facreveal', 'off', GFX_DEFAULTS.facadeReveal),
     kanbanText: fuse('kanbantext', 'off', GFX_DEFAULTS.kanbanText),

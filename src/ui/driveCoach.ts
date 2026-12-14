@@ -12,11 +12,32 @@ type ShowCard = (kmh: number | null, note?: MarkNote | null) => void
 const SEEN = 'yamanote-drive-coach'
 const CARD_SEEN = 'yamanote-mark-lesson-v1'
 const INSTRUCTOR = 'yamanote-instructor-v1'
+const GUIDED_STOPS = 'yamanote-instructor-stops-v1'
+
+export interface LessonTransfer {
+  phase: 'waiting' | 'alighting' | 'boarding' | 'done'
+  alightLeft: number
+  boardLeft: number
+  alighted: number
+  boarded: number
+}
+
+/** Match updateTransfer's actual doorway, including a stop with nobody
+ * waiting. The boarding timer can still be running after the last rider. */
+export function passengerCue(tr: LessonTransfer, opening: number) {
+  if (opening < .6 || tr.phase === 'waiting') return 'opening'
+  if (tr.phase === 'alighting' && tr.alightLeft > 0) return 'alighting'
+  if (tr.phase === 'boarding' && tr.boardLeft > 0) return 'boarding'
+  return 'clear'
+}
 
 /** One live line, independent of the three simultaneous score notifications. */
 export class DriveCoach {
   private guide: DriveGuide | null = null
-  private cue: Cue = null
+  private cue: Cue | ReturnType<typeof passengerCue> = null
+  private guidedStops: number
+  private off = -1
+  private on = -1
   private readonly line: HTMLDivElement
   private readonly track: Track
   private readonly dt: number
@@ -44,6 +65,7 @@ export class DriveCoach {
     // Returning drivers get one paper lesson without repeating the
     // introductory controls or changing their saved instrument choice.
     this.choice = canonical ? '0' : readEnumPref(INSTRUCTOR, ['1', '0', 'ask'], 'ask')
+    this.guidedStops = this.instructor ? Number(readEnumPref(GUIDED_STOPS, ['0', '1', '2'], '0')) : 0
     this.introduceCard = this.choice === 'ask' && !readFlagPref(CARD_SEEN, false)
     if (this.choice === '1' || (this.choice === 'ask' && !readFlagPref(SEEN, false))) this.replay()
     onLocaleChange(() => this.paint())
@@ -60,8 +82,19 @@ export class DriveCoach {
   chooseInstructor(enabled: boolean) {
     this.choice = enabled ? '1' : '0'
     writePref(INSTRUCTOR, this.choice)
+    this.guidedStops = 0
+    writePref(GUIDED_STOPS, '0')
     this.finish(false)
     if (enabled) this.replay()
+  }
+
+  /** Called once after both leaves shut at a served station. Keep the
+   * previous two credits until the driver actually answers the question. */
+  completedStop() {
+    if (!this.analog || !this.instructor || !this.active) return false
+    if (this.guidedStops === 2) return true
+    writePref(GUIDED_STOPS, String(++this.guidedStops))
+    return false
   }
 
   replay() {
@@ -87,7 +120,7 @@ export class DriveCoach {
     if (remember) writePref(SEEN, '1')
   }
 
-  update(train: Readonly<Train>, phase: DoorPhase, analog = false) {
+  update(train: Readonly<Train>, phase: DoorPhase, analog = false, transfer: LessonTransfer | null = null) {
     // The full instrument panel has its own one-shot guide. Changing
     // panels must neither enable it nor overwrite the instructor choice.
     if (analog !== this.analog) {
@@ -113,7 +146,19 @@ export class DriveCoach {
       }
     } else this.clearCard()
     if (!this.guide) return
-    const cue = this.guide.cue(train, phase, analog)
+    const showFlow = analog && this.instructor && transfer && (phase === 'boarding' || phase === 'can-close')
+    if (showFlow && (this.off !== transfer.alighted || this.on !== transfer.boarded)) {
+      this.off = transfer.alighted
+      this.on = transfer.boarded
+      // Only announce a change of phase. Numbers on the paper tick quietly.
+      this.line.dataset.flow = '↓ ' + this.off + '   ↑ ' + this.on
+    } else if (!showFlow && this.off >= 0) {
+      this.off = this.on = -1
+      delete this.line.dataset.flow
+    }
+    const cue = showFlow && phase === 'boarding'
+      ? passengerCue(transfer, train.doorsOpenAmount)
+      : this.guide.cue(train, phase, analog)
     if (cue === this.cue) return
     this.cue = cue
     this.paint()

@@ -4,6 +4,7 @@ import { worldStream } from './Rng'
 import { doubleFields } from './doubleFields'
 import { tagGroup } from './worldHash'
 import { GFX, OPAQUE_ORDER } from './gfxFlags'
+import { filmFragment, installFilmLook } from './filmLook'
 import { gradeBand, skyGrade, skyGradeWeight } from './seasonLook'
 import { QUALITY, screenPixelScale } from './quality'
 import { ATMO_UNIFORMS, HORIZON_BAND, SUN_HAZE_POWER, morningMist, patchFogChunks } from './atmosphere'
@@ -357,6 +358,7 @@ void main() {
   gl_Position.z = gl_Position.w * 0.99999;
 }
 `
+const FILM = filmFragment(GFX.film)
 const SKY_FRAGMENT = /* glsl */ `
 uniform vec3 topColor;
 uniform vec3 midColor;
@@ -401,6 +403,7 @@ void main() {
   // Added AFTER the conversion and unconverted, exactly the amount 0.2.3 put
   // on screen — converting it would have tripled a glow tuned by eye.
   gl_FragColor.rgb += halo;
+  ${FILM}
 }
 `
 
@@ -491,6 +494,7 @@ export class DayNightCycle {
     if (GFX.air !== 'legacy' && !patchFogChunks(THREE.ShaderChunk) && import.meta.env?.DEV) {
       console.warn('[atmosphere] three cambió los chunks de niebla: la bruma por altura y hacia el sol no se ha instalado (niebla plana de 0.2.3).')
     }
+    installFilmLook(THREE.ShaderChunk, FILM)
 
     this.sunLight = new THREE.DirectionalLight(0xffffff, 1)
     // Not `true`: in 'low' quality the sun never casts, and that has to hold

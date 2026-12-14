@@ -1095,6 +1095,12 @@ function archGlsl(): string {
   // Archetype table as GLSL constants, straight from facadeLayout.ts.
   const f = (n: number) => n.toFixed(5)
   const rows = ARCHETYPES.map((a) => `vec4(${f(a.x0)}, ${f(a.x1)}, ${f(a.y0)}, ${f(a.y1)})`)
+  // Width normalisation and head gradient in cell coordinates. Bake the
+  // reciprocals here so the shader needs no division per window pixel.
+  const recess = ARCHETYPES.map(({ x0, x1, y0, y1 }) => {
+    const slope = 4 / (y1 - y0)
+    return `vec3(${f(1 / (x1 - x0))}, ${f(slope)}, ${f(-2.45 - slope * y0)})`
+  })
   const bays = ARCHETYPES.map((a) => f(a.bay))
   const gains = ARCHETYPES.map((a) => f(LEGACY_WINDOW_FRACTION / windowFraction(a)))
   const fascia = DEPARTURE.fascia.map(v3lin)
@@ -1103,6 +1109,9 @@ function archGlsl(): string {
 const vec3 DEPARTURE_FASCIA[4] = vec3[4](${fascia.join(', ')});
 #endif
 const vec4 FACADE_WIN[3] = vec4[3](${rows.join(', ')});
+#ifdef FACADE_SHADE
+const vec3 FACADE_RECESS[3] = vec3[3](${recess.join(', ')});
+#endif
 const float FACADE_BAY[3] = float[3](${bays.join(', ')});
 const float FACADE_EGAIN[3] = float[3](${gains.join(', ')});
 `
@@ -1206,12 +1215,30 @@ const FRAGMENT_MAIN = /* glsl */ `
   float winX = facadePulse(cell.x, win.x, win.y, cd.x);
   // A balcony's ends are its open sides: no window there.
   float glassM = winX * facadePulse(cell.y, win.z, win.w, cd.y) * upper * belowPar * (balc && fW < 1.6 ? 0.0 : 1.0);
+  float shopX = facadePulse(cell.x, 0.06, 0.94, cd.x);
+  float shopM = shopX * facadeStep(0.3, fp.y, py) * (1.0 - facadeStep(fh - fh * 0.3, fp.y, py)) * (1.0 - upper);
+  // 1 while single windows are resolved, 0 once they are below a pixel.
+  float nearX = 1.0 - smoothstep(${f5(BAND_FADE_START)}, ${f5(BAND_FADE_END)}, cd.x);
+  float nearY = 1.0 - smoothstep(${f5(BAND_FADE_START)}, ${f5(BAND_FADE_END)}, cd.y);
+#ifdef FACADE_SHADE
+  // Reuse the filtered glass coverage. A shallow recess, two sliding
+  // panes and a shaded head replace the second box filter. Let the sash
+  // fade first, then the storey, leaving the old mean head shadow.
+  vec2 bay = fract(cell);
+  vec3 profile = FACADE_RECESS[arch];
+  float xPane = abs(bay.x - 0.5) * profile.x;
+  float sash = max(12.0 * xPane - 5.0, 1.0 - 20.0 * xPane);
+  float sashNear = clamp(1.0 - 3.2 * cd.x, 0.0, 1.0);
+  float recess = clamp(max(sash * sashNear, profile.y * bay.y + profile.z), 0.0, 1.0);
+  float recM = glassM * mix(${f5(REVEAL_SHARE)}, recess, nearY);
+  // The shop fascia casts a short shadow on the display case.
+  recM += shopM * nearY * clamp(4.0 * bay.y - 1.9, 0.0, 1.0);
+#else
   // The reveal: windows sit back in the wall, so the top of each one is in
   // the lintel's shadow. It is what makes a sunlit window read as a hole
   // even when its glass mirrors a sky as bright as the wall.
   float recM = winX * facadePulse(cell.y, win.w - ${f5(REVEAL_SHARE)} * (win.w - win.z), win.w, cd.y) * upper * belowPar;
-  float shopX = facadePulse(cell.x, 0.06, 0.94, cd.x);
-  float shopM = shopX * facadeStep(0.3, fp.y, py) * (1.0 - facadeStep(fh - fh * 0.3, fp.y, py)) * (1.0 - upper);
+#endif
   float stripH = min(${f5(ACCENT_STRIP_H)}, ${f5(ACCENT_STRIP_SHARE)} * fH);
   float topM = 1.0 - facadeStep(fh - 0.12, fp.y, py);
   float stripM = facadeStep(fh - stripH - 0.12, fp.y, py) * topM * (brick ? 0.0 : 1.0);
@@ -1225,9 +1252,6 @@ const FRAGMENT_MAIN = /* glsl */ `
   float k2 = facadeRand(cellId ^ 0xcc9e2d51u);
   float k3 = facadeRand(cellId ^ 0x85ebca6bu);
   vec3 meanLitAll = (uFacLit[0] + uFacLit[1] + uFacLit[2] + uFacLit[3]) * 0.25;
-  // 1 while single windows are resolved, 0 once they are below a pixel.
-  float nearX = 1.0 - smoothstep(${f5(BAND_FADE_START)}, ${f5(BAND_FADE_END)}, cd.x);
-  float nearY = 1.0 - smoothstep(${f5(BAND_FADE_START)}, ${f5(BAND_FADE_END)}, cd.y);
 
   // Signs (看板, D2-1). Per building, from the position hash: whether it
   // carries one, on which vertical EDGE its tategaki column wraps, its width
@@ -1424,8 +1448,15 @@ const FRAGMENT_MAIN = /* glsl */ `
   // towers are grey and the skyline's tint is blue.
   if (iCol.r > iCol.b) wall *= clamp(1.0 + 2.0 * (iCol.g - 0.5 * (iCol.r + iCol.b)), 0.6, 1.4);
 #endif
+  float slab = facadeRand(rowId ^ 0x5bd1e995u);
+#ifdef FACADE_SHADE
+  // Reuse the storey's existing light seed instead of hashing a second
+  // one. The face of each concrete slab catches light at the lower lip.
+  wall *= 1.0 + (0.13 * (slab - 0.5) + 0.36 * (0.5 - bay.y)) * nearY;
+#else
   // A hint of slab-to-slab variation, gone before it could alias.
   wall *= 1.0 + 0.06 * (facadeRand(rowId ^ 0x2545f491u) - 0.5) * nearY;
+#endif
 
   vec3 glass = glassBase * ${f5(GLASS_GAIN)} * mix(1.0, 0.65 + 0.9 * k3, nearX * nearY);
   glass = mix(wall * 0.5, glass, uFacContrast);
@@ -1689,7 +1720,7 @@ const FRAGMENT_MAIN = /* glsl */ `
   vec3 meanLit = meanLitAll;
   float litOne = step(k0, uFacLitChance) * step(1.0 - dusk, 0.08 + 0.9 * k1);
   vec3 litCol = uFacLit[int(min(3.0, floor(k2 * 4.0)))];
-  float rowVar = mix(1.0, 0.3 + 1.4 * facadeRand(rowId ^ 0x5bd1e995u), nearY);
+  float rowVar = mix(1.0, 0.3 + 1.4 * slab, nearY);
   vec3 band = meanLit * (uFacLitChance * onShare * rowVar * ${f5(BAND_TRIM)});
   vec3 winE = mix(band, litCol * litOne, nearX * nearY);
   float gain = uFacEmis * (brick ? ${f5(LEGACY_WINDOW_FRACTION / 0.216)} : skin ? 1.0 : FACADE_EGAIN[arch]);
@@ -1837,6 +1868,8 @@ export function makeFacadeMaterial(opts: FacadeMaterialOptions): THREE.MeshStand
   if (departure) mat.defines = { ...mat.defines, FACADE_DEPARTURE: '' }
   // The painted depth, in the program or not (both variants): see FACADE_REVEAL.
   if (FACADE_REVEAL) mat.defines = { ...(mat.defines ?? {}), FACADE_REVEAL: '' }
+  const shade = GFX.facadeShade && !baked && !FACADE_REVEAL
+  if (shade) mat.defines = { ...mat.defines, FACADE_SHADE: '' }
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
@@ -1850,7 +1883,7 @@ export function makeFacadeMaterial(opts: FacadeMaterialOptions): THREE.MeshStand
   // One key per variant: the program differs only by the define. v2 since D5-2
   // (the same two programs as v1, renamed: the count stays 155).
   if (import.meta.env?.DEV) debugMaterials.push(mat)
-  mat.customProgramCacheKey = () => (baked ? 'metric-facade-v2-baked' : 'metric-facade-v2') + (FACADE_REVEAL ? '-reveal' : '') + (departure ? '-departure' : '')
+  mat.customProgramCacheKey = () => (baked ? 'metric-facade-v2-baked' : 'metric-facade-v2') + (FACADE_REVEAL ? '-reveal' : '') + (departure ? '-departure' : '') + (shade ? '-shade' : '')
   return mat
 }
 

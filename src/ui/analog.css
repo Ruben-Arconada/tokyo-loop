@@ -157,7 +157,35 @@
   grid-template-columns: 1fr auto;
   font: bold 12px/1.28 'Courier New', monospace;
 }
-.dwell-offset { grid-column: span 2; text-align: center; color: #83321d; font-size: 14px; }
+.dwell-result {
+  grid-column: span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+  margin-bottom: 3px;
+}
+.dwell-grade {
+  padding: 1px 5px;
+  font: bold 15px/1.1 Georgia, 'Hiragino Mincho ProN', serif;
+  color: #304439;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  white-space: normal;
+  text-align: center;
+}
+.dwell-grade[data-grade="perfect"] {
+  color: #982f1c;
+  border: 3px double currentColor;
+  padding-block: 0;
+  transform: rotate(-1.5deg);
+}
+.dwell-offset { text-align: center; color: #203d54; font-size: 13px; }
+@media (max-width: 760px) {
+  .dwell-result { flex-direction: column; }
+  .dwell-grade { font-size: 14px; }
+}
 .dwell-clock { display: flex; align-items: center; gap: 2px; }
 .dwell-clock svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 /* Keep the 100 m receipt above the repeater in every camera. */
@@ -202,6 +230,7 @@
   .printed-stop { padding-left: 3px; }
 }
 @media (max-width: 355px) {
+  .dwell-grade { font-size: 12px; padding-inline: 1px; }
   :root.hud-rc.analog-drive .hud .hud-station-next:has(:is(.approach-card,.dwell-card):not([hidden])) { padding-inline: 3px; }
   :root.hud-rc.analog-drive .hud-top { gap: 5px; }
   :root.hud-rc.analog-drive .approach-card:not([hidden]) { grid-template-columns: auto 1fr; }
@@ -317,6 +346,7 @@
   pointer-events: none;
 }
 :root.hud-rc.analog-drive .hud :is(.speed-value,.speed-unit),
+:root.hud-rc.analog-drive .hud:has(.dwell-card:not([hidden])) .hud-bottom .speed-gauge,
 :root.hud-rc.analog-drive.cabview-wide .hud[data-view="cab"]:not(.looking-away) .hud-bottom .speed-gauge {
   position: absolute;
   inset: 0 auto auto 0;
@@ -372,6 +402,37 @@
 }
 :root.hud-rc.analog-drive .drive-coach::before,
 :root.hud-rc.analog-drive .drive-coach[data-cue="brake"] { display: none; }
+
+/* The punch counter follows actual door crossings. A double border marks
+   the door key only when the instructor recommends operating it. */
+:root.analog-drive .drive-coach[data-flow]::after {
+  content: attr(data-flow);
+  display: block;
+  width: fit-content;
+  margin: 4px auto 0;
+  padding: 1px 10px;
+  font: bold 15px/1.2 'Courier New', monospace;
+  white-space: pre;
+  background: #f0e5c4;
+  color: #27382f;
+  border-radius: 2px;
+  box-shadow: inset 0 1px 2px #4c342e8f;
+}
+:root.hud-rc.analog-drive:has(.drive-coach:is([data-cue="open"],[data-cue="close"]):not([hidden])) .door-btn {
+  outline: 3px double #ffd67b;
+  outline-offset: 3px;
+}
+:root.hud-rc.analog-drive .drive-coach:is([data-cue="alighting"], [data-cue="boarding"]) {
+  border-left: 4px solid #e2ae53;
+}
+@media (max-width: 440px) {
+  :root.hud-rc.analog-drive .drive-coach[data-flow] {
+    left: 10px;
+    right: 10px;
+    bottom: calc(var(--safe-bottom) + 108px);
+    max-width: calc(100% - 132px);
+  }
+}
 
 /* Painted metal and paper continue into the service book. Keep the
    illustration and wordmark identical to the static loading screen. */
@@ -457,20 +518,14 @@
   :root.hud-rc.analog-drive .hud :is(.cctv-banner,.cctv-corner.tl,.cctv-corner.tr) { top: calc(var(--key-y) + 188px); }
 }
 
-@media (max-width: 460px) {
-  :root.hud-rc.analog-drive .hud:has(.dwell-card:not([hidden]) .dwell-passage:not([hidden])) .hud-bottom .speed-gauge {
-    top: calc(var(--key-y) + 102px);
-  }
-  :root.hud-rc.analog-drive .hud:has(.dwell-card:not([hidden]) .dwell-passage:not([hidden])) :is(.cctv-banner,.cctv-corner.tl,.cctv-corner.tr) {
-    top: calc(var(--key-y) + 190px);
-  }
-}
+/* At the platform the receipt takes the zero-speed repeater's place.
+   The speed value stays available to VoiceOver and the cab dial stays lit. */
 @media (orientation: landscape) {
-  :root.hud-rc.analog-drive .hud:has(.dwell-card:not([hidden]) .dwell-passage:not([hidden])) :is(.cctv-banner,.cctv-corner.tr) {
-    top: calc(var(--key-y) + 88px);
+  :root.hud-rc.analog-drive .hud:has(.dwell-card:not([hidden])) :is(.cctv-banner,.cctv-corner.tr) {
+    top: calc(var(--key-y) + 112px);
   }
-  :root.hud-rc.analog-drive .hud:has(.dwell-card:not([hidden]) .dwell-passage:not([hidden])) .cctv:not(.hidden) ~ .rail-chip {
-    top: calc(var(--key-y) + 115px);
+  :root.hud-rc.analog-drive .hud:has(.dwell-card:not([hidden])) .cctv:not(.hidden) ~ .rail-chip {
+    top: calc(var(--key-y) + 140px);
   }
 }
 

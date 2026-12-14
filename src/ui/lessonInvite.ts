@@ -31,7 +31,7 @@ const illustration = `<div class="lesson-print" aria-hidden="true">
   ${printedDiamond}
 </div>`
 
-export function lessonInvite(): HTMLDivElement {
+export function lessonInvite(review = false): HTMLDivElement {
   const el = document.createElement('div')
   el.className = 'overlay lesson-invite'
   el.setAttribute('role', 'dialog')
@@ -47,13 +47,13 @@ export function lessonInvite(): HTMLDivElement {
       </header>
       ${illustration}
       <div class="lesson-copy">
-        <h2 id="lesson-ask">${t('lesson.ask')}</h2>
-        <p id="lesson-promise">${t('lesson.promise')}</p>
-        <p id="lesson-remember">${t('lesson.remember')}</p>
+        <h2 id="lesson-ask">${t(review ? 'lesson.again' : 'lesson.ask')}</h2>
+        <p id="lesson-promise">${t(review ? 'lesson.progress' : 'lesson.promise')}</p>
+        <p id="lesson-remember">${t(review ? 'lesson.resume' : 'lesson.remember')}</p>
       </div>
       <footer>
-        <button type="button" class="lesson-yes">${t('lesson.yes')}</button>
-        <button type="button" class="lesson-no">${t('lesson.no')}</button>
+        <button type="button" class="lesson-yes">${t(review ? 'lesson.more' : 'lesson.yes')}</button>
+        <button type="button" class="lesson-no">${t(review ? 'lesson.solo' : 'lesson.no')}</button>
       </footer>
     </div>`
   const plate = el.querySelector('canvas')!.getContext('2d')

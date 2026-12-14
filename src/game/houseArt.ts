@@ -169,7 +169,7 @@ const GLASS_SHEEN: Rgb = [112, 130, 146]
  * own, so the houses look the same in every world (the world seed deals where
  * they stand, not what their plaster looks like).
  */
-export function paintHouseArt(): HouseArt {
+export function paintHouseArt(shade = true): HouseArt {
   const S = HOUSE_ART_SIZE
   const quiet = new Uint8ClampedArray(S * S * 4)
   const mid = new Uint8ClampedArray(S * S * 4)
@@ -188,6 +188,10 @@ export function paintHouseArt(): HouseArt {
     buf[o + 3] = 255
   }
   const inside = (u: number, v: number, r: { u0: number; u1: number; v0: number; v1: number }) => u >= r.u0 && u < r.u1 && v >= r.v0 && v < r.v1
+  // Baked contact shadows, in the two existing albedo tiles only. The
+  // timber lattice and glass sit back from the lintel and both jambs.
+  const recess = (u: number, v: number, w: { u0: number; u1: number; v1: number }) =>
+    Math.max(0, 1 - 8 * Math.min(w.v1 - v, u - w.u0, w.u1 - u))
 
   for (let y = 0; y < S; y++) {
     const v = (y + 0.5) / S
@@ -216,7 +220,8 @@ export function paintHouseArt(): HouseArt {
         // Koshi lattice: a 2-texel slat every 6, over the dim room by day.
         const slat = (x - Math.round(w.u0 * S)) % 6 < 2
         const rail = Math.abs(v - (w.v0 + w.v1) / 2) < 1 / S
-        put(quiet, x, y, edge ? TIMBER_DARK : slat || rail ? LATTICE : INTERIOR, grain[x] * 8)
+        const depth = shade ? 18 - 48 * recess(u, v, w) : 0
+        put(quiet, x, y, edge ? TIMBER_DARK : slat || rail ? LATTICE : INTERIOR, grain[x] * 8 + depth)
         if (!edge) {
           // Shoji behind the lattice: the paper glows through the gaps, the
           // slats are backlit only faintly, and the kumiko grid of the shoji
@@ -225,7 +230,10 @@ export function paintHouseArt(): HouseArt {
           glow[o] = slat || rail ? 60 : kumiko ? 130 : 255
         }
       } else {
-        put(quiet, x, y, PLASTER, fine)
+        const post = Math.min(u, 1 - u) - q.post
+        const underBeam = v < q.beam.v0 ? q.beam.v0 - v : 1
+        const shadow = shade ? 32 * Math.max(0, 1 - 12 * Math.min(post, underBeam)) : 0
+        put(quiet, x, y, PLASTER, fine - shadow)
       }
 
       // ——— mid: rendered wall, aluminium sash ———
@@ -236,12 +244,12 @@ export function paintHouseArt(): HouseArt {
       } else if (v < m.footingTop) {
         put(mid, x, y, FOOTING, fine * 1.5)
       } else if (inside(u, v, m.sill)) {
-        put(mid, x, y, ALU, 0)
+        put(mid, x, y, ALU, shade ? 42 : 0)
       } else if (inside(u, v, mw)) {
         const edge = u < mw.u0 + fu || u >= mw.u1 - fu || v < mw.v0 + fu || v >= mw.v1 - fu
         const mullion = Math.abs(u - 0.5) < 1.5 / S
         if (edge || mullion) {
-          put(mid, x, y, mullion ? ALU_DARK : ALU, 0)
+          put(mid, x, y, mullion ? ALU_DARK : ALU, shade ? -72 * recess(u, v, mw) : 0)
         } else {
           // A diagonal sky reflection across the glass, so it reads as glass
           // and not as a hole in the wall: ONE soft band per pane, the way a
@@ -256,12 +264,14 @@ export function paintHouseArt(): HouseArt {
             GLASS[0] + (GLASS_SHEEN[0] - GLASS[0]) * k,
             GLASS[1] + (GLASS_SHEEN[1] - GLASS[1]) * k,
             GLASS[2] + (GLASS_SHEEN[2] - GLASS[2]) * k,
-          ], 0)
+          ], shade ? (u > 0.5 ? 24 : 0) - 48 * recess(u, v, mw) : 0)
           // Net curtain drawn on the right-hand pane: dimmer behind it.
           glow[o + 1] = u > 0.5 ? 170 : 240
         }
       } else {
-        put(mid, x, y, RENDER, fine)
+        const underSill = u >= m.sill.u0 && u < m.sill.u1 && v < m.sill.v0
+        const shadow = shade && underSill ? 92 * Math.max(0, 1 - 12 * (m.sill.v0 - v)) : 0
+        put(mid, x, y, RENDER, fine - shadow)
       }
     }
   }

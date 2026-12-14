@@ -2,6 +2,17 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { GFX, GFX_DEFAULTS, activeGfxFlags, gfxToolsAllowed, parseGfxFlags, playerGfxFlags } from '../src/game/gfxFlags.ts'
 
+test('colour and grain can be compared separately in development', () => {
+  for (const film of ['off', 'on', 'grain']) {
+    const url = '?film=' + film
+    const flags = parseGfxFlags(url, true)
+    assert.equal(flags.film, film)
+    assert.deepEqual(activeGfxFlags(flags), film === GFX_DEFAULTS.film ? [] : ['film=' + film])
+    assert.equal(playerGfxFlags(url).film, GFX_DEFAULTS.film)
+  }
+  assert.equal(parseGfxFlags('?film=unknown', true).film, GFX_DEFAULTS.film)
+})
+
 test('district scenery can be inspected separately without exposing debug switches to players', () => {
   for (const key of ['grove', 'shops', 'deer', 'shrines', 'traffic', 'mountainstops', 'hanami', 'passing', 'carriage', 'bore', 'places', 'analog', 'canopy'] as const) {
     const url = '?' + key + '=off'
@@ -393,6 +404,13 @@ test('rodeo de quien baja y sube (?walkaround): apagado por defecto, se enciende
 test('el pase de Tokio–Yokohama puede desactivarse en la misma URL de prueba', () => {
   assert.equal(GFX_DEFAULTS.departure, true)
   assert.deepEqual(activeGfxFlags(parseGfxFlags('?canon&departure=legacy', false)), ['departure=false'])
+})
+
+test('facade shading can be compared without enabling the optional parallax shader', () => {
+  const url = '?canon&capture&facshade=off'
+  assert.deepEqual(activeGfxFlags(parseGfxFlags(url, true)), ['facadeShade=false'])
+  assert.equal(parseGfxFlags('?facshade=on', true).facadeReveal, false)
+  assert.equal(playerGfxFlags(url).facadeShade, true)
 })
 
 test('los enlaces antiguos de pruebas no cambian la versión pública', () => {

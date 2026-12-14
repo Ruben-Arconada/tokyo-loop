@@ -36,6 +36,7 @@ import { paintApproachPlate } from '../game/approachPlate'
 import type { PassageSpeeds } from '../game/approachCard'
 import { markStrip, writeMark, type MarkNote } from './markNote'
 import { lessonInvite } from './lessonInvite'
+import { StationStamp } from './stationStamp'
 import { boardingEntry, lessonRoute, printedDiamond } from './workingCard'
 import { speedAngle, speedFace, watchAngles, watchFace } from './analogInstruments'
 import { paintWideHud, wideHudActive } from './cabViewHud'
@@ -256,6 +257,9 @@ export class UI {
   private lookingAway = false
   private approachCard!: HTMLSpanElement
   private dwellCard!: HTMLSpanElement
+  private readonly stationStamp: StationStamp
+  private dwellGrade: StopResult['grade'] = 'ok'
+  private reviewing = false
   private dwellError: number | null = null
   private dwellSpeeds: PassageSpeeds | null = null
   private cardSpeed: number | null = null
@@ -398,6 +402,7 @@ export class UI {
   constructor(mount: HTMLElement, cb: UICallbacks) {
     this.mount = mount
     this.cb = cb
+    this.stationStamp = new StationStamp(mount)
     this.hud = document.createElement('div')
     this.hud.className = 'hud'
     // The landscape phone layout (last block of style.css) hangs off this
@@ -677,7 +682,10 @@ export class UI {
                 <span class="printed-stop">${printedDiamond}<span ${i18n('hud.lineUp')}></span></span>
               </span>
               <span class="dwell-card" hidden>
-                <b class="dwell-offset" role="status"></b>
+                <span class="dwell-result" role="status" aria-atomic="true">
+                  <b class="dwell-grade"></b>
+                  <b class="dwell-offset"></b>
+                </span>
                 <span class="dwell-passage" role="img" hidden>
                   <span class="dwell-plate">100 m</span>
                   <span><span ${i18n('hud.passActual')}></span> <b class="dwell-actual"></b></span>
@@ -1074,7 +1082,7 @@ export class UI {
    * Escape, and restarted the train behind a sheet still on screen.
    */
   private holdGame() {
-    const next = pauseHold(this.paused, this.menuOpen, this.teleportOpen, this.atmoOpen)
+    const next = pauseHold(this.paused, this.menuOpen, this.teleportOpen, this.atmoOpen, this.reviewing)
     if (next === null) return
     this.paused = next
     this.cb.onPauseToggle(next)
@@ -1084,7 +1092,7 @@ export class UI {
   openPauseMenu() {
     // Already open: whatever is above it (the station sheet opened FROM the
     // menu) was opened on top, is drawn on top and holds the game with it.
-    if (this.menuOpen) return
+    if (this.menuOpen || this.reviewing) return
     this.toggleMenu()
     // Open the menu before closing any other sheet. This keeps the game
     // paused continuously and the visible dialog in control of focus.
@@ -1430,20 +1438,7 @@ export class UI {
     }
     start.addEventListener('click', () => {
       if (!this.analog || !this.cb.shouldAskInstructor()) return board()
-      const invite = lessonInvite()
-      const close = () => {
-        this.setModalOpen(invite, false, close)
-        invite.remove()
-      }
-      const choose = (guided: boolean) => {
-        close()
-        this.cb.onInstructor(guided)
-        board()
-      }
-      invite.querySelector('.lesson-yes')!.addEventListener('click', () => choose(true))
-      invite.querySelector('.lesson-no')!.addEventListener('click', () => choose(false))
-      this.mount.appendChild(invite)
-      this.setModalOpen(invite, true, close)
+      this.askInstructor(board)
     })
     el.querySelector('.btn-credits')!.addEventListener('click', () => this.showAbout())
     el.querySelector('.btn-guide')!.addEventListener('click', () => this.showInstructions())
@@ -1451,12 +1446,34 @@ export class UI {
     return el
   }
 
-  /**
-   * The version line on the welcome and pause cards — for testers only. It is
-   * there so a phone can be certified against a known build, and to a player
-   * «537065f» on the title screen is noise. Everyone can still read the
-   * version: it is the first line of About, one tap from either card.
-   */
+  /** Three guided stops completed. Pause only after the last doors close,
+   * so no answer can cost the driver a door bonus or a late departure. */
+  reviewLesson() {
+    if (this.reviewing) return
+    this.reviewing = true
+    this.holdGame()
+    this.askInstructor()
+  }
+
+  private askInstructor(board?: () => void) {
+    const invite = lessonInvite(this.reviewing)
+    const close = (guided?: boolean) => {
+      this.setModalOpen(invite, false, close)
+      invite.remove()
+      if (guided !== undefined) this.cb.onInstructor(guided)
+      if (this.reviewing) {
+        this.reviewing = false
+        this.holdGame()
+      } else if (guided !== undefined) board?.()
+    }
+    invite.querySelector('.lesson-yes')!.addEventListener('click', () => close(true))
+    invite.querySelector('.lesson-no')!.addEventListener('click', () => close(false))
+    this.mount.appendChild(invite)
+    this.setModalOpen(invite, true, close)
+  }
+
+  /** The version line on the welcome and pause cards is for testers only.
+   * Everyone can still read it in About, one tap from either card. */
   private buildStampHtml(): string {
     return import.meta.env.DEV && this.tester ? `<p class="build-stamp">${buildStamp()}</p>` : ''
   }
@@ -2253,6 +2270,7 @@ export class UI {
       if (opts.doorPhase === 'boarding') this.doorTapGuard.doorsOpened(performance.now())
       this.lastDoorPhase = opts.doorPhase
       if (opts.doorPhase === 'idle') {
+        this.stationStamp.clear()
         this.dwellError = null
         this.dwellSpeeds = null
         this.dwellCard.hidden = true
@@ -2296,6 +2314,9 @@ export class UI {
   // if the driver changes instruments or language before closing the doors.
   private writeDwellOffset(error: number) {
     this.dwellError = error
+    const grade = this.dwellCard.querySelector<HTMLElement>('.dwell-grade')!
+    grade.dataset.grade = this.dwellGrade
+    grade.textContent = t(this.dwellGrade === 'perfect' ? 'hud.perfect' : `stop.${this.dwellGrade}`)
     this.dwellCard.querySelector('.dwell-offset')!.textContent = stopOffset(error)
     const note = this.dwellCard.querySelector<HTMLElement>('.dwell-passage')!
     note.hidden = !this.dwellSpeeds
@@ -2311,11 +2332,13 @@ export class UI {
   showStopToast(stationIdx: number, result: StopResult, gained = 0, milestone = false, stamp = false, speeds: PassageSpeeds | null = null) {
     const station = STATIONS[stationIdx]
     this.dwellSpeeds = speeds
+    this.dwellGrade = result.grade
     this.writeDwellOffset(result.errorUnits)
+    if (stamp) this.stationStamp.show(stationIdx, getRideMotion() > 0)
     if (this.analog) return
     const points = gained > 0 ? `  +${gained}` : ''
     const verdict = t('stop.verdict', { station: stationName(station), verdict: t(`stop.${result.grade}`) })
-    const note = milestone ? milestoneMessage() : stamp ? passportLabel() : ''
+    const note = milestone ? milestoneMessage() : ''
     this.flashToast(`${verdict} · ${stopOffset(result.errorUnits)}${points}${note ? ' · ' + note : ''}`, result.grade)
   }
 

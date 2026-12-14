@@ -24,8 +24,8 @@
  * state), and a second «pause» that changes nothing has no business doing
  * any of that.
  */
-export function pauseHold(paused: boolean, menuOpen: boolean, sheetOpen: boolean, atmoOpen: boolean): boolean | null {
-  const held = menuOpen || sheetOpen || atmoOpen
+export function pauseHold(paused: boolean, menuOpen: boolean, sheetOpen: boolean, atmoOpen: boolean, reviewing = false): boolean | null {
+  const held = menuOpen || sheetOpen || atmoOpen || reviewing
   return held === paused ? null : held
 }
 

@@ -589,6 +589,9 @@ export class Game {
         if (startsNewLap({ kind: 'departed', from: cur }, this.train.originStationIndex)) this.ui.clearStationResults()
         this.handleDepartAnnounce(next)
         this.applyRailCondition(next)
+        if (this.started && !this.probe && !this.rideCheck && this.ui.analog && this.coach.completedStop()) {
+          this.ui.reviewLesson()
+        }
       },
       onArrivingAnnounce: (idx) => {
         perfMark('arriving')
@@ -4297,7 +4300,7 @@ export class Game {
       o.segmentProgress = segmentProgress
       o.distanceToTarget = distanceToTarget
       this.ui.updateTrain(o, this.running && this.started && !preview ? dt : 0)
-      if (this.started && !this.probe) this.coach.update(this.train, doorPhase, this.ui.analog)
+      if (this.started && !this.probe) this.coach.update(this.train, doorPhase, this.ui.analog, this.transfer)
       const instruct = this.started && !this.probe && this.coach.instructor && this.coach.active &&
         this.ui.analog && this.cameraMode === 'cab' && !lookingAway && !this.cinema.playing
       this.driverInput.lesson = this.lesson.update(this.train, this.camera, this.wsClip,

@@ -10,6 +10,7 @@ import { sectorizeWorld, setSectorsEnabled } from '../src/game/sectorize.ts'
 import { tagGroup } from '../src/game/worldHash.ts'
 import { parseGfxFlags } from '../src/game/gfxFlags.ts'
 import {
+  ARCHETYPES,
   FACADE_BOARD_COUNT,
   FACADE_PALETTES,
   FACADE_STOP_COUNT,
@@ -62,6 +63,27 @@ import {
 // ————————————————————————————————————————————————————————————————
 
 const SHADER = readFileSync(new URL('../src/game/facadeShader.ts', import.meta.url), 'utf8')
+
+test('instanced facades shade each window inside its existing bay, leaving landmarks and parallax separate', () => {
+  const opts = { palette: FACADE_PALETTES.downtown, glass: 0x334455 }
+  const mat = makeFacadeMaterial(opts)
+  const baked = makeFacadeMaterial({ ...opts, baked: true })
+  assert.equal(mat.defines?.FACADE_SHADE, '')
+  assert.equal(mat.defines?.FACADE_REVEAL, undefined)
+  assert.equal(baked.defines?.FACADE_SHADE, undefined)
+  const shader = { ...THREE.ShaderLib.standard, uniforms: {} } as Parameters<typeof mat.onBeforeCompile>[0]
+  mat.onBeforeCompile(shader, {} as THREE.WebGLRenderer)
+  const table = shader.fragmentShader.match(/const vec3 FACADE_RECESS.*;/)?.[0]
+  assert.ok(table)
+  const profiles = [...table.matchAll(/vec3\(([^)]+)\)/g)]
+  assert.equal(profiles.length, ARCHETYPES.length)
+  for (const [i, { x0, x1, y0, y1 }] of ARCHETYPES.entries()) {
+    const [scale, slope, offset] = profiles[i][1].split(',').map(Number)
+    assert.ok(Math.abs((x1 - x0) * scale - 1) < 1e-5)
+    assert.ok(slope * ((y0 + y1) / 2) + offset < 0, 'centre of the pane is clear')
+    assert.ok(slope * y1 + offset > 1, 'lintel is in full shadow')
+  }
+})
 
 // The game's site: the real track, the stops City fills (fillFacadeSite), a few approach boards.
 const track = new Track()

@@ -8,6 +8,7 @@ import {
   paintHouseArt,
 } from './houseArt'
 import { WINDOW_DUSK_UNIFORM } from './signage'
+import { GFX } from './gfxFlags'
 
 export { HOUSE_SPREAD_ATTRIBUTE } from './houseArt'
 
@@ -32,7 +33,7 @@ const texture = (pixels: Uint8ClampedArray, size: number, colorSpace: THREE.Colo
  * see houseArt.ts.
  */
 export function makeHouseWallMaterial(): THREE.MeshStandardMaterial {
-  const art = paintHouseArt()
+  const art = paintHouseArt(GFX.facadeShade)
   const quiet = texture(art.quiet, art.size, THREE.SRGBColorSpace)
   const mid = texture(art.mid, art.size, THREE.SRGBColorSpace)
   // Masks, not colour: the glow tint is applied in the shader, in linear.

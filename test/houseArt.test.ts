@@ -55,6 +55,25 @@ test('la pintura es determinista y opaca', () => {
   }
 })
 
+test('el sombreado se hornea en las dos teselas existentes y conserva la máscara de luz', () => {
+  const flat = paintHouseArt(false)
+  assert.equal(art.size, 128)
+  assert.equal(art.quiet.byteLength, flat.quiet.byteLength)
+  assert.equal(art.mid.byteLength, flat.mid.byteLength)
+  assert.deepEqual(art.glow, flat.glow)
+  const change = (tile: 'quiet' | 'mid', u: number, v: number) =>
+    luma(px(art[tile], u, v)) - luma(px(flat[tile], u, v))
+  // The head and reveals sit in shade while the sill catches the sky.
+  for (const [tile, { window: w }] of [['quiet', QUIET_TILE], ['mid', MID_TILE]] as const) {
+    assert.ok(change(tile, 0.35, w.v1 - 0.02) < 0)
+    assert.ok(change(tile, w.u0 + 0.02, 0.55) < 0)
+    assert.equal(change(tile, 0.5, 0.9), 0)
+  }
+  assert.ok(change('mid', 0.5, MID_TILE.sill.v0 + 0.01) > 0)
+  assert.ok(change('mid', 0.5, MID_TILE.sill.v0 - 0.01) < 0)
+  assert.equal(change('mid', HOUSE_PLAIN_U, MID_TILE.sill.v0 - 0.01), 0)
+})
+
 test('la columna lisa que leen las bahías ciegas y la tapa es pared lisa en las dos variantes', () => {
   // Every height from the batten up (quiet) / the footing up (mid), the
   // column must be plaster / render: no window, no post, no beam pixel

@@ -166,7 +166,7 @@ test('no regresión: pausa normal, hoja desde el HUD y hoja desde la Pausa', () 
 // under node. This is the other half — that UI.ts really goes through it. A
 // toggle writing the flag on its own again is exactly the bug, and nothing
 // above would notice.
-test('UI.ts: the hold is decided in one place, and both dialogs go through it', () => {
+test('UI.ts: the menu, sheets and third-stop question all go through one pause hold', () => {
   const ui = readFileSync(new URL('../src/ui/UI.ts', import.meta.url), 'utf8')
   const method = (name: string) => {
     const at = ui.indexOf(`  private ${name}(`)
@@ -174,12 +174,13 @@ test('UI.ts: the hold is decided in one place, and both dialogs go through it', 
     return ui.slice(at, ui.indexOf('\n  }\n', at))
   }
   const hold = method('holdGame')
-  assert.match(hold, /pauseHold\(this\.paused, this\.menuOpen, this\.teleportOpen, this\.atmoOpen\)/)
+  assert.match(hold, /pauseHold\(this\.paused, this\.menuOpen, this\.teleportOpen, this\.atmoOpen, this\.reviewing\)/)
   // The only write of the flag and the only word to Game, both inside it.
   assert.equal(ui.split('this.paused = ').length - 1, 1)
   assert.equal(ui.split('.onPauseToggle(').length - 1, 1)
   assert.ok(hold.includes('this.paused = next') && hold.includes('this.cb.onPauseToggle(next)'))
-  for (const name of ['toggleMenu', 'toggleTeleport', 'toggleAtmo']) assert.ok(method(name).includes('this.holdGame()'), name)
+  for (const name of ['toggleMenu', 'toggleTeleport', 'toggleAtmo', 'askInstructor']) assert.ok(method(name).includes('this.holdGame()'), name)
+  assert.match(ui, /reviewLesson\(\) \{[^}]*this\.reviewing = true\s+this\.holdGame\(\)/)
 })
 
 // Pause from code must open the menu BEFORE closing the others: closing the
@@ -190,7 +191,7 @@ test('UI.ts: openPauseMenu abre la Pausa primero y después cierra la hoja y Atm
   assert.ok(at >= 0)
   const body = ui.slice(at, ui.indexOf('\n  }\n', at))
   // Already open, nothing moves (the sheet opened from the menu stays on top)…
-  const already = body.indexOf('if (this.menuOpen) return')
+  const already = body.indexOf('if (this.menuOpen || this.reviewing) return')
   const menu = body.indexOf('this.toggleMenu()')
   const sheet = body.indexOf('if (this.teleportOpen) this.toggleTeleport(false)')
   const atmo = body.indexOf('if (this.atmoOpen) this.toggleAtmo(false)')
