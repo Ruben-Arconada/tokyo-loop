@@ -53,7 +53,6 @@ export interface UICallbacks {
   onStart: (origin: number) => void
   onCheckStart: (view: CheckViewer) => void
   onCheckCancel: () => void
-  onReplayCoach?: () => void
   instructor: () => boolean
   shouldAskInstructor: () => boolean
   onInstructor: (enabled: boolean) => void
@@ -1443,7 +1442,7 @@ export class UI {
       this.cb.onStart(this.departure)
     }
     start.addEventListener('click', () => {
-      if (!this.analog || !this.cb.shouldAskInstructor()) return board()
+      if (!this.cb.shouldAskInstructor()) return board()
       this.askInstructor(board)
     })
     el.querySelector('.btn-credits')!.addEventListener('click', () => this.showAbout())
@@ -1498,8 +1497,8 @@ export class UI {
     this.howtoEl.innerHTML = `
       ${helpLine('howto.goal.label', 'howto.goal')}
       ${helpLine('howto.lever.label', 'howto.lever')}
-      ${this.analog ? helpLine('howto.boards.label', 'howto.boards') : ''}
-      ${helpLine('howto.doors.label', this.analog ? 'howto.service' : 'howto.doors')}
+      ${helpLine('howto.boards.label', this.analog ? 'howto.boards' : 'howto.boardsFull')}
+      ${helpLine('howto.doors.label', 'howto.service')}
       ${touch ? '' : helpLine('help.keyboard.label', 'help.keyboard')}
     `
     localize(this.howtoEl)
@@ -1516,7 +1515,7 @@ export class UI {
         <div class="service-log"></div>
         <div class="jl-pause-tools">
           ${this.passportButton()}
-          <button class="btn-coach">${railIcon('guide')}<span ${i18n('menu.replayCoach')}></span></button>
+          <button class="btn-coach">${railIcon('guide')}<span ${i18n('lesson.enable')}></span></button>
         </div>
         <div class="jl-trip-tools">
           <button class="btn-atmo" ${i18n('menu.atmo')}></button>
@@ -1597,7 +1596,7 @@ export class UI {
           <span class="perf-title" ${i18n('menu.controls')}></span>
           <ul class="controls-help">
             ${helpLine('help.lever.label', 'help.lever')}
-            ${this.instrumentChoice ? helpLine('howto.boards.label', 'howto.boards') : ''}
+            ${helpLine('howto.boards.label', 'howto.boards')}
             ${helpLine('help.doors.label', 'help.doors')}
             ${helpLine('help.view.label', 'help.view')}
             ${helpLine('help.stations.label', 'help.stations')}
@@ -1614,8 +1613,7 @@ export class UI {
     el.querySelector('.btn-resume')!.addEventListener('click', () => this.toggleMenu())
     el.querySelector('.btn-passport')!.addEventListener('click', () => this.showPassport())
     el.querySelector('.btn-coach')!.addEventListener('click', () => {
-      if (this.analog) this.cb.onInstructor(!this.cb.instructor())
-      else this.cb.onReplayCoach?.()
+      this.cb.onInstructor(!this.cb.instructor())
       this.toggleMenu()
     })
     // Keep the hold and return focus. Only the backdrop is hidden for the preview.
@@ -1654,6 +1652,7 @@ export class UI {
         this.instruments = mode
         writePref(INSTRUMENTS_KEY, mode)
         document.documentElement.classList.toggle('analog-drive', this.analog)
+        this.paintApproach()
         this.setRailCondition(this.rail.cond, this.rail.advisoryKmh)
         paintInstruments()
         this.paintCoachButton()
@@ -2077,7 +2076,9 @@ export class UI {
     const final = card.querySelector<HTMLElement>('.final-board')!
     final.hidden = reference === null
     if (reference !== null) {
-      final.firstElementChild!.textContent = hundred ? '100 m' : '30 m · B3'
+      // The full panel already recommends a live notch. Never pair that
+      // instruction with the desk's fixed B3 example for the 30 m board.
+      final.firstElementChild!.textContent = hundred ? '100 m' : this.analog ? '30 m · B3' : '30 m'
       final.querySelector('strong')!.textContent = '≈ ' + reference + ' km/h'
     }
     const strip = card.querySelector<HTMLElement>('.mark-strip')!
@@ -2088,7 +2089,8 @@ export class UI {
       card.setAttribute('aria-label', t('hud.approachCard', { kmh }))
     } else if (note !== null) {
       const mark = writeMark(strip, note, side)
-      const speed = reference === null ? '' : ' · ' + t(hundred ? 'lesson.hundred' : 'lesson.thirty', { kmh: reference })
+      const speed = reference === null ? '' : ' · ' + t(hundred ? 'lesson.hundred' :
+        this.analog ? 'lesson.thirty' : 'lesson.thirtyFull', { kmh: reference })
       card.setAttribute('aria-label', mark + speed)
     }
   }
@@ -2202,7 +2204,11 @@ export class UI {
 
   private paintCoachButton() {
     const label = this.menuOverlay.querySelector<HTMLElement>('.btn-coach span[data-i18n]')!
-    label.textContent = t(!this.analog ? 'menu.replayCoach' : this.cb.instructor() ? 'lesson.disable' : 'lesson.enable')
+    label.textContent = t(this.cb.instructor() ? 'lesson.disable' : 'lesson.enable')
+    const help = this.menuOverlay.querySelector<HTMLElement>('.controls-help [data-i18n="howto.boards"], .controls-help [data-i18n="howto.boardsFull"]')!
+    const key = this.analog ? 'howto.boards' : 'howto.boardsFull'
+    help.dataset.i18n = key
+    help.textContent = t(key)
   }
 
   private toggleMenu() {
@@ -2307,7 +2313,7 @@ export class UI {
       this.lastCurrentIdx = opts.currentStationIdx
       this.lastTargetIdx = opts.targetStationIdx
     }
-    const metresOutside = this.cameraMode !== 'cab' && this.analog && opts.doorPhase === 'idle'
+    const metresOutside = this.cameraMode !== 'cab' && (this.analog || this.cb.instructor()) && opts.doorPhase === 'idle'
       && opts.distanceToTarget !== undefined ? outsideMetres(opts.distanceToTarget) : null
     if (metresOutside !== this.outsideNote) {
       this.outsideNote = metresOutside

@@ -430,7 +430,7 @@
 
 /* The punch counter follows actual door crossings. A double border marks
    the door key only when the instructor recommends operating it. */
-:root.analog-drive .drive-coach[data-flow]::after {
+:root .drive-coach[data-flow]::after {
   content: attr(data-flow);
   display: block;
   width: fit-content;
@@ -443,11 +443,11 @@
   border-radius: 2px;
   box-shadow: inset 0 1px 2px #4c342e8f;
 }
-:root.hud-rc.analog-drive:has(.drive-coach:is([data-cue="open"],[data-cue="close"]):not([hidden])) .door-btn {
+:root.hud-rc:has(.drive-coach:is([data-cue="open"],[data-cue="close"]):not([hidden])) .door-btn {
   outline: 3px double #ffd67b;
   outline-offset: 3px;
 }
-:root.hud-rc.analog-drive .drive-coach:is([data-cue="alighting"], [data-cue="boarding"]) {
+:root.hud-rc .drive-coach:is([data-cue="alighting"], [data-cue="boarding"]) {
   border-left: 4px solid #e2ae53;
 }
 /* Keep the driver's wrists and the boarding passengers in view. */
@@ -460,7 +460,7 @@
   }
 }
 @media (max-width: 440px) {
-  :root.hud-rc.analog-drive .drive-coach[data-flow] {
+  :root.hud-rc .drive-coach[data-flow] {
     left: 10px;
     right: 10px;
     bottom: calc(var(--safe-bottom) + 108px);
@@ -496,7 +496,6 @@
 }
 :root.analog-drive .atmo-overlay .atmo-header .btn-close { background: #f0dfb8; color: #202821; border-radius: 5px; }
 :root.analog-drive strong[data-i18n="howto.boards.label"]::after { content: ' ·'; }
-:root:not(.analog-drive) .controls-help li:has([data-i18n="howto.boards.label"]) { display: none; }
 :root.analog-drive .menu-overlay :is(.jl-pause-tools,.jl-trip-tools) button,
 :root.analog-drive .menu-overlay :is(.pa-lang-row,.time-scale-buttons) button:not(.active) {
   color: #f2ecd8;
@@ -546,7 +545,7 @@
   :root.analog-drive .service-log { grid-template-columns: repeat(2, 1fr); }
 }
 
-@media (max-width: 355px) {
+@media (max-width: 380px) {
   :root.hud-rc.analog-drive .hud .hud-bottom .speed-gauge { top: calc(var(--key-y) + 98px); }
   :root.hud-rc.analog-drive .hud .cctv:not(.hidden) ~ .rail-chip { top: calc(var(--key-y) + 96px); }
   :root.hud-rc.analog-drive .hud :is(.cctv-banner,.cctv-corner.tl,.cctv-corner.tr) { top: calc(var(--key-y) + 188px); }
@@ -566,3 +565,69 @@
 /* The one-time early closing explanation must remain readable and tappable
    when a transfer note is printed at the same instant on a short phone. */
 :root.hud-rc.analog-drive .hint-card { z-index: 31; }
+
+/* The full panel keeps its route strip, timetable and numeric speed.
+   Dock the instructor's paper below the destination without resizing the
+   route strip. The live brake notch stays next to the target speed. */
+:root.hud-rc:not(.analog-drive) {
+  --lesson-top: var(--hud-under-row, calc(var(--safe-top) + 114px));
+  --lesson-right: calc(var(--safe-right) + 91px);
+}
+@media (orientation: portrait) {
+  :root.hud-rc:not(.analog-drive) {
+    --lesson-top: calc(var(--safe-top) + 133px);
+    --lesson-right: calc(var(--safe-right) + 10px);
+  }
+}
+:root.hud-rc:not(.analog-drive) body:has(.hud[data-view="platform"]) {
+  --lesson-banner: 30px;
+}
+:root.hud-rc:not(.analog-drive) .approach-card:not([hidden]) {
+  position: fixed;
+  top: calc(var(--lesson-top) + var(--lesson-banner, 0px));
+  right: var(--lesson-right);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 3px;
+  border: 1px solid #9a8763;
+  box-shadow: 0 1px 3px #1f120a77;
+  background: linear-gradient(98deg, #eddcb6, #fff5d8 10%, #f6e8c5 90%, #d7c6a5);
+  color: #333827;
+  font: bold 12px/1.1 Georgia, 'Hiragino Mincho ProN', serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+:root.hud-rc:not(.analog-drive) .drive-coach[data-cue="brake"] {
+  top: calc(var(--lesson-top) + var(--lesson-banner, 0px) + 46px);
+  bottom: auto;
+  right: var(--lesson-right);
+  left: auto;
+  max-width: none;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+@media (max-width: 380px) {
+  :root.hud-rc:not(.analog-drive) .approach-card:has(.final-board:not([hidden])) {
+    flex-direction: row;
+  }
+}
+@media (orientation: landscape) and (min-width: 480px) {
+  :root.hud-rc:not(.analog-drive) body:has(.hud[data-view="exterior"]) .drive-coach:not([data-cue="brake"]) {
+    bottom: calc(var(--safe-bottom) + 62px);
+    left: calc(var(--safe-left) + 142px);
+    right: auto;
+    max-width: calc(100% - var(--safe-left) - var(--safe-right) - 260px);
+  }
+}
+@media (orientation: landscape) and (min-width: 480px) and (max-width: 568px) {
+  /* The stop receipt and the points occupy separate columns at this size. */
+  :root.hud-rc:not(.analog-drive) body:has(.hud[data-view="exterior"]) .drive-coach[data-flow] {
+    max-width: 130px;
+    white-space: normal;
+    text-wrap: balance;
+    padding: 4px 6px;
+  }
+}

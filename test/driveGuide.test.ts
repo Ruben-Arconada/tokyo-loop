@@ -123,7 +123,7 @@ test('a first run is remembered, can be replayed and changes language in place',
   coach.update(train, 'idle', true)
   assert.deepEqual(cards, [40])
   coach.update(train, 'idle', false)
-  assert.deepEqual(cards, [40, null])
+  assert.deepEqual(cards, [40])
   for (const locale of ['es', 'ja', 'en'] as const) {
     setLocale(locale)
     assert.match(line.textContent ?? '', /B5/)
@@ -131,6 +131,7 @@ test('a first run is remembered, can be replayed and changes language in place',
   }
   coach.finish()
   assert.equal(line.hidden, true)
+  assert.deepEqual(cards, [40, null])
   assert.equal(prefs.get('yamanote-mark-lesson-v1'), '1')
   // An upgrade gets the new slip once even with the original tutorial complete.
   prefs.delete('yamanote-mark-lesson-v1')
@@ -138,7 +139,7 @@ test('a first run is remembered, can be replayed and changes language in place',
   assert.equal(upgraded.active, false)
   cards.length = 0
   upgraded.update(train, 'idle', false)
-  assert.equal(cards.length, 0)
+  assert.deepEqual(cards, [40])
   upgraded.update(train, 'idle', true)
   upgraded.update(train, 'can-open', true)
   assert.deepEqual(cards.slice(), [40, null])
@@ -166,7 +167,7 @@ test('the sky card is a later boarding hint, never a timer while driving', () =>
   assert.match(open, /!this\.driverWindow/)
   assert.match(open, /this\.ui\.showHint\(t\('hint.atmo.title'\)/)
   assert.match(game, /onBoardingComplete: \(\) => \{\s*this\.closeAtmoTip/)
-  assert.match(game, /onReplayCoach: \(\) => \{\s*this\.closeAtmoTip/)
+  assert.match(game, /onInstructor: enabled => \{\s*this\.closeAtmoTip/)
 })
 
 test('score lines show what the player really gained or lost, including the floor at zero', () => {
@@ -201,7 +202,7 @@ test('pencilled distances narrow at 30 m and 10 m, with a sign beyond the mark',
   }
 })
 
-test('in the analogue lesson, find the diamond after the cab crosses the board, clear after a skip', t => {
+test('both panels keep pencilled metres across panel changes and clear them after a skip', t => {
   const prev = Object.getOwnPropertyDescriptor(globalThis, 'document')
   const fake = { createElement: () => ({ dataset: {}, setAttribute() {} }) }
   Object.defineProperty(globalThis, 'document', { value: fake, configurable: true })
@@ -213,24 +214,24 @@ test('in the analogue lesson, find the diamond after the cab crosses the board, 
   train.speedKmh = 45
   const notes: (MarkNote | null)[] = []
   const coach = new DriveCoach(mount, track, dt, true, (_, note) => notes.push(note ?? null))
-  coach.update(train, 'idle', true)
+  coach.update(train, 'idle', false)
   assert.equal(notes.length, 0)
   coach.replay()
-  coach.update(train, 'idle', true)
+  coach.update(train, 'idle', false)
   train.update(dt)
-  coach.update(train, 'idle', true)
+  coach.update(train, 'idle', false)
   coach.update(train, 'idle', true)
   assert.deepEqual(notes.slice(), [null, 'find'])
   for (let i = 0; i < 1800 && train.targetStationIndex === 1 && train.signedDistanceToMark > -3; ++i) {
     train.update(dt)
-    coach.update(train, 'idle', true)
+    coach.update(train, 'idle', i % 2 === 0)
   }
   assert.ok(notes.includes(100) && notes.includes(30) && notes.includes(1))
   assert.equal(notes.at(-1), -3)
   assert.equal(train.distanceToTarget, 0)
   assert.ok(notes.length < 60)
   for (let i = 0; i < 500 && train.targetStationIndex === 1; i++) train.update(dt)
-  coach.update(train, 'idle', true)
+  coach.update(train, 'idle', false)
   assert.equal(train.targetStationIndex, 2)
   assert.equal(notes.at(-1), null)
   coach.finish(false)

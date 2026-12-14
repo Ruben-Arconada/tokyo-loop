@@ -585,7 +585,7 @@ export class Game {
         if (startsNewLap({ kind: 'departed', from: cur }, this.train.originStationIndex)) this.ui.clearStationResults()
         this.handleDepartAnnounce(next)
         this.applyRailCondition(next)
-        if (this.started && !this.probe && !this.rideCheck && this.ui.analog && this.coach.completedStop()) {
+        if (this.started && !this.probe && !this.rideCheck && this.coach.completedStop()) {
           this.ui.reviewLesson()
         }
       },
@@ -875,10 +875,6 @@ export class Game {
         if (enabled && this.started) this.faceInstructorView()
       },
       onInstrumentsChange: () => this.applyProjection(true),
-      onReplayCoach: () => {
-        this.closeAtmoTip()
-        this.coach.replay()
-      },
       onStart: (origin) => this.start(FORCE_CANONICAL ? 0 : origin),
       onCheckStart: view => this.startRideCheck(view),
       onCheckCancel: () => this.endRideCheck(false),
@@ -1317,7 +1313,7 @@ export class Game {
 
   private start(origin: number) {
     if (this.started) return
-    if (this.ui.analog && this.coach.instructor) this.faceInstructorView()
+    if (this.coach.instructor) this.faceInstructorView()
     this.train.departFrom(origin)
     if (!FORCE_CANONICAL) this.train.measureApproach(APPROACH_BOARD_UNITS)
     if (this.train.originStationIndex !== 0) passport.interrupt()
@@ -2967,7 +2963,7 @@ export class Game {
     driver.notch = this.train.notch
     driver.doorsOpenAmount = this.train.doorsOpenAmount
     driver.distanceToStation = this.train.distanceToTarget
-    driver.desk = this.ui.analog
+    driver.desk = this.ui.analog || this.coach.instructor
     driver.targetStationIndex = this.train.targetStationIndex
     driver.enabled = GFX.rideMotion && getRideMotion() > 0
     const outside = this.cameraMode !== 'cab'
@@ -3017,7 +3013,7 @@ export class Game {
     writePref(CAMERA_KEY, mode)
     this.applyCamera(mode, false)
     if (mode === 'exterior' && this.extAuto && this.exteriorDriver && !this.driverWindowTipShown
-      && this.running && this.started && this.ui.analog && this.coach.active && this.coach.instructor
+      && this.running && this.started && this.coach.active && this.coach.instructor
       && this.train.distanceToTarget > 250 && !this.probe && !FORCE_CANONICAL) {
       this.ui.showDriverWindowTip()
       this.driverWindowTipShown = true
@@ -3752,7 +3748,7 @@ export class Game {
     if (!import.meta.env.DEV || !this.perf) return
     const p = this.probe!
     this.probe = null
-    if (this.ui.analog && this.coach.instructor && !this.coach.active) this.coach.replay()
+    if (this.coach.instructor && !this.coach.active) this.coach.replay()
     if (!FORCE_CANONICAL) this.train.measureApproach(APPROACH_BOARD_UNITS)
     this.ui.hideProbeProgress()
     this.train.setNotch(0)
@@ -4365,9 +4361,9 @@ export class Game {
       if (this.started && !this.probe) this.coach.update(this.train, doorPhase, this.ui.analog, this.transfer)
       const inside = this.cameraMode === 'cab'
       const instruct = this.started && !this.probe && this.coach.instructor && this.coach.active &&
-        this.ui.analog && (inside ? !lookingAway : !!this.exteriorDriver) && !this.cinema.playing
+        (inside ? !lookingAway : !!this.exteriorDriver) && !this.cinema.playing
       this.driverInput.lesson = this.lesson.update(this.train, this.camera, this.wsClip,
-        instruct ? this.coach.referenceKmh : null, inside)
+        instruct ? this.coach.referenceKmh : null, inside, this.ui.analog)
       this.ui.setOutsideReference(this.lesson.outsideReference)
     })
   }

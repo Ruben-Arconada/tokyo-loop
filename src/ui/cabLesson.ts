@@ -74,6 +74,7 @@ export class CabLesson {
   get outsideReference(): number | null { return this.outsideSpeed }
   private cue: Cue | null = null
   private departing = false
+  private desk = true
 
   constructor(mount: HTMLElement, track: Track, scenery: Scenery, cab: CabInterior) {
     this.track = track
@@ -101,7 +102,7 @@ export class CabLesson {
       return
     }
     this.root.dataset.lesson = cue
-    this.caption.textContent = t(`lesson.${cue}`, { kmh: this.speed })
+    this.caption.textContent = t(cue === 'thirty' && !this.desk ? 'lesson.thirtyFull' : `lesson.${cue}`, { kmh: this.speed })
   }
 
   /** Pointer touches the OUTSIDE of the bevel and points towards the
@@ -141,7 +142,7 @@ export class CabLesson {
   }
 
   update(train: Readonly<Train>, camera: PerspectiveCamera, glass: WindscreenClip, suggested: number | null,
-    inside = true): LessonTarget | null {
+    inside = true, desk = true): LessonTarget | null {
     this.outsideSpeed = null
     if (suggested === null || train.notch === MIN_NOTCH || train.speedKmh <= 0) {
       if (this.cue) {
@@ -167,7 +168,8 @@ export class CabLesson {
     // The instructor still points when seen from the platform. Only draw
     // grease-pencil marks through the driver's own windscreen.
     const caption = inside ? cue : null
-    if (caption !== this.cue || speed !== this.speed) {
+    if (caption !== this.cue || speed !== this.speed || desk !== this.desk) {
+      this.desk = desk
       this.cue = caption
       this.speed = speed
       if (caption) this.dial = this.cab.speedReference(speed)

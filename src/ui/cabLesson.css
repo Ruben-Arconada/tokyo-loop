@@ -43,7 +43,14 @@
 @media (max-height: 460px) {
   .cab-lesson > div { font-size: 14px; padding-block: 4px; }
 }
-:root.analog-drive:has(.drive-coach[data-cue="start"]:not([hidden])) .controller-handle {
+@media (orientation: portrait) and (max-width: 440px) {
+  :root .cab-lesson > div {
+    bottom: calc(43.5% + 18px);
+    left: 59%;
+    max-width: 72vw;
+  }
+}
+:root:has(.drive-coach[data-cue="start"]:not([hidden])) .controller-handle {
   outline: 2px solid #ffe4a0;
   outline-offset: 3px;
 }

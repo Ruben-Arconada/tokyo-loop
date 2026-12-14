@@ -50,7 +50,6 @@ export class DriveCoach {
   private cardStation = -1
   private cardRail = ''
   private choice: 'ask' | '1' | '0' = 'ask'
-  private analog = true
 
   constructor(mount: HTMLElement, track: Track, dt: number, canonical: boolean, showCard?: ShowCard) {
     this.showCard = showCard
@@ -91,7 +90,7 @@ export class DriveCoach {
   /** Called once after both leaves shut at a served station. Keep the
    * previous two credits until the driver actually answers the question. */
   completedStop() {
-    if (!this.analog || !this.instructor || !this.active) return false
+    if (!this.instructor || !this.active) return false
     if (this.guidedStops === 2) return true
     writePref(GUIDED_STOPS, String(++this.guidedStops))
     return false
@@ -104,7 +103,7 @@ export class DriveCoach {
   finish(remember = true) {
     // Closing the doors ends the original one-shot guide. A driver who
     // asked for an instructor keeps the lesson across station changes.
-    if (remember && this.analog && this.instructor) {
+    if (remember && this.instructor) {
       this.clearCard()
       return
     }
@@ -116,22 +115,16 @@ export class DriveCoach {
     if (!this.guide) return
     this.guide = null
     this.cue = null
+    this.clearFlow()
     this.paint()
     if (remember) writePref(SEEN, '1')
   }
 
   update(train: Readonly<Train>, phase: DoorPhase, analog = false, transfer: LessonTransfer | null = null) {
-    // The full instrument panel has its own one-shot guide. Changing
-    // panels must neither enable it nor overwrite the instructor choice.
-    if (analog !== this.analog) {
-      this.analog = analog
-      if (!this.shouldAsk) {
-        this.finish(false)
-        if (analog && this.instructor) this.replay()
-      }
-    }
+    // Both panels share the lesson, including a change of instruments
+    // mid-stop. Only the full panel asks DriveGuide for a brake notch.
     if (!this.guide && !this.introduceCard) return
-    if (analog && phase === 'idle' && this.showCard) {
+    if (phase === 'idle' && this.showCard) {
       const changed = this.cardStation !== train.targetStationIndex || this.cardRail !== train.railCondition
       if (changed) {
         this.cardStation = train.targetStationIndex
@@ -146,22 +139,25 @@ export class DriveCoach {
       }
     } else this.clearCard()
     if (!this.guide) return
-    const showFlow = analog && this.instructor && transfer && (phase === 'boarding' || phase === 'can-close')
+    const showFlow = this.instructor && transfer && (phase === 'boarding' || phase === 'can-close')
     if (showFlow && (this.off !== transfer.alighted || this.on !== transfer.boarded)) {
       this.off = transfer.alighted
       this.on = transfer.boarded
       // Only announce a change of phase. Numbers on the paper tick quietly.
       this.line.dataset.flow = '↓ ' + this.off + '   ↑ ' + this.on
-    } else if (!showFlow && this.off >= 0) {
-      this.off = this.on = -1
-      delete this.line.dataset.flow
-    }
+    } else if (!showFlow) this.clearFlow()
     const cue = showFlow && phase === 'boarding'
       ? passengerCue(transfer, train.doorsOpenAmount)
       : this.guide.cue(train, phase, analog)
     if (cue === this.cue) return
     this.cue = cue
     this.paint()
+  }
+
+  private clearFlow() {
+    if (this.off < 0) return
+    this.off = this.on = -1
+    delete this.line.dataset.flow
   }
 
   private clearCard() {
@@ -175,6 +171,7 @@ export class DriveCoach {
     const cue = this.cue
     this.line.hidden = cue === null
     if (cue === null) {
+      delete this.line.dataset.cue
       this.line.textContent = ''
       return
     }
