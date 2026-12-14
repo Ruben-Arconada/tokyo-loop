@@ -13,9 +13,12 @@ export const CAMERA_MODES: { id: CameraMode }[] = [
   { id: 'platform' },
 ]
 
-/** Before the first drag only. Ease 10 degrees towards the nose to clear
- * the canopy on our side. Both sides of a stop share the same sightline. */
+/** Automatic outside view passes below the sunblind and above the sill. */
+export const DRIVER_PITCH = .043
+
+/** Keep the driver in the front pane, clear of the corner post. Ease
+ * towards the nose under canopies, until the player's first drag. */
 export function showaYaw(canopyDistance: number): number {
   const u = Math.max(0, Math.min(1, (canopyDistance - 67) / 112))
-  return 1.64 + 0.17 * u * u * (3 - 2 * u)
+  return 1.64 + 0.046 * u * u * (3 - 2 * u)
 }

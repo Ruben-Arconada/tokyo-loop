@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { register } from 'node:module'
 import * as THREE from 'three'
 import { installRecordingDocument } from './support/recordingCanvas.ts'
-import type { DoorPassage } from '../src/game/thresholdWalk.ts'
+import type { DoorPassage, StopTransfer } from '../src/game/thresholdWalk.ts'
 
 register(
   'data:text/javascript,' +
@@ -22,7 +22,8 @@ const { Track } = await import('../src/game/Track.ts')
 const { STATIONS } = await import('../src/data/stations.ts')
 const { PLATFORM_GEOM } = await import('../src/game/platformGeom.ts')
 const { TrainConsist, CAR_OFFSETS, HALF_W, FLOOR_Y, DOOR_ZS, placeCar } = await import('../src/game/TrainConsist.ts')
-const { stopPassages } = await import('../src/game/thresholdWalk.ts')
+const { stopPassages, creditCrossings } = await import('../src/game/thresholdWalk.ts')
+const { PassengerFlow } = await import('../src/game/PassengerFlow.ts')
 const { Passengers } = await import('../src/game/Passengers.ts')
 const track = new Track()
 const stop = (s: number, error: number) => ({ track, progress: track.markerFor(s).tFraction + error / track.getLength() })
@@ -161,6 +162,70 @@ test('si un coche queda fuera del andén, quienes comparten puerta salen por tur
   assert.ok(last.size > 0 && last.size < DOOR_ZS.length)
 })
 
+test('cierre voluntario con el tren lleno: cada grupo que cruzó cuenta entero una sola vez', t => {
+  t.mock.method(Math, 'random', () => .5)
+  const station = 14
+  for (const cut of ['alighting', 'boarding']) {
+    const { p, state, tick } = platform()
+    const flow = new PassengerFlow()
+    flow.waiting[station] = flow.onboard = 320
+    ;(flow as unknown as { destinations: Float64Array }).destinations[station] = 320
+    const tr: StopTransfer = { station, phase: 'alighting', alightLeft: 320, alighted: 0, boardLeft: 320, boarded: 0 }
+    p.setWaitingCounts(flow.waiting)
+    p.beginAlighting(station, 10, stop(station, -5.09))
+    for (let frame = 0; frame < 500; frame++) {
+      tick(station)
+      const phase = tr.phase
+      if (phase !== 'alighting' && phase !== 'boarding') break
+      const crossed = p.throughDoors(phase, 320)
+      creditCrossings(tr, flow, crossed)
+      if (phase === 'alighting' && tr.phase === 'boarding') p.releaseQueue(station, 14, tr.boardLeft)
+      if (phase !== cut || crossed === 0) continue
+      assert.ok(crossed < 320)
+      assert.equal(creditCrossings(tr, flow, crossed), false)
+      assert.equal(tr.alighted, phase === 'alighting' ? crossed : 320)
+      assert.equal(tr.boarded, phase === 'boarding' ? crossed : 0)
+      break
+    }
+    assert.equal(tr.phase, cut)
+    assert.ok(cut === 'alighting' ? tr.alighted > 0 : tr.boarded > 0)
+    p.endBoarding()
+    for (let i = 1; i <= 600 && state.walkers.length; i++) tick(station, Math.max(0, 1 - i / 42), i < 42)
+    assert.equal(state.walkers.length, 0)
+    assert.equal(flow.onboard, 320 - tr.alighted + tr.boarded)
+    assert.equal(flow.waiting[station], tr.boardLeft)
+    assert.equal(flow.wantOff(station), tr.alightLeft)
+    assert.equal(tr.alightLeft + tr.boardLeft, 640 - tr.alighted - tr.boarded)
+  }
+})
+
+test('a 4 y 6 FPS hay tiempo de bajar y subir antes del cierre automático en el extremo del andén', t => {
+  t.mock.method(Math, 'random', () => .999)
+  const station = 3
+  const dwell = 5.5 + 2 / 40 * 5.5
+  const deadline = dwell + 9.5
+  for (const hz of [4, 6, 30, 60]) {
+    const { p } = platform()
+    p.setWaitingCounts(new Float64Array(STATIONS.length).fill(1))
+    p.beginAlighting(station, 1, stop(station, 25.9))
+    let released = false
+    // Physics can force a close at the start of the next rendered frame.
+    for (let frame = 1; frame / hz < deadline; frame++) {
+      const time = frame / hz
+      p.update(1 / hz, 0, {
+        targetStation: station, distanceToTarget: 0, distanceBehind: 300, stopped: true,
+        doorsOpen: Math.min(1, time / 1.4), doorsClosing: false, speed01: 0, hour: 12,
+      })
+      if (!released && p.throughDoors('alighting', 1)) {
+        p.releaseQueue(station, dwell - time, 1)
+        released = true
+      }
+    }
+    assert.equal(p.throughDoors('boarding', 1), 1, hz + ' FPS')
+    assert.equal(p.clearingDoors(), false, hz + ' FPS')
+  }
+})
+
 test('cierre al terminar el contador: el último viajero ya ha cruzado aunque paremos desplazados', () => {
   // First/last in the queue, a whole dwell and one shortened by 36 alighters.
   for (const [error, seconds] of [[8, 6.6], [4.6, 4.7]]) {
@@ -218,6 +283,58 @@ test('cierre en pleno paso: sigue hacia la salida, termina de entrar o vuelve a 
       assert.equal(state.aData.getY(w.index), 2)
       if (phase === 'enter') assert.ok(frames < 21)
       else assert.ok(frames > 42)
+    }
+  }
+})
+
+test('los estribos se apoyan en el coche y en la losa solo en las puertas útiles de las 30 estaciones', () => {
+  const { p, state } = platform()
+  const consist = new TrainConsist(new THREE.Scene(), track)
+  consist.prepareFootboards()
+  const { footboards } = consist as unknown as { footboards: THREE.InstancedMesh }
+  assert.equal(footboards.visible, false)
+  assert.equal(footboards.castShadow, false)
+  assert.equal(Array.isArray(footboards.material), false)
+  const m = new THREE.Matrix4()
+  consist.setVisible(true)
+  for (const [s, { matrix, side }] of state.frames.entries()) {
+    const local = matrix.clone().invert()
+    for (const error of [-26, -5.19, 0, 5.09, 26]) {
+      const train = stop(s, error)
+      const mask = p.beginAlighting(s, 0, train)
+      consist.setBoardingPlatform(p.platformMatrix(s), mask)
+      const expected = new Set(DOOR_ZS.filter((_, i) => mask & (1 << i)))
+      const update = (open: number) => consist.update(train.progress, open, STATIONS[s].doorSide, 0)
+      update(1)
+      assert.ok(footboards.visible)
+      assert.equal(footboards.count, expected.size)
+      for (let i = 0; i < footboards.count; i++) {
+        footboards.getMatrixAt(i, m)
+        const anchor = new THREE.Vector3().applyMatrix4(m)
+        const door = [...expected].find(z => {
+          const car = CAR_OFFSETS.findIndex(c => Math.abs(z - c) < 9.2)
+          const start = anchor.clone().applyMatrix4(consist.carMatrix(car).clone().invert())
+          return Math.abs(start.z - z + CAR_OFFSETS[car]) < .002 && Math.abs(start.y - FLOOR_Y) < .02
+            && start.x * side < HALF_W - .125 && start.x * side > HALF_W - .2
+        })
+        assert.notEqual(door, undefined)
+        expected.delete(door!)
+        for (const edge of [-.735, .735]) {
+          const landing = new THREE.Vector3(1, 0, edge).applyMatrix4(m).applyMatrix4(local)
+          assert.ok(landing.x * side >= PLATFORM_GEOM.inner)
+          assert.ok(Math.abs(landing.y - PLATFORM_GEOM.top) < .045)
+          assert.ok(Math.abs(landing.z) < PLATFORM_GEOM.len / 2)
+        }
+      }
+      const full = Array.from(footboards.instanceMatrix.array)
+      p.endBoarding()
+      update(.25)
+      assert.deepEqual(Array.from(footboards.instanceMatrix.array), full)
+      update(.125)
+      assert.ok(footboards.visible)
+      assert.notDeepEqual(Array.from(footboards.instanceMatrix.array), full)
+      update(0)
+      assert.equal(footboards.visible, false)
     }
   }
 })

@@ -510,16 +510,15 @@ export function showaFace({ halfWidth, length, floor, roof, wall, glass, side, b
   parts.push(finish(gauges, INSTRUMENTS))
   add(BLACK, 2 * fit.halfDesk, .06, .17, 0, glass.bottom + .02, far)
   for (const sign of [-1, 1]) {
-    add(STEEL, .085, .38, .085, sign * fit.handlesX, top + .225, eye + fit.handlesAhead)
-    const handle = new THREE.CylinderGeometry(.065, .065, .28, 6).rotateZ(Math.PI / 2)
-    parts.push(finish(handle.translate(sign * fit.handlesX, top + .46, eye + fit.handlesAhead), BLACK))
-    add(DESK, .125, .12, .48, sign * .435, top + .36, eye + .05)
     add(LINING, .064, roof - floor, -rear + side.z0, sign * inner, (floor + roof) / 2, (rear + side.z0) / 2)
   }
-  add(SEAT, .83, .20, .8, 0, top - .015, eye)
-  add(SEAT, .82, 1.06, .19, 0, top + .54, eye - .34)
-  add(CLOTH, .734, .24, .225, 0, top + 1.018, eye - .34)
-  add(BLACK, .7, .04, .20, 0, top + .855, eye - .34)
+  // Match the moquette and the pedestal of the seat seen in first person.
+  // The working levers follow their real pivots on the active desk.
+  const cushion = fit.eyeHeight - 1.245
+  add(STEEL, .2, cushion - floor - .12, .2, 0, (cushion + floor - .12) / 2, eye)
+  add(SEAT, .85, .18, .72, 0, cushion - .09, eye + .063)
+  add(SEAT, .8, .89, .17, 0, cushion + .35, eye - .34)
+  add(CLOTH, .68, .18, .20, 0, cushion + .70, eye - .34)
   // Rubber seals and aluminium clips wrap the apertures, leaving the
   // sightline clear from the side sash right across to the other platform.
   for (const s of [-1, 1]) {

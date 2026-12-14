@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import { CAR_COUNT, CAR_LEN, TrainConsist, WINDSCREEN } from '../src/game/TrainConsist.ts'
+import { CAB_OFFSET, CAR_COUNT, CAR_LEN, TrainConsist, WINDSCREEN } from '../src/game/TrainConsist.ts'
 import { DOOR_LIGHT, SASH } from '../src/game/saloon.ts'
 import { HEAD, TAIL } from '../src/game/showaExterior.ts'
-import { showaYaw } from '../src/game/cameraModes.ts'
+import { DRIVER_PITCH, showaYaw } from '../src/game/cameraModes.ts'
+import { CAB_FIT } from '../src/game/cabDimensions.ts'
 import { Track } from '../src/game/Track.ts'
 import { TRAIN_CAPACITY } from '../src/game/PassengerFlow.ts'
 import { installRecordingDocument } from './support/recordingCanvas.ts'
@@ -13,7 +14,19 @@ installRecordingDocument()
 const track = new Track()
 
 test('the 301 starts at three quarters in Nagoya and stays on one flank under right-hand canopies', () => {
-  assert.ok(Math.abs(showaYaw(Infinity) - 1.81) < 1e-8)
+  // Keep the entire cap within the real aperture on the front-centred
+  // approach. A wide three-quarter angle can hide it behind a pillar.
+  const eye = CAB_OFFSET
+  const frame = WINDSCREEN.z + CAB_FIT.eyeBehindNose
+  for (const d of [0, 100, 160, Infinity]) {
+    const yaw = showaYaw(d)
+    const reach = 36 * Math.cos(DRIVER_PITCH)
+    const through = frame / (reach * Math.sin(yaw) - eye)
+    const edge = Math.abs(reach * Math.cos(yaw)) * through + .25 * (1 - through)
+    assert.ok(edge < WINDSCREEN.outer - .1)
+    const top = THREE.MathUtils.lerp(CAB_FIT.eyeHeight + .24, 2.8 + 36 * Math.sin(DRIVER_PITCH), through)
+    assert.ok(top < WINDSCREEN.top - .1)
+  }
   assert.equal(showaYaw(0), 1.64)
   assert.equal(showaYaw(65), 1.64)
   for (let d = 0; d < 200; d++) {

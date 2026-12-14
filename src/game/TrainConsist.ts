@@ -9,6 +9,7 @@ import { makeScuffedPanelTexture } from './signage.ts'
 import { GFX } from './gfxFlags.ts'
 import { tagGroup } from './worldHash.ts'
 import { CAB_FIT } from './cabDimensions.ts'
+import { PLATFORM_GEOM } from './platformGeom.ts'
 import { DOOR_LIGHT, piercedSheet, SASH, sashReflection } from './saloon.ts'
 import { OccupiedWindows } from './occupiedWindows.ts'
 import { ENAMEL, PLUM, HEAD, TAIL, finishEnamel, finishRoof, lightCab, lightSaloon, showaAtlas, showaFace, showaLeaf, showaSaloon, showaWaist } from './showaExterior.ts'
@@ -30,8 +31,8 @@ type RunningLine = Pick<Track, 'pointAt' | 'tangentAt' | 'getLength'>
 // 24 door leaves are one instanced mesh whose matrices are rewritten as the
 // doors slide. Nine draw calls for the whole train (shells, band, glazing,
 // noses, nose glass, bogies, leaves, leaf panes, lamps) — ten with the
-// pantograph (D3-3), eleven with the JL glazing. It is hidden in cab view so it costs
-// nothing at all in the default camera.
+// pantograph (D3-3), eleven with the JL glazing. One more during boarding
+// for all six footboards. None in the default cab camera.
 // ————————————————————————————————————————————————————————————————
 
 export const CAR_COUNT = 3
@@ -47,6 +48,9 @@ const ROOF_CAP_Y = 4.62
 export const WALL_T = 0.16
 /** Clear width of one doorway; each of its two leaves is half that. */
 const DOOR_W = 1.55
+/** The tread overlaps both floors, even where the car curves away from the slab. */
+export const TREAD_INSET = .17
+export const TREAD_OVERLAP = .10
 const LEAF_W = DOOR_W / 2
 const DOOR_TOP = 3.62
 /** Doorway centres within a car. */
@@ -355,6 +359,29 @@ const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => {
   const g = new THREE.BoxGeometry(w, h, d)
   g.translate(x, y, z)
   return g
+}
+
+/** Fluted alloy, a dark joint and a narrow ochre edge. Unit reach along
+ * +X, scaled to the individual opening. All colours share one material. */
+function buildFootboards() {
+  const width = DOOR_W - .08
+  const parts: THREE.BufferGeometry[] = []
+  const paint = (g: THREE.BufferGeometry, hex: number) => {
+    const colour = new THREE.Color(hex)
+    const rgb = new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3)
+    for (let i = 0; i < rgb.count; i++) rgb.setXYZ(i, colour.r, colour.g, colour.b)
+    parts.push(g.setAttribute('color', rgb))
+  }
+  paint(box(1, .075, width, .5, -.0375), 0x9ea5a2)
+  const strip = (x: number, span: number, colour: number) =>
+    paint(new THREE.PlaneGeometry(span, width - .03).rotateX(-Math.PI / 2).translate(x, .004, 0), colour)
+  for (let i = 1; i < 9; i++) strip(i * .1, i === 5 ? .034 : .017, i === 5 ? 0x374240 : 0x596564)
+  strip(.945, .066, 0xe9b84f)
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .57, metalness: .28 })
+  const steps = new THREE.InstancedMesh(merge(parts), mat, DOOR_ZS.length)
+  steps.frustumCulled = steps.visible = false
+  steps.receiveShadow = true
+  return steps
 }
 
 // Keep the end light clear of the cab bulkhead and all lights clear of
@@ -930,6 +957,8 @@ export class TrainConsist {
   /** Set once on opening, held through the last closing frame, even after
    * the queue is released. Standalone previews default to the whole flank. */
   platformDoors = -1
+  private readonly toPlatform = new THREE.Matrix4()
+  private footboards?: THREE.InstancedMesh
   /** Per-leaf identity: [carIndex, side(-1|1), doorwayZ, leafDirection]. */
   private leafDefs: { car: number; bit: number; side: number; z: number; dir: number }[] = []
 
@@ -1096,6 +1125,51 @@ export class TrainConsist {
     this.group.visible = v
   }
 
+  /** Player train only. Prepare before the scene's haze and shader warmup
+   * passes so the first stop needs no new material or geometry. */
+  prepareFootboards() {
+    if (this.footboards) return
+    this.footboards = buildFootboards()
+    this.group.add(this.footboards)
+  }
+
+  /** One snapshot per stop, held through the last closing frame. */
+  setBoardingPlatform(frame: THREE.Matrix4, doors: number) {
+    this.platformDoors = doors
+    this.toPlatform.copy(frame).invert()
+  }
+
+  private updateFootboards(steps: THREE.InstancedMesh, side: number, open: number) {
+    steps.visible = open > 0 && this.platformDoors > 0
+    if (!steps.visible) return
+    // Out before the first crossing. Even an interrupted close leaves the
+    // plate in place until the last quarter, while travellers step clear.
+    const extension = THREE.MathUtils.smoothstep(open, 0, .25)
+    let count = 0
+    for (const d of this.leafDefs) {
+      if (d.dir < 0 || d.side !== side || !(this.platformDoors & d.bit)) continue
+      const car = this.carMatrices[d.car]
+      const x = side * (HALF_W - TREAD_INSET), y = FLOOR_Y + .016, z = d.z - CAR_OFFSETS[d.car]
+      const e = M2.multiplyMatrices(this.toPlatform, car).elements
+      P.set(x, y, z).applyMatrix4(M2)
+      // Intersect the actual door plane with the platform lip, including
+      // curves, grade and suspension. The far end stays on the slab.
+      const dx = side * (PLATFORM_GEOM.inner + TREAD_OVERLAP) - P.x
+      const dy = PLATFORM_GEOM.top + .016 - P.y
+      const det = e[0] * e[5] - e[4] * e[1]
+      const u = (dx * e[5] - dy * e[4]) / det
+      const v = (dy * e[0] - dx * e[1]) / det
+      const normal = side / Math.hypot(u, v)
+      M.set(u * extension, -v * normal, 0, x,
+            v * extension,  u * normal, 0, y,
+            0,              0,       side, z,
+            0,              0,          0, 1)
+      steps.setMatrixAt(count++, M.premultiply(car))
+    }
+    steps.count = count
+    steps.instanceMatrix.needsUpdate = true
+  }
+
   /** World matrix of a car, for cameras that want to ride along. Car 0 is the front. */
   carMatrix(i: number): THREE.Matrix4 {
     return this.carMatrices[THREE.MathUtils.clamp(i, 0, CAR_COUNT - 1)]
@@ -1197,6 +1271,9 @@ export class TrainConsist {
     // Only the platform side opens. `side` here is the same convention the
     // platforms use: left doors sit on +X of the car's own frame.
     const openSide = doorSide === 'left' ? 1 : -1
+    if (this.footboards && (doorsOpenAmount || this.footboards.visible)) {
+      this.updateFootboards(this.footboards, openSide, doorsOpenAmount)
+    }
     for (let i = 0; i < this.leafDefs.length; i++) {
       const d = this.leafDefs[i]
       const open = d.side === openSide && (this.platformDoors & d.bit) !== 0 ? doorsOpenAmount : 0

@@ -47,7 +47,7 @@ import { mulberry32 } from './Rng.ts'
  */
 
 /** Driver's eye above the rail head — Game's CAB_EYE_Y, which is where this rig gets planted. */
-const EYE_Y = 3.15
+const EYE_Y = CAB_FIT.eyeHeight
 /** The eye sits this far behind the leading car's front face (Game's CAB_OFFSET is CONSIST_LEN/2 − 0.7). */
 const EYE_BEHIND_NOSE = CAB_FIT.eyeBehindNose
 
@@ -786,8 +786,8 @@ export class CabInterior {
   private readonly trim: THREE.BufferGeometry[] = []
   private controls: ControlSet
   private alternateControls?: ControlSet
-  private readonly powerMesh: THREE.Mesh
-  private readonly brakeMesh: THREE.Mesh
+  readonly powerMesh: THREE.Mesh
+  readonly brakeMesh: THREE.Mesh
   private readonly fittingMesh: THREE.Mesh
   private deskUV!: THREE.BufferAttribute
   private readonly topVertices: number[] = []
@@ -2271,6 +2271,12 @@ export class CabInterior {
   place(position: THREE.Vector3, quaternion: THREE.Quaternion) {
     this.group.position.copy(position)
     this.group.quaternion.copy(quaternion)
+  }
+
+  /** Context loss detaches the old GPU binding. Keep the roll's canvas
+   * and its map so three can upload the same destination on the next draw. */
+  releaseDestinationGpuResources() {
+    this.destinationMat.map?.dispose()
   }
 
   setDestination(text: string, onTexture?: (tex: THREE.Texture | null) => void) {

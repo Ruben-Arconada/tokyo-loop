@@ -168,8 +168,6 @@ test('Game doubles its numbers that turn fractional mid-drive, and the headlight
   assert.match(GAME, /this\.headlight = new THREE\.SpotLight\([^\n]*\)\n(\s*\/\/.*\n)*\s*doubleFields\(this\.headlight, \['intensity'\]\)\n/)
   assert.match(GAME, /const ATMO_INPUT: AtmosphereInput = newAtmosphereInput\(/)
   assert.match(GAME, /platformMix = doubleFields\(\{[^}]*\}, \['level', 'pan', 'stationDistance', 'trainDistance'\]\)/)
-  // The transfer of each stop: rate and carry are fractions from the first one on.
-  assert.match(GAME, /this\.transfer = doubleFields\(\{\n[^}]*\n        \}, \['rate', 'carry'\]\)\n/)
 })
 
 // Passengers cannot be built in the child cheaply (its sprite sheet wants a canvas): what holds that its street frame

@@ -54,9 +54,10 @@ test('both cabs have a recessed seat, a real bulkhead, controls and clear sightl
     }
     const back = depth(-.65, 3.21)
     assert.ok(back < -CAB_FIT.eyeBehindNose - .85 && back > -1.8)
-    const seat = depth(0, 2.96)
+    const seat = depth(0, CAB_FIT.eyeHeight - .54)
     assert.ok(seat < -CAB_FIT.eyeBehindNose && seat > back + .5)
-    assert.ok(depth(CAB_FIT.handlesX, 2.49) > .45)
+    // Nothing baked into the glass can double the moving grips.
+    assert.ok(depth(CAB_FIT.handlesX, 2.54) < -CAB_FIT.eyeBehindNose)
     for (const z of [side.z0 + .22, side.z1 - .22]) {
       for (const sign of [-1, 1]) {
         assert.equal(cast(toWorld(sign * 3, 3.15, z), toWorld(-sign * 3, 3.15, z)).length, 0)

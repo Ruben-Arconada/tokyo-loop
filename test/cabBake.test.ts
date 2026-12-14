@@ -18,6 +18,10 @@ import {
 } from '../src/game/cabBake.ts'
 import { CAB0212_BUDGET, enforceCab0212Budget } from '../src/game/cab0212Contract.ts'
 import { CabDriver } from '../src/game/CabDriver.ts'
+import { SeatedDriver } from '../src/game/SeatedDriver.ts'
+import { ExteriorDriver } from '../src/game/ExteriorDriver.ts'
+import { CAB_FIT } from '../src/game/cabDimensions.ts'
+import { CAB_OFFSET, CAR_OFFSETS } from '../src/game/TrainConsist.ts'
 
 // ————————————————————————————————————————————————————————————————
 // D3-1 — the cab lit by its own windows (design meeting 3).
@@ -69,6 +73,74 @@ const RC_CAB_DIGEST = 'b3c73830e607c0a663838e9b'
 
 const LEGACY = { cabBake: 'legacy', cabCeil: false, cabSky: false } as const
 const ON = { cabBake: 'on', cabCeil: true, cabSky: true } as const
+
+test('el conductor exterior sigue ambos pupitres y los dedos de la cabina con un único dibujo', () => {
+  const cab = new CabInterior(new THREE.Scene(), { ...ON, cabDriver: true, cabFinish: true, cabCraft: true })
+  const hands = new CabDriver(-2, true, true)
+  const seat = new SeatedDriver(-2)
+  const outside = new ExteriorDriver(seat, hands, cab)
+  const { mesh } = outside
+  assert.equal(mesh.visible, false)
+  assert.equal(mesh.material.map, null)
+  assert.equal(mesh.geometry.groups.length, 0)
+  assert.ok(mesh.geometry.index!.count / 3 <= 5600)
+  assert.ok(!mesh.castShadow && mesh.material.depthTest && !mesh.material.transparent)
+  const pos = mesh.geometry.attributes.position as THREE.BufferAttribute
+  const color = mesh.geometry.attributes.color as THREE.BufferAttribute
+  const read = new THREE.Vector3()
+  const point = new THREE.Vector3()
+  const car = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(.04, 1.1, -.02)).setPosition(-715, 58, 206)
+  const input = {
+    speedKmh: 0, notch: 0, doorsOpenAmount: 0, distanceToStation: 310, targetStationIndex: 1, enabled: true,
+  }
+  const step = (dt: number, portrait: boolean, side: 'left' | 'right' = 'left') => {
+    cab.setPortraitDesk(portrait)
+    cab.update(dt, { ...input, nightFactor: 0, tunnelFactor: 0, coldOutside: 0, frost: 0 })
+    seat.update(cab.handleLight, .009, .01, .008)
+    hands.update(dt, input, cab.masterGrip, cab.brakeGrip, cab.handleLight, portrait,
+      cab.doorControl, seat.torso, cab.emergencyControl)
+    outside.update(car, side, input.enabled, 0)
+    assert.ok(mesh.visible && !seat.head.visible)
+    // Both sets of vertices, including the ten cuff points and the
+    // pointing index, have to be identical in the driver's frame.
+    let k = seat.seatStart + seat.jacket.geometry.attributes.position.count + seat.portrait.geometry.attributes.position.count
+    for (const part of [hands.arms!.mesh, hands.left, hands.right]) {
+      const source = part.geometry.attributes.position
+      for (let i = 0; i < source.count; i++, k++) {
+        point.fromBufferAttribute(source, i).applyMatrix4(part.matrix)
+        assert.ok(read.fromBufferAttribute(pos, k).distanceTo(point) < 1e-6)
+      }
+    }
+  }
+  for (const portrait of [false, true]) {
+    for (const button of ['open', 'close', 'emergency'] as const) {
+      input.notch = button === 'emergency' ? -8 : 0
+      input.doorsOpenAmount = button === 'open' ? 1 : 0
+      if (button === 'emergency') hands.gestures.pressEmergency()
+      else hands.gestures.pressDoor(button)
+      for (const dt of [.13, .16, .08, .08, .01, .12, .21, .5]) step(dt, portrait)
+    }
+    step(0, portrait)
+    const version = [pos.version, color.version]
+    step(0, portrait)
+    assert.deepEqual([pos.version, color.version], version, 'pausar congela la postura sin transferir más datos')
+    input.enabled = false
+    hands.gestures.pressEmergency()
+    step(.38, portrait)
+    const stationary = pos.array.slice()
+    step(0, portrait, 'right')
+    assert.deepEqual(pos.array, stationary)
+    input.enabled = true
+  }
+  const eye = new THREE.Vector3(0, CAB_FIT.eyeHeight, CAB_OFFSET - CAR_OFFSETS[0]).applyMatrix4(car)
+  assert.ok(read.setFromMatrixPosition(mesh.matrix).distanceTo(eye) < 1e-6)
+  assert.ok(point.set(0, 0, -1).transformDirection(mesh.matrix).distanceTo(read.set(0, 0, 1).transformDirection(car)) < 1e-6)
+  mesh.geometry.dispose()
+  mesh.material.dispose()
+  hands.dispose()
+  seat.dispose()
+  cab.dispose()
+})
 
 /**
  * Every attribute's bytes, every index, in scene order. One normalisation:

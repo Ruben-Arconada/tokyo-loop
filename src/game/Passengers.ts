@@ -3,7 +3,7 @@ import type { Track } from './Track'
 import { STATIONS, prevStationIndex } from '../data/stations'
 import { PLATFORM_GEOM } from './City'
 import { STAFF_POSE, STAFF_STAND, departedSituation, staffFrame, targetSituation, type StaffSituation } from './staffRitual.ts'
-import { DOOR_ZS } from './TrainConsist'
+import { DOOR_ZS, TREAD_INSET, TREAD_OVERLAP } from './TrainConsist'
 import { stopPassages, type DoorPassage, type StoppedTrain } from './thresholdWalk.ts'
 import { HybridPassengers021, type HybridPassengerReport } from './HybridPassengers021'
 import { PASSENGER_UMBRELLAS } from './passengerWardrobe'
@@ -1386,6 +1386,11 @@ export class Passengers {
   private openDoors?: DoorPassage[]
   private exits = { total: 0, crossed: 0 }
   private entries = { total: 0, crossed: 0 }
+
+  /** Shared with the train's footboards, including when the cab hides them. */
+  platformMatrix(station: number) {
+    return this.frames[station].matrix
+  }
 
   /** A figure stands for a group. Divide the stop's plan among the figures
    * actually dispatched, leaving the remainder to the last crossing. */
@@ -3353,6 +3358,15 @@ export class Passengers {
     const camRZ = this.tmpDir.z
 
     const frame = this.frames[this.boardingStation >= 0 ? this.boardingStation : this.walkers[0].station]
+    // At low frame rates a delay, a turn or a queue yielding the doorway
+    // could each cost a quarter second. Match the train's 60 Hz steps for
+    // the crossing only, keeping the rest of the crowd at render cadence.
+    const steps = this.walkers[0].passage ? Math.max(1, Math.ceil(dt * 60)) : 1
+    for (let i = 0; i < steps; i++) this.stepWalkers(dt / steps, ctx, frame, camRX, camRZ)
+    this.updateHybrid(dt)
+  }
+
+  private stepWalkers(dt: number, ctx: PassengerContext, frame: StationFrame, camRX: number, camRZ: number) {
     for (let wi = this.walkers.length - 1; wi >= 0; wi--) {
       const w = this.walkers[wi]
       const passage = w.passage
@@ -3455,7 +3469,10 @@ export class Passengers {
           const groups = w.slot ? this.entries : this.exits
           groups.crossed++
         }
-        const rise = passage.rise * Math.min(1, advance / passage.run)
+        // Feet change elevation over the tread itself. The approach is
+        // level all the way to the platform lip, even on a steep grade.
+        const flat = Math.abs(passage.edge.x) - PLATFORM_GEOM.inner - TREAD_OVERLAP
+        const rise = passage.rise * THREE.MathUtils.clamp((advance - flat) / (passage.run + TREAD_INSET - flat), 0, 1)
         this.tmpV3.set(w.local.x, PLATFORM_GEOM.top + 0.02 + rise, w.local.y).applyMatrix4(frame.matrix)
         this.aOffset.setXYZ(w.index, this.tmpV3.x, this.tmpV3.y, this.tmpV3.z)
         this.offsetUp.place(w.index)
@@ -3463,6 +3480,5 @@ export class Passengers {
         this.writeLocal(w.index, w.station, w.local.x, w.local.y)
       }
     }
-    this.updateHybrid(dt)
   }
 }

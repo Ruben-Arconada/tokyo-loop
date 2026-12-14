@@ -22,6 +22,8 @@ class Tailor {
   private readonly indices: number[] = []
   private readonly shade = new THREE.Color()
 
+  get vertexCount() { return this.positions.length / 3 }
+
   private vertex(x: number, y: number, z: number, hex: number, gain = 1) {
     this.shade.setHex(hex).multiplyScalar(gain)
     this.colors.push(this.shade.r, this.shade.g, this.shade.b)
@@ -222,8 +224,8 @@ function jacket(t: Tailor) {
 }
 
 function face(t: Tailor) {
-  // The head is a separate, hidden assembly. The eyes are centred on the
-  // driver's sight line, and the peak and chin both stay out of cab view.
+  // The head stays out of the first-person view. Outside, the collar
+  // follows the jacket and only the face and cap turn towards the platform.
   t.loft([
     [0.787,0.047,0.086,0.084,0xc38963],
     [0.977,0.048,0.086,0.09,0xd39872],
@@ -240,6 +242,7 @@ function face(t: Tailor) {
   ], 12)
   t.panel(0xf2f2eb, [-0.057,0.868,-0.089], [0.057,0.868,-0.089],
     [0.118,0.81,-0.108], [-0.118,0.81,-0.108])
+  const first = t.vertexCount
   t.loft([
     [0.936,0.006,0.062,0.093,0xd89370],
     [0.977,0.011,0.108,0.122,0xeab28a],
@@ -259,14 +262,14 @@ function face(t: Tailor) {
       [1.068,0.018,0.024,0.027,0xe8a982,0,side * 0.137],
       [1.09,0.018,0.017,0.017,0xeec29c,0,side * 0.137],
     ], 8)
-    t.stud(side * 0.055, 1.1, -0.118, 0.012, 0.017, 0x342926)
-    t.stud(side * 0.056, 1.102, -0.125, 0.003, 0.004, 0xfff8ea)
-    t.stud(side * 0.058, 1.132, -0.117, 0.029, 0.005, 0x43312b)
+    t.stud(side * 0.055, 1.095, -0.12, 0.014, 0.019, 0x241d1c)
+    t.stud(side * 0.055 - .004, 1.101, -0.128, 0.004, 0.005, 0xfff8ea)
+    t.stud(side * 0.058, 1.13, -0.119, 0.029, 0.005, 0x382829)
   }
   t.panel(0xe4a37e, [-0.013,1.053,-0.125], [0,1.091,-0.125], [0.012,1.053,-0.127], [0,1.048,-0.142])
   for (const side of [-1, 1]) {
-    t.panel(0x965c4d, [0,1.008,-0.118], [0.026 * side,1.013,-0.117],
-      [0.026 * side,1.009,-0.117], [0,1.002,-0.118])
+    t.panel(0x8c4336, [0,1.008,-0.118], [0.031 * side,1.017,-0.117],
+      [0.031 * side,1.011,-0.117], [0,1.001,-0.118])
   }
   t.loft([
     [1.16,0.022,0.15,0.155,0x121f32],
@@ -286,6 +289,11 @@ function face(t: Tailor) {
     [1.246,-0.184,0.025,0.025,0xe8be6f,Math.PI / 2],
     [1.246,-0.15,0.025,0.025,0xaa7937,Math.PI / 2],
   ], 12)
+  // The headmark in miniature on the service cap.
+  t.stud(0, 1.246, -.185, .019, .019, 0x9c3025)
+  t.panel(0xffefd0, [-.016,1.239,-.196], [.002,1.256,-.196], [.016,1.239,-.196])
+  t.panel(0x12263a, [-.016,1.239,-.197], [-.006,1.248,-.197], [.005,1.243,-.197], [.016,1.239,-.197])
+  return first
 }
 
 export class SeatedDriver {
@@ -294,6 +302,9 @@ export class SeatedDriver {
   readonly head = new THREE.Group()
   readonly lowerBody: THREE.Mesh
   readonly jacket: THREE.Mesh
+  readonly portrait: THREE.Mesh
+  readonly faceStart: number
+  readonly seatStart: number
   private readonly uniform = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false })
 
   constructor(renderOrder: number) {
@@ -307,14 +318,16 @@ export class SeatedDriver {
     this.torso.add(this.head)
     const lower = new Tailor(), coat = new Tailor(), portrait = new Tailor()
     trousers(lower)
+    this.seatStart = lower.vertexCount
     seat(lower)
     jacket(coat)
-    face(portrait)
+    this.faceStart = face(portrait)
     this.lowerBody = lower.mesh('Seat and legs', this.uniform, renderOrder)
     this.jacket = coat.mesh('Uniform jacket', this.uniform, renderOrder)
     this.group.add(this.lowerBody)
     this.torso.add(this.jacket)
-    this.head.add(portrait.mesh('Driver portrait', this.uniform, renderOrder))
+    this.portrait = portrait.mesh('Driver portrait', this.uniform, renderOrder)
+    this.head.add(this.portrait)
   }
 
   update(light: THREE.Color, pitch: number, roll: number, sway: number) {

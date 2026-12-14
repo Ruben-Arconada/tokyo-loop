@@ -1,11 +1,39 @@
 import { Matrix4, Vector2, Vector3 } from 'three'
 import type { Track } from './Track.ts'
+import type { PassengerFlow } from './PassengerFlow.ts'
 import { CAR_LEN, CAR_OFFSETS, DOOR_ZS, FLOOR_Y, HALF_W, placeCar } from './TrainConsist.ts'
 import { PLATFORM_GEOM } from './platformGeom.ts'
 
 export interface StoppedTrain {
   track: Track
   progress: number
+}
+
+export interface StopTransfer {
+  station: number
+  alightLeft: number
+  boardLeft: number
+  alighted: number
+  boarded: number
+  phase: 'waiting' | 'alighting' | 'boarding' | 'done'
+}
+
+/** Each figure brings its whole group across the sill. A second rate
+ * limit could leave part of that group behind on an interrupted close.
+ * Train still owns the minimum dwell and the departure window. */
+export function creditCrossings(tr: StopTransfer, flow: PassengerFlow, crossed: number) {
+  if (tr.phase === 'alighting' && crossed > tr.alighted) {
+    const moved = flow.alight(tr.station, crossed - tr.alighted)
+    tr.alightLeft -= moved
+    tr.alighted += moved
+    if (tr.alightLeft <= 0 || !moved) tr.phase = tr.boardLeft > 0 ? 'boarding' : 'done'
+  } else if (tr.phase === 'boarding' && crossed > tr.boarded) {
+    const moved = flow.board(tr.station, crossed - tr.boarded)
+    tr.boardLeft -= moved
+    tr.boarded += moved
+    if (tr.boardLeft <= 0 || !moved) tr.phase = 'done'
+  } else return false
+  return true
 }
 
 export interface DoorPassage {

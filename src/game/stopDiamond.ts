@@ -5,10 +5,11 @@ import { CAB_OFFSET, CONSIST_LEN, NOSE_LEN } from './TrainConsist.ts'
 import { PLATFORM_GEOM } from './platformGeom.ts'
 import { BALLAST_SECTION } from './trackBed.ts'
 import { tagGroup } from './worldHash.ts'
+import { CAB_FIT } from './cabDimensions.ts'
 
 /** Same seated eye as Game. Only the two half-boards move relative to one
  * another, by parallax. No trigger, camera-dependent mesh or HUD animation. */
-export const CAB_EYE_Y = 3.15
+export const CAB_EYE_Y = CAB_FIT.eyeHeight
 const SIGHT = { near: 13.25, far: 19.8, bearing: .228, drop: .043, radius: .033 } as const
 
 /** Solve in the driver's frame at the actual scoring point. Two independent

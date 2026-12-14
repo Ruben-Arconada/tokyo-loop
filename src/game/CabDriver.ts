@@ -473,6 +473,8 @@ class GloveFlex {
  * during free look. A seated driver adds one shared draw for both arms. */
 export class CabDriver {
   readonly gestures = new DriverGestures()
+  /** Current departure/approach check. Read by the head after posing the gloves. */
+  checkLift = 0
   readonly group = new THREE.Group()
   readonly material = new THREE.MeshBasicMaterial({ vertexColors:true, toneMapped:false, fog:false })
   readonly left: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>
@@ -601,7 +603,7 @@ export class CabDriver {
   }
 
   update(dt: number, input: DriverInput, master: Grip, brake: Grip, light: THREE.Color, portrait: boolean, door?: CabPushButton, torso?: THREE.Object3D, emergency?: CabPushButton) {
-    const lift = this.gestures.update(dt, input)
+    const lift = this.checkLift = this.gestures.update(dt, input)
     if (!this.group.visible) return
     this.material.color.copy(light)
     this.atGrip(this.left, master)

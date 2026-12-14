@@ -1034,9 +1034,8 @@ export class City {
   private paintSign(entry: SignEntry): THREE.CanvasTexture {
     const tex = makeStationSignTexture(entry.paint)
     // Once on the GPU the 1.5 MiB canvas has nothing left to do: hand three
-    // the 64×24 stand-in as the image instead. If the context is ever lost and
-    // restored, three re-uploads from `image` — the board then shows the
-    // stand-in until it is next let go and painted, never a black plane.
+    // the 64×24 stand-in as the image instead. restoreSignImages repaints
+    // these boards before the first frame after a context loss.
     tex.onUpdate = () => {
       tex.image = this.signPlaceholder.image
       tex.onUpdate = null
@@ -1046,6 +1045,24 @@ export class City {
     entry.material.emissiveMap = tex
     this.signWatch?.watch(tex)
     return tex
+  }
+
+  /** Drop the old renderer bindings, keeping the exact set of resident
+   * boards, including any prefetched while the doors are open. */
+  releaseSignGpuResources() {
+    for (const entry of this.signEntries) entry.texture?.dispose()
+  }
+
+  restoreSignImages() {
+    for (const entry of this.signEntries) {
+      const tex = entry.texture
+      // A board still waiting for its first upload has its full canvas.
+      if (!tex || tex.image !== this.signPlaceholder.image) continue
+      this.signWatch?.forget(tex)
+      // Upload under the pause menu, releasing one full canvas at a time.
+      const restored = this.paintSign(entry)
+      this.signUploader?.initTexture(restored)
+    }
   }
 
   private releaseSign(entry: SignEntry) {

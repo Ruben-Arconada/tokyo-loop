@@ -16,6 +16,7 @@ import { PlatformCutaway } from './platformCutaway'
 import { City, PLATFORM_GEOM } from './City'
 import { CCTV_AIM, CCTV_BACK, CCTV_HEIGHT, CCTV_LATERAL, CCTV_PITCH_MAX, CCTV_PITCH_MIN, CCTV_YAW_LIMIT } from './cctvMount'
 import { Passengers, type PassengerContext } from './Passengers'
+import { creditCrossings, type StopTransfer } from './thresholdWalk'
 import { timeBuild } from './buildTimes'
 import { Precipitation } from './Precipitation'
 import { CAB_EYE_Y } from './stopDiamond'
@@ -31,6 +32,7 @@ import { CabInterior, CAB_FRAMING } from './CabInterior'
 import { CabDriver } from './CabDriver'
 import { SeatedDriver } from './SeatedDriver'
 import { DriverVisibility } from './driverVisibility'
+import { ExteriorDriver } from './ExteriorDriver'
 import type { DriverInput } from './driverGestures'
 import { measureFraming, readHudRects, solveFraming, type Framing, type FramingInput } from './framing'
 import { requestedSectors, sectorizeWorld, setSectorsEnabled, type SectorizeReport } from './sectorize'
@@ -120,7 +122,7 @@ import { showFatalError, graphicsLost, graphicsRestored, bootTiming } from '../b
 import { ScreenWakeLock } from '../boot/wakeLock'
 import { FrameLoop } from '../boot/frameLoop'
 import { SEASONS, WEATHERS } from './Seasons'
-import { CAMERA_MODES, showaYaw } from './cameraModes'
+import { CAMERA_MODES, DRIVER_PITCH, showaYaw } from './cameraModes'
 import { orbitProgress, TunnelCamera, TunnelCull } from './tunnelCamera'
 import { CrossingCinema, crossingFov, type CinemaState } from './crossingCinema'
 import { getCinemaMode } from './cinemaSettings'
@@ -207,7 +209,6 @@ const EXT_DISTANCE = 36
 const EXT_FOCUS_Y = 2.8
 /** Automatic viewing angle and manual elevation limits. */
 const EXT_PITCH_MIN = 0.18
-// The automatic view stays high. A manual orbit can come down to cab level.
 const EXT_INSPECT_PITCH = .018
 const EXT_PITCH_MAX = 0.95
 // The high rear view also defines the building setback used by the city.
@@ -318,6 +319,7 @@ export class Game {
   private cab!: CabInterior
   private driver!: CabDriver
   private seatedDriver?: SeatedDriver
+  private exteriorDriver?: ExteriorDriver
   private driverVisibility?: DriverVisibility
   private readonly driverInput: DriverInput = {
     speedKmh: 0, notch: 0, doorsOpenAmount: 0, targetStationIndex: 0,
@@ -443,7 +445,7 @@ export class Game {
   /** Outside-view orbit: yaw is free, pitch is fenced (see EXT_PITCH_*). */
   private extAuto = GFX.showa
   private extYaw = GFX.showa ? showaYaw(Infinity) : EXT_DEFAULT_YAW
-  private extPitch = GFX.showa ? EXT_PITCH_MIN : 0.42
+  private extPitch = GFX.showa ? DRIVER_PITCH : 0.42
   /** Which platform the standing camera is on — it lags the train's target on purpose. */
   private platformStation = 0
   private readonly platformMix = doubleFields({
@@ -478,17 +480,7 @@ export class Game {
   private readonly perf = import.meta.env.DEV && isTesterMode() ? new PerfLog() : null
   private score = 0
   /** The transfer in progress at a stop: people cross the doorway over time, not all at once. */
-  private transfer: {
-    station: number
-    alightLeft: number
-    boardLeft: number
-    alighted: number
-    boarded: number
-    rate: number
-    /** Fractional people carried between frames, so a slow rate still moves someone. */
-    carry: number
-    phase: 'waiting' | 'alighting' | 'boarding' | 'done'
-  } | null = null
+  private transfer: StopTransfer | null = null
   private perfectStreak = 0
   private bestScore = readCountPref(BEST_SCORE_KEY, 0)
 
@@ -611,20 +603,14 @@ export class Game {
           BOARDING_BASE_SECONDS,
           BOARDING_BASE_SECONDS + BOARDING_CROWD_SECONDS * 2.2,
         )
-        // rate and carry are fractions from the first stop on: doubled from birth so the first one does not
-        // rewrite the transfer's map under the functions that read it (doubleFields.ts).
-        this.transfer = doubleFields({
+        this.transfer = {
           station: idx,
           alightLeft: plan.toAlight,
           boardLeft: plan.toBoard,
           alighted: 0,
           boarded: 0,
-          // Fast enough that a well-judged dwell clears the doorway, slow
-          // enough that a rushed one visibly does not.
-          rate: Math.max(6, moving / Math.max(2.5, this.train.boardingSeconds * 0.72)),
-          carry: 0,
-          phase: 'waiting' as const,
-        }, ['rate', 'carry'])
+          phase: 'waiting',
+        }
         const gained = this.applyScore(result.grade)
         // Diagnostics drive the same train. Only the player's own arrivals
         // get a stamp, and a jump breaks the three-stop introductory service.
@@ -734,6 +720,7 @@ export class Game {
     this.dayNight = new DayNightCycle(this.scene)
     if (this.skyClock.fixed !== null) this.dayNight.timeOfDay = this.skyClock.fixed
     this.consist = new TrainConsist(this.scene, this.track)
+    this.consist.prepareFootboards()
     this.buildTrackVisual()
     this.buildCabRig()
     this.buildHeadlight()
@@ -1041,6 +1028,11 @@ export class Game {
       this.endRideCheck(false)
       if (this.started) this.ui.openPauseMenu()
       graphicsLost()
+      // These maps are routinely replaced as the train moves. Let three's
+      // old dispose listeners run while their own context is still lost.
+      // Otherwise a later station change deletes handles in the new context.
+      this.city.releaseSignGpuResources()
+      this.cab.releaseDestinationGpuResources()
     })
     canvas.addEventListener('webglcontextrestored', () => {
       // Listeners run in registration order and three registered its own in
@@ -1050,6 +1042,7 @@ export class Game {
       try {
         this.applyOwnGlState()
         this.buildEnvironment()
+        this.city.restoreSignImages()
       } catch (err) {
         // A context that came back unusable. Stay "lost": the notice is still
         // up and turns into a request to reload on its own.
@@ -1883,38 +1876,17 @@ export class Game {
    * happened: those riders are still aboard and those people are still on the
    * platform, and the counters say so.
    */
-  private updateTransfer(dt: number) {
+  private updateTransfer() {
     const tr = this.transfer
     if (!tr || tr.phase === 'waiting' || tr.phase === 'done') return
     if (!this.consist.platformDoors || this.train.doorsOpenAmount < 0.6) return
 
-    tr.carry += tr.rate * dt
-    const step = Math.floor(tr.carry)
-    if (step <= 0) return
-    // Keep the published dwell and flow rate. A group still walking down
-    // the platform cannot fill seats or finish the lesson before reaching
-    // an open door. Bank elapsed time until it actually crosses.
-    if (tr.phase === 'alighting') {
-      const admitted = this.passengers.throughDoors('alighting', tr.alightLeft + tr.alighted)
-      if (admitted <= tr.alighted) return
-      const moved = this.flow.alight(tr.station, Math.min(step, admitted - tr.alighted))
-      tr.carry -= moved
-      tr.alightLeft -= moved
-      tr.alighted += moved
-      if (tr.alightLeft <= 0 || moved === 0) {
-        tr.phase = tr.boardLeft > 0 ? 'boarding' : 'done'
-        // The doorway is clear: now the files may step in — in the time the
-        // alighters have LEFT them, which is what decides who has to hurry.
-        if (tr.phase === 'boarding') this.passengers.releaseQueue(tr.station, Math.max(0, this.train.boardingRemaining), tr.boardLeft)
-      }
-    } else if (tr.phase === 'boarding') {
-      const admitted = this.passengers.throughDoors('boarding', tr.boardLeft + tr.boarded)
-      if (admitted <= tr.boarded) return
-      const moved = this.flow.board(tr.station, Math.min(step, admitted - tr.boarded))
-      tr.carry -= moved
-      tr.boardLeft -= moved
-      tr.boarded += moved
-      if (tr.boardLeft <= 0 || moved === 0) tr.phase = 'done'
+    const phase = tr.phase
+    const planned = phase === 'alighting' ? tr.alightLeft + tr.alighted : tr.boardLeft + tr.boarded
+    if (!creditCrossings(tr, this.flow, this.passengers.throughDoors(phase, planned))) return
+    if (phase === 'alighting' && tr.phase === 'boarding') {
+      // The files may step in, in the time the alighters have left them.
+      this.passengers.releaseQueue(tr.station, Math.max(0, this.train.boardingRemaining), tr.boardLeft)
     }
     this.ui.setOccupancy(this.flow.onboard, TRAIN_CAPACITY, false)
   }
@@ -2086,9 +2058,10 @@ export class Game {
     // Recompute the openings even at an empty stop. A single rider getting
     // off should still be seen when a busy stop uses one figure per group.
     const leaving = tr && tr.alightLeft > 0 ? Math.max(1, Math.round(tr.alightLeft / 6)) : 0
-    this.consist.platformDoors = this.passengers.beginAlighting(idx, leaving, {
+    const doors = this.passengers.beginAlighting(idx, leaving, {
       track: this.track, progress: this.train.progressFraction,
     })
+    this.consist.setBoardingPlatform(this.passengers.platformMatrix(idx), doors)
     if (tr) {
       tr.phase = !this.consist.platformDoors ? 'done' : tr.alightLeft > 0 ? 'alighting' : tr.boardLeft > 0 ? 'boarding' : 'done'
       if (tr.phase === 'boarding') this.passengers.releaseQueue(idx, this.train.boardingSeconds, tr.boardLeft)
@@ -2847,6 +2820,11 @@ export class Game {
     this.driver = new CabDriver(order, crafted, !!this.seatedDriver)
     this.driver.group.visible = GFX.cabDriver
     this.cabRig.add(this.driver.group)
+    if (GFX.showa && this.seatedDriver && this.driver.arms) {
+      // Register before the atmosphere and the first camera cut.
+      this.exteriorDriver = new ExteriorDriver(this.seatedDriver, this.driver, this.cab)
+      this.scene.add(this.exteriorDriver.mesh)
+    }
     // Only worth voicing from inside: outside you cannot hear the cylinders.
     this.cab.onBrakeAir = (d) => {
       if (this.cameraMode === 'cab') audio.brakeAir(d * 12)
@@ -2962,9 +2940,8 @@ export class Game {
     driver.desk = this.ui.analog
     driver.targetStationIndex = this.train.targetStationIndex
     driver.enabled = GFX.rideMotion && getRideMotion() > 0
-    // The gesture clock must keep running in outside views. Only the
-    // driver's eye needs the joint solver and the cloth vertex updates.
-    if (this.cameraMode !== 'cab') {
+    const outside = this.cameraMode !== 'cab'
+    if (outside && !this.exteriorDriver) {
       this.driver.gestures.update(dt, driver)
       return
     }
@@ -2972,6 +2949,10 @@ export class Game {
     this.seatedDriver?.update(this.cab.handleLight, headPitch, headRoll, headSway)
     this.driver.update(dt, driver, this.cab.masterGrip, this.cab.brakeGrip, this.cab.handleLight,
       this.camera.aspect < 1, this.cab.doorControl, this.seatedDriver?.torso, this.cab.emergencyControl)
+    if (outside && this.exteriorDriver) {
+      this.exteriorDriver.update(this.consist.carMatrix(0), STATIONS[driver.targetStationIndex].doorSide,
+        driver.enabled, Math.max(this.dayNight.nightFactor, this.tunnelF))
+    }
   }
 
   private cancelCinema() {
@@ -3012,6 +2993,7 @@ export class Game {
     this.cameraMode = mode
     this.cabRig.visible = mode === 'cab'
     this.consist.setVisible(mode !== 'cab')
+    if (this.exteriorDriver) this.exteriorDriver.mesh.visible = false
     this.ui.setCameraMode(mode)
     // The cab's head rotation is its own; entering an outside view resets it
     // so returning to the cab always faces down the track.
@@ -3033,6 +3015,13 @@ export class Game {
     // Remember the perspective even before the first tap unlocks Web Audio.
     audio.setListenerView(mode)
     this.updateCameraFromTrain()
+    // A cut while paused has no simulation step. Place the front bogie
+    // and its driver together without consuming an input or a gesture.
+    if (mode !== 'cab' && !this.running) {
+      this.consist.update(this.presentedProgress(), this.train.doorsOpenAmount,
+        STATIONS[this.train.targetStationIndex].doorSide, this.dayNight.nightFactor, this.ride.cars, this.flow.onboard)
+      this.updateDriver(0)
+    }
     if (!this.running) this.renderOnce()
   }
 
@@ -4167,7 +4156,7 @@ export class Game {
       this.lastCrossingPhase = this.scenery.crossingBlinkPhase
       if (this.scenery.crossingBellActive) perfPhase('a:bell', () => audio.crossingTick(0.7))
     }
-    perfPhase('f:transfer', () => this.updateTransfer(dt))
+    perfPhase('f:transfer', () => this.updateTransfer())
     // The doors only ever open at the station being served, and while stopped
     // that is the TARGET: currentStationIndex still names the previous one
     // until the doors finish closing, which opened the wrong side wherever
@@ -4321,10 +4310,11 @@ export class Game {
       o.distanceToTarget = distanceToTarget
       this.ui.updateTrain(o, this.running && this.started && !preview ? dt : 0)
       if (this.started && !this.probe) this.coach.update(this.train, doorPhase, this.ui.analog, this.transfer)
+      const inside = this.cameraMode === 'cab'
       const instruct = this.started && !this.probe && this.coach.instructor && this.coach.active &&
-        this.ui.analog && this.cameraMode === 'cab' && !lookingAway && !this.cinema.playing
+        this.ui.analog && (inside ? !lookingAway : !!this.exteriorDriver) && !this.cinema.playing
       this.driverInput.lesson = this.lesson.update(this.train, this.camera, this.wsClip,
-        instruct ? this.coach.referenceKmh : null)
+        instruct ? this.coach.referenceKmh : null, inside)
     })
   }
 }

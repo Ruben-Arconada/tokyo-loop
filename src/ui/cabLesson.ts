@@ -135,7 +135,8 @@ export class CabLesson {
     return true
   }
 
-  update(train: Readonly<Train>, camera: PerspectiveCamera, glass: WindscreenClip, suggested: number | null): LessonTarget | null {
+  update(train: Readonly<Train>, camera: PerspectiveCamera, glass: WindscreenClip, suggested: number | null,
+    inside = true): LessonTarget | null {
     if (suggested === null || train.notch === MIN_NOTCH || train.speedKmh <= 0) {
       if (this.cue) {
         this.cue = null
@@ -156,20 +157,26 @@ export class CabLesson {
     if (train.speedKmh >= 20 || train.notch < 0) this.departing = false
     const cue = lessonCue(train.signedDistanceToMark, train.speedKmh, this.signs, this.departing)
     const speed = cue === 'thirty' ? this.finalSpeed : suggested
-    if (cue !== this.cue || speed !== this.speed) {
-      this.cue = cue
+    // The instructor still points when seen from the platform. Only draw
+    // grease-pencil marks through the driver's own windscreen.
+    const caption = inside ? cue : null
+    if (caption !== this.cue || speed !== this.speed) {
+      this.cue = caption
       this.speed = speed
-      if (cue) this.dial = this.cab.speedReference(speed)
+      if (caption) this.dial = this.cab.speedReference(speed)
       this.paint()
     }
     if (!cue) return null
-    const speedCue = cue === 'target' || cue === 'speed' || cue === 'hundred' || cue === 'thirty'
-    if (speedCue) this.indicateSpeed(camera)
-    else this.pointer.style.display = 'none'
-    const ring = this.circle(camera, glass, cue)
-    this.ring.style.display = ring ? '' : 'none'
+    if (inside) {
+      const speedCue = cue === 'target' || cue === 'speed' || cue === 'hundred' || cue === 'thirty'
+      if (speedCue) this.indicateSpeed(camera)
+      else this.pointer.style.display = 'none'
+      const ring = this.circle(camera, glass, cue)
+      this.ring.style.display = ring ? '' : 'none'
+      if (!ring && cue !== 'speed' && cue !== 'target') return null
+    }
     if (cue === 'speed' || cue === 'target') return 'speed'
-    if (!ring) return null
+    if (cue === 'beyond') return null
     if (cue === 'align') return this.signs.mark.side < 0 ? 'left' : 'right'
     if (cue === 'thirty') return this.signs.thirty.lateral < 0 ? 'left' : 'right'
     return 'left'
