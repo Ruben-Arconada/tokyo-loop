@@ -82,10 +82,12 @@ class Sleeve {
     }
   }
 
-  update(torso?: THREE.Object3D): boolean {
+  update(torso?: THREE.Object3D | THREE.Matrix4): boolean {
     const { hand, side, shoulder, wrist, elbow, axis, upper, fore, bend, centre, tangent } = this
     shoulder.set(side*DRIVER_SHOULDER.x,DRIVER_SHOULDER.y,DRIVER_SHOULDER.z)
-    if (torso) shoulder.applyQuaternion(torso.quaternion).add(torso.position)
+    const exterior = torso instanceof THREE.Matrix4
+    if (exterior) shoulder.applyMatrix4(torso)
+    else if (torso) shoulder.applyQuaternion(torso.quaternion).add(torso.position)
     else shoulder.setY(shoulder.y-1.10).setZ(0.04)
     if (this.lastHand.equals(hand.position) && this.lastRotation.equals(hand.quaternion) && this.lastShoulder.equals(shoulder)) return false
     this.lastHand.copy(hand.position)
@@ -112,7 +114,9 @@ class Sleeve {
     // shorter reach with a deeper bend, never by displacing the glove.
     const distance = axis.subVectors(wrist,shoulder).length()
     axis.multiplyScalar(1/distance)
-    const reach = Math.max(1.54,distance+0.045)
+    // The foreshortened first-person sleeves would put the elbow well
+    // behind a seated figure. Use the coat's actual shoulder in profile.
+    const reach = exterior ? Math.max(1.125,distance+.014) : Math.max(1.54,distance+0.045)
     const humerus = reach*0.55
     const along = (distance*distance+0.10*reach*reach)/(2*distance)
     const drop = Math.sqrt(Math.max(0,humerus*humerus-along*along))
@@ -128,7 +132,7 @@ class Sleeve {
     // A circular fillet keeps the inside of the elbow from folding over
     // itself between raising the hand, pointing and returning to the brake.
     const angle = Math.acos(THREE.MathUtils.clamp(upper.dot(fore),-1,1))
-    const radius = 0.19
+    const radius = exterior ? Math.min(.164, .34 / Math.tan(angle/2)) : 0.19
     const trim = radius*Math.tan(angle/2)
     bend.copy(upper).addScaledVector(fore,-upper.dot(fore)).normalize()
     const run = wrist.distanceTo(elbow)-trim
@@ -192,6 +196,11 @@ export class DriverArms {
 
   update(torso: THREE.Object3D | undefined, light: THREE.Color) {
     this.mesh.material.color.copy(light)
+    this.fit(torso)
+  }
+
+  // The cameras are mutually exclusive. Solve once into the same buffer.
+  fit(torso?: THREE.Object3D | THREE.Matrix4) {
     const movedLeft = this.left.update(torso)
     const movedRight = this.right.update(torso)
     if (movedLeft || movedRight) this.position.needsUpdate = true

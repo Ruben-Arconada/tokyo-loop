@@ -98,13 +98,31 @@ test('el conductor exterior sigue ambos pupitres y los dedos de la cabina con un
     cab.update(dt, { ...input, nightFactor: 0, tunnelFactor: 0, coldOutside: 0, frost: 0 })
     seat.update(cab.handleLight, .009, .01, .008)
     hands.update(dt, input, cab.masterGrip, cab.brakeGrip, cab.handleLight, portrait,
-      cab.doorControl, seat.torso, cab.emergencyControl)
+      cab.doorControl, 'exterior', cab.emergencyControl)
     outside.update(car, side, input.enabled, 0)
     assert.ok(mesh.visible && !seat.head.visible)
-    // Both sets of vertices, including the ten cuff points and the
-    // pointing index, have to be identical in the driver's frame.
+    // The gloves and their ten cuff vertices still follow the controls
+    // exactly. Check the actual rendered sleeves, not just the poses.
     let k = seat.seatStart + seat.jacket.geometry.attributes.position.count + seat.portrait.geometry.attributes.position.count
-    for (const part of [hands.arms!.mesh, hands.left, hands.right]) {
+    const stride = hands.arms!.mesh.geometry.attributes.position.count / 2
+    for (const hand of [hands.left, hands.right]) {
+      const centre = (row: number) => {
+        const v = new THREE.Vector3()
+        for (let i = 0; i < 10; i++) v.addScaledVector(read.fromBufferAttribute(pos, k + row * 10 + i), .1)
+        return v
+      }
+      const wrist = centre(0), elbow = centre(6), shoulder = centre(12)
+      const length = wrist.distanceTo(elbow) + elbow.distanceTo(shoulder)
+      assert.ok(length < 1.20 && length > .75, 'sin brazos estirados o plegados sobre sí mismos')
+      assert.ok(shoulder.z < -.39 && shoulder.z > -.57, 'el hombro acompaña al torso sobre el pupitre')
+      assert.ok(Math.abs(shoulder.x) > .34 && Math.abs(shoulder.x) < .40)
+      for (let i = 0; i < 10; i++) {
+        point.fromBufferAttribute(hand.geometry.attributes.position, i).applyMatrix4(hand.matrix)
+        assert.ok(read.fromBufferAttribute(pos, k + i).distanceTo(point) < 1e-6)
+      }
+      k += stride
+    }
+    for (const part of [hands.left, hands.right]) {
       const source = part.geometry.attributes.position
       for (let i = 0; i < source.count; i++, k++) {
         point.fromBufferAttribute(source, i).applyMatrix4(part.matrix)
@@ -131,6 +149,14 @@ test('el conductor exterior sigue ambos pupitres y los dedos de la cabina con un
     step(0, portrait, 'right')
     assert.deepEqual(pos.array, stationary)
     input.enabled = true
+    // Without advancing time, switching back must restore the original
+    // first-person posture. No third-person sleeve may leak into the cab.
+    hands.update(0, input, cab.masterGrip, cab.brakeGrip, cab.handleLight, portrait,
+      cab.doorControl, seat.torso, cab.emergencyControl)
+    const sleeves = hands.arms!.mesh.geometry.attributes.position
+    let z = 0
+    for (let i = 120; i < 130; i++) z += sleeves.getZ(i) / 10
+    assert.ok(Math.abs(z - .04) < .02)
   }
   const eye = new THREE.Vector3(0, CAB_FIT.eyeHeight, CAB_OFFSET - CAR_OFFSETS[0]).applyMatrix4(car)
   assert.ok(read.setFromMatrixPosition(mesh.matrix).distanceTo(eye) < 1e-6)

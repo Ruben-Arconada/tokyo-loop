@@ -6,3 +6,7 @@ export const CAB_FIT = {
   halfDesk: 1.72, deskNear: 1.02, setback: .2,
   consoleHeight: .46, consoleTilt: .38, handlesX: .62, handlesAhead: 1.36,
 }
+
+// Third-person proportions. The cab camera and the real control contacts
+// stay fixed. Move the seat and the seated figure together towards the desk.
+export const DRIVER_SEAT = { advance: .27, drop: .11 }

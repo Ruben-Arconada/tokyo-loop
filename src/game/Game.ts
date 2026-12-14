@@ -2974,7 +2974,7 @@ export class Game {
     const { headPitch, headRoll, headSway } = this.ride
     this.seatedDriver?.update(this.cab.handleLight, headPitch, headRoll, headSway)
     this.driver.update(dt, driver, this.cab.masterGrip, this.cab.brakeGrip, this.cab.handleLight,
-      this.camera.aspect < 1, this.cab.doorControl, this.seatedDriver?.torso, this.cab.emergencyControl)
+      this.camera.aspect < 1, this.cab.doorControl, outside ? 'exterior' : this.seatedDriver?.torso, this.cab.emergencyControl)
     if (outside && this.exteriorDriver) {
       this.exteriorDriver.update(this.consist.carMatrix(0), STATIONS[driver.targetStationIndex].doorSide,
         driver.enabled, Math.max(this.dayNight.nightFactor, this.tunnelF))

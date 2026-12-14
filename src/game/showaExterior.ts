@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { DOOR_LIGHT, SASH, type Opening } from './saloon.ts'
-import { CAB_FIT } from './cabDimensions.ts'
+import { CAB_FIT, DRIVER_SEAT } from './cabDimensions.ts'
 import type { OccupiedWindows } from './occupiedWindows.ts'
 
 // One shared sheet for the saloon fittings, mechanical blinds, enamel
@@ -514,11 +514,12 @@ export function showaFace({ halfWidth, length, floor, roof, wall, glass, side, b
   }
   // Match the moquette and the pedestal of the seat seen in first person.
   // The working levers follow their real pivots on the active desk.
-  const cushion = fit.eyeHeight - 1.245
-  add(STEEL, .2, cushion - floor - .12, .2, 0, (cushion + floor - .12) / 2, eye)
-  add(SEAT, .85, .18, .72, 0, cushion - .09, eye + .063)
-  add(SEAT, .8, .89, .17, 0, cushion + .35, eye - .34)
-  add(CLOTH, .68, .18, .20, 0, cushion + .70, eye - .34)
+  const cushion = fit.eyeHeight - 1.245 - DRIVER_SEAT.drop
+  const chair = eye + DRIVER_SEAT.advance
+  add(STEEL, .2, cushion - floor - .12, .2, 0, (cushion + floor - .12) / 2, chair)
+  add(SEAT, .85, .18, .72, 0, cushion - .09, chair + .063)
+  add(SEAT, .8, .89 + DRIVER_SEAT.drop, .17, 0, cushion + .35 + DRIVER_SEAT.drop / 2, chair - .39)
+  add(CLOTH, .68, .18, .20, 0, cushion + .70 + DRIVER_SEAT.drop, chair - .39)
   // Rubber seals and aluminium clips wrap the apertures, leaving the
   // sightline clear from the side sash right across to the other platform.
   for (const s of [-1, 1]) {

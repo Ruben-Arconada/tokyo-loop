@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import type { CabDriver } from './CabDriver.ts'
 import type { CabInterior } from './CabInterior.ts'
-import type { SeatedDriver } from './SeatedDriver.ts'
-import { CAB_FIT } from './cabDimensions.ts'
+import { SEATED, type SeatedDriver } from './SeatedDriver.ts'
+import { CAB_FIT, DRIVER_SEAT } from './cabDimensions.ts'
 import { CAB_OFFSET, CAR_OFFSETS } from './TrainConsist.ts'
 
 // In the first-person rig forward is -Z and right is +X. Use the leading
@@ -11,9 +11,15 @@ import { CAB_OFFSET, CAR_OFFSETS } from './TrainConsist.ts'
 const eye = new THREE.Matrix4().makeRotationY(Math.PI)
   .setPosition(0, CAB_FIT.eyeHeight, CAB_OFFSET - CAR_OFFSETS[0])
 const identity = new THREE.Matrix4()
-// A slightly broader face and cap keep the silhouette of the cover art
-// at handheld size. Keep the eyes level with the first-person sightline.
-const portrait = new THREE.Matrix4().makeScale(1.23, 1.14, 1.19).setPosition(0, -1.1 * .14, -.02)
+// Fit the seated silhouette between the backrest and the underside of
+// the desk. Anchor shoes at the floor and rotate the coat from the hips.
+const hip = new THREE.Vector3(0, SEATED.hipY - DRIVER_SEAT.drop, SEATED.hipZ - DRIVER_SEAT.advance)
+const legScale = (hip.y - SEATED.floor) / (SEATED.hipY - SEATED.floor)
+const legs = new THREE.Matrix4().makeScale(1.07, legScale, .83)
+  .setPosition(0, SEATED.floor * (1 - legScale), -DRIVER_SEAT.advance)
+const tailoring = new THREE.Vector3(1.14, 1.19, 1.22)
+const headSize = new THREE.Vector3(1.28, 1.28, 1.28)
+const across = new THREE.Vector3(1, 0, 0)
 
 interface Piece {
   source: { geometry: THREE.BufferGeometry }
@@ -30,7 +36,7 @@ interface Piece {
 // Small parts on the back of the desk. The two caps sit on the very
 // contacts used to solve the fingertips, including their spring travel.
 function cylinder(radius: number, height: number, color: number, cap = false) {
-  const geometry = new THREE.CylinderGeometry(radius, radius, height, 10).translate(0, -height / 2, 0)
+  const geometry = new THREE.CylinderGeometry(radius, radius, height, cap ? 10 : 8).translate(0, -height / 2, 0)
   if (cap) geometry.rotateX(Math.PI / 2 - CAB_FIT.consoleTilt)
   const { normal } = geometry.attributes
   const c = new THREE.Color(color)
@@ -54,6 +60,9 @@ export class ExteriorDriver {
   private readonly parts: Piece[] = []
   private readonly positions: THREE.BufferAttribute
   private readonly colors: THREE.BufferAttribute
+  private readonly chest = new THREE.Matrix4()
+  private readonly rotation = new THREE.Quaternion()
+  private readonly lean = new THREE.Quaternion()
   private readonly head = new THREE.Matrix4()
   private readonly turn = new THREE.Euler()
   private readonly pivot = new THREE.Matrix4().makeTranslation(0, -.92, -.035)
@@ -81,9 +90,9 @@ export class ExteriorDriver {
       }
       count += end - first
     }
-    add(seat.lowerBody, identity, 0, seat.seatStart)
-    add(seat.jacket, seat.torso.matrix)
-    add(seat.portrait, seat.torso.matrix, 0, seat.faceStart)
+    add(seat.lowerBody, legs, 0, seat.seatStart)
+    add(seat.jacket, this.chest)
+    add(seat.portrait, this.chest, 0, seat.faceStart)
     add(seat.portrait, this.head, seat.faceStart)
     add(hands.arms!.mesh, identity)
     add(hands.left, hands.left.matrix)
@@ -122,10 +131,17 @@ export class ExteriorDriver {
     const yaw = (side === 'left' ? 1 : -1) * .68 * gestures.doorReach +
       (cue === 'left' ? .44 : cue === 'right' ? -.44 : .15) * indicate
     const nod = .055 * hands.checkLift - .17 * gestures.emergencyReach - (cue === 'speed' ? .25 : 0) * indicate
-    this.turn.set(motion ? nod : 0, motion ? yaw : 0, 0, 'YXZ')
-    seat.torso.updateMatrix()
-    this.head.makeRotationFromEuler(this.turn).setPosition(0, .92, .035)
-      .multiply(this.pivot).multiply(portrait).premultiply(seat.torso.matrix)
+    this.turn.set((motion ? nod : 0) - .045, motion ? yaw : 0, 0, 'YXZ')
+    // The driver leans from the hips to press either button, keeping
+    // the gaze level and both wrists locked to the actual grip positions.
+    const reach = motion ? Math.max(gestures.doorReach, gestures.emergencyReach, .4 * indicate) : 0
+    this.lean.setFromAxisAngle(across, -.235 - .14 * reach)
+    this.rotation.copy(seat.torso.quaternion).multiply(this.lean)
+    this.chest.compose(hip, this.rotation, tailoring)
+    hands.arms!.fit(this.chest)
+    this.point.set(0, .882, .027).applyMatrix4(this.chest)
+    this.rotation.copy(seat.torso.quaternion).multiply(this.lean.setFromEuler(this.turn))
+    this.head.compose(this.point, this.rotation, headSize).multiply(this.pivot)
     hands.left.updateMatrix()
     hands.right.updateMatrix()
     cab.masterGrip.pivot.updateMatrix()

@@ -602,7 +602,7 @@ export class CabDriver {
     return lift
   }
 
-  update(dt: number, input: DriverInput, master: Grip, brake: Grip, light: THREE.Color, portrait: boolean, door?: CabPushButton, torso?: THREE.Object3D, emergency?: CabPushButton) {
+  update(dt: number, input: DriverInput, master: Grip, brake: Grip, light: THREE.Color, portrait: boolean, door?: CabPushButton, torso?: THREE.Object3D | 'exterior', emergency?: CabPushButton) {
     const lift = this.checkLift = this.gestures.update(dt, input)
     if (!this.group.visible) return
     this.material.color.copy(light)
@@ -638,7 +638,9 @@ export class CabDriver {
     )
     if (press > 0 && emergency) this.reachButton(this.right, emergency, press)
     this.rightFlex.set(Math.max(THREE.MathUtils.smoothstep(lift, .18, .82), THREE.MathUtils.smoothstep(press, .13, .84)))
-    this.arms?.update(torso, light)
+    // ExteriorDriver fits the sleeves after the button gestures have
+    // determined the lean of the third-person jacket.
+    if (torso !== 'exterior') this.arms?.update(torso, light)
   }
 
   dispose() {
