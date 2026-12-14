@@ -11,11 +11,11 @@ import { focalPixels, focalPixelsFromFov, projectedPixels, distanceForPixels, hy
 // arc the camera is standing in.
 // ————————————————————————————————————————————————————————————————
 
-// The real ring: 7,456 boards at the 1.7-unit pitch.
-const BOARDS = 7456
+// The real ring: 11,484 boards at the 1.7-unit pitch.
+const BOARDS = 11484
 
 test('arcs are contiguous, exhaustive and even', () => {
-  for (const count of [BOARDS, 48, 49, 1000, 7455]) {
+  for (const count of [BOARDS, SLEEPER_ARCS, SLEEPER_ARCS + 1, 1000, 7455]) {
     const s = arcStarts(count)
     assert.equal(s.length, SLEEPER_ARCS + 1)
     assert.equal(s[0], 0)

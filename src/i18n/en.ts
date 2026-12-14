@@ -144,8 +144,9 @@ export const en = {
   'rail.snow': '≤{kmh} km/h · icy rail, brake much earlier',
 
   // ——— Welcome screen ———
-  'start.tagline': 'Drive through a miniature Japan and collect all 30 station stamps.',
+  'start.tagline': 'Drive through miniature Japan and collect a stamp from each of its 47 prefectures.',
   'start.board': 'Step into the cab',
+  'start.stamped': 'Stamp collected',
   'start.departure': 'Departure station',
   'start.from': 'From',
   'start.next': 'Next stop',
@@ -326,7 +327,7 @@ export const en = {
   'team.marco.role': 'Lead programmer',
   'team.marco.note': 'Built his first train simulator in QBasic at twelve and never stopped.',
   'team.yui.role': 'Art and atmosphere',
-  'team.yui.note': 'Has photographed all thirty platforms of the loop in each of the four seasons.',
+  'team.yui.note': 'Has photographed all 47 platforms of the loop in each of the four seasons.',
   'team.diego.role': 'Sound design',
   'team.diego.note': 'Composes the original melody of every station on his 1987 upright piano.',
   'team.haruto.role': 'Railway research and history',

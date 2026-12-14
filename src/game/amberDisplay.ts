@@ -52,7 +52,7 @@ export function paintAmberName(ctx: CanvasRenderingContext2D, name: string, midY
   return true
 }
 
-// Condensed punches for the two names which need more than 59 columns.
+// Condensed punches for longer names. GINZAN ONSEN uses all 59 columns.
 // Keep one empty column between letters and three between words. The lens
 // spacing belongs to the panel, so a change of destination cannot move it.
 const NARROW: Record<string, readonly [width: number, rows: readonly number[]]> = {
@@ -61,6 +61,8 @@ const NARROW: Record<string, readonly [width: number, rows: readonly number[]]> 
   K: [4, [9,9,10,12,10,9,9]], O: [4, [6,9,9,9,9,9,6]],
   R: [4, [14,9,9,14,12,10,9]], S: [4, [7,8,8,6,1,1,14]],
   U: [4, [9,9,9,9,9,9,6]], '-': [3, [0,0,0,7,0,0,0]],
+  E: [4, [15,8,8,14,8,8,15]], G: [4, [6,9,8,11,9,9,7]],
+  Z: [4, [15,1,2,2,4,8,15]],
   ' ': [1, GLYPHS[' ']],
 }
 const COLS = 59

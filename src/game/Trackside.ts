@@ -19,7 +19,9 @@ import {
   elementRuns,
   fencePosts,
   hectometrePosts,
-  worstWindowSum,
+  corridorScore,
+  trimCorridorView,
+  worstChunkSum,
   type CorridorElement,
   type CorridorSide,
   type HectoPost,
@@ -34,7 +36,7 @@ import { ShellClearance } from './stationShells'
 // stretches, none toward the sea), a concrete cable trough on the right, a
 // drainage ditch and the white hectometre posts on the left. WHERE each
 // piece goes is corridorLayout.ts; this file only turns those numbers into
-// geometry and decides, per frame, which of the 32 chunks are worth drawing.
+// geometry and decides, per frame, which of the chunks are worth drawing.
 //
 // Rules this module keeps, and why:
 //   · OPAQUE GEOMETRY ONLY, vertex-coloured, on the kit's own material
@@ -42,8 +44,8 @@ import { ShellClearance } from './stationShells'
 //     lit material — a material with new parameters links new programs when
 //     the headlight or the shadows come on (acta C7). Same parameters as
 //     ArtPass023's park edge, so the same program.
-//   · ONE fused mesh per chunk of track (fraction of the loop, not angle —
-//     the ring is a stadium), so a chunk off screen or past the cut costs
+//   · ONE fused mesh per equal-length chunk of track,
+//     so a chunk off screen or past the cut costs
 //     nothing. castShadow off: posts 0.15 across are under one shadow texel.
 //   · Every Y asks the ground (groundHeightAt) at its own lateral offset.
 //   · Thin things are drawn as ridges and prisms, closed toward every camera
@@ -192,6 +194,7 @@ export class Trackside {
   private readonly passing?: PassingLine
 
   // Per-frame scratch: the pass allocates nothing.
+  private readonly scores = new Float64Array(CORRIDOR.chunks)
   private readonly frustum = new THREE.Frustum()
   private readonly projScreen = new THREE.Matrix4()
   private readonly probe = new THREE.Sphere()
@@ -273,7 +276,7 @@ export class Trackside {
       triangles,
       trianglesPerChunkMax: perChunkMax,
       drawsInViewMax: inView,
-      trianglesInViewMax: worstWindowSum(perChunk, inView),
+      trianglesInViewMax: worstChunkSum(perChunk, inView),
       shadowCasters: this.chunks.filter((ch) => ch.mesh.castShadow).length,
       textures: 0,
       lights: 0,
@@ -597,12 +600,12 @@ export class Trackside {
     const fog = this.fogFar
     const pad = T.samplePad
     this.probe.radius = pad
-    let draws = 0
-    let tris = 0
+    let candidates = 0
+    const hold = (1 - T.cutHysteresis) ** 2
     for (let i = 0; i < this.chunks.length; i++) {
       const ch = this.chunks[i]
       const was = ch.mesh.visible
-      let show = false
+      let best = Infinity
       // The trench chunk is empty: nothing to draw, nothing to count.
       if (ch.triangles > 0 && this.frustum.intersectsSphere(ch.sphere)) {
         const limit = cutBase * (was ? 1 + T.cutHysteresis : 1) + pad
@@ -612,14 +615,27 @@ export class Trackside {
           const dx = sm[j] - cx
           const dy = sm[j + 1] - cy
           const dz = sm[j + 2] - cz
-          if (dx * dx + dy * dy + dz * dz > limitSq) continue
-          if (!visibleThroughFog(was, dx * fx + dy * fy + dz * fz - pad, fog)) continue
+          const d2 = dx * dx + dy * dy + dz * dz
+          if (d2 > limitSq) continue
+          const depth = dx * fx + dy * fy + dz * fz
+          const score = corridorScore(d2, depth)
+          if (score >= best || !visibleThroughFog(was, depth - pad, fog)) continue
           this.probe.center.set(sm[j], sm[j + 1], sm[j + 2])
-          if (!this.frustum.intersectsSphere(this.probe)) continue
-          show = true
-          break
+          if (this.frustum.intersectsSphere(this.probe)) best = score
         }
       }
+      // Near a tie the incumbent keeps its slot. A distant parallel line
+      // cannot make the foreground flicker as its samples cross a seam.
+      this.scores[i] = was ? best * hold : best
+      if (best < Infinity) candidates++
+    }
+    const bound = this.report.drawsInViewMax
+    if (candidates > bound) trimCorridorView(this.scores, bound)
+    let draws = 0
+    let tris = 0
+    for (let i = 0; i < this.chunks.length; i++) {
+      const ch = this.chunks[i]
+      const show = this.scores[i] < Infinity
       if (ch.mesh.visible !== show) ch.mesh.visible = show
       if (show) {
         draws++

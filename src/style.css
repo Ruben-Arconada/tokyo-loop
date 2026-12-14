@@ -407,6 +407,38 @@ canvas.game-canvas {
 .line-dot.current { background: var(--color-warn); box-shadow: 0 0 8px var(--color-warn); transform: scale(1.45); border-color: #fff; }
 .line-dot.next { background: var(--color-info); transform: scale(1.25); border-color: #fff; }
 
+/* Equal steps for the 47 markers, independent of station name and locale.
+   Budget for the two enlarged dots sharing one step. On a narrow landscape
+   phone the same sequence alternates above and below the green line. */
+@supports (width: 1cqi) {
+  .line-diagram {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    justify-items: center;
+    container-type: inline-size;
+  }
+  .line-diagram::before { height: clamp(2px, .75cqi, 5px); }
+  .line-diagram .line-dot {
+    width: min(var(--dot-limit, 9px), 1.4cqi);
+    height: auto;
+    aspect-ratio: 1;
+    border-width: 1px;
+  }
+  @media (orientation: landscape) and (max-height: 480px) and (min-aspect-ratio: 3/2) and (max-width: 860px) {
+    .hud-rc .line-diagram { padding-inline: 5px; }
+    .hud-rc .line-diagram::before { left: 5px; right: 5px; height: 2px; }
+    .hud-rc .line-dot {
+      top: -3.5px;
+      width: min(5px, 3cqi);
+      border-width: 0;
+    }
+    .hud-rc .line-dot:nth-child(even) { top: 3.5px; }
+    .hud-rc .line-dot:is(.current, .next) { border-width: .5px; }
+    .hud-rc .line-dot.grade-perfect { box-shadow: 0 0 2px #52ff9a; }
+  }
+}
+
 .disclaimer {
   margin-top: var(--space-4);
   font-size: var(--text-micro);
@@ -1544,12 +1576,12 @@ html.cctv-legacy body.cctv-look .game-canvas {
      it nobody reads while driving. */
   .hud-rc .hud-clock { flex: none; height: 44px; min-width: 0; justify-content: center; padding: 0 var(--space-2); }
   .hud-rc .hud-clock-phase { display: none; }
-  /* The diagram becomes the row's elastic middle. 30 dots need ~120px to
-     stay round; below that the next-stop pill gives way (ellipsis) first. */
+  /* The diagram owns at least 120px. The next-stop pill then ellipsizes. */
   .hud-rc .hud-top > .line-diagram { position: relative; top: auto; left: auto; right: auto; order: 1; flex: 1 1 0; min-width: 120px; }
-  /* 30 stops in as little as ~200px: smaller dots keep the green band
-     visible between them (the current and next dots still scale up). */
-  .hud-rc .line-dot { width: 6px; height: 6px; border-width: 1px; }
+  .hud-rc .line-dot { --dot-limit: 6px; }
+  @supports not (width: 1cqi) {
+    .hud-rc .line-dot { width: 6px; height: 6px; border-width: 1px; }
+  }
   .hud-rc .hud-stations { order: 2; flex: 0 1 auto; gap: 3px; }
   /* The station just left: the diagram's yellow dot already says it. */
   .hud-rc .hud-station-now { display: none; }
@@ -1796,6 +1828,15 @@ html.cctv-legacy body.cctv-look .game-canvas {
   background: #162238; border: 1px solid #2c3b55; border-radius: 10px;
   color: #eff5ff; font-size: 14px; font-weight: 650;
   text-align: left; cursor: pointer;
+}
+.origin-list .origin-code { position: relative; flex-shrink: 0; }
+.origin-list small { word-break: keep-all; }
+.origin-list button > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.origin-list .origin-code i {
+  position: absolute; top: -8px; right: -5px;
+  min-width: 14px; border-radius: 50%; text-align: center;
+  font: bold 11px/14px system-ui, sans-serif;
+  color: #fff7da; background: #a53122;
 }
 .origin-list button[aria-pressed=true] { background: #c0ef66; border-color: #c0ef66; color: #14220a; }
 .origin-list button[aria-pressed=true] :is(small, .origin-code) { color: #263b12; }

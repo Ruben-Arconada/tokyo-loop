@@ -146,8 +146,9 @@ export const ja: Messages = {
   'rail.snow': '≤{kmh} km/h・レール凍結、かなり早めにブレーキ',
 
   // ——— Welcome screen ———
-  'start.tagline': '運転士になってミニチュアの日本を走り、全30駅のスタンプを集めよう。',
+  'start.tagline': '運転士になってミニチュアの日本を走り、47都道府県のスタンプを集めよう。',
   'start.board': '運転台に乗り込む',
+  'start.stamped': 'スタンプ取得済み',
   'start.departure': '出発駅を選択',
   'start.from': '出発駅',
   'start.next': '次の駅',
@@ -327,7 +328,7 @@ export const ja: Messages = {
   'team.marco.role': 'リードプログラマー',
   'team.marco.note': '12歳のとき QBasic で初めての鉄道シミュレーターを作り、それ以来ずっと作り続けています。',
   'team.yui.role': 'アート・世界観',
-  'team.yui.note': '環状線の30のホームすべてを、四季それぞれに撮影しました。',
+  'team.yui.note': '環状線の47のホームすべてを、四季それぞれに撮影しました。',
   'team.diego.role': 'サウンドデザイン',
   'team.diego.note': '各駅のオリジナル発車メロディーを、1987年製のアップライトピアノで作曲しています。',
   'team.haruto.role': '鉄道考証・鉄道史',

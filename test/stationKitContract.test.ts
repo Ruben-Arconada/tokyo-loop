@@ -112,7 +112,7 @@ const flatParams = () => makeStationKitParams(tokyoEntry({ lod0: () => {}, lod1:
 
 // ——— The table ———
 
-test('las 30 estaciones tienen arte, y la familia sale del distrito', () => {
+test('las 47 estaciones tienen arte, y la familia sale del distrito', () => {
   for (const [i, s] of STATIONS.entries()) {
     const art = stationArtAt(i)
     assert.equal(FAMILY_DISTRICT[art.family], s.theme.district, `${s.id}: familia ${art.family} en distrito ${s.theme.district}`)
@@ -123,17 +123,17 @@ test('las 30 estaciones tienen arte, y la familia sale del distrito', () => {
   assert.deepEqual(authored, ['susukino', 'nishiki', 'nara'])
 })
 
-test('terminal: 9 estaciones y 3 subvariantes; market: 6 de kit y 3 subvariantes', () => {
+test('terminal: 12 estaciones y 3 subvariantes; market: 11 de kit y 3 subvariantes', () => {
   const kitOf = (family: string) => STATIONS.filter((s) => STATION_ART[s.id].family === family && STATION_ART[s.id].shell === 'kit')
-  assert.equal(kitOf('terminal').length, 9)
+  assert.equal(kitOf('terminal').length, 12)
   assert.equal(new Set(kitOf('terminal').map((s) => STATION_ART[s.id].subvariant)).size, 3)
-  assert.equal(kitOf('market').length, 6)
+  assert.equal(kitOf('market').length, 11)
   assert.equal(new Set(kitOf('market').map((s) => STATION_ART[s.id].subvariant)).size, 3)
   assert.equal(STATION_ART.tokyo.family, 'terminal')
   assert.equal(STATION_ART.tokyo.subvariant, 1)
 })
 
-test('ninguna ventana de 3 paradas seguidas repite silueta, costura 29 → 0 incluida', () => {
+test('ninguna ventana de 3 paradas seguidas repite silueta, costura 46 → 0 incluida', () => {
   const order = STATIONS.map((s) => STATION_ART[s.id].silhouette)
   assert.deepEqual(silhouetteWindowRepeats(order), [])
 })
@@ -144,11 +144,11 @@ test('la regla de la ventana caza una repetición plantada, también a través d
   inside[6] = inside[5] // Kanazawa dressed as Kōyasan
   assert.deepEqual(silhouetteWindowRepeats(inside), [4, 5, 6])
   const seam = [...order]
-  seam[29] = seam[0] // Ginza dressed as Tokyo
-  assert.deepEqual(silhouetteWindowRepeats(seam), [28, 29])
+  seam[46] = seam[0]
+  assert.deepEqual(silhouetteWindowRepeats(seam), [45, 46])
   const twoApart = [...order]
-  twoApart[1] = twoApart[29] // Yokohama like Ginza: two apart, same window (29, 0, 1)
-  assert.deepEqual(silhouetteWindowRepeats(twoApart), [29])
+  twoApart[1] = twoApart[46]
+  assert.deepEqual(silhouetteWindowRepeats(twoApart), [46])
 })
 
 // ——— Discovery and plan ———
@@ -478,24 +478,24 @@ test('sustrato: lámparas, faroles y tira LED solo se mueven donde la ArtPass lo
 test('pools retirados: hoy cuentan lo legacy menos las estaciones con carcasa o sustrato', () => {
   const none = legacyPoolCounts(planStationKit([]))
   const quiet = STATIONS.filter((s) => s.theme.tier === 'quiet').length
-  assert.equal(none['platform-roof'], 30)
-  assert.equal(none['platform-columns'], 150)
+  assert.equal(none['platform-roof'], STATIONS.length)
+  assert.equal(none['platform-columns'], STATIONS.length * 5)
   assert.equal(none['platform-ridges'], quiet)
   assert.equal(none['platform-lantern-posts'], quiet * 2)
-  assert.equal(none['platform-windbreaks'], (30 - quiet) * 2)
+  assert.equal(none['platform-windbreaks'], (STATIONS.length - quiet) * 2)
   // Whatever this build ships — counted from the plan itself, so the test
   // holds with one family landed or with all six (when every pool is zero).
   const today = legacyPoolCounts(plan)
   const planned = STATIONS.filter((_, i) => plan[i])
   const plannedQuiet = planned.filter((s) => s.theme.tier === 'quiet').length
   assert.equal(planned.length, entries.length)
-  assert.equal(today['platform-roof'], 30 - planned.length)
+  assert.equal(today['platform-roof'], STATIONS.length - planned.length)
   assert.equal(today['platform-ridges'], quiet - plannedQuiet)
-  assert.equal(today['platform-windbreaks'], (30 - quiet - (planned.length - plannedQuiet)) * 2)
+  assert.equal(today['platform-windbreaks'], (STATIONS.length - quiet - (planned.length - plannedQuiet)) * 2)
   assert.deepEqual(Object.keys(LEGACY_POOL_LAYOUT).sort(), [...RETIRED_LEGACY_POOLS].sort())
 })
 
-test('pools retirados: con las 27 recetas y los 3 sustratos no queda NINGUNO (ni con cero instancias)', () => {
+test('pools retirados: con las 44 recetas y los 3 sustratos no queda NINGUNO (ni con cero instancias)', () => {
   // Every family file the other trains will write, planted as stubs: the
   // plan must then leave no station on the legacy platform.
   const stub: StationKitRecipe = { lod0: () => {}, lod1: () => {} }
@@ -506,7 +506,7 @@ test('pools retirados: con las 27 recetas y los 3 sustratos no queda NINGUNO (ni
     ),
   }))
   const full = planStationKit(stubModules, STATION_KIT_SUBSTRATES)
-  assert.equal(full.filter((e) => e).length, 30)
+  assert.equal(full.filter((e) => e).length, STATIONS.length)
   const counts = legacyPoolCounts(full)
   for (const name of RETIRED_LEGACY_POOLS) assert.equal(counts[name], 0, `${name} debe desaparecer`)
   // And the converse: one station short and its pools come back, sized for it alone.

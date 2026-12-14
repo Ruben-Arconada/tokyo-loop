@@ -37,6 +37,9 @@ if (!port) {
   process.exit(2)
 }
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+// The published bell predates the new stations. Re-render those same thirty
+// ids each time to calibrate the expanded line against the original baseline.
+const legacyIds = JSON.parse(readFileSync(`${root}/docs/rc/rc-0.2.4/jingles-render.json`, 'utf8')).legacy.map(row => row.station)
 const VOICES_FILE = `${root}/src/audio/jingleVoices.ts`
 
 /** The level the game plays a jingle at (JINGLE_VOLUME) and the legacy bell melody at. */
@@ -311,7 +314,7 @@ async function measureInPage(opts) {
 
   // ——— the reference ———
   const legacy = []
-  for (const id of stations) {
+  for (const id of opts.legacyIds) {
     const notes = getStationMelody(id)
     if (!notes.some((n) => n.freq)) {
       legacy.push({ station: id, silent: true })
@@ -566,7 +569,7 @@ try {
   await send('Runtime.enable')
   await evaluate(`${synthCode}\n;window.JL = JL; true`)
   report = await evaluate(
-    `(${measureInPage.toString()})(${JSON.stringify({ volume: VOLUME, calibrate: flag('--calibrate'), windowLu: WINDOW_LU, peakCeiling: PEAK_CEILING, soloCeiling: SOLO_CEILING })})`,
+    `(${measureInPage.toString()})(${JSON.stringify({ legacyIds, volume: VOLUME, calibrate: flag('--calibrate'), windowLu: WINDOW_LU, peakCeiling: PEAK_CEILING, soloCeiling: SOLO_CEILING })})`,
   )
 } catch (e) {
   console.error('measurement failed: ' + e.message)

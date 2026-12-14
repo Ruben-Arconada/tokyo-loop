@@ -16,7 +16,7 @@ import { STATIONS } from '../src/data/stations.ts'
 // nine trims, and nobody in the pipeline can listen. So it is MEASURED —
 // scripts/audio/measure-jingles.mjs renders every jingle in a muted headless
 // browser with the game's own synth and writes what it finds to
-// docs/rc/rc-0.2.4/jingles-render.json — and this test reads that file.
+// docs/rc/rc-0.5.0/jingles-render.json — and this test reads that file.
 //
 // Two things are pinned. The numbers: every station inside the loudness
 // window around the published bell melody, nothing over the peak ceiling, the
@@ -28,7 +28,7 @@ import { STATIONS } from '../src/data/stations.ts'
 // ————————————————————————————————————————————————————————————————
 
 const here = dirname(fileURLToPath(import.meta.url))
-const REPORT = 'docs/rc/rc-0.2.4/jingles-render.json'
+const REPORT = 'docs/rc/rc-0.5.0/jingles-render.json'
 const HOW = `measure again: node scripts/audio/measure-jingles.mjs <a free port> --strict --out ${REPORT}  (add --calibrate --write first if a voice changed)`
 
 interface Row {
@@ -255,8 +255,8 @@ test('the bell the levels are set against is the one the game plays: the engine 
 
 test('every station was measured, at the level the game plays it', () => {
   assert.deepEqual(
-    report.jingles.map((r) => r.station),
-    STATIONS.map((s) => s.id),
+    report.jingles.map((r) => r.station).sort(),
+    STATIONS.map((s) => s.placeId).sort(),
   )
   for (const row of report.jingles) {
     const jingle = stationJingle(row.station)!
@@ -268,7 +268,7 @@ test('every station was measured, at the level the game plays it', () => {
   assert.ok(readFileSync(join(here, '../src/audio/AudioEngine.ts'), 'utf8').includes('export const JINGLE_VOLUME = 0.4'))
 })
 
-test('no station is louder than its neighbour: all thirty within the window around the published melody', () => {
+test('no station is louder than its neighbour: all within the window around the published melody', () => {
   assert.deepEqual(report.window, { lu: WINDOW_LU, peakCeiling: PEAK_CEILING })
   for (const row of report.jingles) {
     assert.ok(Math.abs(row.offLu) <= WINDOW_LU, `${row.station} is ${row.offLu} LU from the reference (${report.reference.lufs} LUFS)`)

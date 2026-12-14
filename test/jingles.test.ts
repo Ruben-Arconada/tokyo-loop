@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { LEGACY_IDS } from './support/jingleCards.ts'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -39,7 +40,7 @@ import {
 } from './support/jingleDistance.ts'
 
 // ————————————————————————————————————————————————————————————————
-// The thirty station jingles: that each one is well formed, that it is the
+// The station jingles: that each one is well formed, that it is the
 // station's own, and — the reason this file exists — that no two of them can
 // be mistaken for each other.
 //
@@ -52,7 +53,7 @@ import {
 // ————————————————————————————————————————————————————————————————
 
 const here = dirname(fileURLToPath(import.meta.url))
-const IDS = STATIONS.map((s) => s.id)
+const IDS = STATIONS.map((s) => s.placeId)
 const JINGLES: Jingle[] = IDS.map((id) => stationJingle(id)!).filter(Boolean)
 const PROFILES = JINGLES.map(profileOf)
 const PAIRS = allPairs(PROFILES)
@@ -94,7 +95,7 @@ function assertNone(offenders: Pair[], what: string) {
 // ————————————————————————————————————————————————————————————————
 
 test('every station has a jingle of its own, and there is no jingle without a station', () => {
-  assert.equal(IDS.length, 30)
+  assert.equal(IDS.length, 47)
   for (const id of IDS) assert.ok(stationJingle(id), `${id} has no jingle`)
   assert.deepEqual(Object.keys(STATION_JINGLE_DEFS).sort(), [...IDS].sort())
   assert.equal(stationJingle('no-such-station'), null)
@@ -162,7 +163,7 @@ test('the tune stays inside the scale on its card (plus the chromatic notes it d
  * on purpose (a bell's ring, a music box running down). Declared, so that a
  * bass lost by accident is not waved through as one of them.
  */
-const BARE_ENDINGS = ['koyasan', 'takayama', 'otaru', 'kamakura']
+const BARE_ENDINGS = ['koyasan', 'takayama', 'kurashiki', 'kamakura']
 
 test('every jingle ends at home: the tune closes on the tonic, on a long note, over the tonic in the bass', () => {
   // On paper: written lengths, not how long a struck note really rings. A plucked bass struck half a
@@ -247,7 +248,7 @@ test('no two stations share their lead instrument', () => {
 })
 
 test('ratchet — as tunes alone (every jingle on one piano), no pair has drifted closer than the set was written', () => {
-  assert.equal(PAIRS.length, (30 * 29) / 2)
+  assert.equal(PAIRS.length, (IDS.length * (IDS.length - 1)) / 2)
   assertNone(PAIRS.filter((p) => p.whole.tune < MIN_TUNE), `closer than ${MIN_TUNE} as tunes`)
 })
 
@@ -269,7 +270,7 @@ test('the opening is judged by what the platform hears first: a late tune gives 
   // Today three tunes come in after something else has started; each is judged on that part's voice until the tune
   // arrives. (Karuizawa's bird and pad start together: the bird, on top, is what is followed.)
   const late = PROFILES.filter((p) => p.lead[0].start > LATE_LEAD_S).map((p) => [p.id, heardFirst(p).voice])
-  assert.deepEqual(Object.fromEntries(late), { koyasan: 'bonsho', arashiyama: 'clack', karuizawa: 'whistle' })
+  assert.deepEqual(Object.fromEntries(late), { koyasan: 'bonsho', utsunomiya: 'clack', karuizawa: 'whistle' })
   for (const p of PROFILES) {
     const heard = heardFirst(p)
     // The tune is always in the line, whole and last: the first part only fills the time before it.
@@ -327,7 +328,7 @@ test('the set is varied as a whole: metres, modes, tempi and families, not thirt
 // ————————————————————————————————————————————————————————————————
 
 test('the old melodies are measured in their own key: the root their generator picked, not their first note', () => {
-  for (const id of IDS) {
+  for (const id of LEGACY_IDS) {
     const notes = getStationMelody(id).filter((n) => n.freq)
     const root = legacyRootHz(id)
     if (notes.length === 0) {
@@ -347,7 +348,7 @@ test('the old drawn melodies FAIL this measure — what it catches is copies and
   // Every assertion here is blind to timbre. The old melodies all play on one bell with nothing under
   // it, so with the instrument counted every pair "opens alike" — that would be the bell failing, not
   // the tunes, and it is not leaned on.
-  const pairs = allPairs(legacyProfiles(IDS))
+  const pairs = allPairs(legacyProfiles(LEGACY_IDS))
   const tooClose = pairs.filter((p) => p.whole.tune < MIN_TUNE)
   const openAlike = pairs.filter((p) => p.opening.tune < MIN_OPENING_TUNE)
   // One pair in five as whole tunes and about one in four in its first two seconds — not one unlucky couple.
@@ -364,7 +365,7 @@ test('the old drawn melodies FAIL this measure — what it catches is copies and
 })
 
 test('the measure is not fooled by a disguise: a jingle in another key, a little faster, on another instrument is still that jingle', () => {
-  for (const jingle of [stationJingle('tokyo')!, stationJingle('kobe')!, stationJingle('fushimi-inari')!]) {
+  for (const jingle of [stationJingle('tokyo')!, stationJingle('kochi')!, stationJingle('motonosumi')!]) {
     const original = profileOf(jingle)
     const disguised: JingleProfile = {
       ...original,
@@ -587,7 +588,7 @@ test('the game asks the fuse, and falls back to the legacy melody rather than to
 /** FNV-1a over the legacy melodies as they are handed to the engine. */
 function legacyDigest(): string {
   let h = 0x811c9dc5
-  for (const id of IDS) {
+  for (const id of LEGACY_IDS) {
     for (const note of getStationMelody(id)) {
       const text = `${id}:${note.freq === null ? 'r' : Number.isNaN(note.freq) ? 'NaN' : note.freq.toFixed(3)}:${note.duration.toFixed(5)};`
       for (let i = 0; i < text.length; i++) {
@@ -603,7 +604,7 @@ function legacyDigest(): string {
 const LEGACY_SILENT = ['koyasan', 'takayama', 'kiyomizu', 'fukuoka', 'karuizawa', 'nagoya', 'fushimi-inari', 'dotonbori', 'yoshino', 'shizuoka', 'himeji']
 
 test('the legacy melodies are untouched — including the eleven stations they leave silent', () => {
-  const silent = IDS.filter((id) => getStationMelody(id).every((n) => !n.freq))
+  const silent = LEGACY_IDS.filter((id) => getStationMelody(id).every((n) => !n.freq))
   assert.deepEqual(silent, LEGACY_SILENT)
   // The A/B has to compare against what shipped, not against a repaired version of it.
   assert.equal(legacyDigest(), LEGACY_DIGEST)

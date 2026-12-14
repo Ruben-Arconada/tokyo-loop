@@ -10,7 +10,6 @@ import {
   OCC_TEX_W,
   OCC_WORDS,
   PARCEL,
-  RIBBON_EDGE,
   URBAN_SLOTS,
   occupancyBytes,
   occTexRow,
@@ -414,20 +413,32 @@ function ribbonLocator(host: THREE.Object3D): RibbonLocator | null {
     for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) if (dx * dx + dz * dz <= R * R) reach.add(keyOf(gx0 + dx, gz0 + dz))
   }
   const near = (x: number, z: number) => reach.has(keyOf(Math.floor(x / CELL), Math.floor(z / CELL)))
+  // Every footprint in a cell sees the same 5 × 5 neighbourhood. Collect
+  // its ring indices just once, preserving the old dx, dz, i order so ties
+  // at cell boundaries and the closing seam keep the same winner.
+  const neighbours = new Map<number, number[]>()
   const locate = (x: number, z: number) => {
     const gx = Math.floor(x / CELL)
     const gz = Math.floor(z / CELL)
+    const key = keyOf(gx, gz)
+    let candidates = neighbours.get(key)
+    if (!candidates) {
+      candidates = []
+      for (let dx = -2; dx <= 2; dx++) {
+        for (let dz = -2; dz <= 2; dz++) {
+          const bucket = grid.get(keyOf(gx + dx, gz + dz))
+          if (bucket) candidates.push(...bucket)
+        }
+      }
+      neighbours.set(key, candidates)
+    }
     let best = -1
     let bd = Infinity
-    for (let dx = -2; dx <= 2; dx++) {
-      for (let dz = -2; dz <= 2; dz++) {
-        for (const i of grid.get(keyOf(gx + dx, gz + dz)) ?? []) {
-          const d = (cx[i] - x) ** 2 + (cz[i] - z) ** 2
-          if (d < bd) {
-            bd = d
-            best = i
-          }
-        }
+    for (const i of candidates) {
+      const d = (cx[i] - x) ** 2 + (cz[i] - z) ** 2
+      if (d < bd) {
+        bd = d
+        best = i
       }
     }
     if (best < 0) return null
@@ -611,13 +622,11 @@ function occupancyFor(mat: THREE.Material, emb: boolean): Uint32Array {
       if (o.userData.semanticGroup === 'embankment') ribbon = o
     })
     const rl = ribbon ? ribbonLocator(ribbon) : null
-    const near = (x: number, z: number) => {
-      if (!rl) return false
-      if (!emb) return rl.near(x, z)
-      const ls = rl.locate(x, z)
-      return !!ls && Math.abs(ls[0]) <= RIBBON_EDGE + 2
-    }
-    const res = parcelOccupancy(footprintPoints(root, near), emb && rl ? rl.locate : undefined)
+    // The reach mask covers every cell in the 5 × 5 search. On the ribbon
+    // parcelOccupancy already checks the exact lateral limits, so project
+    // each point there only once instead of also projecting it in the walk.
+    const points = rl ? footprintPoints(root, rl.near) : []
+    const res = parcelOccupancy(points, emb && rl ? rl.locate : undefined)
     occ = res.occ
     // In every build: the probe's log has to say what this walk costs a phone at start-up.
     addBuildMs('parcels', performance.now() - t0)

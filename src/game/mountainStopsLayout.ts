@@ -19,7 +19,7 @@ const top = PLATFORM_GEOM.top
 /** Measured from the track axis in StationKit coordinates. A roof post
  * at +33 on JL14 moves the little lodge towards the arriving train. */
 function site(place: Place, z: number) {
-  const index = STATIONS.findIndex(s => s.id === place && s.placeId === place)
+  const index = STATIONS.findIndex(s => s.id === place)
   const cabin: Aabb = { min: [8.98, top, z - 3.76], max: [13.66, top + 3.95, z + 3.76] }
   const board: Aabb = { min: [10.47, top, -11.59], max: [13.57, top + 2.85, -8.97] }
   const entrance: Aabb = { min: [7.39, top, -30.29], max: [11.08, top + 3.1, -29.28] }

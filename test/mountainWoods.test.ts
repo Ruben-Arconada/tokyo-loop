@@ -5,10 +5,10 @@ import { Track } from '../src/game/Track.ts'
 import { WOODS, hillsAt, yoshinoRoofline } from '../src/game/mountainWoods.ts'
 import { STATIONS } from '../src/data/stations.ts'
 
-test('Yoshino keeps low roofs by the cherry walk without changing either neighbouring district', () => {
+test('Hirosaki keeps low roofs by the cherry walk without changing either neighbouring district', () => {
   const track = new Track()
   const roof = yoshinoRoofline(track)
-  const index = STATIONS.findIndex(s => s.placeId === 'yoshino')
+  const index = STATIONS.findIndex(s => s.placeId === 'hirosaki')
   const centre = track.markerFor(index).tFraction
   for (const other of [index - 1, index + 1]) assert.equal(roof(track.markerFor(other).tFraction, 54), 54)
   for (const metres of [-100, 0, 100]) {
@@ -20,9 +20,9 @@ test('Yoshino keeps low roofs by the cherry walk without changing either neighbo
   }
 })
 
-test('Yoshino screens the distant towers with two wooded spurs without blocking the track', () => {
+test('Hirosaki screens the distant towers with two wooded spurs without blocking the track', () => {
   const track = new Track()
-  const origin = track.markerFor(STATIONS.findIndex(s => s.placeId === 'yoshino')).tFraction
+  const origin = track.markerFor(STATIONS.findIndex(s => s.placeId === 'hirosaki')).tFraction
   const forward = track.tangentAt(origin)
   const right = new Vector3(-forward.z, 0, forward.x).normalize()
   const { geo, near } = hillsAt(track, 'yoshino', [])
@@ -56,7 +56,7 @@ test('each mountain ridge is clear of the orbit camera, finite and connected in 
     assert.ok(index.array.every((v) => v < p.count))
     assert.ok(Number.isFinite(geo.boundingSphere!.radius))
     for (const field of Object.values(geo.attributes)) assert.ok(field.array.every(Number.isFinite))
-    const marker = track.markerFor(STATIONS.findIndex((s) => s.placeId === place)).tFraction
+    const marker = track.markerFor(STATIONS.findIndex((s) => s.id === place)).tFraction
     const centre = track.pointAt(marker)
     for (let i = 0; i < p.count; i++) assert.ok(Math.hypot(p.getX(i) - centre.x, p.getZ(i) - centre.z) > 36)
     const paint = geo.getAttribute('color')

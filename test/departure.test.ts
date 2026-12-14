@@ -46,7 +46,7 @@ test('departure links and preferences follow the public place, including the ren
     assert.equal(departureIndex(''), i)
   }
   rememberDeparture(8)
-  assert.equal(saved.get(pref), 'uji')
+  assert.equal(saved.get(pref), 'ureshino')
   assert.equal(departureIndex('?from=nagoya'), 0)
   assert.equal(departureIndex('?from=tokyo'), 16)
   assert.equal(departureIndex('?from=nara'), 4)
@@ -73,8 +73,8 @@ test('a stale preference or blocked storage cannot prevent a departure', () => {
   assert.equal(departureIndex('?from=uji'), 8)
 })
 
-test('all 30 origins stay exactly on their mark until traction, even downhill at Shirakawa-go', () => {
-  assert.equal(STATIONS.length, 30)
+test('all 47 origins stay exactly on their mark until traction, even downhill at Gokayama', () => {
+  assert.equal(STATIONS.length, 47)
   for (const [origin, station] of STATIONS.entries()) {
     const events: string[] = []
     const train = new Train(track, {
@@ -167,7 +167,7 @@ test('the short first-leg announcement limit cannot follow the train after a mis
   assert.equal(calls.length, 3)
 })
 
-test('every departure starts on time and keeps the timetable across JL30 → JL01 → JL02', () => {
+test('every departure starts on time and keeps the timetable across JL47 → JL01 → JL02', () => {
   const schedule = new Schedule(track, maxSpeed)
   const margin = SCHEDULE_LEVELS.find(l => l.id === schedule.level)!.margin
   for (const [origin, station] of STATIONS.entries()) {
@@ -194,12 +194,12 @@ test('origin grid follows its current columns and leaves activation to the butto
   for (let k = 0; k < 4; k++) index = departureFocus(index, 4, 'ArrowDown')!
   assert.equal(index, 16)
   assert.equal(departureFocus(16, 2, 'ArrowUp'), 14)
-  assert.equal(departureFocus(27, 4, 'ArrowDown'), 29)
-  assert.equal(departureFocus(28, 4, 'ArrowDown'), 28)
+  assert.equal(departureFocus(43, 4, 'ArrowDown'), 46)
+  assert.equal(departureFocus(44, 4, 'ArrowDown'), 44)
   assert.equal(departureFocus(3, 4, 'ArrowUp'), 3)
   assert.equal(departureFocus(0, 4, 'ArrowLeft'), 0)
-  assert.equal(departureFocus(29, 2, 'ArrowRight'), 29)
+  assert.equal(departureFocus(46, 2, 'ArrowRight'), 46)
   assert.equal(departureFocus(16, 4, 'Home'), 0)
-  assert.equal(departureFocus(0, 4, 'End'), 29)
+  assert.equal(departureFocus(0, 4, 'End'), 46)
   for (const key of ['Enter', 'Tab', 'Escape', ' ']) assert.equal(departureFocus(3, 2, key), null)
 })

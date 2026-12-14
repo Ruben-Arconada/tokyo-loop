@@ -52,7 +52,9 @@ import { insidePlatformKeepOut } from '../src/game/tracksideClearance.ts'
 import { ART021_STATIONS } from '../src/game/art021Contract.ts'
 import { ART023_STATIONS } from '../src/game/art023Contract.ts'
 import { Track, groundHeightAt, mountainRoadPath, terrainRelief } from '../src/game/Track.ts'
-import { STATIONS } from '../src/data/stations.ts'
+import { COAST_SPAN, STATIONS } from '../src/data/stations.ts'
+import { quietJourneyBackdrop } from '../src/game/quietJourneyLayout.ts'
+import { NEON_SPAN } from '../src/game/neonAtlas.ts'
 import { planStationKit, type StationKitFamilyModule } from '../src/game/stationKitRecipe.ts'
 import { STATION_KIT_SUBSTRATES } from '../src/game/stationKitSubstrate.ts'
 import { ShellClearance, recordStationKit } from '../src/game/stationShells.ts'
@@ -227,6 +229,7 @@ function runs(): FabricLot[][] {
 test('tejido: hay tejido, dentro del tope del anillo, y es determinista', () => {
   assert.ok(lots.length >= 300, `${lots.length} lotes`)
   assert.ok(lots.length <= FABRIC.maxLots)
+  for (const l of lots) assert.ok(!quietJourneyBackdrop(track, l.t, l.offset, Math.hypot(l.width, l.depth) / 2), `lote ${l.index} interrumpe el bosque`)
   assert.ok(draws > lots.length, 'cada lote tira sus dados del flujo city-fabric')
   // Same seed, same stream position → the same plan, lot for lot.
   const again = fabricLots(track, world, mulberry32(0)) // a different stream gives a different plan…
@@ -309,7 +312,9 @@ test('tejido: ventana del neón, filas de casas y torres', () => {
   assert.equal(neon, 0, 'lotes dentro de la ventana del neón')
   // Scenery's house rows: no lot within a slot's reach on its side.
   const slots = houseSlotKeepOuts(track)
-  assert.equal(slots.length, 470, 'el anillo reparte 470 casas (13 tramos quiet × 34 + 12 mid × 8)')
+  assert.equal(slots.length, STATIONS.reduce((n, st) => n + HOUSE_ROWS.perTier[st.theme.tier], 0))
+  assert.equal(slots.length, 468, 'el anillo reparte 468 casas (20 tramos quiet × 18 + 18 mid × 6)')
+  assert.ok(slots.length <= 470, 'mismo presupuesto de casas en toda la línea ampliada')
   let house = 0
   for (const l of lots) {
     const fr = frameOf(l)
@@ -531,22 +536,23 @@ test('tejido: lo que se reescribe de Scenery sigue siendo lo de Scenery', () => 
   // coast and the house rows' formula are restated. Pinned to the source.
   assert.match(scenerySource, /return markerA \+ \(\(\(markerB - markerA \+ 1\) % 1\) \|\| 0\.02\) \* 0\.55/)
   assert.match(scenerySource, /const idx = STATIONS\.findIndex\(\(s\) => s\.id === 'uji'\)/)
-  assert.match(scenerySource, /export const COAST_SPAN = \{ from: 0\.775, to: 0\.955 \} as const/)
-  assert.deepEqual({ ...FABRIC_COAST }, { from: 0.775, to: 0.955 })
-  assert.match(scenerySource, /const HOUSES_PER_TIER: Record<ZoneTier, number> = \{ quiet: 34, mid: 8, urban: 0 \}/)
-  assert.deepEqual({ ...HOUSE_ROWS.perTier }, { quiet: 34, mid: 8, urban: 0 })
+  assert.match(scenerySource, /export \{ COAST_SPAN \}/)
+  assert.equal(FABRIC_COAST, COAST_SPAN)
+  assert.ok(COAST_SPAN.from > 0 && COAST_SPAN.to > COAST_SPAN.from && COAST_SPAN.to < 1)
+  assert.match(scenerySource, /const here = HOUSE_ROWS\.perTier\[station\.theme\.tier\]/)
+  assert.deepEqual({ ...HOUSE_ROWS.perTier }, { quiet: 18, mid: 6, urban: 0 })
   assert.match(scenerySource, /const t = markerA \+ span \* \(0\.18 \+ 0\.72 \* \(\(k \+ 0\.5\) \/ here\)\)/)
   assert.match(scenerySource, /const side = k % 2 === 0 \? 1 : -1/)
   assert.match(scenerySource, /const off = 16\.5 \+ this\.rngHouses\(\) \* 16/)
   assert.match(scenerySource, /const w = 5 \+ this\.rngHouses\(\) \* 3\.5/)
   assert.match(scenerySource, /const HOUSE_YAW_SLACK = 0\.7/)
-  assert.match(scenerySource, /const houseCount = 500/)
+  assert.match(scenerySource, /const houseCount = STATIONS\.reduce\(\(n, st\) => n \+ HOUSE_ROWS\.perTier\[st\.theme\.tier\], 0\)/)
   // The neon window is the spread of placeNeonSigns (neonAtlas.ts since D2-3 fused the
-  // banners; Scenery hands it its own signage stream): −0.3…+0.7 × 0.014 of the ring, 13…37 out.
+  // banners; Scenery hands it its own signage stream): −0.3…+0.7 × NEON_SPAN world units, 13…37 out.
   assert.match(scenerySource, /placeNeonSigns\(this\.track, this\.shells, this\.rngSignage, NEON_SIGNS\.length\)/)
-  assert.match(neonSource, /const t = marker\.tFraction \+ \(rng\(\) - 0\.3\) \* 0\.014/)
+  assert.match(neonSource, /const t = marker\.tFraction \+ \(rng\(\) - 0\.3\) \* NEON_SPAN \/ trackLen/)
   assert.match(neonSource, /const off = 13 \+ rng\(\) \* 24/)
-  assert.ok(FABRIC.neon.from <= -0.3 * 0.014 * L && FABRIC.neon.to >= 0.7 * 0.014 * L)
+  assert.ok(FABRIC.neon.from <= -0.3 * NEON_SPAN && FABRIC.neon.to >= 0.7 * NEON_SPAN)
   assert.equal(Math.abs(crossingT - fabricCrossingT(track)), 0)
 })
 

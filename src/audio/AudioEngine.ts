@@ -17,6 +17,8 @@ import { buildLampHum } from './lampHum.ts'
 import { CrossingMix, buildCrossingBell } from './crossingSound.ts'
 import { PassingTrain, buildPassingMotor, passingInRange } from './passingTrain.ts'
 import type { RailContact } from '../game/trainRide.ts'
+import type { StationMarker } from '../game/Track.ts'
+import { QuietSound, QUIET_TAIL_S } from './quietSound.ts'
 
 export type Timbre = 'bell' | 'chime' | 'attention' | 'retro'
 
@@ -222,6 +224,7 @@ export class AudioEngine {
   /** Bumped on every start/abort so stale callbacks from an old sequence die quietly. */
   private announceEpoch = 0
   private ambNextAt = 0
+  private readonly woods = new QuietSound()
   private paBedGain: GainNode | null = null
   /** The brake cylinders' air: one hiss that runs for the whole session and is only ever turned up and down. */
   private brakeAirGain: GainNode | null = null
@@ -979,6 +982,10 @@ export class AudioEngine {
     this.streetUrbanity = urbanity01
   }
 
+  setQuietJourney(marker: StationMarker, viewT: number, length: number) {
+    this.woods.position(marker, viewT, length)
+  }
+
   /** The street bed's last target gain (0 while silent or under `?street=off`). */
   get streetLevel(): number {
     return this.streetTarget
@@ -992,7 +999,7 @@ export class AudioEngine {
    */
   private updateStreet(t: number, speed01: number, duckMul: number) {
     if (!this.streetLayer) return
-    const target = streetGainFor(this.streetUrbanity, speed01, this.tunnelFactor, duckMul)
+    const target = streetGainFor(this.streetUrbanity, speed01, this.tunnelFactor, duckMul) * (1 - this.woods.depth)
     if (!this.streetGain) {
       if (target <= 0) return
       const ctx = this.ctx!
@@ -1572,15 +1579,25 @@ export class AudioEngine {
    */
   private updateTimeAmbience(t: number, hour: number, speed01: number, duckMul: number) {
     if (t < this.ambNextAt) return
+    const rainMute = Math.max(0.25, 1 - this.rainLevel * 1.2)
+    if (this.woods.depth > 0) {
+      // Keep winter nights hushed. The PA, rain and tunnel are still in
+      // charge, but don't lose the nearby insects at cruising speed.
+      const night = (hour >= 19.5 || hour < 4.5) && this.season !== 'winter'
+      const gain = (1 - 0.45 * speed01) * duckMul * rainMute * (1 - this.tunnelFactor)
+      const gap = this.woods.play(this.ctx!, this.natureBus!, this.noiseBuffer!, t, gain, night)
+      if (gap) {
+        this.holdTail(t + QUIET_TAIL_S)
+        this.ambNextAt = t + gap
+        return
+      }
+    }
     const still = 1 - Math.min(1, speed01 * 0.85)
     const vol = still * duckMul * (1 - 0.9 * this.tunnelFactor)
     if (vol < 0.15) {
       this.ambNextAt = t + 1.2
       return
     }
-    // Rain pushes the small voices into the distance — floored, not muted:
-    // insects under rain sound far away, they don't cease to exist.
-    const rainMute = Math.max(0.25, 1 - this.rainLevel * 1.2)
     // The seasonal chorus: winter is hushed (dawn birds only), spring is
     // birdsong (a cicada in April would be as impossible as October sakura,
     // and without the director's licence), summer howls with cicadas,

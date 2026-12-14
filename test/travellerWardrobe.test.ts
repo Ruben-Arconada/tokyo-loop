@@ -4,7 +4,7 @@ import test from 'node:test'
 import * as THREE from 'three'
 import { mulberry32 } from '../src/game/Rng.ts'
 import { CLOTH_INK, travellerFabric } from '../src/game/travellerArt.ts'
-import { BACK, CHAT, REST, TRAVELLER_SHEET } from '../src/game/travellerPoses.ts'
+import { BACK, CHAT, REST, TRAVELLER_SHEET, travellerRow } from '../src/game/travellerPoses.ts'
 import type { Neighbour } from '../src/game/Passengers.ts'
 import { installRecordingDocument } from './support/recordingCanvas.ts'
 
@@ -22,7 +22,7 @@ installRecordingDocument()
 ;(globalThis as { window?: unknown }).window = { location: { search: '' } }
 const { Track } = await import('../src/game/Track.ts')
 const { Passengers } = await import('../src/game/Passengers.ts')
-const { StreetLife } = await import('../src/game/streetLife.ts')
+const { StreetLife, streetCapacity } = await import('../src/game/streetLife.ts')
 const track = new Track()
 
 function cast(capacity: number) {
@@ -96,23 +96,29 @@ test('ropa · 64 colores de abrigo reproducidos en RGB lineal, sin teñir la pie
 })
 
 test('calle · la misma persona conserva su retrato al girarse, acelerarse y empezar a llover', () => {
-  const { p, attrs } = cast(0)
-  // A short quiet path ending in town. The first walker speeds up to give
+  const { p, attrs, total } = cast(0)
+  // A short quiet path ending in town. A walker speeds up to give
   // way to a school file, which used to be able to change their portrait.
+  const capacity = streetCapacity(true, true)
+  const first = total - capacity
+  // The slot determines the portrait and moves when platforms are added.
+  const slot = Array.from({ length: capacity }, (_, i) => i).find((i) =>
+    travellerRow(3, first + i, 1, 0, true) === 13 && travellerRow(3, first + i, 1.5) === 14)
+  assert.ok(slot !== undefined)
   const street = Object.create(StreetLife.prototype)
   Object.assign(street, {
-    spots: { quiet: [1, 0], runStart: [0] }, kind: [0], run: [0], pos: [0],
-    teacher: [0], look: [0], chat: [0], gait: [0], writes: { reseeded: false },
-    worldSpeedOf: () => street.pos[0] ? 1.5 : 1,
+    spots: { quiet: [1, 0], runStart: [0] }, kind: { [slot]: 0 }, run: { [slot]: 0 }, pos: { [slot]: 0 },
+    teacher: { [slot]: 0 }, look: { [slot]: 0 }, chat: { [slot]: 0 }, gait: { [slot]: 0 }, writes: { reseeded: false },
+    worldSpeedOf: () => street.pos[slot] ? 1.5 : 1,
   })
-  const k = 30 * 18 + 10 + 30
+  const k = first + slot
   const state = p as unknown as { dressStreet: (s: typeof street) => void }
   attrs.aData.setXYZ(k, 3, 0, 0)
   attrs.aMisc.setXY(k, 1, 1)
   state.dressStreet(street)
   assert.equal(attrs.aDrawing.getY(k), 13)
-  street.pos[0] = 1
-  street.look[0] = 1
+  street.pos[slot] = 1
+  street.look[slot] = 1
   p.setWet(true)
   state.dressStreet(street)
   assert.equal(attrs.aDrawing.getY(k), 13)

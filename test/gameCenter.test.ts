@@ -100,21 +100,21 @@ test('invalid saved marks are ignored and a full device can still finish a sessi
   assert.equal(run.bestCm, 300)
 })
 
-test('the five local awards include old services and require 30 different perfect seals', () => {
+test('the five local awards include old services and require 47 different perfect seals', () => {
   memory()
   const book = new Passport()
   const run = new PrecisionService()
   const awards = (b = book) => gameCenterResults(b, run).awards
-  for (let i=1;i<=30;i++) {
-    book.record(i % 30, i===1 ? 'good' : 'perfect')
+  for (let i=1;i<=47;i++) {
+    book.record(i % 47, i===1 ? 'good' : 'perfect')
     if (i===3) assert.deepEqual(awards(), ['service3'])
     if (i===5) assert.deepEqual(awards(), ['service3','service5'])
     if (i===10) assert.deepEqual(awards(), ['service3','service5','service10'])
   }
   assert.deepEqual(awards(new Passport()), ['service3','service5','service10','collector'])
-  assert.equal(perfectStops(book), 29)
+  assert.equal(perfectStops(book), 46)
   book.record(1, 'perfect')
-  assert.equal(perfectStops(book), 30)
+  assert.equal(perfectStops(book), 47)
   run.start(0, 'normal', 'dry')
   complete(run)
   assert.deepEqual(gameCenterResults(new Passport(), run), {

@@ -39,6 +39,8 @@ export interface SectorizeOptions {
   sectors: number
   /** Pools smaller than this are left alone — splitting them costs more in draw calls than it saves. */
   minInstances?: number
+  /** Optional allow-list for immutable pools, independent of the tester switch. */
+  only?: ReadonlySet<string>
   /**
    * Pools whose instances all sit within this radius are LOCAL already, so
    * culling handles them and cutting them up would only add draw calls.
@@ -134,6 +136,10 @@ export function sectorizeWorld(scene: THREE.Scene, opts: SectorizeOptions): Sect
 
   for (const mesh of pools) {
     const group = (mesh.userData.semanticGroup as string | undefined) ?? ''
+    if (opts.only && !opts.only.has(group)) {
+      report.meshesAfter++
+      continue
+    }
     const n = mesh.count
 
     if (mesh.userData.dynamic) {

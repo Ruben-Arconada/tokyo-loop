@@ -36,8 +36,8 @@ test('title tour on the real track includes the JL 302 and both tunnel mouths wi
   })
   const other = new PassingService(new PassingLine(track))
   const ids = CHECK_ROUTE.map(leg => STATIONS[leg.station].placeId)
-  assert.deepEqual(ids, ['himeji', 'hiroshima', 'shinsekai', 'shinsekai', 'yoshino', 'otaru'])
-  assert.deepEqual(CHECK_ROUTE.filter(leg => leg.exterior).map(leg => STATIONS[leg.station].placeId), ['shinsekai'])
+  assert.deepEqual(ids, ['himeji', 'hiroshima', 'beppu', 'beppu', 'hirosaki', 'kurashiki'])
+  assert.deepEqual(CHECK_ROUTE.filter(leg => leg.exterior).map(leg => STATIONS[leg.station].placeId), ['beppu'])
   let met = false
   let seconds = 0
   for (const leg of CHECK_ROUTE) {
@@ -60,7 +60,7 @@ test('title tour on the real track includes the JL 302 and both tunnel mouths wi
       if (cover() === 1) inside = true
     }
     assert.equal(cover(), 0)
-    assert.equal(inside, STATIONS[leg.station].placeId === 'shinsekai')
+    assert.equal(inside, STATIONS[leg.station].placeId === 'beppu')
     assert.ok(train.distanceToTarget > 0)
   }
   assert.ok(met)

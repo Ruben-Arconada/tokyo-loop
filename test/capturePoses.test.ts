@@ -111,8 +111,8 @@ test('una estación se puede nombrar como la escribiría cualquiera', () => {
   assert.equal(stationIndexOf('Dōtonbori'), STATIONS.findIndex((s) => s.id === 'dotonbori'))
   assert.equal(stationIndexOf('Fushimi Inari'), STATIONS.findIndex((s) => s.id === 'fushimi-inari'))
   assert.equal(stationIndexOf('shirakawa go'), STATIONS.findIndex((s) => s.id === 'shirakawa-go'))
-  for (const bad of ['', 'osaka', 'JL31', 'JL0', '30', '-1']) assert.equal(stationIndexOf(bad), -1, bad)
-  assert.equal(stationIndexOf(30), -1)
+  for (const bad of ['', 'osaka', 'JL48', 'JL0', '47', '-1']) assert.equal(stationIndexOf(bad), -1, bad)
+  assert.equal(stationIndexOf(47), -1)
   assert.equal(stationIndexOf(1.5), -1)
 })
 

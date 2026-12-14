@@ -1,6 +1,7 @@
 // Explicit `.ts` imports: test/ridgeLayout.test.ts runs this under node's own
 // runner (Scenery cannot load there).
 import * as THREE from 'three'
+import { stationFraction, spanKm, COAST_SPAN } from '../data/stations.ts'
 import { BASE_GROUND_Y, terrainRelief, trenchPortalOffset, type Track } from './Track.ts'
 
 // ————————————————————————————————————————————————————————————————
@@ -34,9 +35,9 @@ export const fujiRadiusAt = (h01: number) => Math.max(0.001, Math.pow(1 - h01, 1
 /** Arcs of the ring the far range leaves open (loop fractions). */
 export const RANGE_GAPS = Object.freeze({
   /** The bay: the horizon stays open for the sea. */
-  bay: [0.7, 0.95] as const,
+  bay: [COAST_SPAN.from - spanKm(2.9), COAST_SPAN.to] as const,
   /** The hill: the mountain road's own range lives here. */
-  hill: [0.19, 0.31] as const,
+  hill: [stationFraction('kiyomizu') - spanKm(3), stationFraction('kiyomizu') + spanKm(1.63)] as const,
 })
 
 const inGap = (tt: number) => (tt > RANGE_GAPS.bay[0] && tt < RANGE_GAPS.bay[1]) || (tt > RANGE_GAPS.hill[0] && tt < RANGE_GAPS.hill[1])
@@ -72,8 +73,7 @@ export function legacyRangePeaks(track: RangeTrack, rngTerrain: () => number): R
   for (let c = 0; c < CLUSTERS; c++) {
     const t = c / CLUSTERS + (rngTerrain() - 0.5) * 0.04
     const tt = ((t % 1) + 1) % 1
-    if (tt > 0.7 && tt < 0.95) continue // bay arc: keep the horizon open for the sea
-    if (tt > 0.19 && tt < 0.31) continue // hill arc: the road's own range lives here
+    if (inGap(tt)) continue
     const p = track.pointAt(tt)
     dir.set(p.x, 0, p.z).normalize()
     const peaksHere = 2 + Math.floor(rngTerrain() * 2)
@@ -693,10 +693,11 @@ export function ridgeCorners(f: RidgeFootprint): [number, number][] {
 }
 
 /** Viewpoints along the line the rules are checked from: every ~25 u, at the cab eye. */
-export function lineViewpoints(track: RangeTrack, step = 0.002): THREE.Vector3[] {
+export function lineViewpoints(track: RangeTrack, step = 25 / track.getLength()): THREE.Vector3[] {
   const out: THREE.Vector3[] = []
-  for (let t = 0; t < 1; t += step) {
-    const p = track.pointAt(t)
+  const count = Math.ceil(1 / step)
+  for (let i = 0; i < count; i++) {
+    const p = track.pointAt(i / count)
     out.push(new THREE.Vector3(p.x, p.y + RIDGE_EYE, p.z))
   }
   return out
@@ -716,7 +717,7 @@ function footprintDistance(f: RidgeFootprint, v: { x: number; z: number }): numb
   const across = -dx * f.az + dz * f.ax
   const ea = Math.max(0, Math.abs(along) - f.length / 2)
   const ec = Math.max(0, Math.abs(across) - f.depth / 2)
-  return Math.hypot(ea, ec)
+  return Math.sqrt(ea * ea + ec * ec)
 }
 
 /** The ridge's crest elevation from `v` (radians) — the crest taken at its nearest point, which over-states it. */
@@ -724,41 +725,58 @@ export function ridgeElevation(f: RidgeFootprint, v: THREE.Vector3): number {
   return Math.atan2(f.topY - v.y, Math.max(1, footprintDistance(f, v)))
 }
 
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+const frameCos = Math.cos(FUJI_FRAME_HALF)
+const footR = fujiRadiusAt((0 - FUJI.baseY) / FUJI.h)
 
-/** Whether any part of the ridge lies within FUJI_FRAME_HALF of Fuji's bearing from `v`: the two can be in one frame. */
-export function sharesFrameWithFuji(f: RidgeFootprint, v: { x: number; z: number }): boolean {
-  const bF = Math.atan2(FUJI.z - v.z, FUJI.x - v.x)
-  for (const [x, z] of [...ridgeCorners(f), [f.cx, f.cz] as [number, number]]) {
-    if (Math.abs(wrap(Math.atan2(z - v.z, x - v.x) - bF)) < FUJI_FRAME_HALF) return true
-  }
+function fujiView(v: { x: number; z: number }) {
+  const fx = FUJI.x - v.x
+  const fz = FUJI.z - v.z
+  const distance = Math.hypot(fx, fz)
+  return { v, fx, fz, distance, half: Math.asin(Math.min(1, footR / distance)), frame: distance * frameCos }
+}
+
+type FujiView = ReturnType<typeof fujiView>
+
+// Equivalent to a bearing within ±FUJI_FRAME_HALF. Avoid trigonometry and
+// temporary arrays in the inner loop (every viewpoint × every footprint).
+function inFrame(x: number, z: number, eye: FujiView): boolean {
+  const dx = x - eye.v.x
+  const dz = z - eye.v.z
+  return dx * eye.fx + dz * eye.fz > eye.frame * Math.sqrt(dx * dx + dz * dz)
+}
+
+function sharesFrame(f: RidgeFootprint, corners: [number, number][], eye: FujiView): boolean {
+  if (inFrame(f.cx, f.cz, eye)) return true
+  for (const [x, z] of corners) if (inFrame(x, z, eye)) return true
   return false
 }
 
-/**
- * Whether the ridge stands between `v` and Fuji: nearer than Fuji's foot and
- * overlapping the bearing span Fuji's foot covers from there. The ridge's
- * crest is always above the plain, so ANY overlap hides some of the mountain.
- */
-export function ridgeHidesFuji(f: RidgeFootprint, v: THREE.Vector3): boolean {
-  const dF = Math.hypot(FUJI.x - v.x, FUJI.z - v.z)
-  const footR = fujiRadiusAt((0 - FUJI.baseY) / FUJI.h)
-  // Anything nearer than Fuji's axis on a shared bearing is either in front
-  // of its flank or standing inside its skirt (FUJI_CLEAR keeps it out of there).
-  if (footprintDistance(f, v) >= dF) return false
-  const bF = Math.atan2(FUJI.z - v.z, FUJI.x - v.x)
-  const halfF = Math.asin(Math.min(1, footR / dF))
+/** Whether any part of the ridge lies within FUJI_FRAME_HALF of Fuji's bearing from `v`: the two can be in one frame. */
+export function sharesFrameWithFuji(f: RidgeFootprint, v: { x: number; z: number }): boolean {
+  return sharesFrame(f, ridgeCorners(f), fujiView(v))
+}
+
+function crossesFujiBearing(corners: [number, number][], eye: FujiView): boolean {
   let lo = Infinity
   let hi = -Infinity
-  for (const [x, z] of ridgeCorners(f)) {
-    const b = wrap(Math.atan2(z - v.z, x - v.x) - bF)
+  for (const [x, z] of corners) {
+    const dx = x - eye.v.x
+    const dz = z - eye.v.z
+    // Signed bearing of the corner relative to Fuji in [−π, π].
+    const b = Math.atan2(eye.fx * dz - eye.fz * dx, eye.fx * dx + eye.fz * dz)
     lo = Math.min(lo, b)
     hi = Math.max(hi, b)
   }
   // A span wider than π straddles the bearing straight AWAY from Fuji (the
   // corners wrapped from +π to −π): the ridge is behind the viewer.
   if (hi - lo > Math.PI) return false
-  return hi > -halfF && lo < halfF
+  return hi > -eye.half && lo < eye.half
+}
+
+/** Any overlap nearer than Fuji's axis hides part of the mountain. */
+export function ridgeHidesFuji(f: RidgeFootprint, v: THREE.Vector3): boolean {
+  const eye = fujiView(v)
+  return footprintDistance(f, v) < eye.distance && crossesFujiBearing(ridgeCorners(f), eye)
 }
 
 /** No ridge within this of Fuji's foot (plan distance from its axis): the lathe's skirt is 1,559 u wide at the plain. */
@@ -803,7 +821,7 @@ export interface RidgeLayout {
   instances: RangeInstance[]
   footprints: RidgeFootprint[]
   /** Ridges rolled and then not planted, by reason. */
-  dropped: { gap: number; fuji: number }
+  dropped: { gap: number; fuji: number; skyline: number }
 }
 
 /**
@@ -816,9 +834,14 @@ export interface RidgeLayout {
 export function layoutRidge(track: RangeTrack, rngRidge: () => number, viewpoints = lineViewpoints(track)): RidgeLayout {
   const instances: RangeInstance[] = []
   const footprints: RidgeFootprint[] = []
-  const dropped = { gap: 0, fuji: 0 }
+  const dropped = { gap: 0, fuji: 0, skyline: 0 }
   const dummy = new THREE.Object3D()
-  const fujiTan = viewpoints.map((v) => ({ v, e: fujiElevation(v) }))
+  const eyes = viewpoints.map((v) => ({ ...fujiView(v), v, slope: Math.tan(FUJI_SHARE * fujiElevation(v)) }))
+  // The return line bends back behind the original loop: the closest point
+  // of the track can be on a different leg than the ridge's own anchor.
+  // Reserve half a sample interval for points between survey positions.
+  const pad = track.getLength() / (2 * viewpoints.length) + 1
+  const skySlope = Math.tan(Math.asin(RIDGE_SKY_TOP))
   RIDGE_LAYERS.forEach((layer, li) => {
     // Anchors over the whole ring, enough that `count` fall outside the two
     // gaps; the gaps throw theirs away after the dice.
@@ -862,23 +885,46 @@ export function layoutRidge(track: RangeTrack, rngRidge: () => number, viewpoint
       const ax = Math.cos(yaw)
       const az = Math.sin(yaw)
       const fp: RidgeFootprint = { cx, cz, ax, az, length, depth, baseY: 0, topY: 0, layer: li }
-      // Seated on the lowest ground under it (terrain relief, far from the line), skirt buried.
-      let ground = Infinity
-      for (const [x, z] of [...ridgeCorners(fp), [cx, cz] as [number, number]]) ground = Math.min(ground, terrainRelief(x, z, out))
-      const groundY = BASE_GROUND_Y + ground
-      fp.baseY = groundY - RIDGE_BURY
-      // Wanted height, then Fuji's ceiling from every point of the line.
-      let top = groundY + wanted
-      for (const { v, e } of fujiTan) {
-        if (!sharesFrameWithFuji(fp, v)) continue
-        const d = Math.max(1, footprintDistance(fp, v))
-        top = Math.min(top, v.y + d * Math.tan(FUJI_SHARE * e) - 0.5)
-      }
-      fp.topY = top
-      if (ridgeOnFuji(fp) || viewpoints.some((v) => ridgeHidesFuji(fp, v))) {
+      if (ridgeOnFuji(fp)) {
         dropped.fuji++
         continue
       }
+      const corners = ridgeCorners(fp)
+      let ceiling = Infinity
+      let nearest = Infinity
+      let nearestT = tt
+      let rejection: 'skyline' | 'fuji' | 'gap' | null = null
+      for (let i = 0; i < eyes.length; i++) {
+        const eye = eyes[i]
+        const d = footprintDistance(fp, eye.v)
+        if (d < SKYLINE_REACH + pad) {
+          rejection = 'skyline'
+          break
+        }
+        if (d < eye.distance && crossesFujiBearing(corners, eye)) {
+          rejection = 'fuji'
+          break
+        }
+        const sq = (cx - eye.v.x) ** 2 + (cz - eye.v.z) ** 2
+        if (sq < nearest) {
+          nearest = sq
+          nearestT = i / eyes.length
+        }
+        const slope = sharesFrame(fp, corners, eye) ? Math.min(skySlope, eye.slope) : skySlope
+        ceiling = Math.min(ceiling, eye.v.y + (d - pad) * slope - 0.5)
+      }
+      if (!rejection && inGap(nearestT)) rejection = 'gap'
+      if (rejection) {
+        dropped[rejection]++
+        continue
+      }
+      // Seated on the lowest ground under it (terrain relief, far from the line), skirt buried.
+      let ground = terrainRelief(cx, cz, out)
+      for (const [x, z] of corners) ground = Math.min(ground, terrainRelief(x, z, out))
+      const groundY = BASE_GROUND_Y + ground
+      fp.baseY = groundY - RIDGE_BURY
+      const top = Math.min(groundY + wanted, ceiling)
+      fp.topY = top
       // The geometry's crest is at y = 1 in one section only: scale so that section is the top.
       dummy.position.set(cx, fp.baseY, cz)
       dummy.rotation.set(0, -yaw, 0)

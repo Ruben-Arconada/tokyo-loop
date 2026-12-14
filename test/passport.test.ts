@@ -24,7 +24,7 @@ afterEach(() => {
   else delete (globalThis as { localStorage?: unknown }).localStorage
 })
 
-test('a fresh book has no stamp for the departure platform; all 30 arrivals survive a reload', () => {
+test('a fresh book has no stamp for the departure platform; all 47 arrivals survive a reload', () => {
   const saved = memory()
   const book = new Passport()
   assert.equal(book.count, 0)
@@ -36,12 +36,12 @@ test('a fresh book has no stamp for the departure platform; all 30 arrivals surv
     assert.equal(book.record(i % STATIONS.length, 'good').improved, true)
     assert.equal(book.count, i)
   }
-  assert.equal(book.count, 30)
+  assert.equal(book.count, STATIONS.length)
   assert.match(PASSPORT_KEY, /^yamanote-/)
   assert.deepEqual([...saved.keys()], [PASSPORT_KEY])
   const reopened = new Passport()
   for (const { placeId } of STATIONS) assert.equal(reopened.best(placeId), 'good', placeId)
-  assert.equal(reopened.count, 30)
+  assert.equal(reopened.count, STATIONS.length)
 })
 
 test('each station keeps its best grade, without touching the score or rewriting on a tie', () => {
@@ -165,12 +165,12 @@ test('two sessions preserve the best grade from each when taking turns', () => {
   assert.equal(book.firstService, false)
 })
 
-test('one continuous service reaches Nishiki, Koyasan and Shirakawa-go with no reset or repeated toast', () => {
+test('one continuous service reaches Nishiki, Koyasan and Gokayama with no reset or repeated toast', () => {
   memory()
   const book = new Passport()
   assert.equal(STATIONS[5].id, 'koyasan')
   assert.equal(STATIONS[10].id, 'shirakawa-go')
-  assert.deepEqual([3, 5, 10].map(i => STATIONS[i].placeId), ['nishiki', 'koyasan', 'shirakawa-go'])
+  assert.deepEqual([3, 5, 10].map(i => STATIONS[i].placeId), ['nishiki', 'koyasan', 'gokayama'])
   for (let i = 1; i <= 10; i++) {
     assert.equal(book.record(i, 'good').firstService, i === 3)
     assert.equal(book.latestMilestone, [3, 5, 10].includes(i) ? i : 0)
@@ -208,6 +208,7 @@ test('interrupted runs retain the award but cannot extend it until a new full se
 })
 
 const originalRoute = ['yokohama', 'susukino', 'nishiki', 'nara', 'koyasan', 'kanazawa', 'takayama', 'uji', 'kiyomizu', 'shirakawa-go']
+const previousRoute = ['himeji', ...originalRoute.slice(1)]
 const currentRoute = STATIONS.slice(1, 11).map(s => s.placeId)
 const routeStamps = (route: string[]) => Object.fromEntries(route.map(id => [id, 'good']))
 
@@ -218,24 +219,26 @@ test('stamps follow the city through renumbering and never transfer to a differe
   assert.equal(book.best(STATIONS[1].placeId), undefined)
   assert.equal(book.best(STATIONS[24].placeId), undefined)
   assert.equal(book.best(STATIONS[27].placeId), 'perfect')
-  assert.equal(book.best(STATIONS[28].placeId), 'good')
+  assert.equal(book.best(STATIONS[28].placeId), undefined)
+  assert.equal(book.best('yokohama'), 'good')
+  assert.deepEqual(book.archive.map(s => s.placeId), ['yokohama'])
   assert.equal(book.record(STATIONS.findIndex(s => s.placeId === 'tokyo'), 'good').improved, false)
   assert.equal(book.record(0, 'good').improved, true)
   assert.equal(book.record(1, 'perfect').improved, true)
   assert.deepEqual(JSON.parse(saved.get(PASSPORT_KEY)!).stamps, {
     tokyo: 'perfect', nagoya: 'good', yokohama: 'good', kamakura: 'perfect', himeji: 'perfect',
   })
-  assert.equal(new Passport().count, 5)
+  assert.equal(new Passport().count, 4)
 })
 
-test('both route orders retain only earned milestones, including the oldest three-stop books', () => {
-  for (const route of [originalRoute, currentRoute]) {
+test('all three routes retain only earned milestones, including the oldest three-stop books', () => {
+  for (const route of [originalRoute, previousRoute, currentRoute]) {
     for (const milestone of [undefined, 3, 5, 10]) {
       const n = milestone ?? 3
       memory(JSON.stringify({ stamps: routeStamps(route.slice(0, n)), firstService: true, milestone }))
       const book = new Passport()
       assert.equal(book.bestMilestone, n)
-      assert.equal(book.count, n)
+      assert.equal(book.count + book.archive.length, n)
       assert.equal(book.progress, n === 10 ? 10 : 0)
       assert.equal(book.latestMilestone, 0)
       book.record(0, 'ok') // Re-save with another medal, then resume on the new route.
@@ -250,7 +253,7 @@ test('both route orders retain only earned milestones, including the oldest thre
 })
 
 test('a service needs its own saved evidence, not loose stamps combined across game sessions', () => {
-  for (const route of [originalRoute, currentRoute]) {
+  for (const route of [originalRoute, previousRoute, currentRoute]) {
     const saved = memory(JSON.stringify({ stamps: routeStamps(route), firstService: false, milestone: 10 }))
     const book = new Passport()
     assert.equal(book.bestMilestone, 0)
@@ -266,4 +269,21 @@ test('a service needs its own saved evidence, not loose stamps combined across g
       assert.equal(new Passport().bestMilestone, 0)
     }
   }
+})
+
+test('a full 30-stop book retains the original 30 seals alongside an independent 47-stop collection', () => {
+  const old = 'nagoya himeji susukino nishiki nara koyasan kanazawa takayama uji kiyomizu shirakawa-go arashiyama fukuoka karuizawa hiroshima chukagai tokyo sendai fushimi-inari dotonbori shinsekai yoshino shizuoka kawasaki kobe enoshima otaru kamakura yokohama ginza'.split(' ')
+  memory(JSON.stringify({ stamps: routeStamps(old), milestone: 10, firstService: true }))
+  const book = new Passport()
+  assert.equal(book.bestMilestone, 10)
+  assert.equal(book.count, 16)
+  assert.equal(book.archive.length, 14)
+  for (const [i, s] of STATIONS.entries()) {
+    if (!old.includes(s.placeId)) assert.equal(book.best(s.placeId), undefined)
+    book.record(i, 'perfect')
+  }
+  const reloaded = new Passport()
+  assert.equal(reloaded.count, 47)
+  assert.equal(reloaded.archive.length, 14)
+  for (const s of reloaded.archive) assert.equal(reloaded.best(s.placeId), 'good')
 })

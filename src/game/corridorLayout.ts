@@ -1,7 +1,7 @@
 // Explicit `.ts` on the runtime imports: test/vegContract.test.ts loads this
 // module under node's own runner, which will not guess an extension. No three
 // and no DOM here — Trackside.ts wraps these numbers in meshes.
-import { STATIONS } from '../data/stations.ts'
+import { STATIONS, TOTAL_LOOP_KM } from '../data/stations.ts'
 import { PLATFORM_GEOM } from './platformGeom.ts'
 
 // ————————————————————————————————————————————————————————————————
@@ -47,7 +47,7 @@ export type CorridorSide = 1 | -1
  */
 export const CORRIDOR = Object.freeze({
   /** Chunks round the ring — one fused mesh each, so culling and the draw-distance cut can drop them. */
-  chunks: 32,
+  chunks: Math.round(TOTAL_LOOP_KM / 1.2), // ~395 world units per mesh regardless of route length.
   /** Longest ribbon segment. 20 units on the tightest bend (R ≈ 1100) sags 4.5 cm from the arc. */
   segmentMax: 20,
   fence: {
@@ -346,9 +346,9 @@ export interface HectoPost {
 }
 
 /**
- * The 距離標: one every 100 WORLD units of arc length, counted from the Tokyo
+ * The 距離標: one every 100 WORLD units of arc length, counted from the origin
  * marker. Not the nominal kilometres of `distanceToNextKm` (the ring is
- * ≈12.7 km of units against a nominal sum about a third of that): a post
+ * ≈19.5 km in world units against a nominal 59.3 km): a post
  * that reads 100 must stand 100 units from the last one, or it lies about
  * speed — which is the only thing it is for.
  */
@@ -398,26 +398,40 @@ export function digitSegments(digit: string): readonly ('a' | 'b' | 'c' | 'd' | 
 }
 
 /**
- * How many consecutive chunks a camera can have in view at once, given the
- * longest it keeps a chunk (`cutMax`, plus the sphere `pad` the test grants
- * every sample). Everything kept lies on a stretch of track no longer than
- * `cutMax + 2·pad` (pad behind the camera plane, cut + pad ahead), and a
- * stretch of length ℓ touches at most ⌈ℓ / chunk⌉ + 1 chunks.
+ * The budget for one straight stretch of track: pad behind the camera plane,
+ * cut + pad ahead. A stretch of length ℓ touches at most ⌈ℓ / chunk⌉ + 1
+ * chunks. On bends and parallel legs we enforce that same bound explicitly.
  */
 export function chunksInViewBound(cutMax: number, pad: number, chunkLength: number): number {
   return Math.ceil((cutMax + 2 * pad) / chunkLength) + 1
 }
 
-/** The worst sum of `window` consecutive entries round a ring — the triangles a camera can have in view at once. */
-export function worstWindowSum(values: readonly number[], window: number): number {
-  const n = values.length
-  if (n === 0) return 0
-  const w = Math.min(window, n)
-  let best = 0
-  for (let i = 0; i < n; i++) {
-    let sum = 0
-    for (let k = 0; k < w; k++) sum += values[(i + k) % n]
-    best = Math.max(best, sum)
+/** The largest possible sum across ANY set of chunks, including facing bends. Build time only. */
+export function worstChunkSum(values: readonly number[], count: number): number {
+  return [...values].sort((a, b) => b - a).slice(0, count).reduce((sum, n) => sum + n, 0)
+}
+
+/** Nearest visible sample first, with a ~9% distance advantage at the centre of the frame. */
+export function corridorScore(distanceSq: number, depth: number): number {
+  return distanceSq - 0.17 * Math.max(0, depth) ** 2
+}
+
+/**
+ * Facing bends can put a second, distant leg in the same frustum. Keep the
+ * best scores, with index order breaking ties. Infinity means invisible.
+ * The caller only takes this path when more than `limit` meshes survive the
+ * usual cull. No sorting or scratch allocations on the frame loop.
+ */
+export function trimCorridorView(scores: Float64Array, limit: number): void {
+  for (;;) {
+    let count = 0
+    let last = -1
+    for (let i = 0; i < scores.length; i++) {
+      if (scores[i] === Infinity) continue
+      count++
+      if (last < 0 || scores[i] >= scores[last]) last = i
+    }
+    if (count <= limit || last < 0) return
+    scores[last] = Infinity
   }
-  return best
 }

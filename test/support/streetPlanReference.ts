@@ -2,7 +2,8 @@
 // stored once per box (rc/npc-plan-coste). test/streetLife.test.ts holds today's to these: the same plan field by
 // field and the same answers from the grid, on worlds with a grid, boards, crossings, ground and bicycles. Frozen code,
 // today's numbers (the constants and the small helpers are imported, unchanged): if the plan's rules change on
-// purpose, this is changed with them.
+// purpose, this is changed with them. 0.5.0 bounds the board sightline
+// by the street population radius so distant return bends stay populated.
 import * as THREE from 'three'
 import { STATIONS } from '../../src/data/stations.ts'
 import { groundHeightAt } from '../../src/game/Track.ts'
@@ -84,6 +85,7 @@ export function inBoardSightlineRef(boards: readonly { x: number; y: number; z: 
   for (const bd of boards) {
     const dx = x - bd.x
     const dz = z - bd.y
+    if (Math.hypot(dx, dz) > STREET.radius + Math.max(...B.eyes) + r) continue
     const a = dx * bd.z + dz * bd.w
     const l = dx * bd.w - dz * bd.z
     if (l + r < B.lateral - half) continue
@@ -245,9 +247,10 @@ export function planStreetSpotsRef(track: StreetTrack, world: StreetWorld, rng: 
           close()
           continue
         }
-        // The quiet path (lane 0 of a quiet step) is its own walkway: a run does not carry on into a street's lane.
+        // Each quiet lane ends at the district boundary. Otherwise the rural run's jitter carries on
+        // into town and moves or removes urban spots when quiet paths are enabled.
         const path = li === 0 && quietStep[k] === 1
-        if (li === 0 && open >= 0 && k > 0 && quietStep[k - 1] !== quietStep[k]) close()
+        if (open >= 0 && k > 0 && quietStep[k - 1] !== quietStep[k]) close()
         // A run takes its lane offset once, at its first spot: a walker does not weave.
         if (open < 0) jitter = (jRoll - 0.5) * 2 * STREET.laneJitter
         const fence = side > 0 ? CORRIDOR.fence.right : -CORRIDOR.fence.left

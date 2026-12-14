@@ -524,7 +524,7 @@ function wireSideFronts(): ReturnType<typeof sodeFacadeFronts> {
   for (const id of SODE_ZONES) {
     const s = STATIONS.findIndex((st) => st.id === id)
     const m = track.markerFor(s).tFraction
-    for (let d = 420; d >= 120; d -= 14) {
+    for (let d = 580; d >= -580; d -= 14) {
       const t = m - d / L
       track.pointAt(t, p)
       track.tangentAt(t, tg)
@@ -664,12 +664,18 @@ test('A5-N ningún 袖看板 dentro de un balcón de su lote: el plan real, con 
     const balconies = fabricBalconies(lots, track, lines, familiesOn)
     assert.ok(balconies.length > 0)
     const inside = (list: readonly (typeof signs)[number][]) => list.filter((s) => s.kind === 'lot' && balconies.some((b) => signInBalcony(s, b))).length
-    const r = placeSodeSigns(track, lots, worldStream('neon-sode'), { stops, boards, balconies }, fronts)
-    assert.equal(inside(r.signs), 0, `facadefam ${familiesOn ? 'on' : 'off'}`)
-    // The same plan without the balconies: the review found signs inside them (Shinsekai; every loud lot with the families off).
-    const blind = placeSodeSigns(track, lots, worldStream('neon-sode'), { stops, boards }, fronts)
-    bitten += inside(blind.signs)
-    if (inside(blind.signs) > 0) assert.ok(r.refused.balcony > 0)
+    // Challenge exactly the same balconies with the production dice and a
+    // second set of placements. Any collision in the blind pass must be
+    // caught with the gate on, irrespective of how lots were indexed.
+    for (let k = -1; k < 8; k++) {
+      const stream = () => k < 0 ? worldStream('neon-sode') : armDice(k)
+      const r = placeSodeSigns(track, lots, stream(), { stops, boards, balconies }, fronts)
+      assert.equal(inside(r.signs), 0, `facadefam ${familiesOn ? 'on' : 'off'}, dados ${k}`)
+      const blind = placeSodeSigns(track, lots, stream(), { stops, boards }, fronts)
+      const hits = inside(blind.signs)
+      bitten += hits
+      if (hits > 0) assert.ok(r.refused.balcony > 0)
+    }
   }
   assert.ok(bitten > 0, 'sin los balcones, algún letrero quedaba dentro de uno')
   // Game hands it the balconies cityFabric built (the same fuses), asked for the sign lots only and with NEITHER

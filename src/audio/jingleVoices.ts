@@ -264,6 +264,120 @@ export const JINGLE_VOICES = {
     family: 'synth', envelope: 'struck', attack: 0.001, decay: 0.45, level: 1.05,
     ops: [wave('square', 1, 1)],
   },
+  // ── The extended line ────────────────────────────────────────────────────
+  /** Felted upright. A pair of strings slightly apart, the hammer vanishing first. */
+  felt: {
+    family: 'keys', envelope: 'struck', attack: 0.011, decay: 2.65, level: 1.008,
+    ops: [wave('triangle', 1, 0.64), sine(1, 0.48, { detune: -4 }), sine(2.005, 0.23, { decay: 0.55 }), sine(3.018, 0.09, { decay: 0.2 })],
+  },
+  /** A hollow wooden slit drum. The smallest cavity rings higher on the attack. */
+  slitDrum: {
+    family: 'mallet', envelope: 'struck', attack: 0.003, decay: 0.62, level: 1.26,
+    ops: [sine(1, 1), sine(3.72, 0.32, { decay: 0.38 }), sine(6.51, 0.18, { decay: 0.15 })],
+    bend: { cents: 41, time: 0.025 },
+    noise: { gain: 0.12, decay: 0.018, hz: 1600, q: 1.4 },
+  },
+  /** Three strings on a skin resonator, a soft snap before the nasal tone. */
+  sanshin: {
+    family: 'pluck', envelope: 'struck', attack: 0.003, decay: 0.82, level: 2.247,
+    ops: [wave('sawtooth', 1, 0.76), sine(2, 0.31, { decay: 0.76 })],
+    filter: { type: 'lowpass', from: 6, to: 2.2, time: 0.18, q: -1 },
+    noise: { gain: 0.13, decay: 0.018, hz: 3100, q: 1.2 },
+    bend: { cents: -32, time: 0.04 },
+  },
+  /** A little pipe organ, an octave stop and a quiet mutation. */
+  positive: {
+    family: 'keys', envelope: 'held', attack: 0.073, decay: 0.22, level: 0.563,
+    ops: [sine(1, 0.81), sine(2, 0.33, { detune: 4 }), sine(3, 0.16)],
+    tremolo: { hz: 4.2, depth: 0.09 },
+  },
+  /** Tin harmonica, tuned reed and the tremolo of cupped hands. */
+  harmonica: {
+    family: 'reed', envelope: 'held', attack: 0.027, decay: 0.12, level: 1.04,
+    ops: [wave('square', 1, 0.37), wave('sawtooth', 1, 0.47, { detune: -7 })],
+    filter: { type: 'lowpass', from: 4.5, to: 3.2, time: 0.12, q: -1.5 },
+    tremolo: { hz: 4.7, depth: 0.32 },
+    bend: { cents: -38, time: 0.065 },
+  },
+  /** A wooden toy upright. Short tines, bright crooked octave. */
+  toyPiano: {
+    family: 'keys', envelope: 'struck', attack: 0.002, decay: 0.87, level: 0.869,
+    ops: [sine(1, 0.85), sine(2.032, 0.44, { decay: 0.69 }), sine(4.7, 0.19, { decay: 0.31 })],
+    noise: { gain: 0.13, decay: 0.024, hz: 1050, q: 0.88 },
+  },
+  /** Alto sax. Soft reed bark, pitched breath and a narrow vibrato. */
+  sax: {
+    family: 'reed', envelope: 'held', attack: 0.061, decay: 0.11, level: 1.073,
+    ops: [wave('sawtooth', 1, 0.68), sine(2, 0.34)],
+    filter: { type: 'lowpass', from: 6.1, to: 3.7, time: 0.09, q: -0.5 },
+    noise: { gain: 0.065, decay: 0, hz: 2200, q: 0.74 },
+    vibrato: { hz: 5.2, cents: 11 },
+    bend: { cents: -26, time: 0.08 },
+  },
+  /** A warm eighties string machine, its octave brought up through a sweep. */
+  strings: {
+    family: 'synth', envelope: 'held', attack: 0.14, decay: 0.38, level: 0.996,
+    ops: [wave('sawtooth', 1, 0.52, { detune: -7 }), wave('sawtooth', 1, 0.43, { detune: 7 }), wave('triangle', 2, 0.19)],
+    filter: { type: 'lowpass', from: 1.7, to: 4.4, time: 0.32, q: -2 },
+  },
+  /** Soft alto humming. A broad vowel around the first harmonics. */
+  hum: {
+    family: 'pad', envelope: 'held', attack: 0.12, decay: 0.25, level: 0.559,
+    ops: [sine(1, 0.79), sine(2, 0.31), sine(3, 0.23, { detune: -3 })],
+    vibrato: { hz: 4, cents: 8 },
+    bend: { cents: -17, time: 0.14 },
+  },
+  /** Nambu iron wind chime, with its narrow inharmonic glint and a long tail. */
+  furin: {
+    family: 'bell', envelope: 'struck', attack: 0.003, decay: 3.17, level: 0.898,
+    ops: [sine(1, 0.84), sine(2.89, 0.33, { decay: 0.34 }), sine(4.35, 0.14, { decay: 0.18 })],
+    tremolo: { hz: 3.2, depth: 0.16 },
+  },
+  /** A resonant steel tongue, strong octave over the tap. */
+  tongue: {
+    family: 'mallet', envelope: 'struck', attack: 0.009, decay: 1.75, level: 0.884,
+    ops: [sine(1, 1), sine(2.012, 0.41, { decay: 0.66 }), sine(3.01, 0.18, { decay: 0.67 })],
+    bend: { cents: -16, time: 0.032 },
+  },
+  /** A simple reed keyboard. Lightly nasal, almost no attack. */
+  melodica: {
+    family: 'reed', envelope: 'held', attack: 0.016, decay: 0.063, level: 1.09,
+    ops: [wave('sawtooth', 1, 0.68), wave('triangle', 2, 0.29)],
+    filter: { type: 'lowpass', from: 1.8, to: 4.2, time: 0.042, q: 1.4 },
+  },
+  /** Muted viola. Long up-bow with a little rosin and a low, slow shimmer. */
+  viola: {
+    family: 'bowed', envelope: 'held', attack: 0.102, decay: 0.27, level: 1.084,
+    ops: [wave('sawtooth', 1, 0.65), wave('triangle', 1, 0.27, { detune: -4 })],
+    filter: { type: 'lowpass', from: 1.5, to: 2.9, time: 0.2, q: -2 },
+    noise: { gain: 0.04, decay: 0, hz: 1800, q: 0.9 },
+    vibrato: { hz: 4.2, cents: 8 },
+  },
+  /** Pan pipes. More air than the other flutes, pitch falling into place. */
+  pipes: {
+    family: 'blown', envelope: 'held', attack: 0.041, decay: 0.16, level: 0.529,
+    ops: [sine(1, 0.89), sine(3, 0.19)],
+    noise: { gain: 0.24, decay: 0, hz: 3.1, q: 0.72, tracks: true },
+    bend: { cents: 31, time: 0.06 },
+  },
+  /** Mandolin in unison pairs. The pick catches the two strings together. */
+  mandolin: {
+    family: 'pluck', envelope: 'struck', attack: 0.002, decay: 1.17, level: 1.271,
+    ops: [wave('triangle', 1, 0.61), wave('sawtooth', 1, 0.46, { detune: 8 }), sine(3, 0.21, { decay: 0.39 })],
+    filter: { type: 'lowpass', from: 8.3, to: 2.8, time: 0.18, q: -2.2 },
+  },
+  /** A stopped horn call. Round first, then the narrow brass edge. */
+  horn: {
+    family: 'blown', envelope: 'held', attack: 0.08, decay: 0.16, level: 0.56,
+    ops: [wave('triangle', 1, 0.77), wave('sawtooth', 1, 0.41), sine(2, 0.18)],
+    filter: { type: 'lowpass', from: 1.35, to: 3.1, time: 0.115, q: 0.5 },
+    bend: { cents: -19, time: 0.04 },
+  },
+  /** FM raindrops on enamel, a bright transient over a deep round tail. */
+  enamel: {
+    family: 'synth', envelope: 'struck', attack: 0.003, decay: 1.55, level: 0.659,
+    ops: [sine(1, 1, { fm: { ratio: 2, index: 1.1, decay: 0.18 } }), sine(4.04, 0.15, { decay: 0.32 })],
+  },
   // ── What sits underneath ─────────────────────────────────────────────────
   /** Bass: a round plucked low string with enough overtone to survive a phone speaker. */
   bass: {

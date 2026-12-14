@@ -1029,6 +1029,12 @@ function boardSees(bd: { x: number; y: number; z: number; w: number }, x: number
   const halfH = BOARD_HALF_H
   const dx = x - bd.x
   const dz = z - bd.y
+  // The infinite projection cone can reach an entire remote bend. Its
+  // pedestrians cannot exist in a driver's view of this board: live slots
+  // are bounded by STREET.radius around the eye. Include the furthest eye
+  // and a body on the boundary before rejecting a distant candidate.
+  const limit = STREET.radius + BOARD_EYE_MAX + r
+  if (dx * dx + dz * dz > limit * limit) return false
   const a = dx * bd.z + dz * bd.w
   const l = dx * bd.w - dz * bd.z
   if (l + r < B.lateral - half) return false
@@ -1055,6 +1061,8 @@ export function boardMayMeet(bd: { x: number; y: number; z: number; w: number },
   const c = B.lateral - BOARD_HALF_W
   const dx = x - bd.x
   const dz = z - bd.y
+  const limit = STREET.radius + BOARD_EYE_MAX + r + reach + 1
+  if (dx * dx + dz * dz > limit * limit) return false
   const a = dx * bd.z + dz * bd.w
   const l = dx * bd.w - dz * bd.z
   const lMax = l + reach + r
@@ -1255,9 +1263,10 @@ export function planStreetSpots(track: StreetTrack, world: StreetWorld, rng: () 
           close()
           continue
         }
-        // The quiet path (lane 0 of a quiet step) is its own walkway: a run does not carry on into a street's lane.
+        // Each quiet lane ends at the district boundary. Otherwise the rural run's jitter carries on
+        // into town and moves or removes urban spots when quiet paths are enabled.
         const path = li === 0 && quietStep[k] === 1
-        if (li === 0 && open >= 0 && k > 0 && quietStep[k - 1] !== quietStep[k]) close()
+        if (open >= 0 && k > 0 && quietStep[k - 1] !== quietStep[k]) close()
         // A run takes its lane offset once, at its first spot: a walker does not weave.
         if (open < 0) jitter = (jRoll - 0.5) * 2 * STREET.laneJitter
         const fence = side > 0 ? CORRIDOR.fence.right : -CORRIDOR.fence.left
@@ -3128,7 +3137,12 @@ export class StreetLife {
     // A quiet zone's path (STREET_QUIET): a village's pace and its few people, by the hour.
     const sp = this.spots
     const eb = sp.count > 0 ? Math.min(sp.buckets - 1, Math.floor((((f.eyeT % 1) + 1) % 1) * sp.buckets)) : -1
+    // With short approaches (Otsu and Naruto) a cut can still be in the country
+    // while the first city pavement fills the cab view. Start its daytime
+    // population two buckets early, before a visible arrival would be barred.
+    // The usual spill limit keeps the crowd off the quiet lanes behind it.
     this.quietEye = this.lifeOn && eb >= 0 && sp.bucketQuiet[eb] === 1
+      && (quietNight(f.hour ?? 12) || sp.bucketQuiet[(eb + 2) % sp.buckets] === 1)
     this.eyeZone = eb >= 0 ? sp.bucketZone[eb] : -1
     if (this.quietEye) {
       this.urbanity = 0
@@ -3799,7 +3813,14 @@ export class StreetLife {
     if (run < 0) return false
     const len = s.runLength[run]
     const gap = SCHOOL.gap / STREET.pitch
-    const n = Math.min(SCHOOL.gatherMax, SCHOOL.fileMin + Math.floor(r() * (SCHOOL.gatherMax - SCHOOL.fileMin + 1)), 1 + Math.floor((len - 1) / gap))
+    let n = Math.min(SCHOOL.gatherMax, SCHOOL.fileMin + Math.floor(r() * (SCHOOL.gatherMax - SCHOOL.fileMin + 1)), 1 + Math.floor((len - 1) / gap))
+    // A linked group needs room both to cross and to walk afterwards.
+    // The destination may fit a file of three but not one of five.
+    const dest = s.linkRun?.[run] ?? -1
+    if (dest >= 0) {
+      const room = this.kHi[dest] - this.kLo[dest] + 1
+      while (n >= SCHOOL.fileMin && fileRunMin(n) > room) n--
+    }
     if (n < SCHOOL.fileMin || (this.quietEye && this.kidsLive + n > STREET_QUIET.kids)) return false
     if (this.freeSlots(n) < n) return false
     const p0 = (len - 1 - (n - 1) * gap) * r()

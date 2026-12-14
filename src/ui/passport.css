@@ -243,3 +243,6 @@
 .pp-game-center button:first-of-type { background: var(--ink); color: var(--paper); }
 .pp-game-center button:disabled { opacity: .65; }
 .pp-game-center [role="status"]:not(:empty) { margin-top: 6px; }
+.pp-prefecture { font-size: 11px; line-height: 1.25; color: #53665b; margin: 0 0 5px; }
+.pp-archive { margin-top: 20px; border-top: 2px solid #465e51; }
+.pp-archive summary { cursor: pointer; font: 700 15px/1.4 var(--serif); padding-block: 14px; }

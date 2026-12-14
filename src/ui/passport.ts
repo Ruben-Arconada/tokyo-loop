@@ -1,5 +1,5 @@
 import { STATION_SEALS } from '../data/stationSeals'
-import { STATIONS, type StationDef } from '../data/stations'
+import { LEGACY_STAMPS, STATIONS, type StationDef } from '../data/stations'
 import { MILESTONES, passport, type Medal } from '../game/passport'
 import { gameCenterBridge, gameCenterResults, perfectStops, precisionService } from '../game/gameCenter'
 import { getLocale, t, type Locale } from '../i18n'
@@ -72,7 +72,7 @@ const FRONTISPIECE = `
   <path d="M52 67H120 M124 67H184" stroke="#e76a40" stroke-width="3"/>
 </svg>`
 
-function seal(station: StationDef, index: number, copy: BookText): string {
+function seal(station: StationDef | typeof LEGACY_STAMPS[number], index: number, copy: BookText): string {
   const { ink, path } = STATION_SEALS[station.placeId]
   const grade = passport.best(station.placeId)
   const stars = grade === 'perfect' ? '★★★' : grade === 'good' ? '★★' : grade === 'ok' ? '★' : ''
@@ -84,6 +84,7 @@ function seal(station: StationDef, index: number, copy: BookText): string {
       <span class="pp-code">${code}</span>
     </div>
     <strong class="pp-place" lang="en">${station.nameEn}</strong>
+    ${'prefecture' in station ? `<span class="pp-prefecture">${getLocale() === 'ja' ? station.prefectureJa : station.prefecture}</span>` : ''}
     <span class="pp-grade"><span aria-hidden="true">${stars}</span>${copy[grade ?? 'blank']}</span>
   </li>`
 }
@@ -173,6 +174,8 @@ function addGameCenter(el: HTMLElement) {
 export function createPassport(close: () => void): HTMLDivElement {
   const copy = COPY[getLocale()]
   const el = document.createElement('div')
+  const archive = passport.archive
+  const souvenir = { es: 'Recuerdos de la primera línea', en: 'Memories of the original line', ja: '旧路線の思い出' }[getLocale()]
   el.className = 'overlay passport-overlay'
   el.innerHTML = `
     <div class="pp-book" role="dialog" aria-modal="true" aria-labelledby="pp-title">
@@ -197,6 +200,8 @@ export function createPassport(close: () => void): HTMLDivElement {
         ${service(copy)}
         ${precisionCard()}
         <ol class="pp-stamps" role="list">${STATIONS.map((st, i) => seal(st, i, copy)).join('')}</ol>
+        ${archive.length ? `<details class="pp-archive"><summary>${souvenir} · ${archive.length}</summary>
+          <ol class="pp-stamps" role="list">${archive.map(st => seal(st, st.index, copy)).join('')}</ol></details>` : ''}
       </div>
     </div>`
   el.querySelector('button')!.addEventListener('click', close)

@@ -581,37 +581,31 @@ test('A5-F6 · balcones del plan alto real: ninguno entre la cámara orbital y e
   const solidOf = (b: (typeof bal)[number]) => ({ x: b.x, z: b.z, w: b.depth, d: b.width, yaw: b.yaw, y0: b.y0, y1: b.y0 + b.height })
   // Every balcony, gate or not: the starting view sees the whole train past it.
   for (const b of bal) assert.equal(orbitBlocksTrain(track, b.lot.t * L, solidOf(b)), false, `el balcón del lote ${b.lot.index} tapa el tren`)
-  // On the camera flank the lot with its balcony keeps the frame's cap: one of
-  // the two upper bounds of their union (the sum of the shares, or the lot
-  // grown by BALCONY_DEPTH as one box) is under it.
-  for (const b of bal) {
+  // The two upper bounds for the combined footprint (sum of projected
+  // shares and one expanded box) are independent of the balcony verdict.
+  const share = (b: (typeof bal)[number]) => {
     const l = b.lot
-    if (l.side !== FABRIC_TALL.cameraSide) continue
+    if (l.side !== FABRIC_TALL.cameraSide) return 0
     const toward = (track.pointAt(l.t).x - l.x) * Math.cos(l.yaw) + (track.pointAt(l.t).z - l.z) * -Math.sin(l.yaw) >= 0 ? 1 : -1
     const k = (toward * BALCONY_DEPTH) / 2
     const grown = { x: l.x + Math.cos(l.yaw) * k, z: l.z - Math.sin(l.yaw) * k, w: l.depth + BALCONY_DEPTH, d: l.width, yaw: l.yaw, y0: l.groundY - FABRIC.sink, y1: l.groundY + l.height }
     const lotSolid = { x: l.x, z: l.z, w: l.depth, d: l.width, yaw: l.yaw, y0: l.groundY - FABRIC.sink, y1: l.groundY + l.height }
     const sum = orbitForegroundShare(track, l.t * L, lotSolid) + orbitForegroundShare(track, l.t * L, solidOf(b))
-    assert.ok(Math.min(sum, orbitForegroundShare(track, l.t * L, grown)) <= ORBIT_FRAME.foreground, `lote ${l.index} con su balcón`)
+    return Math.min(sum, orbitForegroundShare(track, l.t * L, grown))
   }
-  // Without the gate (the same lots, the same dice): exactly the four the
-  // review found are refused — lots 41, 44, 45 of zone 17 and 158 of
-  // Yokohama, whose balconies hide the train from the starting view. Their
-  // lots stand. Lot 35 (its lot 0.0451 of the frame, its balcony 0.0000)
-  // keeps its balcony: the union is under the cap.
+  for (const b of bal) assert.ok(share(b) <= ORBIT_FRAME.foreground, `lote ${b.lot.index} con su balcón`)
   const ungated = fabricBalconies(lots, track, lines, true, true, false)
   const kept = new Set(bal.map((b) => b.lot.index))
-  assert.deepEqual(ungated.filter((b) => !kept.has(b.lot.index)).map((b) => b.lot.index), [41, 44, 45, 158])
-  for (const i of [41, 44, 45, 158]) {
-    const lot = lots.find((l) => l.index === i)
-    assert.ok(lot && lot.row === 1, `el lote ${i} sigue en pie`)
-    const b = ungated.find((u) => u.lot.index === i)
-    assert.ok(b, `el lote ${i} tendría balcón sin el control`)
-    assert.equal(orbitBlocksTrain(track, lot!.t * L, solidOf(b!)), true, `el balcón del lote ${i} tapa el tren`)
-    // ...and the gate refuses it for that, place's own orbitBlocksTrain, not for the frame's share.
-    assert.equal(balconyOrbitVerdict(b!, track, true), 'orbit', `lote ${i}`)
+  let hidden = 0
+  for (const b of ungated) {
+    const blocked = orbitBlocksTrain(track, b.lot.t * L, solidOf(b))
+    const expected = blocked ? 'orbit' : share(b) > ORBIT_FRAME.foreground ? 'foreground' : null
+    if (blocked) hidden++
+    assert.ok(lots.includes(b.lot) && b.lot.row === 1)
+    assert.equal(balconyOrbitVerdict(b, track, true), expected, `lote ${b.lot.index}`)
+    assert.equal(kept.has(b.lot.index), expected === null, `lote ${b.lot.index}`)
   }
-  assert.ok(kept.has(35), 'el lote 35 conserva su balcón')
+  assert.ok(hidden >= 4, `sin el control, ${hidden} balcones taparían el tren`)
   // The second meeting's front (`?fabrictall=off`): the outside view's test of its lots, orbitBlocks.
   const d2bal = fabricBalconies(d2.lots, track, lines, true, false)
   for (const b of d2bal) assert.equal(orbitBlocks(track, b.lot.t * L, solidOf(b)), false, `reunión 2: balcón del lote ${b.lot.index}`)

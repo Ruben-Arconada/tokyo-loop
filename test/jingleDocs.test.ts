@@ -21,7 +21,7 @@ import { JINGLE_IDEAS, jingleCardsMarkdown, jingleDistancesMarkdown, jingleMeasu
 
 const here = dirname(fileURLToPath(import.meta.url))
 const DOC = join(here, '../docs/JINGLES.md')
-const REPORT = join(here, '../docs/rc/rc-0.2.4/jingles-render.json')
+const REPORT = join(here, '../docs/rc/rc-0.5.0/jingles-render.json')
 const UPDATE = process.env.UPDATE_JINGLE_DOCS === '1'
 
 function block(text: string, name: string): { body: string; replace: (body: string) => string } {
@@ -48,7 +48,7 @@ function check(name: string, generated: string) {
 
 test('every station has an idea written down, and no idea is for a station that does not exist', () => {
   const places = STATIONS.map((s) => s.placeId).sort()
-  assert.equal(places.length, 30)
+  assert.equal(places.length, 47)
   assert.deepEqual(places, Object.keys(JINGLE_IDEAS).sort())
   assert.deepEqual(places, Object.keys(STATION_JINGLE_DEFS).sort())
   for (const [id, idea] of Object.entries(JINGLE_IDEAS)) assert.ok(idea.length > 30 && idea.length < 220, `${id}: ${idea.length} characters`)

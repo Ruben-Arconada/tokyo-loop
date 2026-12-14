@@ -24,6 +24,7 @@ import { GFX } from './gfxFlags.ts'
 // ————————————————————————————————————————————————————————————————
 
 import { STATIONS, type ZoneTier } from '../data/stations.ts'
+import { quietJourneyBackdrop } from './quietJourneyLayout.ts'
 import { PLATFORM_GEOM } from './platformGeom.ts'
 import { PLATFORM_CLEAR_END, insidePlatformKeepOut } from './tracksideClearance.ts'
 import { CROSSING_GAP_HALF, TRENCH_APPROACH, TRENCH_DEPTH_GAP } from './corridorLayout.ts'
@@ -82,8 +83,8 @@ export function fabricCrossingT(track: Pick<FabricTrack, 'markerFor'>): number {
   return a + (((b - a + 1) % 1) || 0.02) * 0.55
 }
 
-/** Scenery.COAST_SPAN, restated for the same reason (pinned by the test). */
-export const FABRIC_COAST = Object.freeze({ from: 0.775, to: 0.955 })
+/** The coast follows the physical stops as the loop grows. */
+export { COAST_SPAN as FABRIC_COAST } from '../data/stations.ts'
 
 // ── The plan's numbers ──────────────────────────────────────────────────────
 
@@ -333,14 +334,20 @@ export function segmentHitsSolid(a: { x: number; y: number; z: number }, b: { x:
 
 /** The orbit camera exactly as Game.ts places it: train at arc length `s`, the given yaw and pitch. */
 export function orbitEye(track: FabricTrack, s: number, yaw: number, pitch: number): { eye: { x: number; y: number; z: number }; focus: { x: number; y: number; z: number } } {
-  const L = track.getLength()
-  const t = wrap01(s / L)
+  return orbitFrom(orbitPose(track, s), yaw, pitch)
+}
+
+// Both pitches share a track evaluation. The cam and the five car samples
+// also meet again every seven steps. Reuse only exact arc lengths.
+function orbitPose(track: FabricTrack, s: number) {
+  const t = wrap01(s / track.getLength())
   const p = track.pointAt(t)
   const f = track.tangentAt(t)
-  // Game: normal = (tangent.z, 0, −tangent.x).normalize() — the driver's LEFT.
   const nl = Math.hypot(f.z, f.x) || 1
-  const nx = f.z / nl
-  const nz = -f.x / nl
+  return { p, f, nx: f.z / nl, nz: -f.x / nl }
+}
+
+function orbitFrom({ p, f, nx, nz }: ReturnType<typeof orbitPose>, yaw: number, pitch: number) {
   const dist = FABRIC_ORBIT.distance * Math.cos(pitch)
   const focus = { x: p.x, y: p.y + FABRIC_ORBIT.focusY, z: p.z }
   const eye = {
@@ -398,15 +405,36 @@ export const ORBIT_FRAME = Object.freeze({
 /** Does the box hide any point of the train's near side from the orbit camera, for any train position along its reach, in any of `views`? */
 export function orbitBlocksTrain(track: FabricTrack, sCenter: number, box: FabricSolid, views: readonly { yaw: number; pitch: number }[] = ORBIT_VIEWS_START): boolean {
   const reach = FABRIC_ORBIT.distance + Math.hypot(box.w, box.d) / 2 + FABRIC_ORBIT.step + 30
+  const frames = new Map<number, ReturnType<typeof orbitPose>>()
+  const at = (arc: number) => {
+    let pose = frames.get(arc)
+    if (!pose) {
+      pose = orbitPose(track, arc)
+      frames.set(arc, pose)
+    }
+    return pose
+  }
+  const co = Math.cos(box.yaw), sn = Math.sin(box.yaw)
+  const w = box.w / 2 + FABRIC_ORBIT.air, d = box.d / 2 + FABRIC_ORBIT.air
+  const sideMask = (x: number, z: number) => {
+    const u = (x - box.x) * co - (z - box.z) * sn
+    const v = (x - box.x) * sn + (z - box.z) * co
+    return (u < -w ? 1 : u > w ? 2 : 0) | (v < -d ? 4 : v > d ? 8 : 0)
+  }
   for (let s = sCenter - reach; s <= sCenter + reach; s += FABRIC_ORBIT.step) {
+    const pose = at(s)
     for (const v of views) {
-      const { eye } = orbitEye(track, s, v.yaw, v.pitch)
-      // The near side is the one the eye stands on: cos(yaw) < 0 is the driver's right.
-      const near = Math.cos(v.yaw) < 0 ? 1 : -1
+      const { eye } = orbitFrom(pose, v.yaw, v.pitch)
+      const eyeMask = sideMask(eye.x, eye.z)
+      const near = Math.cos(v.yaw) < 0 ? ORBIT_TRAIN.halfW : -ORBIT_TRAIN.halfW
       for (const a of ORBIT_TRAIN.alongs) {
-        const q = worldAt(track, s + a, near * ORBIT_TRAIN.halfW)
+        const { p, nx, nz } = at(s + a)
+        const x = p.x - nx * near, z = p.z - nz * near
+        // Both endpoints outside the same vertical slab: neither the roof
+        // nor the skirt can be hidden behind this face of the building.
+        if (eyeMask & sideMask(x, z)) continue
         for (const h of ORBIT_TRAIN.heights) {
-          if (segmentHitsSolid(eye, { x: q.x, y: q.y + h, z: q.z }, box, FABRIC_ORBIT.air)) return true
+          if (segmentHitsSolid(eye, { x, y: p.y + h, z }, box, FABRIC_ORBIT.air)) return true
         }
       }
     }
@@ -429,10 +457,28 @@ export function orbitForegroundShare(track: FabricTrack, sCenter: number, box: F
   // The 12 edges of the box, by corner index.
   const edges: [number, number][] = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]
   const tanY = Math.tan((ORBIT_FRAME.fovY * Math.PI) / 360)
+  // Reuse projection buffers for the whole sweep. A clipping plane adds
+  // at most one vertex per edge.
+  const cam = pts.map(() => [0, 0, 0] as [number, number, number])
+  const front: [number, number, number][] = []
+  const ndc: [number, number][] = []
   let worst = 0
   for (let s = sCenter - reach; s <= sCenter + reach; s += FABRIC_ORBIT.step) {
+    const pose = orbitPose(track, s)
+    const nx = -pose.nx, nz = -pose.nz
     for (const v of views) {
-      const { eye, focus } = orbitEye(track, s, v.yaw, v.pitch)
+      const { eye, focus } = orbitFrom(pose, v.yaw, v.pitch)
+      // Only a corner on the eye's side and a corner nearer than the train
+      // can make this foreground. Test the four footprints before projecting.
+      const eyeSide = Math.sign((eye.x - focus.x) * nx + (eye.z - focus.z) * nz)
+      const hl = Math.hypot(focus.x - eye.x, focus.z - eye.z) || 1
+      const hx = (focus.x - eye.x) / hl, hz = (focus.z - eye.z) / hl
+      let same = false, close = false
+      for (const [x, z] of corners) {
+        if (Math.sign((x - focus.x) * nx + (z - focus.z) * nz) === eyeSide) same = true
+        if ((x - eye.x) * hx + (z - eye.z) * hz < hl) close = true
+      }
+      if (!same || !close) continue
       let fx = focus.x - eye.x
       let fy = focus.y - eye.y
       let fz = focus.z - eye.z
@@ -449,40 +495,45 @@ export function orbitForegroundShare(track: FabricTrack, sCenter: number, box: F
       const ux = -rz * fy
       const uy = rz * fx - rx * fz
       const uz = rx * fy
-      const cam = pts.map(([x, y, z]) => {
-        const dx = x - eye.x
-        const dy = y - eye.y
-        const dz = z - eye.z
-        return [dx * rx + dz * rz, dx * ux + dy * uy + dz * uz, dx * fx + dy * fy + dz * fz] as [number, number, number]
-      })
-      // Foreground only: on the eye's side of the line and nearer to the eye
-      // than the train, on the ground plan. (The view looks down: a block
-      // across the line has tops nearer along the view axis than the train,
-      // and corners behind it nearer along the ground — it is the background
-      // all the same.)
-      const tg = track.tangentAt(wrap01(s / track.getLength()))
-      const tn = Math.hypot(tg.x, tg.z) || 1
-      const nx = -tg.z / tn
-      const nz = tg.x / tn
-      const eyeSide = Math.sign((eye.x - focus.x) * nx + (eye.z - focus.z) * nz)
-      if (pts.every(([x, , z]) => Math.sign((x - focus.x) * nx + (z - focus.z) * nz) !== eyeSide)) continue
-      const hl = Math.hypot(focus.x - eye.x, focus.z - eye.z) || 1
-      const hx = (focus.x - eye.x) / hl
-      const hz = (focus.z - eye.z) / hl
-      if (Math.min(...pts.map(([x, , z]) => (x - eye.x) * hx + (z - eye.z) * hz)) >= hl) continue
-      if (Math.max(...cam.map((c) => c[2])) <= ORBIT_FRAME.near) continue
-      const front: [number, number, number][] = cam.filter((c) => c[2] > ORBIT_FRAME.near)
-      for (const [i, j] of edges) {
-        const a = cam[i]
-        const b = cam[j]
-        if (a[2] > ORBIT_FRAME.near !== b[2] > ORBIT_FRAME.near) {
-          const k = (ORBIT_FRAME.near - a[2]) / (b[2] - a[2])
-          front.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, ORBIT_FRAME.near])
+      front.length = 0
+      for (let i = 0; i < pts.length; i++) {
+        const dx = pts[i][0] - eye.x
+        const dy = pts[i][1] - eye.y
+        const dz = pts[i][2] - eye.z
+        const c = cam[i]
+        c[0] = dx * rx + dz * rz
+        c[1] = dx * ux + dy * uy + dz * uz
+        c[2] = dx * fx + dy * fy + dz * fz
+        if (c[2] > ORBIT_FRAME.near) front.push(c)
+      }
+      if (!front.length) continue
+      if (front.length < cam.length) {
+        for (const [i, j] of edges) {
+          const a = cam[i]
+          const b = cam[j]
+          if (a[2] > ORBIT_FRAME.near !== b[2] > ORBIT_FRAME.near) {
+            const k = (ORBIT_FRAME.near - a[2]) / (b[2] - a[2])
+            front.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, ORBIT_FRAME.near])
+          }
         }
       }
       for (const aspect of ORBIT_FRAME.aspects) {
         const tanX = tanY * aspect
-        const ndc = front.map(([x, y, z]) => [x / z / tanX, y / z / tanY] as [number, number])
+        let minX = 1, minY = 1, maxX = -1, maxY = -1
+        ndc.length = front.length
+        for (let i = 0; i < front.length; i++) {
+          const c = front[i]
+          const q = ndc[i] ??= [0, 0]
+          q[0] = c[0] / c[2] / tanX
+          q[1] = c[1] / c[2] / tanY
+          minX = Math.min(minX, q[0])
+          minY = Math.min(minY, q[1])
+          maxX = Math.max(maxX, q[0])
+          maxY = Math.max(maxY, q[1])
+        }
+        // The clipped axis-aligned rectangle bounds the clipped hull.
+        // Leave a margin for roundoff on almost edge-on projections.
+        if (maxX < minX || maxY < minY || (maxX - minX) * (maxY - minY) + 1e-10 < 4 * worst) continue
         worst = Math.max(worst, polygonArea(clipToSquare(convexHull(ndc))) / 4)
       }
     }
@@ -863,12 +914,13 @@ export function rowBand(track: FabricTrack, t: number, row: 1 | 2, tall = false)
  * (business and bay: the business facade). Zones outside both have no lots
  * (quiet, art021/023).
  */
+// Classify every new stop from its district. Karuizawa keeps the warm
+// front of the adjacent entertainment quarter, as in the original plan.
+const warmZone = STATIONS.map(s => s.theme.tier === 'urban' || s.id === 'karuizawa')
+const zonesFor = (warm: boolean) => warmZone.flatMap((on, i) => on === warm ? [i] : [])
 export const FABRIC_POOLS = Object.freeze([
-  { name: 'warm', district: 'youth', zones: [12, 13, 14, 15, 16, 18, 19] },
-  // Sendai (17) is business, set in the warm run: its blocks wear its towers'
-  // facade. Both pools span half the ring (the far plane is 9.000 u), so
-  // moving a zone between them costs no draw (measured, __table()).
-  { name: 'cool', district: 'business', zones: [17, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
+  { name: 'warm', district: 'youth', zones: zonesFor(true) },
+  { name: 'cool', district: 'business', zones: zonesFor(false) },
 ] as const)
 
 /** The pool a zone's lots are built in. */
@@ -916,11 +968,13 @@ export function loudBehindBoard(track: FabricTrack, t: number, familiesOn = true
  * Scenery's own `houseReach`). The slots are deterministic — only the offset and size are rolled,
  * and those are bounded here — so this is the rows' footprint over EVERY
  * seed, not a reading of the built world (the same contract as
- * tracksideClearance.AUTHORED_ROWS). The 500-house cap never truncates a
- * stretch: the ring deals 470 slots.
+ * tracksideClearance.AUTHORED_ROWS). The renderer sizes its arrays from this
+ * same quota so even the last district always has room.
  */
 export const HOUSE_ROWS = Object.freeze({
-  perTier: { quiet: 34, mid: 8, urban: 0 } as Record<ZoneTier, number>,
+  // 468 slots across 47 stops, evenly split by flank. The earlier, shorter
+  // ring drew up to 470 houses. A sparse rural lot leaves trees in view.
+  perTier: { quiet: 18, mid: 6, urban: 0 } as Record<ZoneTier, number>,
   from: 0.18,
   span: 0.72,
   /** Centre offset range plus the farthest reach of a house and its yard, plus air. */
@@ -1531,6 +1585,7 @@ export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => n
   const place = (side: -1 | 1, row: 1 | 2, draft: LotDraft, band: NonNullable<ReturnType<typeof rowBand>>): { lot?: FabricLot; why?: FabricRefusal; stepTo?: number } => {
     const t = wrap01(draft.sCenter / L)
     const offset = draft.front + draft.depth / 2
+    if (GFX.quietJourney && quietJourneyBackdrop(track, t, offset, Math.hypot(draft.width, draft.depth) / 2)) return { why: 'art' }
     const p = track.pointAt(t)
     const f = track.tangentAt(t)
     const fn = Math.hypot(f.x, f.z) || 1
@@ -1845,6 +1900,11 @@ export function fabricLots(track: FabricTrack, world: FabricWorld, rand: () => n
           if (!facing) {
             if (row === 1) myStreets.push([cursor, cursor + gap])
             cursor += gap
+            newBlock()
+          } else if (inBlock > FABRIC.blockLots.max) {
+            // A second clash on this side would grow a seventh lot.
+            // End the block at a garden wider than a side street.
+            cursor += FABRIC.street.max + 4
             newBlock()
           }
         }

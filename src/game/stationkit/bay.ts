@@ -644,12 +644,19 @@ const enoshima: StationKitRecipe = {
   },
 }
 
+const buildings = {
+  // The two low sheds share a silhouette. Only their town-facing side differs.
+  kamakura: GFX.places ? kobe : kamakura,
+  enoshima,
+  kobe: GFX.places ? kamakura : kobe,
+}
+
 export const family: StationKitFamilyModule = {
   family: 'bay',
   recipes: {
-    // The two low sheds share a silhouette. Only their town-facing side differs.
-    kamakura: GFX.places ? kobe : kamakura,
-    enoshima,
-    kobe: GFX.places ? kamakura : kobe,
+    ...buildings,
+    'otsu': buildings.enoshima,
+    'naruto': buildings.kobe,
+    'kagoshima': buildings.enoshima,
   },
 }

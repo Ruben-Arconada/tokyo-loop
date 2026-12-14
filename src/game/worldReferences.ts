@@ -264,12 +264,19 @@ export interface SeasonReference {
  * 2026-12-14, Shinsekai. Two clean loads per season. Only trench-panels
  * differs from 1882699. The exit steps down before the 100 m sign and
  * leaves one bay open. All boards and posts retain their transforms.
+ *
+ * 2026-12-14, Fuji. Two clean loads per quality. Only fuji-body and
+ * fuji-snow differ from 46a582f in each season. The adjoining profiles
+ * replace overlapping surfaces. Placement and structural hashes agree.
  */
+// 2026-12-14 · 0.5.0. Longer closed line, 47 station scenes, 74 sleeper arcs,
+// woodland, inn, bamboo, immutable props in sectors. Two cold loads in each
+// quality yielded identical fingerprints for all four seasons.
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: 'c6cc1922', structural: 'a304c513' },
-  summer: { semantic: '5f9d4ea7', structural: 'a99626fa' },
-  autumn: { semantic: 'c36d4fc8', structural: '44a57dc9' },
-  winter: { semantic: '21e75930', structural: '7310241c' },
+  spring: { semantic: '45467636', structural: '9ccfff6b' },
+  summer: { semantic: '5be8c7e9', structural: '7305cf6d' },
+  autumn: { semantic: 'a291aece', structural: 'f96332eb' },
+  winter: { semantic: '66fd848d', structural: '70551768' },
 }
 
 // ————————————————————————————————————————————————————————————————

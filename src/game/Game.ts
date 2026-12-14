@@ -35,6 +35,7 @@ import { DriverVisibility } from './driverVisibility'
 import { ExteriorDriver } from './ExteriorDriver'
 import type { DriverInput } from './driverGestures'
 import { measureFraming, readHudRects, solveFraming, type Framing, type FramingInput } from './framing'
+import { RouteVisibility } from './routeVisibility'
 import { requestedSectors, sectorizeWorld, setSectorsEnabled, type SectorizeReport } from './sectorize'
 import {
   graphicsProbeSegment,
@@ -107,7 +108,8 @@ import '../ui/cabLesson.css'
 import { APPROACH_BOARD_UNITS, passageSpeeds } from './approachCard'
 import '../ui/driveCoach.css'
 import { WIDE_HUD_CLASS, refitToHud } from '../ui/cabViewHud'
-import { STATIONS, nextStationIndex } from '../data/stations'
+import { QuietJourney } from './QuietJourney'
+import { STATIONS, nextStationIndex, COAST_SPAN, spanKm } from '../data/stations'
 import { getStationMelody, DOOR_CHIME_OPEN, DOOR_CHIME_CLOSE, BOARDING_DONE_CUE } from '../data/melodies'
 import { stationJingle } from '../data/jingles'
 import { makeBallastTexture, makeTracksideWearTexture, WINDOW_DUSK_UNIFORM } from './signage'
@@ -194,8 +196,7 @@ const FRONT_DWELL: Record<Weather, [number, number]> = {
   storm: [60, 120],
 }
 /** The Kamakura coast arc of the loop (see Scenery.buildCoast) — where the sea is audible. */
-const BAY_T0 = 0.775
-const BAY_T1 = 0.955
+const { from: BAY_T0, to: BAY_T1 } = COAST_SPAN
 /** Arcade scoring per stop grade; perfects chain into a streak bonus. */
 const GRADE_POINTS: Record<string, number> = { perfect: 100, good: 60, ok: 30 }
 const STREAK_BONUS = 25
@@ -300,6 +301,7 @@ export class Game {
   private readonly templeSites: TempleSites | null
   private readonly mountainStops: MountainStops | null
   private readonly hiroshima?: Hiroshima
+  private readonly quietJourney?: QuietJourney
   private readonly localViews?: LocalViews
   private readonly traffic: RoadTraffic | null
   private neighbourhoodTime = 0
@@ -458,6 +460,7 @@ export class Game {
   private platPitch = 0
   private lastDestinationIdx = -1
   /** What the sectorisation pass actually did — read by the dev harness. */
+  private readonly routeVisibility = new RouteVisibility()
   sectorReport!: SectorizeReport
   /** Auditable cost and scope of the 0.2.1 visual vertical slice. */
   artReport!: ArtPass021Report
@@ -740,6 +743,7 @@ export class Game {
       this.tunnelCull?.beforeRender(this.track, this.cameraMode === 'cab' && camera === this.camera, this.presentedProgress())
       this.driverVisibility?.beforeRender(this.cameraMode === 'cab' && camera === this.camera ? camera : null)
       drawDistance.beforeRender(camera)
+      this.routeVisibility.beforeRender(camera, this.scene.fog instanceof THREE.Fog ? this.scene.fog.far : Infinity)
       this.scenery.beforeRender(camera) // D2-3: groves past the fog (Scenery.beforeRender)
       this.trackside?.beforeRender(renderer, camera)
       this.canopyCut?.beforeRender(this.cameraMode === 'exterior' && !this.extAuto && camera === this.camera && !this.cinema.playing)
@@ -752,6 +756,7 @@ export class Game {
       this.mountainStops?.beforeRender(camera, height)
       this.hiroshima?.beforeRender(camera, height, this.neighbourhoodTime)
       this.localViews?.beforeRender(camera, height)
+      this.quietJourney?.beforeRender(camera, height, this.dayNight.lampFactor)
       this.passingTrack?.beforeRender(camera)
       this.traffic?.beforeRender(camera, this.neighbourhoodTime)
       if (this.festival) {
@@ -780,6 +785,7 @@ export class Game {
       ? new RoadTraffic(places, this.scene, this.track, levelCrossingT(this.track), this.scenery.crossing) : null
     this.mountainStops = GFX.stationKit && GFX.mountainstops ? new MountainStops(places, this.track, this.city.towerFootprints) : null
     if (GFX.stationKit && GFX.places) this.hiroshima = new Hiroshima(places, this.track)
+    if (GFX.quietJourney) this.quietJourney = new QuietJourney(places, this.track)
     if (GFX.stationKit && GFX.places) this.localViews = new LocalViews(places, this.track)
     if (this.parallel) {
       this.oncoming = this.consist.returnService(this.scene, this.parallel)
@@ -804,6 +810,20 @@ export class Game {
     // halos are dynamic and the sectorizer skips them.
     this.glowCards = new GlowCards(this.scene, NEON_SIGNS.map((d) => d.fg), {
       pools: GFX.sodeKanban, festival: this.festival?.glows, canopy: this.canopyCut?.haloPlanes,
+    })
+    // A longer route must not draw 47 stations' worth of props. Only immutable
+    // pools with no seasonal colour ranges, after collecting lamps and shadows.
+    // Keep fences together. Extra fence sectors would exceed the 20-call shadow budget.
+    const fixed = new Set(['catenary-poles', 'platform-lamp-bodies'])
+    const local = sectorizeWorld(this.scene, { sectors: 8, only: fixed })
+    for (const { pieces } of local.pairs) for (const mesh of pieces) {
+      if (mesh.castShadow) continue
+      mesh.computeBoundingSphere()
+      const sphere = mesh.boundingSphere!
+      drawDistance.add(mesh, sphere.center, sphere.radius)
+    }
+    this.scene.traverse((object) => {
+      if (object.userData.semanticGroup === 'near-row-pieces') this.routeVisibility.add((object as THREE.Mesh).geometry)
     })
     // Only when asked for with `?sectors=N`. Cutting the ring's pools into
     // angular sectors is the experiment that buys the graphics budget for what
@@ -1471,6 +1491,7 @@ export class Game {
     this.mountainStops?.setSeason(this.season)
     this.hiroshima?.setSeason(this.season)
     this.localViews?.setSeason(this.season)
+    this.quietJourney?.setSeason(this.season)
     this.scenery.setWeather(this.weather)
     this.city.setSeason(this.season)
     this.artPass021.setSeason(this.season)
@@ -2220,8 +2241,8 @@ export class Game {
   }
 
   private buildTrackVisual() {
-    const segments = 900
     const trackLen = this.track.getLength()
+    const segments = Math.ceil(trackLen / 12)
     // The same count the sleeper loop below lays. The bed's texture is indexed
     // in boards (five to a tile), which is what keeps its painted footprints
     // and contact shadows under the real ones all the way round the ring.
@@ -2278,6 +2299,7 @@ export class Game {
     ballastTex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy())
     const bedMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: ballastTex, roughness: 1 })
     this.ballastMat = bedMat
+    this.routeVisibility.add(bedGeo)
     const bed = new THREE.Mesh(bedGeo, bedMat)
     bed.receiveShadow = true
     this.scene.add(tagGroup(bed, 'ballast-bed'))
@@ -2467,7 +2489,7 @@ export class Game {
       const nearT = nearIdx / trackPts.length
       const tp = trackPts[nearIdx]
       const seaward = wx * wx + wz * wz > tp.x * tp.x + tp.z * tp.z
-      const inBaySea = seaward && nearT > 0.76 && nearT < 0.96
+      const inBaySea = seaward && nearT > BAY_T0 - spanKm(0.58) && nearT < BAY_T1 + spanKm(0.2)
       gPos.setZ(i, inBaySea ? 0 : terrainRelief(wx, wz, dist))
       // Neutral until past the embankment's reach, then out into the fields.
       const far = THREE.MathUtils.clamp((dist - 160) / 320, 0, 1)
@@ -2642,6 +2664,7 @@ export class Game {
     // The same shader as the plane, so grain and green agree across the seam.
     const embMat = createTerrainMaterial('embankment', maxAniso)
     this.embMat = embMat
+    this.routeVisibility.add(embGeo)
     const embankment = new THREE.Mesh(embGeo, embMat)
     embankment.receiveShadow = true
     // No castShadow: a ribbon this large self-shadows into acne across the
@@ -2712,6 +2735,7 @@ export class Game {
         railColor[i * 3 + 2] = railTint.b
       }
       railGeo.setAttribute('color', new THREE.BufferAttribute(railColor, 3))
+      this.routeVisibility.add(railGeo)
       const rail = new THREE.Mesh(railGeo, railMat)
       // No castShadow: an 18 cm rail is well under a texel of the sun's
       // shadow map, so its 21,600 triangles went through the shadow pass to
@@ -2816,6 +2840,7 @@ export class Game {
     // a ring of vertices on every pole, so the wire still meets each arm.
     // Halves the wire's triangles (~24k → ~12k).
     const wireGeo = new THREE.TubeGeometry(wireCurve, poleCount * 4, 0.035, 5, true)
+    this.routeVisibility.add(wireGeo)
     const wire = new THREE.Mesh(wireGeo, wireMat)
     this.scene.add(tagGroup(wire, 'catenary-wire'))
   }
@@ -4304,6 +4329,7 @@ export class Game {
     platformSound(mix, this.track, this.train.progressFraction, this.train.currentStationIndex,
       this.train.targetStationIndex, this.cameraMode, this.platformStation, this.extYaw)
     audio.setStreet(this.zoneUrbanity)
+    if (GFX.quietJourney) audio.setQuietJourney(this.track.markerFor(this.train.targetStationIndex), viewT, trackLen)
     audio.setTraction(this.train.notch)
     // Not on the frame that paused from inside itself (finishProbe opens the
     // menu mid-step): updateAmbient would lift that pause and leave motor and

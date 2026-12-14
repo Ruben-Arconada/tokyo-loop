@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Track } from '../src/game/Track.ts'
-import { STATIONS, TOTAL_LOOP_KM } from '../src/data/stations.ts'
+import { COAST_SPAN, STATIONS, TOTAL_LOOP_KM, spanKm } from '../src/data/stations.ts'
 import { PLATFORM_GEOM } from '../src/game/platformGeom.ts'
 import {
   CORRIDOR,
@@ -13,7 +13,9 @@ import {
   fencePosts,
   gapped,
   hectometrePosts,
-  worstWindowSum,
+  corridorScore,
+  trimCorridorView,
+  worstChunkSum,
   type CorridorWorld,
 } from '../src/game/corridorLayout.ts'
 import { VEG_CORRIDOR_BUDGET, assertVegCorridorBudget, enforceVegCorridorBudget, type VegCorridorReport } from '../src/game/vegContract.ts'
@@ -39,14 +41,14 @@ const crossingT = (() => {
 })()
 const world: CorridorWorld = {
   crossingT,
-  coast: { from: 0.775, to: 0.955, seaSide: 1 },
-  hill: { center: track.markerFor(hill).tFraction, window: 0.053, minTrackY: 3.2, crossingClear: 15, stationClear: 46, segment: 7.2 },
+  coast: { ...COAST_SPAN, seaSide: 1 },
+  hill: { center: track.markerFor(hill).tFraction, window: spanKm(2.04), minTrackY: 3.2, crossingClear: 15, stationClear: 46, segment: 7.2 },
 }
 const gaps = corridorGaps(track, world)
 
 const report = (patch: Partial<VegCorridorReport> = {}): VegCorridorReport => ({
-  chunks: 32,
-  meshes: 32,
+  chunks: CORRIDOR.chunks,
+  meshes: CORRIDOR.chunks,
   triangles: 30_000,
   trianglesPerChunkMax: 1_100,
   drawsInViewMax: VEG_CORRIDOR_BUDGET.drawsInView,
@@ -74,7 +76,7 @@ test('cada eje del presupuesto se vigila por separado', () => {
     { lights: 1 },
     { alphaTest: 1 },
     { materials: 2 },
-    { meshes: 31 },
+    { meshes: CORRIDOR.chunks - 1 },
   ]) {
     assert.throws(() => assertVegCorridorBudget(report(patch)), JSON.stringify(patch))
   }
@@ -93,9 +95,25 @@ test('la cota de vista: con el corte máximo, nunca más de tres tramos a la vez
   assert.equal(chunksInViewBound(742, 18, chunk), 3)
   // The bound must grow when the reach does — otherwise it is not a bound.
   assert.equal(chunksInViewBound(2 * chunk, 18, chunk), 4)
-  assert.equal(worstWindowSum([1, 2, 3, 10, 1], 2), 13)
+  assert.equal(worstChunkSum([1, 2, 3, 10, 1], 2), 13)
   // Round the seam: the last and first chunks are neighbours.
-  assert.equal(worstWindowSum([9, 1, 1, 9], 2), 18)
+  assert.equal(worstChunkSum([9, 1, 1, 9], 2), 18)
+  assert.equal(worstChunkSum([9, 1, 9, 1], 2), 18)
+})
+
+test('dos ramales visibles comparten el mismo presupuesto, priorizando lo cercano y el centro de pantalla', () => {
+  const centre = corridorScore(540 ** 2, 540)
+  const side = corridorScore(530 ** 2, 390)
+  const scores = new Float64Array([side, 7 ** 2, Infinity, 325 ** 2, centre, 690 ** 2, 714 ** 2])
+  trimCorridorView(scores, 3)
+  assert.deepEqual([...scores], [Infinity, 7 ** 2, Infinity, 325 ** 2, centre, Infinity, Infinity])
+  // A seam can give identical scores to adjacent chunks. Resolve the tie
+  // deterministically without drawing a fourth mesh.
+  const tie = new Float64Array([1, 5, 5, 5])
+  trimCorridorView(tie, 3)
+  assert.deepEqual([...tie], [1, 5, 5, Infinity])
+  trimCorridorView(tie, 0)
+  assert.ok(tie.every((n) => n === Infinity))
 })
 
 test('nada del corredor entra en el gálibo ni en el balasto', () => {
@@ -120,7 +138,7 @@ test('nada del corredor entra en el gálibo ni en el balasto', () => {
   assert.ok(CORRIDOR.fence.height < 1.52)
 })
 
-test('el lado de puertas de las 30 estaciones queda libre en toda la huella del andén', () => {
+test('el lado de puertas de las 47 estaciones queda libre en toda la huella del andén', () => {
   assert.ok(PLATFORM_GAP_HALF >= PLATFORM_GEOM.len / 2 + 6)
   for (let i = 0; i < N; i++) {
     const s = track.markerFor(i).tFraction * L
@@ -161,7 +179,7 @@ test('el paso a nivel y la trinchera cortan todo, a los dos lados', () => {
 })
 
 test('la costa no lleva valla por el lado del mar, pero sí canaleta, cuneta y postes', () => {
-  const s = 0.865 * L
+  const s = (COAST_SPAN.from + COAST_SPAN.to) * 0.5 * L
   assert.ok(gapped(gaps, 'fence', world.coast.seaSide, s - 1, s + 1))
   assert.ok(!gapped(gaps, 'fence', -world.coast.seaSide as 1 | -1, s - 1, s + 1) || gaps.some((g) => g.reason === 'platform' && g.from <= s && g.to >= s))
 })
@@ -189,7 +207,7 @@ test('los postes hectométricos van cada 100 u de mundo y dicen la verdad', () =
     assert.equal(p.label, p.km ? String(p.index / 10) : String(p.index % 10))
     assert.ok(!gapped(gaps, 'hecto', -1, p.s - 0.1, p.s + 0.1))
   }
-  // A km post reads its kilometre in WORLD units: the ring is ≈12.7 km of
+  // A km post reads its kilometre in WORLD units: the ring is ≈19.5 km of
   // them, about a third of the nominal sum of `distanceToNextKm`, and the posts
   // must count the former (a gap may swallow the odd one, never the scale).
   const km = posts.filter((p) => p.km).map((p) => Number(p.label))

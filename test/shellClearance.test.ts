@@ -105,9 +105,9 @@ function stationToWorld(index: number, x: number, z: number) {
 
 // ——— The footprints ———
 
-test('las 27 carcasas se reducen a unas pocas cajas, en pocos ms', () => {
-  assert.equal(records.length, 30, 'el plan cubre las 30 estaciones (27 carcasas + 3 sustratos)')
-  assert.equal(shells.shells.length, 27, 'los sustratos no entran: nunca salen de la losa')
+test('las 44 carcasas se reducen a unas pocas cajas, en pocos ms', () => {
+  assert.equal(records.length, 47, 'el plan cubre las 47 estaciones (44 carcasas + 3 sustratos)')
+  assert.equal(shells.shells.length, 44, 'los sustratos no entran: nunca salen de la losa')
   const t0 = performance.now()
   const again = ShellClearance.fromRecords(track, records)
   const ms = performance.now() - t0
@@ -117,7 +117,7 @@ test('las 27 carcasas se reducen a unas pocas cajas, en pocos ms', () => {
   // A guard against an algorithmic blow-up, not a benchmark: it takes a few ms. With the machine loaded
   // (seven agents and their browsers) it took 796 ms and the old 200 ms bound failed a run of the suite —
   // and the deploy runs the suite before it builds.
-  assert.ok(ms < 5000, `reducir 27 carcasas tardó ${ms.toFixed(1)} ms`)
+  assert.ok(ms < 5000, `reducir 44 carcasas tardó ${ms.toFixed(1)} ms`)
 })
 
 test('las cajas cubren cada pieza que se dibuja (salvo la pintura)', () => {
@@ -164,7 +164,7 @@ test('el marco de la carcasa es el del kit: x sin signo hacia el andén, z hacia
 
 // ——— The pole lines ———
 
-test('0 postes ni mástiles dentro de una carcasa, 0 vanos a través, en las 30 estaciones', (t) => {
+test('0 postes ni mástiles dentro de una carcasa, 0 vanos a través, en las 47 estaciones', (t) => {
   const masts = catenaryMasts(track, stops, shells)
   const poles = utilityPoles(track, stops, undefined, shells)
   const cat = poleClearanceReport('catenary', track, masts, stops, shells)

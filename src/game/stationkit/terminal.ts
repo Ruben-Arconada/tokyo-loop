@@ -1350,45 +1350,52 @@ function localTerminal(canopy: Canopy, site: keyof typeof localScenes) {
   return terminalRecipe({ canopy, ...scene })
 }
 
+const buildings = {
+  tokyo,
+  yokohama: localTerminal(PORTAL, 'yokohama'),
+  sendai: terminalRecipe({
+    canopy: BUTTERFLY,
+    style: SENDAI.canopy,
+    opening: openingFor(SENDAI_HOUSE),
+    house: sendaiHouse,
+    vignette: sendaiVignette,
+    far: sendaiFar,
+  }),
+  otaru: localTerminal(TRUSS, 'otaru'),
+  shizuoka: terminalRecipe({
+    canopy: PORTAL,
+    style: SHIZUOKA.canopy,
+    opening: openingFor(SHIZUOKA_HOUSE),
+    house: shizuokaHouse,
+    vignette: shizuokaVignette,
+    far: shizuokaFar,
+  }),
+  kawasaki: terminalRecipe({
+    canopy: BUTTERFLY,
+    style: KAWASAKI.canopy,
+    opening: openingFor(KAWASAKI_HOUSE),
+    house: kawasakiHouse,
+    vignette: kawasakiVignette,
+    far: kawasakiFar,
+  }),
+  himeji: localTerminal(BUTTERFLY, 'himeji'),
+  shinsekai: localTerminal(PORTAL, 'shinsekai'),
+  ginza: terminalRecipe({
+    canopy: BUTTERFLY,
+    style: GINZA.canopy,
+    opening: openingFor(GINZA_HOUSE),
+    house: ginzaHouse,
+    vignette: ginzaVignette,
+    far: ginzaFar,
+  }),
+}
+
 export const family: StationKitFamilyModule = {
   family: 'terminal',
   recipes: {
-    tokyo,
-    yokohama: localTerminal(PORTAL, 'yokohama'),
-    sendai: terminalRecipe({
-      canopy: BUTTERFLY,
-      style: SENDAI.canopy,
-      opening: openingFor(SENDAI_HOUSE),
-      house: sendaiHouse,
-      vignette: sendaiVignette,
-      far: sendaiFar,
-    }),
-    otaru: localTerminal(TRUSS, 'otaru'),
-    shizuoka: terminalRecipe({
-      canopy: PORTAL,
-      style: SHIZUOKA.canopy,
-      opening: openingFor(SHIZUOKA_HOUSE),
-      house: shizuokaHouse,
-      vignette: shizuokaVignette,
-      far: shizuokaFar,
-    }),
-    kawasaki: terminalRecipe({
-      canopy: BUTTERFLY,
-      style: KAWASAKI.canopy,
-      opening: openingFor(KAWASAKI_HOUSE),
-      house: kawasakiHouse,
-      vignette: kawasakiVignette,
-      far: kawasakiFar,
-    }),
-    himeji: localTerminal(BUTTERFLY, 'himeji'),
-    shinsekai: localTerminal(PORTAL, 'shinsekai'),
-    ginza: terminalRecipe({
-      canopy: BUTTERFLY,
-      style: GINZA.canopy,
-      opening: openingFor(GINZA_HOUSE),
-      house: ginzaHouse,
-      vignette: ginzaVignette,
-      far: ginzaFar,
-    }),
+    ...buildings,
+    'mito': buildings.otaru,
+    'morioka': buildings.sendai,
+    'tottori': buildings.shinsekai,
   },
 }

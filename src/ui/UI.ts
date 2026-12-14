@@ -1,5 +1,6 @@
 import { isSkyPace, type SkyPace } from '../game/skyClock'
 import { railIcon } from './railIcon'
+import { passport } from '../game/passport'
 import { createPassport, passportLabel, milestoneMessage } from './passport'
 import { checkTitle, rideCheckDialog } from './rideCheck'
 import type { CheckViewer } from '../game/rideCheck'
@@ -86,7 +87,7 @@ export interface UICallbacks {
   onProbeStart: () => void
   /** Worst-case 0.2.3 Nara↔Nishiki run, split by place and thermal half. */
   onGraphicsProbeStart: () => void
-  /** Clear spring noon with the shadow pass on: Dōtonbori↔Otaru tunnel, Nagoya and Takayama, by place and thermal half. */
+  /** Clear spring noon with the shadow pass on: Dōtonbori↔Beppu tunnel, Tokyo and Takayama, by place and thermal half. */
   onNoonProbeStart: () => void
   onPerfExport: () => string
   onPerfClear: () => void
@@ -1343,11 +1344,16 @@ export class UI {
           <button class="origin-dismiss" ${i18nAria('about.back')}>×</button>
         </header>
         <div class="origin-list">
-          ${STATIONS.map((st, i) => `
+          ${STATIONS.map((st, i) => {
+            const stamped = passport.best(st.placeId) !== undefined
+            const prefecture = getLocale() === 'ja' ? st.prefectureJa : st.prefecture
+            const secondary = getLocale() === 'ja' ? st.nameEn : st.nameJa
+            return `
             <button data-origin="${i}" aria-pressed="${i === this.departure}">
-              <span class="origin-code">JL${String(i + 1).padStart(2, '0')}</span>
-              <span>${stationName(st)}<small aria-hidden="true" lang="${getLocale() === 'ja' ? 'en' : 'ja'}">${getLocale() === 'ja' ? st.nameEn : st.nameJa}</small></span>
-            </button>`).join('')}
+              <span class="origin-code">JL${String(i + 1).padStart(2, '0')}${stamped ? `<i role="img" aria-label="${t('start.stamped')}">✓</i>` : ''}</span>
+              <span>${stationName(st)}<small><span aria-hidden="true" lang="${getLocale() === 'ja' ? 'en' : 'ja'}">${secondary} · </span>${prefecture}</small></span>
+            </button>`
+          }).join('')}
         </div>
         ${restart ? `<footer>
           <span ${i18n('menu.newTripHint')}></span>
@@ -1395,7 +1401,7 @@ export class UI {
     this.setModalOpen(el, true, close, false)
     const selected = el.querySelector<HTMLButtonElement>('[aria-pressed="true"]')!
     selected.focus({ preventScroll: true })
-    selected.scrollIntoView({ block: 'nearest' })
+    selected.scrollIntoView({ block: 'center' })
   }
 
   private buildStartOverlay(): HTMLDivElement {

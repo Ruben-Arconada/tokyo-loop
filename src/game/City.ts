@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { quietJourneyBackdrop } from './quietJourneyLayout'
 import type { Track } from './Track'
 import { groundHeightAt, mountainRoadPath } from './Track'
 import { PLATFORM_GEOM } from './platformGeom.ts'
@@ -151,7 +152,7 @@ const FIRST_SIGN_TARGET = 1
 /**
  * Procedural city dressing scattered along the track: generic buildings
  * (grouped by district "theme" so their window-glow can be animated in bulk),
- * platforms + signage at all 30 stations built from a shared library of
+ * platforms + signage at every station built from a shared library of
  * InstancedMesh props (one draw call per prop type regardless of station
  * count — see Marco's perf guardrail), and a handful of bespoke props at the
  * busiest landmark stations.
@@ -518,10 +519,12 @@ export class City {
           continue
         }
         if (globalIdx < perTheme) {
+          // Keep the shade die even where the high roof would interrupt the grove.
+          const shade = 0.85 + this.rngCity() * 0.3
+          if (GFX.quietJourney && quietJourneyBackdrop(this.track, t, offset, Math.hypot(width, depth) / 2)) continue
           group.instanced.setMatrixAt(globalIdx, dummy.matrix)
           this.towerFootprints.push({ x: pos.x, z: pos.z, w: width, d: depth, yaw: dummy.rotation.y })
           if (import.meta.env.DEV) this.towerFamilyLog.push({ station: s, side, district: visualStation.theme.district, x: pos.x, z: pos.z, h: height })
-          const shade = 0.85 + this.rngCity() * 0.3
           tintColor.setHex(0xffffff).multiplyScalar(shade)
           group.instanced.setColorAt(globalIdx, tintColor)
           counters.set(visualStation.theme.district, globalIdx + 1)
@@ -1279,6 +1282,13 @@ export class City {
       // Shinagawa's old 200×200 water plane is gone: the whole bay arc now
       // has a real coastline (Scenery.buildCoast) and two seas at two
       // heights would z-fight where they overlapped.
+    }
+    // Only the two low, fully fogged ensembles. Tall landmarks and the
+    // animated screen must stay visible against the sky beyond the fog.
+    if (id === 'fushimi-inari' || id === 'tokyo') {
+      group.updateWorldMatrix(true, true)
+      const bounds = new THREE.Box3().setFromObject(group).getBoundingSphere(new THREE.Sphere())
+      drawDistance.add(group, bounds.center, bounds.radius)
     }
   }
 

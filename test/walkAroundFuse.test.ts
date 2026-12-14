@@ -7,19 +7,12 @@ import { dirname, join } from 'node:path'
 import * as THREE from 'three'
 import { installRecordingDocument } from './support/recordingCanvas.ts'
 import { traceWalkers, TRACE_STOPS, type TraceInside, type TracePassengers } from './support/walkerTrace.ts'
-import { WALKERS_PUBLISHED, WALKERS_PUBLISHED_SEED } from './fixtures/walkers-ef4ec89.ts'
+import { WALKERS_47 } from './fixtures/walkers-47.ts'
+import { WALKERS_PUBLISHED_SEED } from './fixtures/walkers-ef4ec89.ts'
 
-// ————————————————————————————————————————————————————————————————
-// `?walkaround=off` is the published walk, to the byte.
-//
-// The fixture was written by test/support/walkerTrace.ts run in an export of
-// ef4ec89 (rc-0.2.4 as published, before any walk went round a piece) with
-// `?npclife=off&kids=off`: per stop at all thirty stations — 0.7, 0.8, 2 and 16 s
-// of doors — the instance buffers hashed frame after frame, the dice rolled
-// and who boarded. Here the same trace runs today's class with
-// `?walkaround=off&npclife=off&kids=off`, handed what Game hands it (the kit
-// AND the authored passes' pieces): it must be the same, stop for stop.
-// ————————————————————————————————————————————————————————————————
+// The 30-stop reference is archived. With 47 waiting crowds the RNG stream changes
+// before the first arrival. Lock all four stop durations at every new platform and
+// compare boarding with and without detours independently of visual differences.
 
 register(
   'data:text/javascript,' +
@@ -65,8 +58,8 @@ test('?walkaround=off: el fusible se lee apagado y la clase lo toma', () => {
   assert.equal((p as unknown as { walkAroundOn: boolean }).walkAroundOn, false)
 })
 
-test('?walkaround=off&npclife=off&kids=off: quien baja y quien sube anda lo publicado (ef4ec89), búfer a búfer, fotograma a fotograma, con los mismos dados', () => {
-  assert.equal(WALKERS_PUBLISHED.length, N * TRACE_STOPS, 'la referencia cubre las treinta estaciones')
+test('?walkaround=off&npclife=off&kids=off: quien baja y quien sube anda la referencia de 47 paradas, búfer a búfer, fotograma a fotograma, con los mismos dados', () => {
+  assert.equal(WALKERS_47.length, N * TRACE_STOPS, 'la referencia cubre las 47 estaciones')
   const camera = new THREE.PerspectiveCamera(60, 800 / 370, 0.1, 2000)
   const trace = traceWalkers(
     WALKERS_PUBLISHED_SEED,
@@ -81,7 +74,7 @@ test('?walkaround=off&npclife=off&kids=off: quien baja y quien sube anda lo publ
     N,
     PLATFORM_GEOM.top,
   )
-  for (const [k, ref] of WALKERS_PUBLISHED.entries()) {
+  for (const [k, ref] of WALKERS_47.entries()) {
     const got = trace[k]
     const where = `${STATIONS[ref.station].id}, parada ${ref.stop}`
     assert.equal(got.station, ref.station, where)
@@ -91,7 +84,7 @@ test('?walkaround=off&npclife=off&kids=off: quien baja y quien sube anda lo publ
   }
 })
 
-test('con el rodeo encendido (la misma clase, el mismo andén) sube la misma gente que en lo publicado y con los mismos dados; solo cambia por dónde andan', () => {
+test('con el rodeo encendido (la misma clase, el mismo andén) sube la misma gente que en la referencia y con los mismos dados; solo cambia por dónde andan', () => {
   const camera = new THREE.PerspectiveCamera(60, 800 / 370, 0.1, 2000)
   const trace = traceWalkers(
     WALKERS_PUBLISHED_SEED,
@@ -108,7 +101,7 @@ test('con el rodeo encendido (la misma clase, el mismo andén) sube la misma gen
     PLATFORM_GEOM.top,
   )
   let moved = 0
-  for (const [k, ref] of WALKERS_PUBLISHED.entries()) {
+  for (const [k, ref] of WALKERS_47.entries()) {
     const got = trace[k]
     const where = `${STATIONS[ref.station].id}, parada ${ref.stop}`
     assert.equal(got.dice, ref.dice, `${where}: los mismos dados`)

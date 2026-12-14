@@ -5,9 +5,9 @@
  * kit's own vertex-colour material and nothing else — no texture, no new lit
  * material, no cut-out.
  *
- * "In view" is a DESIGN bound, not a sample of one frame: the worst run of
- * consecutive chunks the visibility test can keep at once (see
- * `chunksInViewBound`), summed over the heaviest such run round the ring.
+ * "In view" is a DESIGN bound, not a sample of one frame: the maximum
+ * number of chunks the visibility test can keep at once (see
+ * `chunksInViewBound`), summed over the heaviest such set on the ring.
  * The live counters Trackside keeps (`peak*`) are reported beside it so a
  * probe can confirm the bound holds in practice.
  */
@@ -31,7 +31,7 @@ export interface VegCorridorReport {
   trianglesPerChunkMax: number
   /** Most chunks the visibility test can keep at once. */
   drawsInViewMax: number
-  /** Heaviest run of `drawsInViewMax` consecutive chunks. */
+  /** Heaviest set of `drawsInViewMax` chunks, even when nonadjacent. */
   trianglesInViewMax: number
   /** Meshes with castShadow on. */
   shadowCasters: number

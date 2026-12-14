@@ -484,10 +484,15 @@ const nagoya: StationKitRecipe = {
   lod1: (b, p) => lod1(b, p, [15.2, BUILDING_BACK, 6, 30, 8.6], NAGOYA.glass),
 }
 
+const buildings = {
+  fukuoka,
+  nagoya,
+}
+
 export const family: StationKitFamilyModule = {
   family: 'urban',
   recipes: {
-    fukuoka,
-    nagoya,
+    ...buildings,
+    'kumamoto': buildings.fukuoka,
   },
 }

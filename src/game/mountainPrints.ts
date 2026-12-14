@@ -94,7 +94,7 @@ export function mountainPrints() {
       for (let k = 0; k < 3; k++) rect(132 + k * 13, 87, 8, 15, dark)
     }
     rect(16, 5, 41, 110, cream)
-    const name = ['高野山', '白川郷', '軽井沢'][i]
+    const name = ['高野山', '五箇山', '軽井沢'][i]
     for (let j = 0; j < 3; j++) text(name[j], 31, 37, 25 + j * 33, 34, dark)
     rect(25, 115, 22, 22, gold)
     text('旅', 17, 36, 126, 19, cream)

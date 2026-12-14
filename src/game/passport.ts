@@ -1,4 +1,4 @@
-import { STATIONS } from '../data/stations.ts'
+import { LEGACY_STAMPS, STATIONS } from '../data/stations.ts'
 import { readPref, writePref } from '../storage.ts'
 import type { StopResult } from './Train.ts'
 
@@ -12,7 +12,9 @@ const SERVICE = serviceStops.map(s => s.placeId)
 export const FIRST_SERVICE: readonly string[] = SERVICE.slice(0, MILESTONES[0])
 // Prior to the change of place names each city's key was its platform id.
 // Keep that order solely for validating awards already in a saved book.
-const SAVED_ROUTES = [SERVICE, serviceStops.map(s => s.id)]
+const SAVED_ROUTES = [SERVICE, serviceStops.map(s => s.id),
+  serviceStops.map((s, i) => LEGACY_STAMPS.find(p => p.index === i + 1)?.placeId ?? s.placeId)]
+const ALL_STAMPS = [...STATIONS, ...LEGACY_STAMPS]
 const RANK = { ok: 1, good: 2, perfect: 3 } as const
 export type Medal = keyof typeof RANK
 
@@ -32,7 +34,8 @@ export class Passport {
     this.mergeSaved()
   }
 
-  get count(): number { return this.stamps.size }
+  get count(): number { return this.stamps.size - this.archive.length }
+  get archive() { return LEGACY_STAMPS.filter(s => this.stamps.has(s.placeId)) }
   get progress(): number { return this.completed === 10 ? 10 : this.consecutive ?? 0 }
   get firstService(): boolean { return this.completed >= 3 }
   get latestMilestone(): number { return this.earned }
@@ -97,7 +100,7 @@ export class Passport {
     try { book = JSON.parse(raw) } catch { return }
     if (!book?.stamps || typeof book.stamps !== 'object' || Array.isArray(book.stamps)) return
     const stamps = book.stamps
-    for (const { placeId } of STATIONS) {
+    for (const { placeId } of ALL_STAMPS) {
       const grade = stamps[placeId]
       if (isMedal(grade)) this.upgrade(placeId, grade)
     }

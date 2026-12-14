@@ -43,7 +43,7 @@ export function checkTitle() { return COPY[getLocale()].title }
 function scene(i: number) {
   const { station, exterior } = CHECK_ROUTE[i]
   const stop = STATIONS[station]
-  if (stop.placeId === 'shinsekai') return COPY[getLocale()].tunnel + ' · ' + t(exterior ? 'camera.exterior' : 'camera.cab')
+  if (stop.placeId === 'beppu') return COPY[getLocale()].tunnel + ' · ' + t(exterior ? 'camera.exterior' : 'camera.cab')
   return getLocale() === 'ja' ? stop.nameJa : stop.nameEn
 }
 

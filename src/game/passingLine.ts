@@ -10,7 +10,7 @@ import { CORRIDOR } from './corridorLayout.ts'
  * loop starts before the first platform and rejoins beyond the second. */
 const RUNS = [
   ['nagoya', 'himeji'],
-  ['shizuoka', 'kawasaki'],
+  ['shizuoka', 'yokkaichi'],
 ] as const
 export const PARALLEL = 5.6
 export const TURNOUT_END = 168

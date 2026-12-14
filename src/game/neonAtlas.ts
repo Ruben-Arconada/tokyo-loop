@@ -110,6 +110,8 @@ export interface NeonPlacement {
 
 /** Per design, how many banner instances each pool may hold (front + back count separately). */
 export const NEON_PER_DESIGN = 60
+/** Keep even the longest street inside the station window (−60 … +130). */
+export const NEON_SPAN = 184
 
 /** Neon density is the loudest zone-contrast signal: none in quiet stretches, a shopfront or two in mid ones, a wall of them downtown. */
 const NEON_PER_TIER: Record<ZoneTier, number> = { quiet: 0, mid: 2, urban: 10 }
@@ -144,7 +146,7 @@ export function placeNeonSigns(track: Track, shells: NeonShells, rng: () => numb
     for (let k = 0; k < signsHere; k++) {
       const design = Math.floor(rng() * designs)
       if (rolled[design] + 2 > NEON_PER_DESIGN) continue
-      const t = marker.tFraction + (rng() - 0.3) * 0.014
+      const t = marker.tFraction + (rng() - 0.3) * NEON_SPAN / trackLen
       // A sign floating over the trench hole would hang in mid-air.
       if (track.trenchDepthAt(t) > 0.25) continue
       const p = track.pointAt(t)

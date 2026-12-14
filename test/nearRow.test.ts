@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { quietJourneyReserved } from '../src/game/quietJourneyLayout.ts'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -200,6 +201,7 @@ const arc = (a: number, b: number) => {
 
 test('franja: hay franja, en sus tres tiers, y es determinista y de su propio flujo', () => {
   assert.ok(pieces.length >= 800, `${pieces.length} piezas`)
+  for (const p of pieces) assert.ok(!quietJourneyReserved(track, p.t, p.front, p.length / 2), `pieza ${p.index} en el bosque`)
   for (const tier of ['urban', 'mid', 'quiet'] as const) assert.ok(pieces.some((p) => p.tier === tier), `ninguna pieza en ${tier}`)
   assert.ok(draws > pieces.length, 'cada pieza tira sus dados del flujo near-row')
   let n = 0

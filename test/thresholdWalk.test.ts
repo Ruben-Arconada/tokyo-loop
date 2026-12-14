@@ -287,7 +287,7 @@ test('cierre en pleno paso: sigue hacia la salida, termina de entrar o vuelve a 
   }
 })
 
-test('los estribos se apoyan en el coche y en la losa solo en las puertas útiles de las 30 estaciones', () => {
+test('los estribos se apoyan en el coche y en la losa solo en las puertas útiles de las 47 estaciones', () => {
   const { p, state } = platform()
   const consist = new TrainConsist(new THREE.Scene(), track)
   consist.prepareFootboards()

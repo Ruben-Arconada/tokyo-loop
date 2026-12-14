@@ -29,7 +29,7 @@ const seasons: Record<Season, number> = { spring: 0, summer: 1, autumn: 2, winte
 // cherry walk. Step the roofs down over the last part of the approach. Keep
 // all footprints, plinths, setback checks and the layout's random stream.
 export function yoshinoRoofline(track: Track) {
-  const index = STATIONS.findIndex(s => s.placeId === 'yoshino')
+  const index = STATIONS.findIndex(s => s.id === 'yoshino')
   const stop = track.markerFor(index).tFraction
   const length = track.getLength()
   return (t: number, height: number) => {
@@ -44,7 +44,7 @@ export function yoshinoRoofline(track: Track) {
 
 export function hillsAt(track: Track, place: Place, buildings: readonly FabricObstacle[]) {
   const rand = mulberry32(hashString(WORLD_SEED + '/mountain/' + place))
-  const origin = track.markerFor(STATIONS.findIndex((s) => s.placeId === place)).tFraction
+  const origin = track.markerFor(STATIONS.findIndex((s) => s.id === place)).tFraction
   const length = track.getLength()
   const positions: number[] = [],
     inks: Paint[] = [],

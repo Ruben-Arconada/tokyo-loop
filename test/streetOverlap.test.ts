@@ -368,6 +368,17 @@ test('calle con vida: en un camino corto sin ningún lado libre nadie va y viene
   assert.ok(seen / 2 >= 58, `${(seen / 2).toFixed(1)} a la vista: quien andaría se queda, no se va`)
 })
 
+// A walker can take a shortcut through a car park, but cannot stop there.
+// Pick a pavement in view with clear ground for the full retry window.
+function testPavement(run: number, min: number, eye: THREE.Vector3): boolean {
+  const size = spots.runLength[run]
+  if (size < min) return false
+  const mid = spots.runStart[run] + (size >> 1)
+  if (Math.hypot(spots.x[mid] - eye.x, spots.z[mid] - eye.z) >= STREET.lodDistance) return false
+  for (let k = mid - 4; k <= mid + 4; k++) if (spots.walkOnly[k]) return false
+  return true
+}
+
 /** Two lone walkers made twins (one walkway, one point, one sense, one pace) half way along a long walkway, a hair
  * aside of each other (`aside`, −aside), then 1 s: how far either walked, and how far apart they ended (u). */
 function twins(aside: number, slowLead = false): { moved: number; apart: number; followerMode: number } {
@@ -391,7 +402,7 @@ function twins(aside: number, slowLead = false): { moved: number; apart: number;
   // Two lone walkers on their way, the second on a walkway long enough to walk 2 s from its middle.
   const walkers: number[] = []
   for (let i = 0; i < life.cap; i++) if (X.kind[i] === 0 && X.grp[i] < 0 && X.speed[i] > 0) walkers.push(i)
-  const lead = walkers.find((i) => spots.runLength[X.run[i]] >= 12)
+  const lead = walkers.find((i) => testPavement(X.run[i], 12, cam.position))
   assert.ok(lead !== undefined && walkers.length >= 2, 'dos que andan solos')
   const other = walkers.find((i) => i !== lead)!
   const [a, b] = lead < other ? [lead, other] : [other, lead]
@@ -547,7 +558,7 @@ function stopAhead(plan: typeof spots, behind: number | ((speed: number) => numb
   for (let k = 0; k < 60; k++) life.update(frame(k))
   const walkers: number[] = []
   for (let i = 0; i < life.cap; i++) if (X.kind[i] === 0 && X.grp[i] < 0 && X.speed[i] > 0) walkers.push(i)
-  const a = walkers.find((i) => plan.runLength[X.run[i]] >= 16)
+  const a = walkers.find((i) => testPavement(X.run[i], 16, cam.position))
   assert.ok(a !== undefined && walkers.length >= 2, 'dos que andan solos')
   const b = walkers.find((i) => i !== a)!
   // Nobody else on a's walkway: the two are alone on it.
@@ -647,7 +658,7 @@ test('calle con vida: comingThrough no cuenta a los niños — una fila que lleg
   // 1–12, counting them changed no distance to a child — under 0.9 u 25 times either way — and lost stops seen:
   // Takayama 0.849 of the published against 0.879.)
   const si = STATIONS.findIndex((s) => s.id === 'tokyo')
-  const life = new StreetLife(noSide, makeSink(120), mulberry(2), { life: true, kids: true })
+  const life = new StreetLife(noSide, makeSink(120), mulberry(4), { life: true, kids: true })
   const X = life as unknown as Record<string, Float32Array> & { release(j: number): void }
   const cam = new THREE.PerspectiveCamera(55, 800 / 370, 0.3, 9000)
   const p = new THREE.Vector3()
@@ -673,6 +684,9 @@ test('calle con vida: comingThrough no cuenta a los niños — una fila que lleg
       if (kind[i] !== 0 || speed[i] <= 0 || grp[i] < 0 || crossWait[i] || rest[i] || kid[i] !== 1) continue
       const len = noSide.runLength[run[i]]
       if (len < 16 || pos[i] < 4 || pos[i] > len - 5) continue
+      // The stop is due one spot ahead. Parking lanes forbid it altogether.
+      const stopAt = noSide.runStart[run[i]] + Math.floor(pos[i] + dir[i])
+      if (noSide.walkOnly[stopAt] || noSide.walkOnly[stopAt + 1]) continue
       let first = true
       for (let j = 0; j < life.cap; j++) if (j !== i && kind[j] >= 0 && grp[j] === grp[i] && (pos[j] - pos[i]) * dir[i] > 0) first = false
       if (first) head = i
@@ -731,6 +745,9 @@ test('calle con vida: comingThrough cuenta a una pareja o un grupo que viene —
       if (kind[i] !== 0 || speed[i] <= 0 || grp[i] < 0 || crossWait[i] || rest[i]) continue
       const len = noSide.runLength[run[i]]
       if (len < 16 || pos[i] < 4 || pos[i] > len - 5) continue
+      // The stop is due one spot ahead. Parking lanes forbid it altogether.
+      const stopAt = noSide.runStart[run[i]] + Math.floor(pos[i] + dir[i])
+      if (noSide.walkOnly[stopAt] || noSide.walkOnly[stopAt + 1]) continue
       let first = true
       let mates = 0
       for (let j = 0; j < life.cap; j++) {

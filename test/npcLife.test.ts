@@ -610,7 +610,7 @@ test('colegiales: una fila anda de verdad — solo en un camino con sitio (SCHOO
   // A still cab (at a stand) with the clock running, at school time: every file on a walkway it fits with room to
   // walk, and over any 10 s of its life a file covers ground (the revision's file of 5 stayed on one pixel for 73 s
   // on a walkway of 5 spots, turning every few seconds).
-  type Inner = { run: Int32Array; pos: Float32Array }
+  type Inner = KidInner & { toDir: Int8Array; crossP: Float32Array }
   assert.ok(fileRunMin(SCHOOL.fileMin) >= SCHOOL.walkFree + 1 && fileRunMin(SCHOOL.excursionMax) * STREET.pitch >= (SCHOOL.excursionMax - 1) * SCHOOL.gap + SCHOOL.walkFree * STREET.pitch)
   let files = 0
   let windows = 0
@@ -629,14 +629,30 @@ test('colegiales: una fila anda de verdad — solo en un camino con sitio (SCHOO
         for (const [g, n] of sizes) {
           let slot = -1
           for (let i = 0; i < life.cap && slot < 0; i++) if ((life.isKid(i) || life.isTeacher(i)) && life.kindOf(i) === 'walk' && life.groupOf(i) === g && !(life as unknown as { crossWait: Uint8Array }).crossWait[i]) slot = i
-          assert.ok(spots.runLength[X.run[slot]] >= fileRunMin(n), `una fila de ${n} en un camino de ${spots.runLength[X.run[slot]]} plazas`)
+          // A group setting off from its short waiting stretch already has
+          // its full walkway reserved. Positions on the two runs are local.
+          const current = X.run[slot]
+          const run = X.toRun[slot] < 0 ? current : X.toRun[slot]
+          const room = spots.kidHi![run] - spots.kidLo![run] + 1
+          assert.ok(room >= fileRunMin(n), `una fila de ${n} en un camino de ${room} plazas`)
+          let position = X.pos[slot] * STREET.pitch
+          if (run !== current) {
+            assert.equal(run, spots.linkRun![current])
+            // Express the approach in the destination's coordinates. The
+            // change of local origin must not count as distance walked.
+            const end = X.dir[slot] > 0 ? spots.runLength[current] - 1 : 0
+            const a = spots.runStart[current] + end, b = X.toSpot[slot]
+            const link = Math.hypot(spots.x[a] - spots.x[b], spots.z[a] - spots.z[b])
+            const left = Math.abs(end - X.pos[slot]) * STREET.pitch + link - X.crossP[slot]
+            position = (b - spots.runStart[run]) * STREET.pitch - X.toDir[slot] * left
+          }
           let tr = track1.get(g)
           if (!tr || tr.slot !== slot || life.groupOf(tr.slot) !== g) {
             tr = { slot, p: [] }
             track1.set(g, tr)
             files++
           }
-          tr.p.push(X.pos[slot] * STREET.pitch)
+          tr.p.push(position)
           if (tr.p.length >= 600 && tr.p.length % 60 === 0) {
             const win = tr.p.slice(-600)
             const extent = Math.max(...win) - Math.min(...win)
@@ -880,12 +896,12 @@ test('colegiales: una fila nace dentro del tramo de su camino (kidLo…kidHi), t
 test('colegiales: acabada su hora, una fila vuelve a casa por el extremo de su camino que nadie ve (no va y viene hasta el tope)', () => {
   // A still cab after school (17:15): the files whose walkway has one end out of view turn for it and go there; the
   // revision found files walking the same stretch to and fro until the backstop took them at 20:00 in view.
-  // The whole sweep (6 places × 2 distances × 3 seeds: 3 s of the battery; 18 files watched, 16 gone) is a measure:
-  // `node --experimental-strip-types scripts/measure/npcSweeps.ts home`. Here, five cases with a file watched, each
-  // of which fails if the file heads for the end in view (fileDepartures' `want`).
+  // The whole sweep (6 places × 2 distances × 3 seeds) lives in scripts/measure/npcSweeps.ts home.
+  // The extended ring has a second visible file at Yokohama in seed 2.
   const r = sweepHome([
     { station: 'tokyo', from: 40, seed: 3 },
     { station: 'yokohama', from: 120, seed: 1 },
+    { station: 'yokohama', from: 120, seed: 2 },
     { station: 'yokohama', from: 120, seed: 3 },
     { station: 'ginza', from: 120, seed: 2 },
     { station: 'susukino', from: 40, seed: 3 },
@@ -1518,7 +1534,7 @@ test('colegiales: un grupo no echa a andar con alguien en su paso — un adulto 
   let cases = 0
   let behindCases = 0
   let behindSet = 0
-  for (const [station, seed] of [['tokyo', 1], ['nagoya', 2], ['ginza', 3], ['shinsekai', 1], ['kawasaki', 4], ['yokohama', 2], ['tokyo', 3], ['nagoya', 4], ['ginza', 1], ['kawasaki', 2], ['shinsekai', 3], ['yokohama', 4], ['tokyo', 5], ['kawasaki', 1], ['nagoya', 1], ['ginza', 2]] as const)
+  for (const [station, seed] of [['tokyo', 1], ['nagoya', 2], ['ginza', 3], ['shinsekai', 1], ['kawasaki', 4], ['yokohama', 2], ['tokyo', 3], ['nagoya', 4], ['ginza', 1], ['kawasaki', 2], ['shinsekai', 3], ['yokohama', 4], ['tokyo', 5], ['kawasaki', 1], ['nagoya', 1], ['ginza', 2], ['otsu', 3], ['naruto', 5]] as const)
     for (const where of ['landing', 'stretch', 'behind'] as const) {
       const life = new StreetLife(stationPlan(true), makeSink(120), mulberry(seed), { life: true, kids: true })
       const X = life as unknown as Inner
@@ -1600,8 +1616,10 @@ test('colegiales: un adulto en el tramo por delante para al grupo y se vuelve a 
   // grown-up boxed between two waiting groups and neither group could leave).
   type Inner = KidInner & { speed: Float32Array; hold: Uint8Array; place(i: number): void; setOff(f: StreetFrame): void; release(i: number): void }
   let cases = 0
-  for (const station of ['tokyo', 'nagoya', 'ginza', 'shinsekai', 'kawasaki', 'yokohama'])
-    for (let seed = 1; seed <= 4; seed++) {
+  // Keep the original sweep and cover the additional linked stretches at
+  // the new stations, including a walker right in the group's path.
+  for (const station of ['tokyo', 'nagoya', 'ginza', 'shinsekai', 'kawasaki', 'yokohama', 'kamakura', 'otsu', 'naruto'])
+    for (let seed = 1; seed <= (['nagoya', 'otsu', 'naruto'].includes(station) ? 12 : 4); seed++) {
       const life = new StreetLife(stationPlan(true), makeSink(120), mulberry(seed), { life: true, kids: true })
       const X = life as unknown as Inner
       let f0: StreetFrame | null = null
@@ -1736,7 +1754,7 @@ test('colegiales: mientras un grupo va a su camino, nadie más lo toma ni la fil
     turnGroups(f: StreetFrame): void
   }
   let cases = 0
-  for (const [station, seed] of [['tokyo', 1], ['nagoya', 2], ['ginza', 3], ['shinsekai', 1], ['kawasaki', 4]] as const) {
+  for (const [station, seed] of [['tokyo', 1], ['nagoya', 2], ['ginza', 3], ['shinsekai', 1], ['kawasaki', 4], ['otsu', 3], ['naruto', 5]] as const) {
     const c = crossingAt(station, seed)
     if (!c) continue
     const { life, f, g, i } = c

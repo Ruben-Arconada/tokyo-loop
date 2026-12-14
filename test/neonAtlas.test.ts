@@ -44,12 +44,10 @@ const open: NeonShells = { propBlocked: () => false }
 const wall: NeonShells = { propBlocked: () => true }
 
 /**
- * Calls to the 'signage' stream that buildNeonSigns made at the candidate
- * (6679b89 → 96d877f), measured on the real ring with the default seed. The
- * placement was lifted out of Scenery verbatim; if this number moves, every
- * signage roll after the neon reshuffles and the world hash will say so.
+ * Calls to the 'signage' stream for the 47 stops with the default seed.
+ * Pin the count so earlier or later draws cannot reshuffle silently.
  */
-const SIGNAGE_CALLS = 812
+const SIGNAGE_CALLS = 1036
 
 test('las señales consumen el flujo signage exactamente como antes (mismo número de llamadas)', () => {
   const a = countedSignage()

@@ -13,8 +13,8 @@ const middle = track.trenchCenterFraction
 const length = track.getLength()
 const half = length * trenchPortalOffset()
 
-test('Shinsekai: the exit wall clears the full 100 m plate throughout the guided approach', () => {
-  const station = STATIONS.findIndex(s => s.placeId === 'shinsekai')
+test('Beppu: the exit wall clears the full 100 m plate throughout the guided approach', () => {
+  const station = STATIONS.findIndex(s => s.placeId === 'beppu')
   const t = track.markerFor(station).tFraction - 100 / length
   const tangent = track.tangentAt(t)
   const left = new Vector3(tangent.z, 0, -tangent.x).normalize()

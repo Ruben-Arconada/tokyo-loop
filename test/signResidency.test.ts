@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { STATIONS } from '../src/data/stations.ts'
 import { SIGN_RESIDENCY, SignUploadWindow, dwellFillOrder, ringOffset, signWanted } from '../src/game/signResidency.ts'
 
 // ————————————————————————————————————————————————————————————————
@@ -8,19 +9,19 @@ import { SIGN_RESIDENCY, SignUploadWindow, dwellFillOrder, ringOffset, signWante
 // standing): each test below breaks if its rule is dropped.
 // ————————————————————————————————————————————————————————————————
 
-const N = 30
+const N = STATIONS.length
 
-test('the ring wraps: Susukino is next to Tokyo', () => {
-  assert.equal(ringOffset(29, 0, N), -1)
-  assert.equal(ringOffset(1, 29, N), 2)
-  assert.equal(ringOffset(15, 0, N), 15)
+test('the ring wraps in both directions, including even-length rings', () => {
+  assert.equal(ringOffset(N - 1, 0, N), -1)
+  assert.equal(ringOffset(1, N - 1, N), 2)
+  assert.equal(ringOffset(15, 0, 30), 15)
 })
 
 test('the resident set is target ± 2 — five boards, across the wrap', () => {
   const wanted = (t: number) => [...Array(N).keys()].filter((i) => signWanted(i, t, N))
   assert.deepEqual(wanted(10), [8, 9, 10, 11, 12])
-  assert.deepEqual(wanted(0), [0, 1, 2, 28, 29])
-  assert.deepEqual(wanted(29), [0, 1, 27, 28, 29])
+  assert.deepEqual(wanted(0), [0, 1, 2, N - 2, N - 1])
+  assert.deepEqual(wanted(N - 1), [0, 1, N - 3, N - 2, N - 1])
 })
 
 test('a dwell prepares the NEXT target’s set, platform first', () => {
@@ -36,6 +37,21 @@ test('a dwell prepares the NEXT target’s set, platform first', () => {
   for (let i = 0; i < N; i++) {
     if (signWanted(i, dwellAt + 1, N)) assert.ok(order.includes(ringOffset(i, dwellAt, N)), `station ${i} missed`)
   }
+})
+
+test('a full lap with stops keeps five real name boards plus at most one prefetch', () => {
+  const ring = STATIONS.map((_, i) => i)
+  const resident = new Set(ring.filter(i => signWanted(i, 0, N)))
+  for (const t of ring) {
+    assert.equal(resident.size, 5)
+    assert.ok(resident.has(t))
+    const uploads = dwellFillOrder().map(k => (t + k + N) % N).filter(i => !resident.has(i))
+    assert.deepEqual(uploads, [(t + 3) % N])
+    resident.add(uploads[0])
+    assert.equal(resident.size, 6)
+    for (const i of resident) if (!signWanted(i, (t + 1) % N, N)) resident.delete(i)
+  }
+  assert.deepEqual(resident, new Set(ring.filter(i => signWanted(i, 0, N))))
 })
 
 test('the upload window: not before 1 s, spaced, closed by the doors', () => {
@@ -81,7 +97,7 @@ test('a moving train fills the board it is about to read first, then ahead, then
   assert.deepEqual([...catchUpOrder()].sort((a, b) => a - b), offsets)
 })
 
-test('rolling through thirty stations without ever opening the doors leaves no board blank', () => {
+test('rolling through the full ring without ever opening the doors leaves no board blank', () => {
   // The resident set as City keeps it: released when unwanted, painted only by the catch-up.
   const resident = new Set<number>()
   const order = catchUpOrder()

@@ -36,9 +36,9 @@ No other runtime dependencies are used — see `package.json`.
 
 **JL 301 cover, app icons and social preview** — `public/icons/*.png`. Original Japan Loop artwork rendered offline by [the print scene](scripts/capture/jl301.mjs) using the game's own Three.js train, driver, enamel and headmark. The mountain, railway and city are drawn procedurally. The Japanese lettering uses local system fonts at export time. No external photograph, illustration or font file is bundled.
 
-### Station announcements in 0.3.0
+### Station announcements in 0.5.0
 
-The 31 MP3 files in `src/audio/announcements/` contain 130 new phrases scripted for Japan Loop. They were rendered locally with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) using `jf_alpha` (Japanese), `em_alex` (Spanish) and `af_heart` (US English). The model card identifies the weights as Apache-2.0. The game ships the rendered audio and a timing index. It does not include the inference software, model or voice embeddings.
+The 48 MP3 files in `src/audio/announcements/` contain 198 phrases scripted for Japan Loop. They were rendered locally with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) using `jf_alpha` (Japanese), `em_alex` (Spanish) and `af_heart` (US English). The model card identifies the weights as Apache-2.0. The game ships the rendered audio and a timing index. It does not include the inference software, model or voice embeddings.
 
 The offline recipe is [render-announcements.py](scripts/audio/render-announcements.py). It uses the two [ONNX v1.0 release files](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0). Their SHA-256 digests are recorded to identify the inputs.
 

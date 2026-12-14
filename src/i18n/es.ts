@@ -135,8 +135,9 @@ export const es: Messages = {
   'rail.snow': '≤{kmh} km/h · carril helado, frena mucho antes',
 
   // ——— Welcome screen ———
-  'start.tagline': 'Conduce por un Japón en miniatura y consigue los 30 sellos de estación.',
+  'start.tagline': 'Recorre Japón en miniatura y colecciona un sello por cada una de sus 47 prefecturas.',
   'start.board': 'Subir a la cabina',
+  'start.stamped': 'Sello conseguido',
   'start.departure': 'Estación de salida',
   'start.from': 'Salida',
   'start.next': 'Siguiente',
@@ -316,7 +317,7 @@ export const es: Messages = {
   'team.marco.role': 'Programador principal',
   'team.marco.note': 'Construyó su primer simulador de trenes en QBasic a los doce años y nunca lo dejó.',
   'team.yui.role': 'Arte y ambientación',
-  'team.yui.note': 'Ha fotografiado los treinta andenes del anillo en las cuatro estaciones del año.',
+  'team.yui.note': 'Ha fotografiado los 47 andenes del anillo en las cuatro estaciones del año.',
   'team.diego.role': 'Diseño de sonido',
   'team.diego.note': 'Compone las melodías originales de cada estación en su piano vertical de 1987.',
   'team.haruto.role': 'Investigación e historia ferroviaria',

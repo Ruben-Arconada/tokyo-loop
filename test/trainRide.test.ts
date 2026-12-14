@@ -91,7 +91,9 @@ test('the quieter bogie follows the same joint by the physical wheelbase, includ
     if (!rear) continue
     assert.equal(rear.joint, 5)
     assert.equal(rear.trailing, hits.length === 1)
-    assert.ok(Math.abs(x - start - (1 + 2 * BOGIE_Z + hits.length * 2 * AXLE_Z)) <= 25 * SPEED_SCALE * dt)
+    // The test round-trips metres through wrapped fractions of the entire loop.
+    const wrapPrecision = 2 * Number.EPSILON * length
+    assert.ok(Math.abs(x - start - (1 + 2 * BOGIE_Z + hits.length * 2 * AXLE_Z)) <= 25 * SPEED_SCALE * dt + wrapPrecision)
     assert.equal(ride.takeRearStrike(), undefined)
     assert.equal(front, 0, 'rear must not add haptics')
     hits.push(x)

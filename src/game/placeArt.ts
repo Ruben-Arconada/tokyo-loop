@@ -1,24 +1,27 @@
+import { TOWN_SCENES } from './townScenes.ts'
 import type { Place } from './placePlots.ts'
 import { KitRecorder } from './stationKitContract.ts'
 import type { Vec3 } from './stationKitRecipe.ts'
 
 export const LETTERING = {
+  udon: '讃岐うどん',
+  bath: '道後温泉',
   snow: 'すすきの',
   market: '錦市場',
   tea: '茶屋',
   cart: '高山祭',
   noodles: '博多ラーメン',
   gate: '中華街',
-  tower: '新世界',
-  dock: '神戸港',
-  warehouse: '小樽運河',
+  tower: '別府',
+  dock: '千葉港',
+  warehouse: '倉敷',
   clock: '',
-  bay: '横浜',
-  ginza: '銀座',
-  road: '江の島',
-  teaField: '宇治茶',
+  bay: '新潟',
+  omiya: '大宮',
+  road: '那覇',
+  teaField: '嬉野茶',
   gateTea: '静岡茶',
-  factory: '川崎',
+  factory: '四日市',
 } as const
 export type Print = keyof typeof LETTERING
 const timber = 0x593429,
@@ -33,7 +36,7 @@ type Panel = { print: Print; pos: Vec3; size: [number, number]; yaw: number }
 
 /** A street scene is built in a local yard, looking down +Z on approach.
  * Solids precede the little finishing touches in the index buffer. */
-class Yard {
+export class Yard {
   readonly kit = new KitRecorder()
   readonly prints: Panel[] = []
   prefix = 0
@@ -272,7 +275,7 @@ function clockHouse(b: Yard, neon: boolean) {
     b.print('snow', 4, h * 0.58, -8, 2.85, h * 0.86)
   } else {
     b.block(0, 4.4, -7.26, 14.7, 0.32, 2.4, gold)
-    b.print('ginza', 0, 5.22, -7.02, 6.65, 1.49)
+    b.print('omiya', 0, 5.22, -7.02, 6.65, 1.49)
   }
 }
 
@@ -523,6 +526,7 @@ function guardians(b: Yard) {
 }
 
 export const YARDS = {
+  ...TOWN_SCENES,
   nagoya: guardians,
   himeji: keep,
   susukino: (b: Yard) => clockHouse(b, true),
@@ -530,23 +534,23 @@ export const YARDS = {
   koyasan: avenue,
   kanazawa: (b: Yard) => shop(b, 'tea'),
   takayama: carousel,
-  uji: (b: Yard) => orchard(b, false),
-  'shirakawa-go': village,
-  arashiyama: hinoki,
+  ureshino: (b: Yard) => orchard(b, false),
+  gokayama: village,
+  kochi: hinoki,
   fukuoka: (b: Yard) => shop(b, 'noodles'),
   karuizawa: birches,
-  chukagai: steamStreet,
+  nagasaki: steamStreet,
   tokyo: (b: Yard) => lattice(b, false),
   sendai: festival,
-  shinsekai: (b: Yard) => lattice(b, true),
+  beppu: (b: Yard) => lattice(b, true),
   shizuoka: (b: Yard) => orchard(b, true),
-  kawasaki: plant,
-  kobe: harbour,
-  enoshima: boat,
-  otaru: canalFront,
+  yokkaichi: plant,
+  chiba: harbour,
+  naha: boat,
+  kurashiki: canalFront,
   kamakura: beach,
-  yokohama: wheel,
-  ginza: (b: Yard) => clockHouse(b, false),
+  niigata: wheel,
+  omiya: (b: Yard) => clockHouse(b, false),
 } satisfies Partial<Record<Place, (b: Yard) => void>>
 
 export function yardAt(place: Place) {

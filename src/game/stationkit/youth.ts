@@ -657,12 +657,17 @@ const dotonbori: StationKitRecipe = {
   },
 }
 
+const buildings = {
+  hiroshima,
+  'fushimi-inari': fushimiInari,
+  chukagai,
+  dotonbori,
+}
+
 export const family: StationKitFamilyModule = {
   family: 'youth',
   recipes: {
-    hiroshima,
-    'fushimi-inari': fushimiInari,
-    chukagai,
-    dotonbori,
+    ...buildings,
+    'akita': buildings.hiroshima,
   },
 }

@@ -3,14 +3,16 @@ import type { Track } from './Track'
 import { applyFootHaze, ATMO_UNIFORMS, HAZE_BASE_Y, HAZE_GROUND_LAYER } from './atmosphere'
 import { groundHeightAt, HILL_STATION_ID, mountainRoadPath, trenchPortalOffset, terrainRelief, BASE_GROUND_Y } from './Track'
 import type { DayNightCycle } from './DayNightCycle'
-import { STATIONS, type ZoneTier } from '../data/stations'
+import { quietJourneyReserved } from './quietJourneyLayout'
+import { STATIONS, COAST_SPAN, spanKm, type ZoneTier } from '../data/stations'
 import { makeCloudTexture, makeCumulusAtlas, makeNeonSignTexture, makeWindowGridTexture, makeRoofTileTexture, applyProgressiveWindows } from './signage'
 import { registerPool, applySeasonToPool, type Season, type SeasonalPool, type Weather } from './Seasons'
 import { SakuraCanopyCloud, PetalCarpet, makeLumpySphereGeometry, type CarpetSpot } from './SakuraCanopy'
 import { worldStream, mulberry32 } from './Rng'
-import { utilityPoles, enforcePoleClearance, platformStops, poleClearanceReport, POLE_CLEARANCE } from './poleLayout'
+import { streetCableRoute, utilityPoles, enforcePoleClearance, platformStops, poleClearanceReport, POLE_CLEARANCE } from './poleLayout'
 import { tagGroup } from './worldHash'
 import { GFX } from './gfxFlags'
+import { makeFuji } from './fuji.ts'
 import { buildStopDiamonds } from './stopDiamond.ts'
 import { paintApproachPlate, type ApproachDistance } from './approachPlate'
 import { CLOUD_COUNT_BASE, CLOUD_COUNT_MAX, cloudLook } from './seasonLook'
@@ -24,7 +26,7 @@ import { fabricBlocks } from './cityFabricTypes'
 import { drawDistance } from './drawDistance'
 import { PLATFORM_GEOM } from './platformGeom.ts'
 import { makeFacadeMaterial, setFacadeAllBoards, setFacadeBoards } from './facadeShader'
-import { loudBehindBoard } from './cityFabricLayout.ts'
+import { HOUSE_ROWS, loudBehindBoard } from './cityFabricLayout.ts'
 import { SKYLINE_PALETTE, LEGACY_SKYLINE_EMISSIVE } from './facadeLayout.ts'
 import { timeBuild } from './buildTimes.ts'
 import { LEGACY_PEAKS_MAX, makeRidgeGeometry, rangeInstances, FUJI, RIDGE_TEX_ROWS, RidgePainter, type RidgeFootprint } from './ridgeLayout.ts'
@@ -59,7 +61,7 @@ export function zoneTierAt(track: Track, t: number): ZoneTier {
   return STATIONS[N - 1].theme.tier
 }
 
-/** t of THE level crossing (0.55 into the Uji→Kiyomizu stretch). Shared by the crossing, the hill walls' gap and the corridor's gap. */
+/** t of THE level crossing (0.55 into the Ureshino→Yasugi stretch). Shared by the crossing, the hill walls' gap and the corridor's gap. */
 export function levelCrossingT(track: Track): number {
   const idx = STATIONS.findIndex((s) => s.id === 'uji')
   const markerA = track.markerFor(idx).tFraction
@@ -68,7 +70,7 @@ export function levelCrossingT(track: Track): number {
 }
 
 /** Loop fractions of the Kamakura shoreline (buildCoast). The corridor leaves the sea side open here. */
-export const COAST_SPAN = { from: 0.775, to: 0.955 } as const
+export { COAST_SPAN }
 
 /**
  * The hill's retaining walls (buildHillDressing), as the rule that places
@@ -77,7 +79,7 @@ export const COAST_SPAN = { from: 0.775, to: 0.955 } as const
  * `stationClear` of the hill station. The corridor's fence stops where they
  * stand — a railway fence in front of an ishigaki would be a second wall.
  */
-export const HILL_WALLS = { window: 0.053, minTrackY: 3.2, crossingClear: 15, stationClear: 46, segment: 7.2 } as const
+export const HILL_WALLS = { window: spanKm(2.04), minTrackY: 3.2, crossingClear: 15, stationClear: 46, segment: 7.2 } as const
 
 // Vertical neon sign copy — generic Japanese shop-sign words (izakaya, karaoke,
 // ramen, pachinko, sushi, coffee), not real brands. Exported because the night
@@ -389,9 +391,7 @@ export class Scenery {
   /** Everything that changes color with the season, registered at build time. */
   private seasonalPools: SeasonalPool[] = []
   private season: Season = 'spring'
-  /** Winter drops Fuji's snowline: two prebuilt caps, one visible at a time. */
-  private fujiSnowRegular!: THREE.Mesh
-  private fujiSnowWinter!: THREE.Mesh
+  private fuji!: ReturnType<typeof makeFuji>
   private cloudsMesh!: THREE.InstancedMesh
   private weatherLook: Weather = 'clear'
   /** Sea surface texture, scrolled slowly in update() so the bay is never a still photograph. */
@@ -669,6 +669,17 @@ export class Scenery {
     const dummy = new THREE.Object3D()
     const tint = new THREE.Color()
     const dir = new THREE.Vector3()
+    // The line folds back on itself. Radial distance to the source point
+    // alone cannot protect a different reach of track or a rural view.
+    const survey = Array.from({ length: 512 }, (_, i) => this.track.pointAt(i / 512))
+    const forest = this.track.stationMarkers.find(m => m.id === 'forest-inn')
+    const valley = forest && GFX.quietJourney ? this.track.pointAt(forest.tFraction) : null
+    // Keep the gap between the hills dark behind the inn, without removing
+    // the whole skyline of the next town.
+    const backdrop = valley && forest
+      ? valley.clone().addScaledVector(this.track.tangentAt(forest.tFraction - 300 / this.track.getLength()), 950)
+      : null
+    let used = 0
     for (let i = 0; i < count; i++) {
       // Anchored to the track itself (outward band, plus a thinner inward
       // band), so the belt hugs the loop's shape at any LOOP_SCALE instead
@@ -691,7 +702,7 @@ export class Scenery {
         dir.set(p.x, 0, p.z).normalize()
         // Outward towers on the bay arc would stand IN the sea — push them
         // across the water instead: the industrial far shore of the bay.
-        const bayArc = outer && tt > 0.76 && tt < 0.96
+        const bayArc = outer && tt > COAST_SPAN.from - spanKm(0.58) && tt < COAST_SPAN.to + spanKm(0.2)
         const off = bayArc
           ? 3000 + this.rngSkyline() * 700
           : (outer ? 1 : -1) * (260 + this.rngSkyline() * (outer ? 950 : 700))
@@ -707,10 +718,15 @@ export class Scenery {
       dummy.scale.set(w, h, d)
       dummy.rotation.set(0, this.rngSkyline() * Math.PI, 0)
       dummy.updateMatrix()
-      ring.setMatrixAt(i, dummy.matrix)
       tint.setHSL(0.6, 0.04 + this.rngSkyline() * 0.05, 0.55 + this.rngSkyline() * 0.2)
-      ring.setColorAt(i, tint)
+      if (valley && (x - valley.x) ** 2 + (z - valley.z) ** 2 < 780 ** 2) continue
+      if (backdrop && (x - backdrop.x) ** 2 + (z - backdrop.z) ** 2 < 650 ** 2) continue
+      const minDistSq = (clearance + 125) ** 2
+      if (survey.some(q => (x - q.x) ** 2 + (z - q.z) ** 2 < minDistSq)) continue
+      ring.setMatrixAt(used, dummy.matrix)
+      ring.setColorAt(used++, tint)
     }
+    ring.count = used
     ring.instanceMatrix.needsUpdate = true
     if (ring.instanceColor) ring.instanceColor.needsUpdate = true
     this.scene.add(tagGroup(ring, 'skyline-towers'))
@@ -870,58 +886,12 @@ export class Scenery {
     // hill beside the tracks.
     this.fujiBodyMat = new THREE.MeshBasicMaterial({ color: 0x5a6b8a, fog: false })
     this.fujiSnowMat = new THREE.MeshBasicMaterial({ color: 0xe8edf5, fog: false })
-    // Concave shield profile: exponent > 1 pulls the mid-slopes IN (slender
-    // summit flanks flaring into a wide skirt). The first attempt used 0.7,
-    // which bulges the other way and turned the mountain into a giant dome.
-    // Shared with the far range (ridgeLayout.ts), which must never outgrow or hide it.
-    const FUJI_R = FUJI.r
-    const FUJI_H = FUJI.h
-    const fujiProfile = (h01: number) => Math.pow(1 - h01, 1.45) // = fujiRadiusAt / FUJI_R
-    const bodyPts: THREE.Vector2[] = []
-    for (let i = 0; i <= 24; i++) {
-      const h = i / 24
-      bodyPts.push(new THREE.Vector2(Math.max(0.001, fujiProfile(h)) * FUJI_R, h * FUJI_H))
-    }
-    // Fog-free, so the haze cannot thin it: its foot dissolves into the
-    // horizon band by height instead (LUZ-3, atmosphere.ts). Body and both
-    // caps share one key — one program for all three, the lathes share a base.
-    applyFootHaze(this.fujiBodyMat, FUJI_H, 'fuji-foot-haze')
-    applyFootHaze(this.fujiSnowMat, FUJI_H, 'fuji-foot-haze')
-    const fuji = new THREE.Mesh(new THREE.LatheGeometry(bodyPts, 48), this.fujiBodyMat)
-    const fujiPos = new THREE.Vector3(FUJI.x, FUJI.baseY, FUJI.z) // base sunk under the plain
-    fuji.position.copy(fujiPos)
-    this.scene.add(tagGroup(fuji, 'fuji-body'))
-    // Snow cap: same profile pushed 4% proud (coplanar cones shimmered), and
-    // with a JAGGED lower edge — vertices near the snowline wobble with the
-    // angle so it reads as fingers of snow, not a clean ring. Built twice:
-    // the usual cap plus a much lower winter snowline, toggled by season.
-    const makeSnowCap = (snowFrom: number) => {
-      const snowPts: THREE.Vector2[] = []
-      for (let i = 0; i <= 12; i++) {
-        const h = snowFrom + (i / 12) * (1 - snowFrom)
-        snowPts.push(new THREE.Vector2(Math.max(0.001, fujiProfile(h)) * FUJI_R * 1.04, h * FUJI_H))
-      }
-      const snowGeo = new THREE.LatheGeometry(snowPts, 48)
-      const sp = snowGeo.attributes.position
-      const snowBaseY = snowFrom * FUJI_H
-      for (let i = 0; i < sp.count; i++) {
-        const y = sp.getY(i)
-        const fall = 1 - Math.min(1, (y - snowBaseY) / (FUJI_H * 0.12))
-        if (fall <= 0) continue
-        const a = Math.atan2(sp.getZ(i), sp.getX(i))
-        // Biased downward: snow fingers hang below the ring line, they don't rise.
-        const wobble = ((Math.sin(a * 7) * 0.6 + Math.sin(a * 13 + 1.7) * 0.4) - 0.55) * FUJI_H * 0.05
-        sp.setY(i, y + wobble * fall)
-      }
-      snowGeo.computeVertexNormals()
-      const snow = new THREE.Mesh(snowGeo, this.fujiSnowMat)
-      snow.position.copy(fujiPos)
-      this.scene.add(tagGroup(snow, 'fuji-snow'))
-      return snow
-    }
-    this.fujiSnowRegular = makeSnowCap(0.55)
-    this.fujiSnowWinter = makeSnowCap(0.28)
-    this.fujiSnowWinter.visible = false
+    // The snow and rock meet at one edge. Both use the same height-based
+    // blending into the horizon and the same shader program.
+    applyFootHaze(this.fujiBodyMat, FUJI.h, 'fuji-foot-haze')
+    applyFootHaze(this.fujiSnowMat, FUJI.h, 'fuji-foot-haze')
+    this.fuji = makeFuji(this.fujiBodyMat, this.fujiSnowMat)
+    this.scene.add(this.fuji.body, this.fuji.cap, this.fuji.winterCap)
 
     // ——— The red port tower by the Kobe stop: a lattice silhouette in the
     // Tokyo Tower / Kobe Port Tower family. NEGATIVE outward distance =
@@ -1022,7 +992,7 @@ export class Scenery {
       let sumT = 0
       for (let k = 0; k < sakuraPerStation; k++) {
         // Spread along the approach to the station, on the side opposite the platform.
-        const t = marker.tFraction + (this.rngVeg() - 0.35) * 0.012
+        const t = marker.tFraction + (this.rngVeg() - 0.35) * spanKm(0.46)
         sumT += t
         const p = this.track.pointAt(t)
         const tangent = this.track.tangentAt(t)
@@ -1206,6 +1176,7 @@ export class Scenery {
         // The hole is centred on the CHORD, not the track: with the curve
         // 16.61 units off the chord, a plant at track-offset 30 could still
         // sit inside the ±26 opening. 44 − 16.61 = 27.4 > 26 clears it.
+        if (GFX.quietJourney && quietJourneyReserved(this.track, t, off, 5)) continue
         if (this.track.trenchDepthAt(t) > 0.25 && off < 44) continue // over the trench hole
         if (!this.isNearRoad(pos.x, pos.z, 6.5)) break
       }
@@ -1284,6 +1255,7 @@ export class Scenery {
         // Bias density toward the track: sqrt pushes samples inward.
         off = 12 + Math.sqrt(this.rngVeg()) * 55
         pos = p.clone().addScaledVector(normal, side * off)
+        if (GFX.quietJourney && quietJourneyReserved(this.track, t, off, 5)) continue
         if (this.track.trenchDepthAt(t) > 0.25 && off < 44) continue // over the trench hole (chord-measured, see Game.ts)
         if (!this.isNearRoad(pos.x, pos.z, 5.5)) break
       }
@@ -1335,7 +1307,7 @@ export class Scenery {
     const dummy = new THREE.Object3D()
     dummy.rotation.order = 'YXZ' // yaw first, then the awning pitch
     const tint = new THREE.Color()
-    const houseCount = 500
+    const houseCount = STATIONS.reduce((n, st) => n + HOUSE_ROWS.perTier[st.theme.tier], 0)
 
     // ——— Unit geometries ———
     // Chamfered wall block: 22 triangles — vertical edges bevelled, a lid,
@@ -1481,9 +1453,9 @@ export class Scenery {
     walls.receiveShadow = true
     const roofMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeRoofTileTexture(), roughness: 0.8 })
     const gables = mk(gableGeo, roofMat, houseCount * 3)
-    const hips = mk(hipGeo, roofMat, Math.ceil(houseCount * 0.9))
+    const hips = mk(hipGeo, roofMat, houseCount)
     const ridgeCapMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 })
-    const ridgeCaps = mk(new THREE.BoxGeometry(1, 1, 1), ridgeCapMat, houseCount * 2, true, SHADOW_DIET.houseTrim)
+    const ridgeCaps = mk(new THREE.BoxGeometry(1, 1, 1), ridgeCapMat, houseCount, true, SHADOW_DIET.houseTrim)
     const doorMat = new THREE.MeshStandardMaterial({ color: 0x2e2622, roughness: 0.8 })
     const doors = mk(new THREE.PlaneGeometry(0.95, 1.9), doorMat, houseCount, false, false)
     // Block-wall fences (some wooden), the gated entrance's posts, and the
@@ -1492,11 +1464,11 @@ export class Scenery {
     const fences = mk(new THREE.BoxGeometry(1, 1, 1), fenceMat, houseCount * 4, true, SHADOW_DIET.fences)
     const gatePosts = mk(new THREE.BoxGeometry(0.22, 1.15, 0.22), fenceMat, houseCount * 2, true, SHADOW_DIET.thinPosts)
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x8a6a45, roughness: 0.85 })
-    const decks = mk(new THREE.BoxGeometry(1, 0.2, 1.1), woodMat, Math.ceil(houseCount * 0.7), false, SHADOW_DIET.houseTrim)
-    const deckPosts = mk(new THREE.CylinderGeometry(0.055, 0.055, 1, 5), woodMat, Math.ceil(houseCount * 0.7) * 3, false, SHADOW_DIET.thinPosts)
+    const decks = mk(new THREE.BoxGeometry(1, 0.2, 1.1), woodMat, houseCount, false, SHADOW_DIET.houseTrim)
+    const deckPosts = mk(new THREE.CylinderGeometry(0.055, 0.055, 1, 5), woodMat, houseCount * 3, false, SHADOW_DIET.thinPosts)
     const awningMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 })
     // A 7 cm slab under an eave that already casts: its shadow lands on the wall it hangs from, inside the eave's own.
-    const awnings = mk(new THREE.BoxGeometry(1, 0.07, 1), awningMat, Math.ceil(houseCount * 0.7), true, SHADOW_DIET.houseTrim)
+    const awnings = mk(new THREE.BoxGeometry(1, 0.07, 1), awningMat, houseCount, true, SHADOW_DIET.houseTrim)
     // Packed-earth path from the gate to the front door — the one stroke
     // that says somebody walks in and out of here every day (Aiko).
     const pathGeo = new THREE.PlaneGeometry(1, 1)
@@ -1513,8 +1485,6 @@ export class Scenery {
     const fenceTones = [0xb3ac9c, 0xa8a294, 0xbfb8a9]
     const woodFence = 0x6b4a33
 
-    const HOUSES_PER_TIER: Record<ZoneTier, number> = { quiet: 34, mid: 8, urban: 0 }
-
     // Pool cursors.
     let iWall = 0
     let iGable = 0
@@ -1529,14 +1499,13 @@ export class Scenery {
     let iPath = 0
     let houseIdx = 0
 
-    for (let s = 0; s < N && houseIdx < houseCount; s++) {
+    for (let s = 0; s < N; s++) {
       const station = STATIONS[s]
-      const quota = HOUSES_PER_TIER[station.theme.tier]
-      if (quota <= 0) continue
+      const here = HOUSE_ROWS.perTier[station.theme.tier]
+      if (here <= 0) continue
       const markerA = this.track.markerFor(s).tFraction
       const markerB = this.track.markerFor((s + 1) % N).tFraction
       const span = ((markerB - markerA + 1) % 1) || 0.02
-      const here = Math.min(houseCount - houseIdx, quota)
       for (let k = 0; k < here; k++) {
         // Keep clear of the platform zone at the segment's start.
         const t = markerA + span * (0.18 + 0.72 * ((k + 0.5) / here))
@@ -1590,6 +1559,7 @@ export class Scenery {
           dummy.scale.set(sx, sy, sz)
           dummy.rotation.set(rx, yaw + ry, 0)
           dummy.updateMatrix()
+          if (import.meta.env.DEV && index >= mesh.instanceMatrix.count) throw new Error(`Scenery: casa ${houseIdx}, instancia ${index} sin espacio`)
           mesh.setMatrixAt(index, dummy.matrix)
         }
 
@@ -1767,6 +1737,7 @@ export class Scenery {
         if (inShell) this.refuse('house-walls')
         if (
           inShell ||
+          (GFX.quietJourney && quietJourneyReserved(this.track, t, off, houseReach)) ||
           onAuthoredGround({
             segment: s,
             segmentLength: span * this.track.getLength(),
@@ -1874,6 +1845,7 @@ export class Scenery {
     const shells = GFX.poleClearance ? this.shells : undefined
     const layout = utilityPoles(this.track, stops, GFX.poleClearance ? this.occupiedQuery() : undefined, shells)
     if (GFX.poleClearance) {
+      streetCableRoute(layout, t => GFX.quietJourney && quietJourneyReserved(this.track, t, 9, 22))
       const report = poleClearanceReport('utility', this.track, layout, stops, shells)
       enforcePoleClearance(report, import.meta.env.DEV)
       if (import.meta.env.DEV) document.documentElement.dataset.polesUtility = JSON.stringify(report)
@@ -1889,7 +1861,9 @@ export class Scenery {
 
     const dummy = new THREE.Object3D()
     const tops: THREE.Vector3[] = []
+    let visible = 0
     for (let i = 0; i < count; i++) {
+      if (layout[i].buried) continue
       const t = layout[i].t
       const p = this.track.pointAt(t)
       const tangent = this.track.tangentAt(t)
@@ -1909,15 +1883,18 @@ export class Scenery {
       dummy.position.set(base.x, base.y + (poleH - 0.58) / 2, base.z)
       dummy.rotation.set(0, Math.atan2(tangent.x, tangent.z), 0)
       dummy.updateMatrix()
-      poles.setMatrixAt(i, dummy.matrix)
+      poles.setMatrixAt(visible, dummy.matrix)
 
       for (let a = 0; a < 2; a++) {
         dummy.position.set(base.x, base.y + poleH - 0.5 - a * 0.7, base.z)
         dummy.updateMatrix()
-        arms.setMatrixAt(i * 2 + a, dummy.matrix)
+        arms.setMatrixAt(visible * 2 + a, dummy.matrix)
       }
-      tops.push(new THREE.Vector3(base.x, base.y + poleH - 0.55, base.z))
+      tops[i] = new THREE.Vector3(base.x, base.y + poleH - 0.55, base.z)
+      visible++
     }
+    poles.count = visible
+    arms.count = visible * 2
     poles.instanceMatrix.needsUpdate = true
     arms.instanceMatrix.needsUpdate = true
     this.scene.add(tagGroup(poles, 'utility-poles'), tagGroup(arms, 'utility-arms'))
@@ -1928,6 +1905,7 @@ export class Scenery {
     for (let i = 0; i < count; i++) {
       const a = tops[i]
       const b = tops[(i + 1) % count]
+      if (!a || !b) continue
       for (let wire = 0; wire < 2; wire++) {
         const dy = -0.05 - wire * 0.65
         for (let sgm = 0; sgm < SEGS; sgm++) {
@@ -2399,7 +2377,7 @@ export class Scenery {
     for (let k = 0; k < TREES; k++) {
       let placed: { pos: THREE.Vector3; groundY: number } | null = null
       for (let attempt = 0; attempt < 6 && !placed; attempt++) {
-        const t = center + (this.rngVeg() * 2 - 1) * 0.052
+        const t = center + (this.rngVeg() * 2 - 1) * spanKm(2)
         const p = this.track.pointAt(t)
         const tangent = this.track.tangentAt(t)
         const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
@@ -3072,6 +3050,8 @@ export class Scenery {
     // sits barely 3.6 units up, so a far shoreline collapses the sea into a
     // sliver at the horizon), far enough to keep the beach out of the
     // trackside corridor.
+    const offshore = (t: number, out: THREE.Vector2) =>
+      out.set(-1, .2 - .46 * (t - T0) / (T1 - T0)).normalize()
     const shoreAt = (t: number) => 95 + 18 * Math.sin(t * 197.3) + 9 * Math.sin(t * 463.7 + 2.0)
 
     const p = new THREE.Vector3()
@@ -3088,7 +3068,7 @@ export class Scenery {
         const i = c * perChunk + k
         const t = T0 + ((T1 - T0) * i) / SAMPLES
         this.track.pointAt(t, p)
-        out.set(p.x, p.z).normalize()
+        offshore(t, out)
         const S = shoreAt(t)
         const v = i / SAMPLES
         // Sand: from inland edge (just above the plain) down under the water.
@@ -3166,9 +3146,9 @@ export class Scenery {
     }
 
     // ——— Enoshima on the horizon: a wooded hump and its little lighthouse.
-    const islandT = 0.865
+    const islandT = (T0 + T1) / 2
     this.track.pointAt(islandT, p)
-    out.set(p.x, p.z).normalize()
+    offshore(islandT, out)
     const islandBase = new THREE.Vector3(p.x + out.x * (shoreAt(islandT) + 820), -0.45, p.z + out.y * (shoreAt(islandT) + 820))
     const island = new THREE.Mesh(
       new THREE.SphereGeometry(260, 14, 10),
@@ -3194,7 +3174,7 @@ export class Scenery {
     for (let i = 0; i < 14; i++) {
       const t = T0 + 0.015 + this.rngCoast() * (T1 - T0 - 0.03)
       this.track.pointAt(t, p)
-      out.set(p.x, p.z).normalize()
+      offshore(t, out)
       const S = shoreAt(t)
       const off = S + (this.rngCoast() - 0.3) * 16
       dummy.position.set(p.x + out.x * off, -0.5 + this.rngCoast() * 0.5, p.z + out.y * off)
@@ -3215,7 +3195,7 @@ export class Scenery {
     for (let i = 0; i < 7; i++) {
       const t = T0 + 0.02 + this.rngCoast() * (T1 - T0 - 0.04)
       this.track.pointAt(t, p)
-      out.set(p.x, p.z).normalize()
+      offshore(t, out)
       const off = shoreAt(t) + 90 + this.rngCoast() * 420
       const x = p.x + out.x * off
       const z = p.z + out.y * off
@@ -3245,7 +3225,7 @@ export class Scenery {
     for (let i = 0; i < PINES; i++) {
       const t = T0 + ((i + 0.5) / PINES) * (T1 - T0) + (this.rngCoast() - 0.5) * 0.004
       this.track.pointAt(t, p)
-      out.set(p.x, p.z).normalize()
+      offshore(t, out)
       const off = shoreAt(t) - 28 - this.rngCoast() * 18
       const x = p.x + out.x * off
       const z = p.z + out.y * off
@@ -3800,8 +3780,7 @@ export class Scenery {
     this.sakuraCloud.setSeason(season)
     this.breeze?.season(season)
     this.petalCarpet.setSeason(season)
-    this.fujiSnowRegular.visible = season !== 'winter'
-    this.fujiSnowWinter.visible = season === 'winter'
+    this.fuji.setWinter(season === 'winter')
   }
 }
 

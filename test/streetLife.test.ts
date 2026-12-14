@@ -164,6 +164,15 @@ test('D5-4 [lectura ferroviaria] el cartel de aproximación se lee: nadie en su 
   assert.ok(B.eyes[0] >= 10 && B.eyes[B.eyes.length - 1] <= 36 && B.grow === 0.5)
 })
 
+test('una señal protege hasta el límite de peatones visibles sin despoblar una curva de vuelta', () => {
+  const board = { x: 0, y: 0, z: 1, w: 0 }
+  const eye = Math.max(...BOARD_SIGHT.eyes)
+  const linedUp = (along: number) => inBoardSightline([board], along, -BOARD_SIGHT.lateral * (eye + along) / eye, STREET.bodyR)
+  assert.ok(linedUp(0))
+  assert.ok(linedUp(STREET.radius - eye - 5))
+  assert.equal(linedUp(1500), false)
+})
+
 test('D5-4 [acabado] nadie en un 畑 ni en un arrozal: el suelo que pinta parcelAt, el mismo que ve el sombreador', () => {
   let bad = 0
   for (let i = 0; i < spots.count; i++) {

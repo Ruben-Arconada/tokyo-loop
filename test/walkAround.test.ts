@@ -260,7 +260,7 @@ const length = (w: WalkRecord) => {
 }
 const same = (a: WalkRecord, b: WalkRecord) => a.wps.length === b.wps.length && a.wps.every((q, i) => q[0] === b.wps[i][0] && q[1] === b.wps[i][1])
 
-test('rodeo en las 30 estaciones: nadie sale de la losa ni pisa el borde, y nada atraviesa una pieza (lo publicado sí)', (t) => {
+test('rodeo en las 47 estaciones: nadie sale de la losa ni pisa el borde, y nada atraviesa una pieza (lo publicado sí)', (t) => {
   const g = PLATFORM_GEOM
   let samples = 0
   let off = 0

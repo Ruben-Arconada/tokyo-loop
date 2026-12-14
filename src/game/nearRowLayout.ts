@@ -40,6 +40,8 @@
 // ————————————————————————————————————————————————————————————————
 
 import { STATIONS, type ZoneTier } from '../data/stations.ts'
+import { GFX } from './gfxFlags.ts'
+import { quietJourneyReserved } from './quietJourneyLayout.ts'
 import { PLATFORM_GEOM } from './platformGeom.ts'
 import { insidePlatformKeepOut, PLATFORM_CLEAR_END } from './tracksideClearance.ts'
 import { CORRIDOR, CROSSING_GAP_HALF, TRENCH_APPROACH, TRENCH_DEPTH_GAP } from './corridorLayout.ts'
@@ -75,7 +77,7 @@ export const NEAR_ROW = Object.freeze({
   /** Air to the corridor fence (acta ≥ 0.3); the fence stands at 7.0 / −6.6, so `inner` holds it with room. */
   fenceAir: 0.3,
   /** Share of the band's run that gets a piece rather than a gap (quiet: the acta's 30–40 %, held near 36 %). */
-  density: { urban: 0.97, mid: 0.95, quiet: 0.9 } as Record<ZoneTier, number>,
+  density: { urban: 0.9, mid: 0.87, quiet: 0.9 } as Record<ZoneTier, number>,
   /** Gap between two pieces along the track, by tier. */
   gap: { urban: [0.8, 2.2], mid: [1, 3], quiet: [1.5, 5] } as Record<ZoneTier, readonly [number, number]>,
   /** A skipped stretch (the density die said no): this long. */
@@ -527,7 +529,7 @@ const wrap01 = (t: number) => ((t % 1) + 1) % 1
  * read back by linear interpolation. The plan asks for the frame tens of
  * thousands of times (every draft, every sightline, every orbit eye); the
  * spline costs 0.2 µs a call and the construction budget is 40 ms (acta).
- * At 3 u it stays within a centimetre of the spline everywhere on the ring
+ * At 2 u it stays within a centimetre on the tighter bends of the return
  * (the test holds it to that).
  */
 export class TrackTable {
@@ -535,14 +537,14 @@ export class TrackTable {
   readonly step: number
   readonly n: number
   private readonly a: Float64Array
-  constructor(track: Pick<FabricTrack, 'getLength' | 'pointAt'>, step = 3) {
+  constructor(track: Pick<FabricTrack, 'getLength' | 'pointAt'>, step = 2) {
     this.L = track.getLength()
     this.n = Math.ceil(this.L / step)
     this.step = this.L / this.n
     this.a = new Float64Array(this.n * 6)
     // Positions from the spline; tangents by central difference of the
-    // neighbours (one spline call per sample, not three: the sample is 3 u,
-    // and over ±3 u a curve of the ring's radii turns its chord by a
+    // neighbours (one spline call per sample, not three: the sample is 2 u,
+    // and over ±2 u a curve of the ring's radii turns its chord by a
     // hundredth of a degree from the tangent).
     for (let i = 0; i < this.n; i++) {
       const q = track.pointAt((i * this.step) / this.L)
@@ -1371,13 +1373,14 @@ export function nearRowSightLines(track: FabricTrack, world: Pick<NearRowWorld, 
   const k = { x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: 0 }
   /**
    * Does the plan chord a→b (arc s0→s1) come `reach` from the centreline?
-   * Its lateral off the track is near a parabola in the fraction (the chord
-   * against an arc): read at a quarter, half and three quarters, and kept if
-   * any comes within a metre of `reach` (the parabola's peak between two
-   * samples rises at most a sixteenth of its bow over them).
+   * The longer approaches can cross an inflection. Test each side of an
+   * S-bend at intervals no longer than 18 u (a chord sags less than 1 u even
+   * at a radius of 50 u). A fixed quarter-span sample can miss either lobe.
    */
   const leaves = (ax: number, az: number, bx: number, bz: number, s0: number, s1: number) => {
-    for (let f = 0.25; f < 1; f += 0.25) {
+    const steps = Math.max(4, Math.ceil((s1 - s0) / 18))
+    for (let j = 1; j < steps; j++) {
+      const f = j / steps
       tab.sample(s0 + (s1 - s0) * f, k)
       const fn = Math.sqrt(k.fx * k.fx + k.fz * k.fz) || 1
       const x = ax + (bx - ax) * f
@@ -1922,6 +1925,7 @@ export function nearRowPlan(track: FabricTrack, world: NearRowWorld, rand: () =>
     const back = front + d.depth
     if (back + swing > NEAR_ROW.outer[tier] + 1e-9) return { why: 'band' }
     // Outer stretches and authored ground (0.2.1 / 0.2.3 and Yokohama's edge).
+    if (GFX.quietJourney && quietJourneyReserved(track, t, front, half + 1)) return { why: 'art' }
     if (ring.art(sCenter - half, sCenter + half)) return { why: 'art' }
     const seg = ring.segment(sCenter)
     if (world.authored && ring.authoredSegment(seg)) {
@@ -2692,7 +2696,7 @@ export const NEAR_ROW_LIFE = Object.freeze({
    */
   carLotMargin: 0.85,
   /** When the cap cannot hold every car the stalls ask for: bands of this length from the nearest station, nearest first (the last one holds everything farther). */
-  carStationBand: 150,
+  carStationBand: 45,
   carStationBands: 4,
   /** A cell joint / bund this near a car's corner: the car would cross it. */
   carEdge: 0.75,
@@ -3012,7 +3016,8 @@ function otherVariant(p: NearRowPiece, dice: readonly number[]): DressVariant {
     lid.y0 = lid.y1 = h
     lid.colour = lidColour
     const parts = [body, door, lid]
-    return { parts, height: partTop(lid), geometry: false, dressKey: p.sizeKey }
+    // A lower roof can meet a sightline which used to pass under the eave.
+    return { parts, height: partTop(lid), geometry: true, dressKey: p.sizeKey }
   }
   if (p.kind === 'bikes') {
     const parts = clone(p.parts)
@@ -3041,7 +3046,7 @@ function otherVariant(p: NearRowPiece, dice: readonly number[]): DressVariant {
       if (a + 0.38 > len / 2 - 1.3 - 0.2) continue
       parts.push({ shape: 'face', out0: body.out0 - 0.05, out1: body.out0 - 0.05, along0: a - 0.38, along1: a + 0.38, y0: h - 1.45, y1: h - 0.9, colour: D.kuraWindow })
     }
-    return { parts, height: p.height, geometry: false, dressKey: p.sizeKey }
+    return { parts, height: p.height, geometry: true, dressKey: p.sizeKey }
   }
   if (p.kind === 'barn') {
     // The 納屋's pale upper wall becomes weathered board: no pale slab by the line.

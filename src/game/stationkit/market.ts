@@ -842,7 +842,16 @@ function recipeFor(s: MarketStation & { sub: 1 | 2 | 3 }): StationKitRecipe {
   }
 }
 
+const buildings = Object.fromEntries(Object.entries(STATIONS_MARKET).map(([id, s]) => [id, recipeFor(s)]))
+
 export const family: StationKitFamilyModule = {
   family: 'market',
-  recipes: Object.fromEntries(Object.entries(STATIONS_MARKET).map(([id, s]) => [id, recipeFor(s)])),
+  recipes: {
+    ...buildings,
+    'kusatsu': buildings.takayama,
+    'aizu': buildings.koyasan,
+    'fukui': buildings.kanazawa,
+    'takamatsu': buildings.uji,
+    'matsuyama': buildings.takayama,
+  },
 }

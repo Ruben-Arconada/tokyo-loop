@@ -9,10 +9,10 @@ function leg(place: StationDef['placeId'], from: number, until = 10, exterior = 
 export const CHECK_ROUTE = [
   leg('himeji', 340), // Includes the approaching JL 302.
   leg('hiroshima', 218),
-  leg('shinsekai', 634, 95), // Both mouths, with time to see daylight again.
-  leg('shinsekai', 634, 95, true),
-  leg('yoshino', 236),
-  leg('otaru', 218),
+  leg('beppu', 634, 95), // Both mouths, with time to see daylight again.
+  leg('beppu', 634, 95, true),
+  leg('hirosaki', 236),
+  leg('kurashiki', 218),
 ] as const
 
 export const CHECK_SPEED = 90

@@ -53,7 +53,7 @@ export interface PolePlacement {
    * Positive = right of the train, negative = left.
    */
   offset: number
-  /** Catenary only: sunk out of sight, because inside the bore the wire hangs from the lining. */
+  /** No above-ground span. Contact wire in the tunnel is carried by the lining. */
   buried: boolean
   /**
    * Moved off a platform by the clearance pass. A relocated foot no longer
@@ -74,6 +74,16 @@ export const CATENARY_MASTS = {
   /** Trench depth past which the mast would stab through the tunnel ceiling. */
   buryDepth: 1,
 } as const
+
+/** If every route behind a block is occupied, take the street cables
+ * underground between the two unobstructed poles. Also leave the forest
+ * clear. Retain the indices so neither adjacent span bridges the gap. */
+export function streetCableRoute(plan: PolePlacement[], underground: (t: number) => boolean) {
+  for (const pole of plan) {
+    if (pole.blocked || underground(pole.t)) pole.buried = true
+  }
+  return plan
+}
 
 /** Street utility poles: one every 58 units on the driver's left, 9 out — and 32 out around the open cutting. */
 export const UTILITY_POLES = {
@@ -358,14 +368,19 @@ function placeRun(track: PoleFrameTrack, out: PolePlacement[], run: readonly num
     return list
   })
   const chosen: PolePlacement[] = []
+  // A suffix depends only on the previous pole. Cache dead ends instead
+  // of walking the same yard again for every combination in the prefix.
+  const dead = new Set<PolePlacement>()
   let budget = 4000
   const search = (k: number, prev: PolePlacement): boolean => {
     if (k === run.length) return !spanOccupied(track, prev, after, occupied)
     for (const c of candidates[k]) {
+      if (dead.has(c)) continue
       if (--budget < 0) return false
       if (spanOccupied(track, prev, c, occupied)) continue
       chosen[k] = c
       if (search(k + 1, c)) return true
+      dead.add(c)
     }
     return false
   }

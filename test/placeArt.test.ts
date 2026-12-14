@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { STATIONS } from '../src/data/stations.ts'
+import { LEGACY_STAMPS, STATIONS } from '../src/data/stations.ts'
 import { STATION_SEALS } from '../src/data/stationSeals.ts'
 import { Track } from '../src/game/Track.ts'
 import { ShellClearance } from '../src/game/stationShells.ts'
@@ -10,9 +10,10 @@ import { LETTERING, yardAt, YARDS } from '../src/game/placeArt.ts'
 
 test('all public station names have distinct ink plates, even on renamed platforms', () => {
   const ids = STATIONS.map((s) => s.placeId)
-  assert.equal(ids.length, 30)
-  assert.deepEqual(Object.keys(STATION_SEALS).sort(), ids.sort())
-  assert.equal(new Set(Object.values(STATION_SEALS).map((s) => s.path)).size, 30)
+  assert.equal(ids.length, 47)
+  const all = [...ids, ...LEGACY_STAMPS.map(s => s.placeId)]
+  assert.deepEqual(Object.keys(STATION_SEALS).sort(), all.sort())
+  assert.equal(new Set(Object.values(STATION_SEALS).map((s) => s.path)).size, all.length)
   for (const plate of Object.values(STATION_SEALS)) {
     assert.match(plate.ink, /^#[0-9a-f]{6}$/i)
     assert.match(plate.path, /^M[\d., a-z-]+$/i)
@@ -21,7 +22,7 @@ test('all public station names have distinct ink plates, even on renamed platfor
 
 test('city art fits the shared atlas, the track clearance and the mobile budget', () => {
   assert.ok(Object.keys(LETTERING).length <= 24) // final row reserved for unprinted surfaces
-  assert.equal(Object.keys(YARDS).length, 24)
+  assert.equal(Object.keys(YARDS).length, 41)
   for (const s of STATIONS) {
     const city = s.placeId
     const yard = yardAt(city)

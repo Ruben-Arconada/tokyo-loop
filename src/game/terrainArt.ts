@@ -349,6 +349,9 @@ export function applyGroundTone(c: Rgb, org: Float32Array, min: Float32Array, i:
 //   cells share family+tone.
 // ————————————————————————————————————————————————————————————————
 
+// Surveyed on Track. Close whole cycles of the three cell tones at the seam.
+const SURVEY_LENGTH = 19523.2278
+
 export const PARCEL = Object.freeze({
   /** Artwork seed of the per-cell hash (family and near-row depth). Fixed: the same fields in every world. */
   seed: 0x0d45_7a11,
@@ -357,7 +360,7 @@ export const PARCEL = Object.freeze({
    * by this. The length-weighted mean orientation of the ring's tangent
    * (doubled-angle average over the real Track; the test recomputes it).
    */
-  angle: -0.1175,
+  angle: 0.03097722,
   /** World rows: width across (u). */
   rowW: 24,
   /** World rows: pitch along = pitchMin + pitchSpan × golden(row). */
@@ -366,13 +369,13 @@ export const PARCEL = Object.freeze({
   /** Cut jitter as a share of the pitch, ≥ 0 and < 0.5 (Weyl sequence on the cut index). */
   jitter: 0.35,
   /** The ring's length (u) as the ribbon's uv.y spells it (the test reads the real Track). */
-  trackLength: 12675.2828,
+  trackLength: SURVEY_LENGTH,
   /**
-   * Cells along the ribbon: its pitch is trackLength / this (20.02 u), so the
+   * Cells along the ribbon: its pitch is trackLength / this (~20 u), so the
    * lattice closes on itself. Small on purpose: the houses stand in this band,
    * and every cell one touches loses its water (see parcelOccupancy).
    */
-  ribbonCells: 633,
+  ribbonCells: 3 * Math.floor(SURVEY_LENGTH / (20 * 3)),
   /** The ribbon's cut jitter: cells ≥ (1 − J)·pitch = 16 u, the two sides ≥ (½ − J)·pitch = 6.0 u apart. */
   ribbonJitter: 0.2,
   /** The first ribbon row's depth beyond `lateralMin`, per cell. */
@@ -437,7 +440,7 @@ export const RIBBON_PITCH = PARCEL.trackLength / PARCEL.ribbonCells
 export const RIBBON_EDGE = PARCEL.ribbonEdges[PARCEL.ribbonEdges.length - 1]
 
 /** The level crossings (world x, z). One today: Scenery.levelCrossingT on the real Track (pinned by the test). */
-export const PARCEL_CROSSINGS: readonly (readonly [number, number])[] = Object.freeze([[1592.18, 68.11]])
+export const PARCEL_CROSSINGS: readonly (readonly [number, number])[] = Object.freeze([[1592.2175, 67.9113]])
 
 /** Tone multipliers, four sets of three: [even ribbon rows, even world rows, odd world rows, odd ribbon rows]. */
 export const PARCEL_TONES: readonly number[] = Object.freeze([0.82, 1.0, 1.18, 0.9, 1.1, 0.74, 0.94, 1.22, 0.78, 0.86, 1.06, 1.14])
@@ -833,7 +836,9 @@ export const URBAN_DISTRICTS: readonly string[] = Object.freeze(['business', 'do
 export const URBAN_SLOTS = 4
 
 /**
- * The `URBAN_SLOTS` stops nearest (x, z), as the shader's uniform wants them:
+ * Rank by distance to the urban boundary. Where the inland return passes
+ * the coast, a small nearby district can matter less than a larger district
+ * slightly farther away. The shader still needs just four stops, each as
  * vec4(x, z, s, r) each, and a slot that never matches (r = 0) when there are
  * fewer. A selection into fixed slots: no allocation (it runs as the eye moves).
  */
@@ -843,7 +848,9 @@ export function urbanSlots(stops: readonly UrbanStop[], x: number, z: number, ou
   slotD.fill(Infinity)
   slotI.fill(-1)
   for (let i = 0; i < stops.length; i++) {
-    const d = (stops[i].x - x) ** 2 + (stops[i].z - z) ** 2
+    const dx = stops[i].x - x
+    const dz = stops[i].z - z
+    const d = Math.sqrt(dx * dx + dz * dz) - (stops[i].r ?? PARCEL_LOTS5.urbanRadius)
     if (d >= slotD[URBAN_SLOTS - 1]) continue
     let k = URBAN_SLOTS - 1
     for (; k > 0 && slotD[k - 1] > d; k--) {

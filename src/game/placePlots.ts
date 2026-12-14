@@ -1,3 +1,4 @@
+import { TOWN_SCENES } from './townScenes.ts'
 import type { StationDef } from '../data/stations.ts'
 import { STATIONS } from '../data/stations.ts'
 import { placeShell, ShellClearance, type ShellTrack } from './stationShells.ts'
@@ -17,12 +18,12 @@ export const PLOTS: Partial<Record<Place, readonly Parcel[]>> = {
   koyasan: [[15, 21, -40, -10, 5]],
   kanazawa: [[-34, -15, -24, 0, 10]],
   takayama: [[-30, -17, -26, -13, 15]],
-  uji: [[-23, -12, -81, -49, 7]],
-  'shirakawa-go': [
+  ureshino: [[-23, -12, -81, -49, 7]],
+  gokayama: [
     [-24, -10, -35, -5, 17],
     [-22, -10, -55, -35, 7],
   ],
-  arashiyama: [
+  kochi: [
     [11, 38, -27, -2, 16],
     [12, 30, -65, -24, 12],
   ],
@@ -35,13 +36,13 @@ export const PLOTS: Partial<Record<Place, readonly Parcel[]>> = {
     [-27, -19, 100, 151, 6],
     [-35, -23, -29, 1, 4.5],
   ],
-  chukagai: [
+  nagasaki: [
     [-35, -13, -23, 0, 15],
     [-35, -8, -72, -23, 12],
   ],
   tokyo: [[-56, -28, 35, 67, 72]],
   sendai: [[10, 17, -37, -11, 11]],
-  shinsekai: [
+  beppu: [
     [27, 50, 2, 29, 45],
     [8, 43, -104, 2, 26],
   ],
@@ -49,31 +50,39 @@ export const PLOTS: Partial<Record<Place, readonly Parcel[]>> = {
     [-24, -12, -30, 2, 10],
     [-25, -9, -60, -24, 8],
   ],
-  kawasaki: [
+  yokkaichi: [
     [-32, -15, -25, -3, 25],
     [-25, -9, -60, -24, 8],
   ],
-  kobe: [
+  chiba: [
     [13, 34, -27, 1, 16],
     [10, 27, -66, -20, 8],
   ],
-  enoshima: [
+  naha: [
     [12, 22, -22, -9, 10],
     [10, 27, -66, -20, 8],
   ],
-  otaru: [
+  kurashiki: [
     [-34, -13, -40, 4, 10],
     [-28, -9, -90, -38, 12],
   ],
   kamakura: [[14, 25, -31, 1, 15]],
-  yokohama: [
+  niigata: [
     [25, 70, -20, -2, 48],
     [12, 56, -109, -21, 28],
   ],
-  ginza: [
+  omiya: [
     [28, 47, -11, 9, 28],
     [7, 46, -111, -10, 24],
   ],
+}
+
+// Small town scenes face the opposite side to the platform. Keep them
+// clear of the train, its CCTV and the first view of the boarding ramp.
+for (const s of STATIONS) {
+  if (Object.hasOwn(TOWN_SCENES, s.placeId)) {
+    PLOTS[s.placeId] = [s.doorSide === 'left' ? [-33, -14, -43, -22, 18] : [14, 33, -43, -22, 18]]
+  }
 }
 
 export function reservePlaces(track: ShellTrack, kit: ShellClearance) {

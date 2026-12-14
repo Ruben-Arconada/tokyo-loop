@@ -7,24 +7,24 @@
 > diferenciado de los demás, es parte esencial de la ambientación del juego y
 > al igual que en Japón servirá para diferenciar estaciones».
 
-Cada una de las treinta estaciones tiene ya su propia melodía de salida,
-**compuesta a mano** —nota a nota, con su modo, su tempo, su compás, su
-instrumento y su cadencia— en `src/data/jingles.ts`, y **sintetizada en el
-momento** con Web Audio (`src/audio/jingleSynth.ts`, sobre el catálogo de voces
-de `src/audio/jingleVoices.ts`). No se ha añadido ningún fichero de audio: lo
-que viaja en el bundle es la partitura.
+## Ampliación local 0.5.0
 
-Suena donde sonaba la de antes: al abrir puertas, después del timbre, en bucle
-con 0,8 s de respiro mientras siguen abiertas. Al avisar del cierre, o al
-cerrar, no empieza otra pasada, pero **la que está sonando termina**, como
-terminaba la melodía publicada. Lo que cambia es qué suena, y cuánto dura: una
-pasada nueva dura de 6,0 a 9,4 s (la publicada, de 4,0 a 5,3), así que tras un
-cierre rápido quedan de media unos 3 s de jingle bajo el aviso y el timbre de
-puertas (antes, 0,75 s, contando como cero las once mudas). En un andén
-japonés la melodía suele callar al
-cerrar; si Rubén lo prefiere así, es una sola llamada: el fundido que ya se
-aplica al saltar de estación (cada pasada tiene su propio bus). Está en las
-preguntas del final.
+Las 47 estaciones tienen su propia melodía de salida y su propio instrumento
+solista. Dieciséis lugares conservan su partitura. Los otros 31 reciben
+composiciones y arreglos para la nueva línea. Cuando el paisaje se conserva,
+algún motivo viaja con él. El paso a nivel ahora se oye en Ureshino y la
+caja de música, junto al canal de Kurashiki. Los dos golpes de bambú de
+Utsunomiya se contestan en estéreo. En Ginzan Onsen un piano de fieltro
+deja espacio entre las frases.
+
+La partitura vive en `src/data/jingles.ts`. El motor Web Audio la sintetiza
+al abrir puertas. Los 17 timbres nuevos usan el mismo motor y se calibran
+sin cambiar los niveles de los 39 instrumentos anteriores. La gramola de
+desarrollo y los andenes usan la misma partitura.
+
+Una pasada dura de 5,6 a 9,8 segundos. El bucle deja 0,8 s de respiro entre
+pasadas. Al avisar del cierre, o al cerrar, la frase en curso sigue sonando
+hasta el final.
 
 Al **saltar a otra estación** («Ir a una estación», y las sondas), la pasada
 que está sonando se apaga en 0,3 s: no viaja con el tren hasta el punto de
@@ -35,22 +35,14 @@ primero.
 
 ## Cómo escucharlos
 
-1. Abre el juego con `?tester=1`. En la PWA instalada, donde la URL no llega:
-   siete toques en menos de cuatro segundos sobre la línea de versión de
-   «Acerca de».
-2. Con la cámara fuera de la cabina y fuera de un túnel (abajo, por qué):
-   **Pausa → Rendimiento → «🎵 Jingles de estación (escuchar los 30)»**.
-3. En cada fila, **▶** toca el jingle nuevo y **«Antes»** la melodía publicada
-   de esa misma estación; once filas dicen **«mudo»**, porque allí no sonaba
-   nada. Cada toque corta el anterior.
-4. **«Todas seguidas»** recorre las treinta en el orden de la vuelta, con 1,3 s
-   entre una y otra; **«Parar»** corta. **«Cerrar»** está arriba, al lado de
-   «Parar», para que no se salga de la pantalla con el móvil en horizontal
-   (medido en 568×320, 667×375, 844×390 y 932×430, y en vertical hasta
-   320×568, en los tres idiomas).
-5. Si un toque no suena, la pantalla dice por qué: el juego está silenciado
-   (quita el silencio), o el sistema tiene el audio parado —una llamada, o el
-   juego volvía de segundo plano— y basta con volver a tocar.
+1. Abre el servidor local de desarrollo con `?tester=1`.
+2. Elige la cámara exterior, fuera de un túnel.
+3. Ve a **Pausa → Rendimiento → «🎵 Jingles de estación (escuchar los 47)»**.
+4. Cada fila permite probar la partitura o el generador antiguo. En las
+   estaciones de estreno, «Antes» simula qué habría tocado ese generador
+   con el identificador de hoy. Si sale «mudo», no hay campana que comparar.
+5. «Todas seguidas» sigue el orden de la vuelta, con 1,3 s entre pasadas.
+   «Parar» corta la reproducción.
 
 Se oyen al nivel y por el camino del andén (volumen 0,4, la misma
 reverberación), con el juego en pausa detrás; si el jingle del andén seguía
@@ -65,13 +57,11 @@ cabina —la vista por defecto— oía todo sin ese filtro hasta el primer cambi
 de vista: la cámara se lo decía al motor antes del primer toque, cuando aún
 no había audio, y el aviso se perdía. Ahora el motor lo recuerda y construye
 el filtro ya cerrado.) Si la pantalla debe oír siempre el andén limpio es una
-pregunta para Rubén. Esa pantalla solo existe con `?tester=1` y nunca en el
-build de tienda: `test/buildFlavours.test.ts` lo comprueba en cada `npm test`
+pregunta para Rubén. La gramola solo se incluye en desarrollo: `test/buildFlavours.test.ts` lo comprueba en cada `npm test`
 (ni la pantalla, ni su botón, ni sus textos; sus reglas CSS sí viajan, inertes
 sin el marcado, como las de las herramientas de rendimiento).
 
-En juego, **`?jingles=legacy`** devuelve las melodías publicadas, fallo
-incluido, para comparar en el propio andén.
+En juego, **`?jingles=legacy`** activa el generador de campanas original.
 
 ## Lo que sonaba antes: inventario y diagnóstico
 
@@ -144,7 +134,7 @@ cuatro; por el sonido, las 171, con una sola campana).
 silencios: la comparación tiene que hacerse contra lo que tenían los
 jugadores, no contra una versión arreglada.
 
-## Las treinta fichas
+## Las 47 fichas
 
 Las fichas y la gramola siguen el orden actual del recorrido. Cada melodía
 acompaña a su ciudad (`placeId`) aunque cambie su número JL. El inventario
@@ -166,70 +156,69 @@ notas de la voz principal con las barras de compás.
 | JL06 | Koyasan 高野山 | Monasterios entre cedros: un golpe de la gran campana y un shakuhachi que encuentra su nota desde abajo. Sin compás: una respiración. | A in-sen | 58 · libre · 8.3 s | **shakuhachi** + campana bonshō | `E5 G5 E5 D5 B♭4 A4` |
 | JL07 | Kanazawa 金沢 | Callejones de casas de té y pan de oro: un shamisen tras la celosía, con aire entre las frases, y polvo de oro cayendo en los huecos. | D miyako-bushi | 88 · 4/4 · 8.2 s | **shamisen** + glockenspiel | `A5 B♭5 A5 G5 A5 D6 \| B♭5 A5 G5 E♭5 …` |
 | JL08 | Takayama 高山 | Pueblo de montaña en día de festival: la flauta de la carroza sobre tambor y gong de mano, en la escala de las canciones de trabajo. | E min’yō | 124 · 4/4 · 7.7 s | **fue (flauta de festival)** + taiko, kane | `B5 D6 E6 D6 B5 A5 B5 \| D6 B5 A5 …` |
-| JL09 | Uji 宇治 | Campos de té y un paso a nivel que canta: las dos notas del paso, a un tono, y la celesta que crece de ellas. | C pentatónica mayor (yonanuki) | 108 · 4/4 · 8.9 s | **celesta** + arpa | `A5 G5 A5 G5 A5 G5 D5 \| E5 D5 E5 …` |
-| JL10 | Kiyomizu 清水 | «Agua pura»: tres gotas por los tres chorros de la cascada Otowa, sonando como un arpa de agua (suikinkutsu). En tres. | E♭ pentatónica mayor (yonanuki) | 92 · 3/4 · 7.8 s | **suikinkutsu** + arpa | `G6 E♭6 B♭5 \| C6 B♭5 G5 \| F5 G5 B♭5 \| G5 …` |
-| JL11 | Shirakawa-go 白川郷 | Tejados de paja que rezan al valle: el armonio de la escuela del pueblo meciendo una nana menor en seis por ocho. | F♯ yonanuki menor | 81 · 6/8 · 8.9 s | **armonio** | `C♯6 A5 G♯5 F♯5 \| G♯5 A5 C♯6 \| D6 C♯6 A5 …` |
-| JL12 | Arashiyama 嵐山 | Bambú y río: el shishi-odoshi vuelca y su golpe se acelera solo; después bambú hueco, corta-larga, como cañas chocando al viento. | B min’yō | 116 · 4/4 · 8.3 s | **bambú** + hyōshigi, bajo | `F♯5 D5 B4 \| A4 B4 D5 E5 F♯5 \| D5 E5 …` |
+| JL09 | Ureshino 嬉野 | A través del té. La celesta imita el paso a nivel en dos notas y abre el último surco hasta una octava más arriba. | C pentatónica mayor (yonanuki) | 114 · 4/4 · 8.4 s | **celesta** + arpa | `A5 G5 A5 G5 A5 D5 \| E5 D5 C5 G5 …` |
+| JL10 | Yasugi 安来 | Las piedras del templo. Una gota cae de peldaño en peldaño y la última suena a la sombra del arce. | E♭ yo (陽) | 84 · 3/4 · 8.6 s | **suikinkutsu** + colchón (shō) | `C6 B♭5 A♭5 \| F6 B♭5 F5 \| A♭5 B♭5 C6 F5 …` |
+| JL11 | Gokayama 五箇山 | Nieve sobre la escuela. El armonio deja que el primer tejado responda al segundo, a media voz. | F♯ yonanuki menor | 86 · 6/8 · 8.4 s | **armonio** | `C♯6 A5 G♯5 F♯5 \| D6 C♯6 A5 \| G♯5 F♯5 C♯5 …` |
+| JL12 | Kochi 高知 | El último tranvía del río. El acordeón hace una breve parada en cada curva y vuelve con tres notas más ligeras. | E♭ mixolidio | 136 · 3/4 · 6.6 s | **acordeón musette** + bajo, kane | `G5 E♭5 F5 G5 D♭5 \| C5 G5 \| B♭5 A♭5 D♭6 …` |
 | JL13 | Fukuoka 福岡 | Puestos de ramen junto a la playa a medianoche: city pop en piano eléctrico, la melodía apoyada en un 3-3-2 sobre séptimas mayores. | E mayor | 112 · 4/4 · 6.4 s | **piano eléctrico** + bajo | `G♯5 B5 C♯6 B5 G♯5 F♯5 \| A5 F♯5 E5 D♯5 …` |
 | JL14 | Karuizawa 軽井沢 | El bosque donde la ciudad va a respirar: primero el uguisu — una nota larga y un quiebro — y cuerdas en pizzicato que le contestan en lidio. | C lidio | 84 · 4/4 · 8.6 s | **pizzicato** + ocarina, colchón (shō) | `E5 F♯5 G5 \| B5 A5 G5 F♯5 D5 \| E5 G5 …` |
 | JL15 | Hiroshima 広島 | Tranvías cruzando un delta: la campana de dos golpes del tranvía ES el motivo — «chin-chin» — y escala abajo. Glockenspiel brillante. | G mayor | 144 · 4/4 · 6.7 s | **glockenspiel** + marimba | `D6 D6 B5 G5 A5 B5 \| C6 C6 A5 F♯5 …` |
-| JL16 | Chukagai 中華街 | Farolillos y vapor: un gong de ópera y un salterio (yangqin) corriendo por las teclas negras. | F♯ pentatónica mayor (yonanuki) | 152 · 4/4 · 6.3 s | **yangqin** + gong, bajo | `C♯6 D♯6 F♯6 G♯6 A♯6 G♯6 F♯6 D♯6 \| C♯6 D♯6 …` |
+| JL16 | Nagasaki 長崎 | Un farol todavía encendido. Tras el gong, el salterio corre de un lado al otro de la puerta roja. | F♯ pentatónica mayor (yonanuki) | 152 · 4/4 · 6.3 s | **yangqin** + bajo, gong | `C♯6 D♯6 F♯6 G♯6 A♯6 C♯6 G♯6 \| F♯6 D♯6 C♯6 …` |
 | JL17 | Tokyo 東京 | La gran terminal: un carillón de campanas tubulares, una fanfarria con puntillo que sube el acorde de tónica y baja andando. | D mayor | 116 · 4/4 · 8.3 s | **campanas tubulares** + bajo | `D5 A4 D5 F♯5 A5 \| B5 A5 G5 F♯5 E5 …` |
 | JL18 | Sendai 仙台 | Luz entre hojas de zelkova: una kalimba en cinco — larga, larga, corta, corta, la melodía cojeando junto al bajo — el paso de quien pasea mirando hacia arriba. | A♭ mayor | 144 · 5/4 · 8.3 s | **kalimba** | `C5 E♭5 F5 A♭5 G5 \| D♭5 F5 G5 B♭5 A♭5 …` |
-| JL19 | Fushimi Inari 伏見稲荷 | Mil torii monte arriba: los cascabeles del santuario y el tambor del zorro llamando dos veces — «kon-kon» — en cada puerta, cada una un escalón más alta. | B in-sen | 126 · 4/4 · 7.6 s | **tsuzumi** + suzu, shamisen | `B4 B4 C5 E5 C5 C5 E5 F♯5 \| E5 E5 …` |
+| JL19 | Motonosumi 元乃隅 | Un pórtico más. La mano aprieta las cuerdas del tambor en cada paso y los cascabeles señalan la llegada. | B in-sen | 128 · 4/4 · 7.5 s | **tsuzumi** + shamisen, suzu | `B4 B4 C5 E5 F♯5 E5 \| C5 C5 E5 F♯5 …` |
 | JL20 | Dotonbori 道頓堀 | Pantallas gigantes sobre el canal: un secuenciador en semicorcheas y, al final, la línea cae una octava — el corredor que se mete bajo la ciudad. | F menor natural | 140 · 4/4 · 6.9 s | **sinte «neón»** + bajo | `F5 C6 A♭5 C6 F5 C6 A♭5 C6 F5 D♭6 …` |
-| JL21 | Shinsekai 新世界 | Brochetas y farolillos bajo la torre: la onda cuadrada del viejo salón recreativo, arrastrando una escala de enka con un guiño arriba. | A yonanuki menor | 112 · 4/4 · swing · 8.6 s | **onda cuadrada** + bajo | `E5 F5 E5 C5 A4 E5 \| B4 C5 E5 A5 …` |
-| JL22 | Yoshino 吉野 | Una montaña que florece en cuatro niveles: cuatro células descendentes, cada una empezando más arriba, y luego caen los pétalos. | G pentatónica mayor (yonanuki) | 104 · 4/4 · 9.2 s | **koto** + bajo | `G4 E4 D4 A4 G4 E4 \| B4 A4 G4 D5 …` |
+| JL21 | Beppu 別府 | Un baño de luz. La onda cuadrada sale del túnel en saltitos y se queda un momento arriba, entre burbujas. | A yonanuki menor | 122 · 4/4 · 7.9 s | **onda cuadrada** + bajo | `A4 C5 A5 B4 F5 E5 C5 \| B4 E5 B5 …` |
+| JL22 | Hirosaki 弘前 | Flores en el foso. El koto lanza un puñado de pétalos al agua y repite el saludo donde la corriente se los lleva. | G pentatónica mayor (yonanuki) | 104 · 4/4 · 9.2 s | **koto** + bajo, arpa | `G4 E4 D4 A4 G4 E4 \| B4 A4 G4 D5 …` |
 | JL23 | Shizuoka 静岡 | El Fuji sobre los tejados: una ocarina que dibuja el cono — una ladera que se empina, un salto a la cima con la misma nota a cada lado, un hombro al bajar — sobre un arpa. | F pentatónica mayor (yonanuki) | 108 · 4/4 · 8.9 s | **ocarina** + arpa | `F5 G5 A5 C6 D6 \| G6 D6 C6 \| A5 C6 …` |
-| JL24 | Kawasaki 川崎 | Fábricas convertidas en torres de cristal: un pistón de acero golpeado, grave-agudo, cuya nota alta va subiendo hasta abrirse. | E dórico | 132 · 4/4 · 7.3 s | **acero golpeado** + bajo | `E5 B5 E5 B5 E5 C♯6 B5 \| E5 B5 E5 …` |
-| JL25 | Kobe 神戸 | El barrio extranjero sobre el puerto: un vals musette, a uno, girando sobre sí mismo como las luces colina arriba. | E♭ mayor | 168 · 3/4 · 8.6 s | **acordeón musette** + bajo | `G5 A♭5 G5 F5 G5 \| B♭5 G5 \| A♭5 G5 A♭5 …` |
-| JL26 | Enoshima 江の島 | El faro al final del puente: una barcarola de arpa, cada compás una ola, la lámpara girando una vez por compás — y la séptima menor de una canción isleña. | A mixolidio | 96 · 6/8 · 9.4 s | **arpa** + glockenspiel, bajo | `E5 A5 C♯6 E6 C♯6 \| D6 B5 G5 B5 E5 …` |
-| JL27 | Otaru 小樽 | Almacenes del canal, lámparas de vidrio y la ciudad de las cajas de música: un vals en peine metálico con un salto de sexta. | D♭ mayor | 126 · 3/4 · 8.6 s | **caja de música** | `F5 D♭6 \| C6 B♭5 A♭5 \| G♭5 E♭6 \| D♭6 C6 B♭5 …` |
+| JL24 | Yokkaichi 四日市 | Luces del turno de noche. Las piezas de acero alternan dos alturas y el último destello se aleja sobre la bahía. | E dórico | 132 · 4/4 · 7.3 s | **acero golpeado** + bajo | `E5 B5 E5 B5 E5 C♯6 B5 \| E5 B5 E5 …` |
+| JL25 | Chiba 千葉 | El puerto visto desde arriba. El vibráfono entra a contratiempo y las grúas se contestan en el bajo. | B♭ mayor | 132 · 4/4 · swing · 7.3 s | **vibráfono** + bajo | `D5 F5 G5 C6 \| B♭5 A5 G5 F5 E♭5 G5 …` |
+| JL26 | Naha 那覇 | Sal en la ventanilla. Cinco notas de la escala de Ryūkyū en un sanshin y el murmullo del mar entre las respuestas. | A Ryūkyū | 124 · 4/4 · 7.7 s | **sanshin** + arpa, oleaje | `C♯5 D5 E5 C♯5 A4 G♯4 \| A4 D5 G♯5 E5 …` |
+| JL27 | Kurashiki 倉敷 | Un barquito de papel. La caja de música lo ve pasar delante de los almacenes y dibuja su reflejo en el último compás. | D♭ mayor | 126 · 3/4 · 8.6 s | **caja de música** | `F5 D♭6 \| C6 B♭5 A♭5 \| G♭5 E♭6 \| D♭6 G♭5 B♭5 …` |
 | JL28 | Kamakura 鎌倉 | El Gran Buda y el mar detrás del andén: oleaje, seis notas en un cuenco (rin) y la campana del templo para cerrar. Sin compás. | C yo (陽) | 66 · libre · 8.2 s | **cuenco rin** + oleaje, campana bonshō | `C5 G5 A5 F5 D5 C5` |
-| JL29 | Yokohama 横浜 | Uno de los puertos donde creció el jazz japonés: vibráfono con swing que entra a contratiempo sobre un acorde 6/9 — la noria girando. | B♭ mayor | 132 · 4/4 · swing · 7.3 s | **vibráfono** + bajo | `D5 F5 G5 C6 \| B♭5 A5 G5 F5 E5 G5 …` |
-| JL30 | Ginza 銀座 | Escaparates y las orquestas de baile de los años treinta: un clarinete de paseo, cada paso adornado desde el semitono inferior. | G mayor | 92 · 4/4 · 7.8 s | **clarinete** + bajo | `B4 A♯4 B4 D5 G5 E5 \| D5 C♯5 D5 B4 …` |
+| JL29 | Niigata 新潟 | Día de mercado junto al puente. El clarinete da un paso corto antes de cada nota larga y cruza el río sin prisa. | G mayor | 96 · 4/4 · 7.5 s | **clarinete** + bajo | `B4 A♯4 B4 D5 G5 E5 \| D5 C♯5 D5 B4 …` |
+| JL30 | Omiya 大宮 | La hora del tren. Tres toques de un piano de juguete siguen al reloj de la calle comercial. El cuarto llega antes. | D♭ lidio | 145 · 6/8 · 6.2 s | **piano de juguete** + pizzicato | `A♭5 A♭5 A♭5 F5 G5 \| E♭5 C6 D♭6 G5 \| A♭5 …` |
+| JL31 | Mito 水戸 | El primer ciruelo. Un tarareo asciende una cuarta aumentada y se detiene a mirar la única rama en flor. | F lidio | 74 · 3/4 · 9.7 s | **voz tarareada** + arpa | `F4 B4 G4 \| C5 A4 E5 \| D5 G4 A4 C5 …` |
+| JL32 | Utsunomiya 宇都宮 | Dos tallos al viento. Una caña golpea una piedra y el eco de la arboleda se convierte en un diálogo entre los dos lados de la vía. | B min’yō | 116 · 4/4 · 8.3 s | **bambú** + bajo, hyōshigi | `F♯5 D5 B4 \| A4 B4 D5 E5 F♯5 \| D5 E5 …` |
+| JL33 | Kusatsu 草津 | Vapor de madrugada. Dos golpes de pala rompen el ritmo de cinco del tambor de lengüetas y se abre un remanso de agua. | E♭ dórico | 92 · 5/4 · 9.8 s | **tambor de lengüetas** + arpa, hyōshigi | `A♭4 E♭5 F5 G♭5 C5 E♭5 \| B♭4 E♭5 F5 D♭5 …` |
+| JL34 | Aizu 会津 | El último juguete de la tienda. Una armónica mece al pequeño buey rojo y el bajo responde cuando cierra la persiana. | D menor natural | 124 · 4/4 · 7.7 s | **armónica** + pizzicato | `F4 D5 C5 A4 D5 A4 \| F4 D5 C5 A4 …` |
+| JL35 | Ginzan Onsen 銀山温泉 | Te guardé una luz. El piano de la posada saluda dos veces desde el otro lado del río. El acorde final se queda solo con los grillos. | A♭ pentatónica mayor (yonanuki) | 70 · libre · 8.4 s | **piano con fieltro** | `E♭5 C5 F5 E♭5 C5 B♭4 E♭5 A♭4` |
+| JL36 | Morioka 盛岡 | Hierro de la mañana. Una campanilla de hierro oscila con la brisa, en grupos de dos que siempre cambian de altura. | B♭ miyako-bushi | 85 · libre · 7.1 s | **campanilla fūrin** + colchón (shō) | `B♭5 F6 B5 E♭6 G♭6 F6 E♭6 B5 B♭5` |
+| JL37 | Akita 秋田 | Un bosque de faroles. El brillo metálico de las lámparas sube por parejas sobre un taiko que alterna tres y dos. | B mixolidio | 146 · 5/4 · 6.2 s | **gotas de esmalte (FM)** + bajo, taiko | `D♯5 F♯5 G♯5 A5 B5 F♯5 A5 B5 \| C♯6 B5 …` |
+| JL38 | Fukui 福井 | Huellas junto al tren. El tambor da pasos de gigante y una cría se cuela entre dos de ellos para contestar una octava más arriba. | D♭ min’yō | 105 · 4/4 · 6.9 s | **tambor de hendidura** + pizzicato | `D♭4 E5 D♭5 G♭4 A♭4 \| B4 A♭5 G♭5 E5 G♭4 …` |
+| JL39 | Kofu 甲府 | Sombra de la parra. La viola sostiene el aire del valle hasta que dos notas de la mandolina caen como uvas maduras. | F♯ dórico | 89 · 3/4 · 8.1 s | **viola con sordina** + mandolina | `A4 C♯5 G♯4 \| D♯5 C♯5 A4 \| B4 G♯4 E4 C♯4 …` |
+| JL40 | Otsu 大津 | Vela sobre el lago. El arpa cabecea en cada compás y la quinta cuerda se queda sonando a popa. | F mixolidio | 106 · 6/8 · 8.5 s | **arpa** + bajo, glockenspiel | `C5 F5 A5 C6 A5 \| B♭5 G5 E♭5 G5 C5 …` |
+| JL41 | Tottori 鳥取 | La arena que canta. La flauta de Pan se queda en el filo de una duna y desciende a la otra cara contra el viento. | A♭ in-sen | 71 · libre · 7.2 s | **flauta de Pan** + colchón (shō), oleaje | `E♭5 A4 A♭4 D♭5 G♭5 E♭5 A4 A♭4` |
+| JL42 | Takamatsu 高松 | Otra ración. Una melódica se atraganta un instante con las primeras notas y el cocinero sigue marcando el tiempo con el cuchillo. | B♭ yo (陽) | 128 · 4/4 · 5.6 s | **melódica** + bajo, hyōshigi | `B♭4 C5 E♭5 C5 B♭4 F5 \| E♭5 F5 G5 F5 …` |
+| JL43 | Naruto 鳴門 | El remolino que se deshace. Las cuerdas giran sobre una nota fija, se estrechan en tresillos y desembocan en el mar. | D yonanuki menor | 97 · 3/4 · 7.4 s | **cuerdas de sintetizador** + bajo | `D5 A4 F5 \| D5 B♭4 E5 A4 D5 \| F5 D5 …` |
+| JL44 | Matsuyama 松山 | La última toalla. Un órgano de tubos toca tres acordes a media voz antes de cerrar los baños por la noche. | E♭ mayor | 104 · 4/4 · 6.9 s | **órgano de tubos** | `B♭4 G4 E♭5 G4 D5 \| B♭4 A♭4 C5 F4 E♭4 …` |
+| JL45 | Kumamoto 熊本 | Una llamada desde la muralla. La trompa salta de piedra en piedra y vuelve a la plaza en cinco pasos iguales. | B lidio | 125 · 5/4 · 7.2 s | **trompa** + pizzicato | `B4 F♯5 F5 G♯5 D♯5 C♯5 \| F♯4 D♯5 C♯5 F5 …` |
+| JL46 | Miyazaki 宮崎 | Una postal sin sello. La mandolina se balancea entre palmeras mientras el mar se lleva la respuesta. | A♭ min’yō | 138 · 6/8 · 6.5 s | **mandolina** + arpa, oleaje | `B4 G♭5 E♭5 D♭5 A♭4 \| E♭5 G♭5 A♭5 B5 G♭5 …` |
+| JL47 | Kagoshima 鹿児島 | Un billete de vuelta. El saxo del muelle deja sonar el primer intervalo del viaje a Nagoya y el piano eléctrico lo despide. | F♯ mixolidio | 119 · 4/4 · swing · 8.1 s | **saxo alto** + piano eléctrico | `C♯5 F♯5 A♯5 E5 B4 C♯5 \| D♯5 B4 G♯4 E5 …` |
 <!-- cards:end -->
 
-Cómo están compuestas:
+### Cómo están compuestas
 
-- **El instrumento es la primera seña.** Ninguna voz principal se repite: hay
-  treinta, de un catálogo de treinta y nueve, y el acompañamiento (un gong,
-  una tabla de cocina, oleaje, cascabeles) ya suena en los dos primeros
-  segundos.
-- **El modo dice dónde estás.** Las escalas japonesas para lo antiguo (in-sen
-  en Koyasan, miyako-bushi en Kanazawa, yo en Nara, min'yō —la de las
-  canciones de trabajo— en el festival de Takayama); las pentatónicas yonanuki
-  para lo popular y lo rural; un modo occidental cuando el lugar pide un color
-  concreto (el lidio que brilla sin resolver en Susukino, el dórico del acero
-  en Kawasaki); y el mayor para las ciudades y los puertos.
-- **El ritmo es la segunda seña.** Además del 4/4: valses en 3/4, mecidos en
-  6/8, un 5/4 (Sendai), dos con swing (Yokohama y Shinsekai) y dos sin compás
-  (Koyasan y Kamakura respiran, no marcan pulso).
-- **La idea sale del lugar, no de una canción**: el «chin-chin» del tranvía de
-  Hiroshima es el motivo; el paso a nivel de Uji da sus dos notas; los tres
-  chorros de Otowa son tres gotas en Kiyomizu; el zorro llama dos veces en
-  cada torii de Fushimi Inari.
-- **Termina en casa**: la última nota de la melodía es la tónica, larga, y lo
-  más grave que suena debajo es también la tónica. El test lo exige a las
-  treinta, con cuatro que aterrizan solas a propósito y declaradas (Koyasan,
-  Takayama, Otaru y Kamakura: una campana que resuena, una caja de música que
-  se apaga). Es una comprobación sobre el papel: un bajo pulsado medio segundo
-  antes se ha apagado ya al llegar en tres. Kawasaki e Hiroshima aterrizan
-  entonces sobre una tónica que resuena sola, como las cuatro declaradas; el
-  final de Yokohama está en la lista de escucha, porque su D5+F5 puede oírse
-  como el bajo.
-- **Originales.** Ninguna se escribió a partir de una melodía real de estación,
-  ni de JR ni de ninguna otra compañía, ni de una canción conocida. Las
-  partituras no nombran ninguna marca (también lo comprueba un test).
+- **Instrumentos.** Las 47 voces solistas pertenecen a un catálogo de 56
+  sonidos. Una misma voz puede acompañar a otra estación.
+- **Modo.** El brillo del lidio aparece en Susukino, el dórico en Yokkaichi
+  y la escala de Ryūkyū en Naha. Esta última usa los grados 1, 3, 4, 5 y 7
+  de la escala mayor, según la [prefectura de Okinawa](https://www.pref.okinawa.jp/kyoiku/kodomo/1002688/1002693.html).
+- **Ritmo.** Hay compases de 4/4, 3/4, 6/8 y 5/4. Chiba y Kagoshima llevan
+  swing. Koyasan, Kamakura, Ginzan Onsen, Morioka y Tottori se tocan sin
+  compás fijo.
+- **Final.** La última nota principal es larga y cae en la tónica. El bajo
+  coincide con ella salvo en Koyasan, Takayama, Kurashiki y Kamakura, donde
+  la nota final resuena sola.
+- **Autoría.** Las melodías y arreglos son propios de Japan Loop. No se
+  utilizaron grabaciones de estaciones, marcas o canciones ajenas.
 
 ## Cómo se mide que no se parezcan
 
-Nadie en esta cadena puede oír, y «a mí me suenan distintas» es justo lo que
-dejó once estaciones mudas durante meses. Así que la diferencia es un número:
-`test/support/jingleDistance.ts` compara las 435 parejas como lo haría un
-oyente, con dos distancias entre 0 (igual) y 1 (nada en común):
+`test/support/jingleDistance.ts` compara las 1.081 parejas con dos distancias.
+El cero indica igualdad y el uno, la máxima separación de la métrica.
 
-- **`tune`**, ciega al timbre: lo que quedaría si las treinta se tocaran en el
+- **`tune`**, ciega al timbre: lo que quedaría si las 47 se tocaran en el
   mismo piano. Mezcla contorno (los saltos, en cualquier tonalidad, 34 %),
   ritmo en segundos (16 %) y como patrón (14 %), modo (12 %), velocidad de
   notas (8 %), registro (7 %), compás (7 %) y tonalidad (2 %: casi nadie tiene
@@ -240,7 +229,7 @@ Las dos se miden sobre el jingle entero y sobre **sus dos primeros segundos**,
 porque una estación se reconoce antes de que acabe la melodía. Esos dos
 segundos son los que se OYEN: si la melodía entra tarde (más de medio
 segundo), el arranque es la voz que suena antes que ella —la campana de
-Koyasan, el golpe del shishi-odoshi de Arashiyama, el uguisu de Karuizawa—,
+Koyasan, el golpeteo del bambú de Utsunomiya, el uguisu de Karuizawa—,
 y el test comprueba que son exactamente esas tres. Los umbrales de
 `test/jingles.test.ts`:
 
@@ -254,22 +243,19 @@ y el test comprueba que son exactamente esas tres. Los umbrales de
 | Mismo gesto de arranque (cuatro primeras notas) | ninguno |
 | Misma voz principal | ninguna |
 
-Los umbrales son un **trinquete**, no un veredicto: están justo por debajo de
-la pareja más cercana con la que se escribió el conjunto, así que el conjunto
-de hoy los pasa por construcción. Lo que vigilan es lo que venga: una
-partitura nueva, o un retoque, que acerque dos estaciones más de lo que ya
-están hace fallar el test y las nombra. Que un oyente distinga cada pareja no
-lo prueba ningún número de aquí; las parejas más cercanas están en la lista de
-escucha del final. Hoy:
+Los umbrales de 0.2.4 se mantienen en el recorrido ampliado. Son una alarma
+de similitud que permite decidir qué escuchar primero. Conviene contrastar
+especialmente Ureshino con Hirosaki, la apertura de Fukuoka con la de Naha
+y el oleaje de Naha con el de Miyazaki.
 
 <!-- distances:start -->
-| Distancia (0 = igual, 1 = nada en común) | Ahora: la pareja más cercana de 435 | Ahora: mediana | Antes: la más cercana de 171 | Antes: mediana |
+| Distancia (0 = igual, 1 = nada en común) | Ahora: la pareja más cercana de 1081 | Ahora: mediana | Antes: la más cercana de 171 | Antes: mediana |
 |---|---|---|---|---|
-| Melodía entera, sin timbre | **0,34** (Uji ~ Yoshino) | 0,56 | 0,01 | 0,41 |
-| Melodía entera, con timbre | **0,42** (Hiroshima ~ Kawasaki) | 0,60 | 0,01 | 0,29 |
-| Primeros 2 s, sin timbre | **0,35** (Sendai ~ Shizuoka) | 0,59 | 0,01 | 0,43 |
-| Primeros 2 s, con timbre | **0,41** (Kobe ~ Ginza) | 0,67 | 0,01 | 0,26 |
-| Figura común más larga (notas seguidas con los mismos saltos y el mismo ritmo) | **5** (Nara ~ Arashiyama) | — | 10 | 24 parejas comparten más de 5 |
+| Melodía entera, sin timbre | **0,33** (Ureshino ~ Hirosaki) | 0,60 | 0,01 | 0,41 |
+| Melodía entera, con timbre | **0,40** (Ureshino ~ Hirosaki) | 0,64 | 0,01 | 0,29 |
+| Primeros 2 s, sin timbre | **0,32** (Fukuoka ~ Naha) | 0,62 | 0,01 | 0,43 |
+| Primeros 2 s, con timbre | **0,43** (Naha ~ Miyazaki) | 0,68 | 0,01 | 0,26 |
+| Figura común más larga (notas seguidas con los mismos saltos y el mismo ritmo) | **4** (Himeji ~ Takayama) | — | 10 | 24 parejas comparten más de 5 |
 <!-- distances:end -->
 
 Para que el número signifique algo, el mismo archivo prueba que **la regla
@@ -299,17 +285,17 @@ como ese jingle. Además:
   con otro ritmo, y están en la lista de escucha).
 - **`?seed=` no cambia ni una nota**: el test arranca un proceso nuevo por
   cada mundo (tres semillas en la barra de direcciones) y compara cada nota de
-  los treinta jingles, y de las melodías publicadas, con las del mundo por
+  los 47 jingles, y de las melodías publicadas, con las del mundo por
   defecto. Se comprobó que no es de adorno: una versión trucada que tomaba
   una nota de la semilla del mundo lo hizo fallar. Las partituras no piden
   ningún número aleatorio ni importan nada de fuera (otros dos tests).
 
-## Volumen: calibrado, no a ojo
+## Calibración del volumen
 
-Treinta instrumentos sintetizados no suenan igual de fuerte con la misma
-ganancia: sin calibrar, entre el más flojo y el más fuerte había 15 LU, y en
-Nara el laúd quedaba enterrado bajo su propio acorde de shō. El nivel de cada
-voz se mide, no se elige:
+La referencia sigue siendo la misma que en la primera medición. El listado
+antiguo de 30 identificadores procede de [la medición de 0.2.4](rc/rc-0.2.4/jingles-render.json).
+Se sintetizan de nuevo las 19 campanas audibles. En su día las otras 11
+estaciones carecían de sonido.
 
 1. `scripts/audio/measure-jingles.mjs` empaqueta el sintetizador y las
    partituras, abre un Chrome **sin interfaz y silenciado** (`--mute-audio`) y
@@ -317,29 +303,23 @@ voz se mide, no se elige:
    un altavoz.
 2. Mide la sonoridad como la norma de emisión (ITU-R BS.1770: filtro K,
    bloques de 400 ms, umbrales de −70 LUFS y −10 LU) y el pico.
-3. **Referencia**: la campana publicada, al mismo volumen 0,4. Primero cada voz
-   sola se iguala a la campana (con un tope de pico de 0,75); después cada
-   jingle entero se lleva a la referencia moviendo solo su voz principal (sin
-   pasar ese tope), y ningún jingle puede picar por encima de 0,9.
-4. `--write` reescribe los `level` de `jingleVoices.ts`. El informe queda en
-   `docs/rc/rc-0.2.4/jingles-render.json` con una huella de los textos que
-   mide —las partituras enteras, las voces con sus niveles, el sintetizador y
-   las dos copias de la campana de referencia (la del motor y su
-   transcripción)—: si alguien toca una nota, un nivel o el sintetizador sin
-   volver a medir, `test/jingleLevels.test.ts` falla y dice cómo. La huella es
-   de los textos y no de lo que el navegador compila con ellos a propósito:
-   Chrome y Node redondean distinto la última cifra de 158 frecuencias, y una
-   huella de números solo coincidiría en la máquina que midió.
+3. La referencia media a volumen 0,4 es de −17,43 LUFS. El margen
+   permitido es de 1,5 LU y el pico máximo permitido, 0,9. La diferencia
+   entre la melodía más fuerte y la más suave de 0.5.0 mide **1,06 LU**.
+   El pico máximo de las 47 pistas es **0,825**.
+4. [El informe local](rc/rc-0.5.0/jingles-render.json) guarda una huella
+   de las partituras, los instrumentos, el sintetizador y las dos copias
+   de la campana de referencia. Los tests fallan si las fuentes cambian
+   y se olvida repetir la medición.
 
-Para volver a medir (puerto libre cualquiera; si está ocupado, el script se
-niega en vez de colarse en el navegador de otro; Chrome sale silenciado):
+Para volver a medir y actualizar las tablas, elige un puerto libre. La opción
+`--calibrate --write` recalibra también los timbres antiguos. No hace falta
+para medir las composiciones.
 
 ```bash
-node scripts/audio/measure-jingles.mjs 9461 --calibrate --write
-```
-
-```bash
-node scripts/audio/measure-jingles.mjs 9461 --strict --out docs/rc/rc-0.2.4/jingles-render.json
+node scripts/audio/measure-jingles.mjs 9461 --strict --out docs/rc/rc-0.5.0/jingles-render.json
+UPDATE_JINGLE_DOCS=1 node --experimental-strip-types --test test/jingleDocs.test.ts
+node --experimental-strip-types --test test/jingle*.test.ts
 ```
 
 <!-- measurements:start -->
@@ -347,82 +327,75 @@ Referencia: la melodía publicada (campana a 0,4) mide **-17.43 LUFS** de media 
 
 | Estación | LUFS | Δ ref. (LU) | Pico | Melodía sola vs. todo (LU) | Primeros 2 s vs. todo (LU) | Centroide (Hz) | Cola (s) | Montaje (ms, escritorio) |
 |---|---|---|---|---|---|---|---|---|
-| tokyo | -17.42 | +0.01 | 0.50 | −0.46 | −0.41 | 1510 | 0.00 | 1.6 |
-| yokohama | -17.42 | +0.01 | 0.56 | −1.05 | −0.71 | 726 | 0.54 | 2.0 |
-| susukino | -17.43 | 0.00 | 0.44 | −0.32 | +1.22 | 879 | 0.53 | 1.8 |
-| nishiki | -17.40 | +0.03 | 0.79 | −1.55 | −0.13 | 1103 | 0.00 | 3.3 |
-| nara | -18.29 | −0.86 | 0.77 | −0.51 | +0.57 | 1105 | 0.41 | 2.7 |
-| koyasan | -17.44 | −0.01 | 0.35 | −0.22 | +0.06 | 568 | 0.57 | 1.1 |
-| kanazawa | -17.47 | −0.05 | 0.82 | +0.47 | +0.56 | 2315 | 0.00 | 1.8 |
+| tokyo | -17.42 | +0.01 | 0.50 | −0.46 | −0.41 | 1510 | 0.00 | 1.5 |
+| susukino | -17.43 | 0.00 | 0.44 | −0.32 | +1.22 | 879 | 0.53 | 1.7 |
+| nishiki | -17.40 | +0.03 | 0.79 | −1.55 | −0.13 | 1103 | 0.00 | 3.0 |
+| nara | -18.29 | −0.86 | 0.77 | −0.51 | +0.57 | 1105 | 0.41 | 3.1 |
+| koyasan | -17.44 | −0.01 | 0.35 | −0.22 | +0.06 | 568 | 0.57 | 1.2 |
+| kanazawa | -17.47 | −0.05 | 0.82 | +0.47 | +0.56 | 2315 | 0.00 | 1.9 |
 | takayama | -17.41 | +0.02 | 0.65 | −1.85 | +0.78 | 789 | 0.01 | 3.4 |
-| uji | -17.43 | 0.00 | 0.52 | −0.30 | +0.62 | 738 | 0.00 | 1.5 |
-| kiyomizu | -17.40 | +0.03 | 0.58 | −0.24 | +0.64 | 895 | 0.00 | 1.0 |
-| shirakawa-go | -17.42 | +0.01 | 0.28 | −1.06 | +0.05 | 1072 | 0.04 | 1.8 |
-| arashiyama | -17.43 | 0.00 | 0.88 | −0.46 | −1.73 | 610 | 0.00 | 2.4 |
-| fukuoka | -17.42 | +0.01 | 0.63 | −1.52 | +0.14 | 736 | 0.44 | 2.1 |
+| fukuoka | -17.42 | +0.01 | 0.63 | −1.52 | +0.14 | 736 | 0.44 | 2.2 |
 | karuizawa | -17.43 | 0.00 | 0.66 | +1.27 | −0.32 | 752 | 0.42 | 1.8 |
-| hiroshima | -17.43 | 0.00 | 0.48 | −0.35 | +0.31 | 1008 | 0.00 | 1.7 |
-| chukagai | -17.42 | +0.01 | 0.73 | −0.77 | +1.00 | 1562 | 0.27 | 2.4 |
+| hiroshima | -17.43 | 0.00 | 0.48 | −0.35 | +0.31 | 1008 | 0.00 | 1.6 |
 | nagoya | -17.43 | 0.00 | 0.44 | −0.42 | +0.18 | 832 | 0.01 | 2.2 |
-| sendai | -17.40 | +0.03 | 0.76 | −0.97 | −0.44 | 770 | 0.00 | 1.5 |
-| fushimi-inari | -17.45 | −0.02 | 0.84 | −0.59 | +0.61 | 881 | 0.00 | 3.0 |
-| dotonbori | -17.38 | +0.04 | 0.71 | −1.95 | +1.07 | 931 | 0.00 | 3.2 |
-| otaru | -17.43 | 0.00 | 0.47 | +0.25 | +0.41 | 907 | 0.50 | 1.5 |
-| yoshino | -17.40 | +0.03 | 0.70 | −0.87 | −0.01 | 613 | 0.00 | 1.8 |
-| shizuoka | -17.43 | 0.00 | 0.38 | −1.05 | +0.11 | 821 | 0.00 | 1.8 |
-| kawasaki | -17.42 | +0.01 | 0.62 | −0.56 | +0.36 | 923 | 0.00 | 1.3 |
-| kamakura | -17.43 | 0.00 | 0.56 | +0.23 | −0.54 | 699 | 0.83 | 1.0 |
-| enoshima | -17.43 | 0.00 | 0.58 | −0.41 | +0.38 | 1014 | 0.00 | 1.4 |
-| himeji | -17.42 | +0.01 | 0.39 | −0.37 | +0.22 | 850 | 0.02 | 2.6 |
-| kobe | -17.43 | 0.00 | 0.39 | −0.81 | −0.29 | 1505 | 0.02 | 3.2 |
-| shinsekai | -17.42 | +0.01 | 0.51 | −0.75 | −0.14 | 967 | 0.00 | 1.6 |
-| ginza | -17.42 | +0.01 | 0.49 | −0.77 | +0.16 | 529 | 0.02 | 2.8 |
+| sendai | -17.40 | +0.03 | 0.76 | −0.97 | −0.44 | 770 | 0.00 | 1.4 |
+| dotonbori | -17.38 | +0.04 | 0.71 | −1.95 | +1.07 | 931 | 0.00 | 3.0 |
+| shizuoka | -17.43 | 0.00 | 0.38 | −1.05 | +0.11 | 821 | 0.00 | 1.6 |
+| kamakura | -17.43 | 0.00 | 0.56 | +0.23 | −0.54 | 699 | 0.83 | 0.9 |
+| himeji | -17.42 | +0.01 | 0.39 | −0.37 | +0.22 | 850 | 0.02 | 2.7 |
+| ureshino | -17.82 | −0.39 | 0.49 | −0.34 | +0.66 | 764 | 0.00 | 1.5 |
+| yasugi | -18.08 | −0.65 | 0.44 | +0.25 | +0.12 | 887 | 0.46 | 1.2 |
+| gokayama | -17.70 | −0.27 | 0.26 | −0.84 | +0.13 | 1042 | 0.04 | 1.4 |
+| kochi | -18.25 | −0.82 | 0.54 | −0.61 | −0.04 | 1112 | 0.01 | 1.9 |
+| nagasaki | -18.31 | −0.88 | 0.65 | −0.49 | +1.09 | 1754 | 0.00 | 2.2 |
+| motonosumi | -18.44 | −1.01 | 0.74 | −0.29 | +0.17 | 723 | 0.00 | 2.7 |
+| beppu | -17.46 | −0.03 | 0.62 | −0.39 | +0.19 | 1092 | 0.00 | 1.4 |
+| hirosaki | -17.56 | −0.13 | 0.57 | −0.44 | −0.34 | 666 | 0.00 | 1.9 |
+| yokkaichi | -17.88 | −0.45 | 0.54 | −0.37 | +0.57 | 927 | 0.00 | 1.2 |
+| chiba | -17.80 | −0.37 | 0.51 | −0.76 | −0.82 | 758 | 0.54 | 1.8 |
+| naha | -17.43 | 0.00 | 0.52 | −0.26 | +0.18 | 887 | 0.93 | 3.0 |
+| kurashiki | -17.50 | −0.07 | 0.47 | +0.29 | +0.39 | 903 | 0.50 | 1.6 |
+| niigata | -17.69 | −0.26 | 0.41 | −0.50 | +0.17 | 558 | 0.03 | 2.7 |
+| omiya | -17.54 | −0.11 | 0.69 | −0.42 | +0.45 | 903 | 0.00 | 2.8 |
+| mito | -17.78 | −0.35 | 0.36 | −0.10 | +0.02 | 558 | 0.10 | 1.2 |
+| utsunomiya | -17.39 | +0.04 | 0.81 | −0.49 | −2.18 | 627 | 0.00 | 2.2 |
+| kusatsu | -17.57 | −0.14 | 0.48 | −0.25 | +0.27 | 583 | 0.00 | 1.7 |
+| aizu | -17.53 | −0.10 | 0.55 | −0.68 | +0.45 | 488 | 0.05 | 2.4 |
+| ginzan-onsen | -17.77 | −0.34 | 0.77 | −0.74 | −0.32 | 539 | 0.00 | 1.6 |
+| morioka | -17.78 | −0.35 | 0.48 | +0.12 | +1.03 | 1248 | 0.47 | 1.1 |
+| akita | -17.53 | −0.10 | 0.54 | −0.60 | −0.12 | 875 | 0.00 | 1.9 |
+| fukui | -17.57 | −0.14 | 0.74 | −0.35 | −1.71 | 520 | 0.00 | 2.1 |
+| kofu | -17.73 | −0.30 | 0.34 | −0.09 | +0.14 | 557 | 0.16 | 2.4 |
+| otsu | -17.65 | −0.22 | 0.49 | −0.21 | +0.33 | 830 | 0.00 | 1.4 |
+| tottori | -17.77 | −0.34 | 0.24 | −0.23 | +0.01 | 586 | 0.83 | 1.8 |
+| takamatsu | -17.38 | +0.05 | 0.36 | −0.42 | +0.34 | 801 | 0.00 | 2.4 |
+| naruto | -17.56 | −0.13 | 0.36 | −0.11 | −0.20 | 852 | 0.27 | 1.9 |
+| matsuyama | -17.57 | −0.14 | 0.30 | −0.57 | +0.19 | 445 | 0.15 | 1.1 |
+| kumamoto | -17.55 | −0.12 | 0.34 | −0.26 | +0.11 | 587 | 0.11 | 2.0 |
+| miyazaki | -17.55 | −0.12 | 0.50 | −0.26 | −0.38 | 740 | 0.95 | 2.6 |
+| kagoshima | -17.52 | −0.09 | 0.32 | −0.18 | +0.41 | 798 | 0.02 | 3.0 |
 <!-- measurements:end -->
 
 «Melodía sola vs. todo»: cuánto más flojo suena la voz principal sin su
 acompañamiento; el test exige que no baje de −3 LU, para que ningún jingle sea
 un acompañamiento con melodía de adorno.
 
-## El fusible `?jingles=legacy`
-
-Declarado como los demás en `src/game/gfxFlags.ts` (`GfxFlags.jingles`,
-`GFX_DEFAULTS`, `parseGfxFlags`): por defecto `on`; `?jingles=legacy` devuelve
-el generador publicado tal cual, con sus once silencios; cualquier otro valor
-es el lado por defecto. Vale para cualquiera, se lee una vez y viaja en la
-cabecera del PerfLog como `jingles=legacy`. No es gráfico, pero vive ahí por lo
-mismo que los demás: una lista, un analizador y un sitio en el informe.
-
 ## Coste
 
-- **Nada por frame.** Una pasada entera se monta de una vez en el reloj de
-  audio al abrir puertas, y otra en cada vuelta del bucle (cada 6,8 a 10,2 s
-  mientras las puertas siguen abiertas).
-- Una pasada crea de 58 nodos de audio (Kamakura) a 359 (Nishiki), 192 de
-  media; la melodía publicada creaba como mucho 80. Montarla, en el escritorio
-  de medida: hasta 3,4 ms de mediana por estación (la columna «Montaje»),
-  4,5 ms la peor tirada suelta y 4,3 ms la primera de una página recién
-  abierta, que paga compilar el sintetizador y fabricar el ruido. La revisión,
-  con la CPU frenada ×4 y ×6 para parecerse a un teléfono, vio tiradas
-  sueltas de 40 a 45 ms: eso sería un frame perdido en cada pasada.
-- **Lo decide el teléfono.** El montaje se cronometra como `a:jingle` en el
-  PerfLog, pero las sondas automáticas no paran en los andenes: hay que
-  grabarlo a mano, con «⏺ Medir rendimiento» y una vuelta normal de 6 a 8
-  paradas que incluya Nishiki (la pasada más pesada) y Takayama (la que más
-  ruido arranca). Si cuesta más de unos milisegundos, el remedio está
-  pensado: renderizar una vez la pasada de la estación en un búfer y repetir
-  ese búfer (un nodo por pasada; unos 4 MB, solo la estación actual).
-- La pasada se programa 0,1 s por delante (`JINGLE_LEAD_S`), para que un
-  teléfono lento termine de montarla antes de la primera nota: con los 30 ms
-  de antes, el acompañamiento —que se monta después de la melodía— podía
-  entrar tarde y sin ataque.
-- Ningún fichero nuevo que descargar ni precachear. En el build de Pages, las
-  treinta partituras, las voces, el sintetizador y la pantalla de tester
-  suman **+31 kB de JavaScript (+9,1 kB comprimido) y +1,9 kB de CSS
-  (+0,30 kB)**, medido el 2026-12-04 contra `9330ae8`, con las correcciones
-  de las dos revisiones dentro. Treinta clips de audio
-  de siete segundos pesarían más de un megabyte.
+El sintetizador programa una pasada completa al abrir puertas. No trabaja
+cada fotograma. La media del recorrido es de 179 nodos por pasada, con un
+mínimo de 58 en Kamakura y un máximo de 359 en Nishiki. El presupuesto de
+420 nodos por pasada y 10 por nota se mantiene.
 
-## Revisión independiente
+La primera llamada en el navegador de escritorio llevó 4,3 ms. El peor
+tiempo mediano de una estación fue 3,4 ms y la mayor muestra individual,
+7,2 ms. Falta medirlo en teléfonos físicos. La sonda `a:jingle` de
+`PerfLog` se registra cuando se abren las puertas.
+
+## Archivo de la revisión inicial de 0.2.4
+
+Los apartados restantes documentan la revisión original y sus preguntas de
+escucha. Las estaciones y mediciones de ese recorrido son históricas.
 
 Cinco revisiones independientes —un escéptico encargado de demostrar que dos
 jingles se confunden, un ingeniero de Web Audio, un compositor de melodías de

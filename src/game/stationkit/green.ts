@@ -705,11 +705,19 @@ function recipe(
   }
 }
 
+const buildings = {
+  kiyomizu: recipe(kiyomizuBuilding, kiyomizuVignette, { gap: [17.3, 20.7], color: KIYOMIZU.fence }, [16.0, 23.6, 11, 27, 3.6, 0.5], KIYOMIZU.plaster, KIYOMIZU.kawara),
+  karuizawa: recipe(karuizawaBuilding, karuizawaVignette, { gap: [17.5, 21.5], color: KARUIZAWA.fence }, [16.2, 23.0, 10, 26, 3.2, 1], KARUIZAWA.log, KARUIZAWA.roof),
+  yoshino: recipe(yoshinoBuilding, yoshinoVignette, { gap: [16.5, 21.5], color: YOSHINO.cherry }, [16.4, 22.4, 12, 26, 3.3, 0.55], YOSHINO.cedar, YOSHINO.roof),
+}
+
 export const family: StationKitFamilyModule = {
   family: 'green',
   recipes: {
-    kiyomizu: recipe(kiyomizuBuilding, kiyomizuVignette, { gap: [17.3, 20.7], color: KIYOMIZU.fence }, [16.0, 23.6, 11, 27, 3.6, 0.5], KIYOMIZU.plaster, KIYOMIZU.kawara),
-    karuizawa: recipe(karuizawaBuilding, karuizawaVignette, { gap: [17.5, 21.5], color: KARUIZAWA.fence }, [16.2, 23.0, 10, 26, 3.2, 1], KARUIZAWA.log, KARUIZAWA.roof),
-    yoshino: recipe(yoshinoBuilding, yoshinoVignette, { gap: [16.5, 21.5], color: YOSHINO.cherry }, [16.4, 22.4, 12, 26, 3.3, 0.55], YOSHINO.cedar, YOSHINO.roof),
+    ...buildings,
+    'bamboo': buildings.kiyomizu,
+    'forest-inn': buildings.karuizawa,
+    'kofu': buildings.yoshino,
+    'miyazaki': buildings.kiyomizu,
   },
 }

@@ -1,3 +1,4 @@
+import { spanKm } from '../data/stations.ts'
 import { CCTV_AIM, CCTV_BACK, CCTV_LATERAL } from './cctvMount.ts'
 import { PLATFORM_GEOM } from './platformGeom.ts'
 
@@ -173,7 +174,7 @@ export const GROVE_RULES = Object.freeze({
    */
   minDrawPx: 1,
   /** The hill crest round Kiyomizu (its station grove, walls and maples) is left alone; the road is asked separately. */
-  hillWindow: 0.02,
+  hillWindow: spanKm(0.77),
   /** 雑木林 sits beyond the house rows and the corridor. */
   zokiOff: [60, 220] as const,
   /** No crown edge nearer the line than this. */
@@ -185,7 +186,7 @@ export const GROVE_RULES = Object.freeze({
   /** Crowns per 屋敷林. */
   yashikiCrowns: [4, 7] as const,
   /** Candidate spacing along the quiet stretches (loop fraction), per side. */
-  step: 0.007,
+  step: spanKm(0.27),
   /** Share of candidates that become a grove. */
   keep: 0.7,
   /** Share of quiet houses that get a windbreak. */
@@ -330,10 +331,12 @@ export function inNaraCone(world: GroveWorld, x: number, z: number, r: number, c
 }
 
 /** Disc vs the world's hard exclusions (everything but the sight lines). */
-function discBlocked(world: GroveWorld, x: number, z: number, r: number, size: number, t: number, ownHouse: GroveHouse | null, cone: ReturnType<typeof naraEye>): string | null {
-  for (const m of world.markers) {
-    const p = world.pointAt(m)
-    if (Math.hypot(p.x - x, p.z - z) < GROVE_RULES.stationClear + r) return 'station'
+function discBlocked(world: GroveWorld, stations: readonly Vec2[], x: number, z: number, r: number, size: number, t: number, ownHouse: GroveHouse | null, cone: ReturnType<typeof naraEye>): string | null {
+  const stationClear = GROVE_RULES.stationClear + r
+  for (const p of stations) {
+    const dx = p.x - x
+    const dz = p.z - z
+    if (dx * dx + dz * dz < stationClear * stationClear) return 'station'
   }
   if (world.propBlocked(x, z, r)) return 'shell'
   if (world.nearRoad(x, z, r + 4)) return 'road'
@@ -468,6 +471,7 @@ export function layoutGroves(world: GroveWorld, rng: () => number): GroveLayout 
   const refused: Record<string, number> = {}
   const refuse = (why: string) => (refused[why] = (refused[why] ?? 0) + 1)
   const cone = naraEye(world)
+  const stations = world.markers.map((m) => world.pointAt(m))
   const segs: IndexedSegment[] = []
   for (const target of world.sights) {
     for (const [a, b] of sightSegments(world, target)) {
@@ -499,7 +503,7 @@ export function layoutGroves(world: GroveWorld, rng: () => number): GroveLayout 
     ownHouse: GroveHouse | null,
   ): boolean => {
     const r = Math.max(rx, rz)
-    const why = discBlocked(world, x, z, r, crownSize(rx, ry, rz), t, ownHouse, cone) ?? (blocksSight(x, z, r) ? 'sight' : null)
+    const why = discBlocked(world, stations, x, z, r, crownSize(rx, ry, rz), t, ownHouse, cone) ?? (blocksSight(x, z, r) ? 'sight' : null)
     if (why) {
       refuse(why)
       return false

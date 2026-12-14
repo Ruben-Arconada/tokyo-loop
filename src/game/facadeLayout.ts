@@ -1,3 +1,5 @@
+import { STATIONS } from '../data/stations.ts'
+
 // ————————————————————————————————————————————————————————————————
 // Metric facade: the numbers, kept apart from the shader so a node test can
 // hold them to the plan (no three, no DOM at import time).
@@ -579,7 +581,7 @@ export const FACADE_FAMILIES: readonly FacadeFamily[] = Object.freeze([
  */
 export const DEPARTURE = Object.freeze({
   portStop: 1,
-  fullRadius: 255,
+  fullRadius: 270,
   outerRadius: 335,
   // Unglazed shop fascia colours: indigo, plum, wisteria, sea green. They
   // are not lights and the approach boards keep an undecorated backdrop.
@@ -593,11 +595,11 @@ export const FAMILY_MIN_STOREYS = 3
 /** From this many storeys a family's wall is taken down to FAMILY_TALL_VALUE: towers read dark against the sky, the street lighter in front. */
 export const FAMILY_TALL_STOREYS = 12
 export const FAMILY_TALL_VALUE = 0.42
-/** Angular cells around the ring's centre (≈ 30 u of track each) and the radial band width. */
-export const FAMILY_CELLS = 420
-export const FAMILY_BAND = 60
+/** Angular cells and radial bands avoid repeated finishes in the longer outer bends. */
+export const FAMILY_CELLS = 952
+export const FAMILY_BAND = 26
 /** Fixed artwork salt (searched on the default plan; see the header). */
-export const FAMILY_SALT = 16161
+export const FAMILY_SALT = 10337
 /** Key xor-ed into a landmark's seed before its family is hashed (so it is not the archetype's die). */
 export const FAMILY_SEED_KEY = 0x2f6b1c3d
 /** Curtain glass: the family Fukuoka's drum is built in (acta: «el cilindro gana retícula»). */
@@ -619,17 +621,32 @@ export const FAMILY_NEAR_LAT = 75
 /** No tile within this distance of Tokyo's station (its brick is the landmark). */
 export const FAMILY_TOKYO_RADIUS = 520
 /** Points of the closed polyline the shader measures «near the line» on (two per vec4 uniform). */
-export const FAMILY_TRACK_POINTS = 64
+export const FAMILY_TRACK_POINTS = 112
 
 /** The closed track polyline the vertex stage measures distance to the line on: FAMILY_TRACK_POINTS × (x, z). */
 export function familyTrackPolyline(track: { pointAt(t: number): { x: number; z: number } }): Float32Array {
-  const out = new Float32Array(FAMILY_TRACK_POINTS * 2)
-  for (let i = 0; i < FAMILY_TRACK_POINTS; i++) {
-    const p = track.pointAt(i / FAMILY_TRACK_POINTS)
-    out[2 * i] = p.x
-    out[2 * i + 1] = p.z
+  // Put the samples where the train turns. Equal spacing needed almost
+  // twice this many uniforms to follow the return bends within 8 units.
+  const n = 1024
+  const p = Array.from({ length: n + 1 }, (_, i) => track.pointAt(i / n))
+  function chord(a: number, b: number) {
+    const dx = p[b].x - p[a].x, dz = p[b].z - p[a].z
+    const scale = 1 / Math.hypot(dx, dz)
+    let score = -1, split = a
+    for (let i = a + 1; i < b; i++) {
+      const error = Math.abs((p[i].z - p[a].z) * dx - (p[i].x - p[a].x) * dz) * scale
+      if (error > score) { score = error; split = i }
+    }
+    return { a, b, split, score }
   }
-  return out
+  const spans = [chord(0, n / 2), chord(n / 2, n)]
+  while (spans.length < FAMILY_TRACK_POINTS) {
+    let k = 0
+    for (let j = 1; j < spans.length; j++) if (spans[j].score > spans[k].score) k = j
+    const { a, b, split } = spans[k]
+    spans.splice(k, 1, chord(a, split), chord(split, b))
+  }
+  return Float32Array.from(spans.flatMap(({ a }) => [p[a].x, p[a].z]))
 }
 
 /** Where a family is picked: the district's mask pair, the line, and Tokyo's station. */
@@ -822,7 +839,7 @@ export const KANBAN_LOUD_FAR = 0.75
  * wedge from the line out to WEDGE_TAN (≈ 42°) on the board's side, from
  * the eye to WEDGE_LEN ahead, keeps the 0.2.4 sign rule (×1, no shop signs):
  * it is what stands behind the board when the driver reads it. Checked in the
- * vertex stage against the 30 stops (City.ts fills the stops uniform).
+ * vertex stage against all stops (City.ts fills the stops uniform).
  */
 export const KANBAN_BOARD_WEDGE = Object.freeze({ tan: 0.9, len: 165 })
 /**
@@ -847,10 +864,11 @@ export function inApproachBoardBox(along: number, left: number, r: number): bool
   const B = KANBAN_APPROACH_BOX
   return along + r > -B.back && along - r < B.ahead && left + r > B.inner && left - r < B.outer
 }
-/** How many approach boards the facade shader keeps (those standing in a loud district's zone: 7 loud stations × 3 at most). */
-export const FACADE_BOARD_COUNT = 24
+/** Reserve three boards per bright district plus an adjoining approach,
+ * including boards whose own nearest station is quiet. */
+export const FACADE_BOARD_COUNT = 4 * STATIONS.filter(s => s.theme.tier === 'urban').length
 /** The stops the 駅名標 wedge is checked against (one per station; City.ts fills them). */
-export const FACADE_STOP_COUNT = 30
+export const FACADE_STOP_COUNT = STATIONS.length
 
 // ————————————————————————————————————————————————————————————————
 // The quiet-backdrop rule, per building (D4-3), and its twin (D5-2).

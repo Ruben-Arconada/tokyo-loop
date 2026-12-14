@@ -5,12 +5,12 @@ import { SLEEPER_PITCH } from './trackBed.ts'
 // ————————————————————————————————————————————————————————————————
 // The sleepers, cut into arcs of track.
 //
-// 7,456 boards were one InstancedMesh whose bounding sphere was the whole
-// ring: always in the frustum, always drawn in full — 89,472 triangles a
+// 11,484 boards were one InstancedMesh whose bounding sphere was the whole
+// ring: always in the frustum, always drawn in full — 137,808 triangles a
 // frame for a ladder that stops being resolvable a few hundred units out.
 //
 // They are laid in order of track fraction, so a contiguous run of indices
-// IS a contiguous stretch of track. Cutting the pool into 48 such runs makes
+// IS a contiguous stretch of track. Cutting the pool into 74 such runs makes
 // each piece local (about 264 units of line), which gives the frustum
 // something to bite on and lets the far ones be switched off by projected
 // size. This is the "partition by FRACTION OF TRACK, not by angle" the
@@ -21,8 +21,8 @@ import { SLEEPER_PITCH } from './trackBed.ts'
 // must. The test builds both layouts and checks exactly that.
 // ————————————————————————————————————————————————————————————————
 
-/** How many arcs. 48 × ~155 boards: local enough to cull, few enough that a frame draws only a handful. */
-export const SLEEPER_ARCS = 48
+/** How many arcs. 74 × ~155 boards: local enough to cull, few enough that a frame draws only a handful. */
+export const SLEEPER_ARCS = 74
 
 /**
  * When an arc's boards are worth drawing — the calibration.

@@ -15,7 +15,7 @@ export class TempleSites {
   constructor(root: THREE.Group, track: Track) {
     const material = makeArtKitSolidMaterial()
     for (const p of PRECINCTS) {
-      const index = STATIONS.findIndex((s) => s.id === p.station && s.placeId === p.station)
+      const index = STATIONS.findIndex((s) => s.id === p.station)
       if (index < 0) continue
       const frame = artStationFrame(track, index)
       const height = frame.elements[13]

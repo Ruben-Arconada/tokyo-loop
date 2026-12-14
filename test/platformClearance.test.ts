@@ -9,6 +9,7 @@ import {
   POLE_CLEARANCE,
   catenaryMasts,
   utilityPoles,
+  streetCableRoute,
   platformStops,
   poleInStationFrame,
   polesInsidePlatforms,
@@ -129,7 +130,7 @@ test('la colocación extraída es la que construían los builders, instancia a i
 
 test('la huella que mide el test es la única que hay', () => {
   // Thirty stations, each with a side: the count below is meaningless otherwise.
-  assert.equal(stops.length, 30)
+  assert.equal(stops.length, 47)
   // The same markers and sides as the station list itself.
   stops.forEach((s, i) => {
     assert.equal(s.id, STATIONS[i].id)
@@ -137,11 +138,11 @@ test('la huella que mide el test es la única que hay', () => {
     assert.equal(s.doorSide, STATIONS[i].doorSide)
   })
   assert.deepEqual(stops.filter((s) => s.authored).map((s) => s.id).sort(), ['nara', 'nishiki', 'susukino'])
-  assert.equal(stops.filter((s) => s.doorSide === 'left').length + stops.filter((s) => s.doorSide === 'right').length, 30)
+  assert.equal(stops.filter((s) => s.doorSide === 'left').length + stops.filter((s) => s.doorSide === 'right').length, 47)
   assert.ok(PLATFORM_GEOM.inner > 0 && PLATFORM_GEOM.outer > PLATFORM_GEOM.inner && PLATFORM_GEOM.len > 0)
 })
 
-test('0 postes dentro de la huella de andén ±1 u en las 30 estaciones', (t) => {
+test('0 postes dentro de la huella de andén ±1 u en las 47 estaciones', (t) => {
   const masts = catenaryMasts(track, stops)
   const poles = utilityPoles(track, stops)
   const mastHits = polesInsidePlatforms(track, masts, stops, PLATFORM_GEOM, MARGIN)
@@ -172,14 +173,14 @@ test('0 postes dentro de la huella de andén ±1 u en las 30 estaciones', (t) =>
   assert.equal(poleHits.length, 0, `${poleHits.length} postes de servicios dentro de la huella de un andén`)
 })
 
-test('la línea de 0.2.3 tenía el fallo que este arreglo cierra', () => {
+test('el trazado de 47 sin despeje reproduce el fallo de andenes', () => {
   // Without this, the contract above could pass because the check went blind.
   const legacyMasts = polesInsidePlatforms(track, catenaryMasts(track), stops, PLATFORM_GEOM, MARGIN)
   const legacyPoles = polesInsidePlatforms(track, utilityPoles(track), stops, PLATFORM_GEOM, MARGIN)
-  assert.equal(legacyMasts.length, 23)
-  assert.equal(new Set(legacyMasts.map((h) => h.station)).size, 14)
-  assert.equal(legacyPoles.length, 21)
-  assert.equal(new Set(legacyPoles.map((h) => h.station)).size, 16)
+  assert.equal(legacyMasts.length, 42)
+  assert.equal(new Set(legacyMasts.map((h) => h.station)).size, 23)
+  assert.equal(legacyPoles.length, 29)
+  assert.equal(new Set(legacyPoles.map((h) => h.station)).size, 24)
 })
 
 test('solo se mueven las instancias afectadas, y conservan su t y su número', () => {
@@ -206,6 +207,7 @@ test('solo se mueven las instancias afectadas, y conservan su t y su número', (
   })
 
   const poleHits = new Set(polesInsidePlatforms(track, legacyPoles, stops, PLATFORM_GEOM, MARGIN).map((h) => h.pole))
+  const originalSpan = new Set(wireSpansOverPlatforms(track, legacyPoles, stops).flatMap(hit => [hit.from, hit.to]))
   let neighbours = 0
   poles.forEach((p, i) => {
     const old = legacyPoles[i]
@@ -218,15 +220,14 @@ test('solo se mueven las instancias afectadas, y conservan su t y su número', (
     assert.ok(p.offset < -PLATFORM_GEOM.outer - POLE_CLEARANCE.margin, `poste ${i} a ${p.offset}`)
     if (!poleHits.has(i)) {
       neighbours++
-      // A neighbour only moves because a moved pole's wire would cut the canopy:
-      // it must be adjacent to one that was inside.
+      // A span can clip a canopy even when both poles clear the platform.
       const n = legacyPoles.length
-      assert.ok(poleHits.has((i + 1) % n) || poleHits.has((i - 1 + n) % n), `poste ${i} movido sin vecino dentro`)
+      assert.ok(originalSpan.has(i) || poleHits.has((i + 1) % n) || poleHits.has((i - 1 + n) % n), `poste ${i} movido sin vecino dentro`)
     }
   })
   for (const i of poleHits) assert.equal(poles[i].relocated, true)
   // The neighbours that step back with them — at most one each side of every platform.
-  assert.ok(neighbours <= 2 * 16, `${neighbours} vecinos movidos`)
+  assert.ok(neighbours <= 2 * 24, `${neighbours} vecinos movidos`)
 })
 
 test('ningún hilo de servicios cruza una marquesina ni pasa sobre la vía', () => {
@@ -269,13 +270,13 @@ test('ningún poste queda dentro del gálibo de la vía', () => {
 test('el contrato de carga lanza en desarrollo y solo registra en producción', () => {
   const clean = poleClearanceReport('utility', track, utilityPoles(track, stops), stops)
   assert.deepEqual({ inside: clean.inside, spans: clean.spans, inGauge: clean.inGauge }, { inside: 0, spans: 0, inGauge: 0 })
-  assert.ok(clean.relocated >= 21)
+  assert.ok(clean.relocated >= 29)
   assert.equal(enforcePoleClearance(clean, true), true)
 
   // The 0.2.3 line, measured by the same report the builder files.
   const dirty = poleClearanceReport('catenary', track, catenaryMasts(track), stops)
-  assert.equal(dirty.inside, 23)
-  assert.throws(() => enforcePoleClearance(dirty, true), /23 postes dentro/)
+  assert.equal(dirty.inside, 42)
+  assert.throws(() => enforcePoleClearance(dirty, true), /42 postes dentro/)
   const logged: string[] = []
   assert.equal(enforcePoleClearance(dirty, false, (m) => logged.push(m)), false)
   assert.equal(logged.length, 1)
@@ -341,4 +342,16 @@ test('detrás del andén, el poste esquiva lo que ya está plantado y su hilo pa
   const blocked = utilityPoles(tr, left, () => true)
   assert.ok(blocked.filter((p) => p.relocated).every((p) => p.blocked && Math.abs(p.offset) === PLATFORM_GEOM.outer + UTILITY_POLES.behind))
   assert.ok(poleClearanceReport('utility', tr, blocked, left).blocked > 0)
+})
+
+test('street cables have no airborne spans across a buried run or a crowded yard', () => {
+  const route: PolePlacement[] = [
+    { t: .3, offset: -9, buried: false },
+    { t: .4, offset: -18, buried: false, blocked: true },
+    { t: .5, offset: -9, buried: false },
+    { t: .6, offset: -9, buried: false },
+  ]
+  streetCableRoute(route, t => t === .5)
+  assert.deepEqual(route.map(p => p.buried), [false, true, true, false])
+  assert.deepEqual(wireSpansOverPlatforms(straightTrack(), route, [{ id: 'woods', t: .5, doorSide: 'left' }]), [])
 })

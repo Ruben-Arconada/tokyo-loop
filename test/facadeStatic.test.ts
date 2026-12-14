@@ -16,6 +16,7 @@ import {
   FACADE_STOP_COUNT,
   FAC_STATIC_NO_FAMILY,
   FAMILY_MASKS,
+  FAMILY_TRACK_POINTS,
   boardRuleAt,
   boardRuleGlsl,
   districtPalette,
@@ -352,8 +353,10 @@ test('el vértice lee la respuesta tras una rama UNIFORME; los bucles 64/30/24 s
   const brd = vert.slice(vert.indexOf('if (uFacStaticOn > 0.5) {\n      // D5-2: the same answer'))
   assert.ok(brd.indexOf('kBoard = aFacStatic.y > 0.5;') < brd.indexOf('} else {'))
   assert.ok(brd.indexOf('} else {') < brd.indexOf('${boardRuleGlsl()}'))
-  // The loops themselves are only in the emitted rules (64 track points, 30 stops, 24 boards).
-  assert.match(familyGlsl(false), /for \(int i = 0; i < 64; i\+\+\)/)
+  // The shared layout defines the number of packed vec4s in the fallback shader.
+  assert.ok(familyGlsl(false).includes(`for (int i = 0; i < ${FAMILY_TRACK_POINTS}; i++)`))
+  assert.ok(FAMILY_TRACK_POINTS % 2 === 0)
+  assert.ok(FAMILY_TRACK_POINTS / 2 + FACADE_STOP_COUNT + FACADE_BOARD_COUNT <= 144, 'margen para matrices, iluminación y atmósfera de WebGL2')
   assert.match(boardRuleGlsl(), new RegExp(`i < ${FACADE_STOP_COUNT};[\\s\\S]*i < ${FACADE_BOARD_COUNT};`))
   assert.equal((vert.match(/\bfor \(/g) ?? []).length, 0, 'ningún bucle escrito a mano en VERTEX_MAIN')
   // The attribute is the instanced variant's only (the landmarks bake theirs and never loop).

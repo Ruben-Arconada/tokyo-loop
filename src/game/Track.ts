@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 // Explicit `.ts`: the platform clearance test builds the real Track under
 // node's own runner, which will not guess an extension.
-import { STATIONS, TOTAL_LOOP_KM } from '../data/stations.ts'
+import { STATIONS, TOTAL_LOOP_KM, stationFraction, spanKm } from '../data/stations.ts'
 
 export interface StationMarker {
   index: number
@@ -24,7 +24,7 @@ export class Track {
 
   constructor() {
     this.curve = buildLoopCurve()
-    this.curve.arcLengthDivisions = 4000
+    this.curve.arcLengthDivisions = 6400
     this.length = this.curve.getLength()
     this.stationMarkers = buildStationMarkers()
     this.hillCenter = hillCenterFraction()
@@ -59,7 +59,7 @@ export class Track {
     // Same central difference getTangentAt does, but with pooled vectors —
     // and wrapping at the seam instead of clamping, which is the right move
     // on a closed loop anyway.
-    const delta = 0.0001
+    const delta = 1.25 / this.length
     this.curve.getPointAt(THREE.MathUtils.euclideanModulo(t + delta, 1), target)
     target.sub(this.curve.getPointAt(THREE.MathUtils.euclideanModulo(t - delta, 1), this.tangentScratch))
     target.normalize()
@@ -169,7 +169,7 @@ export const HILL_STATION_ID = 'kiyomizu'
 // world stretched the hill 33% longer — without this bump the grade would
 // have flattened from the approved ~16% to ~12%.
 export const HILL_PEAK = 68   // world units of climb at the crest
-const HILL_HALF_WIDTH = 0.055 // fraction of the loop on each side of the crest
+const HILL_HALF_WIDTH = spanKm(2.12) // either side of the crest
 
 // ── Trackside embankment profile ─────────────────────────────────────────────
 // The ground ribbon that follows the rails (built in Game.ts) and every piece of
@@ -193,7 +193,7 @@ export const BASE_GROUND_Y = -0.5
 // construction and the arcade grade physics work unchanged.
 export const TUNNEL_FROM_STATION_ID = 'dotonbori'
 export const TRENCH_DEPTH = 20 // world units below grade at the deepest point
-export const TRENCH_HALF_WIDTH = 0.0175 // loop fraction on each side of the center
+export const TRENCH_HALF_WIDTH = spanKm(0.674) // either side of the underpass
 /**
  * Depth at which the covered tunnel begins. Chosen just under the ground
  * plane's own level so the track is never visibly "under" the plane in the
@@ -251,18 +251,12 @@ export function groundHeightAt(trackY: number, dist: number): number {
 }
 
 function hillCenterFraction(): number {
-  const idx = STATIONS.findIndex((s) => s.id === HILL_STATION_ID)
-  let cum = 0
-  for (let i = 0; i < Math.max(0, idx); i++) cum += STATIONS[i].distanceToNextKm
-  return cum / TOTAL_LOOP_KM
+  return stationFraction(HILL_STATION_ID)
 }
 
-/** Trench midpoint: halfway along the tunnel stretch (its origin station → the next). */
+/** Trench midpoint in the gap between platforms. */
 function trenchCenterFraction(): number {
-  const idx = STATIONS.findIndex((s) => s.id === TUNNEL_FROM_STATION_ID)
-  let cum = 0
-  for (let i = 0; i < Math.max(0, idx); i++) cum += STATIONS[i].distanceToNextKm
-  return (cum + STATIONS[Math.max(0, idx)].distanceToNextKm * 0.5) / TOTAL_LOOP_KM
+  return stationFraction(TUNNEL_FROM_STATION_ID, 0.5)
 }
 
 /** Raised-cosine trench depth (positive = below grade) at a loop fraction. */
@@ -304,9 +298,9 @@ export function mountainRoadPath(track: Track): RoadSample[] {
   // platforms, its cut edge popping in mid-station. Starting past
   // Takayama's platform leaves only Uji and Kiyomizu in range, whose
   // platforms sit on the RIGHT side of the tracks.
-  const t0 = center - 0.0615
-  const tVeer = center - 0.044
-  const t1 = center - 0.016
+  const t0 = center - spanKm(2.37)
+  const tVeer = center - spanKm(1.694)
+  const t1 = center - spanKm(0.616)
   const SAMPLES = 220
   const samples: RoadSample[] = []
   const p = new THREE.Vector3()
@@ -354,7 +348,7 @@ function hillGrade(fraction: number, center: number): number {
 function buildLoopCurve(): THREE.CatmullRomCurve3 {
   const points: THREE.Vector3[] = []
   const N = 64
-  for (let i = 0; i < N; i++) {
+  for (let i = 0; i <= 58; i++) {
     const a = (i / N) * Math.PI * 2
     // Elongated N-S "stadium" shape with gentle irregularity so it doesn't
     // read as a perfect ellipse.
@@ -368,7 +362,65 @@ function buildLoopCurve(): THREE.CatmullRomCurve3 {
     // below ground on the approaches (see Track.pointAt).
     points.push(new THREE.Vector3(x, 0, z))
   }
-  return new THREE.CatmullRomCurve3(points, true, 'catmullrom', 0.4)
+  // The return line bends inland after the beach, then doubles back
+  // through the woods. The last chord is tangent to the Nagoya approach.
+  const north = [
+    [-765,-1925],[-710,-2080],[-728,-2250],[-848,-2410],
+    [-1080,-2500],[-1320,-2550],[-1540,-2660],[-1700,-2860],
+    [-1770,-3090],[-1750,-3330],[-1650,-3570],[-1580,-3810],
+    [-1580,-4050],[-1670,-4310],[-1690,-4540],[-1590,-4790],
+    [-1370,-4940],[-1100,-4980],[-840,-4930],[-590,-4820],
+    [-360,-4770],[-110,-4800],[130,-4780],[340,-4630],
+    [420,-4380],[370,-4120],[210,-3910],[-20,-3770],
+    [-250,-3630],[-410,-3440],[-485,-3210],[-455,-2970],
+    [-401,-2730],[-330,-2485],[-170,-2234],
+  ] as const
+  // Fit the northern extension to the existing scale (12,675.28 units for
+  // 38.5 timetable km). The extra stations must not stretch earlier legs.
+  const depth = 0.769824238
+  for (const [x, z] of north) points.push(new THREE.Vector3(x, 0, z + Math.max(0, -z - 2500) * (1 - depth)))
+  const survey = new THREE.CatmullRomCurve3(points, true, 'catmullrom', 0.4)
+  survey.arcLengthDivisions = 6400
+  const length = survey.getLength()
+  const at = (m: number) => survey.getPointAt(THREE.MathUtils.euclideanModulo(m / length, 1))
+  // Keep the new platforms straight. Join the flat sections with
+  // cubic transition curves, matching the direction on both ends.
+  const markers = buildStationMarkers()
+  const atS = (m: number) => at(m - 110).addScaledVector(at(m), 2).add(at(m + 110)).multiplyScalar(.25)
+  const point = (m: number, dir: THREE.Vector3, off: number) => atS(m).addScaledVector(dir, off)
+  const line: THREE.Vector3[] = []
+  const start = stationFraction('kobe') * length - 190
+  const samples = Math.ceil(start / 8)
+  for (let i = 0; i < samples; i++) {
+    const m = i * start / samples
+    const p = at(m)
+    // A gentle reverse curve through the cedars on the first service.
+    const u = (m - 1660) / 120
+    if (Math.abs(u) < 1) {
+      const bend = 7.5 * Math.cos(Math.PI * .5 * u) ** 2
+      p.x -= bend * .86
+      p.z += bend * .51
+    }
+    line.push(p)
+  }
+  let p = at(start)
+  let dir = at(start + 2).sub(at(start - 2)).normalize()
+  for (const { tFraction } of [...markers.filter(s => s.tFraction * length > start), { tFraction: 1 }]) {
+    const m = tFraction * length
+    const next = m === length ? at(2).sub(at(-2)).normalize() : at(m + 130).sub(at(m - 130)).normalize()
+    const to = m === length ? at(0) : point(m, next, -48)
+    const gap = p.distanceTo(to)
+    const h = gap * 0.365
+    const bend = new THREE.CubicBezierCurve3(p, p.clone().addScaledVector(dir, h), to.clone().addScaledVector(next, -h), to)
+    const n = Math.ceil(bend.getLength() / 8)
+    for (let j = 0; j < n; j++) line.push(bend.getPointAt(j / n))
+    if (m < length) {
+      for (let d = -48; d < 48; d += 8) line.push(point(m, next, d))
+      p = point(m, next, 48)
+      dir = next
+    }
+  }
+  return new THREE.CatmullRomCurve3(line, true, 'centripetal')
 }
 
 function buildStationMarkers(): StationMarker[] {

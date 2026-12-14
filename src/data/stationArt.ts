@@ -119,7 +119,7 @@ const authored = (family: StationFamily, silhouette: CanopySilhouette): StationA
 })
 
 /**
- * Keyed by station id rather than written as a 30-long array: a reorder of
+ * Keyed by station id, independent of the number of stops: a reorder of
  * the ring must fail the window test loudly, not silently re-dress stops.
  */
 export const STATION_ART: Readonly<Record<string, StationArt>> = {
@@ -153,6 +153,23 @@ export const STATION_ART: Readonly<Record<string, StationArt>> = {
   kobe: kit('bay', 1),
   shinsekai: kit('terminal', 3),
   ginza: kit('terminal', 2),
+  'mito': kit('terminal', 1),
+  'bamboo': kit('green', 1),
+  'kusatsu': kit('market', 1),
+  'aizu': kit('market', 2),
+  'forest-inn': kit('green', 1),
+  'morioka': kit('terminal', 2),
+  'akita': kit('youth', 1),
+  'fukui': kit('market', 3),
+  'kofu': kit('green', 1),
+  'otsu': kit('bay', 2),
+  'tottori': kit('terminal', 3),
+  'takamatsu': kit('market', 2),
+  'naruto': kit('bay', 1),
+  'matsuyama': kit('market', 1),
+  'kumamoto': kit('urban', 1),
+  'miyazaki': kit('green', 1),
+  'kagoshima': kit('bay', 2),
 }
 
 /** The art of the stop at ring index `i`. Throws on a station the table forgot: a missing row is a bug, not a default. */

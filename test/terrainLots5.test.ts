@@ -47,7 +47,7 @@ const track = new Track()
 const L = track.getLength()
 const ALL = track.stationMarkers.map((m) => {
   const p = track.pointAt(m.tFraction)
-  return { id: STATIONS[m.index].id, x: p.x, z: p.z, s: m.tFraction * L, district: STATIONS[m.index].theme.district }
+  return { id: STATIONS[m.index].id, place: STATIONS[m.index].placeId, x: p.x, z: p.z, s: m.tFraction * L, district: STATIONS[m.index].theme.district }
 })
 const STOPS: UrbanStop[] = cityParcelStops(ALL)
 const MATERIAL = readFileSync(new URL('../src/game/terrainMaterial.ts', import.meta.url), 'utf8')
@@ -121,12 +121,14 @@ test('lots D5-3: parcelAt sin `urban` es el de hoy; con él, solo los dos 畑 po
 })
 
 test('lots D5-3: ningún 畑 por mineral al pie del andén de Tokio (la regla del acta, en la cinta y en el plano)', () => {
-  const tokyo = STOPS.find((s) => s.s === 0)!
+  const tokyo = STOPS.find((s) => s.s === ALL.find((a) => a.place === 'tokyo')!.s)!
   assert.ok(tokyo, 'Tokio es una parada de ciudad')
   for (let s = -250; s <= 250; s += 2.1) {
     for (const lat of [-80, -60, -40, -20, 20, 40, 60, 80]) {
-      const p = parcelAt(0, 0, 0.9, lat, (s + L) % L, 0, { urban: STOPS })
+      const p = parcelAt(0, 0, 0.9, lat, (tokyo.s + s + L) % L, 0, { urban: STOPS })
       assert.notEqual(p.family, 'field', `s ${s} lateral ${lat}`)
+      const q = parcelAt(tokyo.x + s, tokyo.z + lat, 0.9, undefined, undefined, 0, { urban: STOPS })
+      assert.notEqual(q.family, 'field', `x ${s} z ${lat}`)
     }
   }
 })
@@ -136,20 +138,38 @@ test('lots D5-3: el sombreador mira las paradas más cercanas al ojo y nunca le 
   // fragment; a stop counts within urbanRadius of it; the slots are re-sorted every 20 u (×√2).
   // A ribbon cell is asked along the track, so its fragment can also stand up to RIBBON_EDGE off it
   // (the review of D5-3: the reach once forgot the ribbon's lateral).
-  const reach = PARCEL.fadeFar + RIBBON_EDGE + 20 + Math.max(...STOPS.map((s) => s.r!)) + 20 * Math.SQRT2
+  const reach = (s: UrbanStop) => PARCEL.fadeFar + RIBBON_EDGE + 20 + s.r! + 20 * Math.SQRT2
   let worst = 0
+  function check(x: number, z: number) {
+    const slots = urbanSlots(STOPS, x, z)
+    let n = 0
+    for (const s of STOPS) {
+      if (Math.hypot(s.x - x, s.z - z) > reach(s) + 1e-6) continue
+      n++
+      let found = false
+      for (let k = 0; k < URBAN_SLOTS; k++) if (slots[k * 4] === Math.fround(s.x) && slots[k * 4 + 1] === Math.fround(s.z)) found = true
+      assert.ok(found, `fuera del uniforme en (${x}, ${z})`)
+    }
+    worst = Math.max(worst, n)
+  }
+  // Check every possible overlap, even off the tracks. A nonempty intersection
+  // of discs contains a centre or the crossing of two circles. Both orders
+  // of each pair give both crossings.
+  for (const a of STOPS) {
+    check(a.x, a.z)
+    for (const b of STOPS) {
+      const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz)
+      const ra = reach(a), rb = reach(b)
+      if (!d || d > ra + rb || d < Math.abs(ra - rb)) continue
+      const u = (ra * ra - rb * rb + d * d) / (2 * d)
+      const v = Math.sqrt(Math.max(0, ra * ra - u * u))
+      check(a.x + (u * dx - v * dz) / d, a.z + (u * dz + v * dx) / d)
+    }
+  }
   for (let i = 0; i < 4000; i++) {
     const p = track.pointAt(i / 4000)
     for (const [dx, dz] of [[0, 0], [120, 0], [-120, 0], [0, 120], [0, -120]]) {
-      const n = STOPS.filter((s) => Math.hypot(s.x - p.x - dx, s.z - p.z - dz) < reach).length
-      worst = Math.max(worst, n)
-      const slots = urbanSlots(STOPS, p.x + dx, p.z + dz)
-      for (const s of STOPS) {
-        if (Math.hypot(s.x - p.x - dx, s.z - p.z - dz) >= reach) continue
-        let found = false
-        for (let k = 0; k < URBAN_SLOTS; k++) if (slots[k * 4] === Math.fround(s.x) && slots[k * 4 + 1] === Math.fround(s.z)) found = true
-        assert.ok(found)
-      }
+      check(p.x + dx, p.z + dz)
     }
   }
   assert.ok(worst <= URBAN_SLOTS, `${worst} paradas a su alcance`)
@@ -175,7 +195,7 @@ test('lots D5-3: el asfalto baja del balasto sin ser un agujero, y ningún color
   assert.ok(lum(PARCEL_LOTS5.curb) > 2.5 * lum(PARCEL_LOTS5.asphalt) && lum(PARCEL_LOTS5.stall) > 4 * lum(PARCEL_LOTS5.asphalt))
 })
 
-test('lots D5-3: una parada de ciudad no se come el barrio verde o de bahía de al lado (Karuizawa, Kamakura)', () => {
+test('lots D5-3: una parada de ciudad no se come el barrio verde o de bahía de al lado (Karuizawa, Chiba y Kagoshima)', () => {
   const R = PARCEL_LOTS5.urbanRadius
   // Every city stop reaches at most urbanRadius, and never more than urbanShare of the way to a station of another district.
   for (const st of STOPS) {
@@ -183,10 +203,15 @@ test('lots D5-3: una parada de ciudad no se come el barrio verde o de bahía de 
     for (const o of ALL) if (!URBAN_DISTRICTS.includes(o.district)) assert.ok(st.r! <= PARCEL_LOTS5.urbanShare * Math.hypot(o.x - st.x, o.z - st.z) + 1e-9)
   }
   // Tokyo keeps its full reach (its 畑 at the foot of the platform is the one the acta names).
-  assert.equal(STOPS.find((s) => s.s === 0)!.r, R)
+  const tokyo = ALL.find((a) => a.place === 'tokyo')!
+  assert.equal(STOPS.find((s) => s.s === tokyo.s)!.r, R)
+  // Across the seam Nagoya now borders Kagoshima Bay. Its radius must end before the bay.
+  const bay = ALL[ALL.length - 1]
+  assert.equal(bay.place, 'kagoshima')
+  assert.equal(STOPS.find((s) => s.s === 0)!.r, PARCEL_LOTS5.urbanShare * Math.hypot(bay.x - ALL[0].x, bay.z - ALL[0].z))
   // Within 150 u of Karuizawa (296 u from Fukuoka) and of Kamakura (296 u from Kawasaki), on the
   // plane and on the ribbon, no cell changes family.
-  for (const id of ['karuizawa', 'kamakura']) {
+  for (const id of ['karuizawa', 'kamakura', 'kagoshima']) {
     const st = ALL.find((a) => a.id === id)!
     let n = 0
     for (let i = 0; i < 4000; i++) {
@@ -235,7 +260,8 @@ test('lots D5-3: el uniforme de cada superficie dice lo mismo que urbanCell (en 
   const fr = urbanUniform(few, true)
   assert.ok(fr[2 * 4 + 1] === 0 && fr[2 * 4 + 2] > PARCEL.trackLength)
   // The selection is the nearest URBAN_SLOTS, nearest first (no sort, no allocation in the game).
-  const order = [...STOPS].sort((a, b) => (a.x - ALL[0].x) ** 2 + (a.z - ALL[0].z) ** 2 - ((b.x - ALL[0].x) ** 2 + (b.z - ALL[0].z) ** 2))
+  const edge = (s: UrbanStop) => Math.hypot(s.x - ALL[0].x, s.z - ALL[0].z) - s.r!
+  const order = [...STOPS].sort((a, b) => edge(a) - edge(b))
   for (let k = 0; k < URBAN_SLOTS; k++) assert.equal(slots[k * 4 + 2], Math.fround(order[k].s))
 })
 

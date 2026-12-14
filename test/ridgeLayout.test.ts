@@ -55,8 +55,8 @@ function counted(name: 'terrain' | 'ridge') {
   return { rng: () => (c.calls++, rng()), c }
 }
 
-/** Calls buildDistantRanges made to the 'terrain' stream at the candidate (96d877f). */
-const TERRAIN_CALLS = 104
+/** The 47-stop route leaves one extra cluster outside the coast and hill gaps (104 + 15 rolls). */
+const TERRAIN_CALLS = 119
 
 const terrainOff = counted('terrain')
 const off = rangeInstances(track, terrainOff.rng, null)

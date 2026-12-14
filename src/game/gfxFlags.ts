@@ -278,6 +278,8 @@ export interface GfxFlags {
    * Own stream; not built at all when off.
    */
   readonly groves: boolean
+  /** Bamboo avenue and the inn in the forest. */
+  readonly quietJourney: boolean
   /**
    * `?ridge=legacy` — the far range as the release candidate drew it: up to
    * 24 separate cones. Default: a continuous ridge in three layers of aerial
@@ -645,6 +647,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   towerGrid: true,
   neonAtlas: true,
   groves: true,
+  quietJourney: true,
   ridge: true,
   crowns: true,
   terminalFix: true,
@@ -786,6 +789,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     towerGrid: params.get('towergrid') !== 'legacy',
     neonAtlas: params.get('neonatlas') !== 'off',
     groves: params.get('groves') !== 'off',
+    quietJourney: params.get('quietJourney') !== 'off',
     ridge: params.get('ridge') !== 'legacy',
     crowns: params.get('crowns') !== 'legacy',
     terminalFix: params.get('terminalfix') !== 'legacy',

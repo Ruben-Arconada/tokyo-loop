@@ -16,26 +16,29 @@ Cada estación tiene un sello. El **Pasaporte** se abre desde la portada o desde
 |---|---|
 | 3 | JL04 · Nishiki |
 | 5 | JL06 · Koyasan |
-| 10 | JL11 · Shirakawa-go |
+| 10 | JL11 · Gokayama |
 
 Pasar de largo una estación interrumpe el servicio. Los sellos y los logros ya obtenidos se quedan en este dispositivo si el navegador permite guardar datos. Puedes arrancar otro servicio desde Nagoya.
 
 ### El paisaje de cada estación
 
-JL01 sigue siendo la terminal de salida. Los primeros sellos se consiguen en Himeji, Susukino y Nishiki. Los sellos antiguos y las melodías siguen a cada ciudad aunque cambie su número de línea.
+JL01 sigue siendo la terminal de salida. Los primeros sellos se consiguen en Himeji, Susukino y Nishiki. La ruta imaginaria tiene una estación por prefectura. El pasaporte mantiene los sellos de los destinos que siguen en la línea. Guarda los demás como recuerdos y deja libres las casillas de los lugares que aún no has visitado.
 
 | Parada | Nombre | Vista al llegar |
 |---|---|---|
 | JL01 | Nagoya | Terminal de ladrillo entre oficinas |
 | JL02 | Himeji | Fachadas claras y calles bajas al pie de las torres |
 | JL17 | Tokyo | El tramo de rascacielos más denso del anillo |
-| JL21 | Shinsekai | Luces de ciudad al salir del túnel de Dotonbori |
-| JL25 | Kobe | El puente de la bahía y la torre roja |
-| JL27 | Otaru | Edificios bajos a orillas del mar |
+| JL21 | Beppu | Luces de ciudad al salir del túnel de Dotonbori |
+| JL25 | Chiba | El puente de la bahía y la torre roja |
+| JL27 | Kurashiki | Edificios bajos a orillas del mar |
 | JL28 | Kamakura | La playa abierta a la izquierda de la cabina |
-| JL29 | Yokohama | Regreso a las torres junto a la bahía |
+| JL29 | Niigata | Regreso a las torres junto a la bahía |
+| JL32 | Utsunomiya | Los bambús se inclinan sobre la vía al salir de Mito |
+| JL35 | Ginzan Onsen | Faroles a la derecha y grillos en las noches de verano desde Aizu |
+| JL47 | Kagoshima | Fin del recorrido antes de volver a Nagoya |
 
-Las otras 22 estaciones conservan su nombre. En el código, `id` identifica el lugar físico del escenario y `placeId` la ciudad que se muestra al jugador. En las capturas de desarrollo se puede usar `JL17` o `place:Tokyo` para la ciudad actual. Las claves antiguas siguen resolviendo las mismas cámaras.
+En el código, `id` identifica el lugar físico del escenario y `placeId` la ciudad que se muestra al jugador. En las capturas de desarrollo se puede usar `JL17` o `place:Tokyo` para la ciudad actual. Las claves antiguas siguen resolviendo las mismas cámaras.
 
 ## Ajustes de conducción
 
@@ -53,7 +56,7 @@ Toca el reloj para abrir **Atmósfera**. La conducción y la puntualidad se deti
 
 El horario contempla la pendiente en suelo mojado o nevado y deja completar los embarques largos. Al cambiar el clima en marcha, el nuevo agarre y el horario de conducción se aplican juntos en el siguiente tramo. La indicación de cabina muestra el agarre que realmente tiene el tren.
 
-El aviso de adherencia muestra la instrucción completa durante seis segundos de juego y después conserva la velocidad recomendada y el estado del carril. Vuelve a ampliarse al cambiar la recomendación. En la bajada a Shirakawa-go, por ejemplo, el aviso de hielo indica **≤35 km/h**.
+El aviso de adherencia muestra la instrucción completa durante seis segundos de juego y después conserva la velocidad recomendada y el estado del carril. Vuelve a ampliarse al cambiar la recomendación. En la bajada a Gokayama, por ejemplo, el aviso de hielo indica **≤35 km/h**.
 
 ### Escucha desde cada cámara
 
@@ -63,14 +66,14 @@ En **Pausa → Megafonía**, Auto sigue el idioma de la interfaz. Puedes fijar j
 
 ## Qué hay dentro
 
-- **Cabina en primera persona** sobre un anillo estilizado con 30 paradas que recorren Japón entero: la colina de Kiyomizu, las casas de Shirakawa-gō, el torii de Fushimi Inari, el neón de Dōtonbori, la costa de Kamakura y Enoshima…
+- **Cabina en primera persona** en 47 paradas por Japón en miniatura. Cruza la montaña de Yasugi, el bambusal de Utsunomiya y el bosque nocturno de Ginzan Onsen.
 - **JL 301** de tres coches con faros redondos, indicador de destino mecánico, carrocería verde y marfil, relojes analógicos y visor ámbar.
 - **Un solo control táctil** para dos mandos en cabina. Arrastra hacia arriba para acelerar (P1–P5) y hacia abajo para frenar (B1–B7 y emergencia). También puedes usar ↑/W, ↓/S y espacio.
 - **Precisión de parada** con sistema de puntos: frena para detener el tren justo en el andén — perfecta / buena / correcta / fallada, con racha de perfectas y récord guardado.
 - **Ciclo día/noche completo**: amanecer, mañana, mediodía, atardecer, crepúsculo y noche cerrada, con sol y luna, estrellas, y ventanas de la ciudad que se encienden una a una al anochecer. Toca el reloj para saltar a la hora que quieras.
-- **Estaciones emblemáticas** con ambientación propia: Nagoya (terminal de ladrillo), Nara (parque), Fukuoka y Tokyo (rascacielos), Fushimi Inari (gran torii entre pinos), Dōtonbori (pantalla gigante y el túnel bajo la ciudad) y Kamakura–Enoshima (la costa).
+- **Estaciones emblemáticas** con ambientación propia: Nagoya (terminal de ladrillo), Nara (parque), Fukuoka y Tokyo (rascacielos), Motonosumi (gran torii entre pinos), Dōtonbori (pantalla gigante y el túnel bajo la ciudad) y Kamakura y Naha (la costa).
 - **Japón por capas**: Monte Fuji en el horizonte, torres emblemáticas iluminadas de noche, puente de la bahía, skyline lejano, casas de tejado kawara con ventanas cálidas, postes eléctricos con cables combados, neones verticales de kanji y sakura con pétalos a la deriva.
-- **El fumikiri**: un único paso a nivel en todo el anillo (tramo Uji → Kiyomizu, entre los campos de té y la subida al templo) con luces alternantes y campana kan-kan cuando el tren se acerca.
+- **El fumikiri**: un único paso a nivel en todo el anillo (tramo Ureshino → Yasugi, entre los campos de té y la subida al templo) con luces alternantes y campana kan-kan cuando el tren se acerca.
 - **Sonido generado en directo** con Web Audio API: melodías de estación originales por parada, motor y traqueteo sintetizados, ambiente natural según la hora (pájaros, cigarras, grillos), puertas y murmullo de andén posicional.
 - **PWA instalable** en Android e iOS, con icono propio y funcionamiento offline tras la primera visita.
 - **Responsive de verdad**: HUD estilo mapa de líneas con numeración JL, áreas seguras para el notch y controles táctiles grandes.
