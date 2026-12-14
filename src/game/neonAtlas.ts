@@ -471,6 +471,8 @@ export interface Vec4Like {
 }
 
 export interface SodeWorld {
+  /** Reserved footprints where a road has replaced the facade. */
+  roadLots?: ReadonlySet<FabricLot>
   /** FACADE_STOPS_UNIFORM's values: the stopped drivers' 駅名標 (KANBAN_BOARD_WEDGE). */
   stops: readonly Vec4Like[]
   /** Every approach board as placed: the track point abreast of it and the direction of travel. */
@@ -981,6 +983,7 @@ export function placeSodeSigns(
       const designRoll = rng()
       const along = rng()
       const scaleRoll = rng()
+      if (front.lot && world.roadLots?.has(front.lot)) continue
       if (take >= (front.kind === 'facade' ? SODE.frontShare : SODE.share)) {
         refused.share++
         continue

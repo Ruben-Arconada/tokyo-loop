@@ -23,7 +23,7 @@ export function passingPressure(gap: number, closingSpeed: number) {
   const nose = Math.max(0, 1 - Math.abs(gap) / 6)
   const suction = Math.max(0, 1 - Math.abs(gap + 9) / 12)
   const tail = Math.max(0, 1 - Math.abs(gap + length) / 8)
-  return Math.min(1, (closingSpeed / 40) ** 2) * (nose - 0.58 * suction + 0.52 * tail)
+  return Math.min(1, (closingSpeed / 40) ** 2) * (nose - 0.64 * suction + 0.58 * tail)
 }
 
 /** Unit-mass damped spring, semi-implicit Euler at the train's fixed 60 Hz. */
@@ -101,6 +101,8 @@ export class TrainRide {
   strikeJoint = 0
   strikeTrailing = false
   private strike = 0
+  private lastGap = Infinity
+  private passingImpact = 0
   private rearPending = false
   private readonly rear = { joint: 0, trailing: false, strength: 0 }
 
@@ -123,6 +125,8 @@ export class TrainRide {
     this.lateralLag.reset()
     this.headSway = this.headHeave = this.strikeJoint = 0
     this.strikeTrailing = false
+    this.lastGap = Infinity
+    this.passingImpact = 0
     this.rearPending = false
     this.headPitch = this.headRoll = this.strike = 0
   }
@@ -131,6 +135,13 @@ export class TrainRide {
   takeStrike(): number {
     const strength = this.strike
     this.strike = 0
+    return strength
+  }
+
+  /** A single nose-to-nose pulse, even across several physics ticks. */
+  takePassingImpact(): number {
+    const strength = this.passingImpact
+    this.passingImpact = 0
     return strength
   }
 
@@ -181,6 +192,10 @@ export class TrainRide {
       this.reset()
       return
     }
+    if (this.lastGap > 0 && Number.isFinite(this.lastGap) && gap <= 0 && closingSpeed > 0) {
+      this.passingImpact = Math.min(1, closingSpeed / 40)
+    }
+    this.lastGap = gap
     // finalizeStop snaps the final few km/h to zero. Release the springs at
     // rest instead of interpreting that bookkeeping as enormous deceleration.
     const braking = v === 0 ? 0 : limit((train.prevSpeedKmh - train.speedKmh) / (3.6 * dt), 1.8)
@@ -209,7 +224,9 @@ export class TrainRide {
           this.bogie(s, z - BOGIE_Z, travel, speed, false, i === 0)
         }
       }
-      const gust = this.carriage ? passingPressure(gap + CAR_OFFSETS[0] - CAR_OFFSETS[i], closingSpeed) : 0
+      // A sharp lateral load as the trains meet. Drive the actual coach
+      // springs harder, leaving their end stops and the track profile alone.
+      const gust = this.carriage ? 2.85 * passingPressure(gap + CAR_OFFSETS[0] - CAR_OFFSETS[i], closingSpeed) : 0
       // Long-wave cross level is most apparent when gathering speed.
       // Leave axle impacts and the suspension travel limits untouched.
       const gain = this.carriage ? 1 + 0.54 * (1 - 0.65 * speed) : 1
@@ -235,7 +252,7 @@ export class TrainRide {
         const rise = activity * liftGain * (0.68 * Math.sin(phase * 331) + 0.32 * Math.sin(phase * 617))
         this.lateralLag.step(0.014 * drift - 0.005 * lateral - 0.07 * s.sway.velocity - 0.011 * gust, 1.18, 0.58, dt)
         this.seat.step(0.009 * rise - 0.048 * s.heave.velocity, 1.66, 0.49, dt)
-        this.nod.step(0.0072 * braking - 0.052 * s.heave.velocity + 0.0038 * rise, 1.5, 0.52, dt)
+        this.nod.step(0.0072 * braking - 0.052 * s.heave.velocity + 0.0038 * rise + 0.0025 * gust, 1.5, 0.52, dt)
         this.lean.step(-0.27 * s.roll.value - 0.046 * s.roll.velocity + 0.0034 * drift, 1.3, 0.61, dt)
       }
     }

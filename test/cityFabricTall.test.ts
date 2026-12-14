@@ -11,6 +11,7 @@ import {
   FABRIC_SIGHT,
   FABRIC_TALL,
   ICON_TOWER,
+  towerLeg,
   LANDMARK_SIGHT_SKIP,
   ORBIT_FRAME,
   ORBIT_TRAIN,
@@ -563,10 +564,17 @@ test('alto: presupuesto — lotes ≤ 6.000, +6,5k triángulos sobre la reunión
 })
 
 test('alto: la torre roja es la de Scenery', () => {
-  assert.match(scenerySource, /const towerBase = this\.outwardFrom\('kobe', -420\)/)
-  assert.match(scenerySource, /const legSpread = 42\n/)
-  assert.match(scenerySource, /leg\.position\.set\(lx \* legSpread \* 0\.5, 60, lz \* legSpread \* 0\.5\)/)
-  assert.match(scenerySource, /leg\.rotation\.z = -lx \* 0\.16/)
+  assert.match(scenerySource, /this\.outwardFrom\(ICON_TOWER\.station, ICON_TOWER\.outward\)/)
+  assert.match(scenerySource, /towerLeg\(lx, lz\)/)
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    const { bottom, top } = towerLeg(x, z)
+    assert.ok(bottom.y < 0, 'pie enterrado')
+    const atGround = new THREE.Vector3().lerpVectors(bottom, top, -bottom.y / (top.y - bottom.y))
+    assert.ok(Math.abs(atGround.x - x * ICON_TOWER.feet) < 1e-6)
+    assert.ok(Math.abs(atGround.z - z * ICON_TOWER.feet) < 1e-6)
+    assert.ok(Math.abs(top.y - ICON_TOWER.galleryY) < ICON_TOWER.galleryHeight / 2)
+    assert.ok(Math.hypot(top.x, top.z) + 2.2 < ICON_TOWER.galleryRadius * Math.cos(Math.PI / 10))
+  }
   assert.equal(ICON_TOWER.outward, -420)
   const c = iconTowerBase(track)
   const p = track.pointAt(track.markerFor(STATIONS.findIndex((s) => s.id === 'kobe')).tFraction)

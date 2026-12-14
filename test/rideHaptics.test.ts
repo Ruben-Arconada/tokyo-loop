@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
-import { controlHaptic, railHaptic, stopRideHaptics } from '../src/game/rideHaptics.ts'
+import { controlHaptic, passingHaptic, railHaptic, stopRideHaptics } from '../src/game/rideHaptics.ts'
 import { setRideHaptics } from '../src/game/rideSettings.ts'
 import { Track } from '../src/game/Track.ts'
 import { Train } from '../src/game/Train.ts'
@@ -145,4 +145,29 @@ test('salida de Nagoya en iPhone: el primer par llega pronto y cada pulso sigue 
     assert.ok(times[1] - times[0] > 100 && times[1] - times[0] < 1100)
   }
   assert.deepEqual(calls, [])
+})
+
+test('cruce de trenes · reserva la ráfaga sin duplicar ejes ni interrumpir los mandos', t => {
+  const { calls, page } = phone(t)
+  railHaptic(1, 1, 8, 40)
+  page.now = 100
+  railHaptic(1, 1, 4, 40)
+  page.now = 200
+  passingHaptic(1)
+  page.now = 235
+  railHaptic(1, 1, -1.4, 40)
+  assert.deepEqual(calls, [16])
+  page.now = 400
+  railHaptic(1, 1, -8, 40)
+  page.now = 800
+  controlHaptic('notch')
+  page.now = 845
+  passingHaptic(1)
+  page.now = 1400
+  setRideHaptics(false)
+  passingHaptic(1)
+  setRideHaptics(true)
+  page.hidden = true
+  passingHaptic(1)
+  assert.deepEqual(calls, [16, 7, 8])
 })

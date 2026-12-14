@@ -26,7 +26,7 @@ import { PassingLine, PassingService, mastShift } from './passingLine'
 import { PassingTrack } from './PassingTrack'
 import { getLampContact, getRideMotion } from './rideSettings'
 import { ReadingLamp } from './readingLamp'
-import { controlHaptic, railHaptic, stopRideHaptics } from './rideHaptics'
+import { controlHaptic, passingHaptic, railHaptic, stopRideHaptics } from './rideHaptics'
 import { interpolateLoopProgress, shortestLoopDelta, stepAlpha } from './renderInterp'
 import { CabInterior, CAB_FRAMING } from './CabInterior'
 import { CabDriver } from './CabDriver'
@@ -55,17 +55,20 @@ import { doubleFields } from './doubleFields'
 import { GlowCards, wetShownOf } from './glowCards'
 import { SODE_FRONT_GROUPS, hangSodeSigns, sodeFacadeFronts, sodeLot, type SodeFront } from './neonAtlas'
 import { ObstacleGrid, POOL_WALL_FROM, STREET_OBSTACLE_GROUPS, STREET_SOFT_GROUPS, planStreetSpots, streetBustle, streetCorridorMask, streetGroundSampler, zoneOfT } from './streetLife'
-import { fabricBlocks, getFabricLots } from './cityFabricTypes'
+import { fabricBlocks, getFabricLots, getFabricReservations } from './cityFabricTypes'
 import { FACADE_STOPS_UNIFORM, prepareFacadeStatic } from './facadeShader'
 import { ArtPass021, type ArtPass021Report } from './ArtPass021'
 import { ArtPass023, type ArtPass023Report } from './ArtPass023'
 import { Matsuri } from './Matsuri'
 import { NaraDeer } from './NaraDeer'
+import { junctionFrame, junctionLift, junctionReserve, junctionT } from './junctionLayout'
+import { buildJunction } from './Junction'
 import { RoadTraffic } from './RoadTraffic'
 import { NagoyaShops } from './NagoyaShops'
 import { NAGOYA, SHOPS } from './nagoyaLayout'
 import { TakayamaGrove } from './TakayamaGrove'
 import { TempleSites } from './TempleSites'
+import { payphones } from './payphoneLayout'
 import { MountainStops, mountainObstacles } from './MountainStops'
 import { Hiroshima } from './Hiroshima'
 import { reservePlaces } from './placePlots'
@@ -446,6 +449,7 @@ export class Game {
   private readonly viewTaps = new ViewDoubleTap()
   /** Outside-view orbit: yaw is free, pitch is fenced (see EXT_PITCH_*). */
   private extAuto = GFX.showa
+  private extLead = 0
   private driverWindow = false
   private driverWindowTipShown = false
   private extYaw = GFX.showa ? showaYaw(Infinity) : EXT_DEFAULT_YAW
@@ -709,6 +713,7 @@ export class Game {
       kitRecords.map((r) => ({ index: r.entry.index, pieces: r.rec.lod0 })),
       [
         ...artPlatformObstacles(),
+        ...(GFX.stationKit && GFX.showa ? payphones() : []),
         ...(GFX.stationKit && GFX.mountainstops ? mountainObstacles() : []),
         ...(this.festival ? [{ index: TAKAYAMA, boxes: STALLS.map(s => s.bounds), avoidOnExit: true }] : []),
         ...(shopsOn ? [{ index: NAGOYA, boxes: SHOPS.map(s => s.bounds), avoidOnExit: true }] : []),
@@ -781,6 +786,7 @@ export class Game {
     this.takayamaGrove = GFX.grove && GFX.groves && this.scenery.festivalBarns.length
       ? new TakayamaGrove(places, this.track, this.scenery.festivalBarns) : null
     this.templeSites = GFX.shrines ? new TempleSites(places, this.track) : null
+    if (GFX.junction) buildJunction(places, this.track)
     this.traffic = this.scenery.crossing
       ? new RoadTraffic(places, this.scene, this.track, levelCrossingT(this.track), this.scenery.crossing) : null
     this.mountainStops = GFX.stationKit && GFX.mountainstops ? new MountainStops(places, this.track, this.city.towerFootprints) : null
@@ -1708,19 +1714,21 @@ export class Game {
       grid = new ObstacleGrid(meshes, streetCorridorMask(this.track), (m) => soft.has(m))
     }
     const tGrid = performance.now()
-    const solid = (x: number, z: number, y: number, r: number) => grid!.blocked(x, z, y, r) || fabricBlocks(x, z, r) || this.shells.propBlocked(x, z, r)
+    const reserved = junctionReserve(this.track)
+    const solid = (x: number, z: number, y: number, r: number) => reserved(x, z, r, y, y + 2.2) || grid!.blocked(x, z, y, r) || fabricBlocks(x, z, r) || this.shells.propBlocked(x, z, r)
     // A pool of light lies under a hedge's leaves and across a garden fence's foot, never through a wall (what stands above 1.6).
-    const wall = (x: number, z: number, y: number, r: number) => grid!.blocked(x, z, y, r, true, POOL_WALL_FROM) || fabricBlocks(x, z, r) || this.shells.propBlocked(x, z, r)
+    const wall = (x: number, z: number, y: number, r: number) => reserved(x, z, r, y, y + 2.2) || grid!.blocked(x, z, y, r, true, POOL_WALL_FROM) || fabricBlocks(x, z, r) || this.shells.propBlocked(x, z, r)
     const sode = GFX.sodeKanban
       ? hangSodeSigns(
           this.scene,
           this.track,
-          getFabricLots(),
+          getFabricReservations(),
           worldStream('neon-sode'),
           {
             stops: FACADE_STOPS_UNIFORM.value,
             boards,
             solid: wall,
+            roadLots: this.city.fabric?.roadLots,
             // The utility line exactly as Scenery lays it (the same stops and shells, the same `?poles=legacy`
             // switch, as cityFabric asks it): its wires cross the band of the signs on the driver's left.
             poles: utilityPoles(this.track, GFX.poleClearance ? platformStops(this.track) : [], undefined, GFX.poleClearance ? this.shells : undefined),
@@ -2020,6 +2028,9 @@ export class Game {
       // not the head, so the sign flips (Rubén, 0.1.9).
       if (dx || dy) {
         this.extAuto = false
+        // Ease the extra tracking distance out with the gesture, rather
+        // than jumping back 18 m on the first pixel of a drag.
+        this.extLead = Math.max(0, this.extLead - Math.hypot(dx, dy) / 160)
         this.setDriverWindow(false)
       }
       this.extYaw += dx * (GFX.showa ? .0035 : .005)
@@ -2532,7 +2543,8 @@ export class Game {
     // must beat 26). If the ground ever gains castShadow, it also needs
     // clipShadows=true or its shadow won't have the hole.
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy()
-    const groundMat = createTerrainMaterial('plane', maxAniso)
+    const roadCut = GFX.junction ? junctionFrame(this.track) : undefined
+    const groundMat = createTerrainMaterial('plane', maxAniso, roadCut)
     // Kept for the wet look (trackBed.ts WET), which darkens the material
     // colour. The shader multiplies after it, so the two never fight.
     this.groundMat = groundMat
@@ -2662,7 +2674,7 @@ export class Game {
       this.terrainPools.push(registerPool('terrain', embAttr))
     }
     // The same shader as the plane, so grain and green agree across the seam.
-    const embMat = createTerrainMaterial('embankment', maxAniso)
+    const embMat = createTerrainMaterial('embankment', maxAniso, roadCut)
     this.embMat = embMat
     this.routeVisibility.add(embGeo)
     const embankment = new THREE.Mesh(embGeo, embMat)
@@ -3296,16 +3308,20 @@ export class Game {
       // never drops to train height (which put you inside the bodywork and
       // lost the train entirely) and never rises to a map view.
       // Never mirror the orbit on a change of platform or interfere
-      // with the player's chosen angle. The automatic angle only eases
-      // inwards on the same flank as the train nears a canopy.
+      // with the player's chosen angle. Only the automatic orbit lifts
+      // over the interchange. Keep the actual angles for a seamless drag.
       const point = this.track.pointAt(t, this.camPoint)
       const tangent = this.track.tangentAt(t, this.camTangent)
       const normal = this.camNormal.set(tangent.z, 0, -tangent.x).normalize()
+      const lift = GFX.junction && GFX.rideMotion && getRideMotion() === 1 && !this.driverWindow
+        ? junctionLift((t - junctionT(this.track)) * len) : 0
+      this.extLead = this.extAuto ? lift : Math.min(this.extLead, lift)
       if (this.extAuto) {
         const from = this.train.currentStationIndex, to = this.train.targetStationIndex
         const behind = STATIONS[from].doorSide === 'right' ? Math.abs(shortestLoopDelta(t, this.track.markerFor(from).tFraction)) : Infinity
         const ahead = STATIONS[to].doorSide === 'right' ? Math.abs(shortestLoopDelta(t, this.track.markerFor(to).tFraction)) : Infinity
-        this.extYaw = showaYaw(Math.min(behind, ahead) * len)
+        this.extYaw = THREE.MathUtils.lerp(showaYaw(Math.min(behind, ahead) * len), 1.94, lift)
+        this.extPitch = THREE.MathUtils.lerp(DRIVER_PITCH, .546, lift)
       }
       if (this.driverWindow) {
         // Ride the same leading-car frame as the driver's hands. The lens
@@ -3337,6 +3353,10 @@ export class Game {
       const front = THREE.MathUtils.smoothstep(Math.sin(yaw), GFX.showa ? .05 : .79, .99)
       const low = 1 - THREE.MathUtils.smoothstep(this.extPitch, EXT_PITCH_MIN, 0.42)
       focus.addScaledVector(tangent, front * low * CAB_OFFSET)
+      if (this.extLead) {
+        eye.addScaledVector(tangent, 18 * this.extLead)
+        focus.addScaledVector(tangent, 12 * this.extLead)
+      }
       this.canopyCut?.update(point, tangent, eye, CONSIST_LEN)
       if (GFX.bore) this.tunnelCamera.blend(this.track, t, yaw, this.extPitch, eye, focus)
       this.camMat.lookAt(eye, focus, WORLD_UP)
@@ -4040,7 +4060,9 @@ export class Game {
         ? orbitProgress(this.track, drawnT, this.extYaw)
         : drawnT + CAB_OFFSET / trackLen
     this.viewTunnelF = this.cameraMode === 'cab' ? this.tunnelF : this.track.tunnelAmountAt(viewT)
-    const inTunnel = this.tunnelF > 0.5
+    // The light still fades over ~34 m. The pressure step happens at
+    // the first covered sample, where the cab crosses the actual lining.
+    const inTunnel = this.tunnelF > 0
     if (inTunnel !== this.wasInTunnel) {
       this.wasInTunnel = inTunnel
       if (inTunnel) perfMark('tunnel')
@@ -4335,6 +4357,7 @@ export class Game {
     // menu mid-step): updateAmbient would lift that pause and leave motor and
     // weather at running levels behind the menu. See pauseAudio.ts.
     const strike = this.ride.takeStrike()
+    const passingImpact = this.ride.takePassingImpact()
     const rear = this.ride.takeRearStrike()
     const lampContact = this.readingLamp.step(dt,
       this.running && this.started && !preview && !this.probe && this.cameraMode === 'cab'
@@ -4344,7 +4367,10 @@ export class Game {
     if (frameDrivesAmbient(this.running)) {
       perfPhase('f:audio', () => audio.updateAmbient(this.train.speed01, this.train.brakeAmount01, this.dayNight.timeOfDay, this.train.doorsOpenAmount, mix.level, mix.pan, strike, mix.stationDistance, mix.trainDistance, rear, lampContact))
       if (this.service) audio.updatePassingTrain(this.service.gap, this.service.closingSpeed, this.extYaw)
-      if (strike > 0 && !preview && !this.probe && this.cameraMode !== 'platform') railHaptic(this.train.speed01, strike)
+      if (!preview && !this.probe && this.cameraMode !== 'platform') {
+        if (passingImpact > 0) passingHaptic(passingImpact)
+        else if (strike > 0) railHaptic(this.train.speed01, strike, this.service?.gap, this.service?.closingSpeed)
+      }
     }
     this.controls.syncNotch(this.train.notch)
     perfPhase('f:track', () => this.updateTrackView(dt))

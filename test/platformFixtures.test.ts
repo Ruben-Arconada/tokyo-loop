@@ -1,8 +1,33 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { platformFixtures } from '../src/game/platformFixtures.ts'
-import { VENDING } from '../src/game/stationKitRecipe.ts'
+import { DataTexture, RepeatWrapping } from 'three'
+import { canopyLighting, platformFixtures } from '../src/game/platformFixtures.ts'
+import { LED_STRIP, VENDING } from '../src/game/stationKitRecipe.ts'
 import { installRecordingDocument } from './support/recordingCanvas.ts'
+
+test('canopy tubes keep the original box and align the dim gaps on every face', () => {
+  const { geometry, material } = canopyLighting(true)
+  const legacy = canopyLighting(false)
+  const { position, uv } = geometry.attributes
+  assert.deepEqual(position.array, legacy.geometry.attributes.position.array)
+  assert.deepEqual(geometry.index!.array, legacy.geometry.index!.array)
+  assert.equal(legacy.material.map, null)
+  assert.equal(material.map, material.emissiveMap)
+  assert.ok(material.map instanceof DataTexture)
+  assert.equal(material.map.wrapS, RepeatWrapping)
+  const { data, width } = material.map.image
+  assert.ok(data)
+  const middle = Math.floor(width / 2) * 4
+  for (let channel = 0; channel < 3; channel++) {
+    assert.ok(data[channel] < data[middle + channel] / 3)
+    assert.equal(data[channel], data[4 * (width - 1) + channel])
+  }
+  assert.ok(data[middle] >= data[middle + 2], 'ivory, without a blue cast')
+  const repeats = LED_STRIP.length / 3.2
+  for (let i = 0; i < uv.count; i++) {
+    assert.equal(uv.getX(i), position.getZ(i) < 0 ? 0 : repeats)
+  }
+})
 
 test('the vending cabinet stays inside its reservation and shares the original boarding sign page', () => {
   // The recorder's polynomial trig is for pixel hashes. Keep Three's

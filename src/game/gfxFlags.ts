@@ -372,6 +372,8 @@ export interface GfxFlags {
   readonly mountainstops: boolean
   readonly hanami: boolean
   readonly passing: boolean
+  /** ?junction=off removes the three-level crossing and restores the original streets. */
+  readonly junction: boolean
   readonly carriage: boolean
   /** `?plates=off` — original plain sleepers, including their original material. */
   readonly sleeperPlates: boolean
@@ -411,7 +413,7 @@ export interface GfxFlags {
    * `?trainroof=off` — the train seen from outside as the release candidate
    * built it: a roof in body green, bare, under a contact wire it never
    * touches. Default: a grey roof, air-conditioning units over the bogies and
-   * a single-arm pantograph up to the wire (D3-3). Nothing of it is drawn
+   * a diamond pantograph up to the wire (single arm with ?showa=off). Nothing is drawn
    * from the cab.
    */
   readonly trainRoof: boolean
@@ -676,6 +678,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   mountainstops: true,
   hanami: true,
   passing: true,
+  junction: true,
   carriage: true,
   sleeperPlates: true,
   tunnelWash: true,
@@ -818,6 +821,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     mountainstops: params.get('mountainstops') !== 'off',
     hanami: params.get('hanami') !== 'off',
     passing: params.get('passing') !== 'off',
+    junction: params.get('junction') !== 'off',
     carriage: params.get('carriage') !== 'off',
     sleeperPlates: params.get('plates') !== 'off',
     tunnelWash: params.get('tunnelwash') !== 'off',

@@ -21,7 +21,7 @@ export class PlatformCutaway {
     root.traverse(o => {
       if (!(o instanceof Mesh) || Array.isArray(o.material)) return
       const group = o.userData.semanticGroup ?? ''
-      if (!o.material.userData.platformBoard && !/^(stationkit-|platform-(lamp-|hanging-|led-|lantern)|art021-(susukino|nishiki)-station-|art023-nara-(station-opaque|light|snow)$)/.test(group)) return
+      if (!o.material.userData.platformBoard && !/^(stationkit-|platform-(lamp-|hanging-|led-|lantern|payphones)|art021-(susukino|nishiki)-station-|art023-nara-(station-opaque|light|snow)$)/.test(group)) return
       this.hosts.set(o.material, o)
     })
   }

@@ -57,3 +57,21 @@ test('opposing train: compact gear loop meets at the seam within a normal sample
   for (let i = 1; i < data.length; i++) step = Math.max(step, Math.abs(data[i] - data[i - 1]))
   assert.ok(Math.abs(data[0] - data[data.length - 1]) <= step)
 })
+
+test('opposing train: a strong, compact pressure front and audible tail stay local to the meeting', () => {
+  const mix = new PassingMix()
+  const at = (gap: number, cab = true) => {
+    mix.update(windowGap + gap, 38.6, cab, Math.PI / 2)
+    return { body: mix.body, air: mix.air }
+  }
+  const front = at(1.35)
+  const middle = at(-half)
+  const wake = at(-2 * half - 3)
+  const approach = at(50)
+  assert.ok(front.body > 1.4 && front.air > 0.6)
+  assert.ok(front.body > 4 * middle.body && front.air > 4 * middle.air)
+  assert.ok(wake.body > 2 * middle.body && wake.air > 1.5 * middle.air)
+  assert.ok(approach.body < 0.08 && approach.air < 0.03)
+  const exterior = at(1.35 - 2 * CAB_OFFSET, false)
+  assert.ok(exterior.air < front.air * 0.9)
+})

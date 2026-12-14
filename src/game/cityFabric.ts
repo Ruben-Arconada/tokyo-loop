@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Track } from './Track.ts'
 import { groundHeightAt, mountainRoadPath, terrainRelief } from './Track.ts'
 import { DEFAULT_WORLD_SEED, WORLD_SEED, worldStream } from './Rng.ts'
+import { junctionReserve } from './junctionLayout.ts'
 import { GFX, OPAQUE_ORDER } from './gfxFlags.ts'
 import { tagGroup } from './worldHash.ts'
 import type { ShellClearance } from './stationShells.ts'
@@ -18,6 +19,7 @@ import {
   fabricBoxes,
   fabricBalconies,
   fabricNeonSpots,
+  type FabricBox,
   type FabricObstacle,
   type FabricPlan,
   type FabricWorld,
@@ -68,7 +70,7 @@ export interface FabricSite {
   shells: ShellClearance
   /** district → the tower pool's material (City.themeGroups). */
   districtMaterial(district: string): THREE.Material | undefined
-  /** The towers City built, turned as built. */
+  /** The tower footprints City reserved, including those replaced by the junction. */
   towers: readonly FabricObstacle[]
   /** t of the level crossing (Scenery.levelCrossingT — same formula, City cannot import Scenery). */
   crossingT: number
@@ -80,6 +82,8 @@ export interface FabricSite {
 
 export interface CityFabric {
   plan: FabricPlan
+  /** Original lots now occupied by the junction. Their sign draws are still consumed. */
+  roadLots: ReadonlySet<FabricLot>
   pools: THREE.InstancedMesh[]
   report: FabricReport
 }
@@ -133,7 +137,7 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
   const energyTable = tall ? FABRIC_NIGHT_ENERGY_TALL : FABRIC_NIGHT_ENERGY_D2
   const road = mountainRoadPath(track)
   const groundAt: FabricWorld['groundAt'] = (trackY, lateral, x, z) => groundHeightAt(trackY, lateral) + terrainRelief(x, z, lateral)
-  const plan = memoFabricLots(WORLD_SEED, track, {
+  const rolled = memoFabricLots(WORLD_SEED, track, {
     shells: site.shells,
     road,
     towers: site.towers,
@@ -148,7 +152,23 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
     // shells, same `?poles=legacy` switch); its displaced runs stay clear.
     poles: utilityPoles(track, GFX.poleClearance ? platformStops(track) : [], undefined, GFX.poleClearance ? site.shells : undefined),
   }, worldStream('city-fabric'))
-  publishFabricLots(plan.lots)
+  // The fabric rolls lot by lot. Clear complete buildings (including podiums) only after
+  // the last roll, without mutating the memo or renumbering each facade's night draw.
+  const reserved = junctionReserve(track)
+  const parcels = fabricBoxes(rolled.lots, track, groundAt)
+  const removed = new Set<FabricLot>()
+  if (GFX.junction) {
+    for (const b of parcels) {
+      if (reserved(b.x, b.z, Math.hypot(b.depth, b.width) / 2, b.groundY - FABRIC.sink, b.groundY + b.height)) removed.add(b.lot)
+    }
+  }
+  const plan = removed.size ? {
+    ...rolled,
+    lots: rolled.lots.filter(lot => !removed.has(lot)),
+    refused: { ...rolled.refused, road: rolled.refused.road + removed.size },
+  } : rolled
+  // The footprint remains occupied for subsequent scenery, including the near row.
+  publishFabricLots(plan.lots, rolled.lots)
 
   const geo = floorlessBox()
   // D5-2 (`?facdepth=off`: none): the street front's balconies, boxes of the
@@ -157,12 +177,13 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
     ? fabricBalconies(plan.lots, track, fabricSightLines(track, fabricSightTargets(track, site.crossingT)), GFX.facadeFamilies, tall)
     : []
   const balconiesOf = new Map<FabricLot, (typeof balconies)[number]>(balconies.map((b) => [b.lot, b]))
-  const byPool = new Map<string, FabricLot[]>()
-  for (const lot of plan.lots) {
-    const key = poolOfZone(lot.zone).name
+  const byPool = new Map<string, FabricBox[]>()
+  for (const box of parcels) {
+    if (removed.has(box.lot)) continue
+    const key = poolOfZone(box.lot.zone).name
     let list = byPool.get(key)
     if (!list) byPool.set(key, (list = []))
-    list.push(lot)
+    list.push(box)
   }
   const dummy = new THREE.Object3D()
   const shade = new THREE.Color()
@@ -171,8 +192,8 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
   let boxCount = 0
   let balconyCount = 0
   for (const pool of FABRIC_POOLS) {
-    const lots = byPool.get(pool.name)
-    if (!lots?.length) continue
+    const boxes = byPool.get(pool.name)
+    if (!boxes?.length) continue
     const district = pool.district
     const material = site.districtMaterial(district)
     if (!material) {
@@ -181,8 +202,7 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
     }
     // One instance per box: every lot, then its podium where it has one
     // (D4-2) — the same pool, material, colour and tag as its tower.
-    const boxes = fabricBoxes(lots, track, groundAt)
-    const poolBalconies = lots.map((l) => balconiesOf.get(l)).filter((b) => b !== undefined)
+    const poolBalconies = boxes.map(b => b.podium ? undefined : balconiesOf.get(b.lot)).filter(b => b !== undefined)
     boxCount += boxes.length
     balconyCount += poolBalconies.length
     const total = boxes.length + poolBalconies.length
@@ -239,8 +259,8 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
   // Rule 8: the builder calls the contract; dev throws, production reports.
   const dev = !!import.meta.env?.DEV
   enforceFabricBudget(report, dev)
-  if (dev) auditFabric(site, plan, report, pools)
-  return { plan, pools, report }
+  if (dev) auditFabric(site, rolled, plan, report, pools)
+  return { plan, roadLots: removed, pools, report }
 }
 
 /**
@@ -250,7 +270,7 @@ export function buildCityFabric(site: FabricSite): CityFabric | null {
  * condition is that no tower hides a level crossing or a tunnel portal
  * either, with the grid turn. Written to `data-fabric`.
  */
-function auditFabric(site: FabricSite, plan: FabricPlan, report: FabricReport, pools: readonly THREE.InstancedMesh[]) {
+function auditFabric(site: FabricSite, plan: FabricPlan, built: FabricPlan, report: FabricReport, pools: readonly THREE.InstancedMesh[]) {
   const L = site.track.getLength()
   const lines = fabricSightLines(site.track, fabricSightTargets(site.track, site.crossingT))
   const towerHits: Record<string, number> = {}
@@ -267,16 +287,18 @@ function auditFabric(site: FabricSite, plan: FabricPlan, report: FabricReport, p
     }
   }
   const rows = { 1: 0, 2: 0 }
-  for (const l of plan.lots) rows[l.row]++
+  for (const l of built.lots) rows[l.row]++
   // Yui (a), Aiko and the cross streets, on the plan the game BUILT (the
   // node test runs the plan without towers and landmarks, which is a
   // different plan: the stream is consumed lot by lot, so a refusal moves
   // every lot after it).
+  // A road interrupts a run. Keep its reserved lots in the rhythm window, so buildings
+  // on opposite sides of a flyover do not suddenly count as consecutive neighbours.
   const rhythm = fabricRhythmFaults(plan.lots, L)
   // The energy channel on the pools as built (Diego, Sam): every instance r − b ≥ 0.01, energy ≤ 0.96.
   const energyFaults = GFX.facadeLegacy ? 0 : pools.reduce((n, p) => n + fabricEnergyFaults(p.instanceColor!.array), 0)
-  const podiums = plan.lots.filter((l) => l.podium).length
-  const summary = { ...report, rows, podiums, refused: plan.refused, podiumRefused: plan.podiumRefused, energyFaults, towerSightHits: towerHits, rhythm, ringLength: Math.round(L) }
+  const podiums = built.lots.filter((l) => l.podium).length
+  const summary = { ...report, rows, podiums, refused: built.refused, podiumRefused: built.podiumRefused, energyFaults, towerSightHits: towerHits, rhythm, ringLength: Math.round(L) }
   document.documentElement.dataset.fabric = JSON.stringify(summary)
   if (energyFaults) throw new Error(`Fabric: ${energyFaults} instancias fuera del contrato de energía (r − b ≥ 0,01, energía ≤ 0,96)`)
   const broken = Object.entries(rhythm).filter(([, n]) => n > 0)

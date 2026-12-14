@@ -1363,14 +1363,23 @@ export function podiumGround(track: FabricTrack, lot: Pick<FabricLot, 't'>, box:
 
 const REFUSALS = ['art', 'tier', 'seaward', 'platform', 'neon', 'house', 'trench', 'crossing', 'road', 'shell', 'tower', 'landmark', 'ground', 'sight', 'pole', 'orbit', 'foreground', 'landmarkSight', 'station', 'cap'] as const
 
-/**
- * Scenery's red port tower (Scenery.ts: `outwardFrom('kobe', -420)`, four
- * legs 42 apart leaning 0.16 out from 60 up: feet ≈ 31 u off its centre on
- * each axis). Restated because City is built before Scenery (the test pins
- * the numbers to Scenery's source). It is the icon the Kamakura arrival looks
- * at.
- */
-export const ICON_TOWER = Object.freeze({ station: 'kobe', outward: -420, feet: 21 + Math.tan(0.16) * 60 })
+/** Shared by Scenery and the arrival sight lines. Feet are the four
+ * corners of the square at local y=0. Extend the steel a little below
+ * that plane so the toes disappear into the sloping terrain. */
+export const ICON_TOWER = Object.freeze({
+  station: 'kobe', outward: -420, feet: 21 + Math.tan(.16) * 60,
+  galleryY: 122, galleryRadius: 29, galleryHeight: 12, shoulder: 11,
+})
+
+/** Lower and upper centre of a column, in the red tower's frame. */
+export function towerLeg(lx: number, lz: number) {
+  const { feet, shoulder, galleryY } = ICON_TOWER
+  const toe = feet + (feet - shoulder) * 3 / galleryY
+  return {
+    bottom: { x: lx * toe, y: -3, z: lz * toe },
+    top: { x: lx * shoulder, y: galleryY, z: lz * shoulder },
+  }
+}
 
 /** Where the icon tower stands (Scenery.outwardFrom, restated). */
 export function iconTowerBase(track: FabricTrack): { x: number; z: number } {

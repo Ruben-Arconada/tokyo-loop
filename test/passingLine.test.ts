@@ -184,3 +184,46 @@ test('the 302 returns to the height of the main contact wire after the turnout',
   }
   assert.equal(local.centreY(-start), CONTACT_WIRE_Y)
 })
+
+test('the pressure wave moves the cab only near the encounter and produces exactly one impact per service', () => {
+  for (const origin of [0, 22]) {
+    const train = new Train(track), service = new PassingService(line)
+    const normal = new TrainRide(track), passing = new TrainRide(track)
+    train.departFrom(origin)
+    train.setNotch(5)
+    let impacts = 0, peak = 0, head = 0, recovered = false
+    for (let frame = 0; frame < 2000; frame++) {
+      train.update(dt)
+      service.step(train.progressFraction, dt)
+      service.sample(train.progressFraction, train.speedKmh, 1)
+      normal.step(train, dt)
+      passing.step(train, dt, service.gap, service.closingSpeed)
+      normal.sample(1, 1)
+      passing.sample(1, 1)
+      if (frame % 3 === 0 && passing.takePassingImpact() > 0) {
+        assert.ok(service.gap <= 0 && service.gap > -3)
+        assert.equal(passing.takePassingImpact(), 0)
+        impacts++
+      }
+      const roll = Math.abs(passing.cars[0].roll - normal.cars[0].roll)
+      if (service.gap > 10) assert.equal(roll, 0)
+      peak = Math.max(peak, roll)
+      head = Math.max(head, Math.abs(passing.headSway - normal.headSway))
+      assert.ok(Math.abs(passing.cars[0].roll) <= .021)
+      assert.ok(Math.abs(passing.headPitch) <= .011 && Math.abs(passing.headSway) <= .017)
+      const current = passing.headRoll
+      passing.sample(1, .5)
+      assert.equal(passing.headRoll, current / 2)
+      if (service.gap < -190) {
+        assert.ok(roll < .0001)
+        recovered = true
+        break
+      }
+    }
+    assert.ok(peak > .012 && head > .012 && recovered)
+    assert.equal(impacts, 1)
+    passing.reset()
+    passing.step(train, dt, -1, 40)
+    assert.equal(passing.takePassingImpact(), 0, 'a jump never replays a crossing')
+  }
+})

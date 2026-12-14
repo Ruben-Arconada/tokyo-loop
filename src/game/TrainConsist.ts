@@ -256,8 +256,8 @@ export const CONTACT_WIRE_Y = 6.6
  *   The roof sheet, the units and the bogies RECEIVE shadow (a uniform, not
  *   a program): the slab under the sheet used to, so canopies, towers and
  *   trench walls still shade the roof. Nothing new casts.
- * - A SINGLE-ARM PANTOGRAPH (シングルアーム, PS33-style) on the middle car —
- *   the M of a Tc-M-Tc set — over its rear bogie, knee towards that car end.
+ * - A diamond pantograph (菱形, PS16-style) on the middle car, the M of a
+ *   Tc-M-Tc set, over its rear bogie. ?showa=off keeps the single arm.
  *   Its own InstancedMesh of one, culled on its own bounding sphere: +1 draw
  *   only when the pantograph itself is in frame, none from the cab, none from
  *   a platform or CCTV camera with the train elsewhere. If that +1 breaks a
@@ -295,7 +295,7 @@ export const ROOF_TOP_Y = ROOF_CAP_Y + TRAIN_ROOF.skin
 
 /**
  * The pantograph, in its own frame: origin on the roof sheet over the bogie
- * centre, +Y up, +Z the way the knee points (see `facing`).
+ * centre, +Y up, +Z towards the rear knee (see `facing`).
  * `headTop` is the nominal height of the contact strips above the roof; at
  * run time the whole thing is stretched vertically (a few per cent) to meet
  * the wire where it actually is.
@@ -310,7 +310,7 @@ export const PANTOGRAPH = {
    * of the front bogie in enoshima-exterior-day.)
    */
   z: -BOGIE_Z,
-  /** +1: knee towards the front of the car; −1: towards the rear. */
+  /** Orientation of the original single-arm knee, still used by ?showa=off. */
   facing: -1,
   /** Lower arm hinge on the base frame, and the knee (Y, Z). */
   hinge: [0.3, -0.5],
@@ -746,22 +746,51 @@ function beam(a: THREE.Vector3, b: THREE.Vector3, w: number, t: number): THREE.B
 }
 
 /**
- * The single-arm pantograph, ≤ 120 triangles: insulators, base frame, lower
- * arm to the knee, upper arm back over the base to the head, and the head —
- * two contact strips with their horns. Frame: see PANTOGRAPH.
+ * A closed diamond with mitred joints, modelled in side elevation as one
+ * continuous frame (32 triangles). PS16 reference: Toyo Denki, centenary
+ * history, pp. 228–229, https://www.toyodenki.co.jp/100th/history_pdf/theme.pdf#page=36
  */
-export function buildPantograph(): THREE.BufferGeometry {
+function diamondArms(headY: number) {
+  const P = PANTOGRAPH
+  const centre = P.knee[0]
+  const outline = (scale: number) => [
+    new THREE.Vector2(0, centre + (.25 - centre) * scale),
+    new THREE.Vector2(-P.knee[1] * scale, centre),
+    new THREE.Vector2(0, centre + (headY + .02 - centre) * scale),
+    new THREE.Vector2(P.knee[1] * scale, centre),
+  ]
+  const frame = new THREE.Shape(outline(1))
+  // Parallel inner edges leave a 12 cm section like the original lower arm.
+  frame.holes.push(new THREE.Path(outline(.8).reverse()))
+  const depth = P.lowerArm[0]
+  const arms = new THREE.ExtrudeGeometry(frame, { depth, bevelEnabled: false })
+  return arms.translate(0, 0, -depth / 2).rotateY(-Math.PI / 2)
+}
+
+/** Both versions keep the same contact shoes, horns, mounting and 120-triangle budget. */
+export function buildPantograph(showa = GFX.showa): THREE.BufferGeometry {
   const P = PANTOGRAPH
   const top = P.headTop
   const parts: THREE.BufferGeometry[] = []
-  // Two transverse insulator blocks and the base frame they carry.
-  for (const z of [-0.55, 0.55]) parts.push(box(0.9, 0.2, 0.12, 0, 0.1, z))
+  for (const z of [-0.55, 0.55]) {
+    const foot = box(0.9, 0.2, 0.12, 0, 0.1, z)
+    if (showa) {
+      // Caps hidden against the base frame and roof pay for the second arm.
+      foot.setIndex(Array.from(foot.index!.array).filter(i => foot.attributes.normal.getY(i) === 0))
+      foot.clearGroups()
+    }
+    parts.push(foot)
+  }
   parts.push(box(1.0, 0.06, 1.3, 0, 0.23, 0))
-  const hinge = new THREE.Vector3(0, P.hinge[0], P.hinge[1])
-  const knee = new THREE.Vector3(0, P.knee[0], P.knee[1])
   const head = new THREE.Vector3(0, top - P.strip - 0.1, 0)
-  parts.push(beam(hinge, knee, P.lowerArm[0], P.lowerArm[1]))
-  parts.push(beam(knee, head, P.upperArm[0], P.upperArm[1]))
+  if (showa) {
+    parts.push(diamondArms(head.y))
+  } else {
+    const hinge = new THREE.Vector3(0, P.hinge[0], P.hinge[1])
+    const knee = new THREE.Vector3(0, P.knee[0], P.knee[1])
+    parts.push(beam(hinge, knee, P.lowerArm[0], P.lowerArm[1]))
+    parts.push(beam(knee, head, P.upperArm[0], P.upperArm[1]))
+  }
   // The head's frame: a short block from the arm's end up under the strips.
   parts.push(box(0.12, 0.1, P.stripGap * 2 + P.strip, 0, top - P.strip - 0.05, 0))
   for (const z of [-P.stripGap, P.stripGap]) parts.push(box(P.stripHalfW * 2, P.strip, P.strip, 0, top - P.strip / 2, z))
@@ -1020,7 +1049,7 @@ export class TrainConsist {
       const pantoMat = skirtMat.clone()
       pantoMat.map = null
       pantoMat.color.setHex(PANTOGRAPH_COLOR)
-      this.pantograph = tagGroup(new THREE.InstancedMesh(source?.pantograph?.geometry ?? buildPantograph(), pantoMat, 1), 'train-pantograph')
+      this.pantograph = tagGroup(new THREE.InstancedMesh(source?.pantograph?.geometry ?? buildPantograph(showa), pantoMat, 1), 'train-pantograph')
     }
 
     const lamp = source?.lamps.geometry ?? (showa ? new THREE.CircleGeometry(1, 14) : new THREE.CylinderGeometry(0.17, 0.17, 0.1, 10))

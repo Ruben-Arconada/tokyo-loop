@@ -1,4 +1,45 @@
 import * as THREE from 'three'
+import { LED_STRIP } from './stationKitRecipe.ts'
+
+/** Reuse the canopy's single anchored box. Each 3.2 m of conduit carries a
+ * 1.2 m fluorescent tube, two ceramic sockets and a folded metal reflector. */
+export function canopyLighting(showa: boolean) {
+  const { width, height, length } = LED_STRIP
+  const geometry = new THREE.BoxGeometry(width, height, length)
+  if (!showa) {
+    const material = new THREE.MeshStandardMaterial({ color: 0xdff2ff, emissive: 0xbfe8ff, emissiveIntensity: 0.1, roughness: 0.5 })
+    return { geometry, material }
+  }
+
+  // 5 cm per texel along the platform. Keep the gaps dark in both maps.
+  const data = new Uint8Array(64 * 2 * 4)
+  for (let x = 0; x < 64; x++) {
+    const d = Math.abs(x - 31.5)
+    const tube = d < 12 ? 0xfffdef : d < 13 ? 0x64645b : d < 15 ? 0xbcb9a7 : 0x292f31
+    const shade = d < 15 ? 0x858678 : 0x292f31
+    for (const [row, color] of [tube, shade].entries()) {
+      data.set([color >> 16, (color >> 8) & 255, color & 255, 255], (row * 64 + x) * 4)
+    }
+  }
+  const map = new THREE.DataTexture(data, 64, 2)
+  map.colorSpace = THREE.SRGBColorSpace
+  map.wrapS = THREE.RepeatWrapping
+  map.magFilter = THREE.LinearFilter
+  map.minFilter = THREE.LinearMipmapLinearFilter
+  map.generateMipmaps = true
+  map.needsUpdate = true
+  // Both sides and the underside meet at the same socket, even on a
+  // mirrored platform. The top of the housing stays in shadow.
+  const { position, uv } = geometry.attributes
+  const repeats = Math.round(length / 3.2)
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, (position.getZ(i) / length + 0.5) * repeats, position.getY(i) > 0 ? 0.75 : 0)
+  }
+  const material = new THREE.MeshStandardMaterial({
+    map, emissiveMap: map, emissive: 0xfff9ea, emissiveIntensity: 0.1, roughness: 0.55,
+  })
+  return { geometry, material }
+}
 
 // Three live pools use one page. Leave gutters around のりば for mipmaps
 // and preserve its original 128 × 48 lettering. The two sides of the

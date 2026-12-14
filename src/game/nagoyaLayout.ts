@@ -38,12 +38,13 @@ function bay(
 }
 
 export const SHOPS: readonly NagoyaShop[] = [
+  // Fictional prices printed on the station shop cards.
   // Inboard of the staff staircase, with the entrance between two columns.
-  bay('store', 'おにぎり', 140, 9.16, 30.45, 7.72, 2.92, 3.4, -0.75),
-  bay('soda', '緑茶', 130, 10.64, 24.7, 2.86, 1.14, 2.14),
-  bay('press', '朝刊', 160, 10.76, -0.73, 4.86, 2.83, 3.15),
-  bay('bento', 'みそかつ弁当', 950, 10.76, -5.2, 3.42, 2.83, 3.08),
-  bay('kishi', 'きしめん', 480, 10.5, -26.42, 5.38, 3.12, 3.25),
+  bay('store', 'おにぎり', 120, 9.16, 30.45, 7.72, 2.92, 3.4, -0.75),
+  bay('soda', '緑茶', 100, 10.64, 24.7, 2.86, 1.14, 2.14),
+  bay('press', '朝刊', 100, 10.76, -0.73, 4.86, 2.83, 3.15),
+  bay('bento', 'みそかつ弁当', 750, 10.76, -5.2, 3.42, 2.83, 3.08),
+  bay('kishi', 'きしめん', 300, 10.5, -26.42, 5.38, 3.12, 3.25),
 ]
 
 export function shopAt(station: number, onFoot: boolean, x: number, z: number) {

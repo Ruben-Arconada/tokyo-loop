@@ -81,7 +81,7 @@ const PLACES = [
   { id: 'tokyo', prefecture: 'Tokyo', prefectureJa: '東京都', nameEn: 'Tokyo', nameJa: '東京', nameKana: 'とうきょう', blurb: 'Vías entre rascacielos de cristal y calles de neón en el corazón de la capital.' },
   { id: 'sendai', prefecture: 'Miyagi', prefectureJa: '宮城県', nameEn: 'Sendai', nameJa: '仙台', nameKana: 'せんだい', blurb: 'La ciudad de los árboles: avenidas enteras bajo zelkovas.' },
   { id: 'motonosumi', prefecture: 'Yamaguchi', prefectureJa: '山口県', nameEn: 'Motonosumi', nameJa: '元乃隅', nameKana: 'もとのすみ', blurb: 'Una hilera de torii bermellón marca el camino al santuario.' },
-  { id: 'dotonbori', prefecture: 'Osaka', prefectureJa: '大阪府', nameEn: 'Dotonbori', nameJa: '道頓堀', nameKana: 'どうとんぼり', blurb: 'Pantallas gigantes sobre el canal — y el corredor se hunde bajo la ciudad.' },
+  { id: 'dotonbori', prefecture: 'Osaka', prefectureJa: '大阪府', nameEn: 'Dotonbori', nameJa: '道頓堀', nameKana: 'どうとんぼり', blurb: 'Neones sobre el canal y olor a takoyaki antes de la boca del túnel.' },
   { id: 'beppu', prefecture: 'Oita', prefectureJa: '大分県', nameEn: 'Beppu', nameJa: '別府', nameKana: 'べっぷ', blurb: 'La torre encendida saluda al salir del túnel.' },
   { id: 'hirosaki', prefecture: 'Aomori', prefectureJa: '青森県', nameEn: 'Hirosaki', nameJa: '弘前', nameKana: 'ひろさき', blurb: 'Un paseo entre cerezos a los pies de la colina.' },
   { id: 'shizuoka', prefecture: 'Shizuoka', prefectureJa: '静岡県', nameEn: 'Shizuoka', nameJa: '静岡', nameKana: 'しずおか', blurb: 'Té en las laderas y el Fuji asomado sobre los tejados.' },

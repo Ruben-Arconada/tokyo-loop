@@ -2,13 +2,14 @@ import * as THREE from 'three'
 import type { Track } from './Track'
 import { groundHeightAt, mountainRoadPath, terrainRelief } from './Track'
 import { worldStream } from './Rng'
+import { junctionReserve } from './junctionLayout.ts'
 import { GFX, OPAQUE_ORDER } from './gfxFlags'
 import { tagGroup } from './worldHash'
 import { withAtmosphere } from './atmosphere'
 import { makeArtMaterial } from './ArtKit'
 import { makeFacadeMaterial } from './facadeShader'
 import { registerPool, type SeasonalPool } from './Seasons'
-import { getFabricLots } from './cityFabricTypes'
+import { getFabricReservations } from './cityFabricTypes'
 import { FABRIC_NIGHT_ENERGY, FABRIC_ROW_PLANE } from './cityFabric'
 import { LEGACY_EMISSIVE } from './facadeLayout'
 import { parcelAt } from './terrainArt'
@@ -344,7 +345,7 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
       crossingT: fabricCrossingT(track),
       coast: FABRIC_COAST,
       groundAt: (trackY, lateral, x, z) => groundHeightAt(trackY, lateral) + terrainRelief(x, z, lateral),
-      lots: getFabricLots(),
+      lots: getFabricReservations(),
       // Scenery's houses are asked as what they are — walls, roofs, fences, gate posts, decks — through the
       // built instances (standingQuery); the yard disc of every house would forbid the hedge at its fence.
       houses: [],
@@ -357,6 +358,16 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
   }
   const rowLife = nearRowLife(track)
   const plan = nearRowPlan(track, world, worldStream('near-row'), undefined, rowLife)
+  // The junction breaks the row. Preserve all original slots for the rhythm window
+  // and triangle allocation. Only the surviving pieces are built and audited for clearance.
+  const rowSlots = plan.pieces
+  if (GFX.junction) {
+    const reserved = junctionReserve(track)
+    const clear = (p: NearRowPiece) => !reserved(p.x, p.z, Math.hypot(p.length, p.depth) / 2, p.baseY, p.baseY + p.height)
+    plan.pieces = rowSlots.filter(clear)
+    plan.refused.road += rowSlots.length - plan.pieces.length
+    plan.cars = plan.cars.filter(clear)
+  }
   const tPlan = performance.now()
 
   // ── The houses' walls: the facade ──
@@ -484,7 +495,7 @@ export function buildNearRow(site: NearRowSite): NearRowBuilt | null {
   if (import.meta.env.DEV) {
     ;(window as unknown as Record<string, unknown>).__nearRow = plan
     ;(window as unknown as Record<string, unknown>).__nearRowWorld = world
-    const rhythm = nearRowRhythmFaults(plan.pieces)
+    const rhythm = nearRowRhythmFaults(rowSlots)
     const byKind: Record<string, number> = {}
     for (const p of plan.pieces) byKind[p.kind] = (byKind[p.kind] ?? 0) + 1
     document.documentElement.dataset.nearRow = JSON.stringify({ ...report, byKind, refused: plan.refused, rhythm, quiet: Math.round(quietShare(track, plan.pieces) * 1000) / 10, ms: Math.round((tBuilt - t0) * 10) / 10, msQuery: Math.round((tQuery - t0) * 10) / 10, msPlan: Math.round((tPlan - tQuery) * 10) / 10, msParts: plan.ms, msLife: plan.life?.ms, cars: plan.cars.length, msMesh: Math.round((tBuilt - tPlan) * 10) / 10, ringLength: Math.round(L) })

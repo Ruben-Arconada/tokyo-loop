@@ -15,6 +15,7 @@ function orbit() {
   const art = make('art021-nishiki-station-opaque')
   const slab = make('platform-slab')
   const lamp = make('platform-lamp-bodies')
+  const phone = make('platform-payphones')
   const people = make('passengers')
   const cut = new PlatformCutaway(root)
   const open = (x: number, y: number, z: number) => {
@@ -22,14 +23,14 @@ function orbit() {
     cut.beforeRender(true)
   }
   const clipped = (x: number, z: number) => station.clippingPlanes?.every(p => p.distanceToPoint(new Vector3(100 + x, 14, 205 + z)) < 0)
-  return { cut, station, art, slab, lamp, people, open, clipped }
+  return { cut, station, art, slab, lamp, phone, people, open, clipped }
 }
 
 test('manual orbit clears the near station and its lamps, leaving the opposite platform, slab and crowd alone', () => {
-  const { cut, station, art, slab, lamp, people, open, clipped } = orbit()
+  const { cut, station, art, slab, lamp, phone, people, open, clipped } = orbit()
   const hosts: unknown[] = []
   cut.warm(h => hosts.push(h))
-  assert.equal(hosts.length, 3)
+  assert.equal(hosts.length, 4)
   open(19.6, 9.24, 29.5) // B04, Fukuoka
   assert.ok(clipped(18, 22))
   assert.ok(clipped(5, -12))
@@ -39,6 +40,7 @@ test('manual orbit clears the near station and its lamps, leaving the opposite p
   assert.equal(station.clipShadows, false)
   assert.equal(station.clippingPlanes, art.clippingPlanes)
   assert.equal(station.clippingPlanes, lamp.clippingPlanes)
+  assert.equal(station.clippingPlanes, phone.clippingPlanes)
   assert.equal(slab.clippingPlanes, null)
   assert.equal(people.clippingPlanes, null)
   assert.ok(cut.haloPlanes.some(Boolean))
@@ -52,5 +54,6 @@ test('manual orbit clears the near station and its lamps, leaving the opposite p
   assert.equal(station.clippingPlanes, null)
   assert.equal(art.clippingPlanes, null)
   assert.equal(lamp.clippingPlanes, null)
+  assert.equal(phone.clippingPlanes, null)
   assert.ok(!cut.haloPlanes.some(Boolean))
 })

@@ -110,6 +110,7 @@ interface GameInternals {
   lookPitch: number
   extYaw: number
   extAuto: boolean
+  extLead: number
   extPitch: number
   platformStation: number
   platYaw: number
@@ -126,7 +127,7 @@ interface GameInternals {
 const INTERNAL_NAMES: readonly (keyof GameInternals)[] = [
   'renderer', 'scene', 'camera', 'track', 'train', 'dayNight', 'cab', 'passengers', 'flow', 'schedule', 'controls', 'ui',
   'scenery', 'city', 'season', 'weather', 'weatherAuto', 'cameraMode', 'started', 'running', 'probe', 'transfer',
-  'physicsAccumulator', 'wetLingerSeconds', 'atmoTipShown', 'railTipShown', 'lookYaw', 'lookPitch', 'extYaw', 'extPitch', 'extAuto',
+  'physicsAccumulator', 'wetLingerSeconds', 'atmoTipShown', 'railTipShown', 'lookYaw', 'lookPitch', 'extYaw', 'extPitch', 'extAuto', 'extLead',
   'platformStation', 'platYaw', 'platPitch', 'start', 'setRunning', 'step', 'applyAtmosphere', 'applyRailCondition',
   'abortProbe', 'updateCameraFromTrain', 'ride',
 ]
@@ -395,6 +396,7 @@ export function installCaptureHarness(game: Game): CaptureHarness | null {
       g.lookYaw = p.yaw ?? 0
       g.lookPitch = p.pitch ?? 0
     } else if (p.camera === 'exterior') {
+      g.extLead = 0
       g.extYaw = p.yaw ?? restExtYaw
       g.extAuto = p.yaw == null && p.pitch == null && restExtAuto
       g.extPitch = p.pitch ?? restExtPitch

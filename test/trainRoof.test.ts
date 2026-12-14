@@ -32,7 +32,7 @@ import {
 } from '../src/game/TrainConsist.ts'
 
 // ————————————————————————————————————————————————————————————————
-// D3-3 · the train's roof: grey sheet, air conditioning, single-arm pantograph.
+// D3-3 · the train's roof: grey sheet, air conditioning, both pantograph variants.
 //
 // The pantograph is checked against the wire GAME BUILDS — the same
 // CatenaryCurve, pole count, sag, segment count and radius, read out of
@@ -251,10 +251,34 @@ test('the pantograph: one, on the middle car, over a bogie, ≤ 120 triangles; t
   assert.equal(CAR_COUNT, 3)
   assert.equal(Math.abs(PANTOGRAPH.z), BOGIE_Z)
   const tri = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.attributes.position.count) / 3
-  assert.ok(tri(buildPantograph()) <= 120, `${tri(buildPantograph())} triangles`)
   const perBogie = tri(buildBogie(true)) - tri(buildBogie(false))
-  const extra = CAR_COUNT * 2 * perBogie + tri(buildPantograph())
-  assert.ok(extra <= 700, `the roof kit adds ${extra} triangles`)
+  for (const showa of [true, false]) {
+    const arms = tri(buildPantograph(showa))
+    assert.ok(arms <= 120, `${arms} triangles`)
+    const extra = CAR_COUNT * 2 * perBogie + arms
+    assert.ok(extra <= 700, `the roof kit adds ${extra} triangles`)
+  }
+})
+
+test('the Showa diamond has two knees, an open centre and exactly the legacy contact head', () => {
+  const mesh = (showa: boolean) => new TrainConsist(new THREE.Scene(), track, true, true, showa).pantograph!
+  const diamond = mesh(true), single = mesh(false)
+  const armAt = (p: THREE.InstancedMesh, z: number) => {
+    const ray = new THREE.Raycaster(new THREE.Vector3(-1, PANTOGRAPH.knee[0], z), new THREE.Vector3(1, 0, 0))
+    return ray.intersectObject(new THREE.Mesh(p.geometry, p.material)).length > 0
+  }
+  for (const p of [single, diamond]) {
+    assert.equal(p.count, 1)
+    assert.equal(armAt(p, 0), false)
+    assert.equal(armAt(p, PANTOGRAPH.knee[1] - .03), true)
+    assert.equal(armAt(p, -PANTOGRAPH.knee[1] + .03), p === diamond)
+  }
+  // The head frame, two shoes and two horns are the same five solids.
+  const head = (g: THREE.BufferGeometry) => {
+    const expanded = g.index ? g.toNonIndexed() : g
+    return expanded.attributes.position.array.slice(-5 * 12 * 3 * 3)
+  }
+  assert.deepEqual(head(diamond.geometry), head(single.geometry))
 })
 
 test('the grey sheet covers the green slab and stops short of the nose', () => {

@@ -134,7 +134,7 @@ export interface StationSignOptions {
   nameEn: string
   nameJa: string
   nameKana: string
-  /** e.g. "TL01" */
+  /** e.g. "JL01" */
   code: string
   prevNameEn: string
   nextNameEn: string
@@ -175,7 +175,10 @@ export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w
  */
 export const JA_FONT_STACK = '"Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif'
 
-export function makeStationSignTexture(opts: StationSignOptions): THREE.CanvasTexture {
+const SIGN_ENAMEL = '#174437'
+const SIGN_IVORY = '#fff4d8'
+
+export function makeStationSignTexture(opts: StationSignOptions, enamel = true): THREE.CanvasTexture {
   const W = 1024
   const H = 384
   const canvas = document.createElement('canvas')
@@ -192,19 +195,44 @@ export function makeStationSignTexture(opts: StationSignOptions): THREE.CanvasTe
   ctx.fillRect(0, 0, W, H)
   ctx.fillStyle = lineHex
   ctx.fillRect(0, 0, W, 44)
+  if (enamel) {
+    // Preserve the line colour along the crown. The station number and
+    // direction arrows need darker enamel behind them under the night glow.
+    ctx.fillStyle = SIGN_ENAMEL
+    ctx.fillRect(0, 0, W, 9)
+    ctx.fillRect(0, 40, W, 4)
+    ctx.fillRect(0, 44, 8, H - 100)
+    ctx.fillRect(W - 8, 44, 8, H - 100)
+  }
   ctx.fillRect(0, H - 56, W, 56)
 
   const badgeX = 28
   const badgeY = 58
   const badgeW = 152
   const badgeH = 152
-  ctx.fillStyle = lineHex
-  roundRect(ctx, badgeX, badgeY, badgeW, badgeH, 20)
-  ctx.fill()
-  ctx.fillStyle = '#ffffff'
+  if (enamel) {
+    ctx.fillRect(badgeX, badgeY, badgeW, badgeH)
+    ctx.fillStyle = SIGN_IVORY
+    ctx.fillRect(badgeX + 5, badgeY + 5, badgeW - 10, badgeH - 10)
+    ctx.fillStyle = SIGN_ENAMEL
+    ctx.fillRect(badgeX + 9, badgeY + 9, badgeW - 18, badgeH - 18)
+    ctx.fillStyle = SIGN_IVORY
+    for (const x of [badgeX + 16, badgeX + badgeW - 16]) {
+      for (const y of [badgeY + 16, badgeY + badgeH - 16]) {
+        ctx.beginPath()
+        ctx.arc(x, y, 3.5, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+  } else {
+    ctx.fillStyle = lineHex
+    roundRect(ctx, badgeX, badgeY, badgeW, badgeH, 20)
+    ctx.fill()
+    ctx.fillStyle = '#ffffff'
+  }
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
-  ctx.font = '700 30px Arial, sans-serif'
+  ctx.font = enamel ? '700 36px Arial, sans-serif' : '700 30px Arial, sans-serif'
   ctx.fillText(opts.code.replace(/[0-9]/g, ''), badgeX + badgeW / 2, badgeY + 46)
   ctx.font = '800 78px Arial, sans-serif'
   ctx.fillText(opts.code.replace(/\D/g, ''), badgeX + badgeW / 2, badgeY + 132)
@@ -228,7 +256,7 @@ export function makeStationSignTexture(opts: StationSignOptions): THREE.CanvasTe
   ctx.font = '700 58px "Frutiger LT Std", "Myriad Pro", "Segoe UI", Arial, sans-serif'
   drawTracked(ctx, opts.nameEn.toUpperCase(), textCenterX, 262, 3)
 
-  ctx.fillStyle = '#ffffff'
+  ctx.fillStyle = enamel ? SIGN_IVORY : '#ffffff'
   ctx.font = '600 30px Arial, sans-serif'
   ctx.textAlign = 'left'
   ctx.fillText('◀ ' + opts.prevNameEn.toUpperCase(), 28, H - 20)
@@ -248,7 +276,7 @@ export function makeStationSignTexture(opts: StationSignOptions): THREE.CanvasTe
  * the name's ink averages out. Past ~150 units a board is under 26 px wide
  * and this is what it looked like anyway. Shared by all thirty; no dice.
  */
-export function makeStationSignPlaceholderTexture(): THREE.CanvasTexture {
+export function makeStationSignPlaceholderTexture(enamel = true): THREE.CanvasTexture {
   const W = 64
   const H = 24
   const canvas = document.createElement('canvas')
@@ -260,6 +288,7 @@ export function makeStationSignPlaceholderTexture(): THREE.CanvasTexture {
   ctx.fillRect(0, 0, W, H)
   ctx.fillStyle = lineHex
   ctx.fillRect(0, 0, W, 3) // 44 / 384
+  if (enamel) ctx.fillStyle = SIGN_ENAMEL
   ctx.fillRect(0, H - 4, W, 4) // 56 / 384
   ctx.fillRect(2, 4, 9, 9) // the station-number badge
   ctx.fillStyle = '#9a9894'

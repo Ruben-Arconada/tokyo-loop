@@ -83,3 +83,29 @@ test('the cab drops the old GPU binding but keeps the roll until the next destin
   assert.notEqual(roll, next)
   assert.equal(material.map, next)
 })
+
+test('the enamel payphone faces both platforms with the same sheet and keeps its cord inside the passenger reserve', async () => {
+  const { makePayphone } = await import('../src/game/Payphone.ts')
+  const { PAYPHONE } = await import('../src/game/payphoneLayout.ts')
+  const phone = makePayphone()
+  const geometry = phone.geometry
+  const p = geometry.getAttribute('position')
+  assert.equal(geometry.getAttribute('uv').count, p.count)
+  assert.ok(geometry.index!.count / 3 <= 320)
+  const map = phone.material.map
+  assert.ok(map instanceof THREE.CanvasTexture)
+  assert.equal(map.image.width, 256)
+  assert.equal(map.image.height, 256)
+  for (const side of [-1, 1]) {
+    const stand = phone.clone()
+    assert.equal(stand.geometry, geometry)
+    assert.equal(stand.material, phone.material)
+    stand.rotation.y = -side * (Math.PI / 2 + PAYPHONE.tilt)
+    const bounds = new THREE.Box3().setFromObject(stand, true)
+    assert.ok(Math.abs(bounds.min.y) < 1e-6)
+    assert.ok(bounds.max.y <= PAYPHONE.height + 1e-6)
+    for (const point of [bounds.min, bounds.max]) {
+      assert.ok(Math.max(Math.abs(point.x), Math.abs(point.z)) <= PAYPHONE.radius)
+    }
+  }
+})

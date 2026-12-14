@@ -7,6 +7,7 @@ import { AudioEngine, CAB_MUFFLE_HZ, JINGLE_LEAD_S, OPEN_AIR_HZ, STREET_SOUND, s
 import { ATTENTION_CHIME, RETRO_FANFARE, getStationMelody, type PlayableNote } from '../src/data/melodies.ts'
 import { stationJingle } from '../src/data/jingles.ts'
 import { frameDrivesAmbient } from '../src/game/pauseAudio.ts'
+import { Track, trenchPortalOffset } from '../src/game/Track.ts'
 
 // ————————————————————————————————————————————————————————————————
 // The audio engine, against a Web Audio graph that only keeps records.
@@ -1709,9 +1710,9 @@ test('rail joints: the same joint has a repeatable profile, reused with no synth
   assert.equal(filters.mock.callCount(), 0)
 })
 
-test('Dotonbori: only rail strikes under cover feed two damped wall returns, with no second source', t => {
+test('Dotonbori: the moving train and covered joints share two damped returns without extra sources', t => {
   const { engine, ctx } = bootSeated(t, e => e.setListenerView('cab'))
-  const { station, tunnelWalls, rearFloor } = priv(engine)
+  const { station, tunnelWalls, rearFloor, noiseGain, bogieGain, motorGain } = priv(engine)
   const wall = tunnelWalls as FakeNode
   const lining = wall.outputs[0] as FakeNode
   assert.equal(wall.gain.heading, 0)
@@ -1747,13 +1748,77 @@ test('Dotonbori: only rail strikes under cover feed two damped wall returns, wit
   engine.updateAmbient(.68, 0, 12, 0, 0, 0, 0, 0, 0, { joint: 8, trailing: true, strength: .8 })
   assert.ok(feeds(railHits(engine, ctx).at(-1)!.outputs[0] as FakeNode, rearFloor, wall))
   assert.equal(ctx.nodes.length - built, 4 * 2, 'just the usual source and gain per impact')
-  assert.equal(ctx.nodes.filter(n => n.outputs.includes(wall)).length, 4, 'no motor, PA or other continuous sends')
+  const wheels = noiseGain.outputs[1]
+  assert.ok(feeds(noiseGain, station.rolling, wheels) && feeds(wheels, wall))
+  assert.ok(feeds(motorGain, station.rolling, wall) && feeds(bogieGain, station.rolling, wall))
+  assert.equal(ctx.nodes.filter(n => n.outputs.includes(wall)).length, 4 + 3, 'four contacts and three train beds, no PA or room')
+  assert.ok(!station.rolling.outputs.includes(wall), 'no feedback from early reflections')
   engine.setListenerView('platform')
   assert.ok(feeds(hit(), station.rolling))
   engine.setListenerView('cab')
   engine.setTunnel(0)
   assert.equal(wall.gain.heading, 0)
   assert.ok(feeds(hit(), station.rolling))
+})
+
+test('Dotonbori: the first covered centimetres enclose the wheels, without power, speech or a joint', t => {
+  const { engine, ctx } = bootSeated(t, e => e.setListenerView('cab'))
+  const track = new Track()
+  const mouth = track.trenchCenterFraction - trenchPortalOffset()
+  const exit = track.trenchCenterFraction + trenchPortalOffset()
+  const step = .05 / track.getLength()
+  const { tunnelWalls, tunnelWet, noiseFilter, noiseGain, motorGain, bogieGain } = priv(engine)
+  const frame = (position: number) => {
+    engine.setTunnel(track.tunnelAmountAt(position))
+    engine.updateAmbient(.68, 0, 12)
+    return { wall: tunnelWalls.gain.heading, reverb: tunnelWet.gain.heading, tone: noiseFilter.frequency.heading, level: noiseGain.gain.heading }
+  }
+  const outdoors = frame(mouth - step)
+  assert.equal(outdoors.wall, 0)
+  assert.equal(outdoors.reverb, 0)
+  const starts = ctx.starts
+  const inside = frame(mouth + step)
+  assert.ok(tunnelWalls.gain.events.at(-1).tc <= .06 && tunnelWet.gain.events.at(-1).tc <= .1)
+  const deep = frame(track.trenchCenterFraction)
+  assert.ok(inside.wall > .75 * deep.wall && inside.wall < deep.wall)
+  assert.ok(inside.reverb > .75 * deep.reverb && inside.reverb < deep.reverb)
+  assert.ok(inside.tone < outdoors.tone * .85 && inside.level > outdoors.level * 1.35)
+  assert.equal(engine.isAnnouncing, false)
+  assert.equal(ctx.starts, starts)
+  engine.setGamePaused(true)
+  engine.tunnelWhoosh(true, .68)
+  for (const layer of [motorGain, bogieGain, noiseGain]) assert.equal(layer.gain.heading, 0)
+  assert.deepEqual(frame(track.trenchCenterFraction), deep, 'unpausing restores the same room and train')
+  assert.equal(ctx.starts, starts)
+  assert.ok(frame(exit - step).wall > .75 * deep.wall)
+  assert.deepEqual(frame(exit + step), outdoors)
+  priv(engine).duckFor(1)
+  assert.equal(frame(track.trenchCenterFraction).level, deep.level * .5, 'the PA lowers the wheels before their reflections')
+})
+
+test('Dotonbori: late audio unlock starts under the same roof, only motion triggers the pressure event', t => {
+  const { engine, ctx } = bootSeated(t, e => {
+    e.setListenerView('cab')
+    e.setTunnel(.001)
+  })
+  const { tunnelWalls, tunnelWet } = priv(engine)
+  assert.ok(tunnelWalls.gain.heading > .2 && tunnelWet.gain.heading > .4)
+  const starts = ctx.starts
+  engine.tunnelWhoosh(true, 0)
+  assert.equal(ctx.starts, starts)
+  const pressure = (entering: boolean) => {
+    const first = ctx.nodes.length
+    engine.tunnelWhoosh(entering, .8)
+    return ctx.nodes.slice(first).filter(n => n.kind === 'gain').map(n => Math.max(...n.gain.events.map(e => e.value)))
+  }
+  const entrance = pressure(true)
+  assert.equal(entrance.length, 2)
+  assert.equal(ctx.starts, starts + 2)
+  const exit = pressure(false)
+  assert.ok(exit.every((peak, i) => peak > 0 && peak < entrance[i]))
+  assert.equal(ctx.starts, starts + 4)
+  priv(engine).duckFor(1)
+  assert.deepEqual(pressure(true), entrance.map(peak => peak * .5), 'the PA also ducks the pressure rush and body thump')
 })
 
 test('Dotonbori: a frozen audio clock retains just the latest room, never a queue of impacts', t => {
@@ -1969,8 +2034,10 @@ test('fixed microphone: the train recedes, platform stays local and directions r
   engine.updateAmbient(0.6, 0, 12, 0, 1, -0.55, 0.8, 0, 0)
   const pa = s.trainLevel.gain.heading
   const local = s.direct.gain.heading
-  assert.ok(feeds(priv(engine).motorGain, s.rolling))
-  assert.ok(feeds(priv(engine).noiseGain, s.rolling))
+  const { motorGain, noiseGain, tunnelWalls } = priv(engine)
+  assert.ok(feeds(motorGain, s.rolling, tunnelWalls))
+  assert.ok(feeds(noiseGain, s.rolling, noiseGain.outputs[1]) && feeds(noiseGain.outputs[1], tunnelWalls))
+  assert.equal(tunnelWalls.gain.heading, 0, 'no close reflections at the fixed platform microphone')
   assert.ok(feeds(priv(engine).stationMurmurPanner, s.room))
   assert.ok(feeds(priv(engine).crowdGain, s.room))
   assert.ok(feeds(railHits(engine, ctx)[0].outputs[0] as FakeNode, s.rolling), 'rail strike follows the motor')

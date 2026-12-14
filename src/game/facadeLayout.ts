@@ -978,7 +978,7 @@ export const LANDMARK_PALETTES = Object.freeze({
   tokyo: { wallA: 0x9a4a38, wallB: 0xa65440, plinth: 0xd8d0c2, accent: 0xd8d0c2, accentAmount: 0, lit: [0xfff1d0, 0xffe9b0, 0xfff1d0, 0xffe9b0], litChance: 0.6 },
 } satisfies Record<string, FacadePalette>)
 
-/** Tokyo's brick storeys: the Marunouchi building is three storeys in 16 u. */
+/** Brick terminal floor height, shared by the two-storey and legacy models. */
 export const TOKYO_FLOOR_H = 5.2
 
 /** The distant belt (Scenery.buildSkylineRing): a neutral, slightly cool wall at ≈0.45, 0.2.3's default lit colours. */

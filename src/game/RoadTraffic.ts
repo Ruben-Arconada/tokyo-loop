@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { ART_KIT_UNIFORMS, artSeedTable } from './ArtKit'
 import { groundHeightAt, mountainRoadPath, terrainRelief, type Track } from './Track'
 import { type CarType, makeCar } from './showaCars'
+import { GFX } from './gfxFlags'
+import { junctionTraffic } from './junctionLayout'
 import { showaRoads } from './showaRoads'
 import { GATE_X, type Fumikiri } from './fumikiri'
 import { crossingModel, roadHeight, HINGE_Y, HINGE_Z } from './crossingModel'
@@ -136,6 +138,7 @@ class Stream {
     lane: number,
     seed: number,
     cars: THREE.BufferGeometry,
+    schedule?: { speed: number; phase: number },
   ) {
     this.path = path
     this.headings = path.map((_, i) =>
@@ -143,9 +146,9 @@ class Stream {
     )
     this.lane = lane
     this.road = road
-    this.seed = (seed * 0.2371) % 1
-    this.headway = 0.37 + 0.22 * ((seed * 0.642) % 1)
-    this.speed = 6.4 + ((seed * 1.35) % 3.6)
+    this.seed = schedule?.phase ?? (seed * 0.2371) % 1
+    this.headway = schedule ? .5 : 0.37 + 0.22 * ((seed * 0.642) % 1)
+    this.speed = schedule?.speed ?? 6.4 + ((seed * 1.35) % 3.6)
     let length = 0
     for (let i = 1; i < path.length; i++) length += path[i].distanceTo(path[i - 1])
     this.length = length
@@ -213,6 +216,11 @@ export class RoadTraffic {
       const road = surface(geometry, streetPaint, 'street-' + id)
       this.streams.push(new Stream(root, road, path, lane, i + 1, batches[1 + (i % (batches.length - 1))]))
     })
+    if (GFX.junction) {
+      junctionTraffic(track).forEach((lane, i) => {
+        this.streams.push(new Stream(root, null, lane.path, lane.lane, i, batches[i], lane))
+      })
+    }
     // The existing mountain road starts at zero width. Leave the taper
     // empty. The forest hides the far bend from the railway.
     const pts = mountainRoadPath(track)

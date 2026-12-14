@@ -4,6 +4,7 @@ import { QUALITY } from './quality'
 import { registerWarmupMaterial } from './warmup'
 import { addBuildMs } from './buildTimes.ts'
 import { Track } from './Track'
+import { CUT } from './junctionLayout'
 import { STATIONS } from '../data/stations'
 import {
   OCC_TEX_ROWS,
@@ -655,7 +656,7 @@ export type TerrainSurface = 'plane' | 'embankment'
  * (`capabilities.getMaxAnisotropy()`); the texture takes at most 4 of it.
  * The caller adds clipping planes, as with any material.
  */
-export function createTerrainMaterial(surface: TerrainSurface, maxAnisotropy: number): THREE.MeshStandardMaterial {
+export function createTerrainMaterial(surface: TerrainSurface, maxAnisotropy: number, cut?: THREE.Matrix4): THREE.MeshStandardMaterial {
   noiseTexture(maxAnisotropy)
   const lite = TERRAIN_LITE
   const emb = surface === 'embankment'
@@ -700,6 +701,12 @@ export function createTerrainMaterial(surface: TerrainSurface, maxAnisotropy: nu
       if (lots5) shader.uniforms.uTerrStn = { value: emb ? stopSlotsRibbon : stopSlotsPlane }
     } else if (GFX.parcels) parcels = parcelGlsl(emb, lite, occupancyFor(mat, emb))
     if (parcels) shader.uniforms.uTerrParcel = uniforms.uTerrParcel
+    if (cut) {
+      // Both terrain layers must leave exactly the same opening, including
+      // on low quality. Keep the four existing tunnel clip planes independent.
+      const e = cut.elements
+      shader.uniforms.uUnderpass = { value: new THREE.Vector4(e[12], e[14], e[0], e[2]) }
+    }
     shader.uniforms.uTerrNoise = uniforms.uTerrNoise
     shader.uniforms.uTerrSnow = uniforms.uTerrSnow
     shader.uniforms.uTerrSeason = uniforms.uTerrSeason
@@ -760,6 +767,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * ${glslVec3(worn)}, terrWear);
         '#include <common>',
         `#include <common>
 uniform sampler2D uTerrNoise;
+${cut ? 'uniform vec4 uUnderpass;' : ''}
 uniform float uTerrSnow;
 uniform vec4 uTerrSeason;
 varying vec2 vTerrXZ;
@@ -771,7 +779,12 @@ ${emb ? 'varying float vTerrLat;' : ''}${parcels ? '\n' + parcels.common : ''}`,
         '#include <color_fragment>',
         `#include <color_fragment>
 {
-// The district's ground. Snow takes the pull away: winter is the neutral
+${cut ? `
+vec2 roadDelta = vTerrXZ - uUnderpass.xy;
+if (abs(dot(roadDelta, uUnderpass.zw)) < ${f(CUT.halfWidth)} &&
+    abs(dot(roadDelta, vec2(-uUnderpass.w,uUnderpass.z)) - (${f(CUT.centre)})) < ${f(CUT.halfLength)}) discard;
+` : ''}
+ // The district's ground. Snow takes the pull away: winter is the neutral
 // snow albedo on every district. (.a is 1 − weight: a mesh without the
 // attributes reads (0,0,0,1), the untoned grass, instead of black.)
 // Both pulls are ADDITIVE on the seasonal colour c — c·(1 − wO − wM) +
@@ -827,7 +840,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, terrFlCol * terrFlY, terrFl);
         .replace('#include <opaque_fragment>', `${parcels.light}\n#include <opaque_fragment>`)
     }
   }
-  mat.customProgramCacheKey = () => `terrain-${surface}-${lite ? 'lite' : 'full'}${far ? '' : '-nearmid'}`
+  mat.customProgramCacheKey = () => `terrain-${surface}${cut ? '-cut' : ''}-${lite ? 'lite' : 'full'}${far ? '' : '-nearmid'}`
   return mat
 }
 

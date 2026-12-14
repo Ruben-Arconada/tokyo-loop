@@ -4,7 +4,7 @@
 type Look = 'suit' | 'jacket' | 'sailor' | 'shirt' | 'coat' | 'hood' | 'mac' | 'work' | 'knit'
 type Hair = 'crop' | 'bob' | 'tail' | 'grey' | 'bun' | 'cap' | 'waves' | 'phones'
 type Carry = 'case' | 'tote' | 'satchel' | 'pack' | 'cane' | 'lunch' | 'none'
-type Gesture = 'watch' | 'phone' | 'talk' | 'strap' | 'glasses' | 'wave' | 'cap' | 'book' | 'scarf' | 'phones' | 'paper' | 'photo' | 'ticket'
+type Gesture = 'watch' | 'timetable' | 'map' | 'talk' | 'strap' | 'glasses' | 'wave' | 'cap' | 'book' | 'scarf' | 'phones' | 'paper' | 'photo' | 'ticket'
 type Outfit = [
   coat: string, shadow: string, pants: string, deep: string, hair: string, height: number, width: number,
   cut: Look, style: Hair, carry: Carry, bag: string, umbrella: string | null, gesture: Gesture,
@@ -14,11 +14,11 @@ type Outfit = [
 // umbrella. The attendant and elementary school rows 8–10 have separate art.
 const outfits: Record<number, Outfit> = {
   0: ['#3d4c61','#222f42','#283447','#171e2b','#29262a',1,1,'suit','crop','case','#603e32','#1d2738','watch'],
-  1: ['#7a8388','#4b5863','#394757','#252e3d','#382b2b',.95,.90,'jacket','bob','tote','#884739','#7a3040','phone'],
+  1: ['#7a8388','#4b5863','#394757','#252e3d','#382b2b',.95,.90,'jacket','bob','tote','#884739','#7a3040','timetable'],
   2: ['#ede7d7','#aeaea7','#2d3e56','#1d2b42','#28242b',.91,.86,'sailor','tail','satchel','#825b40','#cfd8e2','talk'],
   3: ['#dcded6','#939e9e','#374254','#232b40','#29262a',.94,.92,'shirt','crop','pack','#3b5758',null,'strap'],
   4: ['#92725b','#614e44','#53585a','#343b3c','#c9c4b8',.905,.97,'coat','grey','cane','#543e32','#414034','glasses'],
-  5: ['#b6553f','#7d3b32','#43505d','#2b3440','#47302a',.985,1.02,'hood','waves','none','#743633',null,'phone'],
+  5: ['#b6553f','#7d3b32','#43505d','#2b3440','#47302a',.985,1.02,'hood','waves','none','#743633',null,'map'],
   6: ['#986777','#684652','#443e4b','#252633','#392829',.945,.94,'mac','bun','tote','#af8555','#5a4a66','wave'],
   7: ['#c5b99d','#978971','#344b54','#233444','#403432',.97,1,'shirt','cap','pack','#895448','#274a4a','cap'],
   11: ['#517782','#314956','#3d515a','#273541','#302a29',.965,1.08,'work','cap','none','#334e61','#344955','watch'],
@@ -231,8 +231,26 @@ function face(b: Brush, outfit: Outfit, row: number, side: boolean, away: boolea
   if (style === 'phones') {
     b.line(ink,3,'M-10 3Q-14 -14 2 -14Q11 -14 12 -5')
     b.dot(ink,-8,3,4.7,6.3)
-    b.dot('#a5907a',-8,3,2.7,4.2)
+    b.dot('#e5813a',-8,3,3.8,5.1)
+    b.dot('#743d26',-8,3,2,2.8)
   }
+  c.restore()
+}
+
+// Wired headphones and a belt cassette player. Let the nearer arm pass
+// in front of the cord, including when the traveller adjusts the ear pad.
+function cassette(b: Brush, side: boolean) {
+  const c = b.c
+  b.line(ink,1.55,side ? 'M60 20Q60 28 70 33Q82 42 73 62' : 'M57 20Q56 28 65 34Q79 43 68 62')
+  c.save()
+  c.translate(side ? 73 : 68,62)
+  if (side) c.scale(.72,1)
+  b.fill(ink,'M-8 0H9V16H-8Z M-1 -3H1V1H-1Z')
+  b.fill('#36618b','M-7 1H7V14H-7Z')
+  b.fill('#d1c9b3','M-7 1H7V4H-7Z M-5 6H5V11H-5Z')
+  b.fill('#e5813a','M3 0H7V3H3Z')
+  b.dot(ink,-2.5,8.5,1.55,1.55)
+  b.dot(ink,2.5,8.5,1.55,1.55)
   c.restore()
 }
 
@@ -391,7 +409,8 @@ function umbrella(b: Brush, hand: Point, color: string, tilt: number) {
 function gesturePoint(action: Gesture, alt: number): Point {
   switch (action) {
     case 'watch': return [59,56 - 2*alt]
-    case 'phone': return [73,56 - 3*alt]
+    case 'timetable':
+    case 'map': return [73,56 - 3*alt]
     case 'talk': return [91 + 3*alt,39 - 4*alt]
     case 'wave': return [91 + 4*alt,23 + 3*alt]
     case 'cap': return [78 + alt,9 - 2*alt]
@@ -406,7 +425,7 @@ function gesturePoint(action: Gesture, alt: number): Point {
   }
 }
 
-function prop(b: Brush, action: Gesture, hand: Point, alt: number) {
+function prop(b: Brush, action: Gesture, hand: Point, alt: number, skin: string) {
   const c = b.c
   c.save()
   c.translate(...hand)
@@ -417,11 +436,20 @@ function prop(b: Brush, action: Gesture, hand: Point, alt: number) {
       b.dot(ivory,8,0,3.2,3.2)
       b.line(ink,1.1,'M6 -1H8V2')
       break
-    case 'phone':
+    case 'timetable':
       c.rotate(-.27 + .05*alt)
-      b.fill(ink,'M-4 -15H5V0H-4Z')
-      b.fill('#5f6e70','M-3 -14H4V-5H-3Z')
-      b.dot('#d6d3c8',-1,-12,1.3,1.3)
+      b.fill('#943a31','M-15 -16H3V0H-15Z')
+      b.fill(ivory,'M-13 -12H3V-1H-13Z')
+      b.line('#76614e',1.25,'M-11 -9H-6M-11 -6H-6M-11 -3H-6M-3 -9H1M-3 -6H1M-3 -3H0')
+      break
+    case 'map':
+      c.rotate(-.27 + .05*alt)
+      b.fill(ivory,'M-23 -17L-14 -14 -5 -17 4 -14V1L-5 -2 -14 1 -23 -2Z')
+      b.fill('#dac7a6','M-14 -14L-5 -17V-2L-14 1Z')
+      b.line('#36618b',2,'M-18 -13L-12 -7H-7L-3 -3')
+      b.line('#b63632',2,'M-21 -5H-15L-9 -11H1')
+      b.dot(ink,-12,-8,2,2)
+      b.dot(ivory,-12,-8,1,1)
       break
     case 'book':
       b.fill('#863d34','M-25 -14L-12 -11 2 -14V1L-12 5 -25 2Z')
@@ -444,6 +472,7 @@ function prop(b: Brush, action: Gesture, hand: Point, alt: number) {
       b.dot('#9cc5ce',-10,-1,1.4,1.4)
       break
   }
+  if (action === 'map' || action === 'timetable') b.line(skin,3.8,'M2 1L-2 -3')
   c.restore()
 }
 
@@ -554,15 +583,16 @@ export function drawTraveller(ctx: CanvasRenderingContext2D, row: number, pose: 
       }
       ctx.restore()
     } else b.dot(tan,...hand,4,5)
-    if (!left && gesturing) prop(b,action,hand,alt)
+    if (!left && gesturing) prop(b,action,hand,alt,skin)
   }
 
   if (side) arm(false)
   if (carry === 'pack' && !away) pack(b,bag,side,false)
   if (carry === 'satchel' && !away) satchel(b,bag,side)
   jacket(b,outfit,row,side,away,stride,tan,gesturing && action === 'photo',coat,shade)
-  const down = gesturing && ['watch','book','paper','phone','ticket'].includes(action)
+  const down = gesturing && ['watch','book','paper','timetable','map','ticket'].includes(action)
   face(b,outfit,row,side,away,down ? .27 + alt*.042 : (old ? .12 : row%2 ? -.043 : .028) - .054*alt + pass*.019,skin,tan)
+  if (action === 'phones' && !away) cassette(b,side)
   arm(true)
   if (!side) arm(false)
   if (carry === 'pack' && away) pack(b,bag,false,true)

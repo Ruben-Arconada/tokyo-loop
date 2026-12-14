@@ -77,28 +77,30 @@ export function fabricPodiumBox(lot: FabricLot): { x: number; z: number; width: 
 }
 
 let published: readonly FabricLot[] = Object.freeze([])
+let reservations = published
 let grid: Map<string, Pick<FabricLot, 'x' | 'z' | 'width' | 'depth' | 'yaw'>[]> | null = null
 const CELL = 64
 
-/** Called once by the fabric builder with the plan it built (an empty list under `?fabric=off`). */
-export function publishFabricLots(lots: readonly FabricLot[]): void {
+/** Publish the buildings and keep the original drawing order, including lots replaced by a road. */
+export function publishFabricLots(lots: readonly FabricLot[], slots: readonly FabricLot[] = lots): void {
   published = Object.freeze(lots.slice())
+  reservations = slots === lots ? published : Object.freeze(slots.slice())
   grid = null
 }
 
 /**
- * Does a disc of `radius` at world (x, z) touch a built lot? For whatever is
+ * Does a disc of `radius` at world (x, z) touch a reserved lot? For whatever is
  * planted AFTER the fabric (Scenery's pines and scrub): the rule that the
  * kit's shells already impose — what is built later asks the footprint of
  * what stands there (AGENTS, 0.2.4 rule 7). Always false under `?fabric=off`.
  */
 export function fabricBlocks(x: number, z: number, radius: number): boolean {
-  if (published.length === 0) return false
+  if (reservations.length === 0) return false
   if (!grid) {
     grid = new Map()
-    // Every box that stands: each lot, and its podium where it has one (D4-2).
+    // Every reserved box: each lot, and its podium where it has one (D4-2).
     const boxes: Pick<FabricLot, 'x' | 'z' | 'width' | 'depth' | 'yaw'>[] = []
-    for (const lot of published) {
+    for (const lot of reservations) {
       boxes.push(lot)
       const podium = fabricPodiumBox(lot)
       if (podium) boxes.push(podium)
@@ -135,4 +137,9 @@ export function fabricBlocks(x: number, z: number, radius: number): boolean {
 /** The plan the fabric built, in ring order per side and row. Empty until City has built it, and empty for good under `?fabric=off`. */
 export function getFabricLots(): readonly FabricLot[] {
   return published
+}
+
+/** Includes the junction's lots so drawing the next street or sign consumes the same dice. */
+export function getFabricReservations(): readonly FabricLot[] {
+  return reservations
 }

@@ -272,11 +272,17 @@ export interface SeasonReference {
 // 2026-12-14 · 0.5.0. Longer closed line, 47 station scenes, 74 sleeper arcs,
 // woodland, inn, bamboo, immutable props in sectors. Two cold loads in each
 // quality yielded identical fingerprints for all four seasons.
+// 2026-12-14 · Late Showa scenery. Against 8c89515, only the red tower,
+// TV relay, brick terminal, payphones and neighbourhood power lines
+// change. Two independent starts per quality agree across all seasons.
+// 2026-12-14 · 0.5.3. Tokyo adds one interchange, with openings in the
+// ground and the four local building groups (downtown, business, youth
+// and near row). All other groups still match the late Showa pass.
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '45467636', structural: '9ccfff6b' },
-  summer: { semantic: '5be8c7e9', structural: '7305cf6d' },
-  autumn: { semantic: 'a291aece', structural: 'f96332eb' },
-  winter: { semantic: '66fd848d', structural: '70551768' },
+  spring: { semantic: 'f86b1a29', structural: '1f0b3600' },
+  summer: { semantic: 'ea27942e', structural: '899975ce' },
+  autumn: { semantic: '0681a875', structural: '19e40b98' },
+  winter: { semantic: 'fd36252a', structural: 'd06bd84f' },
 }
 
 // ————————————————————————————————————————————————————————————————

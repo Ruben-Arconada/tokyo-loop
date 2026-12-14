@@ -359,9 +359,9 @@ export class AudioEngine {
     this.wetSend = this.ctx.createGain()
     this.wetSend.gain.value = 1
     this.roomWet = this.ctx.createGain()
-    this.roomWet.gain.value = 0.22
+    this.roomWet.gain.value = 0.22 - 0.12 * this.tunnelFactor
     this.tunnelWet = this.ctx.createGain()
-    this.tunnelWet.gain.value = 0
+    this.tunnelWet.gain.value = 0.62 * this.tunnelFactor
     this.wetSend.connect(this.roomWet)
     this.roomWet.connect(this.convolver)
     this.convolver.connect(this.master)
@@ -742,9 +742,17 @@ export class AudioEngine {
     // Two early reflections off the lining before the long diffuse tail.
     // A round trip across the 12 m bore is about 35 ms. The two paths
     // straddle it, returning a little of the steel but not the floor thud.
-    // Only joint impacts feed this graph. No extra sources or feedback.
+    // Feed the moving train after the PA duck, in addition to the joints.
+    // The exposed wheel band carries further down the tube than the motor
+    // under the floor. Keep the two existing delays, with no feedback.
     this.tunnelWalls = ctx.createGain()
     this.tunnelWalls.gain.value = this.tunnelFactor * TUNNEL_WALL_RETURN
+    const wheelReturn = ctx.createGain()
+    wheelReturn.gain.value = 3.2
+    this.noiseGain.connect(wheelReturn)
+    wheelReturn.connect(this.tunnelWalls)
+    this.bogieGain.connect(this.tunnelWalls)
+    this.motorGain.connect(this.tunnelWalls)
     const lining = ctx.createBiquadFilter()
     lining.type = 'bandpass'
     lining.frequency.value = 780
@@ -862,8 +870,12 @@ export class AudioEngine {
     this.bogieGain?.gain.setTargetAtTime(rumble * (1 + 0.33 * near), t, pass.active ? 0.06 : 0.15)
     // Brake rub shares the upper band and leaves the lower rumble intact.
     const rub = Math.max(0, brakeAmount - 0.5) * Math.max(0, 1 - 2 * speed01) * 2
-    this.noiseFilter?.frequency.setTargetAtTime((580 + 1270 * speed01 + 2290 * rub) * (1 + 0.54 * near), t, 0.09)
-    const scrape = (0.007 + 0.023 * speed01 + 0.065 * rub) * wheelLevel * pass.wheels
+    // The bore trades the airy top of the rail hiss for a low-mid
+    // rush that still reads on one speaker. Brake rub keeps its own level.
+    const steelHz = (580 + 1270 * speed01) * (1 - 0.34 * this.tunnelFactor)
+    this.noiseFilter?.frequency.setTargetAtTime((steelHz + 2290 * rub) * (1 + 0.54 * near), t, 0.09)
+    const steel = (0.007 + 0.023 * speed01) * (1 + 0.65 * this.tunnelFactor)
+    const scrape = (steel + 0.065 * rub) * wheelLevel * pass.wheels
     this.noiseGain?.gain.setTargetAtTime(scrape * (1 + 1.65 * near), t, pass.active ? 0.045 : 0.1)
 
     // At a fixed microphone the weather and street stay put as the train
@@ -1220,17 +1232,13 @@ export class AudioEngine {
    * the sky's voices are simply gone — the caller already zeroes rain/wind,
    * this handles what the tunnel ADDS.
    */
-  setTunnel(f01: number) {
+  setTunnel(cover: number) {
+    // At the mouth the cab is already flanked by both walls. The light
+    // takes another 34 m to fade, but only the last part of the resonance
+    // builds with depth. Ramps in seconds keep a slow entry just as clear.
+    const f01 = cover > 0 ? 0.8 + 0.2 * cover : 0
     this.tunnelFactor = f01
     if (!this.ctx || !this.roomWet || !this.tunnelWet) return
-    // A crossfade of ROOMS, not a louder send: pushing more level into the
-    // 1.7 s platform IR read as "wetter", never as "bigger". Both convolvers
-    // normalize, so these two numbers are directly comparable as loudness —
-    // 0.62 sits just above the 0.58 the old boosted send reached, and the
-    // BIGNESS comes from the tunnel IR being 2.8 s and dark rather than from
-    // level. The platform room keeps a floor so the fade never passes through
-    // bone-dry, which is what makes the portal crossing audible in both
-    // directions.
     const t = this.ctx.currentTime
     // The train can traverse the entire tunnel while iOS holds the
     // audio clock still. Only the latest room belongs at that instant.
@@ -1239,9 +1247,11 @@ export class AudioEngine {
       this.tunnelWet.gain.cancelScheduledValues(t)
       this.tunnelWalls.gain.cancelScheduledValues(t)
     }
-    this.roomWet.gain.setTargetAtTime(0.22 - 0.12 * f01, t, 0.4)
-    this.tunnelWet.gain.setTargetAtTime(0.62 * f01, t, 0.4)
-    this.tunnelWalls.gain.setTargetAtTime(TUNNEL_WALL_RETURN * f01, t, 0.1)
+    // Let the two rooms decay naturally. Only the early wall returns
+    // have to stop quickly after the cab clears the far portal.
+    this.roomWet.gain.setTargetAtTime(0.22 - 0.12 * f01, t, 0.095)
+    this.tunnelWet.gain.setTargetAtTime(0.62 * f01, t, 0.095)
+    this.tunnelWalls.gain.setTargetAtTime(TUNNEL_WALL_RETURN * f01, t, 0.045)
   }
 
   /**
@@ -1254,10 +1264,10 @@ export class AudioEngine {
   tunnelWhoosh(entering: boolean, speed01: number) {
     if (!this.ctx || !this.master || !this.noiseBuffer || !this.live) return
     // The pressure wave is felt by the train, never at the station it left.
-    if (this.listenerView === 'platform') return
+    if (this.listenerView === 'platform' || this.gamePaused || speed01 <= 0) return
     const ctx = this.ctx
     const t = ctx.currentTime + 0.01
-    const vol = (0.05 + 0.1 * speed01) * (entering ? 1 : 0.8)
+    const vol = (0.025 + 0.13 * speed01) * (entering ? 1 : 0.8) * (t < this.duckUntil ? 0.5 : 1)
     const src = ctx.createBufferSource()
     src.buffer = this.noiseBuffer
     src.playbackRate.value = 0.7
@@ -1268,7 +1278,8 @@ export class AudioEngine {
     lp.frequency.exponentialRampToValueAtTime(entering ? 500 : 1600, t + 0.3)
     const g = ctx.createGain()
     g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.09)
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.045)
+    g.gain.exponentialRampToValueAtTime(vol * 0.52, t + 0.15)
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34)
     src.connect(lp)
     lp.connect(g)

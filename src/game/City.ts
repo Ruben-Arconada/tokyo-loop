@@ -2,11 +2,14 @@ import * as THREE from 'three'
 import { quietJourneyBackdrop } from './quietJourneyLayout'
 import type { Track } from './Track'
 import { groundHeightAt, mountainRoadPath } from './Track'
+import { PAYPHONE, payphones } from './payphoneLayout'
+import { makePayphone } from './Payphone'
 import { PLATFORM_GEOM } from './platformGeom.ts'
 import { STATIONS, prevStationIndex, nextStationIndex, type ZoneTier } from '../data/stations'
 import { DEFAULT_WORLD_SEED, WORLD_SEED, worldStream } from './Rng'
 import { ShellClearance } from './stationShells'
 import { FUSHIMI_TORII } from './landmarkLayout'
+import { takoyakiNeon } from './takoyakiNeon'
 import { makeStationSignTexture, makeStationSignPlaceholderTexture, type StationSignOptions, makePlatformTileTexture, makeTactilePavingTexture, makeWindowGridTexture, applyProgressiveWindows, LOOP_LINE_COLOR } from './signage'
 import { registerPool, applySeasonToPool, type Season, type SeasonalPool } from './Seasons'
 import { tagGroup } from './worldHash'
@@ -15,8 +18,9 @@ import { SignUploadWindow, dwellFillOrder, signWanted, SignCatchUp, catchUpOrder
 import { perfMark } from './PerfLog'
 import { DRIVER_BOARD, LEGACY_FIXTURES, LEGACY_LAMP_ZS, NAME_BOARD, RETIRED_LEGACY_POOLS, STOPPED_EYE, VENDING, legacyPoolCounts, type StationKitPlanEntry } from './stationKitRecipe'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { junctionReserve } from './junctionLayout.ts'
 import { GFX } from './gfxFlags'
-import { platformFixtures } from './platformFixtures'
+import { canopyLighting, platformFixtures } from './platformFixtures'
 import { FACADE_STOPS_UNIFORM, FACADE_STOP_COUNT, FACADE_TOKYO_UNIFORM, FACADE_TRACK_UNIFORM, makeFacadeMaterial, bakeFacadeAttributes, setFacadeSeason } from './facadeShader'
 import { FABRIC, FABRIC_COAST, fabricCrossingT, tangentYaw, towerYaw, type FabricObstacle } from './cityFabricLayout.ts'
 import { buildCityFabric, type CityFabric } from './cityFabric'
@@ -169,7 +173,7 @@ export class City {
   private ledStripMat!: THREE.MeshStandardMaterial
   private signEntries: SignEntry[] = []
   /** The one stand-in all non-resident boards share (signResidency.ts). */
-  private readonly signPlaceholder = makeStationSignPlaceholderTexture()
+  private readonly signPlaceholder = makeStationSignPlaceholderTexture(GFX.showa)
   /** The target the resident set was last built around; −1 before the first. */
   private signTarget = -1
   private readonly signWindow = new SignUploadWindow()
@@ -232,7 +236,7 @@ export class City {
   private readonly shells: ShellClearance
   /** Blocks rolled and not built because a shell stands there, by semantic group (dev report). */
   readonly shellRefusals: Record<string, number> = {}
-  /** Every background tower as built — centre, size and turn — for the fabric to keep clear of (D2-2). */
+  /** Tower lots reserved for the fabric, including those subsequently cleared for the junction. */
   readonly towerFootprints: FabricObstacle[] = []
   /** Dev only (D4-3 audit): every tower built, with its station, flank, district and height. */
   private readonly towerFamilyLog: { station: number; side: number; district: string; x: number; z: number; h: number }[] = []
@@ -424,6 +428,7 @@ export class City {
     // Background buildings randomize per load — without this check, sooner or
     // later one squats on the mountain road's asphalt.
     const road = mountainRoadPath(this.track)
+    const reserved = junctionReserve(this.track)
     const roofline = GFX.mountainstops && GFX.stationKit ? yoshinoRoofline(this.track) : null
     const blocksRoad = (x: number, z: number, halfSize: number) => {
       const r = 6 + halfSize
@@ -498,7 +503,8 @@ export class City {
         // Half-DIAGONAL, not half-side: buildings get a random yaw below, so a
         // rotated corner reaches hypot(w,d)/2 — max(w,d)/2 let corners clip
         // the asphalt on rare seeds.
-        if (blocksRoad(pos.x, pos.z, Math.hypot(width, depth) / 2)) continue
+        const radius = Math.hypot(width, depth) / 2
+        if (blocksRoad(pos.x, pos.z, radius)) continue
         // Stand on the local ground: pinning the base to y=0 left buildings
         // half-swallowed by the hill (and floating a hair over the plain).
         dummy.position.set(pos.x, groundHeightAt(point.y, side * offset) + height / 2, pos.z)
@@ -512,7 +518,7 @@ export class City {
         // built: half-diagonal, as for the road, since the yaw is random. Its
         // shade die is still rolled exactly when the slot would have rolled
         // it, so every block after it is the block it was.
-        if (this.shells.propBlocked(pos.x, pos.z, Math.hypot(width, depth) / 2)) {
+        if (this.shells.propBlocked(pos.x, pos.z, radius)) {
           if (globalIdx < perTheme) this.rngCity()
           const group = `city-buildings-${visualStation.theme.district}`
           this.shellRefusals[group] = (this.shellRefusals[group] ?? 0) + 1
@@ -521,9 +527,12 @@ export class City {
         if (globalIdx < perTheme) {
           // Keep the shade die even where the high roof would interrupt the grove.
           const shade = 0.85 + this.rngCity() * 0.3
-          if (GFX.quietJourney && quietJourneyBackdrop(this.track, t, offset, Math.hypot(width, depth) / 2)) continue
-          group.instanced.setMatrixAt(globalIdx, dummy.matrix)
+          if (GFX.quietJourney && quietJourneyBackdrop(this.track, t, offset, radius)) continue
+          // Keep the original shade draw and footprint, so the rest of the city is dealt the same lots.
           this.towerFootprints.push({ x: pos.x, z: pos.z, w: width, d: depth, yaw: dummy.rotation.y })
+          const base = dummy.position.y - height / 2
+          if (reserved(pos.x, pos.z, radius, base, base + height)) continue
+          group.instanced.setMatrixAt(globalIdx, dummy.matrix)
           if (import.meta.env.DEV) this.towerFamilyLog.push({ station: s, side, district: visualStation.theme.district, x: pos.x, z: pos.z, h: height })
           tintColor.setHex(0xffffff).multiplyScalar(shade)
           group.instanced.setColorAt(globalIdx, tintColor)
@@ -654,13 +663,14 @@ export class City {
     })
     const lanterns = new THREE.InstancedMesh(lantern, this.lanternMat, rusticCount * 2)
 
-    // Modern: frosted-glass windbreak panels near the boarding edge and a
-    // cool LED strip under the canopy lip.
+    // Busy platforms: frosted glass by the boarding edge and fluorescent
+    // fixtures under the canopy lip. Keep the existing pool and anchors.
     const modernCount = N - rusticCount
     const glassMat = new THREE.MeshStandardMaterial({ color: 0xcfe2ee, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.38, depthWrite: false })
     const windbreaks = legacyPool('platform-windbreaks', () => new THREE.BoxGeometry(0.08, 1.5, 7), glassMat)
-    this.ledStripMat = new THREE.MeshStandardMaterial({ color: 0xdff2ff, emissive: 0xbfe8ff, emissiveIntensity: 0.1, roughness: 0.5 })
-    const ledStrips = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.06, PLATFORM_LEN - 6), this.ledStripMat, modernCount)
+    const lighting = canopyLighting(GFX.showa)
+    this.ledStripMat = lighting.material
+    const ledStrips = new THREE.InstancedMesh(lighting.geometry, this.ledStripMat, modernCount)
 
     // Every station: cross-beams tying the canopy to its columns, and small
     // hanging wayfinding boards under the canopy — the roof stops being an
@@ -750,6 +760,8 @@ export class City {
       rustic: { slab: 0xcbb896, roof: 0x5a4332, fascia: 0x3d2f24, column: 0x7a5b3a, bench: 0x8a6a42 },
       modern: { slab: 0xb9b3a4, roof: 0x2b3040, fascia: 0x1c2028, column: 0x4c5a4a, bench: 0x2f6b46 },
     }
+    const phoneStops = new Set(GFX.showa && GFX.stationKit ? payphones().map(p => p.index) : [])
+    const phone = phoneStops.size ? makePayphone() : null
     const tint = new THREE.Color()
 
     for (let s = 0; s < N; s++) {
@@ -920,6 +932,15 @@ export class City {
       signBack.position.set(frameX + side * 0.08, SIGN_Y, 10)
       signBack.rotation.y = faceTrackYRot + Math.PI
       boards.add(signBack)
+      // Share the boards' fog culling. Both the pedestal and its header
+      // fall inside the existing sphere enclosing the two platform signs.
+      if (shell && phone && phoneStops.has(s)) {
+        const stand = tagGroup(phone.clone(), 'platform-payphones')
+        stand.name = 'payphone-' + station.placeId
+        stand.position.set(sx(PAYPHONE.x), PLATFORM_TOP, PAYPHONE.z)
+        stand.rotation.y = faceTrackYRot - side * PAYPHONE.tilt
+        boards.add(stand)
+      }
       // The fingerprint reads a plain mesh's matrixWorld through its parent's
       // without walking further up, and it can run straight after this
       // constructor, before any render has refreshed the tree.
@@ -1035,7 +1056,7 @@ export class City {
   }
 
   private paintSign(entry: SignEntry): THREE.CanvasTexture {
-    const tex = makeStationSignTexture(entry.paint)
+    const tex = makeStationSignTexture(entry.paint, GFX.showa)
     // Once on the GPU the 1.5 MiB canvas has nothing left to do: hand three
     // the 64×24 stand-in as the image instead. restoreSignImages repaints
     // these boards before the first frame after a context loss.
@@ -1097,32 +1118,29 @@ export class City {
     stationGroup.add(group)
     switch (id) {
       case 'tokyo': {
-        // Set fully to one side of the line — centered on local x=0 it sat
-        // straight across the rails.
-        const facadeGeo = new THREE.BoxGeometry(46, 16, 12)
+        // Nagoya now occupies the original Tokyo site. Keep its fictional
+        // red-brick terminal, with the low octagonal roofs of the period.
+        const height = GFX.showa ? 2 * TOKYO_FLOOR_H : 16
+        const facadeGeo = new THREE.BoxGeometry(46, height, 12)
         let facadeMat: THREE.MeshStandardMaterial
         if (GFX.facadeLegacy) facadeMat = new THREE.MeshStandardMaterial({ color: 0x7a3b2e, roughness: 0.8 })
         else {
-          // Brick in courses, stone bands, three tall storeys of windows (EDI-02).
           bakeFacadeAttributes(facadeGeo, 101)
           facadeMat = makeFacadeMaterial({ palette: LANDMARK_PALETTES.tokyo, glass: 0x3a4250, mode: 'brick', baked: true, archetype: 1, floorH: TOKYO_FLOOR_H })
         }
         const facade = new THREE.Mesh(facadeGeo, facadeMat)
-        facade.position.set(40, 8, -55)
+        facade.position.set(40, height / 2, -55)
         facade.rotation.y = 0.15
         group.add(facade)
-        // Two domes, not three: the real Marunouchi building has its pair at
-        // the north and south wings, and a centre dome was the one detail
-        // Haruto would not let the brick facade inherit (C9, ítem 16). No
-        // dice are drawn here, so nothing downstream of the city stream moves;
-        // `station-landmarks` loses exactly one mesh.
+        const cap = GFX.showa
+          ? new THREE.CylinderGeometry(1.7, 4.65, 1.8, 8)
+          : new THREE.SphereGeometry(4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)
+        const slate = new THREE.MeshStandardMaterial({ color: GFX.showa ? 0x3d4748 : 0x4a2a20 })
         for (const dx of [-18, 18]) {
-          const dome = new THREE.Mesh(
-            new THREE.SphereGeometry(4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-            new THREE.MeshStandardMaterial({ color: 0x4a2a20 }),
-          )
-          dome.position.set(40 + dx, 16, -55 - dx * 0.15)
-          group.add(dome)
+          const roof = new THREE.Mesh(cap, slate)
+          roof.position.set(40 + dx, height + (GFX.showa ? .9 : 0), -55 - dx * 0.15)
+          if (GFX.showa) roof.rotation.y = facade.rotation.y + Math.PI / 8
+          group.add(roof)
         }
         break
       }
@@ -1262,7 +1280,7 @@ export class City {
       }
       case 'dotonbori': {
         const screenGeo = new THREE.PlaneGeometry(20, 12)
-        const screenMat = new THREE.ShaderMaterial({
+        const screenMat = GFX.showa ? takoyakiNeon() : new THREE.ShaderMaterial({
           uniforms: { uTime: { value: 0 } },
           vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
           fragmentShader: `
@@ -1307,9 +1325,9 @@ export class City {
     }
     // Vending machines hum with light around the clock, brighter after dark.
     this.vendingMat.emissiveIntensity = 0.15 + nightFactor * 0.75
-    // Paper lanterns warm up with the night; LED strips stay coolly lit.
+    // Keep the enamel and sockets legible when the tubes come on.
     this.lanternMat.emissiveIntensity = nightFactor * 1.8
-    this.ledStripMat.emissiveIntensity = 0.1 + nightFactor * 1.4
+    this.ledStripMat.emissiveIntensity = 0.1 + nightFactor * (GFX.showa ? 1.1 : 1.4)
     for (const mat of this.nightGlowMaterials) {
       mat.emissiveIntensity = nightFactor * 0.9
     }

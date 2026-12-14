@@ -76,10 +76,16 @@ export class PassingMix {
     let wheels = 0
     for (let i = 0; i < bogies.length; i++) wheels += lobe(nose + bogies[i], cab ? 1.2 : 2.6)
     const drive = Math.sqrt(lobe(centre, 32))
-    this.motor = level * drive * (0.109 + 0.029 * radial)
-    this.body = level * (0.21 * broadside + 0.54 * pressure + 0.17 * wake + 0.23 * wheels)
-    this.air = level * (0.077 * broadside + rate * (0.33 * pressure + 0.075 * wake) + 0.215 * wheels)
-    this.brightness = (490 + 460 * broadside + 770 * wheels + 460 * pressure) * this.pitch
+    // Recognisable sequence even on a phone speaker: a close pressure
+    // slap, six separate sets of wheels, then air spilling off the tail.
+    // Keep the distant motor subdued and the near effect mostly low-mid.
+    // The exterior has no windscreen treble cut. Reserve peak headroom
+    // when the orbit puts the closest bogie hard to one side.
+    const near = cab ? level : level * (1 - 0.18 * broadside)
+    this.motor = near * drive * (0.109 + 0.029 * radial) * (1 + 0.36 * broadside)
+    this.body = near * (0.29 * broadside + 1.36 * pressure + 0.47 * wake + 0.37 * wheels)
+    this.air = near * (0.102 * broadside + rate * (0.72 * pressure + 0.18 * wake) + 0.335 * wheels)
+    this.brightness = (490 + 460 * broadside + 770 * wheels + 690 * pressure) * this.pitch
   }
 }
 
@@ -150,7 +156,7 @@ export class PassingTrain {
     // Leave room for consonants but keep the pressure in the low band.
     const upper = duck ? 0.7 : 1
     this.motor.gain.setTargetAtTime(m.motor * upper, t, 0.045)
-    this.body.gain.setTargetAtTime(m.body, t, 0.021)
+    this.body.gain.setTargetAtTime(m.body, t, 0.014)
     this.air.gain.setTargetAtTime(m.air * upper, t, 0.014)
     this.tone.frequency.setTargetAtTime(m.brightness, t, 0.012)
     if (duck !== this.ducked) {

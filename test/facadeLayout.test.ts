@@ -88,7 +88,8 @@ test('las plantas son iguales y la última acaba en la cornisa, a cualquier altu
   assert.equal(storeysFor(1), 1, 'a stub still has one storey')
 })
 
-test('Tokio: tres plantas de ladrillo en 16 u', () => {
+test('la terminal de ladrillo tiene dos plantas en los 80 y tres en el modelo antiguo', () => {
+  assert.equal(storeysFor(2 * TOKYO_FLOOR_H, TOKYO_FLOOR_H), 2)
   assert.equal(storeysFor(16, TOKYO_FLOOR_H), 3)
 })
 

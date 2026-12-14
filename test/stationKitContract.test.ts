@@ -34,6 +34,8 @@ import {
 } from '../src/game/stationKitRecipe.ts'
 import { STATION_KIT_SUBSTRATES } from '../src/game/stationKitSubstrate.ts'
 import { parseGfxFlags } from '../src/game/gfxFlags.ts'
+import { PAYPHONE, payphones } from '../src/game/payphoneLayout.ts'
+import { NAGOYA, SHOPS } from '../src/game/nagoyaLayout.ts'
 import { PLATFORM_GEOM } from '../src/game/platformGeom.ts'
 import {
   CCTV_EYE,
@@ -57,6 +59,7 @@ import {
   inWindscreen,
   driverBoardPoints,
   isPaint,
+  pieceAabb,
   lodCost,
   checkGalibo,
   checkOverhang,
@@ -121,6 +124,39 @@ test('las 47 estaciones tienen arte, y la familia sale del distrito', () => {
   assert.equal(Object.keys(STATION_ART).length, STATIONS.length)
   const authored = STATIONS.filter((s) => STATION_ART[s.id].shell === 'authored').map((s) => s.id)
   assert.deepEqual(authored, ['susukino', 'nishiki', 'nara'])
+})
+
+test('los teléfonos del andén dejan libres puertas, señales, comercios y cámaras', () => {
+  const { top } = PLATFORM_GEOM
+  const { x, z, height, radius } = PAYPHONE
+  const stand = new KitRecorder()
+  stand.box([x, top + height / 2, z], [2 * radius, height, 2 * radius], 0, { rest: 'slab' })
+  const stops = payphones()
+  assert.equal(stops.length, 15)
+  assert.deepEqual(new Set(stops.map(s => STATIONS[s.index].doorSide)), new Set(['left', 'right']))
+  for (const { index, boxes: [site], avoidOnExit } of stops) {
+    const entry = plan[index]!
+    const params = paramsFor(entry)
+    const station = STATIONS[index].placeId
+    assert.ok(avoidOnExit)
+    const reserve = pieceAabb(stand.pieces[0])
+    for (const corner of ['min', 'max'] as const) {
+      assert.ok(site[corner].every((v, i) => Math.abs(v - reserve[corner][i]) < 1e-6))
+    }
+    assert.deepEqual(checkSupports(stand.pieces, params.ground), [])
+    const { lod0, lod1 } = recordStation(entry.recipe, params, { kind: entry.kind, boardingMarks: true })
+    const scene = lod0.concat(stand.pieces)
+    assert.deepEqual(checkDoorLanes(scene), [], station)
+    assert.deepEqual(checkCctv(scene), [], station)
+    assert.deepEqual(checkGalibo(scene), [], station)
+    assert.deepEqual(checkDriverBoard(scene), [], station)
+    assert.deepEqual(checkFixtures(scene, params), [], station)
+    const neighbours = lod0.concat(lod1).filter(p => !isPaint(p)).map(pieceAabb)
+    if (index === NAGOYA) neighbours.push(...SHOPS.map(s => s.bounds))
+    for (const box of neighbours) {
+      assert.ok(site.min.some((v, i) => v >= box.max[i] || site.max[i] <= box.min[i]), station)
+    }
+  }
 })
 
 test('terminal: 12 estaciones y 3 subvariantes; market: 11 de kit y 3 subvariantes', () => {

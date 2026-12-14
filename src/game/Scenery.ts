@@ -11,6 +11,8 @@ import { SakuraCanopyCloud, PetalCarpet, makeLumpySphereGeometry, type CarpetSpo
 import { worldStream, mulberry32 } from './Rng'
 import { streetCableRoute, utilityPoles, enforcePoleClearance, platformStops, poleClearanceReport, POLE_CLEARANCE } from './poleLayout'
 import { tagGroup } from './worldHash'
+import { GeometryBatch } from './ArtKit'
+import { addStreetWireRun, streetWireRuns } from './streetWires'
 import { GFX } from './gfxFlags'
 import { makeFuji } from './fuji.ts'
 import { buildStopDiamonds } from './stopDiamond.ts'
@@ -26,7 +28,7 @@ import { fabricBlocks } from './cityFabricTypes'
 import { drawDistance } from './drawDistance'
 import { PLATFORM_GEOM } from './platformGeom.ts'
 import { makeFacadeMaterial, setFacadeAllBoards, setFacadeBoards } from './facadeShader'
-import { HOUSE_ROWS, loudBehindBoard } from './cityFabricLayout.ts'
+import { HOUSE_ROWS, ICON_TOWER, loudBehindBoard, towerLeg } from './cityFabricLayout.ts'
 import { SKYLINE_PALETTE, LEGACY_SKYLINE_EMISSIVE } from './facadeLayout.ts'
 import { timeBuild } from './buildTimes.ts'
 import { LEGACY_PEAKS_MAX, makeRidgeGeometry, rangeInstances, FUJI, RIDGE_TEX_ROWS, RidgePainter, type RidgeFootprint } from './ridgeLayout.ts'
@@ -343,7 +345,7 @@ interface CrossingLights {
 
 /**
  * Everything that says "Japan" beyond the platforms themselves: horizon
- * landmarks (Fuji, Tokyo Tower, Skytree), sakura and pines, shitamachi house
+ * landmarks (Fuji, the port tower and TV relay), sakura and pines, shitamachi house
  * rows, utility poles with sagging wires, vertical neon signs, level
  * crossings, and drifting clouds. All heavy repetition is instanced; the
  * only per-frame CPU work is a handful of material color/intensity updates.
@@ -356,8 +358,8 @@ export class Scenery {
   private fujiBodyMat!: THREE.MeshBasicMaterial
   private fujiSnowMat!: THREE.MeshBasicMaterial
   private towerGlowMat!: THREE.MeshStandardMaterial
-  private skytreeMat!: THREE.MeshStandardMaterial
-  private skytreeGlowMat!: THREE.MeshStandardMaterial
+  private relaySteelMat!: THREE.MeshStandardMaterial
+  private relaySignalMat!: THREE.MeshStandardMaterial
   private neonMats: THREE.MeshStandardMaterial[] = []
   private houseWindowMat!: THREE.MeshStandardMaterial
   private skylineMat!: THREE.MeshStandardMaterial
@@ -452,7 +454,7 @@ export class Scenery {
     this.track = track
     this.shells = shells
     this.buildHorizonLandmarks()
-    this.buildRainbowBridge()
+    this.buildHarbourBridge()
     this.buildMountainRoad() // FIRST among the randomized builders: skyline ring, houses and vegetation all keep off the asphalt
     this.buildSkylineRing()
     // The far range and the groves are timed for the PerfLog header (buildTimes.ts), in every build.
@@ -514,12 +516,8 @@ export class Scenery {
     this.petalCarpet.build(this.scene, this.carpetSpots, this.track)
   }
 
-  /**
-   * The great bay suspension bridge (outward from Enoshima): two white
-   * towers, a deck and main cables — with a soft rainbow illumination after
-   * dark, in the family of Japan's big crossings. The coast's own landmark.
-   */
-  private buildRainbowBridge() {
+  /** Naha's fictional harbour crossing, at the original Enoshima site. */
+  private buildHarbourBridge() {
     // 620 → 950: with the coast in (shoreline ~95 out), both ends of the
     // span fade out over open water instead of hanging over sand.
     const base = this.outwardFrom('enoshima', 950)
@@ -529,8 +527,11 @@ export class Scenery {
     // Face the bridge roughly along the shoreline (perpendicular to outward).
     g.rotation.y = Math.atan2(base.x, base.z) + Math.PI / 2
 
-    const towerMat = new THREE.MeshStandardMaterial({ color: 0xe8ecf0, roughness: 0.5, fog: false })
-    this.bridgeGlowMat = new THREE.MeshStandardMaterial({ color: 0xdfe6ee, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.5, fog: false })
+    const towerMat = new THREE.MeshStandardMaterial({ color: GFX.showa ? 0xb9c4b8 : 0xe8ecf0, roughness: 0.5, fog: false })
+    this.bridgeGlowMat = new THREE.MeshStandardMaterial({
+      color: GFX.showa ? 0x879895 : 0xdfe6ee, emissive: GFX.showa ? 0xffae57 : 0xffffff,
+      emissiveIntensity: 0, roughness: 0.5, fog: false,
+    })
     const span = 460
     const towerH = 120
     for (const tx of [-span / 2, span / 2]) {
@@ -899,59 +900,80 @@ export class Scenery {
     // Landmark materials ignore fog — real towers pierce the haze and stay
     // visible as icons; update() fakes atmospheric fading by day instead.
     this.towerGlowMat = new THREE.MeshStandardMaterial({ color: 0xd8442a, emissive: 0xff5514, emissiveIntensity: 0, roughness: 0.6, fog: false })
-    const towerBase = this.outwardFrom('kobe', -420)
+    const towerBase = this.outwardFrom(ICON_TOWER.station, ICON_TOWER.outward)
     const tower = new THREE.Group()
     tower.position.copy(towerBase)
     // The rolling relief moves ±11.5 at this distance — a flat-earth −0.58
     // left the feet floating or drowned depending on the seed's noise
     // (grounding audit, 2026-07-30). Read the actual terrain and sink in.
     tower.position.y = BASE_GROUND_Y + terrainRelief(towerBase.x, towerBase.z, 420) - 1.6
-    const legSpread = 42
+    // The feet splay out. Inclining them the other way left all four
+    // shoulders outside the shaft, visible through the gaps at sunset.
+    const legGeo = new THREE.CylinderGeometry(2.2, 4.5, 120, 6)
     for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 4.5, 120, 6), this.towerGlowMat)
-      leg.position.set(lx * legSpread * 0.5, 60, lz * legSpread * 0.5)
-      leg.rotation.z = -lx * 0.16
-      leg.rotation.x = lz * 0.16
+      const leg = new THREE.Mesh(legGeo, this.towerGlowMat)
+      if (GFX.showa) {
+        const { bottom, top } = towerLeg(lx, lz)
+        const axis = new THREE.Vector3().subVectors(top, bottom)
+        leg.scale.y = axis.length() / legGeo.parameters.height
+        leg.position.lerpVectors(bottom, top, .5)
+        leg.quaternion.setFromUnitVectors(leg.up, axis.normalize())
+      } else {
+        leg.position.set(lx * 21, 60, lz * 21)
+        leg.rotation.z = -lx * .16
+        leg.rotation.x = lz * .16
+      }
       tower.add(leg)
     }
     const mid = new THREE.Mesh(new THREE.CylinderGeometry(10, 26, 130, 8), this.towerGlowMat)
     mid.position.y = 175
     tower.add(mid)
-    const deck = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, 12, 10), new THREE.MeshStandardMaterial({ color: 0xf2f0e8, roughness: 0.5 }))
-    deck.position.y = 122
+    // A projecting gallery uses the same visibility as the shaft.
+    const galleryRadius = GFX.showa ? ICON_TOWER.galleryRadius : 16
+    const deck = new THREE.Mesh(
+      new THREE.CylinderGeometry(galleryRadius, galleryRadius, ICON_TOWER.galleryHeight, 10),
+      new THREE.MeshStandardMaterial({ color: 0xf2f0e8, roughness: 0.5, fog: !GFX.showa }),
+    )
+    deck.position.y = ICON_TOWER.galleryY
     tower.add(deck)
     const spire = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 6, 90, 6), this.towerGlowMat)
     spire.position.y = 285
     tower.add(spire)
     this.scene.add(tagGroup(tower, 'kobe-tower'))
 
-    // ——— A Skytree-like broadcast spire beyond the northeast rim: slender lattice, cool white at night.
-    this.skytreeMat = new THREE.MeshStandardMaterial({ color: 0xb8c4cc, roughness: 0.45, metalness: 0.3, fog: false })
-    this.skytreeGlowMat = new THREE.MeshStandardMaterial({ color: 0xb8c4cc, emissive: 0x9fd8ff, emissiveIntensity: 0, roughness: 0.45, fog: false })
+    // ——— A TV relay with one service platform and a banded aerial. The
+    // single pale shaft distinguishes it from Kobe's four-legged red tower.
+    this.relaySteelMat = new THREE.MeshStandardMaterial({ color: RELAY_STEEL, roughness: 0.45, metalness: 0.3, fog: false })
+    this.relaySignalMat = new THREE.MeshStandardMaterial({
+      color: GFX.showa ? RELAY_RED : RELAY_STEEL, emissive: GFX.showa ? 0xff451e : 0x9fd8ff,
+      emissiveIntensity: 0, roughness: 0.45, fog: false,
+    })
     // Biased toward -z (game east), rising far behind the old-town rooftops.
-    const skytreeBase = this.outwardFrom('kanazawa', 950).add(new THREE.Vector3(-300, 0, -700))
-    const skytree = new THREE.Group()
-    skytree.position.copy(skytreeBase)
+    const relay = new THREE.Group()
+    relay.position.copy(this.outwardFrom('kanazawa', 950)).add(new THREE.Vector3(-300, 0, -700))
     // Same story as the port tower: out here the relief swings the full ±14.
     // (600 = far enough that the relief ramp is saturated, like the ground
     // plane's own vertices at this distance.)
-    skytree.position.y = BASE_GROUND_Y + terrainRelief(skytreeBase.x, skytreeBase.z, 600) - 2
-    const st1 = new THREE.Mesh(new THREE.CylinderGeometry(9, 22, 260, 8), this.skytreeGlowMat)
-    st1.position.y = 130
-    skytree.add(st1)
-    const deck1 = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 10, 10), this.skytreeMat)
-    deck1.position.y = 235
-    skytree.add(deck1)
-    const st2 = new THREE.Mesh(new THREE.CylinderGeometry(5, 9, 110, 8), this.skytreeGlowMat)
-    st2.position.y = 315
-    skytree.add(st2)
-    const deck2 = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 8, 10), this.skytreeMat)
-    deck2.position.y = 355
-    skytree.add(deck2)
-    const stSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 3, 90, 6), this.skytreeGlowMat)
-    stSpire.position.y = 415
-    skytree.add(stSpire)
-    this.scene.add(tagGroup(skytree, 'kanazawa-spire'))
+    relay.position.y = BASE_GROUND_Y + terrainRelief(relay.position.x, relay.position.z, 600) - 2
+    const section = (bottom: number, top: number, rBottom: number, rTop: number, sides: number, mat: THREE.Material) => {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBottom, top - bottom, sides), mat)
+      mesh.position.y = (bottom + top) / 2
+      relay.add(mesh)
+    }
+    if (GFX.showa) {
+      section(0, 172, 14, 7, 8, this.relaySteelMat)
+      section(172, 184, 12, 17, 10, this.relaySteelMat)
+      section(184, 224, 6, 5, 8, this.relaySignalMat)
+      section(224, 264, 5, 4, 10, this.relaySteelMat)
+      section(264, 304, 4, 2, 6, this.relaySignalMat)
+    } else {
+      section(0, 260, 22, 9, 8, this.relaySignalMat)
+      section(230, 240, 15, 15, 10, this.relaySteelMat)
+      section(260, 370, 9, 5, 8, this.relaySignalMat)
+      section(351, 359, 9, 9, 10, this.relaySteelMat)
+      section(370, 460, 3, 0.8, 6, this.relaySignalMat)
+    }
+    this.scene.add(tagGroup(relay, 'kanazawa-spire'))
   }
 
   private buildVegetation() {
@@ -1843,7 +1865,8 @@ export class Scenery {
     // the displaced poles): see stationShells.ts.
     const stops = GFX.poleClearance ? platformStops(this.track) : []
     const shells = GFX.poleClearance ? this.shells : undefined
-    const layout = utilityPoles(this.track, stops, GFX.poleClearance ? this.occupiedQuery() : undefined, shells)
+    const occupied = GFX.poleClearance ? this.occupiedQuery() : undefined
+    const layout = utilityPoles(this.track, stops, occupied, shells)
     if (GFX.poleClearance) {
       streetCableRoute(layout, t => GFX.quietJourney && quietJourneyReserved(this.track, t, 9, 22))
       const report = poleClearanceReport('utility', this.track, layout, stops, shells)
@@ -1899,7 +1922,7 @@ export class Scenery {
     arms.instanceMatrix.needsUpdate = true
     this.scene.add(tagGroup(poles, 'utility-poles'), tagGroup(arms, 'utility-arms'))
 
-    // Sagging wires: 4 spans-per-pair polyline points, two parallel wires.
+    // The existing pair runs through every district, even outside the short local feeders.
     const wirePts: number[] = []
     const SEGS = 5
     for (let i = 0; i < count; i++) {
@@ -1918,6 +1941,18 @@ export class Scenery {
             THREE.MathUtils.lerp(a.x, b.x, f1), THREE.MathUtils.lerp(a.y, b.y, f1) - sag1 + dy, THREE.MathUtils.lerp(a.z, b.z, f1),
           )
         }
+      }
+    }
+    if (GFX.showa && occupied) {
+      const batch = new GeometryBatch({ finish: 'baked' })
+      const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84 })
+      for (const run of streetWireRuns(this.track, layout, occupied, shells)) {
+        addStreetWireRun(batch, this.track, layout, run, tops, wirePts)
+        const geo = batch.finish()!
+        const fittings = new THREE.Mesh(geo, metal)
+        this.scene.add(tagGroup(fittings, 'utility-fittings'))
+        const bounds = geo.boundingSphere!
+        drawDistance.add(fittings, bounds.center, bounds.radius)
       }
     }
     const wireGeo = new THREE.BufferGeometry()
@@ -3654,17 +3689,19 @@ export class Scenery {
     // Landmark illumination fades in with dusk; by day their base color leans
     // toward the horizon so the fog-free materials still feel distant.
     this.towerGlowMat.emissiveIntensity = night * 0.85
-    this.skytreeGlowMat.emissiveIntensity = night * 1.1
     this.towerGlowMat.color.copy(TOWER_RED).lerp(horizon, (1 - night) * 0.45)
-    this.skytreeMat.color.copy(SKYTREE_STEEL).lerp(horizon, (1 - night) * 0.5)
-    this.skytreeGlowMat.color.copy(this.skytreeMat.color)
-    // Skytree alternates its two real lighting styles through the night:
-    // "Iki" ice blue and "Miyabi" purple, on a slow crossfade.
-    const miyabi = 0.5 + 0.5 * Math.sin(this.time * 0.045)
-    this.skytreeGlowMat.emissive.copy(SKYTREE_IKI).lerp(SKYTREE_MIYABI, miyabi)
-    // Rainbow Bridge: soft spectrum sweep along the deck after dark.
-    this.bridgeGlowMat.emissiveIntensity = night * 0.55
-    this.bridgeGlowMat.emissive.setHSL((this.time * 0.012) % 1, 0.55, 0.6)
+    this.relaySteelMat.color.copy(RELAY_STEEL).lerp(horizon, (1 - night) * 0.5)
+    this.relaySignalMat.emissiveIntensity = night * (GFX.showa ? 0.55 : 1.1)
+    this.bridgeGlowMat.emissiveIntensity = night * (GFX.showa ? 0.34 : 0.55)
+    if (GFX.showa) {
+      this.relaySignalMat.color.copy(RELAY_RED).lerp(horizon, (1 - night) * 0.32)
+    } else {
+      // Legacy comparison only: Skytree's two hues and the rainbow deck.
+      this.relaySignalMat.color.copy(this.relaySteelMat.color)
+      const miyabi = 0.5 + 0.5 * Math.sin(this.time * 0.045)
+      this.relaySignalMat.emissive.copy(SKYTREE_IKI).lerp(SKYTREE_MIYABI, miyabi)
+      this.bridgeGlowMat.emissive.setHSL((this.time * 0.012) % 1, 0.55, 0.6)
+    }
     // The main cables are an unlit line: at a constant pale grey they stayed
     // full white all night, fog-free, and from across the ring — where the
     // towers and the deck sink below the skyline — they hung alone in the
@@ -3845,8 +3882,9 @@ const UP = new THREE.Vector3(0, 1, 0)
 const FUJI_TINT = new THREE.Color(0x3d4a63)
 const SNOW_TINT = new THREE.Color(0xeef2f8)
 const TOWER_RED = new THREE.Color(0xd8442a)
-const SKYTREE_STEEL = new THREE.Color(0xb8c4cc)
-/** The Rainbow Bridge's main cables (unlit LineBasicMaterial), and the same as a scratch-free Color for update(). */
+const RELAY_STEEL = new THREE.Color(GFX.showa ? 0xe5e2d4 : 0xb8c4cc)
+const RELAY_RED = new THREE.Color(0xc03c27)
+/** The harbour bridge's main cables and a scratch-free Color for update(). */
 const BRIDGE_CABLE = 0xcdd6e0
 const BRIDGE_CABLE_COLOR = new THREE.Color(BRIDGE_CABLE)
 const SKYTREE_IKI = new THREE.Color(0x9fd8ff)
