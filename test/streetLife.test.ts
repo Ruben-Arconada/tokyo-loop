@@ -55,7 +55,9 @@ const here = dirname(fileURLToPath(import.meta.url))
 /** The nearest a quiet zone's path comes to the line: the nearer fence, a body behind it. */
 const QUIET_PATH_MIN = Math.min(CORRIDOR.fence.right, -CORRIDOR.fence.left) + STREET_QUIET.pathBehindFence - STREET.laneJitter * STREET_QUIET.pathJitter - 1e-4
 const SOURCE = readFileSync(join(here, '..', 'src', 'game', 'streetLife.ts'), 'utf8')
-const track = new Track()
+// The road, wall and pedestrian surveys stay at grade below the railway.
+const railway = new Track()
+const track = new Track(railway)
 const L = track.getLength()
 const markers = STATIONS.map((_, s) => track.markerFor(s).tFraction)
 
@@ -70,9 +72,9 @@ function approachBoards(): { x: number; y: number; z: number; w: number }[] {
     for (const d of [500, 250, 100]) {
       if (d > gap - 70) continue
       const t = markers[s] - d / L
-      if (track.trenchDepthAt(t) > 0.5) continue
-      track.pointAt(t, p)
-      track.tangentAt(t, tg)
+      if (railway.trenchDepthAt(t) > 0.5) continue
+      railway.pointAt(t, p)
+      railway.tangentAt(t, tg)
       const l = Math.hypot(tg.x, tg.z)
       out.push({ x: p.x, y: p.z, z: tg.x / l, w: tg.z / l })
     }
@@ -322,6 +324,20 @@ test('D5-4 [acabado] dos aparcamientos contiguos: la junta entre ellos es el cen
   assert.ok(curb > 100, `${curb} plazas en el bordillo`)
 })
 
+test('Tokio: la acera comparte el trazado horizontal y conserva su cota bajo el viaducto', () => {
+  const tokyo = STATIONS.findIndex(s => s.placeId === 'tokyo')
+  const middle = (markers[tokyo] + markers[tokyo + 1]) / 2
+  for (const d of [-100, 0, 100]) {
+    const t = middle + d / L
+    const rail = railway.pointAt(t), street = track.pointAt(t)
+    assert.equal(street.x, rail.x)
+    assert.equal(street.z, rail.z)
+    assert.equal(street.y, 0)
+    assert.equal(track.gradeYAt(t), 0)
+    assert.ok(rail.y > street.y + 3)
+  }
+})
+
 test('D5-4 el suelo de la calle es el que pinta el terreno: sin mineral con ?groundtone=off y en trinchera, ninguno con ?parcels=off, y las paradas urbanas con ?lots', () => {
   // TWIN of nearRow.ts' mineralAt (nearRowLife): the same three conditions.
   const NEAR_ROW = readFileSync(join(here, '..', 'src', 'game', 'nearRow.ts'), 'utf8')
@@ -333,7 +349,8 @@ test('D5-4 el suelo de la calle es el que pinta el terreno: sin mineral con ?gro
   assert.match(SOURCE, /if \(!flags\.parcels\) return undefined/)
   // Game hands it GFX itself, as the cars get it.
   const GAME = readFileSync(join(here, '..', 'src', 'game', 'Game.ts'), 'utf8')
-  assert.match(GAME, /ground: streetGroundSampler\(this\.track, \(t\) => this\.ambience\.sample\(t\)\.groundMineral\.w, GFX\)/)
+  assert.match(GAME, /planStreetSpots\(\s*this\.streetTrack,/)
+  assert.match(GAME, /ground: streetGroundSampler\(this\.streetTrack, \(t\) => this\.ambience\.sample\(t\)\.groundMineral\.w, GFX\)/)
   assert.match(GAME, /lotMarks: GFX\.lots5/)
   assert.ok(!/paved:/.test(GAME), 'no queda el muestreador viejo')
   // ?parcels=off: nothing painted, nothing to ask.

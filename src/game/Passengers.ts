@@ -5,6 +5,7 @@ import { PLATFORM_GEOM } from './City'
 import { STAFF_POSE, STAFF_STAND, departedSituation, staffFrame, targetSituation, type StaffSituation } from './staffRitual.ts'
 import { DOOR_ZS, TREAD_INSET, TREAD_OVERLAP } from './TrainConsist'
 import { stopPassages, type DoorPassage, type StoppedTrain } from './thresholdWalk.ts'
+import { JunctionCrowd } from './JunctionCrowd.ts'
 import { HybridPassengers021, type HybridPassengerReport } from './HybridPassengers021'
 import { PASSENGER_UMBRELLAS } from './passengerWardrobe'
 import { RestockLedger } from './platformRestock'
@@ -1423,6 +1424,7 @@ export class Passengers {
   private neighbourCount = 0
   private readonly streetOn: boolean
   private street: StreetLife | null = null
+  private readonly junctionCrowd?: JunctionCrowd
   /** What of aOffset, aData and aMisc goes up next (UploadRanges): the blocks written since the last upload. */
   private offsetUp!: UploadRanges
   private dataUp!: UploadRanges
@@ -1821,6 +1823,11 @@ export class Passengers {
     shadows.frustumCulled = false
     shadows.userData.dynamic = true
     scene.add(shadows)
+
+    if (street && GFX.streetLife && GFX.npcLife && GFX.junction) {
+      this.junctionCrowd = new JunctionCrowd(track, sprites, MODE_WALK)
+      sprites.add(this.junctionCrowd.mesh)
+    }
 
     this.refreshAmbient()
   }
@@ -3346,6 +3353,7 @@ export class Passengers {
     }
 
     this.updateStreet(dt, nightFactor, ctx)
+    this.junctionCrowd?.update(this.uniforms.uTime.value, this.hour, this.eye, this.frustum)
 
     if (this.walkers.length === 0) {
       this.updateHybrid(dt)

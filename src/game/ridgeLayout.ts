@@ -29,8 +29,15 @@ import { BASE_GROUND_Y, terrainRelief, trenchPortalOffset, type Track } from './
 
 /** Mount Fuji as Scenery builds it (buildHorizonLandmarks): fog-free lathe, base sunk under the plain. */
 export const FUJI = Object.freeze({ x: -3650, z: 2600, baseY: -60, h: 780, r: 1750 })
-/** Fuji's lathe profile: radius at height fraction h01 (Scenery's fujiProfile). */
-export const fujiRadiusAt = (h01: number) => Math.max(0.001, Math.pow(1 - h01, 1.45)) * FUJI.r
+// Keep the exact footprint used by ridge placement. Above the plain the
+// flank gradually steepens, ending in the broad lip of a summit crater.
+const plainHeight = -FUJI.baseY / FUJI.h
+const plainRadius = FUJI.r * (1 - plainHeight) ** 1.45
+export function fujiRadiusAt(h01: number) {
+  if (h01 <= plainHeight) return FUJI.r * (1 - h01) ** 1.45
+  const down = (1 - h01) / (1 - plainHeight)
+  return plainRadius * (.087 + down * (.598 + .315 * down * down))
+}
 
 /** Arcs of the ring the far range leaves open (loop fractions). */
 export const RANGE_GAPS = Object.freeze({

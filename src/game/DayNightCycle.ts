@@ -344,6 +344,20 @@ function lerpKeyframes(hour: number, table: Keyframe[] = ACTIVE_KEYFRAMES): Keyf
   return out
 }
 
+// The sprites and points are nearer to the camera than distant scenery.
+// Keep their exact screen coordinates, but depth-test against the far sky
+// so stars, sun and moon cannot shine through Fuji. Already clipped points
+// stay clipped when a tunnel pulls the far plane in.
+function behindMountains(material: THREE.Material) {
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <logdepthbuf_vertex>',
+      'gl_Position.z = max(gl_Position.z, gl_Position.w);\n#include <logdepthbuf_vertex>',
+    )
+  }
+  material.customProgramCacheKey = () => 'celestial-depth'
+}
+
 const SKY_VERTEX = /* glsl */ `
 varying vec3 vWorldPosition;
 void main() {
@@ -596,6 +610,7 @@ export class DayNightCycle {
     this.sunSprite = new THREE.Sprite(
       new THREE.SpriteMaterial({ map: makeSunTexture(), color: 0xffffff, transparent: true, depthWrite: false, fog: false }),
     )
+    behindMountains(this.sunSprite.material)
     this.sunSprite.scale.setScalar(260)
     // Sun and moon are repositioned every frame from the clock, so they are
     // not world layout. The fingerprint's traversal skips Sprites anyway;
@@ -607,6 +622,7 @@ export class DayNightCycle {
     this.moonSprite = new THREE.Sprite(
       new THREE.SpriteMaterial({ map: makeMoonTexture(), color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, fog: false }),
     )
+    behindMountains(this.moonSprite.material)
     this.moonSprite.scale.setScalar(110)
     this.moonSprite.userData.dynamic = true
     scene.add(this.moonSprite)
@@ -639,6 +655,7 @@ export class DayNightCycle {
         depthWrite: false,
         fog: false,
       })
+      behindMountains(mat)
       return new THREE.Points(geo, mat)
     }
     this.stars = makeStarLayer(2600, 1.5)

@@ -3,7 +3,7 @@ import { precisionService } from './gameCenter'
 import { readSkyClock, saveSkyClock } from './skyClock'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { Track, TrackOffsetCurve, CatenaryCurve, HILL_PEAK, EMBANKMENT, embankmentSurface, groundHeightAt, terrainRelief, trenchPortalOffset } from './Track'
+import { Track, RailTubeCurve, CatenaryCurve, HILL_PEAK, EMBANKMENT, embankmentSurface, groundHeightAt, terrainRelief, trenchPortalOffset } from './Track'
 import { buildBallastBed, ribbonIndicesPlusFirst, nextWetness, wetMultiplier, SLEEPER_PITCH, SLEEPER_WOOD, SLEEPERS_PER_TILE, WET, type BedSample } from './trackBed'
 import { makeSleeperGeometry, makeSleeperTexture } from './sleeperTexture'
 import { makeBallastBedTexture } from './signage'
@@ -61,8 +61,9 @@ import { ArtPass021, type ArtPass021Report } from './ArtPass021'
 import { ArtPass023, type ArtPass023Report } from './ArtPass023'
 import { Matsuri } from './Matsuri'
 import { NaraDeer } from './NaraDeer'
-import { junctionFrame, junctionLift, junctionReserve, junctionT } from './junctionLayout'
+import { junctionFrame, junctionLift, junctionReserve, junctionT, refineRailRings } from './junctionLayout'
 import { buildJunction } from './Junction'
+import { buildJunctionShops } from './JunctionShops'
 import { RoadTraffic } from './RoadTraffic'
 import { NagoyaShops } from './NagoyaShops'
 import { NAGOYA, SHOPS } from './nagoyaLayout'
@@ -281,6 +282,7 @@ export class Game {
   readonly scene = new THREE.Scene()
   private camera: THREE.PerspectiveCamera
   private track: Track
+  private readonly streetTrack: Track
   private readonly ride: TrainRide
   private readonly parallel?: PassingLine
   private readonly service?: PassingService
@@ -573,6 +575,7 @@ export class Game {
     this.scene.add(this.camera)
 
     this.track = new Track()
+    this.streetTrack = GFX.junction ? new Track(this.track) : this.track
     this.ride = new TrainRide(this.track, GFX.carriage)
     if (GFX.passing) {
       this.parallel = new PassingLine(this.track)
@@ -687,7 +690,7 @@ export class Game {
     const kitRecords = recordStationKit(this.track, kitPlan, GFX.boardingMarks)
     this.shells = ShellClearance.fromRecords(this.track, kitRecords)
     if (GFX.stationKit && GFX.places) this.shells = reservePlaces(this.track, this.shells)
-    this.city = new City(this.scene, this.track, kitPlan, this.shells)
+    this.city = new City(this.scene, this.streetTrack, kitPlan, this.shells)
     // A board painted on the move (a train that never dwells) is uploaded at once, not on the frame it enters the view.
     this.city.useSignUploader(this.renderer)
     this.flow = new PassengerFlow(this.skyClock.fixed ?? this.dayNightStartHour)
@@ -703,7 +706,7 @@ export class Game {
     // depends on the real fronts that Scenery plants on the opposite side.
     const festivalRoot = festivalOn ? new THREE.Group() : null
     if (festivalRoot) this.scene.add(festivalRoot)
-    this.scenery = new Scenery(this.scene, this.track, this.shells)
+    this.scenery = new Scenery(this.scene, this.streetTrack, this.shells, this.track)
     this.festival = festivalRoot ? new Matsuri(festivalRoot, this.track, this.scenery.festivalBarns) : null
     if (streetOn && this.festival) this.passengers.setNeighbours(this.festival.neighbours)
     // What stands on each platform (columns, benches, posts): the waiting crowd's steps and strolls route round it —
@@ -786,9 +789,12 @@ export class Game {
     this.takayamaGrove = GFX.grove && GFX.groves && this.scenery.festivalBarns.length
       ? new TakayamaGrove(places, this.track, this.scenery.festivalBarns) : null
     this.templeSites = GFX.shrines ? new TempleSites(places, this.track) : null
-    if (GFX.junction) buildJunction(places, this.track)
+    if (GFX.junction) {
+      buildJunction(places, this.track)
+      buildJunctionShops(places, this.streetTrack)
+    }
     this.traffic = this.scenery.crossing
-      ? new RoadTraffic(places, this.scene, this.track, levelCrossingT(this.track), this.scenery.crossing) : null
+      ? new RoadTraffic(places, this.scene, this.streetTrack, levelCrossingT(this.track), this.scenery.crossing) : null
     this.mountainStops = GFX.stationKit && GFX.mountainstops ? new MountainStops(places, this.track, this.city.towerFootprints) : null
     if (GFX.stationKit && GFX.places) this.hiroshima = new Hiroshima(places, this.track)
     if (GFX.quietJourney) this.quietJourney = new QuietJourney(places, this.track)
@@ -1694,7 +1700,7 @@ export class Game {
       this.scene.traverse((o) => {
         if ((o as THREE.Mesh).isMesh && !o.userData.dynamic && SODE_FRONT_GROUPS.test((o.userData.semanticGroup as string) ?? '')) walls.push(o as THREE.Mesh)
       })
-      sodeFronts = sodeFacadeFronts(walls, this.track)
+      sodeFronts = sodeFacadeFronts(walls, this.streetTrack)
     }
     const tFronts = performance.now()
     // What stands on the ground near the streets, once for both: the pools keep out of it, and so do the people.
@@ -1711,17 +1717,17 @@ export class Game {
         meshes.push(o as THREE.Mesh)
         if (STREET_SOFT_GROUPS.test(group as string)) soft.add(o as THREE.Mesh)
       })
-      grid = new ObstacleGrid(meshes, streetCorridorMask(this.track), (m) => soft.has(m))
+      grid = new ObstacleGrid(meshes, streetCorridorMask(this.streetTrack), (m) => soft.has(m))
     }
     const tGrid = performance.now()
-    const reserved = junctionReserve(this.track)
+    const reserved = junctionReserve(this.streetTrack)
     const solid = (x: number, z: number, y: number, r: number) => reserved(x, z, r, y, y + 2.2) || grid!.blocked(x, z, y, r) || fabricBlocks(x, z, r) || this.shells.propBlocked(x, z, r)
     // A pool of light lies under a hedge's leaves and across a garden fence's foot, never through a wall (what stands above 1.6).
     const wall = (x: number, z: number, y: number, r: number) => reserved(x, z, r, y, y + 2.2) || grid!.blocked(x, z, y, r, true, POOL_WALL_FROM) || fabricBlocks(x, z, r) || this.shells.propBlocked(x, z, r)
     const sode = GFX.sodeKanban
       ? hangSodeSigns(
           this.scene,
-          this.track,
+          this.streetTrack,
           getFabricReservations(),
           worldStream('neon-sode'),
           {
@@ -1731,12 +1737,12 @@ export class Game {
             roadLots: this.city.fabric?.roadLots,
             // The utility line exactly as Scenery lays it (the same stops and shells, the same `?poles=legacy`
             // switch, as cityFabric asks it): its wires cross the band of the signs on the driver's left.
-            poles: utilityPoles(this.track, GFX.poleClearance ? platformStops(this.track) : [], undefined, GFX.poleClearance ? this.shells : undefined),
+            poles: utilityPoles(this.streetTrack, GFX.poleClearance ? platformStops(this.streetTrack) : [], undefined, GFX.poleClearance ? this.shells : undefined),
             // The balconies cityFabric built (its own call, read-only; none under ?facdepth=off or the legacy facade),
             // asked only for the lots that hang signs and with neither of the two things that only ever take a
             // balcony away (the driver's sight lines and the orbit's gate): a superset of what was built, whatever
             // the front, for a few ms instead of ~130. A sign is refused where a balcony might be.
-            balconies: GFX.facadeDepth && !GFX.facadeLegacy ? fabricBalconies(getFabricLots().filter(sodeLot), this.track, [], GFX.facadeFamilies, false, false) : [],
+            balconies: GFX.facadeDepth && !GFX.facadeLegacy ? fabricBalconies(getFabricLots().filter(sodeLot), this.streetTrack, [], GFX.facadeFamilies, false, false) : [],
           },
           sodeFronts,
         )
@@ -1745,7 +1751,7 @@ export class Game {
     let street: Record<string, unknown> | null = null
     if (GFX.streetLife && grid) {
       const spots = planStreetSpots(
-        this.track,
+        this.streetTrack,
         {
           blocked: solid,
           insideFence: this.parallel?.insideFence.bind(this.parallel),
@@ -1753,7 +1759,7 @@ export class Game {
           boards,
           // The ground the terrain paints there (terrainArt.parcelAt, read-only, the shader's twin): never a 畑 or a paddy.
           // As nearRow.ts asks it for its cars: no mineral under ?groundtone=off or in a trench, nothing under ?parcels=off.
-          ground: streetGroundSampler(this.track, (t) => this.ambience.sample(t).groundMineral.w, GFX),
+          ground: streetGroundSampler(this.streetTrack, (t) => this.ambience.sample(t).groundMineral.w, GFX),
           lotMarks: GFX.lots5,
         },
         worldStream('street-life'),
@@ -2272,8 +2278,7 @@ export class Game {
     // a segment (14 units) inside or outside it.
     const tunnelCentre = this.track.trenchCenterFraction
     const tunnelHalf = trenchPortalOffset()
-    const bedTs: number[] = []
-    for (let i = 0; i <= segments; i++) bedTs.push(i / segments)
+    const bedTs = refineRailRings(Array.from({ length: segments + 1 }, (_, i) => i / segments), this.track)
     for (const mouth of [tunnelCentre - tunnelHalf, tunnelCentre + tunnelHalf]) {
       const t = THREE.MathUtils.euclideanModulo(mouth, 1)
       if (!bedTs.some((ring) => Math.abs(ring - t) < 1e-7)) bedTs.push(t)
@@ -2613,14 +2618,14 @@ export class Game {
     // uv.x carries the lateral distance for the shader's earth band (the
     // detail itself is read in world space and needs no UVs).
     const EMB_TILE = EMBANKMENT_UV_TILE
-    const embTrackLen = this.track.getLength()
+    const embTrackLen = this.streetTrack.getLength()
     for (let i = 0; i <= segments; i++) {
       const t = i / segments
-      const p = this.track.pointAt(t)
-      const tangent = this.track.tangentAt(t)
+      const p = this.streetTrack.pointAt(t)
+      const tangent = this.streetTrack.tangentAt(t)
       const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
       const climb = THREE.MathUtils.clamp(p.y / HILL_PEAK, 0, 1)
-      const inTrench = this.track.trenchDepthAt(t) > 0.4
+      const inTrench = this.streetTrack.trenchDepthAt(t) > 0.4
       if (inTrench) {
         if (trenchRingFirst < 0) trenchRingFirst = i
         trenchRingLast = i
@@ -2734,8 +2739,8 @@ export class Game {
     const railWeb = new THREE.Color(0.46, 0.25, 0.15)
     const railTint = new THREE.Color()
     for (const offset of [0.75, -0.75]) {
-      const curve = new TrackOffsetCurve(this.track, offset)
-      const railGeo = new THREE.TubeGeometry(curve, segments, 0.09, 6, true)
+      const curve = new RailTubeCurve(this.track, offset, segments)
+      const railGeo = new THREE.TubeGeometry(curve, curve.segments, 0.09, 6, true)
       // From the tube's own normals rather than from the vertex order, so it
       // holds wherever the Frenet frames happen to put the seam.
       const railNormal = railGeo.getAttribute('normal')
@@ -3313,14 +3318,17 @@ export class Game {
       const point = this.track.pointAt(t, this.camPoint)
       const tangent = this.track.tangentAt(t, this.camTangent)
       const normal = this.camNormal.set(tangent.z, 0, -tangent.x).normalize()
-      const lift = GFX.junction && GFX.rideMotion && getRideMotion() === 1 && !this.driverWindow
-        ? junctionLift((t - junctionT(this.track)) * len) : 0
+      const toBridge = GFX.junction && GFX.rideMotion && getRideMotion() === 1 && !this.driverWindow
+        ? (junctionT(this.track) - t) * len : Infinity
+      const lift = junctionLift(-toBridge)
       this.extLead = this.extAuto ? lift : Math.min(this.extLead, lift)
       if (this.extAuto) {
         const from = this.train.currentStationIndex, to = this.train.targetStationIndex
         const behind = STATIONS[from].doorSide === 'right' ? Math.abs(shortestLoopDelta(t, this.track.markerFor(from).tFraction)) : Infinity
         const ahead = STATIONS[to].doorSide === 'right' ? Math.abs(shortestLoopDelta(t, this.track.markerFor(to).tFraction)) : Infinity
-        this.extYaw = THREE.MathUtils.lerp(showaYaw(Math.min(behind, ahead) * len), 1.94, lift)
+        // Open out on the climb, then look back through the two forks.
+        const yaw = 1.94 + .5 * THREE.MathUtils.smoothstep(toBridge, 39, 101)
+        this.extYaw = THREE.MathUtils.lerp(showaYaw(Math.min(behind, ahead) * len), yaw, lift)
         this.extPitch = THREE.MathUtils.lerp(DRIVER_PITCH, .546, lift)
       }
       if (this.driverWindow) {

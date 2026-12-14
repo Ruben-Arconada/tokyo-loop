@@ -218,7 +218,7 @@ export class RoadTraffic {
     })
     if (GFX.junction) {
       junctionTraffic(track).forEach((lane, i) => {
-        this.streams.push(new Stream(root, null, lane.path, lane.lane, i, batches[i], lane))
+        this.streams.push(new Stream(root, null, lane.path, lane.lane, i, batches[i % batches.length], lane))
       })
     }
     // The existing mountain road starts at zero width. Leave the taper

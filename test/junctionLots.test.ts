@@ -10,7 +10,7 @@ import { ShellClearance } from '../src/game/stationShells.ts'
 import { Track, groundHeightAt, terrainRelief } from '../src/game/Track.ts'
 
 test('Tokio conserva las parcelas del nudo sin pabellones, bajos ni rótulos en el aire', () => {
-  const track = new Track()
+  const track = new Track(new Track())
   const material = new THREE.MeshBasicMaterial()
   const built = buildCityFabric({
     scene: new THREE.Scene(), track, shells: ShellClearance.none, districtMaterial: () => material,

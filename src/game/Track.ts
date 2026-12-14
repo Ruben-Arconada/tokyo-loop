@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { GFX } from './gfxFlags.ts'
+import { junctionT, refineRailRings, viaductGrade, viaductHeight } from './junctionLayout.ts'
 // Explicit `.ts`: the platform clearance test builds the real Track under
 // node's own runner, which will not guess an extension.
 import { STATIONS, TOTAL_LOOP_KM, stationFraction, spanKm } from '../data/stations.ts'
@@ -22,11 +24,16 @@ export class Track {
   private readonly hillCenter: number
   private readonly trenchCenter: number
 
-  constructor() {
-    this.curve = buildLoopCurve()
-    this.curve.arcLengthDivisions = 6400
-    this.length = this.curve.getLength()
-    this.stationMarkers = buildStationMarkers()
+  private readonly overpass: number
+
+  // A second survey shares the very same horizontal alignment and arc
+  // table. Street objects follow the land, not the elevated railway.
+  constructor(streetBelow?: Track) {
+    this.curve = streetBelow?.curve ?? buildLoopCurve()
+    if (!streetBelow) this.curve.arcLengthDivisions = 6400
+    this.length = streetBelow?.length ?? this.curve.getLength()
+    this.stationMarkers = streetBelow?.stationMarkers ?? buildStationMarkers()
+    this.overpass = !streetBelow && GFX.junction ? junctionT(this) : Infinity
     this.hillCenter = hillCenterFraction()
     this.trenchCenter = trenchCenterFraction()
   }
@@ -45,7 +52,7 @@ export class Track {
   pointAt(tFraction: number, target = new THREE.Vector3()): THREE.Vector3 {
     const t = THREE.MathUtils.euclideanModulo(tFraction, 1)
     this.curve.getPointAt(t, target)
-    target.y += hillHeight(t, this.hillCenter) - trenchDepth(t, this.trenchCenter)
+    target.y += hillHeight(t, this.hillCenter) - trenchDepth(t, this.trenchCenter) + viaductHeight((t - this.overpass) * this.length)
     return target
   }
 
@@ -65,8 +72,13 @@ export class Track {
     target.normalize()
     // The flat spline's tangent has y=0; the grade is the analytic profile's
     // slope converted from per-loop-fraction to per-arc-unit.
-    target.y = (hillGrade(t, this.hillCenter) - trenchGrade(t, this.trenchCenter)) / this.length
+    target.y = this.slopeAt(t)
     return target.normalize()
+  }
+
+  private slopeAt(t: number) {
+    return (hillGrade(t, this.hillCenter) - trenchGrade(t, this.trenchCenter)) / this.length
+      + viaductGrade((t - this.overpass) * this.length)
   }
 
   markerFor(stationIndex: number): StationMarker {
@@ -80,7 +92,7 @@ export class Track {
    */
   gradeYAt(tFraction: number): number {
     const t = THREE.MathUtils.euclideanModulo(tFraction, 1)
-    const g = (hillGrade(t, this.hillCenter) - trenchGrade(t, this.trenchCenter)) / this.length
+    const g = this.slopeAt(t)
     return g / Math.sqrt(1 + g * g)
   }
 
@@ -120,6 +132,27 @@ export class TrackOffsetCurve extends THREE.Curve<THREE.Vector3> {
     const tangent = this.track.tangentAt(t)
     const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
     return target.copy(p).add(normal.multiplyScalar(this.offset))
+  }
+}
+
+/** TubeGeometry asks for positions and Frenet tangents by ring fraction.
+ * Keep its usual arc spacing around the loop, with finer vertical curves. */
+export class RailTubeCurve extends TrackOffsetCurve {
+  private readonly rings: number[]
+  readonly segments: number
+
+  constructor(track: Track, offset: number, segments: number) {
+    super(track, offset)
+    const samples = Array.from({ length: segments + 1 }, (_, i) => super.getUtoTmapping(i / segments, 0))
+    this.rings = refineRailRings(samples, track)
+    this.segments = this.rings.length - 1
+  }
+
+  override getUtoTmapping(u: number, distance?: number) {
+    if (distance != null) return super.getUtoTmapping(u, distance)
+    const x = u * this.segments
+    const i = Math.min(Math.floor(x), this.segments - 1)
+    return THREE.MathUtils.lerp(this.rings[i], this.rings[i + 1], x - i)
   }
 }
 

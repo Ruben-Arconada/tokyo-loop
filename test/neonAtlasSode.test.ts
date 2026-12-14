@@ -49,8 +49,10 @@ import { scaleLinear, worstSignalDelta } from './glowCardsColour.ts'
 // ————————————————————————————————————————————————————————————————
 
 const here = dirname(fileURLToPath(import.meta.url))
-const track = new Track()
-const L = track.getLength()
+// As in Game, street objects stay at grade while the railway climbs the viaduct.
+const railway = new Track()
+const track = new Track(railway)
+const L = railway.getLength()
 const N = STATIONS.length
 
 // The fabric's plan as City builds it with the tall front on (cityFabric.buildCityFabric; City's own towers and the
@@ -61,16 +63,16 @@ for (const file of readdirSync(familyDir).filter((f) => f.endsWith('.ts')).sort(
   const mod = (await import(pathToFileURL(join(familyDir, file)).href)) as { family?: StationKitFamilyModule }
   if (mod.family) modules.push(mod.family)
 }
-const shells = ShellClearance.fromRecords(track, recordStationKit(track, planStationKit(modules, STATION_KIT_SUBSTRATES)))
+const shells = ShellClearance.fromRecords(railway, recordStationKit(railway, planStationKit(modules, STATION_KIT_SUBSTRATES)))
 const groundAt: FabricWorld['groundAt'] = (trackY, lateral, x, z) => groundHeightAt(trackY, lateral) + terrainRelief(x, z, lateral)
-const world: FabricWorld = { shells, road: mountainRoadPath(track), crossingT: fabricCrossingT(track), coast: FABRIC_COAST, groundAt, poles: utilityPoles(track, platformStops(track), undefined, shells), tall: true, neonSpots: fabricNeonSpots(track, WORLD_SEED) }
+const world: FabricWorld = { shells, road: mountainRoadPath(track), crossingT: fabricCrossingT(railway), coast: FABRIC_COAST, groundAt, poles: utilityPoles(track, platformStops(track), undefined, shells), tall: true, neonSpots: fabricNeonSpots(track, WORLD_SEED) }
 const lots = fabricLots(track, world, worldStream('city-fabric')).lots
 
 /** The stops as City fills FACADE_STOPS_UNIFORM: the stopped eye, and the travel direction ×1 (board on the left) or ×2. */
 const stops: Vec4Like[] = STATIONS.map((st, s) => {
-  const t = track.markerFor(s).tFraction
-  const p = track.pointAt(t)
-  const tg = track.tangentAt(t)
+  const t = railway.markerFor(s).tFraction
+  const p = railway.pointAt(t)
+  const tg = railway.tangentAt(t)
   tg.y = 0
   tg.normalize()
   const k = st.doorSide === 'left' ? 1 : 2
@@ -79,15 +81,15 @@ const stops: Vec4Like[] = STATIONS.map((st, s) => {
 /** Every approach board as Scenery places them, in facadeShader's board layout. */
 const boards: Vec4Like[] = []
 for (let s = 0; s < N; s++) {
-  const m = track.markerFor(s).tFraction
-  const prev = track.markerFor((s - 1 + N) % N).tFraction
+  const m = railway.markerFor(s).tFraction
+  const prev = railway.markerFor((s - 1 + N) % N).tFraction
   const gap = ((((m - prev) % 1) + 1) % 1) * L
   for (const d of [500, 250, 100]) {
     if (d > gap - 70) continue
     const t = m - d / L
-    if (track.trenchDepthAt(t) > 0.5) continue
-    const p = track.pointAt(t)
-    const tg = track.tangentAt(t)
+    if (railway.trenchDepthAt(t) > 0.5) continue
+    const p = railway.pointAt(t)
+    const tg = railway.tangentAt(t)
     const l = Math.hypot(tg.x, tg.z)
     boards.push({ x: p.x, y: p.z, z: tg.x / l, w: tg.z / l })
   }
@@ -287,8 +289,8 @@ const SAMPLES = (() => {
   const p = new THREE.Vector3()
   const tg = new THREE.Vector3()
   for (let k = 0; k < n; k++) {
-    track.pointAt(k / n, p)
-    track.tangentAt(k / n, tg)
+    railway.pointAt(k / n, p)
+    railway.tangentAt(k / n, tg)
     tg.y = 0
     tg.normalize()
     out.set([p.x, p.z, tg.x, tg.z], k * 4)
@@ -658,7 +660,7 @@ function signInBalcony(s: (typeof signs)[number], b: { x: number; z: number; yaw
 }
 
 test('A5-N ningún 袖看板 dentro de un balcón de su lote: el plan real, con ?facadefam encendido y apagado', () => {
-  const lines = fabricSightLines(track, fabricSightTargets(track, fabricCrossingT(track)))
+  const lines = fabricSightLines(railway, fabricSightTargets(railway, fabricCrossingT(railway)))
   let bitten = 0
   for (const familiesOn of [true, false]) {
     const balconies = fabricBalconies(lots, track, lines, familiesOn)
@@ -683,7 +685,7 @@ test('A5-N ningún 袖看板 dentro de un balcón de su lote: el plan real, con 
   // the builder runs with its own `tall`) — so what Game asks is always a superset of what was built, whatever
   // the front: a sign is refused where a balcony might be, never hung where one is.
   const GAME = readFileSync(join(here, '..', 'src', 'game', 'Game.ts'), 'utf8')
-  assert.match(GAME, /balconies: GFX\.facadeDepth && !GFX\.facadeLegacy \? fabricBalconies\(getFabricLots\(\)\.filter\(sodeLot\), this\.track, \[\], GFX\.facadeFamilies, false, false\) : \[\]/)
+  assert.match(GAME, /balconies: GFX\.facadeDepth && !GFX\.facadeLegacy \? fabricBalconies\(getFabricLots\(\)\.filter\(sodeLot\), this\.streetTrack, \[\], GFX\.facadeFamilies, false, false\) : \[\]/)
   for (const familiesOn of [true, false]) {
     const asked = fabricBalconies(lots.filter(sodeLot), track, [], familiesOn, false, false)
     for (const tall of [true, false]) {
@@ -693,7 +695,7 @@ test('A5-N ningún 袖看板 dentro de un balcón de su lote: el plan real, con 
   }
   const FABRIC = readFileSync(join(here, '..', 'src', 'game', 'cityFabric.ts'), 'utf8')
   assert.match(FABRIC, /GFX\.facadeDepth && !GFX\.facadeLegacy\s*\?\s*fabricBalconies\(plan\.lots, track, fabricSightLines\(track, fabricSightTargets\(track, site\.crossingT\)\), GFX\.facadeFamilies, tall\)/)
-  assert.match(GAME, /poles: utilityPoles\(this\.track, GFX\.poleClearance \? platformStops\(this\.track\) : \[\], undefined, GFX\.poleClearance \? this\.shells : undefined\)/)
+  assert.match(GAME, /poles: utilityPoles\(this\.streetTrack, GFX\.poleClearance \? platformStops\(this\.streetTrack\) : \[\], undefined, GFX\.poleClearance \? this\.shells : undefined\)/)
 })
 
 test('A5-N un 袖看板 que sube por encima de la pared cuelga bajo el alero: separado lo que vuela (0,45) + 0,05', () => {

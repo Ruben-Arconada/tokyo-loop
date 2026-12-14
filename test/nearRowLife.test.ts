@@ -81,9 +81,11 @@ for (const file of readdirSync(familyDir).filter((f) => f.endsWith('.ts')).sort(
   const mod = (await import(pathToFileURL(join(familyDir, file)).href)) as { family?: StationKitFamilyModule }
   if (mod.family) modules.push(mod.family)
 }
-const track = new Track()
-const L = track.getLength()
-const shells = ShellClearance.fromRecords(track, recordStationKit(track, planStationKit(modules, STATION_KIT_SUBSTRATES)))
+// As in Game, street objects stay at grade while the railway climbs the viaduct.
+const railway = new Track()
+const track = new Track(railway)
+const L = railway.getLength()
+const shells = ShellClearance.fromRecords(railway, recordStationKit(railway, planStationKit(modules, STATION_KIT_SUBSTRATES)))
 const groundAt: NearRowWorld['groundAt'] = (trackY, lateral, x, z) => groundHeightAt(trackY, lateral) + terrainRelief(x, z, lateral)
 const poleFeet = utilityPoles(track, platformStops(track), undefined, shells).map((p) => poleFootXZ(track, p))
 function worldAt(s: number, lat: number) {
@@ -94,7 +96,7 @@ function worldAt(s: number, lat: number) {
   return { x: p.x + (-f.z / fn) * lat, z: p.z + (f.x / fn) * lat, y: p.y }
 }
 const houseDiscs = houseSlotKeepOuts(track).map((h) => ({ ...worldAt(h.s, h.side * 24.5), reach: 8 + 11.6 }))
-const world: NearRowWorld = { shells, road: mountainRoadPath(track), crossingT: fabricCrossingT(track), coast: FABRIC_COAST, groundAt, houses: houseDiscs, poles: poleFeet }
+const world: NearRowWorld = { shells, road: mountainRoadPath(track), crossingT: fabricCrossingT(railway), coast: FABRIC_COAST, groundAt, houses: houseDiscs, poles: poleFeet }
 
 const ambience = new AmbienceTrack(track.stationMarkers.map((m) => ({ tFraction: m.tFraction, district: STATIONS[m.index].theme.district, id: STATIONS[m.index].id })))
 const mineralAt = (s: number) => {

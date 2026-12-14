@@ -7,7 +7,7 @@ import { PLATFORM_GEOM } from '../src/game/platformGeom.ts'
 import { insidePlatformKeepOut } from '../src/game/tracksideClearance.ts'
 import { showaRoads } from '../src/game/showaRoads.ts'
 
-const track = new Track()
+const track = new Track(new Track())
 const scene = new THREE.Scene()
 const roads = showaRoads(track, scene)
 

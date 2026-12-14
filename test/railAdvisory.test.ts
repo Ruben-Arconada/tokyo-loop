@@ -77,10 +77,37 @@ test('Shirakawa-go is where the published figure broke, and its advice comes dow
   for (const cond of CONDS) assert.equal(brakeFromBoard(idx, cond, railAdvisoryKmh(track, cond, idx), 1 / 60)?.kind, 'stopped')
 })
 
-test('only Shirakawa-go is lowered', () => {
+test('Sendai: the 250 m board is on the summit and B5 stops on the platform after descending', () => {
+  const idx = STATIONS.findIndex(s => s.placeId === 'sendai')
+  const marker = track.markerFor(idx).tFraction
+  const before = (d: number) => marker - d / track.getLength()
+  const board = before(RAIL_ADVISORY_BOARD_UNITS)
+  assert.equal(track.pointAt(board).y, 9.2)
+  assert.equal(track.gradeYAt(board), 0)
+  assert.ok(track.gradeYAt(before(100)) < -.07)
+  assert.equal(track.gradeYAt(before(60)), 0)
+
+  // A street-level survey would still advertise 65/55. Both cause a skip
+  // on the railway. Check a real stop, not merely a halt before the zone.
+  const street = new Track(track)
+  for (const [cond, kmh, tolerance] of [['wet', 60, 3], ['snow', 50, 12], ['dry', 70, 8]] as const) {
+    if (cond !== 'dry') {
+      assert.equal(railAdvisoryKmh(street, cond, idx), RAIL_ADVISORY_KMH[cond])
+      assert.equal(railAdvisoryKmh(track, cond, idx), kmh)
+    }
+    for (const dt of [1 / 60, 1 / 30]) {
+      if (cond !== 'dry') assert.equal(brakeFromBoard(idx, cond, RAIL_ADVISORY_KMH[cond], dt)?.kind, 'missed')
+      const result = brakeFromBoard(idx, cond, kmh, dt)
+      assert.equal(result?.kind, 'stopped', cond)
+      assert.ok(Math.abs(result.err) <= tolerance, `${cond}: ${result.err} m`)
+    }
+  }
+})
+
+test('only the descents into Shirakawa-go and Sendai lower the advisory', () => {
   for (const cond of CONDS) {
     const lowered = STATIONS.filter((_, idx) => railAdvisoryKmh(track, cond, idx) !== RAIL_ADVISORY_KMH[cond]).map((s) => s.id)
-    assert.deepEqual(lowered, ['shirakawa-go'], cond)
+    assert.deepEqual(lowered, ['shirakawa-go', 'sendai'], cond)
   }
 })
 
@@ -144,6 +171,7 @@ test('Game.ts: the advice is re-asked on departure, after a skip, after a jump a
   assert.ok(within('onDepartAnnounce: (', 'onArrivingAnnounce:').includes('this.applyRailCondition(next)'))
   assert.ok(within('onMissed: (', 'onDoorsOpen:').includes('this.applyRailCondition(nextStationIndex(idx))'))
   assert.match(game, /this\.train\.jumpToApproach\(idx, UNITS_BEFORE\)\s*this\.applyRailCondition\(idx\)/)
+  assert.match(game, /railAdvisoryKmh\(this\.track, cond, stationIdx\)/)
   const rail = within('  private applyRailCondition(newTarget?: number) {', '\n  }\n')
   assert.ok(rail.includes('this.train.setRailCondition(cond, newTarget !== undefined)'))
   assert.ok(rail.includes('if (newTarget !== undefined) this.syncRailAdvisory(newTarget)'))

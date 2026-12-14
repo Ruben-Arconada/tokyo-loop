@@ -14,7 +14,7 @@ import { tagGroup } from './worldHash'
 import { GeometryBatch } from './ArtKit'
 import { addStreetWireRun, streetWireRuns } from './streetWires'
 import { GFX } from './gfxFlags'
-import { makeFuji } from './fuji.ts'
+import { fujiFolds, makeFuji } from './fuji.ts'
 import { buildStopDiamonds } from './stopDiamond.ts'
 import { paintApproachPlate, type ApproachDistance } from './approachPlate'
 import { CLOUD_COUNT_BASE, CLOUD_COUNT_MAX, cloudLook } from './seasonLook'
@@ -449,7 +449,7 @@ export class Scenery {
     this.shellRefusals[group] = (this.shellRefusals[group] ?? 0) + 1
   }
 
-  constructor(scene: THREE.Scene, track: Track, shells: ShellClearance = ShellClearance.none) {
+  constructor(scene: THREE.Scene, track: Track, shells: ShellClearance = ShellClearance.none, railway: Track = track) {
     this.scene = scene
     this.track = track
     this.shells = shells
@@ -463,7 +463,7 @@ export class Scenery {
     if (!GFX.hanami) this.buildSakuraPetals()
     this.buildHouseRows()
     this.buildHillDressing()
-    this.buildApproachBoards()
+    this.buildApproachBoards(railway)
     this.stopDiamonds = GFX.analog ? buildStopDiamonds(this.scene, this.track) : []
     this.buildUtilityPoles()
     this.buildNeonSigns()
@@ -883,10 +883,10 @@ export class Scenery {
   private buildHorizonLandmarks() {
     // ——— Mount Fuji, far to the southwest, drawn fog-free like a distant
     // backdrop; its color is retinted every frame to sit against the sky.
-    // Kept slim and far away so it reads as a mountain ~100 km out, not a
-    // hill beside the tracks.
-    this.fujiBodyMat = new THREE.MeshBasicMaterial({ color: 0x5a6b8a, fog: false })
-    this.fujiSnowMat = new THREE.MeshBasicMaterial({ color: 0xe8edf5, fog: false })
+    // Static folds in the flanks take their light from the horizon tint.
+    const map = fujiFolds()
+    this.fujiBodyMat = new THREE.MeshBasicMaterial({ map, color: 0x5a6b8a, fog: false, vertexColors: true })
+    this.fujiSnowMat = new THREE.MeshBasicMaterial({ map, color: 0xe8edf5, fog: false, vertexColors: true })
     // The snow and rock meet at one edge. Both use the same height-based
     // blending into the horizon and the same shader program.
     applyFootHaze(this.fujiBodyMat, FUJI.h, 'fuji-foot-haze')
@@ -2544,7 +2544,7 @@ export class Scenery {
    * ~260 units, but nothing on the TRACK warned the eye before the platform
    * ambushed you around a curve.
    */
-  private buildApproachBoards() {
+  private buildApproachBoards(railway: Track) {
     const len = this.track.getLength()
     const crossT = this.crossingTFraction()
     const DISTANCES = [500, 250, 100] as const
@@ -2601,8 +2601,8 @@ export class Scenery {
         // tracks (groundHeightAt clamps to the plain) — drop it instead,
         // same rule as boards that don't fit a short stretch.
         if (this.track.trenchDepthAt(t) > 0.5) continue
-        const p = this.track.pointAt(t)
-        const tangent = this.track.tangentAt(t)
+        const p = railway.pointAt(t)
+        const tangent = railway.tangentAt(t)
         const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize()
         const pos = p.clone().addScaledVector(normal, -7.5) // driver's left
         const groundY = groundHeightAt(p.y, -7.5)
@@ -2633,8 +2633,8 @@ export class Scenery {
     // from what was actually placed, so the crossing nudge and the dropped
     // boards are the same ones.
     const boardFrame = (b: { t: number }) => {
-      const p = this.track.pointAt(b.t)
-      const tg = this.track.tangentAt(b.t)
+      const p = railway.pointAt(b.t)
+      const tg = railway.tangentAt(b.t)
       const l = Math.hypot(tg.x, tg.z) || 1
       return { x: p.x, z: p.z, tx: tg.x / l, tz: tg.z / l }
     }

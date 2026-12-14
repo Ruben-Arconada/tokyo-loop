@@ -165,12 +165,14 @@ for (const file of readdirSync(familyDir).filter((f) => f.endsWith('.ts')).sort(
   const mod = (await import(pathToFileURL(join(familyDir, file)).href)) as { family?: StationKitFamilyModule }
   if (mod.family) modules.push(mod.family)
 }
-const track = new Track()
-const L = track.getLength()
+// As in Game, street objects stay at grade while the railway climbs the viaduct.
+const railway = new Track()
+const track = new Track(railway)
+const L = railway.getLength()
 const N = STATIONS.length
-const shells = ShellClearance.fromRecords(track, recordStationKit(track, planStationKit(modules, STATION_KIT_SUBSTRATES)))
+const shells = ShellClearance.fromRecords(railway, recordStationKit(railway, planStationKit(modules, STATION_KIT_SUBSTRATES)))
 const road = mountainRoadPath(track)
-const crossingT = fabricCrossingT(track)
+const crossingT = fabricCrossingT(railway)
 const groundAt: FabricWorld['groundAt'] = (trackY, lateral, x, z) => groundHeightAt(trackY, lateral) + terrainRelief(x, z, lateral)
 // The utility line as Scenery lays it before it can see the fabric (same stops, same shells).
 const stops = platformStops(track)
@@ -340,7 +342,7 @@ test('tejido: ventana del neón, filas de casas y torres', () => {
 })
 
 test('tejido: líneas de visión libres — estación 300 u, paso a nivel 260, portal 150, carteles y postes 300', () => {
-  const targets = fabricSightTargets(track, crossingT)
+  const targets = fabricSightTargets(railway, crossingT)
   const kinds = new Map<string, number>()
   for (const t of targets) kinds.set(t.kind, (kinds.get(t.kind) ?? 0) + 1)
   assert.equal(kinds.get('station'), N)
@@ -364,8 +366,8 @@ test('tejido: líneas de visión libres — estación 300 u, paso a nivel 260, p
   }
   const world = (s: number, lat: number) => {
     const t = s / L
-    const p = track.pointAt(t)
-    const f = track.tangentAt(t)
+    const p = railway.pointAt(t)
+    const f = railway.tangentAt(t)
     const fn = Math.hypot(f.x, f.z)
     return { x: p.x - (f.z / fn) * lat, z: p.z + (f.x / fn) * lat }
   }
@@ -669,12 +671,12 @@ test('vista exterior: ningún lote entre la cámara orbital y el tren (flancos c
   let frames = 0
   for (let s = 0; s < L; s += 3) {
     const t = s / L
-    const p = track.pointAt(t)
+    const p = railway.pointAt(t)
     const cand = row1.filter((l) => Math.hypot(l.x - p.x, l.z - p.z) < 70)
     for (const v of ORBIT_VIEWS) {
       frames++
       if (!cand.length) continue
-      const { eye, focus } = orbitEye(track, s, v.yaw, v.pitch)
+      const { eye, focus } = orbitEye(railway, s, v.yaw, v.pitch)
       const len = Math.hypot(eye.x - focus.x, eye.y - focus.y, eye.z - focus.z)
       for (let k = 0; k <= len; k += 0.5) {
         const f = k / len
@@ -720,19 +722,19 @@ test('pools: Sendai lleva la fachada de sus torres (business)', () => {
 
 test('carteles de aproximación: detrás de un cartel que el sombreador NO conoce no hay ningún lote de material ruidoso, y los que conoce caben', () => {
   // The boards as Scenery places them (the fabric's own sight targets restate its rule), on the real track and the real plan.
-  const boards = fabricSightTargets(track, crossingT).filter((tg) => tg.kind === 'board')
+  const boards = fabricSightTargets(railway, crossingT).filter((tg) => tg.kind === 'board')
   assert.ok(boards.length >= 50, `solo ${boards.length} carteles`)
   const loud = (district: string) => kanbanNightMultiplier(district, true) > 1
   const known: string[] = []
   let checked = 0
   for (const b of boards) {
     const t = b.s / L
-    if (loudBehindBoard(track, t)) {
+    if (loudBehindBoard(railway, t)) {
       known.push(b.label)
       continue
     }
-    const p = track.pointAt(t)
-    const tg = track.tangentAt(t)
+    const p = railway.pointAt(t)
+    const tg = railway.tangentAt(t)
     const l = Math.hypot(tg.x, tg.z) || 1
     const tx = tg.x / l
     const tz = tg.z / l
@@ -766,16 +768,16 @@ test('D5-2: aFacStatic da EXACTAMENTE la respuesta de caja de esos bucles en los
   // The same crossing as above, on the boards the shader DOES know: for every loud lot box (tower and podium),
   // the twin the facade writes into aFacStatic, fed that one board as the uniform holds it, answers what the
   // approach-box test answers. It can fail: a twin that mirrored the box's side, or lost its radius, disagrees here.
-  const boards = fabricSightTargets(track, crossingT).filter((tg) => tg.kind === 'board')
+  const boards = fabricSightTargets(railway, crossingT).filter((tg) => tg.kind === 'board')
   const loud = (district: string) => kanbanNightMultiplier(district, true) > 1
   const NO_STOPS = new Float32Array(0)
   let inside = 0
   let checked = 0
   for (const b of boards) {
     const t = b.s / L
-    if (!loudBehindBoard(track, t)) continue
-    const p = track.pointAt(t)
-    const tg = track.tangentAt(t)
+    if (!loudBehindBoard(railway, t)) continue
+    const p = railway.pointAt(t)
+    const tg = railway.tangentAt(t)
     const l = Math.hypot(tg.x, tg.z) || 1
     const uniform = Float32Array.from([p.x, p.z, tg.x / l, tg.z / l])
     for (const lot of lots) {
@@ -801,7 +803,7 @@ test('D5-2: aFacStatic da EXACTAMENTE la respuesta de caja de esos bucles en los
 
 test('D5-2 balcones: fila 1 residencial, cara a la vía, fuera de toda visual, sin dado de ningún flujo; el contrato cuenta triángulos de la geometría real', async () => {
   const { BALCONY_DEPTH, BALCONY_MIN_FACE, BALCONY_SHARE, FLOOR_H, kanbanNightMultiplier } = await import('../src/game/facadeLayout.ts')
-  const lines = fabricSightLines(track, fabricSightTargets(track, crossingT))
+  const lines = fabricSightLines(railway, fabricSightTargets(railway, crossingT))
   const before = draws
   const bal = fabricBalconies(lots, track, lines)
   assert.equal(draws, before, 'ningún flujo sorteado')

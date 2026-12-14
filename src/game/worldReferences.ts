@@ -278,11 +278,17 @@ export interface SeasonReference {
 // 2026-12-14 · 0.5.3. Tokyo adds one interchange, with openings in the
 // ground and the four local building groups (downtown, business, youth
 // and near row). All other groups still match the late Showa pass.
+// 2026-12-14 · Fuji crater. Two independent starts per quality. Only
+// fuji-body and fuji-snow differ from c62fefd. The topology totals and
+// the registered footprint remain the same through all four seasons.
+// 2026-12-14 · Tokyo viaduct. Railway profile, finer running rails,
+// mast and board heights, street reservations, spans and shopping blocks.
+// Two clean loads per quality. Pedestrians and moving fleets are dynamic.
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: 'f86b1a29', structural: '1f0b3600' },
-  summer: { semantic: 'ea27942e', structural: '899975ce' },
-  autumn: { semantic: '0681a875', structural: '19e40b98' },
-  winter: { semantic: 'fd36252a', structural: 'd06bd84f' },
+  spring: { semantic: 'c46ababf', structural: '1a7480b7' },
+  summer: { semantic: '27704fc0', structural: '5192b191' },
+  autumn: { semantic: '54347c57', structural: 'ac0d8c77' },
+  winter: { semantic: '4f049f6e', structural: 'a42bcda0' },
 }
 
 // ————————————————————————————————————————————————————————————————

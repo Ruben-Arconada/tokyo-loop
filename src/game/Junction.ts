@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { GeometryBatch, artSeedTable, makeArtKitSolidMaterial } from './ArtKit'
-import { CUT, EXPRESS_PATH, FLYOVER, PIERS, junctionFrame } from './junctionLayout'
+import { CUT, EXPRESS_PATH, FLYOVER, PIERS, VIADUCT, junctionFrame, junctionT } from './junctionLayout'
 import { drawDistance } from './drawDistance'
 import { tagGroup } from './worldHash'
 import { groundHeightAt, type Track } from './Track'
@@ -17,11 +17,11 @@ const normal = headings.map(a => new THREE.Vector3(Math.cos(a), 0, -Math.sin(a))
 
 // Sweep one face along the same equally spaced samples used by the wheels.
 // Independent strips keep the rim, underside and steel web sharply creased.
-function face(a: number, h: number, b: number, k: number) {
+function face(a: number, h: number, b: number, k: number, points = path, axes = normal) {
   const xyz: number[] = [], indices: number[] = []
-  path.forEach((p, i) => {
-    const n = normal[i]
-    xyz.push(p.x + n.x * a, h, p.z + n.z * a, p.x + n.x * b, k, p.z + n.z * b)
+  points.forEach((p, i) => {
+    const n = axes[i], y = p.y - points[0].y
+    xyz.push(p.x + n.x * a, h + y, p.z + n.z * a, p.x + n.x * b, k + y, p.z + n.z * b)
     const j = i * 2
     if (i) indices.push(j - 2, j, j - 1, j - 1, j, j + 1)
   })
@@ -73,7 +73,7 @@ function lettering() {
 }
 
 /** One draw for the three levels, including the lettering, the seams in
- * the pier formwork and the lights. Local Y is measured from the rail. */
+ * the pier formwork and the lights. Local Y is measured from street grade. */
 export function buildJunction(root: THREE.Group, track: Track) {
   const frame = junctionFrame(track)
   const batch = new GeometryBatch({ finish: 'baked' })
@@ -92,7 +92,8 @@ export function buildJunction(root: THREE.Group, track: Track) {
 
   // The driver sees the bridge's name plate. Route directions are for
   // motorists and face the two lanes that actually lead to each sign.
-  const west = at(27), east = at(85).multiply(new THREE.Matrix4().makeRotationY(Math.PI))
+  const gantryAt = (fraction: number) => at(Math.round((path.length - 1) * fraction))
+  const west = gantryAt(.26), east = gantryAt(.82).multiply(new THREE.Matrix4().makeRotationY(Math.PI))
   const span = at(path.findIndex(p => p.x >= -4))
   const plaque = span.clone().multiply(new THREE.Matrix4().makeRotationY(-Math.PI / 2))
   const half = FLYOVER.half
@@ -148,17 +149,43 @@ export function buildJunction(root: THREE.Group, track: Track) {
       box(m, s * 3.99, 6.33, 0, .75, .11, .33, 0xffc675, true)
     }
   }
+  // One continuous casting, mirrored across the shaft. The open fork
+  // carries two independent bearing seats, with daylight between them.
+  const arm = [[1.77, 0], [1.77, 6.55], [1.98, 7.6], [5.06, 16], [5.06, 18],
+    [2.94, 18], [.5, 10.8], [.22, 10.5]]
+  const section = arm.concat(arm.slice().reverse().map(([x, y]) => [-x, y]))
+  const pier = new THREE.ExtrudeGeometry(new THREE.Shape(section.map(([x, y]) => new THREE.Vector2(x, y))), {
+    depth: 3.84, bevelSize: .18, bevelThickness: .2, bevelSegments: 1,
+  })
+  // The batch bakes a contact gradient from local y = -.5 to +.5.
+  pier.center().scale(1, 1 / (18 + 2 * .18), 1)
   for (const point of PIERS) {
     const m = at(path.indexOf(point))
-    const y = groundHeightAt(0, point.x) - FLYOVER.level - .17
-    box(m, 0, y + .33, 0, 3.8, .66, 3.85, sill)
-    box(m, 0, (y - 2.48) / 2, 0, 2.5, -2.48 - y, 2.8, concrete)
-    box(m, 0, -2.35, 0, 10.96, 1.16, 3.35, concrete)
+    const island = Math.abs(point.z - CUT.centre) < CUT.median && Math.abs(point.x) < CUT.halfWidth
+    // Along the median the forks open parallel to the highway. Each
+    // arm takes a transverse beam instead of sharing one crosshead.
+    if (island) {
+      m.multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2))
+      for (const s of [-1, 1]) box(m, s * 4, -depth - .18, 0, 2.38, .42, 11.06, 0x345d5f)
+    }
+    const ground = (island ? CUT.floor + .25 : groundHeightAt(0, point.x)) - FLYOVER.level
+    const foot = ground + .5, top = -depth - 1.06
+    batch.add(pier, m, new THREE.Vector3(0, (foot + top) / 2, 0), new THREE.Vector3(1, top - foot, 1), concrete)
+    box(m, 0, ground + .29, 0, 5.48, .94, 5.1, sill)
+    for (const h of [3.5, 6.45]) box(m, 0, ground + h, 0, 3.94, .08, 4.28, sill)
     for (const s of [-1, 1]) {
-      box(m, s * 3.64, -1.72, 0, 1.54, .29, 2.8, dark)
-      batch.box(m, [s * 2.53, -3.2, 0], [3.89, .78, 2.9], sill, [0, 0, s * .36])
-      box(m, s * 1.19, (y - 2.85) / 2, 1.43, .14, -2.85 - y, .14, 0x616d68)
-      for (const h of [y + 1, y + 1.54]) box(m, s * 1.265, h, 0, .06, .25, 2.82, gold)
+      box(m, s * 4, -depth - .81, 0, 2.94, .64, 4.5, sill)
+      box(m, s * 4, -depth - .25, 0, 2.21, .53, 3.54, dark)
+      box(m, s * 5.49, -depth - .81, 0, .12, .18, 1.88, 0xffc56a, true)
+    }
+    // Road-level impact collar with diagonal amber reflectors on all sides.
+    box(m, 0, ground + 1.5, 0, 4.44, 1.52, 4.44, 0x353c3b)
+    for (let side = 0; side < 4; side++) {
+      const wall = m.clone().multiply(new THREE.Matrix4().makeRotationY(side * Math.PI / 2))
+      for (const x of [-1.56, -.52, .52, 1.56]) {
+        batch.add(panel, wall, new THREE.Vector3(x, ground + 1.5, 2.25), new THREE.Vector3(.43, 1.42, 1),
+          gold, new THREE.Euler(0, 0, -.54))
+      }
     }
   }
   // Hooded ends hide both the end faces and the cars' return point.
@@ -169,37 +196,116 @@ export function buildJunction(root: THREE.Group, track: Track) {
     for (const side of [-1, 1]) box(m, side * 5.66, 2.18, s * 2.8, .62, 4.46, 10.48, concrete)
   }
 
-  // Lower road under the railway. Beyond the sunken plaza the road runs
-  // into portals, never through an exposed strip at ground level.
-  const { floor, centre, railHalf, halfLength, halfWidth } = CUT
-  const local = new THREE.Matrix4().makeTranslation(0, floor, centre)
-  const floorH = -.48 - floor
-  box(local, 0, -.2, 0, 80, .4, halfLength * 2, 0x565152)
-  box(local, 0, .14, 0, 80, .28, .42, sill)
-  for (const s of [-1, 1]) {
-    box(local, 0, .11, s * 9.18, 80, .22, 2.62, concrete)
-    box(local, 0, .013, s * 7.42, 79, .024, .17, paint)
-    box(local, 0, .013, s * .45, 79, .024, .13, gold)
-    for (let x = -36; x <= 36; x += 6) box(local, x, .018, s * 3.94, 2.55, .025, .14, paint)
-    box(local, 0, floorH / 2, s * halfLength, 80, floorH, .65, sill)
-    // Keep the entire railway deck clear, including the opposite track.
-    for (const side of [-1, 1]) {
-      const centreX = side * (halfWidth + railHalf) / 2
-      box(local, centreX, floorH, s * halfLength, halfWidth - railHalf, .32, .79, concrete)
-      box(local, centreX, floorH + .48, s * halfLength, halfWidth - railHalf, .8, .22, concrete)
-    }
-    box(local, s * (halfWidth + 5.6), floorH - .5, 0, 11.62, 1, 2 * halfLength, sill)
-    box(local, s * 39, floorH / 2, 0, .65, floorH, 2 * halfLength, 0x1d2123)
-    box(local, s * halfWidth, floorH + .25, 0, .56, .8, 2 * halfLength, concrete)
-    for (let x = -27; x <= 27; x += 6) {
-      box(local, x, floorH / 2, s * 10.04, .5, floorH, .48, concrete)
-      box(local, x, 4.38, s * 9.72, 1.8, .14, .2, 0xffc171, true)
-    }
-    box(local, s * railHalf, floorH - .61, 0, .26, 1.5, 2 * halfLength + 1, web)
-    box(local, s * railHalf, floorH + .08, 0, .42, .16, 2 * halfLength + 1, edge)
-    for (let z = -10; z <= 10; z += 2) box(local, s * (railHalf + .16), floorH - .63, z, .13, 1.37, .1, edge)
+  // The train itself climbs. Follow the actual centreline and ease the
+  // ends of the deck into the ground beyond the two abutments.
+  const { floor, centre, railHalf, halfLength, halfWidth, median } = CUT
+  const toLocal = frame.clone().invert()
+  const originT = junctionT(track)
+  const station = (d: number) => originT + d / track.getLength()
+  const railPoint = (d: number) => track.pointAt(station(d)).applyMatrix4(toLocal)
+  const across = (d: number) => {
+    const t = track.tangentAt(station(d)).transformDirection(toLocal)
+    return new THREE.Vector3(t.z, 0, -t.x).normalize()
   }
-  box(local, 0, floorH - .52, 0, railHalf * 2, 1.08, 2 * halfLength + 1, 0x797470)
+  const offsets = Array.from({ length: 65 }, (_, i) => (i - 32) * VIADUCT.halfSpan / 32)
+  const line = offsets.map(railPoint), axes = offsets.map(across)
+  // GeometryBatch bakes colour on normalized primitives. Keep the deck
+  // coordinates in that range and restore the span when adding the sheet.
+  const centreY = VIADUCT.height / 2 - 1
+  const scaleY = VIADUCT.height + 2.4
+  const railOrigin = new THREE.Vector3(0, centreY, 0)
+  const railScale = new THREE.Vector3(1, scaleY, 1)
+  const sheet = (x: number, y: number, u: number, v: number, colour: number) => {
+    const g = face(x, y, u, v, line, axes)
+    g.translate(0, -centreY, 0).scale(1, 1 / scaleY, 1)
+    batch.add(g, identity, railOrigin, railScale, colour)
+  }
+  sheet(-railHalf, -.46, railHalf, -.46, 0x757373)
+  sheet(railHalf, -2, -railHalf, -2, dark)
+  for (const s of [-1, 1]) {
+    const rim = (y: number, v: number, x: number, colour: number) =>
+      sheet(x * s, s > 0 ? y : v, x * s, s > 0 ? v : y, colour)
+    rim(-.46, -2, railHalf, 0x335d60)
+    rim(-.46, -.77, railHalf + .03, concrete)
+    rim(-1.78, -2, railHalf + .03, edge)
+    rim(-.79, -.91, railHalf + .03, gold)
+  }
+
+  // Twin-column portal bents keep the boulevard clear. The central
+  // girder spans both directions, with a second support at each ramp.
+  for (const s of [-1, 1]) {
+    for (const d of [17, 43, 69, 94, 114, 132]) {
+      const o = railPoint(d * s), n = across(d * s)
+      const m = new THREE.Matrix4().makeRotationY(Math.atan2(-n.z, n.x)).setPosition(o)
+      const h = o.y + .5
+      if (d >= 114) {
+        // Follow the deck slope so the abutments stay buried at both ends.
+        const dy = railPoint(d * s + 10).y - railPoint(d * s - 10).y
+        m.multiply(new THREE.Matrix4().makeRotationX(-Math.atan(dy / 20)))
+        box(m, 0, -h / 2 - 1.26, 0, 14.76, h - .52, 21, sill)
+        continue
+      }
+      box(m, 0, -2.37, 0, 14.9, 1.12, 3.18, concrete)
+      for (const side of [-1, 1]) {
+        box(m, side * 4.86, (-h - 2.77) / 2, 0, 2.13, h - 2.55, 2.55, concrete)
+        box(m, side * 4.86, -h + .28, 0, 3.15, .95, 3.33, sill)
+        box(m, side * 7.77, -1.32, 0, .23, 1.31, .76, edge)
+      }
+    }
+  }
+
+  // Four traffic lanes pass under the railway. Shops open onto raised
+  // pavements along each side, with a crossing across the central island.
+  const local = new THREE.Matrix4().makeTranslation(0, floor, centre)
+  const pavement = -.32 - floor
+  box(local, 0, -.2, 0, halfWidth * 2 + 1, .4, halfLength * 2, 0x47474e)
+  box(local, 0, .11, 0, halfWidth * 2, .22, median * 2, sill)
+  box(local, 0, .23, 0, halfWidth * 2, .04, 6.7, 0x5d7060)
+  for (const s of [-1, 1]) {
+    box(local, 0, .013, s * 11.74, 83, .024, .17, paint)
+    box(local, 0, .013, s * (median + .28), 83, .024, .13, gold)
+    box(local, 0, pavement / 2, s * (halfLength - .26), 85, pavement, 1.38, concrete)
+    for (let x = -39; x <= 39; x += 6) box(local, x, .018, s * 8.21, 2.55, .025, .14, paint)
+    for (const side of [-1, 1]) {
+      // Pave the service lanes behind the shops and the approaches. Leave
+      // the public road markings and the raised pavements above this apron.
+      const grade = groundHeightAt(0, 25) - floor
+      box(local, side * 31, grade - .081, s * 55, 48, .19, 84, 0x73787b)
+      box(local, side * 14, grade - .081, s * 116, 14, .19, 38, 0x88847b)
+      // Painted loading bays along the back of each shopping street.
+      const stripe = (x: number, z: number, w: number, d: number, color: number, height = .052) =>
+        batch.add(panel, local, new THREE.Vector3(side * x, grade + height, s * z),
+          new THREE.Vector3(w, d, 1), color, new THREE.Euler(-Math.PI / 2, 0, 0))
+      stripe(26.9, 39, 8.45, 50, 0x535659, .033)
+      stripe(23.4, 39, .14, 49.5, concrete)
+      stripe(30.42, 39, .14, 49.5, concrete)
+      stripe(16.1, 81, .21, 31.7, sill)
+      stripe(12.1, 81, 7.6, 31.7, 0x565861, .032)
+      for (let k = 0; k < 10; k++) {
+        stripe(26.9, 16.4 + k * 5, .15, 2.32, gold)
+        stripe(12.52, 67 + k * 3.08, 6.31, .12, paint)
+      }
+      const x = side * 10.4
+      for (let i = 0; i < 9; i++) box(local, x, .025, s * (4.92 + i * .79), 2.85, .022, .36, paint)
+      box(local, x + s * 2.56, .023, s * 8.15, .34, .018, 6.97, paint)
+      // Broad pavement, real feet at y = -.32. Amber lamps hang from
+      // the rail deck. The outer parapet stops short of the walkway.
+      box(local, side * 11.8, pavement - .13, s * 39, 9.72, .26, 52, 0xb3a99b)
+      box(local, side * 13.95, pavement + .012, s * 39, .36, .024, 51.8, 0xdfb654)
+      box(local, side * 24, pavement + .33, s * 12.63, 23.62, .68, .25, concrete)
+      box(local, side * 6.82, VIADUCT.height - floor - 2.08, s * 7.56, .31, .17, 2.74, 0xffc475, true)
+    }
+    // Raised portals hide the turnarounds at both ends of the avenue.
+    box(local, s * 36.1, 4.91, 0, 12.4, .94, 26.65, sill)
+    box(local, s * (halfWidth - .18), 2.26, 0, .37, 4.54, 25.9, 0x272d32)
+    for (const lane of [-1, 0, 1]) box(local, s * 36.1, 2.25, lane * 12.46, 12.4, 4.5, 1.08, concrete)
+    box(local, s * 29.83, 4.63, 0, .15, .3, 26.25, gold)
+    for (const side of [-1, 1]) {
+      box(local, s * 31.2, 4.34, side * 8, 2.45, .22, .45, 0xffc475, true)
+      box(local, s * 29.8, 4.22, side * 8, .26, .28, 1.6, dark)
+      box(local, s * 29.63, 4.22, side * 8, .12, .17, 1.3, 0xffc475, true)
+    }
+  }
   const geometry = batch.finish()!
   const coords = new Float32Array(2 * geometry.getAttribute('position').count)
   for (let i = uv.length; i < coords.length; i += 2) {

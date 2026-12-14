@@ -104,12 +104,14 @@ for (const file of readdirSync(familyDir).filter((f) => f.endsWith('.ts')).sort(
   const mod = (await import(pathToFileURL(join(familyDir, file)).href)) as { family?: StationKitFamilyModule }
   if (mod.family) modules.push(mod.family)
 }
-const track = new Track()
-const L = track.getLength()
+// As in Game, street objects stay at grade while the railway climbs the viaduct.
+const railway = new Track()
+const track = new Track(railway)
+const L = railway.getLength()
 const N = STATIONS.length
-const shells = ShellClearance.fromRecords(track, recordStationKit(track, planStationKit(modules, STATION_KIT_SUBSTRATES)))
+const shells = ShellClearance.fromRecords(railway, recordStationKit(railway, planStationKit(modules, STATION_KIT_SUBSTRATES)))
 const road = mountainRoadPath(track)
-const crossingT = fabricCrossingT(track)
+const crossingT = fabricCrossingT(railway)
 const groundAt: NearRowWorld['groundAt'] = (trackY, lateral, x, z) => groundHeightAt(trackY, lateral) + terrainRelief(x, z, lateral)
 const poleFeet = utilityPoles(track, platformStops(track), undefined, shells).map((p) => poleFootXZ(track, p))
 
@@ -284,7 +286,7 @@ test('estación y CCTV, paso a nivel y trinchera: 0 piezas dentro', () => {
 test('visión (piezas como sólidos): 0 cortes en los objetivos del tejido', () => {
   // Every sightline of the fabric's targets (fabricSightTargets: platforms, crossing, portals, boards,
   // hectometre posts), lifted to 3D — the spline's own, unfiltered — against every solid of every piece.
-  const lines = nearRowSightLines(track, baseWorld, new TrackTable(track, 0.5))
+  const lines = nearRowSightLines(railway, baseWorld, new TrackTable(railway, 0.5))
   assert.ok(lines.length > 10_000, `${lines.length} visuales`)
   const solids = pieces.map((p) => ({ p, solids: p.parts.flatMap((part) => partSolids(p, part)), r: Math.hypot(p.depth, p.length) / 2 + 1 }))
   let cuts = 0
@@ -315,7 +317,7 @@ test('órbita: ninguna pieza entre la cámara exterior de arranque y el tren (or
   let tall = 0
   for (const p of pieces) {
     const sol = p.parts.flatMap((part) => partSolids(p, part))
-    for (const b of sol) assert.ok(!orbitBlocks(track, p.s, b, ORBIT_VIEWS), `pieza ${p.index} (${p.kind}, ${p.height.toFixed(1)} u) tapa el tren`)
+    for (const b of sol) assert.ok(!orbitBlocks(railway, p.s, b, ORBIT_VIEWS), `pieza ${p.index} (${p.kind}, ${p.height.toFixed(1)} u) tapa el tren`)
     if (p.height > 4) tall++
   }
   assert.ok(tall > 50, `${tall} piezas altas: el test tiene algo que medir`)
@@ -629,8 +631,8 @@ test('las réplicas sin asignación son las funciones del tejido (corte de segme
   }
   assert.ok(hits > 200 && overlaps > 200)
   // The layout's sightlines are the fabric's, lifted: same plan ends for every target, eye and point.
-  const ours = nearRowSightLines(track, baseWorld, new TrackTable(track, 0.5))
-  const theirs = fabricSightLines(track, fabricSightTargets(track, crossingT))
+  const ours = nearRowSightLines(railway, baseWorld, new TrackTable(railway, 0.5))
+  const theirs = fabricSightLines(railway, fabricSightTargets(railway, crossingT))
   assert.equal(ours.length, theirs.length)
   for (let i = 0; i < theirs.length; i += 7) {
     assert.equal(ours[i].label, theirs[i].label)
@@ -645,7 +647,7 @@ test('vista exterior de arranque: el lado de la cámara bajo la línea a la fald
   const start = ORBIT_VIEWS.find((v) => v.pitch === FABRIC_ORBIT.pitch && Math.cos(v.yaw) < 0)!
   assert.match(src('game', 'Game.ts'), /const EXT_DEFAULT_YAW = -\(Math\.PI - 0\.55\)/)
   for (const s of [1000, 4321, 9000]) {
-    const { eye, focus } = orbitEye(track, s, start.yaw, start.pitch)
+    const { eye, focus } = orbitEye(railway, s, start.yaw, start.pitch)
     const f = worldAt(s, 0)
     const eyeLat = (eye.x - f.x) * -f.tz + (eye.z - f.z) * f.tx
     assert.ok(eyeLat > 20, 'la cámara de arranque está a la derecha del maquinista (lado +1)')
@@ -658,7 +660,7 @@ test('vista exterior de arranque: el lado de la cámara bajo la línea a la fald
   for (const p of pieces) {
     if (p.side !== NEAR_ROW.cameraSide) continue
     const fr = frameOf(p)
-    const rail = worldAt(p.s, 0).y
+    const rail = railway.pointAt(p.s / L).y
     for (const part of p.parts) {
       const n = partSolidsInto(p, part, scratch, 0)
       for (let k = 0; k < n; k++) {
@@ -676,7 +678,7 @@ test('vista exterior de arranque: el lado de la cámara bajo la línea a la fald
 })
 
 test('carteles de aproximación y postes: la ventana del cartel queda desnuda; el pie de cada pieza del lado de los postes, en el valor del suelo', () => {
-  const boards = fabricSightTargets(track, crossingT).filter((t) => t.kind === 'board')
+  const boards = fabricSightTargets(railway, crossingT).filter((t) => t.kind === 'board')
   assert.ok(boards.length > 40)
   for (const b of boards) {
     const side = Math.sign(b.laterals[0])
@@ -687,7 +689,8 @@ test('carteles de aproximación y postes: la ventana del cartel queda desnuda; e
       assert.ok(!(along + p.length / 2 > -NEAR_ROW.boardShadow[0] && along - p.length / 2 < NEAR_ROW.boardShadow[1]), `pieza ${p.index} (${p.kind}) en el fondo del cartel ${b.label}`)
     }
   }
-  // The posts' ring ray: through the eye and the ring's top over the post (Trackside's post, CORRIDOR.hecto).
+  // The strip's contrast rule uses the at-grade profile to size each plinth.
+  // Sight lines and the cab silhouette above use the actual elevated railway.
   assert.equal(NEAR_ROW.postHeight, CORRIDOR.hecto.height)
   assert.equal(NEAR_ROW.postLateral, -CORRIDOR.hecto.lateral)
   assert.ok(Math.abs(skirtAt(NEAR_ROW.postLateral, -0.5) - (-0.5 + 2 * CORRIDOR.hecto.height)) < 1e-9)
@@ -700,8 +703,8 @@ test('carteles de aproximación y postes: la ventana del cartel queda desnuda; e
   for (const p of pieces) {
     if (p.side !== NEAR_ROW.signSide) continue
     assert.ok(!NOT_ON_SIGN_SIDE.has(p.kind), `${p.kind} del lado de los postes`)
-    const rail = worldAt(p.s, 0).y
-    const top = skirtAt(p.front, postFootAt(p)) + rail - p.baseY
+    const streetY = worldAt(p.s, 0).y
+    const top = skirtAt(p.front, postFootAt(p)) + streetY - p.baseY
     assert.ok(draftSkirtFits(p.parts, top), `pieza ${p.index} (${p.kind}): su pie no está en el valor del suelo`)
     for (const part of p.parts) if (!part.facade && part.y0 < top) {
       const y = lumaOf(part.colour)
