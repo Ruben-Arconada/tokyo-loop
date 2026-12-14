@@ -681,7 +681,7 @@ export class UI {
                 <canvas width="128" height="96" aria-hidden="true"></canvas>
                 <span class="printed-speed"><span ${i18n('hud.passAt')}></span><span><b></b> km/h</span></span>
                 ${markStrip}
-                <span class="final-board" hidden><span>30 m · B3</span><strong></strong></span>
+                <span class="final-board" hidden><span></span><strong></strong></span>
                 <span class="printed-stop">${printedDiamond}<span ${i18n('hud.lineUp')}></span></span>
               </span>
               <span class="dwell-card" hidden>
@@ -2054,16 +2054,24 @@ export class UI {
 
   private paintApproach() {
     const kmh = this.cardSpeed
-    const note = kmh === null ? this.outsideNote : this.cardNote
+    // The camera is looking back at the driver. A distance belongs here
+    // even during the first approach, when the stop diamond is off screen.
+    const note = this.outsideNote ?? this.cardNote
     const side = kmh === null ? STATIONS[this.lastTargetIdx]?.doorSide ?? 'left' : this.cardSide
     const card = this.approachCard
     card.hidden = kmh === null && note === null
     if (card.hidden) return
-    card.classList.toggle('distance-only', kmh === null)
+    card.classList.toggle('distance-only', this.outsideNote !== null)
     const final = card.querySelector<HTMLElement>('.final-board')!
-    const reference = kmh !== null && typeof note === 'number' ? this.outsideReference : null
+    // 'find' means the eye has already passed the 100 m plate. The
+    // measured speed is final, even with 127 m still left to travel.
+    const hundred = this.outsideNote !== null && this.cardNote === null
+    const reference = hundred ? kmh : this.outsideReference
     final.hidden = reference === null
-    if (reference !== null) final.querySelector('strong')!.textContent = '≈ ' + reference + ' km/h'
+    if (reference !== null) {
+      final.firstElementChild!.textContent = hundred ? '100 m' : '30 m · B3'
+      final.querySelector('strong')!.textContent = '≈ ' + reference + ' km/h'
+    }
     const strip = card.querySelector<HTMLElement>('.mark-strip')!
     strip.hidden = note === null
     card.classList.toggle('mark-left', note !== null && side === 'left')
@@ -2072,7 +2080,8 @@ export class UI {
       card.setAttribute('aria-label', t('hud.approachCard', { kmh }))
     } else if (note !== null) {
       const mark = writeMark(strip, note, side)
-      card.setAttribute('aria-label', reference === null ? mark : mark + ' · ' + t('lesson.thirty', { kmh: reference }))
+      const speed = reference === null ? '' : ' · ' + t(hundred ? 'lesson.hundred' : 'lesson.thirty', { kmh: reference })
+      card.setAttribute('aria-label', mark + speed)
     }
   }
 
@@ -2294,7 +2303,8 @@ export class UI {
       && opts.distanceToTarget !== undefined ? outsideMetres(opts.distanceToTarget) : null
     if (metresOutside !== this.outsideNote) {
       this.outsideNote = metresOutside
-      if (this.cardSpeed === null) this.paintApproach()
+      // The instructor already repaints its own numbered notes this tick.
+      if (typeof this.cardNote !== 'number') this.paintApproach()
     }
     if (this.cinemaState === 'playing' && opts.distanceToTarget !== undefined) {
       // The exterior shot loses the cab's stopping reference. Keep this one quiet.
