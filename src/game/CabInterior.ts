@@ -214,6 +214,7 @@ interface ControlSet {
 }
 // A second 160 × 48 patch fits in the unused strip of the same texture.
 const COMPACT_U = 192 / DESK_ATLAS.width
+const WORKTOP_MID_U = (WORKTOP.x + WORKTOP.w / 2) / DESK_ATLAS.width
 
 function makeDeskFinish(doorButton: boolean, patina: boolean, crafted: boolean): THREE.CanvasTexture {
   const { width, height, face } = DESK_ATLAS
@@ -367,6 +368,9 @@ function makeDeskFinish(doorButton: boolean, patina: boolean, crafted: boolean):
     const sy = WORKTOP.h / (DESK_NEAR_Z - DESK_FAR_Z)
     lampMask(ctx, X)
     const offset = COMPACT_U * width
+    // The alpha channel carries the lamp pools. Copying source-over onto
+    // opaque enamel would erase both pools on the portrait desk.
+    ctx.clearRect(offset, face, 160, 48)
     ctx.drawImage(canvas, 0, face, 160, 48, offset, face, 160, 48)
     for (const layout of [STANDARD, COMPACT]) {
       const centre = WORKTOP.x + WORKTOP.w / 2 + (layout === COMPACT ? offset : 0)
@@ -863,11 +867,13 @@ export class CabInterior {
         shader.fragmentShader = 'uniform float uReading, uDip;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
           #include <map_fragment>
           float mask = 1.0 - diffuseColor.a;
-          float worktop = .054 + ${COMPACT_U} * step(.18, vMapUv.x);
+          float worktop = ${WORKTOP_MID_U} + ${COMPACT_U} * step(.18, vMapUv.x);
           float split = mix(worktop, .5, step(.25, vMapUv.y));
           float dip = uDip * (1.0 - smoothstep(split - .008, split + .008, vMapUv.x));
-          float lamp = mask * uReading * (1.0 - .42 * dip);
-          diffuseColor.rgb *= 1.0 - .26 * dip * smoothstep(.32, .62, mask);
+          // Keep the daylight reflection even when the ballast sags. Only
+          // the bright strip itself contains baked light to subtract.
+          float lamp = mask * mix(.26, 1.0, uReading) * (1.0 - .90 * dip);
+          diffuseColor.rgb *= 1.0 - .65 * dip * smoothstep(.38, .62, mask);
           diffuseColor.rgb *= 1.0 + lamp * vec3(3.75, 1.12, 0.18);
           diffuseColor.rgb += lamp * vec3(.064, .019, .003);
           diffuseColor.a = 1.0;

@@ -228,6 +228,10 @@ export function lampMask(ctx: Ctx, X: (metres:number)=>number) {
     wash(x,18,119,12,.62)
     wash(x,29,152,96,.29)
   }
+  // The left strip is just outside the narrow phone view. Its light also
+  // catches the rolled edge above the speedometer, never the printed dial.
+  wash(X(-.56),13,164,18,.30)
+  wash(X(-.62),35,114,80,.18)
   wash(X(1.40), 54, 100,110,.48)
   ctx.restore()
   ctx.save()
@@ -238,7 +242,7 @@ export function lampMask(ctx: Ctx, X: (metres:number)=>number) {
   const {x,y,w}=WORKTOP
   wash(x+w*.224,y+18,25,18,.38)
   wash(x+w*.786,y+18,26,18,.55)
-  wash(x+w*.412,y+14,12,11,.15)
+  wash(x+w*.39,y+18,20,19,.32)
   wash(x+w*.576,y+14,10,9,.13)
   ctx.restore()
 }

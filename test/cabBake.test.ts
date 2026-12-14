@@ -4,7 +4,7 @@ import { register } from 'node:module'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import * as THREE from 'three'
-import { installRecordingDocument } from './support/recordingCanvas.ts'
+import { installRecordingDocument, type RecordingCanvas } from './support/recordingCanvas.ts'
 import {
   BAKE_KIND,
   CAB_BAKE,
@@ -511,6 +511,17 @@ test('JL 301: tablero continuo, esmalte sin estirar y herrajes sin restos del at
       assert.ok(hits.some(h => Math.abs(h.point.y - top - .103) < 1e-5))
     }
   }
+  cab.dispose()
+})
+
+test('el tablero vertical recibe los huecos de alfa de las lámparas sobre fondo transparente', () => {
+  const cab = new CabInterior(new THREE.Scene(), { ...LEGACY, cabFinish: true, cabCraft: true })
+  const desk = roomMeshes(cab)[1].mesh
+  const atlas = (desk.material as THREE.MeshBasicMaterial).map!.image as unknown as RecordingCanvas
+  const copy = atlas.lines.findIndex(line => line.startsWith('drawImage(canvas(') && line.endsWith(',0,144,160,48,192,144,160,48)'))
+  assert.ok(copy > 0)
+  // An opaque destination would fill the punched-out lamp mask again.
+  assert.equal(atlas.lines[copy - 1], 'clearRect(192,144,160,48)')
   cab.dispose()
 })
 
