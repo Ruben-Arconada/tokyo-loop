@@ -42,6 +42,8 @@ export function speedFace() {
   return `<svg class="instrument repeater" aria-hidden="true" viewBox="0 0 100 100">
     ${scale}<g font-size="14">${numbers}</g>${upper}
     <text fill="currentColor" x="50" y="89" text-anchor="middle">km/h</text>
+    <path class="speed-reference" display="none" fill="#68f5b5" stroke="#122d25" stroke-width="1"
+      stroke-linejoin="round" d="M44.5 24H55.5L50 31Z"/>
     <path class="speed-hand" fill="#ff9539" transform="rotate(-135 50 50)" d="M47 54L49 28H51L53 54Z"/>
     <circle cx="50" cy="50" r="5" fill="#282d2c" stroke="#b7985e" stroke-width="2"/>
   </svg>`

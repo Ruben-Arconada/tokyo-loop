@@ -450,10 +450,9 @@
 :root.hud-rc.analog-drive .drive-coach:is([data-cue="alighting"], [data-cue="boarding"]) {
   border-left: 4px solid #e2ae53;
 }
-/* From the side window the driver's wrists rest just above the bottom
-   edge. Put the small conductor's slip beside the door button instead. */
+/* Keep the driver's wrists and the boarding passengers in view. */
 @media (orientation: landscape) and (min-width: 560px) {
-  :root.hud-rc.analog-drive .driver-window .drive-coach {
+  :root.hud-rc.analog-drive body:has(.hud[data-view="exterior"]) .drive-coach {
     bottom: calc(var(--safe-bottom) + 7px);
     left: calc(var(--safe-left) + 190px);
     right: auto;

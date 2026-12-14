@@ -253,6 +253,8 @@ export class UI {
   private hourHand!: SVGPathElement
   private minuteHand!: SVGPathElement
   private speedHand!: SVGPathElement
+  private speedReference!: SVGPathElement
+  private markedSpeed: number | null = null
   private skyLabel = ''
   private lookingAway = false
   private approachCard!: HTMLSpanElement
@@ -760,6 +762,7 @@ export class UI {
     this.hourHand = this.hud.querySelector('.watch-hour')!
     this.minuteHand = this.hud.querySelector('.watch-minute')!
     this.speedHand = this.hud.querySelector('.speed-hand')!
+    this.speedReference = this.hud.querySelector('.speed-reference')!
     this.phaseEl = this.hud.querySelector('.hud-clock-phase')!
     this.speedEl = this.hud.querySelector('.speed-value')!
     this.notchEl = this.hud.querySelector('.notch-readout')!
@@ -2060,13 +2063,18 @@ export class UI {
     const side = kmh === null ? STATIONS[this.lastTargetIdx]?.doorSide ?? 'left' : this.cardSide
     const card = this.approachCard
     card.hidden = kmh === null && note === null
-    if (card.hidden) return
-    card.classList.toggle('distance-only', this.outsideNote !== null)
-    const final = card.querySelector<HTMLElement>('.final-board')!
     // 'find' means the eye has already passed the 100 m plate. The
     // measured speed is final, even with 127 m still left to travel.
     const hundred = this.outsideNote !== null && this.cardNote === null
-    const reference = hundred ? kmh : this.outsideReference
+    const reference = kmh === null || this.outsideNote === null ? null : hundred ? kmh : this.outsideReference
+    if (reference !== this.markedSpeed) {
+      this.markedSpeed = reference
+      this.speedReference.setAttribute('display', reference === null ? 'none' : 'inline')
+      if (reference !== null) this.speedReference.setAttribute('transform', `rotate(${speedAngle(reference)} 50 50)`)
+    }
+    if (card.hidden) return
+    card.classList.toggle('distance-only', this.outsideNote !== null)
+    const final = card.querySelector<HTMLElement>('.final-board')!
     final.hidden = reference === null
     if (reference !== null) {
       final.firstElementChild!.textContent = hundred ? '100 m' : '30 m · B3'
