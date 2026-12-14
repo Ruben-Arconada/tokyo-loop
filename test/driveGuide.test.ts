@@ -1,3 +1,5 @@
+import { markNote, type MarkNote } from '../src/ui/markNote.ts'
+import { APPROACH_BOARD_UNITS } from '../src/game/approachCard.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -129,8 +131,23 @@ test('a first run is remembered, can be replayed and changes language in place',
   }
   coach.finish()
   assert.equal(line.hidden, true)
+  assert.equal(prefs.get('yamanote-mark-lesson-v1'), '1')
+  // An upgrade gets the new slip once even with the original tutorial complete.
+  prefs.delete('yamanote-mark-lesson-v1')
+  const upgraded = init()
+  assert.equal(upgraded.active, false)
+  cards.length = 0
+  upgraded.update(train, 'idle', false)
+  assert.equal(cards.length, 0)
+  upgraded.update(train, 'idle', true)
+  upgraded.update(train, 'can-open', true)
+  assert.deepEqual(cards.slice(), [40, null])
+  upgraded.finish()
+  assert.equal(prefs.get('yamanote-mark-lesson-v1'), '1')
   const again = init()
   assert.equal(again.active, false)
+  again.update(train, 'idle', true)
+  assert.equal(cards.length, 2)
   again.replay()
   train.jumpToApproach(10, 300)
   train.railCondition = 'snow'
@@ -158,4 +175,57 @@ test('score lines show what the player really gained or lost, including the floo
   assert.match(game, /showPunctualityToast\(delay, this\.score - beforeTime\)/)
   assert.match(game, /showTransferToast\(.*this\.score - beforeTransfer\)/)
   assert.match(game, /showSkipToast\(.*this\.score - beforeSkip\)/)
+})
+
+test('pencilled distances narrow at 30 m and 10 m, with a sign beyond the mark', () => {
+  assert.equal(markNote(105), 'find')
+  assert.equal(markNote(100), 100)
+  assert.equal(markNote(62), 60)
+  assert.equal(markNote(30), 30)
+  assert.equal(markNote(18.6), 18)
+  assert.equal(markNote(9.2), 9)
+  assert.equal(markNote(.1), 0)
+  assert.equal(markNote(-.2), 0)
+  assert.equal(markNote(-2.2), -2)
+  let last = 100
+  for (let i = 1000; i >= -260; --i) {
+    const n = markNote(i / 10)
+    assert.ok(typeof n === 'number' && n <= last && Math.abs(i / 10 - n) <= 2.5)
+    last = n
+  }
+})
+
+test('in the analogue lesson, find the diamond after the cab crosses the board, clear after a skip', t => {
+  const prev = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  const fake = { createElement: () => ({ dataset: {}, setAttribute() {} }) }
+  Object.defineProperty(globalThis, 'document', { value: fake, configurable: true })
+  t.after(() => prev ? void Object.defineProperty(globalThis, 'document', prev) : void Reflect.deleteProperty(globalThis, 'document'))
+  const mount = { appendChild() {} } as unknown as HTMLElement
+  const train = new Train(track)
+  train.measureApproach(APPROACH_BOARD_UNITS)
+  train.jumpToApproach(1, APPROACH_BOARD_UNITS + 0.1)
+  train.speedKmh = 45
+  const notes: (MarkNote | null)[] = []
+  const coach = new DriveCoach(mount, track, dt, true, (_, note) => notes.push(note ?? null))
+  coach.update(train, 'idle', true)
+  assert.equal(notes.length, 0)
+  coach.replay()
+  coach.update(train, 'idle', true)
+  train.update(dt)
+  coach.update(train, 'idle', true)
+  coach.update(train, 'idle', true)
+  assert.deepEqual(notes.slice(), [null, 'find'])
+  for (let i = 0; i < 1800 && train.targetStationIndex === 1 && train.signedDistanceToMark > -3; ++i) {
+    train.update(dt)
+    coach.update(train, 'idle', true)
+  }
+  assert.ok(notes.includes(100) && notes.includes(30) && notes.includes(1))
+  assert.equal(notes.at(-1), -3)
+  assert.equal(train.distanceToTarget, 0)
+  assert.ok(notes.length < 60)
+  for (let i = 0; i < 500 && train.targetStationIndex === 1; i++) train.update(dt)
+  coach.update(train, 'idle', true)
+  assert.equal(train.targetStationIndex, 2)
+  assert.equal(notes.at(-1), null)
+  coach.finish(false)
 })

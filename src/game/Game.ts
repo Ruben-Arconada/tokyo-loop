@@ -100,6 +100,7 @@ import { Controls } from '../ui/Controls'
 import { ViewDoubleTap } from '../ui/lookDrag'
 import { UI } from '../ui/UI'
 import { DriveCoach } from '../ui/driveCoach'
+import { APPROACH_BOARD_UNITS, passageSpeeds } from './approachCard'
 import '../ui/driveCoach.css'
 import { WIDE_HUD_CLASS, refitToHud } from '../ui/cabViewHud'
 import { STATIONS, nextStationIndex } from '../data/stations'
@@ -621,7 +622,8 @@ export class Game {
         // get a stamp, and a jump breaks the three-stop introductory service.
         const driving = this.started && !this.probe && !FORCE_CANONICAL
         const stamp = driving ? passport.record(idx, result.grade) : null
-        this.ui.showStopToast(idx, result, gained, driving && passport.latestMilestone > 0, stamp?.improved)
+        const speeds = driving ? passageSpeeds(this.track, idx, this.train.boardPass) : null
+        this.ui.showStopToast(idx, result, gained, driving && passport.latestMilestone > 0, stamp?.improved, speeds)
         this.ui.setStationResult(idx, result.grade)
         // Punctuality is scored separately from stopping accuracy: they are
         // two different skills and conflating them hides which one you failed.
@@ -840,7 +842,9 @@ export class Game {
         }
       },
     })
-    this.coach = new DriveCoach(mount, this.track, FIXED_DT, FORCE_CANONICAL, kmh => this.ui.setApproachCard(kmh))
+    this.coach = new DriveCoach(mount, this.track, FIXED_DT, FORCE_CANONICAL, (kmh, note) => {
+      this.ui.setApproachCard(kmh, note, STATIONS[this.train.targetStationIndex].doorSide)
+    })
     this.ui = new UI(mount, {
       onInstrumentsChange: () => this.applyProjection(true),
       onReplayCoach: () => {
@@ -1273,6 +1277,7 @@ export class Game {
   private start(origin: number) {
     if (this.started) return
     this.train.departFrom(origin)
+    if (!FORCE_CANONICAL) this.train.measureApproach(APPROACH_BOARD_UNITS)
     if (this.train.originStationIndex !== 0) passport.interrupt()
     this.platformStation = this.train.targetStationIndex
     this.controls.syncNotch(0)
@@ -3468,6 +3473,7 @@ export class Game {
     // the pass costs a couple hundred ms and only the probe wants it.
     const abReady = kind === 'sectors' && Game.PROBE_AB
       && (this.sectorReport.pairs.length > 0 || (this.sectorReport = sectorizeWorld(this.scene, { sectors: 6 })).pairs.length > 0)
+    this.train.measureApproach(null)
     this.probe = {
       kind,
       totalLegs: kind === 'graphics023' ? Game.GRAPHICS_PROBE_LEGS : kind === 'noon' ? NOON_PROBE_LEGS : Game.PROBE_LEGS,
@@ -3661,6 +3667,7 @@ export class Game {
     if (!import.meta.env.DEV || !this.perf) return
     const p = this.probe!
     this.probe = null
+    if (!FORCE_CANONICAL) this.train.measureApproach(APPROACH_BOARD_UNITS)
     this.ui.hideProbeProgress()
     this.train.setNotch(0)
     this.controls.syncNotch(0)

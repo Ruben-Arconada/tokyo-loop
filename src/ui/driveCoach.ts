@@ -1,3 +1,4 @@
+import { markNote, type MarkNote } from './markNote.ts'
 import { DriveGuide, type Cue } from '../game/driveGuide.ts'
 import { approachCardKmh } from '../game/approachCard.ts'
 import { notchLabel, type Train } from '../game/Train.ts'
@@ -6,7 +7,10 @@ import { t, onLocaleChange } from '../i18n/index.ts'
 import { readFlagPref, writePref } from '../storage.ts'
 import type { DoorPhase } from './doorButton.ts'
 
+type ShowCard = (kmh: number | null, note?: MarkNote | null) => void
+
 const SEEN = 'yamanote-drive-coach'
+const CARD_SEEN = 'yamanote-mark-lesson-v1'
 
 /** One live line, independent of the three simultaneous score notifications. */
 export class DriveCoach {
@@ -16,11 +20,15 @@ export class DriveCoach {
   private readonly track: Track
   private readonly dt: number
 
-  private readonly showCard?: (kmh: number | null) => void
+  private readonly showCard?: ShowCard
+  private introduceCard: boolean
+  private cardShown = false
+  private cardSpeed = 0
+  private note: MarkNote | null = null
   private cardStation = -1
   private cardRail = ''
 
-  constructor(mount: HTMLElement, track: Track, dt: number, canonical: boolean, showCard?: (kmh: number | null) => void) {
+  constructor(mount: HTMLElement, track: Track, dt: number, canonical: boolean, showCard?: ShowCard) {
     this.showCard = showCard
     this.track = track
     this.dt = dt
@@ -30,6 +38,9 @@ export class DriveCoach {
     this.line.setAttribute('aria-atomic', 'true')
     this.line.hidden = true
     mount.appendChild(this.line)
+    // Returning drivers get one paper lesson without repeating the
+    // introductory controls or changing their saved instrument choice.
+    this.introduceCard = !canonical && !readFlagPref(CARD_SEEN, false)
     if (!canonical && !readFlagPref(SEEN, false)) this.replay()
     onLocaleChange(() => this.paint())
   }
@@ -43,8 +54,12 @@ export class DriveCoach {
   }
 
   finish(remember = true) {
-    if (!this.guide) return
+    if (!this.guide && !this.introduceCard) return
+    if (remember && this.cardShown && this.introduceCard) writePref(CARD_SEEN, '1')
+    this.introduceCard = false
+    this.cardShown = false
     this.clearCard()
+    if (!this.guide) return
     this.guide = null
     this.cue = null
     this.paint()
@@ -52,14 +67,22 @@ export class DriveCoach {
   }
 
   update(train: Readonly<Train>, phase: DoorPhase, analog = false) {
-    if (!this.guide) return
+    if (!this.guide && !this.introduceCard) return
     if (analog && phase === 'idle' && this.showCard) {
-      if (this.cardStation !== train.targetStationIndex || this.cardRail !== train.railCondition) {
+      const changed = this.cardStation !== train.targetStationIndex || this.cardRail !== train.railCondition
+      if (changed) {
         this.cardStation = train.targetStationIndex
         this.cardRail = train.railCondition
-        this.showCard(approachCardKmh(this.track, this.cardStation, train.railCondition))
+        this.cardSpeed = approachCardKmh(this.track, this.cardStation, train.railCondition)
+      }
+      const note = train.boardPass ? markNote(train.signedDistanceToMark) : null
+      if (changed || note !== this.note) {
+        this.cardShown = true
+        this.note = note
+        this.showCard(this.cardSpeed, note)
       }
     } else this.clearCard()
+    if (!this.guide) return
     const cue = this.guide.cue(train, phase, analog)
     if (cue === this.cue) return
     this.cue = cue
@@ -69,6 +92,7 @@ export class DriveCoach {
   private clearCard() {
     if (this.cardStation < 0) return
     this.cardStation = -1
+    this.note = null
     this.showCard?.(null)
   }
 

@@ -255,12 +255,17 @@ export interface SeasonReference {
  * 2026-12-14, 0.4.0. Two loads per quality. Against e626dfa only
  * stop-diamond and ground-plane (new static footprints) change in all
  * four seasons. The exterior cutaway leaves the static meshes intact.
+ *
+ * 2026-12-14, 0.4.1. The 30 m enamel shares the existing stop-diamond
+ * mesh at each station. Only its extended terrain footprint (ground-plane,
+ * embankment) changes semantic hashes. All three distant board pools match
+ * the previous reference in every season and quality.
  */
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: '368e75c4', structural: '56ce96e8' },
-  summer: { semantic: '86fa3ae9', structural: '1e1d04e1' },
-  autumn: { semantic: '76ceb3ae', structural: '78f8d646' },
-  winter: { semantic: '00b061e2', structural: 'f24205a3' },
+  spring: { semantic: 'a1af8779', structural: 'ed921d20' },
+  summer: { semantic: 'ab8332ec', structural: 'fae56fb9' },
+  autumn: { semantic: 'faaf7dbf', structural: '45f1250e' },
+  winter: { semantic: 'd824a6a7', structural: '4ec38263' },
 }
 
 // ————————————————————————————————————————————————————————————————

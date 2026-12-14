@@ -111,6 +111,11 @@ export function isSharpDeparture(info: DoorActionInfo): boolean {
   return !info.auto && !info.interrupted && info.delaySeconds <= CLOSE_WINDOW_SECONDS
 }
 
+export interface BoardPass {
+  readonly speedKmh: number
+  readonly rail: RailCondition
+}
+
 export interface StopResult {
   grade: 'perfect' | 'good' | 'ok' | 'overshot' | 'undershot'
   errorUnits: number
@@ -139,7 +144,7 @@ export class Train {
   /**
    * progressFraction and speedKmh as they stood BEFORE the latest update() —
    * the far end of the span the picture is drawn across (renderInterp.ts).
-   * Presentation only: physics, scoring, audio and the HUD never read these.
+   * The board log also interpolates speed here. Neither physics nor scoring reads it.
    */
   prevProgressFraction = 0
   prevSpeedKmh = 0
@@ -152,6 +157,8 @@ export class Train {
   state: TrainRunState = 'running'
   doorsOpenAmount = 0
   lastStopResult: StopResult | null = null
+  private boardUnitsBefore: number | null = null
+  boardPass: BoardPass | null = null
   /** Seconds passengers need to board once the doors open — set per stop (rush hour takes longer). */
   boardingSeconds = 8
   boardingRemaining = 0
@@ -186,6 +193,13 @@ export class Train {
     if (this.railCondition === next || (!newLeg && (this.state !== 'running' || this.speedKmh > 0))) return false
     this.railCondition = next
     return true
+  }
+
+  /** Opt in only on the driver's train. Physics trials and the ride check
+   * never need to record a board. Coordinates refer to the train centre. */
+  measureApproach(boardUnitsBefore: number | null) {
+    this.boardUnitsBefore = boardUnitsBefore
+    this.boardPass = null
   }
 
   setNotch(n: number) {
@@ -227,6 +241,7 @@ export class Train {
     this.waitingForPower = false
     this.firstLegLimit = Infinity
     this.lastStopResult = null
+    this.boardPass = null
     this.stoppedElapsed = this.closeElapsed = 0
     this.hurryUpFired = false
     this.boardingSeconds = 8
@@ -264,8 +279,13 @@ export class Train {
    * train has already run past.
    */
   get distanceToTarget(): number {
+    return Math.max(0, this.signedDistanceToMark)
+  }
+
+  /** Positive before the mark, negative during the last few metres of an overrun. */
+  get signedDistanceToMark(): number {
     const marker = this.track.markerFor(this.targetStationIndex)
-    return Math.max(0, -wrappedSignedDelta(this.progressFraction, marker.tFraction) * this.track.getLength())
+    return -wrappedSignedDelta(this.progressFraction, marker.tFraction) * this.track.getLength()
   }
 
   private forwardDistanceUnits(targetT: number): number {
@@ -350,6 +370,7 @@ export class Train {
     if (this.state === 'doors_closing') {
       this.doorsOpenAmount = Math.max(0, this.doorsOpenAmount - dt / DOOR_ANIM_SECONDS)
       if (this.doorsOpenAmount <= 0) {
+        this.boardPass = null
         this.currentStationIndex = this.targetStationIndex
         this.targetStationIndex = nextStationIndex(this.currentStationIndex)
         this.firstLegLimit = Infinity
@@ -388,6 +409,20 @@ export class Train {
     const distForward = this.forwardDistanceUnits(marker.tFraction)
     const signedError = wrappedSignedDelta(this.progressFraction, marker.tFraction) * this.track.getLength()
 
+    // Use the step actually travelled, even when the ring wraps. At most
+    // one observation per leg. A jump past the board is not a crossing.
+    if (this.boardUnitsBefore !== null && !this.boardPass && worldSpeed > 0) {
+      const beyond = signedError + this.boardUnitsBefore
+      const travelled = worldSpeed * dt
+      if (travelled > 0 && beyond >= -1e-8 && beyond <= travelled + 1e-8) {
+        const part = THREE.MathUtils.clamp(1 - beyond / travelled, 0, 1)
+        this.boardPass = {
+          speedKmh: THREE.MathUtils.lerp(this.prevSpeedKmh, this.speedKmh, part),
+          rail: this.railCondition,
+        }
+      }
+    }
+
     const announceDistance = STATIONS[this.targetStationIndex].announceUnitsBefore ?? ARRIVING_ANNOUNCE_DISTANCE
     if (!this.announcedArriving && distForward < Math.min(announceDistance, this.firstLegLimit)) {
       this.announcedArriving = true
@@ -401,6 +436,7 @@ export class Train {
       // Rolled through the platform zone without stopping.
       const result: StopResult = { grade: 'overshot', errorUnits: signedError }
       this.lastStopResult = result
+      this.boardPass = null
       this.events.onMissed?.(this.targetStationIndex, result)
       this.currentStationIndex = this.targetStationIndex
       this.targetStationIndex = nextStationIndex(this.currentStationIndex)

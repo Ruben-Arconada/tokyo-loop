@@ -33,6 +33,8 @@ import { markPressed, optionGroup } from './optionGroup'
 import { readEnumPref, writePref } from '../storage'
 import { FORCE_CANONICAL } from '../game/worldHash'
 import { paintApproachPlate } from '../game/approachPlate'
+import type { PassageSpeeds } from '../game/approachCard'
+import { markStrip, writeMark, type MarkNote } from './markNote'
 import { boardingEntry, lessonRoute, printedDiamond } from './workingCard'
 import { speedAngle, speedFace, watchAngles, watchFace } from './analogInstruments'
 import { paintWideHud, wideHudActive } from './cabViewHud'
@@ -251,7 +253,10 @@ export class UI {
   private approachCard!: HTMLSpanElement
   private dwellCard!: HTMLSpanElement
   private dwellError: number | null = null
+  private dwellSpeeds: PassageSpeeds | null = null
   private cardSpeed: number | null = null
+  private cardNote: MarkNote | null = null
+  private cardSide: 'left' | 'right' = 'left'
   private hud: HTMLDivElement
   private startOverlay: HTMLDivElement
   private departure = departureIndex(window.location.search)
@@ -530,7 +535,7 @@ export class UI {
     this.paintBest()
     this.paintPhase()
     this.paintDelay()
-    this.setApproachCard(this.cardSpeed)
+    this.setApproachCard(this.cardSpeed, this.cardNote, this.cardSide)
     if (this.dwellError !== null) this.writeDwellOffset(this.dwellError)
     if (this.menuOpen) this.paintServiceLog()
     this.paintPerfTools(this.mount)
@@ -663,10 +668,17 @@ export class UI {
               <span class="approach-card" role="img" hidden>
                 <canvas width="128" height="96" aria-hidden="true"></canvas>
                 <span class="printed-speed"><span ${i18n('hud.passAt')}></span><span><b></b> km/h</span></span>
+                ${markStrip}
                 <span class="printed-stop">${printedDiamond}<span ${i18n('hud.lineUp')}></span></span>
               </span>
               <span class="dwell-card" hidden>
                 <b class="dwell-offset" role="status"></b>
+                <span class="dwell-passage" role="img" hidden>
+                  <span class="dwell-plate">100 m</span>
+                  <span><span ${i18n('hud.passActual')}></span> <b class="dwell-actual"></b></span>
+                  <span><span ${i18n('hud.passSuggested')}></span> <b class="dwell-suggested"></b></span>
+                  <span class="dwell-unit">km/h</span>
+                </span>
                 <span class="dwell-count"></span><span class="dwell-clock"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6"/><path d="M8 3v5l3 2"/></svg><span class="dwell-delay"></span></span>
               </span>
             </div>
@@ -1982,12 +1994,22 @@ export class UI {
     ;(this.cctvEl.querySelector('.cctv-station') as HTMLElement).textContent = station.toUpperCase()
   }
 
-  setApproachCard(kmh: number | null) {
+  setApproachCard(kmh: number | null, note: MarkNote | null = null, side: 'left' | 'right' = 'left') {
     this.cardSpeed = kmh
-    this.approachCard.hidden = kmh === null
+    this.cardNote = note
+    this.cardSide = side
+    const card = this.approachCard
+    card.hidden = kmh === null
     if (kmh === null) return
-    this.approachCard.querySelector('b')!.textContent = String(kmh)
-    this.approachCard.setAttribute('aria-label', t('hud.approachCard', { kmh }))
+    const strip = card.querySelector<HTMLElement>('.mark-strip')!
+    strip.hidden = note === null
+    card.classList.toggle('mark-left', note !== null && side === 'left')
+    if (note === null) {
+      card.querySelector('b')!.textContent = String(kmh)
+      card.setAttribute('aria-label', t('hud.approachCard', { kmh }))
+    } else {
+      card.setAttribute('aria-label', writeMark(strip, note, side))
+    }
   }
 
   setLookingAway(away: boolean) {
@@ -2201,6 +2223,7 @@ export class UI {
       this.lastDoorPhase = opts.doorPhase
       if (opts.doorPhase === 'idle') {
         this.dwellError = null
+        this.dwellSpeeds = null
         this.dwellCard.hidden = true
       }
       this.doorBtn.className = `door-btn door-${opts.doorPhase}`
@@ -2243,11 +2266,20 @@ export class UI {
   private writeDwellOffset(error: number) {
     this.dwellError = error
     this.dwellCard.querySelector('.dwell-offset')!.textContent = stopOffset(error)
+    const note = this.dwellCard.querySelector<HTMLElement>('.dwell-passage')!
+    note.hidden = !this.dwellSpeeds
+    if (this.dwellSpeeds) {
+      const { actual, suggested } = this.dwellSpeeds
+      note.querySelector('.dwell-actual')!.textContent = String(actual)
+      note.querySelector('.dwell-suggested')!.textContent = String(suggested)
+      note.setAttribute('aria-label', t('hud.passSummary', { actual, suggested }))
+    }
     this.dwellCard.hidden = false
   }
 
-  showStopToast(stationIdx: number, result: StopResult, gained = 0, milestone = false, stamp = false) {
+  showStopToast(stationIdx: number, result: StopResult, gained = 0, milestone = false, stamp = false, speeds: PassageSpeeds | null = null) {
     const station = STATIONS[stationIdx]
+    this.dwellSpeeds = speeds
     this.writeDwellOffset(result.errorUnits)
     if (this.analog) return
     const points = gained > 0 ? `  +${gained}` : ''

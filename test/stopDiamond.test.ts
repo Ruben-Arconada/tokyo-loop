@@ -6,7 +6,7 @@ import { Track } from '../src/game/Track.ts'
 import { CAB_OFFSET, HALF_W } from '../src/game/TrainConsist.ts'
 import { PLATFORM_GEOM } from '../src/game/platformGeom.ts'
 import { PassingLine } from '../src/game/passingLine.ts'
-import { buildStopDiamonds, CAB_EYE_Y, stopSight } from '../src/game/stopDiamond.ts'
+import { buildStopDiamonds, CAB_EYE_Y, finalBoard, stopSight } from '../src/game/stopDiamond.ts'
 
 const track = new Track()
 
@@ -63,6 +63,29 @@ test('one opaque mesh per station with a shared palette and no zero-area faces',
     for (let i = 0; i < points.count; i += 3) {
       const a = vertex(i)
       assert.ok(vertex(i + 1).sub(a).cross(vertex(i + 2).sub(a)).lengthSq() > 1e-12)
+    }
+  }
+})
+
+test('the 30 m enamel sits opposite the platform and clear of both trains, measured at the cab', () => {
+  const parallel = new PassingLine(track)
+  const meshes = buildStopDiamonds(new Scene(), track)
+  const length = track.getLength()
+  for (const { index, tFraction } of track.stationMarkers) {
+    const board = finalBoard(track, index)
+    assert.ok(Math.abs((tFraction - board.t) * length + CAB_OFFSET - 30) < 1e-8)
+    assert.equal(Math.sign(board.lateral), STATIONS[index].doorSide === 'left' ? 1 : -1)
+    const points = meshes[index].geometry.getAttribute('position')
+    const left = new Vector3().fromBufferAttribute(points, points.count - 6)
+    const right = new Vector3().fromBufferAttribute(points, points.count - 4)
+    assert.ok(left.clone().lerp(right, .5).distanceTo(board.centre) < .001)
+    for (const corner of [left, right]) {
+      const along = corner.clone().sub(track.pointAt(board.t)).setY(0)
+      assert.ok(Math.abs(along.dot(board.tangent)) < .001)
+      const lateral = along.dot(board.right)
+      assert.ok(Math.abs(lateral) > HALF_W + .2)
+      const other = parallel.offset(board.t)
+      if (other > 0) assert.ok(Math.abs(other - lateral) > HALF_W + .2)
     }
   }
 })

@@ -1,8 +1,26 @@
-import { MAX_SPEED_KMH, Train, type RailCondition } from './Train.ts'
+import { MAX_SPEED_KMH, Train, type BoardPass, type RailCondition } from './Train.ts'
 import type { Track } from './Track.ts'
 import { CAB_OFFSET } from './TrainConsist.ts'
 
-/** One pencilled speed for passing the final board. The cab reaches it
+// The 100 m sign stands 100 units before the station marker. Its plane
+// passes the driver's eye while the train centre is still CAB_OFFSET back.
+export const APPROACH_BOARD_UNITS = 100 + CAB_OFFSET
+
+export interface PassageSpeeds {
+  actual: number
+  suggested: number
+}
+
+/** The driver may stop short and restart on different adhesion after
+ * passing the plate. The receipt always uses the conditions at crossing. */
+export function passageSpeeds(track: Track, station: number, pass: BoardPass | null): PassageSpeeds | null {
+  return pass && {
+    actual: Math.round(pass.speedKmh),
+    suggested: approachCardKmh(track, station, pass.rail),
+  }
+}
+
+/** One pencilled speed for passing the 100 m board. The cab reaches it
  * before the train centre does. Allow a short coast before a moderate
  * service application. The card never follows the player's speed or notch.
  * Recompute only on a lesson's change of station or adhesion. */
@@ -10,7 +28,7 @@ export function approachCardKmh(track: Track, station: number, rail: RailConditi
   const trial = new Train(track)
   const dt = 1 / 60
   function stopError(kmh: number): number {
-    trial.jumpToApproach(station, 100 + CAB_OFFSET)
+    trial.jumpToApproach(station, APPROACH_BOARD_UNITS)
     trial.railCondition = rail
     trial.announcedArriving = true
     trial.speedKmh = kmh

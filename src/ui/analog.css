@@ -160,6 +160,41 @@
 .dwell-offset { grid-column: span 2; text-align: center; color: #83321d; font-size: 14px; }
 .dwell-clock { display: flex; align-items: center; gap: 2px; }
 .dwell-clock svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+/* Keep the 100 m receipt above the repeater in every camera. */
+.dwell-passage:not([hidden]) {
+  display: grid;
+  grid-column: span 2;
+  grid-template-columns: repeat(4, auto);
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 8px;
+  white-space: nowrap;
+  font: bold 12px/1.1 Georgia, 'Hiragino Mincho ProN', serif;
+  color: #414230;
+}
+.dwell-plate { border-bottom: 2px solid #c69432; }
+.dwell-actual, .dwell-suggested { font: bold 13px/1 'Courier New', monospace; }
+.dwell-actual { color: #234e68; }
+.dwell-passage > span:has(.dwell-suggested) { border-left: 1px solid #a69266; padding-left: 8px; }
+.dwell-unit { font-size: 11px; }
+:root.hud-rc.analog-drive .dwell-card:not([hidden]):has(.dwell-passage:not([hidden])) {
+  line-height: 1.1;
+  padding-top: 2px;
+  margin-top: 1px;
+}
+:root.hud-rc.analog-drive .hud .hud-station-next:has(.dwell-card:not([hidden]) .dwell-passage:not([hidden])) .hud-station-next-name {
+  line-height: 1.1;
+}
+@media (max-width: 460px) {
+  .dwell-passage:not([hidden]) { grid-template-columns: repeat(3, auto); column-gap: 4px; font-size: 11px; }
+  .dwell-unit { grid-column: 1; grid-row: 2; text-align: center; }
+  .dwell-passage > span:has(b) { grid-row: span 2; display: grid; text-align: center; }
+  .dwell-passage > span:has(.dwell-suggested) { border: 0; padding: 0; }
+}
+@media (max-width: 375px) {
+  .dwell-count { white-space: normal; letter-spacing: -.025em; }
+  .dwell-passage:not([hidden]) { column-gap: 2px; font: bold 10px/1.1 Arial, sans-serif; }
+}
 @media (max-width: 390px) {
   :root.hud-rc.analog-drive .hud .hud-station-next:has(:is(.approach-card,.dwell-card):not([hidden])) { padding-inline: 5px; }
   :root.hud-rc.analog-drive :is(.approach-card,.dwell-card):not([hidden]) { column-gap: 4px; font-size: 11px; }
@@ -186,6 +221,35 @@
 @media (max-width: 350px) {
   :root.hud-rc.analog-drive .hud .hud-station-next { padding-inline: 3px; }
   :root.hud-rc.analog-drive .hud .hud-station-next-name { font-size: 13px; }
+}
+
+/* Same brass holder. Once the cab passes the board the tutor's pencil
+   takes the place of the printed speed. Put the diamond on its actual side. */
+:root.hud-rc.analog-drive .approach-card:not([hidden]):has(.mark-strip:not([hidden])) {
+  display: flex;
+  justify-content: center;
+}
+.approach-card:has(.mark-strip:not([hidden])) :is(canvas, .printed-speed) { display: none; }
+.approach-card.mark-left { flex-direction: row-reverse; }
+.approach-card.mark-left .printed-stop { padding: 0 5px 0 0; border: 0; border-right: 1px solid #958463; }
+.mark-strip:not([hidden]) {
+  display: grid;
+  width: 102px;
+  justify-items: center;
+  font: bold italic 12px/1 Georgia, 'Hiragino Mincho ProN', serif;
+  color: #233f5c;
+}
+.mark-strip svg { width: 69px; height: 22px; transform: rotate(-2deg); }
+.mark-strip:not(.find-mark) .pen-arrow, .find-mark .pen-distance { display: none; }
+.mark-left .find-mark svg { transform: scaleX(-1); }
+@media (max-width: 390px) {
+  .mark-strip:not([hidden]) { width: 79px; font-size: 11px; }
+  .find-mark .mark-caption { font-family: Arial, sans-serif; letter-spacing: -.3px; }
+}
+@media (max-width: 355px) {
+  .approach-card.mark-left .printed-stop { padding-right: 1px; border: 0; }
+  .approach-card:has(.mark-strip:not([hidden])) .printed-stop span { display: none; }
+  .approach-card:has(.mark-strip:not([hidden])) .print-diamond { width: 17px; height: 17px; }
 }
 
 /* The wide cab already has a working speedometer. Keep exact values readable
@@ -343,6 +407,23 @@
   :root.hud-rc.analog-drive .hud .hud-bottom .speed-gauge { top: calc(var(--key-y) + 98px); }
   :root.hud-rc.analog-drive .hud .cctv:not(.hidden) ~ .rail-chip { top: calc(var(--key-y) + 96px); }
   :root.hud-rc.analog-drive .hud :is(.cctv-banner,.cctv-corner.tl,.cctv-corner.tr) { top: calc(var(--key-y) + 188px); }
+}
+
+@media (max-width: 460px) {
+  :root.hud-rc.analog-drive .hud:has(.dwell-card:not([hidden]) .dwell-passage:not([hidden])) .hud-bottom .speed-gauge {
+    top: calc(var(--key-y) + 102px);
+  }
+  :root.hud-rc.analog-drive .hud:has(.dwell-card:not([hidden]) .dwell-passage:not([hidden])) :is(.cctv-banner,.cctv-corner.tl,.cctv-corner.tr) {
+    top: calc(var(--key-y) + 190px);
+  }
+}
+@media (orientation: landscape) {
+  :root.hud-rc.analog-drive .hud:has(.dwell-card:not([hidden]) .dwell-passage:not([hidden])) :is(.cctv-banner,.cctv-corner.tr) {
+    top: calc(var(--key-y) + 88px);
+  }
+  :root.hud-rc.analog-drive .hud:has(.dwell-card:not([hidden]) .dwell-passage:not([hidden])) .cctv:not(.hidden) ~ .rail-chip {
+    top: calc(var(--key-y) + 115px);
+  }
 }
 
 /* The one-time early closing explanation must remain readable and tappable
