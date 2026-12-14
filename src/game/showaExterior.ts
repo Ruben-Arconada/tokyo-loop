@@ -1,20 +1,27 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { DOOR_LIGHT, SASH, type Opening } from './saloon.ts'
+import { CAB_FIT } from './cabDimensions.ts'
 import type { OccupiedWindows } from './occupiedWindows.ts'
 
 // One shared sheet for the saloon fittings, mechanical blinds, enamel
 // and cast headmarks. The sister set carries its own painted variant.
 const SIZE = 512
 type Cell = readonly [number, number, number, number]
-const CAB: Cell = [0, 0, 312, 192]
+const LINING: Cell = [30, 30, 0, 0]
+const BULKHEAD: Cell = [104, 68, 200, 120]
+const DESK: Cell = [95, 30, 0, 0]
+const SEAT: Cell = [155, 30, 0, 0]
+const CLOTH: Cell = [222, 30, 0, 0]
+const LAMP: Cell = [280, 30, 0, 0]
+const SHEET: Cell = [0, 68, 96, 120]
+const INSTRUMENTS: Cell = [288, 272, 160, 64]
 const FUJI: Cell = [320, 0, 192, 192]
 const BRASS: Cell = [330, 16, 0, 0]
 const ROLL: Cell = [0, 200, 384, 64]
 const NUMBER: Cell = [392, 200, 112, 64]
 const SALOON: Cell = [0, 272, 192, 160]
 const LEAF: Cell = [200, 272, 80, 160]
-const SIDE: Cell = [288, 272, 160, 160]
 const WAIST: Cell = [456, 272, 56, 160]
 const ROOF: Cell = [0, 444, 192, 64]
 const VENT: Cell = [196, 444, 64, 64]
@@ -110,18 +117,28 @@ export function showaAtlas(sister = false): THREE.CanvasTexture {
     c.fillText(text, x, y, width)
   }
   rect('#25333a', 0, 0, SIZE, SIZE)
-  // The driver is projected in car space. No painted second set of windows.
-  const windscreen = c.createLinearGradient(0, 0, 0, 192)
-  windscreen.addColorStop(0, '#112333')
-  windscreen.addColorStop(.32, '#3f6370')
-  windscreen.addColorStop(.72, '#162d39')
-  windscreen.addColorStop(.84, '#0f202c')
-  windscreen.addColorStop(1, '#061019')
-  c.fillStyle = windscreen
-  c.fillRect(...CAB)
-  rect('#0b222a', 0, 0, 312, 12)
-  rect('#0b1c21', 0, 157, 312, 35)
-  rect('#45535b', 0, 155, 312, 3)
+  // The cab uses the same sheet as the hardware and the mechanical blind.
+  rect('#596960', 0, 0, 64, 64)
+  rect('#394642', 64, 0, 64, 64)
+  rect('#18303b', 128, 0, 64, 64)
+  rect('#c6bc9d', 192, 0, 64, 64)
+  rect('#fce9bc', 256, 0, 56, 64)
+  rect('#dfd1a7', ...SHEET)
+  rect('#ac3d29', 9, 76, 78, 12)
+  for (let y = 94; y < 182; y += 9) rect('#55594b', 9, y, 77, 2)
+  for (const x of [30, 63]) rect('#996e55', x, 93, 2, 88)
+  // Baked falloff on the steel partition under the ceiling light.
+  const falloff = c.createLinearGradient(0, 68, 0, 188)
+  falloff.addColorStop(0, '#293939')
+  falloff.addColorStop(.24, '#8a9482')
+  falloff.addColorStop(.52, '#5c6e64')
+  falloff.addColorStop(1, '#253234')
+  c.fillStyle = falloff
+  c.fillRect(...BULKHEAD)
+  for (const x of [122, 184, 284]) {
+    rect('#22333788', x, 69, 1, 118)
+    rect('#e4e6ad33', x + 1, 69, 1, 118)
+  }
   rect('#cc9044', 318, 0, 30, 32)
 
   // A single rising sun, a loop of gold and Fuji's snow line. The same
@@ -201,18 +218,28 @@ export function showaAtlas(sister = false): THREE.CanvasTexture {
   // Blank UVs for the rider cutouts. The shader fills occupied seats only.
   c.clearRect(...LEAF)
 
-  // A sliding cab light, with a slim brushed mullion.
-  rect('#102225', ...SIDE)
-  rect('#b9bead', 292, 276, 152, 152)
-  rect('#1a2c30', 296, 280, 144, 144)
-  const reflection = c.createLinearGradient(0, 284, 0, 422)
-  reflection.addColorStop(0, '#52717b')
-  reflection.addColorStop(.42, '#294859')
-  reflection.addColorStop(1, '#132a30')
-  c.fillStyle = reflection
-  c.fillRect(300, 284, 136, 136)
-  rect('#142731', 361, 281, 13, 142)
-  rect('#b1b8ae', 363, 281, 5, 142)
+  // The driver-facing side of the binnacle can be glimpsed from the
+  // side sash. The needles in the playable cab remain independent.
+  rect('#343f3b', ...INSTRUMENTS)
+  const dial = (x: number, y: number, r: number, ink: string) => {
+    c.beginPath()
+    c.arc(x, y, r, 0, 2 * Math.PI)
+    c.fillStyle = ink
+    c.fill()
+  }
+  for (const [x, r] of [[325, 26], [404, 18]]) {
+    dial(x, 304, r + 2, '#161b1b')
+    dial(x, 304, r, '#899188')
+    dial(x, 304, r - 2, '#f8ecc8')
+    for (let i = -4; i <= 4; i++) {
+      dial(x + (r - 6) * Math.sin(i * .6), 304 - (r - 6) * Math.cos(i * .6), 1.6, '#2c3435')
+    }
+    rect('#383432', x - 1, 304 - r * .68, 2, r * .68)
+    dial(x, 304, 3, '#222522')
+  }
+  dial(366, 287, 10, '#211c1a')
+  dial(366, 287, 8, '#da321d')
+  dial(366, 311, 7, '#c5c6ad')
   rect('#fce9be', ...WAIST)
   rect('#c88039', 456, 281, 56, 9)
   rect('#fff4d5', 456, 294, 56, 20)
@@ -339,6 +366,25 @@ export function showaLeaf(width: number, lightWidth: number) {
   return mergeGeometries(parts)!
 }
 
+/** Only the destination blind and interior fittings need local light. */
+export function lightCab(mat: THREE.MeshStandardMaterial, dusk: THREE.Uniform<number>) {
+  mat.customProgramCacheKey = () => 'jl-cab'
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.cabNight = dusk
+    shader.uniforms.rollBounds = { value: ROLL_UV }
+    shader.fragmentShader = 'uniform vec4 rollBounds; uniform float cabNight;\n' +
+      shader.fragmentShader.replace('#include <opaque_fragment>', `
+        if (all(greaterThan(vMapUv, rollBounds.xy)) && all(lessThan(vMapUv, rollBounds.zw))) {
+          outgoingLight = diffuseColor.rgb * mix(vec3(.94), vec3(1.,.83,.59), cabNight);
+        } else if (vMapUv.y > .625 && vMapUv.x < .61) {
+          float lamp = step(.5, vMapUv.x);
+          outgoingLight = diffuseColor.rgb * (vec3(.54,.56,.58) + vec3(.32,.23,.13)*cabNight + lamp);
+        }
+        #include <opaque_fragment>
+      `)
+  }
+}
+
 export function lightSaloon(mat: THREE.MeshStandardMaterial, riders?: OccupiedWindows) {
   mat.emissiveMap = null
   mat.side = THREE.DoubleSide
@@ -364,15 +410,16 @@ export function showaSaloon(rows: Opening[][], x: number, halfLen: number, floor
     parts.push(finish(new THREE.PlaneGeometry(width, length).rotateX(-Math.PI / 2).translate(x, y, z), cell))
 
   flat(wood, 0, floor + .012, 0, 2 * x - .24, 2 * halfLen - .16)
-  flat(liner, 0, roof - .28, 0, 2 * x - .36, 2 * halfLen - .18)
   const windows = rows.flat()
   const bayEnd = windows[windows.length - 1]
   const end = bayEnd.z + (bayEnd.width + .13) / 2
+  const mid = (end - halfLen) / 2, span = end + halfLen
+  flat(liner, 0, roof - .28, mid, 2 * x - .36, span - .18)
   for (const side of [-1, 1]) {
     parts.push(panel(WINGS, .04, .76, 1.15, side * x, SASH.y, end + 1.1, 'x', RUBBER))
-    flat(lamp, side * .81, roof - .34, 0, .25, 2 * halfLen - .6)
-    parts.push(sideSheet(lamp, side * .935, roof - .31, 0, 2 * halfLen - .6, .06))
-    parts.push(sideSheet(STEEL, side * 1.14, roof - .43, 0, 2 * halfLen - .5, .052))
+    flat(lamp, side * .81, roof - .34, mid, .25, span - .6)
+    parts.push(sideSheet(lamp, side * .935, roof - .31, mid, span - .6, .06))
+    parts.push(sideSheet(STEEL, side * 1.14, roof - .43, mid, span - .5, .052))
     for (const row of rows) {
       const first = row[0], last = row[row.length - 1]
       const a = first.z - first.width / 2, b = last.z + last.width / 2
@@ -424,20 +471,64 @@ interface CabEnd {
   halfWidth: number
   length: number
   floor: number
+  roof: number
+  wall: number
   glass: { paneW: number; paneH: number; centreY: number; z: number; bottom: number }
   side: { z0: number; z1: number; y0: number; y1: number }
   board: { w: number; h: number; y: number }
   band: { x: number; y: number; h: number }
 }
 
-export function showaFace({ halfWidth, length, floor, glass, side, board, band }: CabEnd) {
+export function showaFace({ halfWidth, length, floor, roof, wall, glass, side, board, band }: CabEnd) {
   const z = glass.z + 0.05
-  const screen = panel(CAB, glass.paneW, glass.paneH, 0.1, 0, glass.centreY, glass.z, 'z')
-  const parts = [screen]
+  const parts: THREE.BufferGeometry[] = []
   const add = (...args: Parameters<typeof panel>) => parts.push(panel(...args))
-  // Two lips proud of the enamel, with the pane proud of both.
-  add(ALLOY, glass.paneW + 0.18, glass.paneH + 0.15, 0.048, 0, glass.centreY, length)
-  add(RUBBER, glass.paneW + 0.11, glass.paneH + 0.1, 0.045, 0, glass.centreY, length + 0.021)
+  const front = (cell: Cell, width: number, height: number, x: number, y: number, depth: number) =>
+    parts.push(finish(new THREE.PlaneGeometry(width, height).translate(x, y, depth), cell))
+  // Both cab ends are actual rooms, recessed as far as the driver's wall.
+  // The view from outside sees the BACK of the console, not the gauge faces.
+  const fit = CAB_FIT, inner = halfWidth - wall
+  const eye = -fit.eyeBehindNose, rear = eye - fit.bulkheadBehindEye + wall / 2 + .01
+  const near = eye + fit.deskNear, far = glass.z - fit.setback
+  const top = glass.bottom - fit.consoleHeight * Math.cos(fit.consoleTilt)
+  const door = fit.saloonDoor, doorX = -door.x
+  front(BULKHEAD, inner * 2, roof - floor, 0, (roof + floor) / 2, rear)
+  front(RUBBER, door.width + .08, door.top - floor + .04, doorX, (floor + door.top) / 2, rear + .016)
+  front(DESK, door.width, door.top - floor, doorX, (floor + door.top) / 2, rear + .027)
+  front(BLACK, door.width - .20, .79, doorX, door.top - .59, rear + .044)
+  front(SEAT, door.width - .28, .71, doorX, door.top - .59, rear + .06)
+  add(ALLOY, .16, .038, .065, doorX + .27, door.top - 1.18, rear + .06)
+  front(SHEET, .43, .54, -1.05, door.top - .46, rear + .044)
+  add(STEEL, .21, .049, .045, -1.05, door.top - .204, rear + .053)
+  add(DESK, 2 * inner, .09, far - rear, 0, roof - .18, (far + rear) / 2)
+  add(LAMP, 1.02, .062, .16, 0, roof - .26, eye)
+  add(DESK, 2 * fit.halfDesk, .1, far - near, 0, top, (far + near) / 2)
+  const bin = panel(DESK, 2 * fit.halfDesk, fit.consoleHeight, .09, 0, 0, 0)
+  parts.push(bin.rotateX(fit.consoleTilt).translate(0, (top + glass.bottom) / 2, far - .5 * fit.consoleHeight * Math.sin(fit.consoleTilt)))
+  const gauges = new THREE.PlaneGeometry(1.2, fit.consoleHeight).rotateY(Math.PI).translate(.06, 0, -.05)
+  gauges.rotateX(fit.consoleTilt).translate(0, (top + glass.bottom) / 2, far - .5 * fit.consoleHeight * Math.sin(fit.consoleTilt))
+  parts.push(finish(gauges, INSTRUMENTS))
+  add(BLACK, 2 * fit.halfDesk, .06, .17, 0, glass.bottom + .02, far)
+  for (const sign of [-1, 1]) {
+    add(STEEL, .085, .38, .085, sign * fit.handlesX, top + .225, eye + fit.handlesAhead)
+    const handle = new THREE.CylinderGeometry(.065, .065, .28, 6).rotateZ(Math.PI / 2)
+    parts.push(finish(handle.translate(sign * fit.handlesX, top + .46, eye + fit.handlesAhead), BLACK))
+    add(DESK, .125, .12, .48, sign * .435, top + .36, eye + .05)
+    add(LINING, .064, roof - floor, -rear + side.z0, sign * inner, (floor + roof) / 2, (rear + side.z0) / 2)
+  }
+  add(SEAT, .83, .20, .8, 0, top - .015, eye)
+  add(SEAT, .82, 1.06, .19, 0, top + .54, eye - .34)
+  add(CLOTH, .734, .24, .225, 0, top + 1.018, eye - .34)
+  add(BLACK, .7, .04, .20, 0, top + .855, eye - .34)
+  // Rubber seals and aluminium clips wrap the apertures, leaving the
+  // sightline clear from the side sash right across to the other platform.
+  for (const s of [-1, 1]) {
+    front(ALLOY, .046, glass.paneH + .15, s * (glass.paneW / 2 + .067), glass.centreY, glass.z + .007)
+    front(ALLOY, glass.paneW + .088, .036, 0, glass.centreY + s * (glass.paneH / 2 + .057), glass.z + .007)
+    add(RUBBER, .066, glass.paneH + .078, .11, s * (glass.paneW / 2 + .012), glass.centreY, length)
+    add(RUBBER, glass.paneW - .04, .058, .11, 0, glass.centreY + s * (glass.paneH / 2 + .01), length)
+  }
+  add(DESK, glass.paneW * .92, .09, .12, 0, glass.centreY + glass.paneH / 2 - .075, glass.z - .10)
   add(ROLL, board.w, board.h, 0.16, 0, board.y, z + 0.014, 'z', STEEL)
   add(STEEL, board.w + 0.06, 0.052, 0.2, 0, board.y + board.h / 2, z)
   add(APRON, 2 * halfWidth - 0.26, 0.74, length * 0.91, 0, floor - 0.34, length * 0.45)
@@ -499,7 +590,16 @@ export function showaFace({ halfWidth, length, floor, glass, side, board, band }
     }
     // Sliding side light; rain gutter and paired parked wipers.
     add(ALLOY, .065, .065, side.z1 - side.z0, sign * (halfWidth + .04), side.y0, (side.z0 + side.z1) / 2)
-    add(SIDE, 0.07, side.y1 - side.y0, side.z1 - side.z0, sign * (halfWidth + 0.02), (side.y0 + side.y1) / 2, (side.z0 + side.z1) / 2, 'x')
+    const height = side.y1 - side.y0, width = side.z1 - side.z0, mid = (side.z0 + side.z1) / 2
+    const seal = (w: number, h: number, y: number, depth: number) => {
+      const strip = new THREE.PlaneGeometry(w, h).rotateY(sign * Math.PI / 2)
+      parts.push(finish(strip.translate(sign * (halfWidth + .025), y, depth), RUBBER))
+    }
+    for (const s of [-1, 1]) {
+      seal(.06, height, side.y0 + height / 2, mid + s * (width - .06) / 2)
+      seal(width - .12, .06, side.y0 + height / 2 + s * (height - .06) / 2, mid)
+    }
+    add(ALLOY, .064, height - .12, .048, sign * (halfWidth + .012), side.y0 + height / 2, mid)
     add(STEEL, 0.08, 0.06, side.z1 - side.z0 + 0.08, sign * (halfWidth + 0.04), side.y1 + 0.12, (side.z0 + side.z1) / 2)
     const arm = panel(BLACK, 0.032, 0.76, 0.044, 0, 0, 0)
     parts.push(arm.rotateZ(-sign * 0.79).translate(sign * 1.08, glass.bottom + 0.19, z + 0.042))
@@ -521,10 +621,5 @@ export function showaFace({ halfWidth, length, floor, glass, side, board, band }
       parts.push(finish(lens, lamp === TAIL ? RED : BLACK))
     }
   }
-  const geometry = mergeGeometries(parts)!
-  const mask = new Uint8Array(geometry.getAttribute('position').count)
-  const normals = screen.getAttribute('normal')
-  for (let i = 0; i < normals.count; i++) if (normals.getZ(i) > 0) mask[i] = 1
-  geometry.setAttribute('driverPane', new THREE.BufferAttribute(mask, 1))
-  return geometry
+  return mergeGeometries(parts)!
 }

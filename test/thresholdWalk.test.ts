@@ -102,24 +102,51 @@ test('las posiciones enviadas a la GPU cruzan el umbral en ambos sentidos, nunca
   assert.equal(state.walkers.length, 0)
 })
 
-test('un cierre prematuro conserva los mismos viajeros a bordo que el recorrido anterior', () => {
-  const compare = (extended: boolean) => {
-    const random = Math.random
-    try {
-      Math.random = () => 0.42
-      const { p, state, tick } = platform()
-      p.beginAlighting(1, 0, extended ? stop(1, -3) : undefined)
-      p.releaseQueue(1, 8)
-      for (let i = 0; i < 45; i++) tick(1)
-      p.endBoarding()
-      return state.slots.filter(slot => slot.station === 1).map(slot => slot.state)
-    } finally {
-      Math.random = random
+test('al cerrar cuenta el umbral del coche, aunque el viajero haya pasado la marca pintada', () => {
+  const { p, state, tick } = platform()
+  const s = 14
+  p.setWaitingCounts(new Float64Array(STATIONS.length).fill(8))
+  p.beginAlighting(s, 0, stop(s, 25.9))
+  p.releaseQueue(s, 6.6, 8)
+  const [walker] = state.walkers
+  for (let i = 0; i < 198; i++) tick(s)
+  assert.equal(p.throughDoors('boarding', 8), 0)
+  p.endBoarding()
+  assert.equal(walker.finishing, 'return')
+  for (let i = 0; i < 600 && state.walkers.length; i++) tick(s, 0, true)
+  assert.equal(walker.local.distanceTo(walker.slot!.home), 0)
+  assert.equal(state.slots[walker.index].state, 'ambient')
+})
+
+test('cada grupo cuenta una vez al cruzar el umbral, incluso con un último grupo incompleto', () => {
+  const { p, state, tick } = platform()
+  const s = 14
+  p.setWaitingCounts(new Float64Array(STATIONS.length).fill(21))
+  p.beginAlighting(s, 3, stop(s, 12))
+  for (const phase of ['alighting', 'boarding'] as const) {
+    const boarding = phase === 'boarding'
+    const planned = boarding ? 21 : 17
+    if (boarding) p.releaseQueue(s, 10, planned)
+    const groups = state.walkers.filter(w => Boolean(w.slot) === boarding)
+    assert.equal(groups.length, 3)
+    let clearing = false
+    for (let i = 0; i < 450; i++) {
+      tick(s, i < 60 ? .45 : 1)
+      const crossed = groups.filter(w => {
+        const depth = (w.passage.edge.x - w.local.x) * state.frames[s].side - w.passage.run
+        return boarding ? depth >= 0 : depth <= 0
+      }).length
+      if (i < 60) assert.equal(crossed, 0)
+      if (crossed === groups.length && p.clearingDoors()) clearing = true
+      assert.equal(p.throughDoors(phase, planned), Math.floor(planned * crossed / groups.length))
     }
+    assert.ok(clearing, 'tras cruzar el umbral todavía queda un paso antes del aviso de cierre')
+    assert.equal(p.clearingDoors(), false)
+    assert.equal(p.throughDoors(phase, planned), planned)
   }
-  const before = compare(false)
-  assert.ok(before.includes('boarded') && before.includes('ambient'))
-  assert.deepEqual(compare(true), before)
+  p.endBoarding()
+  assert.equal(p.throughDoors('alighting', 17), 0)
+  assert.equal(p.throughDoors('boarding', 21), 0)
 })
 
 test('si un coche queda fuera del andén, quienes comparten puerta salen por turnos', () => {
@@ -165,7 +192,7 @@ test('cierre en pleno paso: sigue hacia la salida, termina de entrar o vuelve a 
     const [w] = state.walkers
     for (let frame = 0; frame < 250; frame++) {
       tick(1)
-      if (phase === 'enter' && w.local.distanceTo(w.passage.inside) < 1.25) break
+      if (phase === 'enter' && p.throughDoors('boarding', 8) === 8) break
       if (phase === 'return' && Math.abs(w.local.x) < 4) break
       if (phase === 'exit' && Math.abs(w.local.x) > 4) break
     }
@@ -237,4 +264,90 @@ test('puertas selectivas · ni una hoja ni su cristal se abren fuera del andén,
       }
     }
   }
+})
+
+test('sin vano frente al andén no se crea un recorrido ficticio, ni admite pasajeros un tren lleno', () => {
+  const { p, state } = platform()
+  const station = 2
+  assert.equal(p.beginAlighting(station, 8, stop(station, 100)), 0)
+  p.releaseQueue(station, 10)
+  assert.equal(state.walkers.length, 0)
+  assert.ok(p.beginAlighting(station, 0, stop(station, 0)) > 0)
+  p.releaseQueue(station, 10, 0)
+  assert.equal(state.walkers.length, 0)
+  p.beginAlighting(station, 0, stop(station, 26))
+  p.releaseQueue(station, 10, 1)
+  assert.equal(state.walkers.length, 1)
+  const [lastPlace] = state.walkers
+  assert.ok(lastPlace.slot!.home.distanceTo(lastPlace.passage.edge) < 5)
+  p.endBoarding(true)
+  p.setWaitingCounts(new Float64Array(STATIONS.length).fill(1))
+  p.beginAlighting(station, 0, stop(station, 0))
+  p.releaseQueue(station, 10, 1)
+  assert.equal(state.walkers.length, 1)
+})
+
+test('parada desplazada · bajada y subida cruzan por turnos las puertas abiertas del lado correcto', () => {
+  // Follow the GPU foot anchors in car space, independently of the
+  // waypoints and their platform coordinates. Release the queue early
+  // deliberately, while several alighters still own the same vestibule.
+  for (const [s, error] of [[10, -25.9], [14, -5.09], [28, 5.09], [9, -5.19], [1, 26]]) {
+    const { p, state, tick } = platform()
+    const train = stop(s, error)
+    const { side } = state.frames[s]
+    const mask = p.beginAlighting(s, 10, train)
+    const doors = DOOR_ZS.map(z => {
+      const car = CAR_OFFSETS.findIndex(c => Math.abs(z - c) < 9.2)
+      const pose = new THREE.Matrix4()
+      placeCar(track, train.progress, car, pose)
+      return { local: pose.invert(), z: z - CAR_OFFSETS[car] }
+    })
+    for (const w of state.walkers) {
+      assert.equal(w.local.distanceTo(w.passage.inside), 0)
+      assert.ok(mask & (1 << w.passage.doorIndex))
+    }
+    p.releaseQueue(s, 24)
+    const entered = new Set<number>(), exited = new Set<number>()
+    const point = new THREE.Vector3()
+    for (let frame = 0; frame < 900 && state.walkers.length; frame++) {
+      const open = frame < 60 ? .45 : 1
+      tick(s, open)
+      let occupied = 0
+      for (const w of state.walkers) {
+        const index = w.passage.doorIndex
+        assert.ok(mask & (1 << index))
+        if (state.aData.getY(w.index) === 2) continue
+        point.fromBufferAttribute(state.aOffset, w.index).applyMatrix4(doors[index].local)
+        const lateral = point.x * side
+        assert.ok(lateral > 0)
+        if (Math.abs(lateral - HALF_W) > .4) continue
+        assert.equal(open, 1)
+        assert.ok(Math.abs(point.z - doors[index].z) < .02)
+        assert.equal(occupied & (1 << index), 0, 'un solo paso por vano')
+        occupied |= 1 << index
+        if (w.slot) entered.add(w.index)
+        else exited.add(w.index)
+      }
+    }
+    assert.equal(exited.size, 10)
+    assert.equal(entered.size, 18)
+    assert.equal(state.walkers.length, 0)
+  }
+})
+
+test('si empieza a cerrar antes de llegar al umbral, quien iba a bajar vuelve al interior', () => {
+  const { p, state, tick } = platform()
+  const station = 9
+  p.beginAlighting(station, 1, stop(station, -5.19))
+  const [w] = state.walkers
+  for (let frame = 0; frame < 60 && state.aData.getY(w.index) === 2; frame++) tick(station)
+  assert.equal(state.aData.getY(w.index), 1)
+  p.endBoarding()
+  assert.equal(w.finishing, 'return')
+  for (let i = 1; i <= 42; i++) {
+    tick(station, 1 - i / 42, true)
+    assert.ok(Math.abs(w.local.x) < Math.abs(w.passage.edge.x) - w.passage.run)
+  }
+  assert.equal(state.aData.getY(w.index), 2)
+  assert.equal(state.walkers.length, 0)
 })

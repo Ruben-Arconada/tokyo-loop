@@ -6,6 +6,7 @@
 import * as T from 'three'
 import { CAR_LEN, TrainConsist, WINDSCREEN } from '../../src/game/TrainConsist.ts'
 import { HEAD } from '../../src/game/showaExterior.ts'
+import { coverDriver } from './coverDriver.ts'
 
 function paper(w, h, opaque=true) {
   const page = document.createElement('canvas')
@@ -45,6 +46,14 @@ export function makeImages(args=['poster']){
     camera.lookAt(0,3.88,26.8)
     renderer.setSize(size,size)
     train.update(.5,0,'left',.32,undefined,36)
+    // A one-off illustration for the travel print. The game keeps the
+    // real windscreen, side windows and driving desk completely clear.
+    const pilot = new T.Mesh(new T.PlaneGeometry(WINDSCREEN.paneH,WINDSCREEN.paneH),
+      new T.MeshBasicMaterial({map:coverDriver(),transparent:true,depthWrite:false,color:0xd4e1e6}))
+    pilot.position.set(.03,WINDSCREEN.centreY-.26,CAR_LEN/2+WINDSCREEN.z-.18)
+    pilot.applyMatrix4(train.carMatrix(0))
+    pilot.renderOrder=-1
+    scene.add(pilot)
     renderer.render(scene,camera)
     ctx.drawImage(renderer.domElement,0,0,1000,1000)
     const shade = ctx.createLinearGradient(0,742,0,1000)
@@ -79,7 +88,7 @@ export function makeImages(args=['poster']){
     variant('apple-touch-icon',180,1.31,-.025,-.277)
     variant('icon-maskable-512',512,1.16,-.002,-.16)
     const tiny=paper(32,32,false)
-    const atlas=scene.children[0].children.find(m=>m.geometry.hasAttribute('driverPane')).material.map.image
+    const atlas=scene.children[0].children.find(m=>m.count===2 && !m.castShadow).material.map.image
     tiny.beginPath()
     tiny.arc(16,16,16,0,Math.PI*2)
     tiny.clip()

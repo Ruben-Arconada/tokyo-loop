@@ -8,10 +8,10 @@ import type { RidePose } from './trainRide'
 import { makeScuffedPanelTexture } from './signage.ts'
 import { GFX } from './gfxFlags.ts'
 import { tagGroup } from './worldHash.ts'
-import { exteriorDriverGlass } from './exteriorDriver.ts'
+import { CAB_FIT } from './cabDimensions.ts'
 import { DOOR_LIGHT, piercedSheet, SASH, sashReflection } from './saloon.ts'
 import { OccupiedWindows } from './occupiedWindows.ts'
-import { ENAMEL, PLUM, HEAD, TAIL, finishEnamel, finishRoof, lightSaloon, showaAtlas, showaFace, showaLeaf, showaSaloon, showaWaist } from './showaExterior.ts'
+import { ENAMEL, PLUM, HEAD, TAIL, finishEnamel, finishRoof, lightCab, lightSaloon, showaAtlas, showaFace, showaLeaf, showaSaloon, showaWaist } from './showaExterior.ts'
 
 type RunningLine = Pick<Track, 'pointAt' | 'tangentAt' | 'getLength'>
 
@@ -159,7 +159,7 @@ export const CONSIST_LEN = CAR_COUNT * CAR_LEN + (CAR_COUNT - 1) * CAR_GAP
  * the stopping mark. That attendant is now the visual reference you stop by,
  * exactly as on the real thing.
  */
-export const CAB_OFFSET = CONSIST_LEN / 2 - 0.7
+export const CAB_OFFSET = CONSIST_LEN / 2 - CAB_FIT.eyeBehindNose
 
 /** Uguisu green — the loop's own colour, matching the HUD's line diagram. */
 const BODY_COLOR = 0x8fc31f
@@ -378,6 +378,17 @@ const coating = (side: number, x: number, z: number, width: number, light: typeo
 const SIDE_PANES = [-1, 1].flatMap(side => SALOON_BAYS.flat().map(({ z, width }) =>
   coating(side, HALF_W + WALL_T / 2 + .012, z, width, SASH)))
 const LEAF_PANES = [-1, 1].map(side => coating(side, -.012, 0, LEAF_LIGHT.width, DOOR_LIGHT))
+const CAB_PANES = [
+  new THREE.Matrix4().makeScale(WINDSCREEN.paneW, WINDSCREEN.paneH, 1)
+    .setPosition(0, WINDSCREEN.centreY, WINDSCREEN.z),
+  ...[-1, 1].map(s => new THREE.Matrix4().makeRotationY(s * Math.PI / 2)
+    .scale(new THREE.Vector3(CAB_SIDE_WINDOW.z1 - CAB_SIDE_WINDOW.z0, CAB_SIDE_WINDOW.y1 - CAB_SIDE_WINDOW.y0, 1))
+    .setPosition(s * (HALF_W + .012), (CAB_SIDE_WINDOW.y0 + CAB_SIDE_WINDOW.y1) / 2, (CAB_SIDE_WINDOW.z0 + CAB_SIDE_WINDOW.z1) / 2)),
+]
+// The rear cab has the same saloon setback as the leading one. Turn only
+// the asymmetric bodywork, leaving the real door indices and car frame alone.
+const TAIL_TURN = new THREE.Matrix4().makeRotationY(Math.PI)
+const shellFrame = new THREE.Matrix4()
 
 /**
  * One car's painted shell: skirt, side walls broken by the doorways, ends and
@@ -413,9 +424,13 @@ export function buildCarShell(showa = false): THREE.BufferGeometry {
     }
   }
 
-  // Car ends (the outer ones get covered by a nose).
+  // The driver sits behind the mounting face of the nose. Close the car
+  // at the actual partition instead of blocking the room at the window.
   for (const end of [-1, 1]) {
-    parts.push(box(HALF_W * 2 - WALL_T, ROOF_Y - FLOOR_Y, WALL_T, 0, (FLOOR_Y + ROOF_Y) / 2, end * halfLen))
+    const recess = showa && end > 0 ? CAB_FIT.eyeBehindNose + CAB_FIT.bulkheadBehindEye : 0
+    parts.push(box(HALF_W * 2 - WALL_T, ROOF_Y - FLOOR_Y, WALL_T, 0, (FLOOR_Y + ROOF_Y) / 2, end * halfLen - recess))
+    // Keep the lintel above the opening where the cab roof meets the car.
+    if (recess) parts.push(box(HALF_W * 2 - WALL_T, .28, WALL_T, 0, ROOF_Y - .14, halfLen))
   }
 
   // Curved roof: a rounded slab is what separates an old EMU from a shoebox.
@@ -524,11 +539,56 @@ function buildDoorGlass(): THREE.BufferGeometry {
 }
 
 /** The cab nose: rounded front, windscreen recess, headlight and board mounts. */
-function buildNose(): THREE.BufferGeometry {
+function buildNose(showa: boolean): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = []
-  const nose = new RoundedBoxGeometry(HALF_W * 2, ROOF_Y - FLOOR_Y + 0.3, NOSE_LEN, 3, 0.34)
+  const radius = .34
+  const nose = new RoundedBoxGeometry(HALF_W * 2, ROOF_Y - FLOOR_Y + 0.3, NOSE_LEN, showa ? 2 : 3, radius)
   nose.translate(0, (FLOOR_Y + ROOF_Y) / 2 + 0.12, NOSE_LEN / 2)
-  parts.push(nose)
+  if (!showa) parts.push(nose)
+  else {
+    // Keep the rounded crown, skirt and corner posts. Stretch the flat
+    // side up to the exact limits of the driver's sliding windows. Only
+    // the four flat, vertical faces are replaced by pierced panels.
+    const { position, normal } = nose.attributes
+    const keep: number[] = []
+    const side = CAB_SIDE_WINDOW
+    const n = new THREE.Vector3()
+    let low = Infinity, high = -Infinity
+    for (let i = 0; i < position.count; i++) {
+      const z = position.getZ(i)
+      const front = z > NOSE_LEN / 2
+      const scale = (front ? NOSE_LEN - side.z1 : side.z0) / radius
+      position.setZ(i, front ? NOSE_LEN + (z - NOSE_LEN) * scale : z * scale)
+      n.fromBufferAttribute(normal, i)
+      n.z /= scale
+      n.normalize()
+      normal.setXYZ(i, n.x, n.y, n.z)
+    }
+    for (let i = 0; i < normal.count; i += 3) {
+      const flat = (k: number) => [i, i + 1, i + 2].every(j => Math.abs(normal.getComponent(j, k)) > .99999)
+      if (flat(0) || flat(2)) {
+        for (let j = i; j < i + 3; j++) {
+          low = Math.min(low, position.getY(j))
+          high = Math.max(high, position.getY(j))
+        }
+      } else keep.push(i, i + 1, i + 2)
+    }
+    nose.setIndex(keep)
+    parts.push(nose.toNonIndexed())
+    const span = HALF_W - radius
+    const depth = side.z1 - side.z0
+    const thickness = .055
+    for (const [a, b] of [[low, WINDSCREEN.bottom], [WINDSCREEN.top, high]]) {
+      parts.push(box(2 * span, b - a, thickness, 0, (a + b) / 2, NOSE_LEN - thickness / 2))
+    }
+    for (const sign of [-1, 1]) {
+      parts.push(box(span - WINDSCREEN.outer, WINDSCREEN.paneH, thickness,
+        sign * (span + WINDSCREEN.outer) / 2, WINDSCREEN.centreY, NOSE_LEN - thickness / 2))
+      for (const [a, b] of [[low, side.y0], [side.y1, high]]) {
+        parts.push(box(thickness, b - a, depth, sign * (HALF_W - thickness / 2), (a + b) / 2, side.z0 + depth / 2))
+      }
+    }
+  }
   // Skirt under the nose, deeper than the car's — the classic heavy front.
   parts.push(box(HALF_W * 2 - 0.3, 0.75, NOSE_LEN * 0.9, 0, FLOOR_Y - 0.34, NOSE_LEN * 0.45))
   return merge(parts)
@@ -555,14 +615,7 @@ function buildNoseGlass(): THREE.BufferGeometry {
       parts.push(box(0.07, h, len, side * (HALF_W + 0.02), (w.y0 + w.y1) / 2, w.z0 + len / 2))
     }
   }
-  // Mark only the glass facing out. Box edges, the destination plate and
-  // side windows all share this draw but must never carry the portrait.
-  const geometry = merge(parts)
-  const mask = new Uint8Array(geometry.getAttribute('position').count)
-  const normals = pane.getAttribute('normal')
-  for (let i = 0; i < normals.count; i++) if (normals.getZ(i) > 0) mask[i] = 1
-  geometry.setAttribute('driverPane', new THREE.BufferAttribute(mask, 1))
-  return geometry
+  return merge(parts)
 }
 
 /**
@@ -897,7 +950,7 @@ export class TrainConsist {
     const atlas = showa ? showaAtlas(!!source) : null
     const panel = makeScuffedPanelTexture(showa ? source ? PLUM : ENAMEL : '#8fc31f')
     const shell = source?.shells.geometry ?? buildCarShell(showa)
-    const nose = source?.noses.geometry ?? buildNose()
+    const nose = source?.noses.geometry ?? buildNose(showa)
     const leaves = source?.leaves.geometry ?? buildDoorLeaf(showa)
     if (showa) finishEnamel(panel, shell, nose, leaves, FLOOR_Y, !!source)
     else panel.repeat.set(2, 1)
@@ -918,11 +971,13 @@ export class TrainConsist {
     this.shells = new THREE.InstancedMesh(shell, bodyMat, CAR_COUNT)
     this.glass = new THREE.InstancedMesh(source?.glass.geometry ?? buildCarGlass(showa, this.riders), this.glassMat, CAR_COUNT)
     this.noses = new THREE.InstancedMesh(nose, bodyMat, 2)
-    const eyeToPane = CAR_OFFSETS[0] + CAR_LEN / 2 + WINDSCREEN.z - CAB_OFFSET
-    const frontGlass = exteriorDriverGlass(this.glassMat, WINDSCREEN.paneH, eyeToPane, showa ? this.glassNight : undefined)
-    if (showa) lightSaloon(this.glassMat, this.riders)
+    const frontGlass = this.glassMat.clone()
+    if (showa) {
+      lightCab(frontGlass, this.glassNight)
+      lightSaloon(this.glassMat, this.riders)
+    }
     const face = source?.noseGlass.geometry ?? (showa ? showaFace({
-      halfWidth: HALF_W, length: NOSE_LEN, floor: FLOOR_Y, glass: WINDSCREEN, side: CAB_SIDE_WINDOW, board: NOSE_BOARD,
+      halfWidth: HALF_W, length: NOSE_LEN, floor: FLOOR_Y, roof: ROOF_Y, wall: WALL_T, glass: WINDSCREEN, side: CAB_SIDE_WINDOW, board: NOSE_BOARD,
       band: { x: BAND_X, y: BAND_Y, h: bandHeight },
     }) : buildNoseGlass())
     this.noseGlass = new THREE.InstancedMesh(face, frontGlass, 2)
@@ -980,7 +1035,7 @@ export class TrainConsist {
     if (this.pantograph) this.group.add(this.pantograph)
     if (showa) {
       this.reflections = new THREE.InstancedMesh(source?.reflections?.geometry ?? new THREE.PlaneGeometry(),
-        sashReflection(this.glassNight), CAR_COUNT * SIDE_PANES.length + this.leafDefs.length)
+        sashReflection(this.glassNight, WINDSCREEN.paneW), CAR_COUNT * SIDE_PANES.length + this.leafDefs.length + 2 * CAB_PANES.length)
       this.reflections.frustumCulled = false
       this.group.add(this.reflections)
     }
@@ -1068,7 +1123,9 @@ export class TrainConsist {
     if (this.pantograph && this.wire === undefined) this.wire = ContactWire.find(this.scene)
     for (let i = 0; i < CAR_COUNT; i++) {
       const t = placeCar(this.track, progress, i, this.carMatrices[i], ride?.[i])
-      this.shells.setMatrixAt(i, this.carMatrices[i])
+      const shell = this.showa && i === CAR_COUNT - 1
+        ? shellFrame.multiplyMatrices(this.carMatrices[i], TAIL_TURN) : this.carMatrices[i]
+      this.shells.setMatrixAt(i, shell)
       // Written here, in the same pass and frame as its car's matrix, so the
       // head can never lag the car by a frame and shiver against the wire.
       if (this.pantograph && i === PANTOGRAPH.car) {
@@ -1079,10 +1136,10 @@ export class TrainConsist {
         // it is what lets the renderer cull it with the train out of frame.
         this.pantograph.computeBoundingSphere()
       }
-      this.glass.setMatrixAt(i, this.carMatrices[i])
+      this.glass.setMatrixAt(i, shell)
       if (this.reflections) {
         for (let k = 0; k < SIDE_PANES.length; k++) {
-          this.reflections.setMatrixAt(i * SIDE_PANES.length + k, M.multiplyMatrices(this.carMatrices[i], SIDE_PANES[k]))
+          this.reflections.setMatrixAt(i * SIDE_PANES.length + k, M.multiplyMatrices(shell, SIDE_PANES[k]))
         }
       }
       // The band's fixed pieces: the stretches of wall between doorways.
@@ -1116,6 +1173,10 @@ export class TrainConsist {
       M.premultiply(this.carMatrices[carIdx])
       this.noses.setMatrixAt(n, M)
       this.noseGlass.setMatrixAt(n, M)
+      if (this.reflections) {
+        const base = CAR_COUNT * SIDE_PANES.length + this.leafDefs.length + n * CAB_PANES.length
+        for (let j = 0; j < CAB_PANES.length; j++) this.reflections.setMatrixAt(base + j, M2.multiplyMatrices(M, CAB_PANES[j]))
+      }
       for (let x = -1; x <= 1; x += 2) {
         if (this.showa) {
           const light = n === 0 ? HEAD : TAIL

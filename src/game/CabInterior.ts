@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { CAB_SIDE_WINDOW, FLOOR_Y, HALF_W, ROOF_Y, WALL_T, WINDSCREEN } from './TrainConsist'
+import { CAB_FIT } from './cabDimensions.ts'
 import { MAX_NOTCH, MAX_SPEED_KMH, MIN_NOTCH } from './Train'
 import {
   gaugeAngle,
@@ -48,7 +49,7 @@ import { mulberry32 } from './Rng.ts'
 /** Driver's eye above the rail head — Game's CAB_EYE_Y, which is where this rig gets planted. */
 const EYE_Y = 3.15
 /** The eye sits this far behind the leading car's front face (Game's CAB_OFFSET is CONSIST_LEN/2 − 0.7). */
-const EYE_BEHIND_NOSE = 0.7
+const EYE_BEHIND_NOSE = CAB_FIT.eyeBehindNose
 
 /** Train-frame height → rig-local Y. */
 const up = (yTrain: number) => yTrain - EYE_Y
@@ -60,7 +61,7 @@ const INNER_HALF_W = HALF_W - WALL_T
 /** The windscreen plane, as a rig-local Z. */
 const SCREEN_Z = fwd(EYE_BEHIND_NOSE + WINDSCREEN.z)
 /** How far back the cab runs before the bulkhead that separates it from the saloon. */
-const BULKHEAD_Z = fwd(-1.05)
+const BULKHEAD_Z = fwd(-CAB_FIT.bulkheadBehindEye)
 
 const FLOOR = up(FLOOR_Y)
 const CEIL = up(ROOF_Y)
@@ -96,16 +97,16 @@ export const CAB_FRAMING: CabFraming = Object.freeze({
  * than the housing they are mounted in (which is exactly what the first
  * version did: 0.49-wide dials on a 0.34 panel, sliced in half by its edge).
  */
-const BINNACLE_H = 0.46
+const BINNACLE_H = CAB_FIT.consoleHeight
 // Keep the speedometer's bezel on the stamping, clear of the service
 // seam (6 mm half-width), its lower lip, and the pressing of the door key.
 const SPEED_RADIUS = BINNACLE_H / 2 - 0.035
 const LEGACY_SPEED_RADIUS = 0.175
 const speedRadius = (flags: CabFlags) => flags.cabFinish && flags.cabCraft ? SPEED_RADIUS : LEGACY_SPEED_RADIUS
-const BINNACLE_TILT = 0.38
+const BINNACLE_TILT = CAB_FIT.consoleTilt
 const DESK_TOP = SCREEN_BOTTOM - BINNACLE_H * Math.cos(BINNACLE_TILT)
-const DESK_NEAR_Z = fwd(1.02)
-const DESK_FAR_Z = SCREEN_Z + 0.20
+const DESK_NEAR_Z = fwd(CAB_FIT.deskNear)
+const DESK_FAR_Z = SCREEN_Z + CAB_FIT.setback
 /**
  * Centre of the binnacle face. It is tilted by −BINNACLE_TILT so its surface
  * normal points up AND back at the driver — the sign matters: +tilt aims the
@@ -160,7 +161,7 @@ const CEIL_FAB = Object.freeze({
 })
 
 /** Half-width of the desk: short of the side walls, so the cab reads as a room with a desk in it rather than a bulkhead with holes. */
-const DESK_HALF_W = 1.72
+const DESK_HALF_W = CAB_FIT.halfDesk
 
 /**
  * The room as the window bake sees it (cabBake.ts, D3-1). Nothing here is a
@@ -200,7 +201,7 @@ const DESK_ATLAS = { width: 1024, height: 192, face: KEY_BANK.height } as const
 // The large and narrow desks share the cab shell, instruments and materials.
 // Each grip, its engraved detents and the contact shadow use the same dimensions.
 const STANDARD = {
-  x: .62, z: fwd(1.36), spindle: .125, powerArm: .25, brakeArm: .24,
+  x: CAB_FIT.handlesX, z: fwd(CAB_FIT.handlesAhead), spindle: .125, powerArm: .25, brakeArm: .24,
   powerAngle: (amount: number) => .20 + amount * .85,
   brakeAngle: (amount: number) => -.18 - amount * .95,
 }
@@ -1160,9 +1161,9 @@ export class CabInterior {
 
     // ── Rear bulkhead, with the doorway through to the saloon offset to one
     // side the way it really is (the driver's seat takes the other half) ──
-    const doorW = 0.86
-    const doorTop = up(3.55)
-    const doorX = -0.72
+    const doorW = CAB_FIT.saloonDoor.width
+    const doorTop = up(CAB_FIT.saloonDoor.top)
+    const doorX = CAB_FIT.saloonDoor.x
     parts.push(box(W - (doorX + doorW / 2), CEIL - FLOOR, T, (doorX + doorW / 2 + W) / 2, (FLOOR + CEIL) / 2, BULKHEAD_Z))
     parts.push(box(W + doorX - doorW / 2, CEIL - FLOOR, T, (-W + doorX - doorW / 2) / 2, (FLOOR + CEIL) / 2, BULKHEAD_Z))
     parts.push(box(doorW, CEIL - doorTop, T, doorX, (doorTop + CEIL) / 2, BULKHEAD_Z))

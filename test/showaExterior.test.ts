@@ -43,15 +43,15 @@ test('Shōwa shares its atlas, keeps the two shadow casters and costs no draws i
     sum + (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3 * m.count, 0)
   const casters = (meshes: Batch[]) => meshes.filter(m => m.castShadow)
   assert.equal(casters(stock.meshes).length, 2)
-  // Fourteen real openings per car add 192 triangles to each shell.
-  // Furnishings and all passengers share a single non-casting batch.
-  assert.equal(triangles(casters(stock.meshes)), triangles(casters(legacy.meshes)) + CAR_COUNT * 192)
+  // The pierced sides add 192 triangles per car plus 12 for the lintel.
+  // Fewer bevel segments on the two hollow cabs save 400 in the shadow pass.
+  assert.equal(triangles(casters(stock.meshes)), triangles(casters(legacy.meshes)) + CAR_COUNT * 204 - 400)
   assert.ok(triangles(stock.meshes) <= 10800)
-  const pane = stock.meshes.find(m => m.geometry.hasAttribute('driverPane'))!
+  const pane = stock.meshes.find(m => m.count === 2 && !m.castShadow)!
   const atlas = pane.material.map as THREE.CanvasTexture<HTMLCanvasElement>
   assert.equal(atlas.image.width, 512)
   assert.equal(atlas.image.height, 512)
-  assert.equal(legacy.meshes.find(m => m.geometry.hasAttribute('driverPane'))!.material.map, null)
+  assert.equal(legacy.meshes.find(m => m.count === 2 && !m.castShadow)!.material.map, null)
   assert.equal(stock.meshes.filter(m => m.material.map === atlas).length, 5)
   assert.ok(legacy.meshes.every(m => !m.material.transparent))
   assert.equal(stock.meshes.filter(m => !m.material.transparent).length, 10)
@@ -82,7 +82,7 @@ test('the Showa stripe and the windows travel with exactly the same sliding leav
   }
 })
 
-test('one depth-tested reflection batch follows the 42 fixed lights and all 24 moving leaves on their own side', () => {
+test('one depth-tested reflection batch follows 42 side lights, 24 moving leaves and six cab panes', () => {
   const { train, meshes } = fixture(true)
   const transparent = meshes.filter(m => m.material.transparent)
   assert.equal(transparent.length, 1)
@@ -95,19 +95,19 @@ test('one depth-tested reflection batch follows the 42 fixed lights and all 24 m
   assert.equal(film.geometry.index!.count, 6)
   const fixed = CAR_COUNT * 14
   const doors = meshes.find(m => m.count === 24 && m.geometry.hasAttribute('windowOrder'))!
-  assert.equal(film.count, fixed + doors.count)
+  assert.equal(film.count, fixed + doors.count + 6)
   train.setVisible(true)
   const pose = new THREE.Matrix4(), frame = new THREE.Matrix4()
   for (const platform of ['left', 'right'] as const) {
     const shut: THREE.Vector3[] = []
     for (const open of [0, .5, 1]) {
       train.update(.38, open, platform, .7)
-      for (let i = 0; i < film.count; i++) {
+      for (let i = 0; i < fixed + doors.count; i++) {
         film.getMatrixAt(i, pose)
         const moving = i >= fixed
         const pane = moving ? DOOR_LIGHT : SASH
         const car = moving ? Math.floor((i - fixed) / 8) : Math.floor(i / 14)
-        const side = moving ? ((i - fixed) % 8 < 4 ? -1 : 1) : (i % 14 < 7 ? -1 : 1)
+        const side = moving ? ((i - fixed) % 8 < 4 ? -1 : 1) : (i % 14 < 7 ? -1 : 1) * (car === CAR_COUNT - 1 ? -1 : 1)
         pose.premultiply(frame.copy(train.carMatrix(car)).invert())
         const centre = new THREE.Vector3().setFromMatrixPosition(pose)
         assert.ok(Math.abs(centre.y - pane.y) < .001)

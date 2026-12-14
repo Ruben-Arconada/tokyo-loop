@@ -54,21 +54,30 @@ export function piercedSheet(
 /** One sided, so we never composite the reflection of the far window
  * over the near one. Only the reveal gets a coating. The opaque interior,
  * passenger cut-outs and the street across the aisle have already drawn. */
-export function sashReflection(night: THREE.Uniform<number>) {
+export function sashReflection(night: THREE.Uniform<number>, windscreenWidth: number) {
   const film = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })
   film.customProgramCacheKey = () => 'jl-sash'
   film.onBeforeCompile = shader => {
     shader.uniforms.uDusk = night
-    shader.vertexShader = 'varying vec3 vSash;\n' + shader.vertexShader.replace('#include <project_vertex>', `
+    shader.vertexShader = 'varying vec4 vSash;\n' + shader.vertexShader.replace('#include <project_vertex>', `
       #include <project_vertex>
       vec3 eye = normalize(cameraPosition - (modelMatrix * instanceMatrix * vec4(position,1.)).xyz);
       vec3 n = normalize(mat3(modelMatrix * instanceMatrix) * normal);
-      vSash = vec3(uv.y, eye.y, 1. - max(0., dot(n,eye)));
+      vec3 across = mat3(modelMatrix * instanceMatrix)[0];
+      float sweep = length(across) > ${windscreenWidth - .01}
+        ? uv.x - .21 * (uv.y - .5) + .18 * dot(eye, normalize(across)) : -1.;
+      vSash = vec4(uv.y, eye.y, 1. - max(0., dot(n,eye)), sweep);
     `)
-    shader.fragmentShader = 'varying vec3 vSash; uniform float uDusk;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
+    shader.fragmentShader = 'varying vec4 vSash; uniform float uDusk;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
       float sky = smoothstep(.3, 1.1, vSash.x - vSash.y);
       outgoingLight = mix(vec3(.009,.051,.067), vec3(.24,.44,.51), sky) * (1. - .94 * uDusk);
       diffuseColor.a = .21 + .21 * sky + .32 * vSash.z * vSash.z;
+      if (vSash.w > -.8) {
+        float glint = smoothstep(.18,.19,vSash.w) - smoothstep(.20,.35,vSash.w);
+        glint += .48 * (smoothstep(.77,.78,vSash.w) - smoothstep(.79,.84,vSash.w));
+        outgoingLight += vec3(.12,.19,.23) * glint * (1. - .94 * uDusk);
+        diffuseColor.a += .08 * glint;
+      }
       #include <opaque_fragment>
     `)
   }

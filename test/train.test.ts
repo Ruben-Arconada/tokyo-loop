@@ -60,10 +60,11 @@ test('the mark at the seam of the ring behaves like any other', () => {
 })
 
 /** Brings a train to a stand on station 1's mark and hands back what its doors report. */
-function stoppedTrain() {
+function stoppedTrain(transferPending?: () => boolean) {
   const closes: DoorActionInfo[] = []
   const opens: DoorActionInfo[] = []
   const train = new Train(track, {
+    transferPending,
     onDoorsOpen: (_station, info) => opens.push(info),
     onDoorsClose: (_station, info) => closes.push(info),
   })
@@ -103,6 +104,33 @@ test('closing promptly once boarding is over is a clean close and earns it', () 
   assert.equal(closes[0].interrupted, false)
   assert.ok(closes[0].delaySeconds > 0 && closes[0].delaySeconds <= CLOSE_WINDOW_SECONDS)
   assert.equal(isSharpDeparture(closes[0]), true)
+})
+
+test('el aviso y la bonificación de cierre esperan al último grupo desplazado', () => {
+  let pending = true
+  const { train, closes } = stoppedTrain(() => pending)
+  train.requestDoorAction()
+  wait(train, train.boardingSeconds + 5)
+  assert.equal(train.boardingComplete, false)
+  pending = false
+  train.update(DT)
+  assert.equal(train.boardingComplete, true)
+  train.requestDoorAction()
+  assert.equal(isSharpDeparture(closes[0]), true)
+  assert.equal(closes[0].delaySeconds, 0)
+})
+
+test('el último grupo no bloquea la salida y el cierre anticipado sigue siendo posible', () => {
+  for (const auto of [false, true]) {
+    const { train, closes } = stoppedTrain(() => true)
+    train.requestDoorAction()
+    wait(train, train.boardingSeconds + (auto ? 10 : 2))
+    if (!auto) assert.ok(train.requestDoorAction())
+    assert.equal(closes.length, 1)
+    assert.equal(closes[0].auto, auto)
+    assert.equal(closes[0].interrupted, true)
+    assert.equal(isSharpDeparture(closes[0]), false)
+  }
 })
 
 test('a clean close outside the window, or one the conductor had to make, earns nothing', () => {

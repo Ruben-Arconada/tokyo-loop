@@ -127,6 +127,8 @@ export interface TrainEvents {
   onStopped?: (stationIndex: number, result: StopResult) => void
   onMissed?: (stationIndex: number, result: StopResult) => void
   onDoorsOpen?: (stationIndex: number, info: DoorActionInfo) => void
+  /** A displaced stop may send the last queue to the next car. */
+  transferPending?: () => boolean
   /** Passengers are all aboard — the close window (and its bonus timer) starts now. */
   onBoardingComplete?: (stationIndex: number) => void
   /** Player is dawdling with the doors open; fire the "doors are closing" warning. */
@@ -354,6 +356,13 @@ export class Train {
       if (!this.boardingComplete) {
         this.boardingRemaining -= dt
         if (this.boardingRemaining <= 0) {
+          // Keep the advertised dwell as a minimum. A long approach uses
+          // the conductor's grace period, never an unbounded wait. A forced
+          // close with people left outside is still an interruption.
+          if (this.events.transferPending?.()) {
+            if (this.boardingRemaining <= -CLOSE_AUTO_SECONDS) this.closeDoors(true)
+            return
+          }
           this.boardingComplete = true
           this.events.onBoardingComplete?.(this.targetStationIndex)
         }

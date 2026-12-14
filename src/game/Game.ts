@@ -205,8 +205,10 @@ const DOOR_CLOSE_SHARP_POINTS = 30
 /** Orbit radius of the outside view, and what it aims at. */
 const EXT_DISTANCE = 36
 const EXT_FOCUS_Y = 2.8
-/** Elevation limits: never at train height, never a map view. */
+/** Automatic viewing angle and manual elevation limits. */
 const EXT_PITCH_MIN = 0.18
+// The automatic view stays high. A manual orbit can come down to cab level.
+const EXT_INSPECT_PITCH = .018
 const EXT_PITCH_MAX = 0.95
 // The high rear view also defines the building setback used by the city.
 // For the 301, start on the same unobstructed flank at Nagoya, looking
@@ -671,6 +673,8 @@ export class Game {
         this.applyRailCondition(nextStationIndex(idx))
       },
       onDoorsOpen: (idx, info) => this.handleDoorsOpen(idx, info),
+      transferPending: () => this.transfer?.phase === 'alighting' || this.transfer?.phase === 'boarding'
+        || this.passengers.clearingDoors(),
       onBoardingComplete: () => {
         this.closeAtmoTip()
         audio.playMelody(BOARDING_DONE_CUE, 'attention', 0.4)
@@ -1882,25 +1886,32 @@ export class Game {
   private updateTransfer(dt: number) {
     const tr = this.transfer
     if (!tr || tr.phase === 'waiting' || tr.phase === 'done') return
-    if (this.train.doorsOpenAmount < 0.6) return // still swinging: nobody steps through a half-open door
+    if (!this.consist.platformDoors || this.train.doorsOpenAmount < 0.6) return
 
     tr.carry += tr.rate * dt
     const step = Math.floor(tr.carry)
     if (step <= 0) return
-    tr.carry -= step
-
+    // Keep the published dwell and flow rate. A group still walking down
+    // the platform cannot fill seats or finish the lesson before reaching
+    // an open door. Bank elapsed time until it actually crosses.
     if (tr.phase === 'alighting') {
-      const moved = this.flow.alight(tr.station, Math.min(step, tr.alightLeft))
+      const admitted = this.passengers.throughDoors('alighting', tr.alightLeft + tr.alighted)
+      if (admitted <= tr.alighted) return
+      const moved = this.flow.alight(tr.station, Math.min(step, admitted - tr.alighted))
+      tr.carry -= moved
       tr.alightLeft -= moved
       tr.alighted += moved
       if (tr.alightLeft <= 0 || moved === 0) {
-        tr.phase = 'boarding'
+        tr.phase = tr.boardLeft > 0 ? 'boarding' : 'done'
         // The doorway is clear: now the files may step in — in the time the
         // alighters have LEFT them, which is what decides who has to hurry.
-        this.passengers.releaseQueue(tr.station, Math.max(0, this.train.boardingRemaining))
+        if (tr.phase === 'boarding') this.passengers.releaseQueue(tr.station, Math.max(0, this.train.boardingRemaining), tr.boardLeft)
       }
     } else if (tr.phase === 'boarding') {
-      const moved = this.flow.board(tr.station, Math.min(step, tr.boardLeft))
+      const admitted = this.passengers.throughDoors('boarding', tr.boardLeft + tr.boarded)
+      if (admitted <= tr.boarded) return
+      const moved = this.flow.board(tr.station, Math.min(step, admitted - tr.boarded))
+      tr.carry -= moved
       tr.boardLeft -= moved
       tr.boarded += moved
       if (tr.boardLeft <= 0 || moved === 0) tr.phase = 'done'
@@ -1994,7 +2005,7 @@ export class Game {
       // not the head, so the sign flips (Rubén, 0.1.9).
       if (dx || dy) this.extAuto = false
       this.extYaw += dx * 0.005
-      this.extPitch = THREE.MathUtils.clamp(this.extPitch + dy * 0.004, EXT_PITCH_MIN, EXT_PITCH_MAX)
+      this.extPitch = THREE.MathUtils.clamp(this.extPitch + dy * 0.004, GFX.showa ? EXT_INSPECT_PITCH : EXT_PITCH_MIN, EXT_PITCH_MAX)
       if (!this.running) this.renderOnce()
       return
     }
@@ -2070,12 +2081,17 @@ export class Game {
     // stream aboard, a few riders step off first.
     // Doors open: the alighting half of the ritual starts. The queue is
     // released only once these are clear (updateTransfer decides when).
-    if (this.transfer && this.transfer.station === idx) {
-      this.transfer.phase = this.transfer.alightLeft > 0 ? 'alighting' : 'boarding'
-      this.consist.platformDoors = this.passengers.beginAlighting(idx, Math.round(this.transfer.alightLeft / 6), {
-        track: this.track, progress: this.train.progressFraction,
-      })
-      if (this.transfer.phase === 'boarding') this.passengers.releaseQueue(idx, this.train.boardingSeconds)
+    const tr = this.transfer?.station === idx ? this.transfer : null
+    this.passengers.setWaitingCounts(this.flow.waiting)
+    // Recompute the openings even at an empty stop. A single rider getting
+    // off should still be seen when a busy stop uses one figure per group.
+    const leaving = tr && tr.alightLeft > 0 ? Math.max(1, Math.round(tr.alightLeft / 6)) : 0
+    this.consist.platformDoors = this.passengers.beginAlighting(idx, leaving, {
+      track: this.track, progress: this.train.progressFraction,
+    })
+    if (tr) {
+      tr.phase = !this.consist.platformDoors ? 'done' : tr.alightLeft > 0 ? 'alighting' : tr.boardLeft > 0 ? 'boarding' : 'done'
+      if (tr.phase === 'boarding') this.passengers.releaseQueue(idx, this.train.boardingSeconds, tr.boardLeft)
     }
     // Standing with the doors open is when the next stretch's name boards
     // reach the GPU (signResidency.ts): never at speed, never on a cue.
@@ -4296,7 +4312,11 @@ export class Game {
       o.targetStationIdx = this.train.targetStationIndex
       o.doorsOpenAmount = this.train.doorsOpenAmount
       o.doorPhase = doorPhase
-      o.boardingProgress = this.train.boardingSeconds > 0 ? 1 - this.train.boardingRemaining / this.train.boardingSeconds : 1
+      const tr = this.transfer
+      const elapsed = this.train.boardingSeconds > 0 ? 1 - this.train.boardingRemaining / this.train.boardingSeconds : 1
+      const moved = tr ? tr.alighted + tr.boarded : 0
+      const left = tr ? tr.alightLeft + tr.boardLeft : 0
+      o.boardingProgress = Math.min(elapsed, left > 0 ? moved / (moved + left) : 1)
       o.segmentProgress = segmentProgress
       o.distanceToTarget = distanceToTarget
       this.ui.updateTrain(o, this.running && this.started && !preview ? dt : 0)

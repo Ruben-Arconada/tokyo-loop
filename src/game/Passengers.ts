@@ -87,6 +87,22 @@ const WALK_SPEED = 1.5
 const WALK_PACE_MAX = 1.2
 /** The fastest anyone walked as published: a late boarder (1.12 × 1.45 × WALK_SPEED). */
 const WALK_SPEED_MAX = WALK_SPEED * 1.12 * 1.45
+// Leave space for the width of a walking figure, including its stride.
+const CROSSING_OPEN = .75
+const CROSSING_SPACE = .9
+const RIDERS_PER_WALKER = 8
+
+/** Once off the sill the exit must miss the two lines of people who
+ * queued for the stop mark. The boarding files flank this same lane. */
+function exitLane(doorZ: number) {
+  for (const z of DOOR_ZS) {
+    const shift = doorZ - z
+    if (Math.abs(Math.abs(shift) - QUEUE_Z_SPREAD) < .82) {
+      return Math.abs(shift) <= QUEUE_Z_SPREAD ? z : z + Math.sign(shift) * (QUEUE_Z_SPREAD + .86)
+    }
+  }
+  return doorZ
+}
 
 // aData.y modes, mirrored in the vertex shader.
 const MODE_IDLE = 0
@@ -117,6 +133,10 @@ interface WaitingSlot {
 
 interface Walker {
   passage?: DoorPassage
+  /** Has this walker been admitted to the narrow approach to the sill? */
+  crossing?: boolean
+  /** Count the group once, as its feet cross the physical sill. */
+  crossed?: boolean
   /** After the hand-off to the counters, finish a step or retrace the route. */
   finishing?: 'clear' | 'return'
   index: number
@@ -129,7 +149,8 @@ interface Walker {
   /** Waiting slot being consumed — set for boarders, undefined for alighters. */
   slot?: WaitingSlot
   /**
-   * A boarder whose walk goes round a piece (walkRoute): the PUBLISHED walker
+   * Platform-only rehearsal without a train or physical sill. A boarder
+   * whose walk goes round a piece (walkRoute): the PUBLISHED walker
    * on its first leg — from its place to the doorway's centre line, with the
    * published speed and the published arithmetic, frame by frame. endBoarding
    * counts the boarder aboard once this has reached the line: the published
@@ -143,7 +164,7 @@ interface Walker {
    * planned in the frame it sets off, not in the frame the doors open — the
    * alighters set off one by one, so the cost is spread (review of 7f35f75).
    */
-  plan?: { points: THREE.Vector2[]; speed: number }
+  plan?: { landing: THREE.Vector2; points: THREE.Vector2[]; speed: number }
 }
 
 /** A detour's geometry (planWalk): u, z pairs in the unsigned frame, its length and the published walk's. */
@@ -1362,6 +1383,23 @@ export class Passengers {
   private walkers: Walker[] = []
   private boardingStation = -1
   private passages?: DoorPassage[]
+  private openDoors?: DoorPassage[]
+  private exits = { total: 0, crossed: 0 }
+  private entries = { total: 0, crossed: 0 }
+
+  /** A figure stands for a group. Divide the stop's plan among the figures
+   * actually dispatched, leaving the remainder to the last crossing. */
+  throughDoors(phase: 'alighting' | 'boarding', planned: number) {
+    const groups = phase === 'alighting' ? this.exits : this.entries
+    return groups.total ? Math.floor(planned * groups.crossed / groups.total) : 0
+  }
+
+  /** After the count changes, allow the last stride onto the vestibule
+   * floor or platform before giving the all-clear to the driver. */
+  clearingDoors() {
+    return this.walkers.some(w => w.passage && !w.finishing && (w.slot || w.wp === 0))
+  }
+
   /** Guards releaseQueue against being run twice for the same stop. */
   private queueReleased = -1
   /** Platforms whose boarded slots are waiting to go out of sight before they refill. */
@@ -2050,7 +2088,8 @@ export class Passengers {
     for (let s = 0; s < N; s++) {
       // ~8 real people per sprite: the platform reads as busy long before the
       // 420-person cap, and the queue still visibly deepens all the way up.
-      this.visibleWaiting[s] = Math.min(WAITING_PER_STATION, Math.round(counts[s] / 8))
+      this.visibleWaiting[s] = counts[s] < 1 ? 0
+        : Math.min(WAITING_PER_STATION, Math.max(1, Math.round(counts[s] / RIDERS_PER_WALKER)))
     }
     this.refreshAmbient()
   }
@@ -2084,17 +2123,26 @@ export class Passengers {
     if (this.lifeOn) this.settleStation(station)
     this.boardingStation = station
     const frame = this.frames[station]
-    const access = train ? stopPassages(train, frame.matrix, frame.side) : undefined
-    this.passages = GFX.thresholdWalk ? access?.passages : undefined
+    const access = train ? stopPassages(train, frame.matrix, frame.side, GFX.thresholdWalk) : undefined
+    this.passages = access?.passages
+    this.openDoors = access?.doors
+    // An empty list means no service. Never fall back to the painted
+    // queue marks, which are only used by the platform-only rehearsal.
+    if (access && !access.doorMask) return 0
     const doorX = frame.side * (PLATFORM_GEOM.inner + 0.55)
     const exits = this.exitObstacles.get(station)
     const shown = Math.min(ALIGHT_POOL, Math.max(0, alighting))
-    const doorPick = [...DOOR_ZS].sort(() => Math.random() - 0.5)
+    this.exits.total = shown
+    // Alighters start in the vestibules, not at the waiting files. In a
+    // short stop several files may serve one door, leaving another free.
+    const doorPick: (DoorPassage | number)[] = [...(this.openDoors ?? DOOR_ZS)].sort(() => Math.random() - 0.5)
     for (let a = 0; a < shown; a++) {
       const i = N * WAITING_PER_STATION + a
-      const doorZ = doorPick[a % doorPick.length]
-      const passage = this.passages?.[DOOR_ZS.indexOf(doorZ)]
-      const local = new THREE.Vector2(doorX, doorZ)
+      const door = doorPick[a % doorPick.length]
+      const passage = typeof door === 'number' ? undefined : door
+      const doorZ = typeof door === 'number' ? door : exitLane(door.edge.y)
+      const landing = new THREE.Vector2(doorX, doorZ)
+      const local = passage ? passage.inside.clone() : landing
       // Straight out of the door first (the gap between the files), and only
       // then off along the platform — never diagonally through the queue.
       const clear = new THREE.Vector2(frame.side * (PLATFORM_GEOM.inner + QUEUE_X0 + QUEUE_X_STEP * QUEUE_ROWS + 0.6), doorZ)
@@ -2126,10 +2174,22 @@ export class Passengers {
         delay,
         speed,
         passage,
-        plan: passage || (this.walkAroundOn && this.platformBoxes[station]) ? { points, speed } : undefined,
+        plan: passage || (this.walkAroundOn && this.platformBoxes[station]) ? { landing, points, speed } : undefined,
       })
     }
     return access?.doorMask ?? -1
+  }
+
+  /** Files normally stay together. If a displaced stop leaves a much
+   * closer opening on one side of the file, take it instead. */
+  private boardingPassage(slot: WaitingSlot) {
+    let passage = this.passages?.[slot.doorIdx]
+    if (passage && this.openDoors) {
+      for (const d of this.openDoors) {
+        if (Math.abs(d.edge.y - slot.home.y) + .5 < Math.abs(passage.edge.y - slot.home.y)) passage = d
+      }
+    }
+    return passage
   }
 
   /**
@@ -2141,38 +2201,63 @@ export class Passengers {
    * alighters have already spent part of it, and the stragglers' hurry is
    * judged against what remains.
    */
-  releaseQueue(station: number, seconds: number) {
-    if (this.queueReleased === station) return
+  releaseQueue(station: number, seconds: number, toBoard = Infinity) {
+    if (station !== this.boardingStation || this.queueReleased === station) return
     this.queueReleased = station
+    if (this.openDoors?.length === 0 || toBoard <= 0) return
+    const remaining = Math.ceil(toBoard / RIDERS_PER_WALKER)
     const frame = this.frames[station]
     const doorX = frame.side * (PLATFORM_GEOM.inner + 0.55)
     const clearAt = 0.15
-    for (let i = 0; i < this.slots.length; i++) {
+    const files: { i: number; slot: WaitingSlot; passage?: DoorPassage }[] = []
+    const first = station * WAITING_PER_STATION
+    for (let i = first; i < first + WAITING_PER_STATION; i++) {
       const slot = this.slots[i]
-      if (slot.station !== station || slot.state !== 'ambient') continue
+      if (slot.state !== 'ambient') continue
       if (this.aData.getY(i) !== MODE_IDLE) continue // not shown → nobody there
+      files.push({ i, slot, passage: this.boardingPassage(slot) })
+    }
+    if (this.openDoors && remaining < files.length) {
+      // When places are scarce, let a file facing an open door board
+      // before someone stranded at the far end of an overhanging car.
+      files.sort((a, b) => a.slot.home.distanceTo(a.passage!.edge) - b.slot.home.distanceTo(b.passage!.edge))
+      files.length = remaining
+    }
+    this.entries.total = files.length
+    for (const { i, slot, passage } of files) {
       slot.state = 'boarding'
       const doorZ = DOOR_ZS[slot.doorIdx]
       const speed = WALK_SPEED * (0.92 + Math.random() * 0.2)
-      // Step to the doorway's centre line, then walk in. Two waypoints, so
-      // the file visibly turns the corner instead of drifting diagonally.
+      // Stagger the files, then use the actual opening to manage merges.
       const delay = clearAt + slot.order * 0.62 + Math.random() * 0.12
       const late = delay + 1.4 > seconds
       // Anyone who would otherwise miss the doors hurries — the shuffle-run
       // of someone who can see the train they are about to lose.
       const walkSpeed = late ? speed * 1.45 : speed
       const line = new THREE.Vector2(slot.home.x, doorZ)
-      const route = this.walkRoute(station, slot.home, [line, new THREE.Vector2(doorX, doorZ)], walkSpeed, true, i)
-      const passage = this.passages?.[slot.doorIdx]
+      // Walk parallel to the train on the slab, safely behind the
+      // platform edge. Only the last leg is allowed to enter the car.
+      // A cached route to a painted mark is stale on a displaced stop.
+      const approach: THREE.Vector2[] = []
+      if (passage) {
+        const lane = frame.side * (PLATFORM_GEOM.inner + 1)
+        const centre = exitLane(passage.edge.y)
+        const shift = centre - slot.home.y
+        // Keep the landing itself empty while alighters use it. On a
+        // displaced stop, walk along the free strip ahead of the files.
+        const file = Math.sign(-shift) || 1
+        if (Math.abs(shift) > 2) approach.push(new THREE.Vector2(lane, slot.home.y - file * .6))
+        approach.push(new THREE.Vector2(lane, centre + file * .78))
+      } else approach.push(line, new THREE.Vector2(doorX, doorZ))
+      const route = this.walkRoute(station, slot.home, approach, walkSpeed, true, passage ? -1 : i)
       // Stay outside the train until aligned, then walk squarely through the
-      // aperture. The first leg still decides who boarded on an early close.
+      // aperture. Only the sill decides who boarded on an early close.
       const start = Math.min(delay, Math.max(0.2, seconds - 1.2))
       let pace = walkSpeed * route.pace
       if (passage) {
         route.waypoints.push(passage.edge, passage.inside)
         // The real doorway can be several metres along the platform. Budget
-        // the rendered walk once, including a frame per turn. The logical
-        // line below still advances at the exact published speed.
+        // the rendered walk once, including a frame per turn.
         let length = 0
         let from = slot.home
         for (const to of route.waypoints) {
@@ -2192,7 +2277,7 @@ export class Passengers {
         speed: pace,
         slot,
         passage,
-        line: route.detour || passage ? { at: slot.home.clone(), to: line, speed: walkSpeed, reached: false } : undefined,
+        line: route.detour && !passage ? { at: slot.home.clone(), to: line, speed: walkSpeed, reached: false } : undefined,
       })
     }
   }
@@ -2205,24 +2290,26 @@ export class Passengers {
   endBoarding(reset = false) {
     let active = 0
     for (const w of this.walkers) {
-      const reachedDoor = w.line ? w.line.reached : w.wp >= w.waypoints.length - 1
+      const reachedDoor = w.passage ? w.crossed : w.line ? w.line.reached : w.wp >= w.waypoints.length - 1
       if (!reset && !w.finishing && w.passage && this.aData.getY(w.index) === MODE_WALK) {
-        // The doors take 1.4 s to close. Someone already stepping over the
-        // sill has room to finish. Further away, turn around on the slab
-        // and retrace the safe route instead of vanishing at the button.
+        // A step already on the sill has time to finish. Someone still
+        // approaching it turns back on their own side of the closing door.
         w.finishing = 'clear'
         if (w.slot) {
-          w.slot.state = reachedDoor ? 'boarded' : 'ambient'
-          if (reachedDoor) this.restock.mark(w.station)
-          if (!reachedDoor || w.wp !== w.waypoints.length - 1 || w.local.distanceTo(w.passage.inside) > 1.4) {
+          if (reachedDoor) {
+            w.slot.state = 'boarded'
+            this.restock.mark(w.station)
+          } else {
             w.finishing = 'return'
             w.waypoints.length = w.wp
             w.waypoints.reverse().push(w.slot.home)
             w.wp = 0
             w.speed = WALK_SPEED
           }
+        } else if (!reachedDoor) {
+          w.finishing = 'return'
+          w.waypoints = [w.passage.inside]
         }
-        // Alighters already on their way keep walking to the exit.
         this.walkers[active++] = w
         continue
       }
@@ -2244,7 +2331,10 @@ export class Passengers {
       }
     }
     this.walkers.length = active
+    this.entries.total = this.entries.crossed = 0
+    this.exits.total = this.exits.crossed = 0
     this.passages = undefined
+    this.openDoors = undefined
     this.boardingStation = -1
     this.queueReleased = -1
   }
@@ -3179,6 +3269,38 @@ export class Passengers {
     }
   }
 
+  /** Check only the walkers at this stop, only as a file reaches a
+   * doorway. Alighters own the landing first, even if the transfer
+   * counters have already released the queue. */
+  private doorBusy(w: Walker, passage: DoorPassage) {
+    for (const other of this.walkers) {
+      if (other === w || other.passage !== passage) continue
+      if (!other.slot) {
+        if (other.wp < 2 || Math.abs(other.local.x) < PLATFORM_GEOM.inner + 1.4) return true
+      } else if (other.crossing) {
+        const advance = (passage.edge.x - other.local.x) * Math.sign(passage.edge.x)
+        if (advance < CROSSING_SPACE) return true
+      }
+    }
+    return false
+  }
+
+  /** Files from an overhanging car can merge into one line. The person
+   * closer to the landing goes first. A walker already turning into the
+   * doorway keeps priority until the next in line has room to advance. */
+  private fileBlocked(w: Walker, passage: DoorPassage) {
+    const landing = w.waypoints[w.waypoints.length - 3]
+    for (const other of this.walkers) {
+      if (other === w || !other.slot || other.passage !== passage || other.delay > 0) continue
+      if (w.local.distanceToSquared(other.local) >= .74 ** 2) continue
+      if (other.crossing) return true
+      const d = w.local.distanceToSquared(landing)
+      const ahead = other.local.distanceToSquared(landing)
+      if (ahead < d || (ahead === d && other.index < w.index)) return true
+    }
+    return false
+  }
+
   update(dt: number, nightFactor: number, ctx: PassengerContext) {
     const targetStationIndex = ctx.targetStation
     this.hour = ctx.hour ?? 12
@@ -3235,21 +3357,19 @@ export class Passengers {
       const w = this.walkers[wi]
       const passage = w.passage
       // The first alighter's stagger starts once the leaves have parted.
-      if (passage && !w.slot && !w.finishing && ctx.doorsOpen < 0.55) continue
+      if (passage && !w.slot && !w.finishing && (ctx.doorsOpen < CROSSING_OPEN || ctx.doorsClosing)) continue
       if (w.delay > 0) {
         w.delay -= dt
         continue
       }
       if (w.plan) {
-        // Still on the door's threshold: its way off, round the pieces (walkRoute; no dice).
-        const route = this.walkRoute(w.station, w.local, w.plan.points, w.plan.speed, false)
+        // Only the route beyond the landing can detour around obstacles.
+        const route = this.walkRoute(w.station, w.plan.landing, w.plan.points, w.plan.speed, false)
         w.waypoints = route.waypoints
         w.speed = w.plan.speed * route.pace
         if (passage) {
-          // Plan from the published landing first. Prepend the reverse of
-          // the boarder's path without modifying the shared door anchors.
-          w.waypoints.unshift(passage.edge, w.local)
-          w.local = passage.inside.clone()
+          // Cross the sill squarely before turning towards the exit lane.
+          w.waypoints.unshift(passage.edge, w.plan.landing)
         }
         w.plan = undefined
       }
@@ -3272,22 +3392,28 @@ export class Passengers {
       const dx = target.x - w.local.x
       const dz = target.y - w.local.y
       const dist = Math.hypot(dx, dz)
-      const crossing = passage && (w.finishing === 'return' ? target === passage.edge
+      const crossing = passage && (w.finishing === 'return' ? target === passage.edge || target === passage.inside
         : w.slot ? w.wp >= w.waypoints.length - 2 : w.wp < 2)
-      if (crossing && w.slot && !w.finishing && ctx.doorsOpen < 0.75) continue
+      if (passage && w.slot && !w.finishing && !crossing && this.fileBlocked(w, passage)) continue
+      if (crossing && w.slot && !w.finishing) {
+        if (ctx.doorsOpen < CROSSING_OPEN || ctx.doorsClosing) continue
+        if (!w.crossing && this.doorBusy(w, passage)) continue
+        w.crossing = true
+      }
       const clearing = w.finishing === 'clear' && (w.slot || w.wp === 0)
-      const speed = crossing ? Math.max(w.speed, clearing ? 2.2 : 1.7) : w.speed
+      const speed = crossing ? Math.max(w.speed, clearing ? 2.2 : w.slot ? 1.7 : 1.95) : w.speed
       const step = speed * dt
       if (dist <= step) {
         w.local.copy(target)
         w.wp++
-        if (w.wp >= w.waypoints.length && w.finishing === 'return') {
+        if (w.wp >= w.waypoints.length && w.finishing === 'return' && w.slot) {
+          w.slot.state = 'ambient'
           this.writeLocal(w.index, w.station, w.local.x, w.local.y)
           this.setMode(w.index, MODE_IDLE)
           this.walkers.splice(wi, 1)
           continue
         }
-        if (w.wp >= w.waypoints.length && w.line && !w.line.reached) {
+        if (w.wp >= w.waypoints.length && w.line && !w.line.reached && !w.finishing) {
           // At the door before the published walker reached the line: it waits on the threshold, so who is aboard
           // when the doors shut stays the published. A guard: any walk to the door is at least as long as the
           // published walk to the line, and the pace never brings it under the published time.
@@ -3323,7 +3449,12 @@ export class Passengers {
         }
       }
       if (crossing) {
-        const advance = Math.abs(w.local.x - passage.edge.x)
+        const advance = Math.max(0, (passage.edge.x - w.local.x) * frame.side)
+        if (!w.finishing && !w.crossed && (w.slot ? advance >= passage.run : advance <= passage.run)) {
+          w.crossed = true
+          const groups = w.slot ? this.entries : this.exits
+          groups.crossed++
+        }
         const rise = passage.rise * Math.min(1, advance / passage.run)
         this.tmpV3.set(w.local.x, PLATFORM_GEOM.top + 0.02 + rise, w.local.y).applyMatrix4(frame.matrix)
         this.aOffset.setXYZ(w.index, this.tmpV3.x, this.tmpV3.y, this.tmpV3.z)

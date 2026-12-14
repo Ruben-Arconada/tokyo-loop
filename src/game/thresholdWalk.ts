@@ -9,6 +9,8 @@ export interface StoppedTrain {
 }
 
 export interface DoorPassage {
+  /** One identity per opening. The same bit drives both door leaves. */
+  doorIndex: number
   /** Station coordinates, signed across the platform and along it. */
   edge: Vector2
   inside: Vector2
@@ -19,7 +21,7 @@ export interface DoorPassage {
 
 /** Once per stop. Use the same curved and graded car frames as the door
  * leaves, even in the cab where the exterior meshes are not updated. */
-export function stopPassages(train: StoppedTrain, platform: Matrix4, side: number) {
+export function stopPassages(train: StoppedTrain, platform: Matrix4, side: number, fullStep = true) {
   const toPlatform = platform.clone().invert()
   const cars = CAR_OFFSETS.map((_, i) => {
     const car = new Matrix4()
@@ -40,13 +42,21 @@ export function stopPassages(train: StoppedTrain, platform: Matrix4, side: numbe
     if (Math.abs(sill.z) > PLATFORM_GEOM.len / 2 - 1) continue
     const normal = new Vector3().setFromMatrixColumn(car, 0).multiplyScalar(side)
     if (normal.x * side < 0.9 || (lane - sill.x) * side < 0.05) continue
+    // Both feet have to land on the slab. Reject a car on the far
+    // track even if it happens to be level with the station in Z.
+    const gap = PLATFORM_GEOM.inner - side * sill.x
+    if (gap < 0 || gap > PLATFORM_GEOM.inner - HALF_W + .65 || Math.abs(sill.y - PLATFORM_GEOM.top) > .5) continue
     const reach = (lane - sill.x) / normal.x
+    const edge = new Vector2(lane, sill.z + reach * normal.z)
+    if (Math.abs(edge.y) > PLATFORM_GEOM.len / 2 - .55) continue
+    // A stride on the vestibule floor, between the two bench ends. The
+    // compact comparison still goes through the opening, just less deeply.
+    const depth = fullStep ? HALF_W - .97 : .85
     doorMask |= 1 << index
     doors.push({
-      edge: new Vector2(lane, sill.z + reach * normal.z),
-      // Carry the whole billboard behind the opaque inner wall, so the wall
-      // itself reveals or hides it instead of switching it off at the kerb.
-      inside: new Vector2(sill.x - 0.85 * normal.x, sill.z - 0.85 * normal.z),
+      doorIndex: index,
+      edge,
+      inside: new Vector2(sill.x - depth * normal.x, sill.z - depth * normal.z),
       run: Math.abs(lane - sill.x),
       rise: sill.y - PLATFORM_GEOM.top,
     })
@@ -54,11 +64,13 @@ export function stopPassages(train: StoppedTrain, platform: Matrix4, side: numbe
   // Match the row of queues as a whole. Spacing alternates between 9.2
   // and 9.8, so independent nearest matches would send pairs of queues
   // through one doorway when stopped halfway between two markers.
-  if (!doors.length) return { passages: doors, doorMask }
+  if (!doors.length) return { passages: doors, doors, doorMask }
   const gap = (DOOR_ZS.at(-1)! - DOOR_ZS[0]) / (DOOR_ZS.length - 1)
   // Half a step of tolerance keeps every door in use on a curve.
-  if (doors.length === DOOR_ZS.length && doors.every((d, i) => Math.abs(d.edge.y - DOOR_ZS[i]) <= gap / 2 + 0.5)) return { passages: doors, doorMask }
-  const shift = Math.round((DOOR_ZS[0] - doors[0].edge.y) / gap)
-  const passages = DOOR_ZS.map((_, i) => doors[Math.max(0, Math.min(doors.length - 1, i + shift))])
-  return { passages, doorMask }
+  if (doors.length === DOOR_ZS.length && doors.every((d, i) => Math.abs(d.edge.y - DOOR_ZS[i]) <= gap / 2 + 0.5)) return { passages: doors, doors, doorMask }
+  // An overhang leaves some files without their own door. Compare each
+  // actual landing, including curves and alternating spacings.
+  const passages = DOOR_ZS.map(z => doors.reduce((best, d) =>
+    Math.abs(d.edge.y - z) < Math.abs(best.edge.y - z) ? d : best))
+  return { passages, doors, doorMask }
 }
