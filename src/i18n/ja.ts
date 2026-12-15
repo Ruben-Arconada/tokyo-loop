@@ -47,10 +47,12 @@ export const ja: Messages = {
   'hud.ebrake': '非常ブレーキ',
 
   'door.idle': 'ドア',
-  'door.can-open': '▶ ドア開',
-  'door.boarding': '◀ 乗降打切',
-  'door.can-close': '◀ ドア閉',
+  'door.can-open': 'ドア開',
+  'door.boarding': '乗降打切',
+  'door.can-close': 'ドア閉',
   'door.closing': '戸閉中…',
+  'door.spoken.boarding': '乗降打切。ドアを閉めると、乗れないお客様が出ることがあります。',
+  'door.spoken.can-close': 'ドア閉。乗降が終わりました。',
 
   'camera.cab': '運転台',
   'camera.exterior': '車外',

@@ -112,7 +112,7 @@ test('the tester catalogues obey the same two rules', () => {
 test('t() speaks the active language and follows a switch', () => {
   setLocale('es')
   assert.equal(getLocale(), 'es')
-  assert.equal(t('door.boarding'), '◀ FORZAR')
+  assert.equal(t('door.boarding'), 'FORZAR')
   assert.equal(t('hud.onboard', { n: 264 }), 'A BORDO 264')
   setLocale('ja')
   assert.equal(t('season.spring'), '春')

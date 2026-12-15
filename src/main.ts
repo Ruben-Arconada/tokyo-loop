@@ -4,6 +4,7 @@ import './ui/analog.css'
 import './ui/enamel.css'
 import * as THREE from 'three'
 import { Game } from './game/Game'
+import { GFX } from './game/gfxFlags'
 import { audio } from './audio/AudioEngine'
 import {
   worldFingerprint,
@@ -24,6 +25,7 @@ import { beginBoot, bootReady, splashPainted, hasWebGL2, showFatalError } from '
 // index.html (which covers a bundle that never ran at all) stands down, and
 // the global error net is installed before anything below can throw.
 beginBoot()
+document.documentElement.classList.toggle('finish-055', GFX.polish)
 
 /**
  * Builds the game behind the splash and hands the screen over.

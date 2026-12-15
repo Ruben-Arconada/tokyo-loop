@@ -115,6 +115,11 @@ export class GeometryBatch {
     return this.baked ? this.positions.length === 0 : this.geometries.length === 0
   }
 
+  /** Offset into a parallel UV stream, in vertices, before adding a piece. */
+  get bakedVertexCount() {
+    return this.positions.length / 3
+  }
+
   /** End of the coarse prefix when a baked recipe appends close details. */
   get bakedIndexCount() {
     return this.indices.length

@@ -138,7 +138,27 @@ function glassPane(lights: GeometryBatch, frame: THREE.Matrix4, c: readonly [num
   const rot = axis === 'z' ? new THREE.Euler(0, sign > 0 ? 0 : Math.PI, 0) : new THREE.Euler(0, sign > 0 ? Math.PI / 2 : -Math.PI / 2, 0)
   const at = (y: number) => (axis === 'z' ? new THREE.Vector3(c[0], y, front) : new THREE.Vector3(front, y, c[2]))
   const hs = h * SKY_SHARE
-  lights.add(PLANE, frame, at(c[1] + h / 2 - hs / 2), new THREE.Vector3(w, hs, 1), SUSUKINO_SKY_GLASS, rot)
+  // The merged light batch can emit its own painted colours. Let each
+  // pane keep its warm/cool roll. A dim flat occupies part of each row,
+  // always the same one, without consuming another world draw.
+  let upper = SUSUKINO_SKY_GLASS
+  if (GFX.polish) {
+    const address = Math.floor(frame.elements[12] * .47 + frame.elements[14] * .39 + c[1] + c[0] + c[2] + sign)
+    if (low === SUSUKINO_SHOP_GLASS) {
+      upper = 0xc49962
+      low = 0x865033
+    } else if (Math.abs(address % 5) === 0) {
+      upper = 0x243146
+      low = 0x121c28
+    } else if (low === SUSUKINO_PANE_GLASS) {
+      upper = 0x997e5e
+      low = 0x70462c
+    } else {
+      upper = 0x759aaf
+      low = 0x3d5768
+    }
+  }
+  lights.add(PLANE, frame, at(c[1] + h / 2 - hs / 2), new THREE.Vector3(w, hs, 1), upper, rot)
   lights.add(PLANE, frame, at(c[1] - hs / 2), new THREE.Vector3(w, h - hs, 1), low, rot)
 }
 
@@ -507,7 +527,8 @@ export class ArtPass021 {
       for (const kind of ['opaque', 'glass', 'light', 'snow'] as const) {
         const geometry = batches[kind].finish()
         if (!geometry) continue
-        const material = makeMaterial(kind)
+        const glass = kind === 'light' && name === 'susukino-edge' && GFX.facadeDepth
+        const material = makeMaterial(kind, { tintEmissive: glass && GFX.polish })
         const mesh = tagGroup(new THREE.Mesh(geometry, material), `art021-${name}-${kind}`)
         // The canopy must shade its own platform. Thousands of sub-pixel
         // facade bars in the moving neighbourhood do not earn a second
@@ -520,7 +541,7 @@ export class ArtPass021 {
           this.snowMeshes.push(mesh)
         }
         if (kind === 'light') {
-          if (name === 'susukino-edge' && GFX.facadeDepth) this.edgeGlass = material
+          if (glass) this.edgeGlass = material
           else this.lightMaterials.push(material)
         }
         scene.add(mesh)
@@ -564,7 +585,7 @@ export class ArtPass021 {
       // D5-2: glass at noon, lit panes once the lamps come on — the same
       // factor, without the 0.14 the panes glowed at in daylight (that glow
       // was the cream of the «parches planos»).
-      this.edgeGlass.emissiveIntensity = THREE.MathUtils.smoothstep(nightFactor, 0.08, 0.82) * 0.96
+      this.edgeGlass.emissiveIntensity = THREE.MathUtils.smoothstep(nightFactor, 0.08, 0.82) * (GFX.polish ? 1.94 : 0.96)
     }
   }
 }

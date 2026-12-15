@@ -36,10 +36,12 @@ export const es: Messages = {
   'hud.ebrake': 'Freno de emergencia',
 
   'door.idle': 'PUERTAS',
-  'door.can-open': '▶ ABRIR',
-  'door.boarding': '◀ FORZAR',
-  'door.can-close': '◀ CERRAR',
+  'door.can-open': 'ABRIR',
+  'door.boarding': 'FORZAR',
+  'door.can-close': 'CERRAR',
   'door.closing': 'CERRANDO…',
+  'door.spoken.boarding': 'Forzar el cierre de puertas. Pueden quedar viajeros en el andén.',
+  'door.spoken.can-close': 'Cerrar puertas. Embarque terminado.',
 
   'camera.cab': 'Cabina',
   'camera.exterior': 'Exterior',

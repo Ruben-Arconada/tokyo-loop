@@ -654,3 +654,74 @@
     padding: 4px 6px;
   }
 }
+
+/* Full instruments on a phone. Keep the paper and the brake hint
+   in the same glance as the live speed. The pencil marks in desk mode
+   still belong to the windscreen. */
+@media (max-width: 480px), (max-height: 480px) {
+  :root.hud-rc.finish-055:not(.analog-drive) .printed-speed b {
+    color: #712410;
+    font-size: 22px;
+    line-height: 1;
+  }
+  :root.hud-rc.finish-055:not(.analog-drive) .final-board strong {
+    color: #712410;
+    font-size: 16px;
+  }
+  :root.hud-rc.finish-055:not(.analog-drive) .drive-coach[data-cue="brake"] {
+    top: calc(var(--lesson-top) + var(--lesson-banner, 0px) + 51px);
+    font-size: 16px;
+    font-weight: 750;
+    background: #10191b;
+    color: #fff6df;
+    --cue-ink: #ff9a79;
+  }
+  /* Keep the same two-digit reserve in Japanese on phones that substitute
+     a wider face for generic monospace. */
+  :root.hud-rc.finish-055:not(.analog-drive) :is(.speed-value, .notch-readout) {
+    font-family: ui-monospace, Menlo, 'Roboto Mono', Consolas, monospace;
+  }
+  :root.hud-rc.finish-055:not(.analog-drive) .speed-value { color: #eaffee; }
+  :root.hud-rc.finish-055:not(.analog-drive) .speed-unit { color: #d4dfd9; }
+}
+@media (orientation: portrait) and (max-width: 480px) {
+  :root.hud-rc.finish-055:not(.analog-drive) .approach-card:not([hidden]) {
+    top: auto;
+    bottom: calc(var(--safe-bottom) + 70px);
+    right: calc(var(--safe-right) + 68px);
+  }
+  :root.hud-rc.finish-055:not(.analog-drive) .mark-strip:not(.find-mark) svg {
+    width: 82px;
+    height: 26px;
+  }
+  :root.hud-rc.finish-055:not(.analog-drive) .drive-coach[data-cue="brake"] {
+    top: auto;
+    bottom: calc(var(--safe-bottom) + 122px);
+    right: calc(var(--safe-right) + 68px);
+  }
+  :root.hud-rc.finish-055:not(.analog-drive) .drive-coach:is([data-cue="start"], [data-cue="creep"]) {
+    bottom: max(calc(var(--safe-bottom) + 122px), 27vh);
+  }
+  :root.hud-rc.finish-055:not(.analog-drive) .speed-value { font-size: 34px; line-height: 40px; }
+  :root.hud-rc.finish-055:not(.analog-drive) .speed-gauge { padding: 5px; }
+  :root.hud-rc.finish-055:not(.analog-drive) .notch-readout {
+    min-width: 36px;
+    padding-inline: 3px;
+    text-align: center;
+    background: #10191b;
+  }
+  :root.hud-rc.finish-055:not(.analog-drive) .notch-readout.braking { color: #ffab8f; }
+}
+@media (orientation: landscape) {
+  /* On the two-row layout leave a gap below the timetable, even at +0 s. */
+  :root.hud-rc.finish-055:not(.analog-drive) {
+    --lesson-top: var(--hud-under-row, calc(var(--safe-top) + var(--hud-band-top) + 54px));
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  :root.hud-rc.finish-055.cabview-wide:not(.analog-drive) .speed-value { font-size: 28px; }
+  :root.hud-rc.finish-055.cabview-wide:not(.analog-drive) .hud-bottom .speed-gauge {
+    padding-inline: 4px;
+    gap: 2px;
+  }
+}

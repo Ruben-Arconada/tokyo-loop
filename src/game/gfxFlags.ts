@@ -374,6 +374,8 @@ export interface GfxFlags {
   readonly passing: boolean
   /** ?junction=off removes the three-level crossing and restores the original streets. */
   readonly junction: boolean
+  /** ?polish=off compares the 0.5.5 atmosphere, instruments and stamp with 0.5.4. */
+  readonly polish: boolean
   readonly carriage: boolean
   /** `?plates=off` — original plain sleepers, including their original material. */
   readonly sleeperPlates: boolean
@@ -679,6 +681,7 @@ export const GFX_DEFAULTS: GfxFlags = Object.freeze({
   hanami: true,
   passing: true,
   junction: true,
+  polish: true,
   carriage: true,
   sleeperPlates: true,
   tunnelWash: true,
@@ -822,6 +825,7 @@ export function parseGfxFlags(search: string, tools: boolean): GfxFlags {
     hanami: params.get('hanami') !== 'off',
     passing: params.get('passing') !== 'off',
     junction: params.get('junction') !== 'off',
+    polish: params.get('polish') !== 'off',
     carriage: params.get('carriage') !== 'off',
     sleeperPlates: params.get('plates') !== 'off',
     tunnelWash: params.get('tunnelwash') !== 'off',

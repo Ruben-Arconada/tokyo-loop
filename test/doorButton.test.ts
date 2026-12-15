@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { LOCALES, getLocale, setLocale, t } from '../src/i18n/index.ts'
+import { doorLegend } from '../src/ui/doorSign.ts'
 import { DOOR_REPRESS_GUARD_MS, DoorTapGuard, doorPhaseActionable, type DoorPhase } from '../src/ui/doorButton.ts'
 
 // ————————————————————————————————————————————————————————————————
@@ -74,4 +76,36 @@ test('the guard never delays opening, nor the clean close', () => {
   assert.equal(guard.press('can-close', 6000), true)
   // Next station.
   assert.equal(guard.press('can-open', 60000), true)
+})
+
+test('each spoken door action keeps its visible name and distinguishes an interrupted exchange', () => {
+  const initial = getLocale()
+  try {
+    for (const { id } of LOCALES) {
+      setLocale(id)
+      const names = new Set<string>()
+      for (const phase of ['idle', 'can-open', 'boarding', 'can-close', 'closing'] as const) {
+        const { label, spoken } = doorLegend(phase, true)
+        assert.doesNotMatch(label + spoken, /[▶◀]/)
+        assert.ok(spoken.toLowerCase().includes(label.replace('…', '').toLowerCase()), id + ' ' + phase)
+        names.add(spoken)
+      }
+      assert.equal(names.size, 5)
+      const early = doorLegend('boarding', true)
+      const ready = doorLegend('can-close', true)
+      assert.notEqual(early.label, ready.label)
+      assert.equal(early.spoken, t('door.spoken.boarding'))
+      assert.equal(ready.spoken, t('door.spoken.can-close'))
+    }
+  } finally { setLocale(initial) }
+})
+
+test('the comparison switch restores the arrow labels and short spoken names', () => {
+  const initial = getLocale()
+  try {
+    setLocale('es')
+    assert.deepEqual(doorLegend('can-open', false), { label: '▶ ABRIR', spoken: 'puertas: abrir' })
+    assert.deepEqual(doorLegend('boarding', false), { label: '◀ FORZAR', spoken: 'puertas: forzar' })
+    assert.deepEqual(doorLegend('can-close', false), { label: '◀ CERRAR', spoken: 'puertas: cerrar' })
+  } finally { setLocale(initial) }
 })

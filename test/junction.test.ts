@@ -159,3 +159,32 @@ test('ni pretiles ni vigas en la caja de la vía, una sola malla para los tres p
     assert.equal(box.intersectsTriangle(triangle), false, 'obstáculo en la vía ' + i / 3)
   }
 })
+
+test('la luz de los tres pisos comparte el mapa de los letreros sin mezclarse con ellos', async () => {
+  const canvases = installRecordingDocument()
+  const { buildJunction } = await import('../src/game/Junction.ts')
+  const { pavementLight } = await import('../src/game/junctionLight.ts')
+  const root = new THREE.Group()
+  buildJunction(root, track)
+  const mesh = root.children[0].children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
+  const g = mesh.geometry, uv = g.getAttribute('uv'), index = g.index!
+  assert.equal(canvases.filter(c => c.width === 512 && c.height === 256).length, 1)
+  assert.equal(mesh.material.map!.image, canvases.find(c => c.width === 512 && c.height === 256))
+  const tiles = new Set<number>()
+  for (let i = 0; i < index.count; i += 3) {
+    const light = uv.getX(index.getX(i)) < 0
+    for (let j = 0; j < 3; j++) {
+      const k = index.getX(i + j)
+      const u = uv.getX(k), v = uv.getY(k)
+      assert.equal(u < 0, light)
+      assert.ok(Math.abs(u) <= 1 && v >= 0 && v <= 1)
+      if (!light) continue
+      assert.ok(-u * 512 > 350 && v < .34)
+      tiles.add(-u * 512 > 470 ? 2 : -u * 512 > 436 ? 1 : 0)
+    }
+  }
+  assert.equal(tiles.size, 3)
+  assert.ok(pavementLight(6.82, 7.56)[1] > .95)
+  assert.ok(pavementLight(0, 0)[0] < pavementLight(18, 8)[0])
+  assert.deepEqual(pavementLight(14, 19.6), pavementLight(-14, -19.6))
+})

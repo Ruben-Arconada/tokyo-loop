@@ -36,12 +36,14 @@ export const en = {
   'hud.brake': 'Brake {label}',
   'hud.ebrake': 'Emergency brake',
 
-  // The door button names what a press does NOW (see DOOR_LABEL_KEYS in UI.ts).
+  // The door button names what a press does NOW (see doorSign.ts).
   'door.idle': 'DOORS',
-  'door.can-open': '▶ OPEN',
-  'door.boarding': '◀ END EARLY',
-  'door.can-close': '◀ CLOSE',
+  'door.can-open': 'OPEN',
+  'door.boarding': 'END EARLY',
+  'door.can-close': 'CLOSE',
   'door.closing': 'CLOSING…',
+  'door.spoken.boarding': 'End early. Closing the doors now may leave passengers behind.',
+  'door.spoken.can-close': 'Close doors. Boarding complete.',
 
   'camera.cab': 'Cab',
   'camera.exterior': 'Exterior',

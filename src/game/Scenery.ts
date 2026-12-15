@@ -307,6 +307,7 @@ uniform vec3 tint;
 uniform float opacity;
 uniform float shade;
 uniform float lid;
+${GFX.polish ? 'uniform float lowSun;' : ''}
 varying vec2 vUv;
 varying float vLocalY;
 varying float vFlip;
@@ -324,7 +325,7 @@ void main() {
   vec3 shadowCol = vec3(${CUMULUS_LIGHT.shadowTint.map(glslFloat).join(', ')}) * ${glslFloat(CUMULUS_LIGHT.shadow)};
   vec3 light = mix(shadowCol, vec3(${glslFloat(CUMULUS_LIGHT.lit)}), lit);
   // The flat base: the lowest part of every variant is in its own shadow.
-  light *= 1.0 - ${glslFloat(CUMULUS_LIGHT.belly)} * smoothstep(0.42, 0.18, vLocalY);
+  light *= 1.0 - ${glslFloat(CUMULUS_LIGHT.belly)} * (1.0 - smoothstep(0.18, 0.42, vLocalY));
   light += ${glslFloat(CUMULUS_LIGHT.silver)} * vBehind * (1.0 - tex.b) * (1.0 - tex.b);
   // Never past the lit top: the rim may catch up with it, not outshine it.
   light = min(light, vec3(${glslFloat(CUMULUS_LIGHT.lit)}));
@@ -334,7 +335,16 @@ void main() {
   // blob of channel B: a storm's nimbus is a dark mass, and a charcoal
   // cumulus silhouette reads as smoke.
   float a = mix(tex.a, smoothstep(0.2, 0.85, tex.b), lid);
-  gl_FragColor = vec4(tint * mix(vec3(1.0), light, shade), a * opacity);
+  vec3 body = tint * mix(vec3(1.0), light, shade);
+  ${GFX.polish ? `
+  // Skylight in the shaded folds, transmitted light on the thin sunward
+  // edges. Use the existing atlas normal and density, including its mips.
+  float thin = (1.0 - tex.b) * (0.32 + 0.68 * vBehind);
+  float crest = clamp(0.85 * sun + 0.66 * thin + 0.45 * n.y, 0.0, 1.0);
+  vec3 twilight = mix(vec3(0.38, 0.32, 0.53), vec3(1.0, 0.76, 0.46), crest);
+  body = mix(body, twilight, lowSun * shade);
+  ` : ''}
+  gl_FragColor = vec4(body, a * opacity);
 }
 `
 
@@ -3584,6 +3594,7 @@ export class Scenery {
         uTime: { value: 0 },
         sunDir: { value: new THREE.Vector3(0, 1, 0) },
         shade: { value: 1 },
+        lowSun: { value: 0 },
         lid: { value: 0 },
       },
       vertexShader: lite ? CLOUD_VERTEX : CUMULUS_VERTEX,
@@ -3787,6 +3798,9 @@ export class Scenery {
     // lid lit from within, as bright on screen as the see-through blobs were.
     if (!SKY_LITE && dayNight.flash > 0.001) tint.lerp(CLOUD_FLASH, Math.min(1, dayNight.flash) * CLOUD_FLASH_LIFT)
     this.cloudMat.uniforms.lid.value = o
+    if (GFX.polish && !SKY_LITE) {
+      this.cloudMat.uniforms.lowSun.value = (1 - o) * (1 - THREE.MathUtils.smoothstep(Math.abs(dayNight.sunDirection.y), 0.06, 0.44)) * 0.84
+    }
     this.cloudMat.uniforms.shade.value = (1 - night) * (1 - CLOUD_SHADE_OVERCAST * o) * (1 - Math.min(1, dayNight.flash))
 
     // The sea breathes: streak texture creeping shoreward, foam pulsing on

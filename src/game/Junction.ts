@@ -4,6 +4,8 @@ import { CUT, EXPRESS_PATH, FLYOVER, PIERS, VIADUCT, junctionFrame, junctionT } 
 import { drawDistance } from './drawDistance'
 import { tagGroup } from './worldHash'
 import { groundHeightAt, type Track } from './Track'
+import { GFX } from './gfxFlags'
+import { deckUv, lightJunction, paintJunctionLight, pierUv, streetUv } from './junctionLight'
 import { JA_FONT_STACK } from './signage'
 
 const concrete = 0xb9b5a4, sill = 0x9a998d, web = 0x427876, edge = 0x86b6a3
@@ -66,6 +68,7 @@ function lettering() {
   c.fillStyle = '#fff5cb'
   c.font = 'bold 47px ' + JA_FONT_STACK
   c.fillText('桜 橋 高 架 橋', 170, 226, 300)
+  if (GFX.polish) paintJunctionLight(c)
   const map = new THREE.CanvasTexture(canvas)
   map.name = 'tokyo-junction-enamel'
   map.colorSpace = THREE.SRGBColorSpace
@@ -113,6 +116,7 @@ export function buildJunction(root: THREE.Group, track: Track) {
     batch.add(face(x, y, u, v), identity, road, unit, color)
   }
   const depth = FLYOVER.girderDepth
+  const deckStart = batch.bakedVertexCount
   ribbon(-half, 0, half, 0, 0x585559)
   ribbon(half - .28, -depth, -half + .28, -depth, dark)
   ribbon(-.13, .15, .13, .15, sill)
@@ -159,6 +163,7 @@ export function buildJunction(root: THREE.Group, track: Track) {
   })
   // The batch bakes a contact gradient from local y = -.5 to +.5.
   pier.center().scale(1, 1 / (18 + 2 * .18), 1)
+  const supports: { start: number, foot: number, length: number }[] = []
   for (const point of PIERS) {
     const m = at(path.indexOf(point))
     const island = Math.abs(point.z - CUT.centre) < CUT.median && Math.abs(point.x) < CUT.halfWidth
@@ -170,6 +175,7 @@ export function buildJunction(root: THREE.Group, track: Track) {
     }
     const ground = (island ? CUT.floor + .25 : groundHeightAt(0, point.x)) - FLYOVER.level
     const foot = ground + .5, top = -depth - 1.06
+    supports.push({ start: batch.bakedVertexCount, foot: foot + FLYOVER.level, length: top - foot })
     batch.add(pier, m, new THREE.Vector3(0, (foot + top) / 2, 0), new THREE.Vector3(1, top - foot, 1), concrete)
     box(m, 0, ground + .29, 0, 5.48, .94, 5.1, sill)
     for (const h of [3.5, 6.45]) box(m, 0, ground + h, 0, 3.94, .08, 4.28, sill)
@@ -256,6 +262,8 @@ export function buildJunction(root: THREE.Group, track: Track) {
 
   // Four traffic lanes pass under the railway. Shops open onto raised
   // pavements along each side, with a crossing across the central island.
+  const streetSections: [number, number][] = []
+  let groundStart = batch.bakedVertexCount
   const local = new THREE.Matrix4().makeTranslation(0, floor, centre)
   const pavement = -.32 - floor
   box(local, 0, -.2, 0, halfWidth * 2 + 1, .4, halfLength * 2, 0x47474e)
@@ -295,6 +303,7 @@ export function buildJunction(root: THREE.Group, track: Track) {
       box(local, side * 24, pavement + .33, s * 12.63, 23.62, .68, .25, concrete)
       box(local, side * 6.82, VIADUCT.height - floor - 2.08, s * 7.56, .31, .17, 2.74, 0xffc475, true)
     }
+    streetSections.push([groundStart, batch.bakedVertexCount])
     // Raised portals hide the turnarounds at both ends of the avenue.
     box(local, s * 36.1, 4.91, 0, 12.4, .94, 26.65, sill)
     box(local, s * (halfWidth - .18), 2.26, 0, .37, 4.54, 25.9, 0x272d32)
@@ -305,17 +314,33 @@ export function buildJunction(root: THREE.Group, track: Track) {
       box(local, s * 29.8, 4.22, side * 8, .26, .28, 1.6, dark)
       box(local, s * 29.63, 4.22, side * 8, .12, .17, 1.3, 0xffc475, true)
     }
+    groundStart = batch.bakedVertexCount
   }
   const geometry = batch.finish()!
   const coords = new Float32Array(2 * geometry.getAttribute('position').count)
   for (let i = uv.length; i < coords.length; i += 2) {
-    coords[i] = .84
+    coords[i] = GFX.polish ? .98 : .84
     coords[i + 1] = .19
+  }
+  if (GFX.polish) {
+    const pos = geometry.getAttribute('position')
+    deckUv(coords, deckStart)
+    for (const { start, foot, length } of supports) {
+      for (let i = start; i < start + pier.getAttribute('position').count; i++) {
+        pierUv(coords, i, (pos.getY(i) - foot) / length)
+      }
+    }
+    // Including paint and kerbs. Project whole pieces, even their vertical
+    // faces: interpolating across a tile boundary would smear the signs.
+    for (const [start, end] of streetSections) {
+      for (let i = start; i < end; i++) streetUv(coords, i, pos.getX(i), pos.getZ(i))
+    }
   }
   coords.set(uv)
   geometry.setAttribute('uv', new THREE.BufferAttribute(coords, 2))
   const material = makeArtKitSolidMaterial()
   material.map = lettering()
+  if (GFX.polish) lightJunction(material)
   const mesh = tagGroup(new THREE.Mesh(geometry, material), 'tokyo-junction')
   mesh.applyMatrix4(frame)
   mesh.userData.seedTable = artSeedTable(geometry)

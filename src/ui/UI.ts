@@ -22,6 +22,7 @@ import {
 import { Schedule, SCHEDULE_LEVELS, ON_TIME_TOLERANCE, LATE_TOLERANCE, type ScheduleLevel } from '../game/Schedule'
 import type { DayPhase } from '../game/DayNightCycle'
 import { DoorTapGuard, doorPhaseActionable, type DoorPhase } from './doorButton'
+import { doorLegend, doorSign } from './doorSign'
 import { ToastStack } from './toastStack'
 import { scoreChange } from './scoreChange'
 import { t, tn, stopOffset, getLocale, setLocale, onLocaleChange, isLocale, LOCALES, LANGUAGE_HEADING, type MessageKey } from '../i18n'
@@ -98,32 +99,6 @@ export interface UICallbacks {
 }
 
 export type { DoorPhase }
-
-// Every label names what a press does NOW. 'boarding' used to read «EMBARQUE»,
-// a state, because the button was dead until the transfer finished; it is live
-// now (see doorPhaseActionable), and a live button that only names a state
-// would hide the one decision the timetable is built on. The amber fill behind
-// it still shows how far the boarding has got.
-//
-// The words themselves are `door.<phase>` in the catalogue: «PUERTAS», «▶
-// ABRIR», «◀ FORZAR», «◀ CERRAR», «CERRANDO…» in the language they were
-// first written in.
-function doorLabel(phase: DoorPhase): string {
-  return t(`door.${phase}`)
-}
-
-/**
- * The door button's spoken name. A fixed aria-label («Puertas») overrode the
- * visible text, so a screen reader heard the same word in all five phases and
- * never learned which move was on offer. Derived from the label itself — minus
- * the arrow glyphs, and lower-cased so a synthesiser does not spell out a short
- * capitalised word — so the two cannot drift apart.
- */
-function doorSpokenLabel(phase: DoorPhase): string {
-  const name = doorLabel('idle').toLowerCase()
-  if (phase === 'idle') return name
-  return `${name}: ${doorLabel(phase).replace(/[▶◀…]/g, '').trim().toLowerCase()}`
-}
 
 // ————————————————————————————————————————————————————————————————
 // Text. Nothing a player reads is written in this file any more: static
@@ -715,6 +690,7 @@ export class UI {
       <div class="hud-bottom">
         <button class="door-btn">
           <span class="door-btn-progress"></span>
+          ${GFX.polish ? doorSign : ''}
           <span class="door-btn-label"></span>
         </button>
         <div class="speed-gauge">
@@ -861,9 +837,9 @@ export class UI {
   }
 
   private paintDoor() {
-    const phase = this.lastDoorPhase ?? 'idle'
-    this.doorBtnLabel.textContent = doorLabel(phase)
-    this.doorBtn.setAttribute('aria-label', doorSpokenLabel(phase))
+    const { label, spoken } = doorLegend(this.lastDoorPhase ?? 'idle', GFX.polish)
+    this.doorBtnLabel.textContent = label
+    this.doorBtn.setAttribute('aria-label', spoken)
   }
 
   private paintWideHud(): boolean {

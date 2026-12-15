@@ -13,6 +13,7 @@ import {
   installAtmosphere,
   morningMist,
   patchFogChunks,
+  streetFogFactor,
   withAtmosphere,
   type AtmoMaterial,
   type FogChunks,
@@ -232,4 +233,25 @@ test('un clon hecho tras la instalación se puede arreglar con withAtmosphere (u
   const expected = m.onBeforeCompile.toString()
   assert.equal(withAtmosphere(m), true)
   assert.equal(m.customProgramCacheKey(), expected)
+})
+
+test('la bruma intermedia respeta la parada, el portal, la cima y el color del horizonte', () => {
+  const c = chunksOf(), old = chunksOf()
+  assert.ok(patchFogChunks(c))
+  assert.ok(patchFogChunks(old, false))
+  assert.match(c.fog_fragment, /streetAir/)
+  assert.doesNotMatch(old.fog_fragment, /streetAir/)
+  for (const distance of [0, 30, 50, 100, 150, 300, 600, 900, 1400, 1600]) {
+    const base = (y: number) => hazeFogFactor(distance, y, 220, 1600)
+    const result = (y: number) => streetFogFactor(base(y), distance, y)
+    assert.equal(streetFogFactor(base(0), distance, 0, 0), base(0))
+    assert.equal(streetFogFactor(1, distance, 0), 1)
+    if (distance <= 50) assert.equal(result(0), base(0))
+    if (distance === 150) assert.ok(result(0) > .09 && result(0) < .17)
+    assert.ok(result(0) >= result(150))
+    for (const y of [0, 80, 175, 300]) {
+      assert.ok(result(y) >= base(y) && result(y) <= 1)
+      assert.ok(result(y) - base(y) < .3)
+    }
+  }
 })

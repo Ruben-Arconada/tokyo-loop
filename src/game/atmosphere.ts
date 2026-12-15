@@ -78,6 +78,16 @@ export const HAZE_HEIGHT_STRENGTH = 0.9
  */
 export const HAZE_GROUND_EXTRA = 0.5
 export const HAZE_GROUND_LAYER = 25
+// Separate the second row of buildings from the first without shortening
+// the view, or veiling the stop board on the final approach. A fraction of
+// the air still transparent, so the far colour remains the dome's exactly.
+const STREET_START = 52
+const STREET_END = 245
+const STREET_WEIGHT = 0.3
+const STREET_RANGE_SQ = STREET_END ** 2 - STREET_START ** 2
+
+/** Linear sky colour for the upper panes. The fog uniforms are in output space. */
+export const GLASS_SKY = { value: { r: 0, g: 0, b: 0 } }
 /** Most the fog colour leans to the sun's colour, dead on the sun's bearing, at the best golden-hour moment. */
 export const SUN_HAZE_MAX = 0.5
 /** Width of the lobe around the sun: cos(angle)^this. 6 ≈ half strength at 28° off the sun. */
@@ -231,6 +241,12 @@ export function hazeFogFactor(depth: number, worldY: number, near: number, far: 
   return smoothstep(near, far, depth * (1 + (scale - 1) * strength))
 }
 
+/** Reference for the additional optical depth. Range is radial, independent of camera yaw. */
+export function streetFogFactor(fog: number, range: number, worldY: number, strength = HAZE_HEIGHT_STRENGTH): number {
+  const u = clamp01((range * range - STREET_START ** 2) / STREET_RANGE_SQ)
+  return fog + (1 - fog) * STREET_WEIGHT * strength * hazeDepthScale(worldY) * u * (2 - u)
+}
+
 // ── The chunk patch ────────────────────────────────────────────────────────
 
 /** Marker so a second install is a no-op, and so a test can see the patch took. */
@@ -239,6 +255,7 @@ const MARK = 'vAtmo'
 const PARS_VERTEX_ANCHOR = 'varying float vFogDepth;'
 const VERTEX_ANCHOR = 'vFogDepth = - mvPosition.z;'
 const PARS_FRAGMENT_ANCHOR = 'varying float vFogDepth;'
+const FOG_ANCHOR = '#ifdef USE_FOG'
 const FACTOR_ANCHOR = 'float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );'
 const MIX_ANCHOR = 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );'
 
@@ -271,7 +288,18 @@ const FACTOR = `float atmoH = max( vAtmo.w - ${HAZE_BASE_Y.toFixed(1)}, 0.0 );
 		float atmoG2 = atmoX2 < 1e-3 ? 1.0 - 0.5 * atmoX2 : ( 1.0 - exp( - atmoX2 ) ) / atmoX2;
 		float fogFactor = smoothstep( fogNear, fogFar, vFogDepth * mix( 1.0, atmoG + uAtmo.w * atmoG2, uAtmo.y ) );`
 
-const MIX = `float atmoSun = uAtmo.z > 0.0 ? pow( max( dot( normalize( vAtmo.xyz ), uAtmoSunDir ), 0.0 ), ${SUN_HAZE_POWER.toFixed(1)} ) * uAtmo.z : 0.0;
+// Quadratic falloff in squared range. Share the dot product with the
+// sixth-power sun lobe, avoiding both length and normalize per pixel.
+const STREET = `
+		float streetU = clamp( ( atmoRangeSq - ${(STREET_START ** 2).toFixed(1)} ) / ${STREET_RANGE_SQ.toFixed(1)}, 0.0, 1.0 );
+		float streetAir = streetU * ( 2.0 - streetU );
+		fogFactor += ( 1.0 - fogFactor ) * ${STREET_WEIGHT} * uAtmo.y * atmoG * streetAir;`
+
+const SUN_LOBE = `float forwardSun = max( dot( vAtmo.xyz, uAtmoSunDir ), 0.0 );
+	float cosSq = forwardSun * forwardSun / max( atmoRangeSq, 1e-6 );
+	float atmoSun = cosSq * cosSq * cosSq * uAtmo.z;`
+const SUN_LEGACY = `float atmoSun = uAtmo.z > 0.0 ? pow( max( dot( normalize( vAtmo.xyz ), uAtmoSunDir ), 0.0 ), ${SUN_HAZE_POWER.toFixed(1)} ) * uAtmo.z : 0.0;`
+const MIX = `
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( fogColor, uAtmoSunTint, atmoSun ), fogFactor );`
 
 export interface FogChunks {
@@ -287,12 +315,13 @@ export interface FogChunks {
  * them): better the 0.2.3 fog than half a patch that does not compile.
  * Idempotent.
  */
-export function patchFogChunks(chunks: FogChunks): boolean {
+export function patchFogChunks(chunks: FogChunks, street = true): boolean {
   if (chunks.fog_fragment.includes(MARK)) return true
   if (
     !chunks.fog_pars_vertex.includes(PARS_VERTEX_ANCHOR) ||
     !chunks.fog_vertex.includes(VERTEX_ANCHOR) ||
     !chunks.fog_pars_fragment.includes(PARS_FRAGMENT_ANCHOR) ||
+    !chunks.fog_fragment.includes(FOG_ANCHOR) ||
     !chunks.fog_fragment.includes(FACTOR_ANCHOR) ||
     !chunks.fog_fragment.includes(MIX_ANCHOR)
   ) {
@@ -301,7 +330,13 @@ export function patchFogChunks(chunks: FogChunks): boolean {
   chunks.fog_pars_vertex = chunks.fog_pars_vertex.replace(PARS_VERTEX_ANCHOR, PARS_VERTEX)
   chunks.fog_vertex = chunks.fog_vertex.replace(VERTEX_ANCHOR, VERTEX)
   chunks.fog_pars_fragment = chunks.fog_pars_fragment.replace(PARS_FRAGMENT_ANCHOR, PARS_FRAGMENT)
-  chunks.fog_fragment = chunks.fog_fragment.replace(FACTOR_ANCHOR, FACTOR).replace(MIX_ANCHOR, MIX)
+  const sun = street && SUN_HAZE_POWER === 6 ? SUN_LOBE : SUN_LEGACY
+  // Range belongs to both fog kinds. The height term remains linear only.
+  const range = street ? 'float atmoRangeSq = dot( vAtmo.xyz, vAtmo.xyz );' : ''
+  chunks.fog_fragment = chunks.fog_fragment
+    .replace(FOG_ANCHOR, FOG_ANCHOR + '\n' + range)
+    .replace(FACTOR_ANCHOR, street ? FACTOR + STREET : FACTOR)
+    .replace(MIX_ANCHOR, sun + MIX)
   return true
 }
 

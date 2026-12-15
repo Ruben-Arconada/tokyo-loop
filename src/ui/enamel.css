@@ -127,3 +127,39 @@
 :root.hud-rc.analog-drive .door-btn:active:enabled {
   box-shadow: 0 0 0 1px #101613, inset 0 3px 6px #030704a6, inset 0 -1px #fff4d85c;
 }
+
+/* The hourglass marks the optional early close. Inward arrows and the two
+   leaves replace it only once boarding is complete. Keep the key and its
+   fill the same width through all five phases, including English END EARLY. */
+:root.finish-055 .door-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 5px;
+  gap: 4px;
+  letter-spacing: 0;
+}
+.door-sign {
+  position: relative;
+  flex: none;
+  pointer-events: none;
+}
+.door-sign > *, .door-idle .door-sign, .door-closing .door-sign { display: none; }
+.door-can-open .door-out, .door-boarding .door-hourglass, .door-can-close .door-in { display: inline; }
+:root.finish-055 .hud .door-btn.door-boarding {
+  color: #ffeba9;
+  border-color: #e4ad55;
+  border-radius: 4px;
+  background: linear-gradient(#584226, #302211 46%, #362815);
+}
+:root.finish-055 .hud .door-btn-progress {
+  background: #e9a13030;
+  box-shadow: inset 0 -4px #efb956;
+}
+:root.finish-055 .hud .door-btn.door-can-close {
+  color: #d3f5ff;
+  border-color: #89bfd4;
+  border-radius: 12px;
+  background: linear-gradient(#255267, #113345 46%, #123a4d);
+}

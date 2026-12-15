@@ -14,7 +14,7 @@ test('colour and grain can be compared separately in development', () => {
 })
 
 test('district scenery can be inspected separately without exposing debug switches to players', () => {
-  for (const key of ['grove', 'shops', 'deer', 'shrines', 'traffic', 'mountainstops', 'hanami', 'passing', 'carriage', 'bore', 'places', 'analog', 'canopy'] as const) {
+  for (const key of ['grove', 'shops', 'deer', 'shrines', 'traffic', 'mountainstops', 'hanami', 'passing', 'carriage', 'bore', 'places', 'analog', 'canopy', 'polish'] as const) {
     const url = '?' + key + '=off'
     assert.deepEqual(activeGfxFlags(parseGfxFlags(url, true)), [key + '=false'])
     assert.equal(playerGfxFlags(url)[key], true)

@@ -7,7 +7,7 @@ import { GFX, OPAQUE_ORDER } from './gfxFlags'
 import { filmFragment, installFilmLook } from './filmLook'
 import { gradeBand, skyGrade, skyGradeWeight } from './seasonLook'
 import { QUALITY, screenPixelScale } from './quality'
-import { ATMO_UNIFORMS, HORIZON_BAND, SUN_HAZE_POWER, morningMist, patchFogChunks } from './atmosphere'
+import { ATMO_UNIFORMS, GLASS_SKY, HORIZON_BAND, SUN_HAZE_POWER, morningMist, patchFogChunks } from './atmosphere'
 import type { CameraMode } from './cameraModes'
 import {
   SHADOW_BIAS,
@@ -416,7 +416,17 @@ void main() {
   // The halo stays on top: it is the sun's own glare, brighter than the air.
   // Added AFTER the conversion and unconverted, exactly the amount 0.2.3 put
   // on screen — converting it would have tripled a glow tuned by eye.
-  gl_FragColor.rgb += halo;
+  ${GFX.polish ? `
+  // A low sun colours a much narrower band than the broad daylight
+  // halo. Keep the horizon itself and the sky under cloud untouched.
+  float gilding = uAtmo.z * smoothstep(0.02, 0.13, h);
+  float core = sunAmt * sunAmt;
+  vec3 air = gl_FragColor.rgb;
+  vec3 apricot = vec3(1.0, 0.67, 0.35);
+  air = mix(air, apricot, gilding * core * (0.36 + 0.64 * horizonBoost));
+  gl_FragColor.rgb = air + halo * (1.0 - gilding * 1.15);
+  gl_FragColor.rgb += vec3(0.36, 0.51, 0.26) * core * core * core * gilding;
+  ` : 'gl_FragColor.rgb += halo;'}
   ${FILM}
 }
 `
@@ -505,7 +515,7 @@ export class DayNightCycle {
     // ANY program is linked — nothing renders before the sky is built.
     // Under ?air=legacy the chunks stay 0.2.3's, so the A/B measures the
     // cost of the patch too, not only its look.
-    if (GFX.air !== 'legacy' && !patchFogChunks(THREE.ShaderChunk) && import.meta.env?.DEV) {
+    if (GFX.air !== 'legacy' && !patchFogChunks(THREE.ShaderChunk, GFX.polish) && import.meta.env?.DEV) {
       console.warn('[atmosphere] three cambió los chunks de niebla: la bruma por altura y hacia el sol no se ha instalado (niebla plana de 0.2.3).')
     }
     installFilmLook(THREE.ShaderChunk, FILM)
@@ -911,6 +921,7 @@ export class DayNightCycle {
     const mat = this.skyMesh.material as THREE.ShaderMaterial
     mat.uniforms.topColor.value.copy(kf.skyTop)
     mat.uniforms.midColor.value.copy(kf.skyMid)
+    if (GFX.polish) kf.skyMid.getRGB(GLASS_SKY.value)
     mat.uniforms.bottomColor.value.copy(kf.skyBottom)
     mat.uniforms.sunDir.value.copy(sunDir)
     mat.uniforms.glowColor.value.copy(kf.sunColor)

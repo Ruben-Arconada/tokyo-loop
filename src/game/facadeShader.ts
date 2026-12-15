@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { WINDOW_DUSK_UNIFORM } from './signage.ts'
+import { GLASS_SKY } from './atmosphere.ts'
 import { GFX } from './gfxFlags.ts'
 import {
   ARCHETYPES,
@@ -1119,6 +1120,7 @@ const float FACADE_EGAIN[3] = float[3](${gains.join(', ')});
 
 
 const FRAGMENT_PARS = /* glsl */ `
+${GFX.polish ? 'uniform vec3 uGlassSky;' : ''}
 varying vec2 vFacadeUv;
 varying vec3 vFacView;
 flat varying float vFacMirror;
@@ -1702,7 +1704,20 @@ const FRAGMENT_MAIN = /* glsl */ `
 #else
   vec3 fSky = vec3(0.55, 0.62, 0.7);
 #endif
-  float fres = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
+  vec3 eyeRay = normalize(vViewPosition);
+  float grazing = 1.0 - clamp(dot(normal, eyeRay), 0.0, 1.0);
+  float fres = grazing * grazing * grazing;
+  ${GFX.polish ? `
+  // A vertical window keeps the ray's elevation on reflection. At street
+  // level it sees the building opposite, then the horizon and the open sky.
+  // View rotation cancels: no screen-space gradient stuck to the cab.
+  float elevation = -dot(eyeRay, viewMatrix[1].xyz);
+  float openSky = smoothstep(-0.15, 0.36, elevation);
+  vec3 street = fSky * vec3(0.23, 0.38, 0.53);
+  vec3 highSky = uGlassSky * vec3(0.93, 1.23, 1.48);
+  fSky = mix(street, highSky, openSky) + fSky * (0.52 - abs(openSky - 0.5));
+  fSky += vec3(0.045, 0.087, 0.18) * uWindowDusk;
+  ` : ''}
   vec3 reflE = fSky * (mix(${f5(REFLECT_NORMAL)}, ${f5(REFLECT_GRAZING)}, fres) + reflBoost) * clamp(glassAll - recM * ${f5(1 - REVEAL_DARK)}, 0.0, 1.0) * mix(1.0, ${f5(NIGHT_REFLECT)}, uWindowDusk);
   vec3 emit = reflE;
   // A sign face is glossy (acrylic over a light box): it mirrors the sky as
@@ -1720,6 +1735,15 @@ const FRAGMENT_MAIN = /* glsl */ `
   vec3 meanLit = meanLitAll;
   float litOne = step(k0, uFacLitChance) * step(1.0 - dusk, 0.08 + 0.9 * k1);
   vec3 litCol = uFacLit[int(min(3.0, floor(k2 * 4.0)))];
+  ${GFX.polish ? `
+  // Vary the blind height and lamp temperature using the existing bay
+  // seed. The edge widens with the footprint and folds into the same
+  // storey mean before individual panes can flicker.
+  float blind = facadeStep(0.34 + 0.65 * k3, fract(cell.y), cd.y);
+  vec3 lamp = mix(vec3(1.0, 0.53, 0.23), vec3(0.48, 0.83, 1.0), smoothstep(0.31, 0.68, slab));
+  litCol *= lamp * (0.42 + 0.64 * k2) * mix(0.84, 1.0 - 0.65 * blind, nearX * nearY);
+  meanLit *= vec3(0.50, 0.45, 0.40);
+  ` : ''}
   float rowVar = mix(1.0, 0.3 + 1.4 * slab, nearY);
   vec3 band = meanLit * (uFacLitChance * onShare * rowVar * ${f5(BAND_TRIM)});
   vec3 winE = mix(band, litCol * litOne, nearX * nearY);
@@ -1872,6 +1896,7 @@ export function makeFacadeMaterial(opts: FacadeMaterialOptions): THREE.MeshStand
   if (shade) mat.defines = { ...mat.defines, FACADE_SHADE: '' }
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
+    if (GFX.polish) shader.uniforms.uGlassSky = GLASS_SKY
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${COMMON_GLSL}\n${VERTEX_PARS}`)
       .replace('#include <uv_vertex>', `#include <uv_vertex>\n${VERTEX_MAIN}`)
@@ -1883,7 +1908,7 @@ export function makeFacadeMaterial(opts: FacadeMaterialOptions): THREE.MeshStand
   // One key per variant: the program differs only by the define. v2 since D5-2
   // (the same two programs as v1, renamed: the count stays 155).
   if (import.meta.env?.DEV) debugMaterials.push(mat)
-  mat.customProgramCacheKey = () => (baked ? 'metric-facade-v2-baked' : 'metric-facade-v2') + (FACADE_REVEAL ? '-reveal' : '') + (departure ? '-departure' : '') + (shade ? '-shade' : '')
+  mat.customProgramCacheKey = () => (baked ? 'metric-facade-v2-baked' : 'metric-facade-v2') + (FACADE_REVEAL ? '-reveal' : '') + (departure ? '-departure' : '') + (shade ? '-shade' : '') + (GFX.polish ? '-sky' : '')
   return mat
 }
 
