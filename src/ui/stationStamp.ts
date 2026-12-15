@@ -62,6 +62,7 @@ export class StationStamp {
     this.clear()
     const station = STATIONS[stationIndex]
     if (!station) return
+    this.root.dataset.platform = station.doorSide
     const { ink, path } = STATION_SEALS[station.placeId]
     const grade = passport.best(station.placeId)
     const stars = grade === 'perfect' ? '★★★' : grade === 'good' ? '★★' : grade === 'ok' ? '★' : ''

@@ -35,3 +35,12 @@ test('Sendai en exterior y Ginzan Onsen en andén dejan libres el frontal, REC y
   const top = Number(platform.match(/top: max\(calc\(var\(--safe-top\) \+ (\d+)px/)![1])
   assert.ok(top - 4 * em > 143)
 })
+
+test('en Completa el sello se aparta del andén izquierdo solo en la vista de cabina ancha', () => {
+  const stamp = readFileSync(new URL('../src/ui/stationStamp.ts', import.meta.url), 'utf8')
+  assert.match(stamp, /this\.root\.dataset\.platform = station\.doorSide/)
+  const cab = css.match(/:root\.cabview-wide:not\(\.analog-drive\) \.station-stamp\[data-platform="left"\]:has\(~ \.hud\[data-view="cab"\]\) \{([^}]+)\}/)
+  assert.ok(cab)
+  assert.match(cab[1], /left: auto/)
+  assert.match(cab[1], /right: calc\(var\(--safe-right\) \+ \d+px\)/)
+})

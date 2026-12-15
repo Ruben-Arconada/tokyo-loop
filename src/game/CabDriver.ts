@@ -501,6 +501,7 @@ export class CabDriver {
         const rest = hand.geometry.getAttribute('position').clone()
         hand.geometry.setAttribute('clothPos',rest.setUsage(THREE.StaticDrawUsage))
       }
+      this.material.customProgramCacheKey = () => 'cab-driver-cotton'
       this.material.onBeforeCompile = shader => {
         shader.vertexShader = 'attribute vec3 clothPos; varying vec4 vFabric;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
           #include <begin_vertex>

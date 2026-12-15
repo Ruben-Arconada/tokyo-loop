@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 /**
@@ -22,7 +23,12 @@ function swGeneration(): Plugin {
   return {
     name: 'sw-generation',
     apply: 'build',
+    // Hash the HTML that Vite actually emits, including the final asset URLs.
+    enforce: 'post',
     generateBundle(_options, bundle) {
+      const shell = bundle['index.html']
+      if (shell?.type !== 'asset') this.error('sw-generation: index.html was not emitted')
+      const shellHash = createHash('sha256').update(shell.source).digest('hex')
       // Icons requested before the first worker takes control won't have
       // passed through its fetch handler when the player next starts offline.
       const docs = [
@@ -45,7 +51,7 @@ function swGeneration(): Plugin {
       const joined = [
         files.join('|'),
         template,
-        read('./index.html'),
+        shellHash,
         read('./public/manifest.webmanifest'),
         // Fixed names again, so their content goes in too: an edited privacy
         // page must be a new generation, not the old one served from cache.
@@ -60,12 +66,13 @@ function swGeneration(): Plugin {
       const generation = (h >>> 0).toString(16).padStart(8, '0')
       const source = template
         .replace('__GENERATION__', generation)
+        .replace('__SHELL_SHA256__', shellHash)
         .replace('__ASSETS__', JSON.stringify(files))
         // Rollup's output is content-hashed by name (the same fact that lets
         // the id above list bundles by name only); what came from disk is not.
         // The worker revalidates everything NOT on this list at install.
         .replace('__CONTENT_NAMED__', JSON.stringify([...bundles].sort()))
-      if (source.includes('__GENERATION__') || source.includes('__ASSETS__') || source.includes('__CONTENT_NAMED__')) {
+      if (/__GENERATION__|__SHELL_SHA256__|__ASSETS__|__CONTENT_NAMED__/.test(source)) {
         throw new Error('sw-generation: the template placeholders were not substituted')
       }
       this.emitFile({ type: 'asset', fileName: 'sw.js', source })
@@ -83,7 +90,10 @@ function swGeneration(): Plugin {
  */
 function buildStamp(): { version: string; commit: string } {
   const read = (p: string) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8')
-  const version = JSON.parse(read('./package.json')).version as string
+  // Keep the numeric version shared with iOS. Remove releaseCandidate on
+  // stable builds so About and performance reports show just the version.
+  const pkg = JSON.parse(read('./package.json'))
+  const version = pkg.releaseCandidate ? `${pkg.version} RC${pkg.releaseCandidate}` : pkg.version
   let commit = 'desconocido'
   try {
     // Asked of THIS tree, not of wherever vite was launched from: a worktree

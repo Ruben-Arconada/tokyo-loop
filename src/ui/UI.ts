@@ -667,7 +667,7 @@ export class UI {
                   <b class="dwell-offset"></b>
                 </span>
                 <span class="dwell-passage" role="img" hidden>
-                  <span class="dwell-plate">100 m</span>
+                  <span class="dwell-plate"><span ${i18n('hud.passBoard')}></span><span class="plate-short">100 m</span></span>
                   <span><span ${i18n('hud.passActual')}></span> <b class="dwell-actual"></b></span>
                   <span><span ${i18n('hud.passSuggested')}></span> <b class="dwell-suggested"></b></span>
                   <span class="dwell-unit">km/h</span>

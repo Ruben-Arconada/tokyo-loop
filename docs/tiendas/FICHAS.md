@@ -60,26 +60,32 @@ primeras líneas de la descripción, y lo están.
   clave) — detalle en [revision-japones-0.2.4.md](revision-japones-0.2.4.md).
   Antes de enviar la ficha a una tienda sigue haciendo falta que la lea una
   persona nativa. Mismo criterio que la interfaz.
-- **Sonido.** La web y el paquete de tiendas excluyen las locuciones
-  generadas con las voces de Apple. La 0.3.0 incluye 130 frases de megafonía
-  con Kokoro. Revisa [la procedencia de las voces](../../LICENSES.md) y su
-  distribución antes del envío. Al preparar vídeos para las
-  fichas, usa la versión actual. No redistribuyas las grabaciones de voz
-  de versiones anteriores.
-- **«No recoge ningún dato».** Es cierto del juego tal como está
-  (`public/privacy/index.html`). Si el empaquetado nativo añade analítica o
-  informes de fallos, deja de serlo: cambia la frase y las respuestas de App
-  Privacy y Data safety a la vez.
-- **Idiomas declarados en el binario.** En iOS la fila «Idiomas» de la tienda
-  sale de las carpetas `.lproj` o de `CFBundleLocalizations` (`en`, `ja`,
-  `es`), no de la ficha. Hay que declararlos al empaquetar.
+- **Megafonía del recorrido actual.** Las 47 estaciones y los avisos comunes
+  suman [198 frases en 48 archivos MP3](../../src/audio/announcements/takes.ts)
+  generadas con Kokoro. Antes del envío, archiva las condiciones aplicables a
+  las voces y al modelo y revisa [la procedencia del audio](../../LICENSES.md).
+  La web y el paquete de tienda excluyen las grabaciones antiguas con voces
+  de Apple. Mantenlas fuera de las campañas y las compilaciones.
+- **Privacidad.** Contrasta cada versión con la [política del juego](../../public/privacy/index.html).
+  Revisa la ficha y las respuestas de privacidad de ambas tiendas si activas
+  Game Center, analítica o informes de fallos.
+- **Idiomas en iOS.** El [Info.plist de prueba](../../ios/Info.plist) declara
+  `en`, `ja` y `es` en `CFBundleLocalizations`. Compruébalos en el paquete
+  de distribución.
 - **Capturas.** Las de `en-US` valen para todos los idiomas mientras no lleven
   texto; el HUD sí lo lleva, así que conviene tomarlas con la interfaz en el
   idioma de cada ficha (el idioma se cambia en vivo desde Pausa).
 - **Nada de «×4», ni de marcas, ni de «fan game».** El test lo impide.
 
-## Lo que esta carpeta NO resuelve
+## Material disponible y preparación del envío
 
-Siguen pendientes el envoltorio nativo, los iconos y las capturas, los
-formularios de privacidad y edades y, en Google Play, la prueba cerrada de
+Las cuatro fichas corresponden a **47 estaciones y 47 sellos**. Usa el
+[JL 301 de la portada y los iconos](../../public/icons/) como referencia
+visual. Los montajes que todavía anuncian 30 estaciones o 30 sellos necesitan
+actualizarse antes de usarlos.
+
+Ya hay una [aplicación de prueba para iOS](../../ios/README.md). Quedan por
+preparar los paquetes de distribución para iOS y Android, comprobar los
+iconos de cada destino, renovar las capturas y completar los formularios
+de privacidad y edades. En Google Play queda por revisar la prueba cerrada de
 12 testers durante 14 días para cuentas personales nuevas.

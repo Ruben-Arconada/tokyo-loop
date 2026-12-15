@@ -21,6 +21,7 @@ import { CabDriver } from '../src/game/CabDriver.ts'
 import { SeatedDriver } from '../src/game/SeatedDriver.ts'
 import { ExteriorDriver } from '../src/game/ExteriorDriver.ts'
 import { CAB_FIT } from '../src/game/cabDimensions.ts'
+import { collectWarmUnits } from '../src/game/warmup.ts'
 import { CAB_OFFSET, CAR_OFFSETS } from '../src/game/TrainConsist.ts'
 
 // ————————————————————————————————————————————————————————————————
@@ -73,6 +74,23 @@ const RC_CAB_DIGEST = 'b3c73830e607c0a663838e9b'
 
 const LEGACY = { cabBake: 'legacy', cabCeil: false, cabSky: false } as const
 const ON = { cabBake: 'on', cabCeil: true, cabSky: true } as const
+
+test('el pupitre, el rótulo y los guantes se precalientan con claves de programa propias', () => {
+  const cab = new CabInterior(new THREE.Scene(), { ...ON, cabDriver: true, cabFinish: true, cabCraft: true })
+  const driver = new CabDriver(-2, true, true)
+  const units = collectWarmUnits([cab.group, driver.group], {
+    localClipping: true,
+    onUnkeyedPatch: m => assert.fail(`Falta la clave de programa en ${m.type}`),
+  })
+  const keys = new Set<string>()
+  for (const { object } of units) {
+    const material = (object as THREE.Mesh).material
+    for (const m of Array.isArray(material) ? material : [material]) {
+      if (Object.hasOwn(m, 'onBeforeCompile')) keys.add(m.customProgramCacheKey())
+    }
+  }
+  assert.equal(keys.size, 3)
+})
 
 test('el conductor exterior sigue ambos pupitres y los dedos de la cabina con un único dibujo', () => {
   const cab = new CabInterior(new THREE.Scene(), { ...ON, cabDriver: true, cabFinish: true, cabCraft: true })

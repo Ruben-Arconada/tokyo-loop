@@ -127,10 +127,34 @@ test('a key that is not in the catalogue comes back as itself, never as "undefin
   assert.equal(t('menu.resum' as MessageKey), 'menu.resum')
 })
 
+test('door instructions name the same buttons the player sees before and after the exchange', () => {
+  for (const { id } of LOCALES) {
+    const m = messagesFor(id)
+    for (const key of ['howto.service', 'help.doors'] as const) {
+      for (const action of ['door.can-open', 'door.boarding', 'door.can-close'] as const) {
+        assert.ok(m[key].includes(m[action]), id + ' ' + key + ' ' + action)
+      }
+    }
+    assert.ok(m['coach.clear'].includes(m['door.can-close']), id)
+    assert.ok(m['hint.interrupt'].includes(m['door.can-close']), id)
+  }
+})
+
+test('the 100 m target and the receipt identify the board, separate from the stop offset', () => {
+  for (const { id } of LOCALES) {
+    const m = messagesFor(id)
+    const board = { es: /placa/i, en: /board/i, ja: /標識/ }[id]
+    for (const key of ['lesson.target', 'hud.passBoard', 'hud.passSummary'] as const) {
+      assert.match(m[key], board)
+      assert.match(m[key], /100 m/)
+    }
+  }
+})
+
 test('counts pick their plural: the toasts no longer read «1 se quedaron»', () => {
   setLocale('es')
-  assert.equal(tn('transfer.missed', 1), '1 se quedó con las puertas cerradas')
-  assert.equal(tn('transfer.missed', 14), '14 se quedaron con las puertas cerradas')
+  assert.equal(tn('transfer.missed', 1), '1 no pudo bajar o subir')
+  assert.equal(tn('transfer.missed', 14), '14 no pudieron bajar o subir')
   assert.equal(tn('skip.carried', 1), '1 quería bajar')
   assert.equal(tn('skip.carried', 3), '3 querían bajar')
   // Zero is plural in Spanish and English alike.

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 
 // ————————————————————————————————————————————————————————————————
 // The service worker's request handling, run from the real template.
@@ -58,9 +59,10 @@ type Listener = (event: any) => void
 type RequestLike = string | { url: string; cache?: string }
 
 /** Loads src/sw-template.js into a sandbox of fakes and returns the handles to drive it. */
-function loadWorker(options: { failPut?: boolean } = {}) {
+function loadWorker(options: { failPut?: boolean; shell?: string } = {}) {
   const source = readFileSync(new URL('../src/sw-template.js', import.meta.url), 'utf8')
     .replace('__GENERATION__', GENERATION)
+    .replace('__SHELL_SHA256__', createHash('sha256').update(options.shell ?? 'shell G1').digest('hex'))
     .replace('__ASSETS__', JSON.stringify(ASSETS))
     .replace('__CONTENT_NAMED__', JSON.stringify(CONTENT_NAMED))
   const listeners = new Map<string, Listener>()
@@ -119,7 +121,9 @@ function loadWorker(options: { failPut?: boolean } = {}) {
     server: [] as string[],
     httpCacheOn: false,
     httpCache: new Map<string, FakeResponse>(),
-    fetch: async (req: RequestLike, init?: { cache?: string }) => {
+    signal: undefined as AbortSignal | undefined,
+    fetch: async (req: RequestLike, init?: { cache?: string; signal?: AbortSignal }) => {
+      network.signal = init?.signal
       const url = absolute(req)
       const mode = init?.cache ?? (typeof req === 'string' ? undefined : req.cache) ?? 'default'
       network.calls.push(url)
@@ -207,14 +211,13 @@ async function state<T>(p: Promise<T>): Promise<T | typeof pendingMarker> {
 // LIFE-6 — a generation is written by its install and by nobody else
 // ————————————————————————————————————————————————————————————————
 
-test('after a deploy, the old worker shows the new shell but does not file it in its own cache', async () => {
+test('a different shell waits for the worker with its own scripts, including after an interrupted update', async () => {
   const w = installedWorker()
   // G2 is live on the server; G1 is still the worker in charge.
   w.network.handler = async () => html('shell G2')
   const before = new Map(w.stores.get(CACHE))
   const nav = w.request('./', 'navigate')
-  // «A deploy lands at once» still holds: fresh HTML when the network answers.
-  assert.equal((await nav.response)!.body, 'shell G2')
+  assert.equal((await nav.response)!.body, 'shell G1')
   await Promise.all(nav.background)
   // …and the generation is exactly as install left it. Stored here, the G2
   // shell would sit next to G1's bundles asking for scripts nobody has.
@@ -229,6 +232,21 @@ test('after a deploy, the old worker shows the new shell but does not file it in
   assert.equal((await w.request('./', 'navigate').response)!.body, 'shell G1')
 })
 
+test('both launch URLs reject stale and truncated 200s but leave other documents alone', async () => {
+  const w = installedWorker()
+  for (const body of ['shell G0', 'shell G', '']) {
+    w.network.handler = async () => html(body)
+    for (const url of ['./?from=tokyo', './index.html?v=rc']) {
+      assert.equal(await readBody(w.request(url, 'navigate').response), 'shell G1')
+    }
+  }
+  w.network.handler = async () => html('privacy G2')
+  assert.equal(await readBody(w.request('./privacy/', 'navigate').response), 'privacy G2')
+  w.network.handler = async () => html('shell G1')
+  assert.equal(await readBody(w.request('./', 'navigate').response), 'shell G1')
+  assert.equal(w.network.calls.length, 8)
+})
+
 test('HTML fetched by script is not written either', async () => {
   // The route by which the manual recipe itself (fetch from the page) could
   // overwrite the shell.
@@ -238,6 +256,17 @@ test('HTML fetched by script is not written either', async () => {
   assert.equal((await req.response)!.body, 'shell G1')
   await Promise.all(req.background)
   assert.equal(w.stores.get(CACHE)!.get(`${SCOPE}index.html`)!.body, 'shell G1')
+})
+
+test('a mislabelled 200 fetched by script cannot overwrite either installed launch URL', async () => {
+  const w = installedWorker()
+  w.network.handler = async () => response('maintenance', { contentType: 'text/plain' })
+  for (const path of ['./index.html', './']) {
+    const req = w.request(path)
+    assert.equal(await readBody(req.response), 'shell G1')
+    await Promise.all(req.background)
+    assert.equal(w.stores.get(CACHE)!.get(new URL(path, SCOPE).href)!.body, 'shell G1')
+  }
 })
 
 test('other files still revalidate in the background', async () => {
@@ -289,6 +318,7 @@ test('a navigation on a hung connection falls back to the offline copy after the
   assert.ok(w.timers[0].ms >= 2000 && w.timers[0].ms <= 5000, `limit was ${w.timers[0].ms} ms`)
   w.timers[0].fn()
   assert.equal((await nav.response)!.body, 'shell G1')
+  assert.equal(w.network.signal?.aborted, true)
 })
 
 test('with nothing stored there is no time limit: the network is the only answer', async () => {
@@ -374,6 +404,28 @@ test('a failed download leaves the previous generation working until a successfu
   assert.equal(w.stores.get('tokyo-loop-g0'), old)
 })
 
+test('a stale HTML 200 retries with reload and never replaces an installed generation on failure', async () => {
+  for (const retry of ['shell G0', 'shell G1']) {
+    const w = loadWorker()
+    const previous = new Map([[SCOPE + 'index.html', html('shell G0')]])
+    w.stores.set('tokyo-loop-g0', previous)
+    w.stores.set('abismo-7', new Map())
+    let attempts = 0
+    w.network.handler = async url => url === SCOPE + 'index.html' ? html(++attempts === 1 ? 'shell G0' : retry) : response('asset')
+    if (retry === 'shell G0') {
+      await assert.rejects(w.lifecycle('install'), /index\.html/)
+      assert.equal(w.stores.has(CACHE), false)
+    } else {
+      await w.lifecycle('install')
+      for (const path of ['', 'index.html']) assert.equal(w.stores.get(CACHE)?.get(SCOPE + path)?.body, 'shell G1')
+    }
+    assert.equal(attempts, 2)
+    assert.equal(w.network.modes.get(SCOPE + 'index.html'), 'reload')
+    assert.equal(w.stores.get('tokyo-loop-g0'), previous)
+    assert.ok(w.stores.has('abismo-7'))
+  }
+})
+
 test('install stores the shell and the privacy page alongside the bundles', async () => {
   const w = loadWorker()
   w.network.handler = async (url) => (url.endsWith('.html') ? html(url.includes('privacy') ? 'privacy G1' : 'shell G1') : response('ok'))
@@ -396,7 +448,7 @@ test('install stores the shell and the privacy page alongside the bundles', asyn
 
 /** Pages served G1 recently: its fixed-name files sit FRESH in the HTTP cache (max-age=600). */
 function afterARecentVisit() {
-  const w = loadWorker()
+  const w = loadWorker({ shell: 'shell G2' })
   w.network.httpCacheOn = true
   for (const [f, body] of [
     ['assets/index-g1.js', 'bundle G1'],

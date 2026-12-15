@@ -868,6 +868,7 @@ export class CabInterior {
     const shellMat = new THREE.MeshBasicMaterial({ map: darkTex, vertexColors: true, toneMapped: false })
     const deskMat = new THREE.MeshBasicMaterial({ map: panelTex, vertexColors: true, toneMapped: false })
     if (satin) {
+      deskMat.customProgramCacheKey = () => 'cab-desk-lamp'
       deskMat.onBeforeCompile = shader => {
         shader.uniforms.uReading = this.readingLamp
         shader.uniforms.uDip = this.lampDip
@@ -1419,6 +1420,7 @@ export class CabInterior {
 
     const destMat = new THREE.MeshBasicMaterial({ map: makeDestinationTexture('---', GFX.cabNextLabel, this.flags.cabFinish, this.flags.cabPatina, this.flags.cabCraft), toneMapped: false })
     if (this.flags.cabFinish && this.flags.cabCraft) {
+      destMat.customProgramCacheKey = () => 'cab-destination-reflection'
       destMat.onBeforeCompile = shader => {
         shader.uniforms.uReading = this.readingLamp
         shader.fragmentShader = 'uniform float uReading;\n' + shader.fragmentShader.replace('#include <map_fragment>', `

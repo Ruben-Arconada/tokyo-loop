@@ -21,6 +21,8 @@
 const CACHE_PREFIX = 'tokyo-loop-'
 /** Replaced at build time with a hash of this build's asset names. */
 const GENERATION = '__GENERATION__'
+const SHELL_SHA256 = '__SHELL_SHA256__'
+const SHELL_URL = new URL('./index.html', location.href).href
 /** Replaced at build time with the files this build actually emitted. */
 const ASSETS = __ASSETS__
 /**
@@ -45,15 +47,28 @@ async function hasBytes(res, allowHtml = false) {
   }
 }
 
+// During a rolling deploy the CDN can send a perfectly readable index.html
+// from another build. Activating that pair would delete the only cache that
+// contains the scripts named by the page. Hash just this small document.
+async function matchesShell(res) {
+  if (!res || res.status !== 200 || !isHtml(res)) return false
+  try {
+    const bytes = await crypto.subtle.digest('SHA-256', await res.arrayBuffer())
+    return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('') === SHELL_SHA256
+  } catch {
+    return false
+  }
+}
+
 // Check what was stored, once per installation. Retry a broken entry outside
 // the HTTP cache. A second failure aborts this generation before activation.
 async function checkStored(cache, key) {
-  const allowHtml = key.endsWith('.html') || key === './'
-  if (await hasBytes(await cache.match(key), allowHtml)) return
+  const valid = key === './index.html' ? matchesShell : res => hasBytes(res, key.endsWith('.html'))
+  if (await valid(await cache.match(key))) return
   const retry = await fetch(key, { cache: 'reload' })
-  if (await hasBytes(retry.clone(), allowHtml)) {
+  if (await valid(retry.clone())) {
     await cache.put(key, retry)
-    if (await hasBytes(await cache.match(key), allowHtml)) return
+    if (await valid(await cache.match(key))) return
   }
   throw new Error(`Incomplete offline file: ${key}`)
 }
@@ -92,7 +107,7 @@ self.addEventListener('install', (event) => {
         await cache.put('./index.html', shell)
         await checkStored(cache, './index.html')
         await cache.put('./', await cache.match('./index.html'))
-        if (!(await hasBytes(await cache.match('./'), true))) throw new Error('Empty offline launch page')
+        if (!(await matchesShell(await cache.match('./')))) throw new Error('Incomplete offline launch page')
         await cache.add(new Request('./manifest.webmanifest', { cache: 'no-cache' }))
         await checkStored(cache, './manifest.webmanifest')
       } catch (err) {
@@ -126,9 +141,8 @@ self.addEventListener('activate', (event) => {
 
 /**
  * How long a navigation waits for the network before the offline copy answers
- * instead. Long enough that an ordinary connection always wins (so a deploy
- * still lands on the very next launch), short enough that nobody is left
- * staring at an empty launch screen.
+ * instead. Long enough that an ordinary connection wins, short enough that
+ * nobody is left staring at an empty launch screen.
  */
 const NAVIGATION_TIMEOUT_MS = 3000
 
@@ -173,14 +187,17 @@ self.addEventListener('fetch', (event) => {
       }
       const cache = await caches.open(CACHE)
       const isNavigation = event.request.mode === 'navigate'
-      const cached = isNavigation ? await cache.match(documentKey(url)) : await cache.match(event.request)
+      const documentUrl = documentKey(url)
+      const cached = await cache.match(isNavigation ? documentUrl : event.request)
       // An immutable bundle cannot improve on revalidation. Avoid a second
       // writer and recover even if storage lost the body after activation.
       const bundle = !isNavigation && BUNDLES.has(url.href)
       if (bundle && cached && await hasBytes(cached.clone())) return cached
       // The write is part of the promise, not fired and forgotten: a response
       // that never reaches the cache is a revalidation that did not happen.
-      const network = fetch(event.request, bundle ? { cache: 'reload' } : undefined)
+      const controller = isNavigation && cached ? new AbortController() : null
+      const options = controller ? { signal: controller.signal } : bundle ? { cache: 'reload' } : undefined
+      const network = fetch(event.request, options)
         .then(async (res) => {
           // HTML is NEVER written here. A document belongs to the generation
           // whose install() stored it, next to the exact bundles it asks for.
@@ -194,7 +211,16 @@ self.addEventListener('fetch', (event) => {
           // interrupted update costs you the update, never the working copy —
           // undone by a second writer. The new shell arrives with its own
           // generation or not at all.
-          if (isNavigation) return res
+          if (isNavigation) {
+            // Until the new worker has installed the matching assets, the
+            // active generation is the only one guaranteed to start. This
+            // also rejects a stale or truncated HTML 200 after activation.
+            if (cached && documentUrl === SHELL_URL && res.ok && !(await matchesShell(res.clone()))) return null
+            return res
+          }
+          // A fetch from script can also receive a text/plain maintenance
+          // message at either launch URL. The URL itself is reserved.
+          if (documentUrl === SHELL_URL) return res
           if (!(await hasBytes(res.clone()))) return bundle ? Response.error() : res
           try {
             await cache.put(event.request, res.clone())
@@ -212,9 +238,8 @@ self.addEventListener('fetch', (event) => {
       event.waitUntil(network)
       // The only hashed assets left here were missing or unreadable.
       if (!isNavigation) return (!bundle && cached) || (await network) || Response.error()
-      // Navigations prefer fresh HTML so a deploy lands at once. With nothing
-      // stored there is nothing to fall back to: wait for the network however
-      // long it takes.
+      // With nothing stored there is nothing to fall back to: wait for the
+      // network however long it takes.
       if (!cached) return (await network) || Response.error()
       // …but with a complete offline copy in hand, "prefer" is not "wait for
       // ever". fetch() only REJECTS when there is no network at all. On a
@@ -222,13 +247,18 @@ self.addEventListener('fetch', (event) => {
       // signal, a captive portal swallowing HTTPS — it hangs until the
       // browser's own timeout, a minute or more, and for all of it the
       // installed game showed an empty launch screen while holding every file
-      // it needed. The slow request is not aborted: waitUntil above lets it
-      // finish, and since navigations no longer write, finishing changes
-      // nothing.
+      // it needed. Cancel a stalled request once its offline copy wins.
+      let timer
       const fresh = await Promise.race([
         network,
-        new Promise((resolve) => setTimeout(() => resolve(null), NAVIGATION_TIMEOUT_MS)),
+        new Promise((resolve) => {
+          timer = setTimeout(() => {
+            controller.abort()
+            resolve(null)
+          }, NAVIGATION_TIMEOUT_MS)
+        }),
       ])
+      clearTimeout(timer)
       return usable(fresh) ? fresh : cached
     })(),
   )

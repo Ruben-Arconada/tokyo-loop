@@ -200,7 +200,26 @@
   font: bold 12px/1.1 Georgia, 'Hiragino Mincho ProN', serif;
   color: #414230;
 }
-.dwell-plate { border-bottom: 2px solid #c69432; }
+/* Repeat the cream face, yellow band and single black mark on the
+   100 m board. Its speed reading is distinct from the final stop error. */
+.dwell-plate {
+  justify-self: center;
+  font-family: Arial, 'Hiragino Sans', sans-serif;
+  color: #161a17;
+  padding: 0 3px 3px;
+  line-height: 1;
+  background: linear-gradient(#161a17 0 0) center bottom / 4px 3px no-repeat,
+    linear-gradient(#f9f2d5 calc(100% - 3px), #f2b533 0);
+  outline: 1px solid #37362c;
+}
+.plate-short { display: none; }
+/* Keep room for both readings when the slip shares a narrow row with
+   the watch. The accessible summary always names the board in full. */
+@media (max-width: 375px), (min-width: 461px) and (max-width: 524px) {
+  .dwell-plate { padding-inline: 1px; }
+  .dwell-plate [data-i18n] { display: none; }
+  .dwell-plate .plate-short { display: inline; }
+}
 .dwell-actual, .dwell-suggested { font: bold 13px/1 'Courier New', monospace; }
 .dwell-actual { color: #234e68; }
 .dwell-passage > span:has(.dwell-suggested) { border-left: 1px solid #a69266; padding-left: 8px; }
@@ -518,7 +537,6 @@
   color: #ffe8ad;
 }
 :root.analog-drive .atmo-overlay .atmo-header .btn-close { background: #f0dfb8; color: #202821; border-radius: 5px; }
-:root.analog-drive strong[data-i18n="howto.boards.label"]::after { content: ' ·'; }
 :root.analog-drive .menu-overlay :is(.jl-pause-tools,.jl-trip-tools) button,
 :root.analog-drive .menu-overlay :is(.pa-lang-row,.time-scale-buttons) button:not(.active) {
   color: #f2ecd8;
@@ -584,10 +602,6 @@
     top: calc(var(--key-y) + 140px);
   }
 }
-
-/* The one-time early closing explanation must remain readable and tappable
-   when a transfer note is printed at the same instant on a short phone. */
-:root.hud-rc.analog-drive .hint-card { z-index: 31; }
 
 /* The full panel keeps its route strip, timetable and numeric speed.
    Dock the instructor's paper below the destination without resizing the

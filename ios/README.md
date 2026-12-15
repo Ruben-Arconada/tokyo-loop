@@ -25,7 +25,7 @@ xcrun simctl launch booted local.japanloop.ride
 
 1. Arranca sin conexión, entra en cabina y comprueba el sonido y los dos sentidos de giro de pantalla.
 2. Pon la app en segundo plano mientras avanzas. Al volver debe seguir en pausa hasta que reanudes.
-3. Abre la política de privacidad desde Acerca de. El enlace de vuelta conserva la partida. Los enlaces externos quedan bloqueados.
+3. Abre la política de privacidad desde Acerca de. El enlace de vuelta conserva la partida. Las direcciones externas aparecen como texto seleccionable para copiar. El visor sigue bloqueando la navegación externa.
 4. En un iPhone con soporte háptico, comprueba los dos golpes en cada junta, la palanca, las puertas y la frenada de emergencia. Desactiva la vibración en pausa y comprueba que cesan todos los golpes sin perder sonido ni balanceo.
 
 ## Integración
@@ -38,7 +38,7 @@ Para una prueba posterior en dispositivo, el destino de Xcode debe incluir los t
 
 ## Game Center opcional · 0.3.8
 
-El pasaporte incluye la marca local de precisión en todas las ediciones. Al reunir los treinta sellos también muestra cuántos son perfectos. En el simulador habitual, la web y JL Háptica no se registra el puente a GameKit. La prueba de fluidez nunca participa en la clasificación.
+El pasaporte incluye la marca local de precisión en todas las ediciones. Al reunir los 47 sellos también muestra cuántos son perfectos. En el simulador habitual, la web y JL Háptica no se registra el puente a GameKit. La prueba de fluidez nunca participa en la clasificación.
 
 En la edición habilitada, abrir el pasaporte muestra los logros locales y la mejor marca. El botón **Game Center** abre el panel de Apple. **Compartir resultados** solicita confirmación nativa con el alias de la cuenta activa. Al aceptar se envían los logros completados en este dispositivo y la mejor marca elegible, incluidos los resultados locales anteriores. No se envían sellos individuales, preferencias, recorridos ni informes de rendimiento. La cuenta y el alias permanecen en la interfaz nativa. El juego no mantiene una cola de reintentos entre cuentas.
 
@@ -55,8 +55,8 @@ La clasificación suma los errores absolutos de frenada en JL02 Himeji, JL03 Sus
 | service3 | example.japanloop.service3 | Primer servicio, tres paradas seguidas desde Nagoya |
 | service5 | example.japanloop.service5 | Maquinista en prácticas, cinco paradas seguidas |
 | service10 | example.japanloop.service10 | Maquinista veterano, diez paradas seguidas |
-| collector | example.japanloop.collector | Japón en el bolsillo, los treinta sellos en una o más partidas |
-| perfect | example.japanloop.perfect | Precisión japonesa, treinta sellos perfectos |
+| collector | example.japanloop.collector | Japón en el bolsillo, los 47 sellos en una o más partidas |
+| perfect | example.japanloop.perfect | Precisión japonesa, 47 sellos perfectos |
 | precision | example.japanloop.precision.v1 | Precisión Nagoya–Nishiki, clasificación clásica ascendente por mejor resultado, entero de 0 a 7800 cm |
 
 4. En el Info.plist de ese destino, crear el diccionario `JapanLoopGameCenter` con las seis claves y sus identificadores reales de tipo String. Añadir la entrada `bundleID` con el valor `$(PRODUCT_BUNDLE_IDENTIFIER)`. Configurar el formato, localizaciones y límites según [las propiedades de la clasificación](https://developer.apple.com/help/app-store-connect/reference/game-center/leaderboards/).

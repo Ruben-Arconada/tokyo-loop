@@ -29,6 +29,23 @@
 // real WebGLAnimation and a fake requestAnimationFrame.
 // ————————————————————————————————————————————————————————————————
 
+/** Raw frame intervals in seconds. As with the old THREE.Clock, each read
+ * consumes the interval. Resume relies on a discarded read to skip the pause.
+ * The simulation owns its own clamping and fixed steps. */
+export class FrameClock {
+  private previous: number | undefined
+
+  start(now = performance.now()): void {
+    this.previous = now
+  }
+
+  getDelta(now = performance.now()): number {
+    const previous = this.previous
+    this.previous = now
+    return previous === undefined ? 0 : (now - previous) / 1000
+  }
+}
+
 /** The one thing this needs from WebGLRenderer. */
 export interface AnimationLoopHost {
   setAnimationLoop(callback: (() => void) | null): void

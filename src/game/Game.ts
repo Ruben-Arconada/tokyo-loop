@@ -126,7 +126,7 @@ import { GROUND_TONE_FADE_FAR, GROUND_TONE_FADE_NEAR, PARCEL_CROSSINGS, TERRAIN_
 import { writePref, readEnumPref, readFlagPref, readCountPref } from '../storage'
 import { showFatalError, graphicsLost, graphicsRestored, bootTiming } from '../boot'
 import { ScreenWakeLock } from '../boot/wakeLock'
-import { FrameLoop } from '../boot/frameLoop'
+import { FrameClock, FrameLoop } from '../boot/frameLoop'
 import { SEASONS, WEATHERS } from './Seasons'
 import { CAMERA_MODES, DRIVER_PITCH, driverWindowFov, exteriorLateral, showaYaw } from './cameraModes'
 import { orbitProgress, TunnelCamera, TunnelCull } from './tunnelCamera'
@@ -397,7 +397,7 @@ export class Game {
   private ui: UI
   private readonly coach: DriveCoach
   private readonly lesson: CabLesson
-  private clock = new THREE.Clock()
+  private clock = new FrameClock()
   private started = false
   private rideCheck?: RideCheck
   /** Whether the WebGL animation loop is actually spinning (false = single static frame, no rAF). */

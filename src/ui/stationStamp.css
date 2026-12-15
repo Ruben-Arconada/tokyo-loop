@@ -273,6 +273,14 @@
   }
 }
 
+/* An early close can put three receipts and a warning on the same
+   short screen. Let the stack grow toward the centre while the hint is up. */
+@media (orientation: landscape) and (max-height: 370px) and (max-width: 610px) {
+  :root.finish-055:not(.analog-drive) .station-stamp:not(:empty) ~ .hud:is([data-view="exterior"], [data-view="platform"]) ~ .toast:has(~ .hint-card) {
+    left: 52%;
+  }
+}
+
 /* Keep the cab leaf at its original height. Compact three simultaneous
    scores on a narrow phone so the last line clears the glove. */
 @media (orientation: portrait) and (max-width: 480px) {
@@ -283,5 +291,23 @@
     font-size: clamp(11px, 3vw, 14px);
     line-height: 1.2;
     padding: 2px 6px;
+  }
+}
+
+/* On a wide cab screen, keep the platform sign and the attendant in
+   view by holding the passport on the side opposite the open doors. */
+@media (orientation: landscape) and (min-width: 780px) and (min-height: 360px) and (max-height: 480px) and (min-aspect-ratio: 5/3) {
+  :root.cabview-wide:not(.analog-drive) .station-stamp[data-platform="left"]:has(~ .hud[data-view="cab"]) {
+    left: auto;
+    right: calc(var(--safe-right) + 80px);
+  }
+  :root.cabview-wide:not(.analog-drive) .station-stamp[data-platform="left"]:not(:empty) ~ .hud[data-view="cab"] ~ .toast {
+    left: 30vw;
+    right: calc(var(--safe-right) + 292px);
+    gap: 3px;
+  }
+  :root.cabview-wide:not(.analog-drive) .station-stamp[data-platform="left"]:not(:empty) ~ .hud[data-view="cab"] ~ .toast .toast-line {
+    line-height: 1.2;
+    padding: 3px 6px;
   }
 }

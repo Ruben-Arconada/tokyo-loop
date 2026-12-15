@@ -1,6 +1,24 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FrameLoop } from '../src/boot/frameLoop.ts'
+import { FrameClock, FrameLoop } from '../src/boot/frameLoop.ts'
+
+test('el reloj entrega el intervalo real en segundos, incluso con origen cero o fotogramas repetidos', () => {
+  const clock = new FrameClock()
+  assert.equal(clock.getDelta(0), 0)
+  assert.equal(clock.getDelta(16.125), 16.125 / 1000)
+  assert.equal(clock.getDelta(16.125), 0)
+  assert.equal(clock.getDelta(4016.125), 4)
+})
+
+test('descartar la pausa o iniciar otra partida deja solo el tiempo del siguiente fotograma', () => {
+  const clock = new FrameClock()
+  clock.start(100)
+  assert.equal(clock.getDelta(116), 0.016)
+  clock.getDelta(60000)
+  assert.equal(clock.getDelta(60008), 0.008)
+  clock.start(90000)
+  assert.equal(clock.getDelta(90012.5), 0.0125)
+})
 
 // ————————————————————————————————————————————————————————————————
 // The zombie rAF. Driven against three's REAL WebGLAnimation — the bug is a

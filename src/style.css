@@ -260,7 +260,8 @@ canvas.game-canvas {
   box-shadow: var(--chip-shadow);
   backdrop-filter: blur(14px);
   padding: var(--space-4);
-  z-index: 28;
+  /* A simultaneous transfer notice must not cover the dismiss button. */
+  z-index: 31;
   pointer-events: auto;
   cursor: pointer;
   text-align: left;
@@ -315,6 +316,40 @@ canvas.game-canvas {
   }
   .hint-card p { grid-column: 1; margin-bottom: 0; }
   .hint-card button { grid-column: 2; grid-row: 1 / span 2; width: auto; padding: var(--space-2) var(--space-4); }
+}
+/* On a 568 × 320 screen the original 300 px reserve can leave less
+   than 120 px for the hint text beside the action. Use the space above
+   the door key, keeping the lever and the exterior camera keys free. */
+@media (orientation: landscape) and (max-width: 720px) and (max-height: 500px) {
+  .hint-card {
+    left: calc(var(--safe-left) + 10px);
+    right: calc(var(--safe-right) + 76px);
+    bottom: calc(var(--safe-bottom) + 64px);
+    margin-inline: auto;
+    transform: none;
+    width: auto;
+    max-width: 555px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 8px;
+    align-items: center;
+    padding: 6px 10px;
+  }
+  .hint-card strong { line-height: 1.15; margin-bottom: 2px; }
+  .hint-card p { grid-column: 1; line-height: 1.26; margin: 0; }
+  .hint-card button { grid-column: 2; grid-row: 1 / span 2; width: auto; padding: 8px; min-height: 40px; }
+  :root.hud-rc:not(.analog-drive) .hud:is([data-view="exterior"],[data-view="platform"]) ~ .hint-card {
+    left: calc(var(--safe-left) + 144px);
+  }
+  :root.hud-rc .drive-coach:not([hidden]) ~ .hint-card { bottom: calc(var(--safe-bottom) + 102px); }
+}
+@media (orientation: landscape) and (max-height: 370px) {
+  :root.hud-rc .hud[data-view] ~ .toast:has(~ .hint-card) { gap: 2px; }
+  :root.hud-rc .hud[data-view] ~ .toast:has(~ .hint-card) .toast-line {
+    font-size: 11px;
+    line-height: 1.17;
+    padding: 2px 6px;
+  }
 }
 .sched-row button { font-size: var(--text-micro); }
 
@@ -843,6 +878,7 @@ canvas.game-canvas {
    it is a reference you consult, not an onboarding you read once. */
 .controls-help { text-align: left; font-size: var(--text-label); line-height: 1.5; color: var(--text-secondary); padding-left: var(--space-4); margin: var(--space-2) 0 0; }
 .controls-help li + li { margin-top: 4px; }
+strong[data-i18n="howto.boards.label"]::after { content: ' ·'; }
 
 .btn-start, .btn-resume, .btn-close, .btn-credits {
   display: block;
@@ -1296,7 +1332,7 @@ html.cctv-legacy body.cctv-look .game-canvas {
    viewfinder, not a modal — you pick a weather and watch it arrive behind. */
 /* Atmosphere keeps a view of the selected scene. A sheet opened from
    Pause owns the focus, while Pause keeps its state and scroll position. */
-.atmo-overlay:not(.hidden) ~ .hint-card { visibility: hidden; }
+:is(.menu-overlay, .atmo-overlay):not(.hidden) ~ .hint-card { visibility: hidden; }
 .menu-overlay.atmo-behind { visibility: hidden; opacity: 0; pointer-events: none; transition: none; }
 .hud-clock.atmo-fixed .hud-clock-time { color: var(--color-warn); }
 .overlay.atmo-overlay {

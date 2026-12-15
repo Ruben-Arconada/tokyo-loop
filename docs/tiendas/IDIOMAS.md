@@ -50,7 +50,7 @@ Indicios de género en Japón:
 
 ## 2. Riesgos de calidad
 
-1. **Megafonía de 0.3.0.** Las grabaciones de macOS se retiraron. No las recuperes de los respaldos. Las locuciones actuales se generaron localmente con Kokoro. Antes del envío, completa la revisión de derechos de las voces y comprueba la pronunciación de las 30 paradas con una persona nativa. Véase [LICENSES.md](../../LICENSES.md).
+1. **Megafonía.** Las grabaciones de macOS se retiraron. No las recuperes de los respaldos. Las locuciones actuales se generaron localmente con Kokoro. Antes del envío, completa la revisión de derechos de las voces y comprueba la pronunciación de las 47 paradas con una persona nativa. Véase [LICENSES.md](../../LICENSES.md).
 2. **El fraseo japonés es correcto.** «次は、◯◯、◯◯です。お出口は左側です。» y «ドアが閉まります。ご注意ください。» son naturales. El inglés real de JR East dice «The doors on the left side will open»; el juego dice «Doors will open on the left side». Alinearlo es opcional.
 3. **Rótulo de cabina «戸締» (por verificar).** Está en `src/game/CabInterior.ts` (línea 588). Según mi conocimiento, la leyenda habitual es «戸閉» o «戸じめ»; no encontré fuente que lo confirme. Es justo lo que debe revisar un aficionado nativo.
 4. **Terminología japonesa.** Lista de mi conocimiento, a validar por un revisor nativo:
@@ -74,15 +74,11 @@ Indicios de género en Japón:
 
 **Idiomas.** Interfaz y ficha en japonés, inglés y español. En Apple: `en-US` (principal), `ja`, `es-ES` y `es-MX`. En Google: `en-US` (por defecto), `ja-JP`, `es-ES` y `es-419`. Nada más en esta versión.
 
-**Megafonía.** Mantener japonés + inglés (como en un tren japonés real) y español opcional. Para los demás idiomas, subtítulos traducidos, no más audio.
+**Megafonía.** El modo automático sigue el idioma de la interfaz. Se puede fijar japonés, japonés con inglés, japonés con español o desactivar las voces.
 
-**Trabajo técnico previo.**
-- Sacar los textos a catálogos por clave con el inglés como maestro.
-- Añadir selector de idioma y detección por `navigator.languages`. Hoy `src/game/Game.ts` (línea 64) solo distingue español e inglés.
-- Guardar la preferencia con clave prefijada, por la regla del origen compartido.
-- Declarar los idiomas en el empaquetado nativo. En iOS la fila «Idiomas» de la tienda sale de las carpetas `.lproj` o de `CFBundleLocalizations`, no de la ficha.
+**Estado de la 0.6.0.** Los [tres catálogos de interfaz](../../src/i18n/index.ts) comparten las claves del inglés. El juego comprueba `navigator.languages` y conserva la selección del jugador en `yamanote-lang`. El [paquete de prueba de iOS](../../ios/Info.plist) declara los tres idiomas.
 
-**Volumen.** Un recuento heurístico del repositorio da unas 150 cadenas y 1.100 palabras visibles (interfaz, 30 descripciones de estación, créditos). Probablemente se queda corto. Presupuesto 2.500–3.000 palabras por idioma contando la ficha.
+**Volumen.** La estimación económica que sigue se hizo para un trazado anterior. Antes de encargar una traducción hay que volver a contar el catálogo de interfaz, los mensajes de arranque, las 47 paradas y la ficha de tienda.
 
 **Coste.** Las tarifas son de lista de proveedores y parten del inglés: 0,10–0,14 € por palabra para japonés, alemán y francés; 0,09–0,14 € para coreano, chino tradicional y portugués de Brasil. La revisión en el juego cuesta 37–46 € por hora. Los totales siguientes son mi estimación:
 

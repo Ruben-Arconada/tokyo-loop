@@ -1,14 +1,16 @@
 # ジャパンループ Japan Loop
 
-Un simulador de conducción de trenes en 3D para navegador: un anillo que es un paseo por un Japón en miniatura — templos, aldeas de montaña, neón, un túnel urbano y la costa. Enfocado en móvil, pensado para jugarse con el pulgar, con un ciclo completo de iluminación día/noche y melodías de estación originales.
+Conduce el JL 301 por un Japón en miniatura ambientado en los años 80. La línea recorre las 47 prefecturas, desde las vías elevadas de Tokio hasta el bosque de Ginzan Onsen. Cada estación tiene una melodía original y un sello para tu pasaporte.
 
-**Juega en staging:** https://ruben-arconada.github.io/tokyo-loop/
+[Japan Loop · Web y PWA](https://ruben-arconada.github.io/tokyo-loop/)
 
 > **Aviso**: Japan Loop es un juego independiente con mundo y melodías originales; no afiliado a ninguna compañía ferroviaria. Las estaciones son alegorías de lugares reales de Japón usados como topónimos; la numeración de línea ("JL"), la señalética, el material rodante y todas las melodías son creaciones originales del juego.
 
 ## Tu primera partida
 
-Entra con **Subir a la cabina**. Mueve la palanca hacia arriba para salir de Nagoya. La guía calcula cuándo frenar con la velocidad actual, la pendiente y el estado del carril. Al detenerte, toca el pulsador entre los dos relojes, el botón de puertas de la pantalla o la tecla D. El maquinista pulsa con el guante izquierdo. El botón se ilumina en verde al abrir y en ámbar al cerrar. Espera al final del embarque para que nadie se quede en el andén. Puedes volver a activar las indicaciones en **Pausa → Repetir guía**.
+Entra con **Subir a la cabina** y mueve la palanca hacia arriba para salir de Nagoya. Si eliges **Sí, guíame**, el maquinista te ayudará a localizar la marca de parada y a leer la velocidad. En **Completa**, la guía también recomienda qué freno aplicar.
+
+Al detenerte, toca **Puertas** o pulsa **D**. El maquinista opera las puertas con el guante izquierdo. La seta roja entre los relojes activa el freno de emergencia, igual que la barra espaciadora. Espera a que los viajeros terminen de bajar y subir y aparezca **Cerrar**. Si pulsas **Forzar**, algunos pueden quedarse sin bajar o subir. Puedes recuperar las indicaciones en **Pausa → Activar guía**.
 
 Cada estación tiene un sello. El **Pasaporte** se abre desde la portada o desde Pausa y recuerda tu mejor parada en cada andén. Si sales de Nagoya y haces todas las paradas en orden, conseguirás tres logros en el mismo viaje.
 

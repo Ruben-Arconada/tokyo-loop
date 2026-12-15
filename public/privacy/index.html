@@ -3,7 +3,7 @@
   Japan Loop — privacy policy. English first, then Japanese, then Spanish.
 
   Self-contained on purpose: Vite copies public/ untouched, so this page has no
-  bundle and no stylesheet to lean on, and every link in it is RELATIVE — it is
+  bundle and no stylesheet to lean on. Links within the game are relative. It is
   served from /tokyo-loop/privacy/ on GitHub Pages and from the root of a
   native wrapper's own origin, and has to work in both.
 
@@ -35,6 +35,7 @@
       .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin-bottom: 28px; font-size: 14px; }
       .top a { display: inline-block; padding: 8px 0; text-decoration: none; }
       .langs a + a { margin-left: 16px; }
+      .reference { display: block; color: #b7dff5; font-size: 0.94em; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
       section { padding-top: 8px; }
       section + section { margin-top: 48px; border-top: 1px solid #23252e; padding-top: 40px; }
       h1 { margin: 0 0 4px; font-size: 26px; line-height: 1.3; }
@@ -177,5 +178,23 @@
         <p>Para cualquier pregunta sobre privacidad, abre una incidencia en el repositorio público del juego en GitHub: <a href="https://github.com/Ruben-Arconada/tokyo-loop/issues" rel="noopener noreferrer">github.com/Ruben-Arconada/tokyo-loop/issues</a>.</p>
       </section>
     </main>
+    <script>
+      // The offline iOS sheet only allows local navigation. Show a
+      // selectable address instead of offering links that cannot open.
+      if (location.protocol === 'japanloop:') {
+        for (const link of document.querySelectorAll('a[href^="https://"]')) {
+          const address = document.createElement('span')
+          address.className = 'reference'
+          address.textContent = link.href
+          if (link.textContent === link.href.slice(8)) {
+            address.style.display = 'inline'
+            link.replaceWith(address)
+          } else {
+            link.closest('p').append(address)
+            link.replaceWith(link.textContent)
+          }
+        }
+      }
+    </script>
   </body>
 </html>

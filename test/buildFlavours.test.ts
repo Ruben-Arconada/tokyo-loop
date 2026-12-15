@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { build, type Plugin } from 'vite'
 
@@ -50,6 +51,9 @@ const scripts = (files: Map<string, string>) => [...files].filter(([name]) => na
 // must omit the controls and translations even when that flag is present.
 function assertPlayerBuild(files: Map<string, string>) {
   const bundles = scripts(files)
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  const stamp = pkg.releaseCandidate ? `${pkg.version} RC${pkg.releaseCandidate}` : pkg.version
+  assert.ok(bundles.some(([, code]) => code.includes(stamp)), 'missing player build label')
   for (const name of ['icons/jl301.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'manifest.webmanifest', 'privacy/index.html']) {
     assert.ok(files.has(name), 'missing ' + name)
   }
@@ -120,8 +124,9 @@ test('pages flavour: the Pages base, and a worker that precaches exactly what wa
   assert.ok(worker, 'sw.js was not emitted')
   // Baked in, not left as placeholders (AGENTS.md: the worker cannot learn
   // its own cache name from the network).
-  assert.doesNotMatch(worker, /__GENERATION__|__ASSETS__/)
+  assert.doesNotMatch(worker, /__GENERATION__|__ASSETS__|__SHELL_SHA256__/)
   assert.match(worker, /const GENERATION = '[0-9a-f]{8}'/)
+  assert.equal(worker.match(/const SHELL_SHA256 = '([0-9a-f]{64})'/)?.[1], createHash('sha256').update(html).digest('hex'))
   const listed = JSON.parse(worker.match(/const ASSETS = (\[.*?\])/)![1]) as string[]
   // Every bundle the build produced is in the precache list…
   for (const name of files.keys()) {
