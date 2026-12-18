@@ -47,6 +47,16 @@ export const BALLAST_SECTION = {
 // ── Texture mapping ─────────────────────────────────────────────────────────
 /** Nominal sleeper pitch. Game lays `floor(length / pitch)` boards, so the true pitch is a hair over this. */
 export const SLEEPER_PITCH = 1.7
+
+/** One decision for both the honey tint and its protection from minification.
+ * Use the original wrapped interval, including the boards just before Nagoya. */
+export function isStopSleeper(t: number, markerTs: readonly number[], trackLen: number) {
+  for (const mt of markerTs) {
+    if (Math.abs((((t - mt) % 1) + 1.5) % 1 - 0.5) * trackLen < 26) return true
+  }
+  return false
+}
+
 /** The board itself (BoxGeometry in Game.ts): length across the track, height, width along it. */
 export const SLEEPER_BOARD = { length: 3.4, height: 0.15, width: 0.95, centreDrop: -0.02 } as const
 /** Lateral offset of each rail's centreline. */

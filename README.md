@@ -98,6 +98,8 @@ npm test         # typecheck de los tests + runner nativo de node
 
 En el servidor de desarrollo, **Pausa → Ir a una estación** permite probar cualquier parada. El registro de rendimiento, las sondas y el comparador de melodías también están reservados a desarrollo. Para ver los menús de jugador durante esa sesión usa `?tester=0`. La web publicada y el paquete de tiendas ignoran los enlaces y los ajustes antiguos de prueba.
 
+Para reproducir los gráficos de producción en desarrollo, ejecuta `npm run dev -- --mode production`. Tanto Pages como el paquete de tiendas leen [`.env.production`](.env.production). Las opciones de fachadas precalculadas (`JL_ALBA_HOUSES`), jardines y calzada (`VITE_JL_GARDENS`) y traviesas (`VITE_JL_TRACK_FILTER`) se pueden desactivar por separado asignándoles `0` al compilar. El filtro de traviesas solo actúa en la calidad sin antialiasing.
+
 ### Build para tiendas
 
 ```bash

@@ -45,10 +45,29 @@ export type CheckViewer = {
   done: (report: RideReport | null) => void
 }
 
+/**
+ * A slow first draw may span the entire second without advancing the ride.
+ * Give each interval at most 250 ms of warmup credit, matching the maximum
+ * catch-up of 15 simulation steps. Keep the uncut time in the tour report.
+ * Both tools count the interval crossing the threshold as part of entry.
+ */
+export class ApproachClock {
+  private warmup = 0
+
+  consume(ms: number): 'ignore' | 'entry' | 'travel' {
+    if (!Number.isFinite(ms) || ms <= 0) return 'ignore'
+    if (this.warmup >= 1000) return 'travel'
+    this.warmup += Math.min(ms, 250)
+    return 'entry'
+  }
+
+  reset() { this.warmup = 0 }
+}
+
 export class RideCheck {
   private readonly intervals = CHECK_ROUTE.map((): number[] => [])
   private index = 0
-  private warmup = 0
+  private readonly clock = new ApproachClock()
   readonly width: number
   readonly height: number
   readonly viewer: CheckViewer
@@ -65,14 +84,11 @@ export class RideCheck {
    * just drawn. Drop the first second of every scene (including the cut), so
    * uploads from switching to a distant station aren't counted as hitches. */
   sample(ms: number, remaining: number): 'continue' | 'advance' | 'finish' {
-    if (Number.isFinite(ms) && ms > 0) {
-      if (this.warmup >= 1000) this.intervals[this.index].push(ms)
-      else this.warmup += Math.min(ms, 250)
-    }
+    if (this.clock.consume(ms) === 'travel') this.intervals[this.index].push(ms)
     if (remaining > this.leg.until) return 'continue'
     if (this.index === CHECK_ROUTE.length - 1) return 'finish'
     this.index++
-    this.warmup = 0
+    this.clock.reset()
     return 'advance'
   }
 

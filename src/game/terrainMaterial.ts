@@ -4,6 +4,7 @@ import { QUALITY } from './quality'
 import { registerWarmupMaterial } from './warmup'
 import { addBuildMs } from './buildTimes.ts'
 import { Track } from './Track'
+import { gardenGlsl, type gardenStrip } from './gardenStrip.ts'
 import { CUT } from './junctionLayout'
 import { STATIONS } from '../data/stations'
 import {
@@ -656,7 +657,8 @@ export type TerrainSurface = 'plane' | 'embankment'
  * (`capabilities.getMaxAnisotropy()`); the texture takes at most 4 of it.
  * The caller adds clipping planes, as with any material.
  */
-export function createTerrainMaterial(surface: TerrainSurface, maxAnisotropy: number, cut?: THREE.Matrix4): THREE.MeshStandardMaterial {
+export function createTerrainMaterial(surface: TerrainSurface, maxAnisotropy: number, cut?: THREE.Matrix4,
+  gardens?: ReturnType<typeof gardenStrip>): THREE.MeshStandardMaterial {
   noiseTexture(maxAnisotropy)
   const lite = TERRAIN_LITE
   const emb = surface === 'embankment'
@@ -672,6 +674,14 @@ export function createTerrainMaterial(surface: TerrainSurface, maxAnisotropy: nu
   }
   const fast = GFX.parcels && GFX.parcelFast
   const lots5 = fast && GFX.lots5
+  const strip = GFX.parcels && emb ? gardens : undefined
+  const lawn = strip ? new THREE.DataTexture(strip.data, strip.width, strip.rows * 2) : null
+  const garden = strip ? gardenGlsl(strip) : ''
+  if (lawn) {
+    lawn.name = 'terrain-gardens'
+    lawn.needsUpdate = true
+    mat.addEventListener('dispose', () => lawn.dispose())
+  }
   if (GFX.parcels) {
     // The table is world data: published for both fingerprints, built on first ask (the
     // first compile, or a fingerprint taken before any frame — the same walk either way).
@@ -696,11 +706,12 @@ export function createTerrainMaterial(surface: TerrainSurface, maxAnisotropy: nu
     let parcels: ReturnType<typeof parcelGlsl> | null = null
     if (fast) {
       fillOccupancy(mat, emb)
-      parcels = parcelGlslFast(emb, lite, lots5)
+      parcels = parcelGlslFast(emb, lite, lots5, garden)
       shader.uniforms.uTerrPOcc = { value: occupancyTexture() }
       if (lots5) shader.uniforms.uTerrStn = { value: emb ? stopSlotsRibbon : stopSlotsPlane }
-    } else if (GFX.parcels) parcels = parcelGlsl(emb, lite, occupancyFor(mat, emb))
+    } else if (GFX.parcels) parcels = parcelGlsl(emb, lite, occupancyFor(mat, emb), garden)
     if (parcels) shader.uniforms.uTerrParcel = uniforms.uTerrParcel
+    if (lawn) shader.uniforms.uTerrGarden = { value: lawn }
     if (cut) {
       // Both terrain layers must leave exactly the same opening, including
       // on low quality. Keep the four existing tunnel clip planes independent.
@@ -773,7 +784,7 @@ uniform vec4 uTerrSeason;
 varying vec2 vTerrXZ;
 varying vec4 vTerrOrg;
 varying vec4 vTerrMin;
-${emb ? 'varying float vTerrLat;' : ''}${parcels ? '\n' + parcels.common : ''}`,
+${emb ? 'varying float vTerrLat;' : ''}${lawn ? '\nuniform highp sampler2D uTerrGarden;' : ''}${parcels ? '\n' + parcels.common : ''}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -840,7 +851,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, terrFlCol * terrFlY, terrFl);
         .replace('#include <opaque_fragment>', `${parcels.light}\n#include <opaque_fragment>`)
     }
   }
-  mat.customProgramCacheKey = () => `terrain-${surface}${cut ? '-cut' : ''}-${lite ? 'lite' : 'full'}${far ? '' : '-nearmid'}`
+  mat.customProgramCacheKey = () => `terrain-${surface}${cut ? '-cut' : ''}-${lite ? 'lite' : 'full'}${far ? '' : '-nearmid'}${strip ? '-yards-' + strip.step : ''}`
   return mat
 }
 

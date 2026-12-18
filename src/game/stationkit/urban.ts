@@ -64,6 +64,7 @@ const COLUMN_TOP = 6.32
 const RIDGE_H = 0.4
 /** The track-side fascia: deep, dark, with the accent band at its foot; the LED strip runs under it. */
 const FASCIA_H = 0.5
+const BAND_H = 0.16
 /**
  * The spine's sign boxes: between the lamps (0, ±14, ±28), clear of the
  * clock (z 4.2) and of the のりば boards' rods (x 7.25 ± 0.6, z ±18).
@@ -121,10 +122,12 @@ function brace(b: KitBuilder, x: number, z0: number, y0: number, z1: number, y1:
 
 /** The two sheets of the plate, the fold cap, both fascias with their accent band. Shared by LOD0 and (thicker) LOD1. */
 function plate(b: KitBuilder, accent: number | null, thickness: number) {
+  // Three end planes: the folded sheets sit behind the cap and the fascia.
+  // Never paint a second end face over the same steel when approaching head-on.
   const sheet = (x0: number, x1: number, pitch: number, rise: 1 | -1) => {
     const cx = (x0 + x1) / 2
     const a = Math.atan(pitch)
-    b.box([cx, sheetTop(cx) - thickness / 2, 0], [(x1 - x0) / Math.cos(a), thickness, ROOF_LEN], STEEL.sheet, {
+    b.box([cx, sheetTop(cx) - thickness / 2, 0], [(x1 - x0) / Math.cos(a), thickness, ROOF_LEN - 0.12], STEEL.sheet, {
       rot: [0, 0, rise * a],
       snow: true,
       role: 'roof',
@@ -133,14 +136,16 @@ function plate(b: KitBuilder, accent: number | null, thickness: number) {
   sheet(EAVE_IN, FOLD_X, PITCH_IN, 1)
   sheet(FOLD_X, EAVE_OUT, PITCH_OUT, -1)
   // The fold itself, capped: the line that makes the plate read as folded, not flat.
-  b.box([FOLD_X, FOLD_Y + 0.02, 0], [0.5, 0.1, ROOF_LEN], STEEL.flashing, { snow: true, role: 'roof' })
+  b.box([FOLD_X, FOLD_Y + 0.02, 0], [0.5, 0.1, ROOF_LEN - 0.06], STEEL.flashing, { snow: true, role: 'roof' })
   if (accent === null) return
   for (const [x, edgeTop] of [
     [EAVE_IN + 0.1, sheetTop(EAVE_IN) + 0.02],
     [EAVE_OUT - 0.1, sheetTop(EAVE_OUT) + 0.02],
   ] as const) {
-    b.box([x, edgeTop - FASCIA_H / 2, 0], [0.16, FASCIA_H, ROOF_LEN], STEEL.structure, { snow: true, role: 'roof' })
-    b.box([x, edgeTop - FASCIA_H + 0.08, 0], [0.2, 0.16, ROOF_LEN], accent, { role: 'roof' })
+    // Butt joint. The band alone owns the underside; the LED stays in place.
+    const web = FASCIA_H - BAND_H
+    b.box([x, edgeTop - web / 2, 0], [0.16, web, ROOF_LEN], STEEL.structure, { snow: true, role: 'roof' })
+    b.box([x, edgeTop - FASCIA_H + BAND_H / 2, 0], [0.2, BAND_H, ROOF_LEN], accent, { role: 'roof' })
   }
 }
 
@@ -398,7 +403,7 @@ function nagoyaBuilding(b: KitBuilder, p: StationKitParams) {
   }
   // The silver grid: spandrel at the floor line, parapet band, vertical fins.
   b.box([x0 - 0.1, 4.65, cz], [0.14, 0.5, z1 - z0 + 0.1], NAGOYA.panel)
-  b.box([cx, roof + 0.05, cz], [x1 - x0, 0.3, z1 - z0], NAGOYA.plinth, { snow: true })
+  b.box([cx, roof + 0.1, cz], [x1 - x0, 0.2, z1 - z0], NAGOYA.plinth, { snow: true })
   b.box([x0 - 0.1, roof + 0.1, cz], [0.3, 0.6, z1 - z0 + 0.2], NAGOYA.panel, { snow: true })
   for (let i = 0; i <= 8; i++) b.box([x0 - 0.12, (foot + roof - 0.3) / 2, z0 + ((z1 - z0) * i) / 8], [0.18, roof - 0.3 - foot, 0.16], NAGOYA.panel, { rest: 'ground' })
   b.box([cx, 4.65, z0 - 0.1], [x1 - x0 + 0.1, 0.5, 0.14], NAGOYA.panel)

@@ -1,13 +1,17 @@
+import { gardenStrip, reliefWeight } from './gardenStrip.ts'
+import { fitMountainRoad } from './mountainSurface.ts'
 import { passport } from './passport'
 import { precisionService } from './gameCenter'
 import { readSkyClock, saveSkyClock } from './skyClock'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { Track, RailTubeCurve, CatenaryCurve, HILL_PEAK, EMBANKMENT, embankmentSurface, groundHeightAt, terrainRelief, trenchPortalOffset } from './Track'
+import { Track, RailTubeCurve, CatenaryCurve, HILL_PEAK, EMBANKMENT, BASE_GROUND_Y, embankmentSurface, groundHeightAt, terrainRelief, trenchPortalOffset } from './Track'
 import { buildBallastBed, ribbonIndicesPlusFirst, nextWetness, wetMultiplier, SLEEPER_PITCH, SLEEPER_WOOD, SLEEPERS_PER_TILE, WET, type BedSample } from './trackBed'
 import { makeSleeperGeometry, makeSleeperTexture } from './sleeperTexture'
 import { makeBallastBedTexture } from './signage'
 import { arcStarts, arcVisible, SLEEPER_ARCS } from './trackArcs'
+import { isStopSleeper } from './trackBed'
+import { filteredArcFocal, filterSleepers, prepareStopGuides } from './sleeperFilter.ts'
 import { focalPixels } from './projectedSize'
 import { Train, notchLabel, MAX_NOTCH, MIN_NOTCH, MAX_SPEED_KMH, SPEED_SCALE, OPEN_INSTANT_SECONDS, OPEN_QUICK_SECONDS, CLOSE_HURRY_SECONDS, railAdvisoryKmh, isSharpDeparture, type DoorActionInfo, type RailCondition } from './Train'
 import { WindshieldFX } from './WindshieldFX'
@@ -119,7 +123,7 @@ import { stationJingle } from '../data/jingles'
 import { makeBallastTexture, makeTracksideWearTexture, WINDOW_DUSK_UNIFORM } from './signage'
 import { setNearRowLamp } from './nearRow.ts'
 import { createTerrainMaterial, setTerrainCctv, setTerrainSeason, setTerrainSnow, warmTerrain, EMBANKMENT_UV_TILE, NO_WEAR_LATERAL } from './terrainMaterial'
-import { GROUND_TONE_FADE_FAR, GROUND_TONE_FADE_NEAR, PARCEL_CROSSINGS, TERRAIN_ALBEDO, TERRAIN_BASE, relAlbedo, writeGroundTone } from './terrainArt'
+import { GROUND_TONE_FADE_FAR, GROUND_TONE_FADE_NEAR, PARCEL, PARCEL_CROSSINGS, TERRAIN_ALBEDO, TERRAIN_BASE, relAlbedo, writeGroundTone } from './terrainArt'
 // The shell: safe storage, the error/notice screens and the wake lock. Kept as
 // their own import lines (and the value lists below apart from the type
 // imports above) so they do not collide with edits to the lines above.
@@ -794,14 +798,14 @@ export class Game {
       buildJunctionShops(places, this.streetTrack)
     }
     this.traffic = this.scenery.crossing
-      ? new RoadTraffic(places, this.scene, this.streetTrack, levelCrossingT(this.track), this.scenery.crossing) : null
+      ? new RoadTraffic(places, this.scene, this.streetTrack, levelCrossingT(this.track), this.scenery.crossing, this.scenery.fittedRoad) : null
     this.mountainStops = GFX.stationKit && GFX.mountainstops ? new MountainStops(places, this.track, this.city.towerFootprints) : null
     if (GFX.stationKit && GFX.places) this.hiroshima = new Hiroshima(places, this.track)
     if (GFX.quietJourney) this.quietJourney = new QuietJourney(places, this.track)
     if (GFX.stationKit && GFX.places) this.localViews = new LocalViews(places, this.track)
     if (this.parallel) {
       this.oncoming = this.consist.returnService(this.scene, this.parallel)
-      this.passingTrack = new PassingTrack(places, this.parallel, this.ballastMat, this.sleeperMat, this.sleeperArcs[0].geometry)
+      this.passingTrack = new PassingTrack(places, this.parallel, this.ballastMat, this.sleeperMat, this.sleeperTimber)
     }
     if (places.children.length) this.scene.add(places)
     // The static world is complete: does any of it stand inside a station
@@ -1631,6 +1635,8 @@ export class Game {
   private zoneGroundNight = 1
   private groundNightShown = -1
   private sleeperMat!: THREE.MeshStandardMaterial
+  private sleeperTimber!: THREE.BoxGeometry
+  private sleeperFilter?: (focal: number) => void
   /** The sleepers, as 48 contiguous arcs of track, and each arc's bounding sphere (x, y, z, radius). */
   private sleeperArcs: THREE.InstancedMesh[] = []
   private sleeperArcBounds = new Float32Array(0)
@@ -1659,9 +1665,12 @@ export class Game {
     const bounds = this.sleeperArcBounds
     const eye = this.camera.position
     const focal = focalPixels(this.camera.projectionMatrix.elements[5], this.renderer.domElement.height)
+    this.sleeperFilter?.(focal)
     for (let a = 0; a < arcs.length; a++) {
       const o = a * 4
-      arcs[a].visible = !this.sleeperArcLod || arcVisible(arcs[a].visible, eye.x, eye.y, eye.z, bounds[o], bounds[o + 1], bounds[o + 2], bounds[o + 3], focal)
+      // Only marked arcs have a private stop mask and need extra range.
+      const arcFocal = this.sleeperFilter ? filteredArcFocal(focal, arcs[a].geometry !== this.sleeperTimber) : focal
+      arcs[a].visible = !this.sleeperArcLod || arcVisible(arcs[a].visible, eye.x, eye.y, eye.z, bounds[o], bounds[o + 1], bounds[o + 2], bounds[o + 3], arcFocal)
     }
   }
 
@@ -2331,6 +2340,7 @@ export class Game {
       map: GFX.sleeperPlates ? makeSleeperTexture() : null,
     })
     // Kept: rain darkens the boards together with the bed (updateTrackView).
+    if (import.meta.env?.VITE_JL_TRACK_FILTER === '1' && !QUALITY.antialias) this.sleeperFilter = filterSleepers(sleeperMat)
     this.sleeperMat = sleeperMat
     // Not one pool but 48, each a contiguous run of boards — i.e. a contiguous
     // arc of track, since they are laid in order of track fraction. One pool
@@ -2344,6 +2354,8 @@ export class Game {
     // mesh an instance lands in changes — the semantic fingerprint cannot
     // tell, and the structural one is supposed to.
     const sleeperGeo = makeSleeperGeometry(GFX.sleeperPlates)
+    this.sleeperTimber = sleeperGeo
+    const markGuide = this.sleeperFilter ? prepareStopGuides(sleeperGeo, sleeperCount) : undefined
     const arcStart = arcStarts(sleeperCount, SLEEPER_ARCS)
     const sleeperArcs: THREE.InstancedMesh[] = []
     for (let a = 0; a < SLEEPER_ARCS; a++) {
@@ -2419,12 +2431,10 @@ export class Game {
         SLEEPER_WOOD.light + tracksideRnd() * SLEEPER_WOOD.lightSpan,
       )
       // …shifted toward honey inside a stop zone: the braking guide.
-      let minDist = Infinity
-      for (const mt of markerTs) {
-        const d = Math.abs((((t - mt) % 1) + 1.5) % 1 - 0.5) * trackLen
-        if (d < minDist) minDist = d
+      if (isStopSleeper(t, markerTs, trackLen)) {
+        sleeperTint.lerp(zoneTint, 0.55)
+        markGuide?.(sleepers, slot)
       }
-      if (minDist < 26) sleeperTint.lerp(zoneTint, 0.55)
       sleepers.setColorAt(slot, sleeperTint)
     }
     // Each arc's bounding sphere, taken once: it is what the frustum culls
@@ -2458,7 +2468,9 @@ export class Game {
     // rides on, opening into meadow and dry-field patches farther out — the
     // uniform billiard felt made the whole plain read as one flat slab.
     const GROUND_SEGS = 96
-    const groundGeo = new THREE.PlaneGeometry(14000, 14000, GROUND_SEGS, GROUND_SEGS)
+    const gardensOn = import.meta.env?.VITE_JL_GARDENS === '1'
+    const groundSize = 14000
+    const groundGeo = new THREE.PlaneGeometry(groundSize, groundSize, GROUND_SEGS, GROUND_SEGS)
     const trackPts: { x: number; z: number }[] = []
     for (let i = 0; i < 256; i++) {
       const p = this.track.pointAt(i / 256)
@@ -2506,7 +2518,8 @@ export class Game {
       const tp = trackPts[nearIdx]
       const seaward = wx * wx + wz * wz > tp.x * tp.x + tp.z * tp.z
       const inBaySea = seaward && nearT > BAY_T0 - spanKm(0.58) && nearT < BAY_T1 + spanKm(0.2)
-      gPos.setZ(i, inBaySea ? 0 : terrainRelief(wx, wz, dist))
+      const relief = !gardensOn ? 1 : reliefWeight(dist, groundSize / GROUND_SEGS, trackLen / trackPts.length, EMBANKMENT.crown + EMBANKMENT.skirt)
+      gPos.setZ(i, inBaySea ? 0 : terrainRelief(wx, wz, dist) * relief)
       // Neutral until past the embankment's reach, then out into the fields.
       const far = THREE.MathUtils.clamp((dist - 160) / 320, 0, 1)
       // Low-frequency patchwork so the far ground varies instead of tiling:
@@ -2636,14 +2649,19 @@ export class Game {
         writeGroundTone(embOrg, embMin, i * 4 + k, zone.groundOrganic, zone.groundMineral, kTone)
         writeGroundTone(embOrgDry, embMin, i * 4 + k, zone.groundOrganicDry, zone.groundMineral, kTone)
         const crown = k === 1 || k === 2
-        const y = embankmentSurface(p.y, embLateral[k])
-        const pos = p.clone().addScaledVector(normal, embLateral[k])
+        // On level ground, end at the first full field boundary. The old
+        // skirt crossed the plain at 33.67, right through the outer yards.
+        // Leave a 1 cm lip. Hills and the cutting retain their full slopes.
+        const levelEdge = gardensOn && !crown && p.y === 0
+        const lateral = levelEdge ? Math.sign(embLateral[k]) * PARCEL.ribbonEdges[0] : embLateral[k]
+        const y = levelEdge ? BASE_GROUND_Y + .01 : embankmentSurface(p.y, lateral)
+        const pos = p.clone().addScaledVector(normal, lateral)
         embPositions.push(pos.x, y, pos.z)
         if (inTrench) embCol.copy(trenchFloor)
         else embCol.copy(crownGrass).lerp(grassCol, crown ? climb : climb * 0.6)
         embColors.push(embCol.r, embCol.g, embCol.b)
         // The trench floor is slab and ballast, not a path: no earth band.
-        const lat = inTrench ? NO_WEAR_LATERAL : embLateral[k]
+        const lat = inTrench ? NO_WEAR_LATERAL : lateral
         embUvs.push(lat / EMB_TILE, (t * embTrackLen) / EMB_TILE)
       }
     }
@@ -2668,6 +2686,13 @@ export class Game {
     this.addGroundToneSwap(embGeo.getAttribute('aTerrOrg') as THREE.BufferAttribute, embOrgDry)
     embGeo.setAttribute('aTerrMin', new THREE.BufferAttribute(embMin, 4))
     embGeo.setIndex(embIndices)
+    if (gardensOn) {
+      // The road must follow the actual terrain triangles before culling
+      // starts reordering their indices. Its XZ footprint and UVs stay put.
+      const road = this.scenery.mountainRoad
+      road.geometry = fitMountainRoad(road.geometry, groundGeo, embGeo)
+      this.scenery.fittedRoad = road
+    }
     embGeo.computeVertexNormals()
     // Two pools bracketing the trench window, so the seasons never repaint
     // the tunnel floor (winter frost INSIDE a covered box read as a bug).
@@ -2679,7 +2704,8 @@ export class Game {
       this.terrainPools.push(registerPool('terrain', embAttr))
     }
     // The same shader as the plane, so grain and green agree across the seam.
-    const embMat = createTerrainMaterial('embankment', maxAniso, roadCut)
+    const yards = this.scenery.gardens
+    const embMat = createTerrainMaterial('embankment', maxAniso, roadCut, yards.length ? gardenStrip(yards, embTrackLen) : undefined)
     this.embMat = embMat
     this.routeVisibility.add(embGeo)
     const embankment = new THREE.Mesh(embGeo, embMat)
@@ -2929,9 +2955,6 @@ export class Game {
     )
   }
 
-  private readonly headlightPos = new THREE.Vector3()
-  private readonly headlightDir = new THREE.Vector3()
-
   private updateHeadlight() {
     const night = this.dayNight.nightFactor
     // The tunnel counts as night for every lamp the train owns.
@@ -2941,13 +2964,7 @@ export class Game {
     // spot still costs per-fragment work in every standard material.
     this.headlight.visible = dark > 0.01
     if (!this.headlight.visible) return
-    const t = this.presentedProgress()
-    this.track.pointAt(t, this.headlightPos)
-    this.track.tangentAt(t, this.headlightDir).normalize()
-    const y = this.headlightPos.y
-    this.headlight.position.set(this.headlightPos.x, y + 2.2, this.headlightPos.z)
-    this.headlight.target.position.copy(this.headlightPos).addScaledVector(this.headlightDir, 60).setY(y + 0.3)
-    this.headlight.target.updateMatrixWorld()
+    this.consist.aimHeadlight(this.headlight, this.presentedProgress(), this.ride.cars[0])
     this.headlight.intensity = Math.max(night, this.tunnelF) * 260
   }
 

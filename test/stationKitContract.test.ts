@@ -113,6 +113,28 @@ const tokyoEntry = (recipe: StationKitRecipe): StationKitPlanEntry => {
 }
 const flatParams = () => makeStationKitParams(tokyoEntry({ lod0: () => {}, lod1: () => {} }), () => -0.48, () => 0.5, CONTRACT_DOOR_ZS)
 
+test('Tokio, Fukuoka y Kumamoto: el canto de la marquesina y la banda tienen caras propias', () => {
+  for (const place of ['tokyo', 'fukuoka', 'kumamoto']) {
+    const entry = plan[STATIONS.findIndex(s => s.placeId === place)]!
+    const { own, lod1 } = recordStation(entry.recipe, paramsFor(entry))
+    const roof = own.filter(p => p.role === 'roof')
+    const webs = roof.filter(p => p.size[0] === .16 && p.size[2] === 71)
+    assert.equal(webs.length, 2)
+    for (const web of webs) {
+      const band = roof.find(p => p.center[0] === web.center[0] && p.size[0] === .2)!
+      const bottom = web.center[1] - web.size[1] / 2
+      assert.ok(Math.abs(bottom - band.center[1] - band.size[1] / 2) < 1e-6, place)
+      assert.ok(Math.abs(web.size[1] + band.size[1] - .5) < 1e-6)
+    }
+    for (const parts of [roof, lod1.filter(p => p.role === 'roof')]) {
+      const sheets = parts.filter(p => p.rot[2] !== 0)
+      const ridge = parts.find(p => p.size[0] === .5)!
+      assert.equal(sheets.length, 2)
+      assert.ok(sheets.every(s => s.size[2] < ridge.size[2] && ridge.size[2] < 71))
+    }
+  }
+})
+
 // ——— The table ———
 
 test('las 47 estaciones tienen arte, y la familia sale del distrito', () => {

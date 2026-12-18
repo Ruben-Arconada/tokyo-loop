@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import type { Garden } from './gardenStrip.ts'
+import { mountainAsphalt } from './mountainSurface.ts'
 import type { Track } from './Track'
 import { applyFootHaze, ATMO_UNIFORMS, HAZE_BASE_Y, HAZE_GROUND_LAYER } from './atmosphere'
 import { groundHeightAt, HILL_STATION_ID, mountainRoadPath, trenchPortalOffset, terrainRelief, BASE_GROUND_Y } from './Track'
@@ -379,6 +381,8 @@ export class Scenery {
   private crossingLights: CrossingLights[] = []
   private crossingT = -1
   readonly crossing = GFX.traffic ? new Fumikiri() : null
+  mountainRoad!: THREE.Mesh
+  fittedRoad?: THREE.Mesh
   /** XZ samples of the mountain road's centerline — houses/trees/scrub use these to keep off the asphalt. */
   private roadSamples: { x: number; z: number }[] = []
   /**
@@ -430,6 +434,7 @@ export class Scenery {
   private rngClouds = worldStream('clouds')
   /** What the groves (D2-3) are placed against, collected as the builders run — no dice of their own. */
   private scrubMat: THREE.MeshStandardMaterial | null = null
+  readonly gardens: Garden[] = []
   private readonly groveHouses: GroveHouse[] = []
   private readonly lineBoards: { station: number; distance: ApproachDistance; t: number; x: number; y: number; z: number }[] = []
 
@@ -1765,6 +1770,12 @@ export class Scenery {
         // a building or vignette past the slab's ends. Asked with the disc
         // that holds the whole yard in any yaw — same rewind as above.
         const houseReach = Math.hypot(Math.max(fx, Math.abs(wingReach)) + HOUSE_YAW_SLACK, Math.max(yardFront, yardBack))
+        const garden = {
+          alongAhead: Math.max(fx, wingReach * toAhead) + HOUSE_YAW_SLACK,
+          alongBack: Math.max(fx, -wingReach * toAhead) + HOUSE_YAW_SLACK,
+          near: off - (backTurned ? yardBack : yardFront),
+          far: off + (backTurned ? yardFront : yardBack),
+        }
         const inShell = this.shells.propBlocked(pos.x, pos.z, houseReach)
         if (inShell) this.refuse('house-walls')
         if (
@@ -1775,10 +1786,7 @@ export class Scenery {
             segmentLength: span * this.track.getLength(),
             fraction: 0.18 + 0.72 * ((k + 0.5) / here),
             side: side as 1 | -1,
-            alongAhead: Math.max(fx, wingReach * toAhead) + HOUSE_YAW_SLACK,
-            alongBack: Math.max(fx, -wingReach * toAhead) + HOUSE_YAW_SLACK,
-            near: off - (backTurned ? yardBack : yardFront),
-            far: off + (backTurned ? yardFront : yardBack),
+            ...garden,
           })
         ) {
           iWall = mWall
@@ -1796,6 +1804,7 @@ export class Scenery {
         }
         houseIdx++
         // For the windbreaks (groveLayout.ts): where the house and its yard stand. No dice.
+        if (import.meta.env?.VITE_JL_GARDENS === '1') this.gardens.push({ ...garden, t, side })
         this.groveHouses.push({ x: pos.x, z: pos.z, reach: houseReach, t, off: side * off })
       }
     }
@@ -2168,10 +2177,8 @@ export class Scenery {
     const SAMPLES = samples.length - 1
     const pts: THREE.Vector3[] = []
     for (const s of samples) {
-      // A clear 10cm over the terrain: a few centimetres proud lost the
-      // z-buffer duel against the ground plane at distance and vanished.
-      // terrainRelief keeps the far end of the road glued to the rolling
-      // plain (zero anywhere near the tracks by construction).
+      // Baseline centreline and texture spacing. The gardens profile then
+      // fits both edges to the finished land in Game.buildTrackVisual().
       pts.push(new THREE.Vector3(s.x, groundHeightAt(s.trackY, s.off) + terrainRelief(s.x, s.z, s.off) + 0.1, s.z))
       this.roadSamples.push({ x: s.x, z: s.z })
     }
@@ -2200,42 +2207,7 @@ export class Scenery {
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping
       return tex
     })()
-    const HALF_W = 2.8
-    const roadPositions: number[] = []
-    const roadUvs: number[] = []
-    const roadIndices: number[] = []
-    let dist = 0
-    for (let i = 0; i <= SAMPLES; i++) {
-      const prev = pts[Math.max(0, i - 1)]
-      const next = pts[Math.min(SAMPLES, i + 1)]
-      const dir = new THREE.Vector3().subVectors(next, prev)
-      dir.y = 0
-      dir.normalize()
-      const side = new THREE.Vector3(-dir.z, 0, dir.x)
-      if (i > 0) dist += pts[i].distanceTo(pts[i - 1])
-      const c = pts[i]
-      // Taper the first few metres from nothing: a full-width square cut edge
-      // simply popped into existence beside the tracks.
-      const hw = HALF_W * Math.min(1, i / 10)
-      roadPositions.push(
-        c.x + side.x * hw, c.y, c.z + side.z * hw,
-        c.x - side.x * hw, c.y, c.z - side.z * hw,
-      )
-      const v = dist / 11 // one dash cycle every ~11 units
-      roadUvs.push(0, v, 1, v)
-      if (i < SAMPLES) {
-        // Vertex 0 of each pair is the RIGHT edge (opposite of the embankment
-        // ribbon), so the winding flips too — the other order faced the road
-        // at the dirt and backface culling erased it from above.
-        const a = i * 2, b = i * 2 + 1, c2 = (i + 1) * 2, d = (i + 1) * 2 + 1
-        roadIndices.push(a, c2, b, b, c2, d)
-      }
-    }
-    const roadGeo = new THREE.BufferGeometry()
-    roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(roadPositions, 3))
-    roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(roadUvs, 2))
-    roadGeo.setIndex(roadIndices)
-    roadGeo.computeVertexNormals()
+    const roadGeo = mountainAsphalt(pts)
     const road = new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({
       map: asphaltTex,
       roughness: 1,
@@ -2246,6 +2218,7 @@ export class Scenery {
       polygonOffsetUnits: -2,
     }))
     road.receiveShadow = true
+    this.mountainRoad = road
     this.scene.add(tagGroup(road, 'mountain-road'))
 
     // ——— The little mountain range the road runs off to: a handful of low-poly

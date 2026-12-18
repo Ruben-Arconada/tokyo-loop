@@ -1005,7 +1005,7 @@ export interface ParcelGlsl {
  * one-read terrain variant (which noise channel the breeze reads); `occ` =
  * the occupancy table (null or empty: no lookup at all).
  */
-export function parcelGlsl(emb: boolean, lite: boolean, occ: Uint32Array | null): ParcelGlsl {
+export function parcelGlsl(emb: boolean, lite: boolean, occ: Uint32Array | null, garden = ''): ParcelGlsl {
   const P = PARCEL
   const W = PARCEL_WATER
   const S = Math.sin(P.angle)
@@ -1120,7 +1120,7 @@ vec2 pFw = fwidth(pAC);
 ${emb ? 'vec2 pFwN = vec2(fwidth(vTerrS), fwidth(vTerrLat));' : ''}
 float pDist = length(vViewPosition);
 float pK = 1.0 - smoothstep(${gf(P.fadeNear)}, ${gf(P.fadeFar)}, pDist);
-${crossings}
+${crossings}${emb && garden ? garden : ''}
 ${emb ? `float pLat = abs(vTerrLat);
 // Not inside the fence; and not the trench mouth, whose lateral runs to the 1e4 marker
 // (far faster than the ground under it: hundreds of times the world's own gradient).
@@ -1410,7 +1410,7 @@ if (terrWater > 0.0) {
  * read and the `lots` fuse — never on the world: the occupancy table is the
  * texture `uTerrPOcc` and the city stops are the uniform `uTerrStn`.
  */
-export function parcelGlslFast(emb: boolean, lite: boolean, lots5: boolean): ParcelGlsl {
+export function parcelGlslFast(emb: boolean, lite: boolean, lots5: boolean, garden = ''): ParcelGlsl {
   const P = PARCEL
   const W = PARCEL_WATER
   const L5 = PARCEL_LOTS5
@@ -1591,7 +1591,7 @@ vec2 pFw = fwidth(pAC);
 ${emb ? 'vec2 pFwN = vec2(fwidth(vTerrS), fwidth(vTerrLat));' : ''}
 float pDist = length(vViewPosition);
 float pK = 1.0 - smoothstep(${gf(P.fadeNear)}, ${gf(P.fadeFar)}, pDist);
-${crossings}
+${crossings}${emb && garden ? garden : ''}
 ${emb ? `float pLat = abs(vTerrLat);
 // Not inside the fence; and not the trench mouth, whose lateral runs to the 1e4 marker
 // (far faster than the ground under it: hundreds of times the world's own gradient).

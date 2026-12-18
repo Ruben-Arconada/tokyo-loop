@@ -1,3 +1,4 @@
+import { bakeHouses } from './scripts/bakeHouses.ts'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -187,6 +188,7 @@ export default defineConfig(({ command, mode }) => {
     // own cache after the store had installed today's.
     plugins: [publicAssets(), store ? storeFlavourGuard() : swGeneration()],
     define: {
+      __JL_BAKED_HOUSES__: JSON.stringify(loadEnv(mode, process.cwd(), 'JL_ALBA_HOUSES').JL_ALBA_HOUSES === '1' ? bakeHouses().toString('base64') : ''),
       __APP_VERSION__: JSON.stringify(buildStamp().version),
       __APP_COMMIT__: JSON.stringify(buildStamp().commit),
     },

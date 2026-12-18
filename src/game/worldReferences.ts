@@ -284,11 +284,13 @@ export interface SeasonReference {
 // 2026-12-14 · Tokyo viaduct. Railway profile, finer running rails,
 // mast and board heights, street reservations, spans and shopping blocks.
 // Two clean loads per quality. Pedestrians and moving fleets are dynamic.
+// Alba 86 · Only the urban station canopy and parapet change.
+// Two clean canonical starts per quality, four seasons. Lights keep their height.
 export const WORLD_REFERENCES: Record<Season, SeasonReference> = {
-  spring: { semantic: 'c46ababf', structural: '1a7480b7' },
-  summer: { semantic: '27704fc0', structural: '5192b191' },
-  autumn: { semantic: '54347c57', structural: 'ac0d8c77' },
-  winter: { semantic: '4f049f6e', structural: 'a42bcda0' },
+  spring: { semantic: '65e4f821', structural: '7e606ba7' },
+  summer: { semantic: 'ff860b7e', structural: '3339a1dd' },
+  autumn: { semantic: 'aa623529', structural: 'eec27a67' },
+  winter: { semantic: 'e7a4fda0', structural: 'bd46f4f4' },
 }
 
 // ————————————————————————————————————————————————————————————————

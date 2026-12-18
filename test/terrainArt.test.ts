@@ -466,7 +466,9 @@ test('parcelas: el sombreador lleva la misma aritmética que parcelAt (el texto 
   // And the off build never sees a line of it: the material asks for it only behind GFX.parcels
   // (the fast route behind parcelFast too, the legacy text otherwise: `?parcelfast=legacy`).
   assert.ok(SHADER.includes('const fast = GFX.parcels && GFX.parcelFast'))
-  assert.ok(SHADER.includes('} else if (GFX.parcels) parcels = parcelGlsl(emb, lite, occupancyFor(mat, emb))'))
+  assert.ok(SHADER.includes('} else if (GFX.parcels) parcels = parcelGlsl(emb, lite, occupancyFor(mat, emb), garden)'))
+  assert.ok(SHADER.includes('parcels = parcelGlslFast(emb, lite, lots5, garden)'))
+  assert.ok(SHADER.includes('const strip = GFX.parcels && emb ? gardens : undefined'))
   for (const piece of ['parcels.common', 'parcels.color', 'parcels.light']) assert.ok(SHADER.includes(piece), piece)
 })
 

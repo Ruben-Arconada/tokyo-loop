@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { mountainLanes, applyMountainSeat } from './mountainSurface.ts'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { ART_KIT_UNIFORMS, artSeedTable } from './ArtKit'
 import { groundHeightAt, mountainRoadPath, terrainRelief, type Track } from './Track'
@@ -71,20 +72,24 @@ function pack(fleet: Fleet) {
 class TrafficPaint {
   readonly joint = Array.from({ length: 5 }, () => new THREE.Matrix4())
   readonly brake = new Float32Array(5)
+  travel?: Float32Array
   readonly signal = { value: 0 }
   readonly material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false })
   constructor() {
-    this.material.customProgramCacheKey = () => 'jl-traffic-1'
+    this.material.customProgramCacheKey = () => this.travel ? 'jl-traffic-mountain' : 'jl-traffic-1'
     this.material.onBeforeCompile = (shader) => {
       shader.uniforms.uMoving = { value: this.joint }
+      if (this.travel) shader.uniforms.uTravel = { value: this.travel }
       shader.uniforms.uBrake = { value: this.brake }
       shader.uniforms.uSignal = this.signal
       shader.uniforms.uDusk = ART_KIT_UNIFORMS.uKitGlow
       shader.uniforms.uSnow = ART_KIT_UNIFORMS.uKitSnow
       shader.vertexShader =
+        (this.travel ? 'attribute float wheelDiagonal; uniform float uTravel[5];\n' : '') +
         'attribute float joint, lamp; uniform mat4 uMoving[5]; uniform float uBrake[5], uDusk, uSnow, uSignal;\n' +
         shader.vertexShader
-          .replace('#include <begin_vertex>', 'vec3 transformed = (uMoving[int(joint)]*vec4(position,1.)).xyz;')
+          .replace('#include <begin_vertex>', 'vec3 transformed = (uMoving[int(joint)]*vec4(position,1.)).xyz;' +
+            (this.travel ? 'transformed.y += wheelDiagonal * uTravel[int(joint)];' : ''))
           .replace(
             '#include <color_vertex>',
             `#include <color_vertex>
@@ -131,6 +136,7 @@ class Stream {
   private readonly seed: number
   private readonly road: THREE.Mesh | null
   private readonly speed: number
+  private readonly bank?: ReturnType<typeof mountainLanes>
   constructor(
     root: THREE.Group,
     road: THREE.Mesh | null,
@@ -139,11 +145,16 @@ class Stream {
     seed: number,
     cars: THREE.BufferGeometry,
     schedule?: { speed: number; phase: number },
+    asphalt?: THREE.Mesh,
   ) {
     this.path = path
     this.headings = path.map((_, i) =>
       new THREE.Vector3().subVectors(path[Math.min(i + 1, path.length - 1)], path[Math.max(0, i - 1)]).normalize(),
     )
+    if (asphalt) {
+      this.bank = mountainLanes(asphalt, path, this.headings, lane, cars)
+      this.paint.travel = new Float32Array(5)
+    }
     this.lane = lane
     this.road = road
     this.seed = schedule?.phase ?? (seed * 0.2371) % 1
@@ -186,7 +197,8 @@ class Stream {
         .multiplyScalar(side)
       left.set(forward.z, 0, -forward.x).normalize()
       point.addScaledVector(left, this.lane)
-      up.crossVectors(forward, left)
+      if (this.bank) this.paint.travel![k + 1] = applyMountainSeat(this.bank[k], u, point, forward, left, up)
+      else up.crossVectors(forward, left)
       this.paint.joint[k + 1].makeBasis(left, up, forward).setPosition(point)
       if (point.distanceToSquared(eye) < 212 * 212) any = true
     }
@@ -206,7 +218,7 @@ export class RoadTraffic {
   private readonly rotation = new THREE.Matrix4()
   private readonly frustum = new THREE.Frustum()
   private readonly product = new THREE.Matrix4()
-  constructor(root: THREE.Group, scene: THREE.Scene, track: Track, t: number, crossing: Fumikiri) {
+  constructor(root: THREE.Group, scene: THREE.Scene, track: Track, t: number, crossing: Fumikiri, mountain?: THREE.Mesh) {
     this.crossing = crossing
     this.crossingT = t
     const batches = fleets.map(pack),
@@ -226,8 +238,8 @@ export class RoadTraffic {
     const pts = mountainRoadPath(track)
       .slice(11, 134)
       .map((s) => new THREE.Vector3(s.x, groundHeightAt(s.trackY, s.off) + terrainRelief(s.x, s.z, s.off) + 0.1, s.z))
-    const path = new THREE.CatmullRomCurve3(pts).getSpacedPoints(165)
-    this.streams.push(new Stream(root, null, path, 1.31, 23, batches[2]))
+    const path = new THREE.CatmullRomCurve3(pts).getSpacedPoints(mountain ? 330 : 165)
+    this.streams.push(new Stream(root, null, path, 1.31, 23, batches[2], undefined, mountain))
 
     const p = track.pointAt(t),
       dir = track.tangentAt(t)

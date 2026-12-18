@@ -125,6 +125,10 @@ export const WINDSCREEN = {
 /** Destination board over the windscreen, on the outside of the nose. */
 export const NOSE_BOARD = { y: 4.02, w: HALF_W * 1.05, h: 0.42 } as const
 
+// The same plane for both glass lenses and the shared beam.
+const LENS_PLANE_Z = WINDSCREEN.z + 0.2
+const LOW_LENS_Y = FLOOR_Y + 0.05
+
 /**
  * How far back into the leading car the cab reaches. Saloon glazing has to
  * stop here — behind this line is passenger space, ahead of it is the driver.
@@ -1150,6 +1154,26 @@ export class TrainConsist {
     return this.group.visible
   }
 
+  /** The first two instances are the actual front lenses, in world space.
+   * Never expose stale poses when the shell is hidden in the cab. */
+  get headlampMatrices(): ArrayLike<number> | null {
+    return this.showa && this.group.visible ? this.lamps.instanceMatrix.array : null
+  }
+
+  private readonly headFrame = new THREE.Matrix4()
+
+  /** One spot for the two overlapping beams. The cab hides the whole
+   * exterior, so its instanced matrices may still be at the previous station.
+   * Reconstruct only the lead car, using exactly the shell's sprung pose. */
+  aimHeadlight(light: THREE.SpotLight, progress: number, ride?: RidePose) {
+    const body = this.headFrame
+    placeCar(this.track, progress, 0, body, ride)
+    const z = CAR_LEN / 2 + (this.showa ? LENS_PLANE_Z : NOSE_LEN)
+    light.position.set(0, this.showa ? HEAD.y : LOW_LENS_Y, z).applyMatrix4(body)
+    light.target.position.set(0, 0.3, z + 60).applyMatrix4(body)
+    light.target.updateMatrixWorld()
+  }
+
   setVisible(v: boolean) {
     this.group.visible = v
   }
@@ -1283,10 +1307,10 @@ export class TrainConsist {
       for (let x = -1; x <= 1; x += 2) {
         if (this.showa) {
           const light = n === 0 ? HEAD : TAIL
-          M2.makeScale(light.r, light.r, 1).setPosition(x * light.x, light.y, WINDSCREEN.z + 0.2)
+          M2.makeScale(light.r, light.r, 1).setPosition(x * light.x, light.y, LENS_PLANE_Z)
           M2.premultiply(M)
         } else {
-          M2.makeTranslation(x * HALF_W * 0.55, FLOOR_Y + 0.05, zLocal + (n === 0 ? NOSE_LEN : -NOSE_LEN))
+          M2.makeTranslation(x * HALF_W * 0.55, LOW_LENS_Y, zLocal + (n === 0 ? NOSE_LEN : -NOSE_LEN))
           if (n === 1) M2.multiply(M.makeRotationY(Math.PI))
           M2.premultiply(this.carMatrices[carIdx])
         }
